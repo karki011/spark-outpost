@@ -359,14 +359,21 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
         return flows.get(server.id)!;
       }
       const marked = await locked(server.id, async () => {
-        if (attempts.get(server.id) !== attempt) return false;
-        session.saved = { ...session.saved, attempt: randomBytes(16).toString('base64url') };
-        await writeSignIn(deps.secrets, server.id, session.saved);
+        if (attempts.get(server.id) !== attempt) return null;
+        if (!(await signInSettingsSaved(deps.db, deps.secrets, server))) {
+          return MCP_SIGN_IN_SERVER_CHANGED;
+        }
+        const mark = randomBytes(16).toString('base64url');
+        const kept = await readSignIn(deps.secrets, server.id, { fresh: true });
+        session.saved = { ...session.saved, attempt: mark };
+        await writeSignIn(deps.secrets, server.id, { ...(kept ?? session.saved), attempt: mark });
         return true;
-      });
-      if (!marked) {
+      }).catch(() => MCP_SIGN_IN_NOT_STARTED);
+      if (marked !== true) {
         loopback.close();
-        return flows.get(server.id) ?? IDLE;
+        if (marked === null) return flows.get(server.id) ?? IDLE;
+        flows.set(server.id, ended('failed', marked));
+        return flows.get(server.id)!;
       }
       const timer = setTimeout(() => {
         if (pending.get(server.id)?.state !== state) return;

@@ -144,14 +144,21 @@ describe('An MCP sign-in that meets a change made elsewhere', () => {
     const read = { clientId: 'my-app', clientSecret: null, callbackPort: port };
     await saveManualServer(deps(), server, body(port + 1));
     const flow = await oauth.start({ id: server.id, url: fake.serverUrl, client: read });
-    await fake.authorize(flow.authorizeUrl!);
-    await oauth.settled(server.id);
-    expect((await readSignIn(stored, server.id, { fresh: true }))?.tokens).toBeUndefined();
+    expect(flow).toMatchObject({ status: 'failed', message: MCP_SIGN_IN_SERVER_CHANGED });
+    expect((await readSignIn(stored, server.id, { fresh: true }))?.attempt).toBeUndefined();
     expect((await row()).signIn).toBe('none');
-    expect(oauth.flow(server.id)).toMatchObject({
-      status: 'failed',
-      message: MCP_SIGN_IN_SERVER_CHANGED,
-    });
+  });
+
+  it('keeps the saved sign-in when a second sign-in is started and abandoned', async () => {
+    const { server, port, authorizeUrl } = await signingIn();
+    await fake.authorize(authorizeUrl);
+    await oauth.settled(server.id);
+    const before = (await readSignIn(stored, server.id, { fresh: true }))?.tokens;
+    expect(before).toBeDefined();
+    const client = { clientId: 'my-app', clientSecret: null, callbackPort: port };
+    await oauth.start({ id: server.id, url: fake.serverUrl, client });
+    oauth.cancel(server.id);
+    expect((await readSignIn(stored, server.id, { fresh: true }))?.tokens).toEqual(before);
   });
 
   it('ends signed out when a sign-out arrives while the exchange saves its tokens', async () => {
