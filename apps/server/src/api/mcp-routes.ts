@@ -116,8 +116,13 @@ export function mcpRoutes({
       );
     }
     const body = parseBody(saveUserMcpRequestSchema, req);
-    if (signInStale(server, body)) mcpOAuth.cancel(server.id);
-    await saveManualServer({ db, workspaceId, secrets }, server, body);
+    const stale = signInStale(server, body);
+    const refused = await saveManualServer({ db, workspaceId, secrets }, server, body).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    if (stale && !(refused instanceof BadRequestError)) mcpOAuth.cancel(server.id);
+    if (refused) throw refused;
     res.json(await list());
   });
 

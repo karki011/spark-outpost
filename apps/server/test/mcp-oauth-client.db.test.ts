@@ -273,6 +273,12 @@ describe('Signing in to an MCP server with an app you registered', () => {
     await send('put', `/api/mcp/servers/${server.id}`, { ...body(other), name: 'taken' }).expect(
       400,
     );
+    expect((await startSignIn(server)).status).toBe('waiting');
+    await send('put', `/api/mcp/servers/${server.id}`, { ...body(other), name: 'taken' }).expect(
+      400,
+    );
+    expect(oauth.flow(server.id).status).toBe('waiting');
+    oauth.cancel(server.id);
     const list = (await get('/api/mcp/servers').expect(200)).body as UserMcpList;
     expect(list.servers.find((entry) => entry.id === server.id)).toMatchObject({
       signIn: 'signed_in',
