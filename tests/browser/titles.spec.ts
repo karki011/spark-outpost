@@ -104,6 +104,12 @@ test('a rename at the top of the chat sticks in both places and stops auto title
   await expect(heading).toHaveText('Named at the top');
   await page.reload();
   await expect(rowTitles(page)).toHaveText(['Named at the top']);
+
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await expect(heading).toHaveText('New chat');
+  await expect(heading).not.toHaveAttribute('title');
+  await heading.dblclick();
+  await expect(name).toHaveCount(0);
 });
 
 test('filters the sidebar by the category stored on older chats with is:', async ({ page }) => {

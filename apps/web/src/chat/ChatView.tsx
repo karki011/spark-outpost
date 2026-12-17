@@ -277,6 +277,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
             <ChatTitle
               chat={detail.data?.conversation}
               heading={chatHeading(title, terminalSession || terminalDraft)}
+              draft={newSession}
             />
             <ChatHeadStatus chat={detail.data?.conversation} />
             <ChatTicketChips chat={tickets} />
