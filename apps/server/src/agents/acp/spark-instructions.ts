@@ -106,7 +106,11 @@ export interface SparkToolsHint {
 function withSparkServer(repo: ClaudeRepoOptions | null, sparkServer: string | null) {
   if (!sparkServer) return repo;
   const base = repo ?? NO_CLAUDE_REPO;
-  return { ...base, allowRules: [...(base.allowRules ?? []), `mcp__${sparkServer}`] };
+  return {
+    ...base,
+    allowRules: [...(base.allowRules ?? []), `mcp__${sparkServer}`],
+    ...(base.connectors ? { connectors: [...base.connectors, sparkServer] } : {}),
+  };
 }
 
 export function sparkReadDirs(

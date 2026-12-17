@@ -3,7 +3,7 @@ title: Glossary
 section: Reference
 type: reference
 order: 1300
-summary: One-line definitions of the words you see in Spark Outpost - agent, mode, autonomy, sub-agent, thread, worktree, Jev and more.
+summary: One-line definitions of the words you see in Spark Outpost: agent, mode, autonomy, thread, worktree and more.
 ---
 
 | Term                   | Means                                                                                  |

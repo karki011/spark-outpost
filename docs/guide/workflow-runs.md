@@ -3,7 +3,7 @@ title: Follow a workflow run
 section: Sparks and workflows
 type: how-to
 order: 560
-summary: Read a workflow without editing it, run it from the Sparks page, follow each step live, stop the run and find every past run.
+summary: Read a workflow without editing it, run it, follow each step live, stop the run and find every past run.
 ---
 
 Follow a run. About 2 minutes.

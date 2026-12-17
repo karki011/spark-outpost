@@ -167,6 +167,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     collapseFinishedTurns: profile.collapse_finished_turns,
     suggestAsYouType: profile.suggest_as_you_type,
     compactIdleConversations: profile.compact_idle_conversations,
+    claudeAiConnectors: profile.claude_ai_connectors,
   };
   return { profile: result, providers, advisors };
 }
@@ -235,6 +236,7 @@ export async function updateProfile(
        suggest_as_you_type = COALESCE($38, suggest_as_you_type),
        compact_cold_cache = COALESCE($39, compact_cold_cache),
        acp_v2 = COALESCE($40, acp_v2),
+       claude_ai_connectors = COALESCE($41, claude_ai_connectors),
        updated_at = now()
      WHERE workspace_id = $1`,
     [
@@ -278,6 +280,7 @@ export async function updateProfile(
       update.suggestAsYouType ?? null,
       update.compactColdCache ?? null,
       update.acpV2 ?? null,
+      update.claudeAiConnectors ?? null,
     ],
   );
 }
@@ -306,6 +309,7 @@ export async function sparkPreferences(
     acpV2: effectiveAcpV2(profile.acp_v2),
     codeMode: profile.code_mode && process.env.SPARK_CODE_MODE !== '0',
     compactIdleConversations: profile.compact_idle_conversations,
+    claudeAiConnectors: profile.claude_ai_connectors,
   };
 }
 

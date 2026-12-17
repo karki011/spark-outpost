@@ -38,4 +38,5 @@ export const NEW_PROFILE = {
   collapseFinishedTurns: true,
   suggestAsYouType: true,
   compactIdleConversations: false,
+  claudeAiConnectors: false,
 };

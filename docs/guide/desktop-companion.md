@@ -3,7 +3,7 @@ title: Use Spark Island
 section: Mac app
 type: how-to
 order: 910
-summary: Turn on Spark Island in the Mac or Windows app, size and move it, and allow or deny an agent's request from the top of your screen.
+summary: Turn on Spark Island, size and move it, and answer an agent's request from the top of your screen.
 ---
 
 Adjust Spark Island and answer agents. About 2 minutes.

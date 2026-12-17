@@ -236,6 +236,7 @@ describe('switches', () => {
       .send('patch', '/api/profile', { agentInstructionsFile: '/tmp/instructions.md' })
       .expect(403);
     await phone.send('patch', '/api/profile', { agentInstructionsFile: '' }).expect(403);
+    await phone.send('patch', '/api/profile', { claudeAiConnectors: true }).expect(403);
     await phone
       .send('patch', '/api/profile', { prFollowUpBots: ['coderabbitai[bot]'] })
       .expect(403);

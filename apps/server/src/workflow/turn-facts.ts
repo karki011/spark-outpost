@@ -51,7 +51,9 @@ export async function sparkSession(db: Db, input: RunInput, known?: SparkPrefere
   const [teammate, sparkMemory] = spark
     ? await Promise.all([sparkBrief(spark), sparkMemoryFor(db, input.workspaceId, spark)])
     : [null, null];
-  return { ...prefs, aboutMe, teammate, sparkMemory };
+  const claudeAiConnectors =
+    prefs.claudeAiConnectors === true && !input.assistant && !input.reviewRun;
+  return { ...prefs, claudeAiConnectors, aboutMe, teammate, sparkMemory };
 }
 
 export function liveTurn(input: RunInput, session: TurnSession | null): { live?: LiveTurn } {

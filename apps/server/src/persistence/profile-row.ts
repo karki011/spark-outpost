@@ -47,6 +47,7 @@ export interface ProfileRow {
   collapse_finished_turns: boolean;
   suggest_as_you_type: boolean;
   compact_idle_conversations: boolean;
+  claude_ai_connectors: boolean;
 }
 
 export async function ensureProfile(db: Queryable, workspaceId: string): Promise<ProfileRow> {
@@ -61,7 +62,7 @@ export async function ensureProfile(db: Queryable, workspaceId: string): Promise
        morning_brief, compact_warn_percent, compact_at_percent, auto_compact,
        compact_at_break, compact_cold_cache,
        heartbeat, wide_window, busy_enter, archive_inactive_days, terminal_record_like_chat,
-       mac_control, code_mode, acp_v2, collapse_finished_turns, suggest_as_you_type, compact_idle_conversations,
+       mac_control, code_mode, acp_v2, collapse_finished_turns, suggest_as_you_type, compact_idle_conversations, claude_ai_connectors,
        week_recap, week_recap_day, to_char(week_recap_time, 'HH24:MI') AS week_recap_time,
        to_char(morning_brief_time, 'HH24:MI') AS morning_brief_time
      FROM profiles WHERE workspace_id = $1`,

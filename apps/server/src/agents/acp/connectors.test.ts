@@ -3,7 +3,9 @@ import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProtocolEntry } from '../../audit/protocol-entry.ts';
 import { createReviewTracker } from '../../audit/review-tracker.ts';
 import { createAuditRecorder } from '../../workflow/audit-recorder.ts';
-import { agentDefinitions, codexConfig } from './agents.ts';
+import { outsideServerTools, agentDefinitions, claudeSessionMeta, codexConfig } from './agents.ts';
+import { NO_CLAUDE_REPO, withClaudeConnectors } from './repo-session.ts';
+import { withClaudeSpark, type SparkToolsHint } from './spark-instructions.ts';
 import { approvalRequestFrom } from './permission-request.ts';
 
 interface CodexShape {
@@ -44,6 +46,87 @@ describe("the user's own connectors in a chat session Spark starts", () => {
         expect(options.settings.disableClaudeAiConnectors).toBe(true);
       }
     }
+  });
+});
+
+describe('claude.ai connectors the user turned on', () => {
+  const on = withClaudeConnectors(null, []);
+  const settingsOf = (repo: typeof on) =>
+    claudeOptions(claudeSessionMeta(['Read'], [], repo) as Record<string, unknown>);
+  const matchers = (repo: typeof on) =>
+    (settingsOf(repo).settings.hooks as { PreToolUse: { matcher: string }[] }).PreToolUse.map(
+      (entry) => entry.matcher,
+    );
+
+  it('load in a Claude session, with a hook that sends every connector call to the gate', () => {
+    const options = settingsOf(on);
+    expect(options.strictMcpConfig).toBe(false);
+    expect(options.settings.disableClaudeAiConnectors).toBe(false);
+    expect(options.settings.disableAllHooks).toBeUndefined();
+    const hooks = options.settings.hooks as { PreToolUse: { matcher: string; hooks: object[] }[] };
+    expect(hooks.PreToolUse).toHaveLength(1);
+    expect(JSON.stringify(hooks.PreToolUse[0]!.hooks)).toContain('permissionDecision');
+    const matcher = new RegExp(hooks.PreToolUse[0]!.matcher);
+    expect(matcher.test('mcp__claude_ai_Slack__slack_send_message')).toBe(true);
+    expect(matcher.test('Bash')).toBe(false);
+  });
+
+  it('sends every MCP server Spark did not set up to the gate, and leaves its own alone', () => {
+    const matcher = new RegExp(outsideServerTools(['spark', 'my server', 'linear']));
+    for (const own of ['mcp__spark__spark_docs', 'mcp__my_server__search', 'mcp__linear__get']) {
+      expect(matcher.test(own)).toBe(false);
+    }
+    for (const outside of [
+      'mcp__claude_ai_Gmail__send_message',
+      'mcp__from_claude_json__run',
+      'mcp__sparkly__anything',
+      'mcp__linear_copy__get',
+    ]) {
+      expect(matcher.test(outside)).toBe(true);
+    }
+  });
+
+  it('never takes a folder’s allow rule as a server Spark set up', () => {
+    const repo = withClaudeSpark(
+      { ...NO_CLAUDE_REPO, allowRules: ['mcp__claude_ai_Slack'], connectors: ['linear'] },
+      undefined,
+      true,
+      { name: 'spark' } as SparkToolsHint,
+    );
+    expect(repo?.connectors).toEqual(['linear', 'spark']);
+    const matcher = new RegExp(matchers(repo)[0]!);
+    expect(matcher.test('mcp__claude_ai_Slack__slack_send_message')).toBe(true);
+    expect(matcher.test('mcp__spark__spark_docs')).toBe(false);
+  });
+
+  it('keeps the folder’s own hooks beside that hook', () => {
+    const own = { matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] };
+    expect(matchers({ ...NO_CLAUDE_REPO, hooks: { PreToolUse: [own] }, connectors: [] })).toEqual([
+      'Bash',
+      'mcp__.*',
+    ]);
+  });
+
+  it('leaves a session unchanged while the setting is off', () => {
+    expect(withClaudeConnectors(null, null)).toBeNull();
+    const options = settingsOf(null);
+    expect(options.strictMcpConfig).toBe(true);
+    expect(options.settings.disableClaudeAiConnectors).toBe(true);
+    expect(options.settings.disableAllHooks).toBe(true);
+  });
+
+  it('reads a connector call as a call to that connector, so it counts as a send', () => {
+    const call: acp.ToolCallUpdate = {
+      toolCallId: 'c-1',
+      title: 'claude_ai_Slack: slack_send_message',
+      rawInput: { channel: 'general', text: 'hi' },
+      _meta: { claudeCode: { mcpServer: { name: 'claude.ai Slack', source: 'claudeai' } } },
+    };
+    const request = approvalRequestFrom(
+      { sessionId: 's', toolCall: call, options: [] },
+      { rpcId: null, roots: [], cwd: '/work/app', home: '/Users/me' },
+    );
+    expect(request.mcpServer).toBe('claude.ai Slack');
   });
 });
 
