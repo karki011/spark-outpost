@@ -254,6 +254,7 @@ describe('a comment on a pull request in the linked repository that the chat did
     'gh pr comment 77 --repo other/repo --body hi',
     'gh pr comment 77 -R other/repo --body-file -',
     'gh pr comment 77 -R github.com/other/repo --body hi',
+    'gh pr comment 77 -R other/repo --body https://ghe.example.com/notes',
     'gh pr comment https://github.com/other/repo/pull/77 --body hi',
   ])('asks in every mode in another repository: %s', (command) => {
     for (const posture of POSTURES) {
@@ -306,6 +307,12 @@ describe('a comment on a pull request in the linked repository that the chat did
       once: [],
     };
     expect(chatRun('auto', FULL_AUTO, command, FOLLOWED, company).verdict).toBe('reject');
+    const denied: SparkRuleContext = {
+      rules: { ...NO_SPARK_RULES, user: { allow: [], ask: [], deny: ['Gh(pr close)'] } },
+      once: [],
+    };
+    const withDenied = `gh pr merge 3 && gh pr close 4 && ${command}`;
+    expect(chatRun('full_access', FULL_AUTO, withDenied, FOLLOWED, denied).verdict).toBe('reject');
     const chained = `gh pr create --title x --body y && ${command}`;
     expect(chatRun('full_access', FULL_AUTO, chained, FOLLOWED, NO_RULES).verdict).not.toBe(
       'allow',
