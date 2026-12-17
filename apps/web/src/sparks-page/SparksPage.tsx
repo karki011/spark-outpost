@@ -14,7 +14,7 @@ import { PlusIcon } from '../ui/icons.tsx';
 import { PageTabs } from '../ui/PageTabs.tsx';
 import { BuilderDock, type DockSpark } from './BuilderDock.tsx';
 import { BuilderDrafts } from './BuilderDrafts.tsx';
-import { useOngoingBuilder } from './ongoing-builder.ts';
+import { forgetClosedBuilder, useOngoingBuilder } from './ongoing-builder.ts';
 import { BuilderButton, BuilderButtonContext } from './builder-button.tsx';
 import { CrewTab } from './CrewTab.tsx';
 import { SparkDetail } from './SparkDetail.tsx';
@@ -73,6 +73,7 @@ export function SparksPage() {
     setBuilderChatId(null);
   }, [markClosed]);
   const startBuilder = useCallback(() => {
+    forgetClosedBuilder();
     setBuilderChatId(null);
     setBuilderOpen(true);
   }, []);
@@ -83,6 +84,7 @@ export function SparksPage() {
       requestChat(draft.conversationId);
       return;
     }
+    forgetClosedBuilder();
     setBuilderChatId(draft.conversationId);
     setBuilderOpen(true);
   }, []);

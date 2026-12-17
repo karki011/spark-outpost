@@ -160,6 +160,9 @@ describe('the read-only workflow view', () => {
       'Workflows',
       'Edit',
       'Run',
+      'Expand all',
+      expect.stringMatching(/^Pip\. Starts first/),
+      expect.stringMatching(/^Wren\. After Pip/),
       'View history',
       expect.stringMatching(/^Open the run from /),
     ]);
@@ -207,6 +210,7 @@ describe('the read-only workflow view', () => {
       steps: [{ ...workflow.steps[0], agent: { provider: 'codex' } }, workflow.steps[1]],
     });
     view({ workflow: overridden });
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
 
     const steps = screen.getByRole('list', { name: 'Steps' });
     expect(steps.textContent).toContain('Codex · Mode from the chatStep override');

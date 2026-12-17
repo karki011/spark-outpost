@@ -7,6 +7,7 @@ import { ChatView } from '../chat/ChatView.tsx';
 import { ChatPaneContext, type ChatPane } from '../chat/split/chat-pane.ts';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { CheckIcon, PlusIcon, XIcon } from '../ui/icons.tsx';
+import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
 import { PanelResizer } from '../ui/PanelResizer.tsx';
 import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts';
 import { builderApi, builderKeys } from './builder-api.ts';
@@ -184,7 +185,7 @@ export function BuilderDock({ chatId, spark = null, onChat, onClose }: BuilderDo
           {problem ? (
             <p role="alert">{problem.message || 'The builder chat didn’t open.'}</p>
           ) : (
-            <p>Opening the chat…</p>
+            <LoadingBlob size="sm" line="Opening the chat…" />
           )}
           <button type="button" className="btn sm" onClick={onClose}>
             Close

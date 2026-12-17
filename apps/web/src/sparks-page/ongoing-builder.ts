@@ -21,6 +21,14 @@ function rememberClosed(conversationId: string): void {
   }
 }
 
+export function forgetClosedBuilder(): void {
+  try {
+    localStorage.removeItem(CLOSED_KEY);
+  } catch {
+    return;
+  }
+}
+
 export function useOngoingBuilder(onOngoing: () => void): () => void {
   const client = useQueryClient();
   const key = builderKeys.current(null, null);
@@ -37,6 +45,7 @@ export function useOngoingBuilder(onOngoing: () => void): () => void {
     onOngoing();
   }, [ongoing, onOngoing]);
   return useCallback(() => {
+    offered.current = true;
     const shown = client.getQueryData<BuilderChat | null>(builderKeys.current(null, null));
     if (shown) rememberClosed(shown.conversationId);
   }, [client]);

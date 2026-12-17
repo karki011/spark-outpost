@@ -5,13 +5,17 @@ interface LoadingBlobProps {
   line: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  quiet?: boolean;
 }
 
 const PIXELS = { sm: 22, md: 36, lg: 48 } as const;
 
-export function LoadingBlob({ line, size = 'md', className }: LoadingBlobProps) {
+export function LoadingBlob({ line, size = 'md', className, quiet }: LoadingBlobProps) {
   return (
-    <div className={className ? `loadblob ${size} ${className}` : `loadblob ${size}`} role="status">
+    <div
+      className={className ? `loadblob ${size} ${className}` : `loadblob ${size}`}
+      role={quiet ? undefined : 'status'}
+    >
       <span className="loadblob-scene" aria-hidden="true">
         <BlobScout size={PIXELS[size]} mood="working" />
         <svg className="loadblob-glass" viewBox="0 0 16 16">

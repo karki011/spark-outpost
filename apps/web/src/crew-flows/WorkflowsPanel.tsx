@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { WorkflowRun, WorkflowStep } from '@spark-outpost/contracts';
 import { rememberWorkflowPlace, rememberedWorkflowPlace } from '../sparks-page/sparks-route.ts';
 import { WarnIcon } from '../ui/icons.tsx';
+import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { NewWorkflow } from './NewWorkflow.tsx';
 import { useWorkflowRunRequests } from './run-route.ts';
 import { useWorkflowRequests } from './workflow-route.ts';
@@ -14,6 +15,7 @@ import { defaultLibraryFilter } from './WorkflowLibrary.tsx';
 import { WorkflowList } from './WorkflowList.tsx';
 import { WorkflowsEmpty } from './WorkflowsEmpty.tsx';
 import { WorkflowView } from './WorkflowView.tsx';
+import { WorkflowWait } from './WorkflowWait.tsx';
 import { workflowId } from './workflow-model.ts';
 import { suggestWorkflows } from './workflow-suggestions.ts';
 
@@ -128,6 +130,7 @@ export function WorkflowsPanel() {
             </button>
           </>
         )}
+        {file.isPending && <WorkflowWait onBack={toList} />}
         {file.data && (
           <WorkflowEditor
             key={view.id}
@@ -158,6 +161,7 @@ export function WorkflowsPanel() {
             </button>
           </>
         )}
+        {file.isPending && <WorkflowWait onBack={() => leaveView(id)} />}
         {file.data && (
           <WorkflowView
             key={id}
@@ -185,6 +189,9 @@ export function WorkflowsPanel() {
   return (
     <div className="wf-panel" aria-busy={loading || undefined}>
       {error && <Problem text={error.message} />}
+      {loading && !error && (
+        <Skeleton shape="cards" rows={3} label="Loading workflows" className="wf-list" />
+      )}
       {!loading && !error && list.data?.length === 0 && (
         <WorkflowsEmpty
           sparkCount={crew.sparks.length}

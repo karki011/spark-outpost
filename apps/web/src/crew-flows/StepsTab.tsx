@@ -1,3 +1,4 @@
+import { GraphWait } from './WorkflowWait.tsx';
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   workflowStages,
@@ -108,7 +109,7 @@ export function StepsTab(props: StepsTabProps) {
         {props.footer}
       </div>
       <div className="wf-canvas">
-        <Suspense fallback={null}>
+        <Suspense fallback={<GraphWait />}>
           <FlowGraph
             steps={steps}
             labels={labels}

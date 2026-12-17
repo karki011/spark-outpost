@@ -1,6 +1,7 @@
 import './workflow-editor.css';
 import './run-view.css';
 import './run-log.css';
+import { GraphWait } from './WorkflowWait.tsx';
 import { saveResponse } from '../ui/save-response.ts';
 import { runMetadata, type RunLogRow, KIND_WORDS } from './run-log-model.ts';
 import { lazy, Suspense, useMemo, useState } from 'react';
@@ -210,7 +211,7 @@ function Loaded({
       )}
       <div className="wf-body">
         <div className="wf-canvas">
-          <Suspense fallback={null}>
+          <Suspense fallback={<GraphWait />}>
             <FlowGraph
               steps={graphSteps}
               labels={labels}

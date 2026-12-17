@@ -1,4 +1,5 @@
 import './test-run.css';
+import { GraphWait } from './WorkflowWait.tsx';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -157,7 +158,7 @@ export function TestRunView(props: TestRunViewProps) {
         <div className="wf-body wf-test-body">
           {steps.length > 1 && (
             <div className="wf-canvas">
-              <Suspense fallback={null}>
+              <Suspense fallback={<GraphWait />}>
                 <FlowGraph
                   steps={steps}
                   labels={labels}
