@@ -33,7 +33,7 @@ export function noGuideMatch(pages: readonly GuidePage[]) {
   return {
     matches: [],
     sections: guideListing(pages),
-    note: 'No guide page matched. Here is every page; read one with `page`.',
+    note: 'No match. Pick a `page`.',
   };
 }
 

@@ -22,7 +22,7 @@ import {
 export const SUGGEST_SHAPE =
   'You can\'t start threads. When a separate piece of work should ship on its own, add a "Suggested threads:" section with one line per piece, "- Title: what it does".';
 
-export const REPORT_SHAPE = `End your reply with a "Result:" line (done, partial or blocked: blocked when something stopped you or needs the user; a check or review that found problems is done), then three labelled sections, each on its own line: "Changed:" (what you changed), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. ${SUGGEST_SHAPE} Do not report the branch, the pull request or whether the change is committed or pushed: Spark adds its own record of them.`;
+export const REPORT_SHAPE = `End your reply with a "Result:" line (done, partial or blocked: blocked when something stopped you or needs the user; a check or review that found problems is done), then four labelled sections, each on its own line: "Changed:" (what you changed), "Proof:" (each check you ran with its result, measured against the task's "Done when"; inconclusive when a check could not run), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. ${SUGGEST_SHAPE} Do not report the branch, the pull request or whether the change is committed or pushed: Spark adds its own record of them.`;
 
 export const TURN_REASONS = {
   failed: 'Its turn failed.',
@@ -35,14 +35,14 @@ const SAID_MAX = 6000;
 const REASON_MAX = 300;
 const OPENING_LINES = 6;
 const LABEL_LINE =
-  /^[\s>*_#-]*(result|changed|risks|blockers|suggested threads)[*_]*\s*:[*_]*\s*(.*)$/i;
+  /^[\s>*_#-]*(result|changed|proof|risks|blockers|suggested threads)[*_]*\s*:[*_]*\s*(.*)$/i;
 const HEADING_ONLY = /^[\s>*_#-]*suggested threads[*_]*\s*$/i;
 const BARE_PIECE = /^\s*(?:\*\*|__)?[A-Za-z0-9][^:.!?]{0,78}?(?:\*\*|__)?\s*(?::|\s[—–-])\s+\S/;
 const BULLET = /^\s*[-*+]\s+/;
 const OTHER_LABEL_LINE =
   /^\s*(?:#{1,6}\s+\S|(?:>\s*)?(?:\*\*|__)?[A-Z][A-Za-z]*(?: [A-Za-z]+){0,3}(?:\*\*|__)?\s*:(?:\*\*|__)?(?:\s|$))/;
 
-type Section = 'result' | 'changed' | 'risks' | 'blockers' | 'suggested';
+type Section = 'result' | 'changed' | 'proof' | 'risks' | 'blockers' | 'suggested';
 
 function sectionOf(label: string): Section {
   const lower = label.toLowerCase();
@@ -217,6 +217,7 @@ export function buildReport(turn: ReportTurn, facts: ReportFacts): ThreadReport 
     status: reason === null && !blocked ? facts.status : 'needs_you',
     reason,
     ...sections,
+    proof: found.get('proof') ?? NONE_STATED,
     risks: found.get('risks') ?? NONE_STATED,
     suggested: suggestedThreads(found.get('suggested') ?? ''),
     said,
@@ -275,6 +276,7 @@ export function reportText(
   return [
     `Status: ${statusWords({ ...report, status: reportStatus(report) }, reportBlocked(report))}`,
     `Changed: ${report.changed}`,
+    `Proof: ${report.proof || NONE_STATED}`,
     `Branch and pull request: ${recordLine(report)}`,
     ...(userStarted ? [USER_STARTED_REPORT] : []),
     `Risks: ${report.risks}`,

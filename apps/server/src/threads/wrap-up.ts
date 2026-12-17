@@ -18,7 +18,7 @@ const OPENING =
 const RECORD =
   "What each line says about branches, commits, pushes and pull requests is Spark's own record as it is now: report it as it stands, whatever a thread's report said about committing or pushing.";
 const ASK =
-  'Reply with a wrap-up for the user: what was done, what failed or was stopped, which threads need them, which pull requests are open and the order to merge them. This is a report and asks for no new work.';
+  'Reply with a wrap-up for the user: what was done, what failed or was stopped, which threads need them, which pull requests are open and the order to merge them. Give a table with one row per thread: its done check, the proof its report showed and its status; say so where a report showed no proof. This is a report and asks for no new work.';
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();

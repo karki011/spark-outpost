@@ -3,7 +3,7 @@ import { agentAnswersSchema, agentFormSchema } from './agent-questions.ts';
 import { checkpointKindSchema, checkpointPayloadSchema } from './checkpoints.ts';
 import type { InvolvementLevel } from './involvement-levels.ts';
 import { workPlaceSchema } from './chat-workspace.ts';
-import { projectNameSchema } from './projects.ts';
+import { CHECK_RECIPE_MAX, projectNameSchema } from './projects.ts';
 import { SPARK_ACTION_KIND, sparkActionEditsSchema, sparkActionSchema } from './spark-actions.ts';
 import { sparkResultSchema } from './spark-result.ts';
 import { sparkRuleAnswerSchema, sparkRuleRefusalSchema } from './spark-rules.ts';
@@ -215,6 +215,7 @@ export const updateProjectRequestSchema = z
     name: projectNameSchema.optional(),
     commandAllowlist: commandAllowlistSchema.optional(),
     workPlace: workPlaceSchema.optional(),
+    checkRecipe: z.string().trim().max(CHECK_RECIPE_MAX).optional(),
   })
   .refine((body) => Object.values(body).some((value) => value !== undefined));
 export type UpdateProjectRequest = z.input<typeof updateProjectRequestSchema>;

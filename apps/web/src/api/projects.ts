@@ -25,7 +25,7 @@ import {
 } from '@spark-outpost/contracts';
 import { request } from './client.ts';
 
-export type ProjectSettings = Pick<UpdateProjectRequest, 'workPlace'>;
+export type ProjectSettings = Pick<UpdateProjectRequest, 'workPlace' | 'checkRecipe'>;
 
 export interface FolderPick {
   files: 'instructions' | 'executable' | null;

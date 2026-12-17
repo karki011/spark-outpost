@@ -135,11 +135,27 @@ describe('projects', () => {
       preview: null,
       campConversationId: null,
       campLeaderTeammateId: null,
+      checkRecipe: '',
     });
     const again = await post('/api/projects', { rootPath: root }).expect(200);
     expect(again.body).toEqual(project);
     const list = await get('/api/projects').expect(200);
     expect(list.body).toEqual([{ ...project, lastUsedAt: project.createdAt }]);
+  });
+
+  it('saves how to check work in a camp, keeps it across other changes and clears it', async () => {
+    const project = await linked(root);
+    const patch = (body: unknown) =>
+      request(app)
+        .patch(`/api/projects/${project.id}`)
+        .set(LOCAL_HEADERS)
+        .send(body as object);
+    const saved = await patch({ checkRecipe: '  Run pnpm test.  ' }).expect(200);
+    expect(saved.body.checkRecipe).toBe('Run pnpm test.');
+    const renamed = await patch({ name: 'shop' }).expect(200);
+    expect(renamed.body).toMatchObject({ name: 'shop', checkRecipe: 'Run pnpm test.' });
+    expect((await patch({ checkRecipe: '' }).expect(200)).body.checkRecipe).toBe('');
+    await patch({ checkRecipe: 'x'.repeat(2001) }).expect(400);
   });
 
   it('refuses the disk root, the home folder, files, and missing folders', async () => {

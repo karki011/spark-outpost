@@ -46,6 +46,9 @@ const SANDBOXED_GIT =
 const UNSEEN =
   'The user does not see this message: write your reply as a plain statement of what you did, not as an answer to it.';
 
+const DESCRIPTION =
+  'Write the pull request description for a reviewer who was not here: what changed and why, each check you ran with its result, a screenshot for a UI change when you have one, and what you did not check. Fill in the repository’s pull request template when it has one.';
+
 const LIMITS =
   'Never force-push, push any other branch or the base branch, or change git remotes; nothing merges.';
 
@@ -85,6 +88,7 @@ function firstPublishLines(branch: string, facts: PublishPromptFacts): string[] 
   return [
     `The work on this task is finished. Publish it now, in this turn, and change nothing else: commit it, ${pushStep(branch)} and open its pull request with \`gh pr create\`, or with \`spark_pull_request\` when you have that tool.`,
     'Open exactly one pull request for the whole change; when one already exists for this branch, push to it and update its description instead of opening another.',
+    DESCRIPTION,
     ...(base ? [pullBaseLine(base)] : []),
     ...(facts.draftAsked ? ['Open it as a draft (`gh pr create --draft`, or `draft: true`).'] : []),
     `${LIMITS} ${HOOKS}`,

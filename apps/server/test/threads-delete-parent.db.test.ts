@@ -22,6 +22,7 @@ import {
   threadsOf,
   THREE_PIECES,
   userTurn,
+  withDoneChecks,
   type ParentChat,
   type ThreadRecord,
 } from './thread-plan-fixtures.ts';
@@ -57,7 +58,7 @@ async function split(mode: string): Promise<ThreadRecord[]> {
     runId,
     actions: recorded.hooks,
   });
-  await tools.call('spark_threads', { pieces: THREE_PIECES });
+  await tools.call('spark_threads', { pieces: withDoneChecks(THREE_PIECES) });
   if (mode === 'default') await confirmCard(t);
   const pieces = await threadsOf(t, parent.id);
   expect(pieces).toHaveLength(3);
