@@ -45,22 +45,6 @@
   white-space: nowrap;
 }
 
-.row-word {
-  flex: none;
-  margin-left: 4px;
-}
-
-.row.active .row-word .sub-status > span {
-  color: var(--text);
-}
-
-@media (hover: hover) {
-  .row:hover .row-word,
-  .row:focus-within .row-word {
-    visibility: hidden;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .sub-status[data-status='working'] > svg {
     animation: rot 1.4s linear infinite;

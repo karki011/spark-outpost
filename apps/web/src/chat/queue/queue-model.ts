@@ -26,7 +26,7 @@ export function queueNote(mode: QueueMode, count: number): string {
   return count === 1 ? 'Sends when this turn ends' : 'Send in order when this turn ends';
 }
 
-type Authored = Pick<QueuedMessage, 'sparkRuleCardId' | 'origin' | 'fromChat'>;
+type Authored = Pick<QueuedMessage, 'sparkRuleCardId' | 'origin' | 'fromChat' | 'threadNote'>;
 
 export function typedByUser(item: Authored): boolean {
   return !item.sparkRuleCardId && !item.origin;
@@ -63,8 +63,15 @@ const ORIGIN_TAGS: Record<NonNullable<QueuedMessage['origin']>, string> = {
   workflow: 'Workflow report',
 };
 
+const THREAD_TAGS: Record<NonNullable<QueuedMessage['threadNote']>, string> = {
+  report: 'Thread report',
+  wrap_up: 'Threads wrap-up',
+  suggestion: 'Thread suggestion',
+};
+
 export function authorTag(item: Authored): string | null {
   if (item.sparkRuleCardId) return 'Retry';
+  if (item.threadNote) return THREAD_TAGS[item.threadNote];
   if (item.origin === 'chat' && item.fromChat) return `From ${item.fromChat}`;
   return item.origin ? ORIGIN_TAGS[item.origin] : null;
 }

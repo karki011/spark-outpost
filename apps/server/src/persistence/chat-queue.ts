@@ -32,12 +32,22 @@ function suggestedLine(titles: readonly string[] | null | undefined): string | n
   return titles?.length ? `Suggested threads: ${titles.join(', ')}` : null;
 }
 
+const THREAD_NOTES = new Set(['report', 'wrap_up', 'suggestion']);
+
+function threadNote(row: QueueRow): QueuedMessage['threadNote'] {
+  return row.ask_kind && THREAD_NOTES.has(row.ask_kind)
+    ? (row.ask_kind as QueuedMessage['threadNote'])
+    : undefined;
+}
+
 function shownContent(row: QueueRow): string {
+  const note = threadNote(row);
+  if (!note) return row.content;
+  if (note === 'wrap_up') return 'Spark asks this chat’s agent to sum up its threads';
+  const from = row.from_chat ? `“${row.from_chat}”` : 'a thread';
   const suggested = suggestedLine(row.suggested);
-  if (row.ask_kind === 'wrap_up') return 'Wrap-up';
-  if (row.ask_kind === 'suggestion') return suggested ?? 'Suggested threads';
-  if (row.ask_kind === 'report') return suggested ? `Report · ${suggested}` : 'Report';
-  return row.content;
+  const lead = note === 'report' ? `${from} finished its turn` : `From ${from}`;
+  return suggested ? `${lead} · ${suggested}` : lead;
 }
 
 function toQueued(row: QueueRow): QueuedMessage {
@@ -50,6 +60,7 @@ function toQueued(row: QueueRow): QueuedMessage {
     ...(row.spark_rule_card_id ? { sparkRuleCardId: row.spark_rule_card_id } : {}),
     ...(row.origin ? { origin: row.origin } : {}),
     ...(row.from_chat ? { fromChat: row.from_chat } : {}),
+    ...(threadNote(row) ? { threadNote: threadNote(row) } : {}),
     ...(row.from_command ? { fromCommand: true } : {}),
     ...(row.annotations?.length ? { annotations: row.annotations } : {}),
     ...(row.attachment_ids?.length ? { attachmentIds: row.attachment_ids } : {}),

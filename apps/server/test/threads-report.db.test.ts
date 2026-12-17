@@ -213,7 +213,11 @@ describe('a thread’s report to its parent', () => {
     expect(queued.rowCount).toBe(1);
     expect(await turnsOf(t, parent.id)).toHaveLength(1);
     const [item] = await listQueue(t.db, parent.id);
-    expect(item).toMatchObject({ content: 'Report', fromChat: 'Orders API' });
+    expect(item).toMatchObject({
+      content: '“Orders API” finished its turn',
+      fromChat: 'Orders API',
+      threadNote: 'report',
+    });
   });
 
   it('is delivered once when Spark stopped between writing it and delivering it', async () => {

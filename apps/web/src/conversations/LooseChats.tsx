@@ -11,7 +11,6 @@ export interface RowsOptions {
   sortable: boolean;
   enabled: boolean;
   nested?: ReadonlySet<string>;
-  leads?: ReadonlySet<string>;
 }
 
 export type RenderRows = (

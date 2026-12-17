@@ -1,7 +1,7 @@
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project, TeammateView } from '@spark-outpost/contracts';
 import type { Camp } from './camp-groups.ts';
-import { nestThreads } from './camp-nesting.ts';
+import { nestCamp } from './camp-nesting.ts';
 import { CampDoneFold } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
@@ -67,8 +67,11 @@ export function ActiveChats({
       tucked: 0,
       doneShown: true,
     };
-    const pinned = nestThreads(rowsIn(pinnedIn(id)), project.campConversationId);
-    const rest = nestThreads(rowsIn(listIn(id)), project.campConversationId);
+    const { pinned, rest } = nestCamp(
+      rowsIn(pinnedIn(id)),
+      rowsIn(listIn(id)),
+      project.campConversationId,
+    );
     const chats = camp.conversation ? [camp.conversation, ...camp.threads] : camp.threads;
     return [{ project, camp, pinned, rest, chats, count: camp.threads.length }];
   });
@@ -109,19 +112,16 @@ export function ActiveChats({
                 renderRows(`camp:${project.id}`, [camp.conversation], {
                   sortable: false,
                   enabled: false,
-                  leads: new Set([camp.conversation.id]),
                 })}
               {renderRows(pinnedIn(project.id), pinned.rows, {
                 sortable: pinned.nested.size === 0,
                 enabled: open,
                 nested: pinned.nested,
-                leads: camp.leads,
               })}
               {renderRows(listIn(project.id), rest.rows, {
                 sortable: rest.nested.size === 0,
                 enabled: open,
                 nested: rest.nested,
-                leads: camp.leads,
               })}
               {camp.tucked > 0 && (
                 <CampDoneFold

@@ -280,7 +280,6 @@ export const ConversationList = memo(function ConversationList({
     sortable: boolean,
     index: number,
     nested = false,
-    lead = false,
   ) => (
     <ChatRow
       key={chat.id}
@@ -292,7 +291,6 @@ export const ConversationList = memo(function ConversationList({
       flash={chat.id === actions.flashId}
       index={index}
       nested={nested}
-      lead={lead}
       parentShown={searching || listing !== 'active'}
       campHome={campHomeIds.has(chat.id)}
       leader={leaderOfChat(leaders, chat)}
@@ -315,7 +313,7 @@ export const ConversationList = memo(function ConversationList({
   const renderRows = (
     id: string,
     rows: readonly ConversationSummary[],
-    { sortable, enabled, nested, leads }: RowsOptions,
+    { sortable, enabled, nested }: RowsOptions,
   ) => (
     <ChatRows
       key={id}
@@ -323,13 +321,7 @@ export const ConversationList = memo(function ConversationList({
       chats={rows}
       sortable={sortable}
       renderRow={(chat, index) =>
-        renderRow(
-          chat,
-          canDrag && enabled,
-          index,
-          nested?.has(chat.id) ?? false,
-          leads?.has(chat.id) ?? false,
-        )
+        renderRow(chat, canDrag && enabled, index, nested?.has(chat.id) ?? false)
       }
     />
   );

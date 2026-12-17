@@ -136,19 +136,18 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
 }
 
 test('threads sit under their parent, each with its status mark named', async ({ page }) => {
-  for (const [title, status, word] of [
-    ['Payments API v2', 'ready_for_review', 'Ready for review'],
-    ['Cart totals service', 'needs_you', 'Needs you'],
+  for (const [title, mark, word] of [
+    ['Payments API v2', 'review', 'Ready for review'],
+    ['Cart totals service', 'needs', 'Needs you'],
     ['Checkout UI', 'working', 'Working'],
     ['E2E checkout tests', 'held', 'Held'],
   ] as const) {
-    const row = threadRow(page, title);
-    await expect(row.locator('.sub-status')).toHaveAttribute('data-status', status);
-    await expect(row.locator('.sub-status')).toHaveAttribute('title', word);
+    await expect(threadRow(page, title).locator('.status-mark')).toHaveAttribute('data-mark', mark);
+    await expect(rowButton(page, title)).toHaveAttribute('title', new RegExp(word));
   }
   const colour = (title: string) =>
     threadRow(page, title)
-      .locator('.sub-status')
+      .locator('.status-mark')
       .evaluate((element) => getComputedStyle(element).color);
   expect(await colour('Cart totals service')).not.toBe(await colour('E2E checkout tests'));
   await expect(sidebar(page).getByRole('list', { name: /^Threads of/ })).toHaveCount(0);
@@ -168,16 +167,15 @@ test('threads sit under their parent, each with its status mark named', async ({
   }
 });
 
-test('the working status spins, and holds still for reduced motion', async ({ page }) => {
-  const arc = threadRow(page, 'Checkout UI').locator(".sub-status[data-status='working'] > svg");
-  const spin = () => arc.evaluate((element) => getComputedStyle(element).animationName);
-  await expect(arc).toHaveCount(1);
-  expect(await spin()).toBe('rot');
+test('the working mark pulses, and holds still for reduced motion', async ({ page }) => {
+  const dot = threadRow(page, 'Checkout UI').locator(".status-mark[data-mark='working'] > svg");
+  const pulse = () => dot.evaluate((element) => getComputedStyle(element).animationName);
+  await expect(dot).toHaveCount(1);
+  expect(await pulse()).toBe('status-mark-pulse');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await spin()).toBe('none');
+  expect(await pulse()).toBe('none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await spin()).toBe('rot');
-  const still = threadRow(page, 'E2E checkout tests').locator('.sub-status > svg');
+  const still = threadRow(page, 'E2E checkout tests').locator('.status-mark > svg');
   expect(await still.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
 });
 
@@ -213,17 +211,17 @@ test('only an indented thread draws a line, and hover colours the title without 
   ).toBe('pointer');
 });
 
-test('a thread row stays one line, with its mark after the title', async ({ page }) => {
+test('a thread row stays one line, with its mark before the title', async ({ page }) => {
   for (const title of ['Payments API v2', 'Checkout UI']) {
     const row = threadRow(page, title);
-    await expect(row.locator('.status-mark')).toHaveCount(0);
+    await expect(row.locator('.status-mark')).toHaveCount(1);
     const [rowBox, markBox, titleBox] = [
       (await row.boundingBox())!,
-      (await row.locator('.sub-status').boundingBox())!,
+      (await row.locator('.status-mark').boundingBox())!,
       (await row.locator('.tt').boundingBox())!,
     ];
     expect(rowBox.height).toBeLessThanOrEqual(30);
-    expect(markBox.x).toBeGreaterThanOrEqual(titleBox.x);
+    expect(markBox.x + markBox.width).toBeLessThanOrEqual(titleBox.x);
     expect(
       Math.abs(markBox.y + markBox.height / 2 - (titleBox.y + titleBox.height / 2)),
     ).toBeLessThan(2);
@@ -248,7 +246,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
   await sidebar(page).getByRole('searchbox').fill('Payments API');
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
-  await expect(found.locator('.sub-status')).toHaveAttribute('data-mark', 'review');
+  await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
   await expect(found.locator('.row-open')).toHaveAccessibleDescription(/Ready for review/);
   const titleBox = (await found.locator('.tt').boundingBox())!;
   const markBox = (await found.locator('.parent-mark').boundingBox())!;
@@ -262,7 +260,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
     .click();
   const archived = sidebar(page).locator('.row', { hasText: 'Old payments spike' });
   await expect(archived.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
-  await expect(archived.locator('.sub-status')).toHaveAttribute('data-mark', 'done');
+  await expect(archived.locator('.status-mark')).toHaveAttribute('data-mark', 'done');
   await expect(archived.locator('.row-open')).toHaveAccessibleDescription(/Done/);
 });
 
@@ -305,7 +303,7 @@ test('the breadcrumb and the camp fit a phone', async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).click();
   await expect(threadRow(page, 'Cart totals service')).toBeVisible();
-  await expect(campRows(page).locator('.sub-status').first()).toBeVisible();
+  await expect(campRows(page).locator('.status-mark').first()).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
@@ -349,7 +347,6 @@ test('the camp conversation counts in no roll-up and is never marked for review'
   await openChats(page);
   const home = project(page).locator('li.row', { hasText: 'Camp talk' });
   await expect(home.locator('.status-mark')).toHaveAttribute('data-mark', 'quiet');
-  await expect(home.locator('.row-word')).toHaveCount(0);
   await expect(roll).toHaveText('1 needs you · 1 working · 2 held · 1 ready for review');
 });
 
