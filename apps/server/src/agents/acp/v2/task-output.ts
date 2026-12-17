@@ -6,12 +6,14 @@ import path from 'node:path';
 export interface TaskOutputs {
   pathOf(taskId: string): string | null;
   write(taskId: string, text: string, replace: boolean): void;
+  finished(taskId: string): void;
   ended(taskId: string): void;
   settled(): Promise<void>;
   close(): void;
 }
 
 export const TASK_TAIL_CHARS = 64 * 1024;
+const PARKED_TAILS = 16;
 const SAFE_TASK_ID = /^[A-Za-z0-9_-]{1,200}$/;
 
 export function createTaskOutputs(parent: string = tmpdir()): TaskOutputs {
@@ -21,13 +23,25 @@ export function createTaskOutputs(parent: string = tmpdir()): TaskOutputs {
   let writing: Promise<void> = Promise.resolve();
   let closed = false;
 
+  const dirty = new Set<string>();
+  const parked: string[] = [];
+  let flushing = false;
+
+  const flush = async () => {
+    for (const taskId of dirty) {
+      dirty.delete(taskId);
+      const file = files.get(taskId);
+      if (file && !closed) await writeFile(file, tails.get(taskId) ?? '').catch(() => undefined);
+    }
+    flushing = false;
+  };
+
   const save = (taskId: string) => {
-    const file = files.get(taskId);
-    if (!file) return;
-    const text = tails.get(taskId) ?? '';
-    writing = writing
-      .then(() => (closed ? undefined : writeFile(file, text)))
-      .catch(() => undefined);
+    if (!files.has(taskId)) return;
+    dirty.add(taskId);
+    if (flushing) return;
+    flushing = true;
+    writing = writing.then(flush);
   };
 
   return {
@@ -52,6 +66,14 @@ export function createTaskOutputs(parent: string = tmpdir()): TaskOutputs {
       tails.set(taskId, next.length > TASK_TAIL_CHARS ? next.slice(-TASK_TAIL_CHARS) : next);
       save(taskId);
     },
+    finished(taskId) {
+      if (files.has(taskId) || !tails.has(taskId) || parked.includes(taskId)) return;
+      parked.push(taskId);
+      while (parked.length > PARKED_TAILS) {
+        const oldest = parked.shift();
+        if (oldest !== undefined && !files.has(oldest)) tails.delete(oldest);
+      }
+    },
     ended(taskId) {
       tails.delete(taskId);
     },
@@ -60,6 +82,7 @@ export function createTaskOutputs(parent: string = tmpdir()): TaskOutputs {
       closed = true;
       tails.clear();
       files.clear();
+      dirty.clear();
       if (root) rmSync(root, { recursive: true, force: true });
       root = null;
     },

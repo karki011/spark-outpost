@@ -352,7 +352,13 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
     send('subagent_update', { sessionId: 'c', title: 'Builder', description: 'Build' });
     send('subagent_update', idle);
     expect(send('subagent_update', { sessionId: 'c', state: { state: 'running' } })).toContainEqual(
-      { kind: 'subagent_started', id: 'c:generation:2', parentId: null, name: 'Agent', task: '' },
+      {
+        kind: 'subagent_started',
+        id: 'c:generation:2',
+        parentId: null,
+        name: 'Builder',
+        task: 'Build',
+      },
     );
     const call = { toolCallId: 't', name: 'Read', kind: 'read' };
     expect(send('tool_call_update', call, 'c')).toContainEqual(
@@ -363,6 +369,24 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
       id: 'c:generation:2',
       state: 'done',
     });
+  });
+
+  it('reopens a finished child from its own running state, before its parent reports it', () => {
+    const { send } = session();
+    send('subagent_update', { sessionId: 'c', title: 'Builder', description: 'Build' });
+    send('subagent_update', { sessionId: 'c', state: { state: 'idle', stopReason: 'end_turn' } });
+    expect(send('state_update', { state: 'running' }, 'c')).toContainEqual({
+      kind: 'subagent_started',
+      id: 'c:generation:2',
+      parentId: null,
+      name: 'Builder',
+      task: 'Build',
+    });
+    const call = { toolCallId: 't', name: 'Read', kind: 'read' };
+    expect(send('tool_call_update', call, 'c')).toContainEqual(
+      expect.objectContaining({ kind: 'tool_started', id: 't', subagent: 'c:generation:2' }),
+    );
+    expect(send('subagent_update', { sessionId: 'c', state: { state: 'running' } })).toEqual([]);
   });
 
   it('tracks background lists independently from child agents and ignores repeated lists', () => {

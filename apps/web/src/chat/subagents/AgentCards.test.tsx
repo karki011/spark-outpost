@@ -255,6 +255,19 @@ describe('Stop on a sub-agent card', () => {
     expect(sent?.[1]).toMatchObject({ method: 'POST' });
   });
 
+  it('offers Stop again when the sub-agent is still working ten seconds later', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      cards([stoppable], true, 'run-1');
+      fireEvent.click(screen.getByRole('button', { name: 'Stop Web state' }));
+      await screen.findByText('Stopping…');
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByRole('button', { name: 'Stop Web state' }).textContent).toBe('Stop');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('offers no Stop when the agent cannot cancel, the turn ended or the run is unknown', () => {
     cards(rows, true, 'run-1').unmount();
     cards([stoppable], false, 'run-1').unmount();

@@ -23,7 +23,7 @@ function itemOf(sessionId: string, value: unknown): TaskTarget | null {
 }
 
 function backgroundTasks(sessionId: string, outputs: TaskOutputs | undefined) {
-  let active = new Set<string>();
+  let listed = new Set<string>();
   return (items: unknown): Fields[] => {
     if (items === null) items = [];
     if (!Array.isArray(items)) return [];
@@ -33,7 +33,7 @@ function backgroundTasks(sessionId: string, outputs: TaskOutputs | undefined) {
       const item = itemOf(sessionId, value);
       if (!item) continue;
       const asyncTaskId = taskIdOf(item);
-      if (!active.has(asyncTaskId) && !next.has(asyncTaskId)) {
+      if (!listed.has(asyncTaskId) && !next.has(asyncTaskId)) {
         const child = item.type === 'subagent';
         const outputFilePath = item.type === 'terminal' ? outputs?.pathOf(asyncTaskId) : null;
         updates.push({
@@ -47,11 +47,12 @@ function backgroundTasks(sessionId: string, outputs: TaskOutputs | undefined) {
       }
       next.add(asyncTaskId);
     }
-    for (const asyncTaskId of active) {
-      if (!next.has(asyncTaskId))
-        updates.push({ sessionUpdate: 'async_task_state_update', asyncTaskId, state: 'completed' });
+    for (const asyncTaskId of listed) {
+      if (next.has(asyncTaskId)) continue;
+      outputs?.ended(asyncTaskId);
+      updates.push({ sessionUpdate: 'async_task_state_update', asyncTaskId, state: 'completed' });
     }
-    active = next;
+    listed = next;
     return updates;
   };
 }
@@ -70,35 +71,54 @@ function childState(state: Fields) {
 }
 
 interface Child {
+  parent: string;
   shownId: string;
   generation: number;
   ended: boolean;
   capabilities: unknown;
+  name: unknown;
+  task: unknown;
 }
 
-function childSessions(aliases: Map<string, string>) {
-  const children = new Map<string, Child>();
-  const spawned = (child: Child, update: Fields): Fields => ({
-    sessionUpdate: 'subagent_spawned',
-    subagentSessionId: child.shownId,
-    name: update.title ?? 'Agent',
-    task: update.description ?? '',
-    capabilities: child.capabilities,
-  });
+type Children = Map<string, Child>;
+
+const active = (state: unknown) => state === 'running' || state === 'requires_action';
+
+const spawned = (child: Child): Fields => ({
+  sessionUpdate: 'subagent_spawned',
+  subagentSessionId: child.shownId,
+  name: child.name,
+  task: child.task,
+  capabilities: child.capabilities,
+});
+
+function reopened(id: string, child: Child, aliases: Map<string, string>): Fields {
+  child.generation += 1;
+  child.shownId = generationId(id, child.generation);
+  child.ended = false;
+  aliases.set(id, child.shownId);
+  return spawned(child);
+}
+
+function childSessions(parent: string, aliases: Map<string, string>, children: Children) {
   return (id: string, update: Fields): Fields[] => {
     const result: Fields[] = [];
     const state = objectFields(update.state);
     let child = children.get(id);
     if (!child) {
-      child = { shownId: id, generation: 1, ended: false, capabilities: update.capabilities };
+      child = {
+        parent,
+        shownId: id,
+        generation: 1,
+        ended: false,
+        capabilities: update.capabilities,
+        name: update.title ?? 'Agent',
+        task: update.description ?? '',
+      };
       children.set(id, child);
-      result.push(spawned(child, update));
-    } else if (child.ended && (state.state === 'running' || state.state === 'requires_action')) {
-      child.generation += 1;
-      child.shownId = generationId(id, child.generation);
-      child.ended = false;
-      aliases.set(id, child.shownId);
-      result.push(spawned(child, update));
+      result.push(spawned(child));
+    } else if (child.ended && active(state.state)) {
+      result.push(reopened(id, child, aliases));
     }
     const ended = child.ended ? null : childState(state);
     if (ended) {
@@ -185,19 +205,20 @@ function messages() {
 function sessionUpdates(
   sessionId: string,
   aliases: Map<string, string>,
+  children: Children,
   outputs: TaskOutputs | undefined,
 ) {
   const terminalTask = (id: string) => taskIdOf({ sessionId, type: 'terminal', id });
   const tools = createToolUpdates(
     outputs && ((id, text, replace) => outputs.write(terminalTask(id), text, replace)),
-    outputs && ((id) => outputs.ended(terminalTask(id))),
+    outputs && ((id) => outputs.finished(terminalTask(id))),
   );
   const message = messages();
   let fallbackId = randomUUID();
   let backgroundActive = false;
   let lastPrompt: string | undefined;
   const tasks = backgroundTasks(sessionId, outputs);
-  const children = childSessions(aliases);
+  const child = childSessions(sessionId, aliases, children);
   let checklist: unknown;
   let usage: Fields = {};
   const metadata = new Map<string, unknown>();
@@ -231,7 +252,7 @@ function sessionUpdates(
       case 'subagent_update': {
         const id = update.sessionId;
         if (typeof id !== 'string' || !id || id === sessionId) return [];
-        return children(id, update);
+        return child(id, update);
       }
       case 'plan_update': {
         const plan = objectFields(update.plan);
@@ -311,16 +332,24 @@ export function createUpdateMapper(
 ): (params: Fields, anonymousId?: string) => Fields[] {
   const sessions = new Map<string, ReturnType<typeof sessionUpdates>>();
   const aliases = new Map<string, string>();
+  const children: Children = new Map();
+  const shown = (id: string) => aliases.get(id) ?? id;
   return (params, anonymousId) => {
     const id = params.sessionId;
     if (typeof id !== 'string') return [];
     let map = sessions.get(id);
     if (!map) {
-      map = sessionUpdates(id, aliases, outputs);
+      map = sessionUpdates(id, aliases, children, outputs);
       sessions.set(id, map);
     }
-    const updates = map(objectFields(params.update), anonymousId);
-    const sessionId = aliases.get(id) ?? id;
-    return updates.map((update) => ({ ...params, sessionId, update }));
+    const update = objectFields(params.update);
+    const child = children.get(id);
+    const woken =
+      child?.ended && update.sessionUpdate === 'state_update' && active(update.state)
+        ? [{ ...params, sessionId: shown(child.parent), update: reopened(id, child, aliases) }]
+        : [];
+    const updates = map(update, anonymousId);
+    const sessionId = shown(id);
+    return [...woken, ...updates.map((mapped) => ({ ...params, sessionId, update: mapped }))];
   };
 }
