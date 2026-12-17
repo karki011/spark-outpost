@@ -92,7 +92,7 @@ function commentStanding(program: Program, rules: SparkRuleContext, scope: GhSco
   const exact = ghExactRuling(rules.rules, COMMENT_PREFIX);
   const args = program.slice(1);
   if (!scope.elsewhere && commentsInAnotherRepo(args, scope.own)) {
-    const ruled = standingOf(exact ?? ghCommandRuling(rules.rules, COMMENT_PREFIX));
+    const ruled = standingOf(ghCommandRuling(rules.rules, COMMENT_PREFIX));
     return ruled === 'refused' ? 'refused' : 'asks';
   }
   if (exact) return standingOf(exact);
@@ -193,10 +193,12 @@ export function ghRuling(
   const standing = (program: Program) => ghStanding(program, rules, once, scope);
   const writes = hostingCommands(command).filter((program) => standing(program) !== 'read');
   if (writes.length === 0) return NONE;
-  if (writes.map(standing).includes('policy')) return NONE;
+  const asking = writes.find((program) => standing(program) === 'asks');
+  if (writes.map(standing).includes('policy')) {
+    return asking ? askingOf(asking, rules, scope) : NONE;
+  }
   const refused = writes.find((program) => standing(program) === 'refused');
   if (refused) return refusalOf(refused, rules);
-  const asking = writes.find((program) => standing(program) === 'asks');
   if (asking) return askingOf(asking, rules, scope);
   return publishesThroughGit(command) ? NONE : { kind: 'follows' };
 }

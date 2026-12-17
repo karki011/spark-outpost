@@ -278,6 +278,40 @@ describe('a comment on a pull request in the linked repository that the chat did
     expect(chatRun('auto', FULL_AUTO, command, FOLLOWED, once).verdict).toBe('allow');
   });
 
+  it('puts a secret-file value and the company file ahead of the card', () => {
+    const command = 'gh pr comment 77 -R other/repo --body hi';
+    const secret = (list: 'ask' | 'deny'): Decision =>
+      decide('auto', run(command), NO_RUN_RULES, [], {
+        changesProject: true,
+        files,
+        own: FOLLOWED,
+        publish: { grant: FULL_AUTO, task: TASK },
+        secretSend: { kind: 'found', files: ['.env'] },
+        sparkRules: {
+          rules: {
+            ...NO_SPARK_RULES,
+            user: { allow: [], ask: [], deny: [], [list]: ['SecretSend'] },
+          },
+          once: [],
+        },
+      });
+    expect(secret('ask')).toMatchObject({ verdict: 'ask', secretSend: ['.env'] });
+    expect(secret('deny').verdict).toBe('reject');
+    const company: SparkRuleContext = {
+      rules: {
+        ...NO_SPARK_RULES,
+        managed: { allow: [], ask: [], deny: ['Gh(*)'] },
+        user: { allow: ['Gh(pr comment)'], ask: [], deny: [] },
+      },
+      once: [],
+    };
+    expect(chatRun('auto', FULL_AUTO, command, FOLLOWED, company).verdict).toBe('reject');
+    const chained = `gh pr create --title x --body y && ${command}`;
+    expect(chatRun('full_access', FULL_AUTO, chained, FOLLOWED, NO_RULES).verdict).not.toBe(
+      'allow',
+    );
+  });
+
   it.each([
     'GH_REPO=other/repo gh pr comment 77 --body hi',
     'gh pr comment 77 --hostname ghe.example.com --body hi',

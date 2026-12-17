@@ -346,7 +346,6 @@ function ruledDecide(
   }
   if (stopped) return { verdict: 'ask', reason: stopped.reason, ...ruled(asRule(stopped.rule)) };
   const ghAsked = sparkRuleAsk(request, options);
-  if (ghAsked) return ghAsked;
   const sending = options.secretSend?.kind === 'found' ? options.secretSend.files : null;
   const found = sending && holds(rules, 'SecretSend') ? sending : null;
   const denied = floorDenial(
@@ -365,6 +364,9 @@ function ruledDecide(
     },
   );
   if (denied) return denied;
+  if (ghAsked?.verdict === 'ask') {
+    return found ? { ...ghAsked, reason: secretSendReason(found), secretSend: found } : ghAsked;
+  }
   if (forced?.kind === 'ask') {
     return {
       verdict: 'ask',
