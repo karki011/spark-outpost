@@ -41,9 +41,11 @@ it('reopens a chat the user closed and then opened again', async () => {
   page.unmount();
 
   const closed = vi.fn();
-  visit(closed).unmount();
+  const again = visit(closed);
+  await waitFor(() => expect(builderApi.current).toHaveBeenCalledTimes(2));
   await settled();
   expect(closed).not.toHaveBeenCalled();
+  again.unmount();
 
   forgetClosedBuilder();
   const reopened = vi.fn();

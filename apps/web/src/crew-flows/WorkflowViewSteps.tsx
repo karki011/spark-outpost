@@ -22,7 +22,7 @@ interface StepRowProps {
 function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRowProps) {
   const detailId = useId();
   const peekId = useId();
-  const prompt = step.prompt.replace(/^\s*\n|\s+$/g, '');
+  const prompt = step.prompt.trimEnd().replace(/^(?:[ \t]*\n)+/, '');
   const peek = prompt.trim();
   return (
     <li className={open ? 'wf-view-item open' : 'wf-view-item'}>
@@ -66,6 +66,15 @@ function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRow
   );
 }
 
+function rowKeys(steps: readonly WorkflowStep[]): string[] {
+  const seen = new Map<string, number>();
+  return steps.map((step) => {
+    const nth = seen.get(step.id) ?? 0;
+    seen.set(step.id, nth + 1);
+    return JSON.stringify([step.id, nth]);
+  });
+}
+
 interface WorkflowViewStepsProps {
   workflow: Workflow;
   labels: ReadonlyMap<string, string>;
@@ -73,12 +82,13 @@ interface WorkflowViewStepsProps {
 }
 
 export function WorkflowViewSteps({ workflow, labels, sparkById }: WorkflowViewStepsProps) {
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const { steps } = workflow;
-  const allOpen = steps.length > 0 && steps.every((_, index) => open.has(index));
-  const toggle = (index: number) => {
+  const keys = rowKeys(steps);
+  const allOpen = steps.length > 0 && keys.every((key) => open.has(key));
+  const toggle = (key: string) => {
     const next = new Set(open);
-    if (!next.delete(index)) next.add(index);
+    if (!next.delete(key)) next.add(key);
     setOpen(next);
   };
   return (
@@ -89,7 +99,7 @@ export function WorkflowViewSteps({ workflow, labels, sparkById }: WorkflowViewS
           <button
             type="button"
             className="btn ghost sm"
-            onClick={() => setOpen(new Set(allOpen ? [] : steps.keys()))}
+            onClick={() => setOpen(new Set(allOpen ? [] : keys))}
           >
             {allOpen ? 'Collapse all' : 'Expand all'}
           </button>
@@ -98,14 +108,14 @@ export function WorkflowViewSteps({ workflow, labels, sparkById }: WorkflowViewS
       <ol className="wf-view-steps" aria-label="Steps">
         {steps.map((step, index) => (
           <StepRow
-            key={index}
+            key={keys[index]}
             workflow={workflow}
             step={step}
             name={labels.get(step.id) ?? step.id}
             order={`${afterLabel(steps, step.id, labels)} · ${failureWords(step)}`}
             spark={sparkById.get(step.sparkId ?? '')}
-            open={open.has(index)}
-            onToggle={() => toggle(index)}
+            open={open.has(keys[index] ?? '')}
+            onToggle={() => toggle(keys[index] ?? '')}
           />
         ))}
       </ol>

@@ -24,7 +24,7 @@ const workflow = workflowSchema.parse({
 });
 
 function show(shown = workflow) {
-  render(
+  return render(
     <QueryClientProvider client={new QueryClient()}>
       <WorkflowViewSteps workflow={shown} labels={labels} sparkById={new Map()} />
     </QueryClientProvider>,
@@ -93,4 +93,23 @@ it('opens rows that share an id one at a time', () => {
   fireEvent.click(rows[0]!);
   expect(rows[0]!.getAttribute('aria-expanded')).toBe('true');
   expect(rows[1]!.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('keeps a row open on its own step when the steps are reordered', () => {
+  const view = show();
+  fireEvent.click(screen.getByRole('button', { name: /^Verdict\./ }));
+
+  const swapped = { ...workflow, steps: [workflow.steps[1]!, workflow.steps[0]!] };
+  view.rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <WorkflowViewSteps workflow={swapped} labels={labels} sparkById={new Map()} />
+    </QueryClientProvider>,
+  );
+
+  expect(screen.getByRole('button', { name: /^Verdict\./ }).getAttribute('aria-expanded')).toBe(
+    'true',
+  );
+  expect(screen.getByRole('button', { name: /^Triage\./ }).getAttribute('aria-expanded')).toBe(
+    'false',
+  );
 });
