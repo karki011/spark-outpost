@@ -288,6 +288,14 @@ describe('spark_browser_sign_in', () => {
     expect(fake.requests).toEqual([]);
   });
 
+  it('matches an id before a label that spells the same id', async () => {
+    const chat = await projectChat();
+    const first = await save('Z admin');
+    await save(first.id);
+    const { result } = await signInNow(chat, first.id);
+    expect(result).toMatchObject({ outcome: 'form_submitted', signIn: 'Z admin' });
+  });
+
   it('records the label and the site for every use', async () => {
     const chat = await projectChat();
     await save();

@@ -11,29 +11,29 @@ Instructions for humans and coding agents working in Spark Outpost.
 - Use React state for UI interactions, TanStack Query for cached API data, and AG-UI events for live run updates. Give each piece of state one clear owner.
 - Coding agents connect through ACP. CopilotKit is not used; if evaluated later, verify the exact integration license and do not introduce a paid runtime requirement implicitly.
 
-- Feature rules live in `docs/agents/`, one file per area, and are as binding as this file. Before changing an area, read its file; when a rule changes, change it there in the same commit, and add a file and a row here for a new area.
+- Feature rules live in `.agents/rules/`, one file per area, and are as binding as this file; like this file they are agent instruction files to Spark. Before changing an area, read its file; when a rule changes, change it there in the same commit, and add a file and a row here for a new area.
 
-| Read                                     | Before changing                                                                                                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/agents/orchestration.md`           | How a turn runs, delegation instructions, done criteria and proof, run budgets, Jev, messages between chats, approval authority              |
-| `docs/agents/browser.md`                 | The Browser pane, the Browser view, profiles, saved sign-ins, downloads, page permissions or browser history                                 |
-| `docs/agents/mac-control.md`             | How an agent operates other macOS apps                                                                                                       |
-| `docs/agents/privacy-screen.md`          | The privacy screen or its lock                                                                                                               |
-| `docs/agents/voice.md`                   | Push-to-talk, dictation, spoken commands or Speak answers                                                                                    |
-| `docs/agents/calendar.md`                | Calendar sources, meeting nudges, Join, the calendar tools or the Zoom connector                                                             |
-| `docs/agents/trackers.md`                | The Jira, Confluence or ServiceNow connections and their tools                                                                               |
-| `docs/agents/remote-and-hosted.md`       | The remote gateway, route rules, pairing, pushes, Other computers, Hosted Spark or agent tokens                                              |
-| `docs/agents/terminals.md`               | Agent terminals or Terminal sessions                                                                                                         |
-| `docs/agents/threads.md`                 | `spark_threads`, messages between chats, reports, the wrap-up, camp leaders or the Lookout                                                   |
-| `docs/agents/sparks-and-workflows.md`    | Sparks, workflows, triggers, schedules, Before publish, test runs, the builder chat or the Runs tab                                          |
-| `docs/agents/reviews.md`                 | Reviews page reviews, automatic reviews or Your pull requests                                                                                |
-| `docs/agents/island-health-attention.md` | The island, Settings → Health or what counts as Needs you                                                                                    |
-| `docs/agents/ask-spark.md`               | The island assistant, its tools, its actions or When Ask Spark acts                                                                          |
-| `docs/agents/chats.md`                   | Automatic archiving, a no-camp chat's folder or meeting chats                                                                                |
-| `docs/agents/memory.md`                  | About me, what a Spark remembers, the past chats preview, memory suggestions, automatic learning or Suggestions from chats                   |
-| `docs/agents/artifacts-and-setup.md`     | `spark_artifact`, share links, meeting shares or `spark_prepare_setup`                                                                       |
-| `docs/agents/agents-and-tools.md`        | Which built-in tools a turn gets, Codex apps, custom agents, MCP sign-in or Code Mode                                                        |
-| `docs/agents/permissions-and-rules.md`   | Agent modes, autonomy levels, the safety floor, push and pull request rules, `gh` rules, PR follow-up, Terminal recording or the rules files |
+| Read                                       | Before changing                                                                                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.agents/rules/orchestration.md`           | How a turn runs, delegation instructions, done criteria and proof, run budgets, Jev, messages between chats, approval authority              |
+| `.agents/rules/browser.md`                 | The Browser pane, the Browser view, profiles, saved sign-ins, downloads, page permissions or browser history                                 |
+| `.agents/rules/mac-control.md`             | How an agent operates other macOS apps                                                                                                       |
+| `.agents/rules/privacy-screen.md`          | The privacy screen or its lock                                                                                                               |
+| `.agents/rules/voice.md`                   | Push-to-talk, dictation, spoken commands or Speak answers                                                                                    |
+| `.agents/rules/calendar.md`                | Calendar sources, meeting nudges, Join, the calendar tools or the Zoom connector                                                             |
+| `.agents/rules/trackers.md`                | The Jira, Confluence or ServiceNow connections and their tools                                                                               |
+| `.agents/rules/remote-and-hosted.md`       | The remote gateway, route rules, pairing, pushes, Other computers, Hosted Spark or agent tokens                                              |
+| `.agents/rules/terminals.md`               | Agent terminals or Terminal sessions                                                                                                         |
+| `.agents/rules/threads.md`                 | `spark_threads`, messages between chats, reports, the wrap-up, camp leaders or the Lookout                                                   |
+| `.agents/rules/sparks-and-workflows.md`    | Sparks, workflows, triggers, schedules, Before publish, test runs, the builder chat or the Runs tab                                          |
+| `.agents/rules/reviews.md`                 | Reviews page reviews, automatic reviews or Your pull requests                                                                                |
+| `.agents/rules/island-health-attention.md` | The island, Settings → Health or what counts as Needs you                                                                                    |
+| `.agents/rules/ask-spark.md`               | The island assistant, its tools, its actions or When Ask Spark acts                                                                          |
+| `.agents/rules/chats.md`                   | Automatic archiving, a no-camp chat's folder or meeting chats                                                                                |
+| `.agents/rules/memory.md`                  | About me, what a Spark remembers, the past chats preview, memory suggestions, automatic learning or Suggestions from chats                   |
+| `.agents/rules/artifacts-and-setup.md`     | `spark_artifact`, share links, meeting shares or `spark_prepare_setup`                                                                       |
+| `.agents/rules/agents-and-tools.md`        | Which built-in tools a turn gets, Codex apps, custom agents, MCP sign-in or Code Mode                                                        |
+| `.agents/rules/permissions-and-rules.md`   | Agent modes, autonomy levels, the safety floor, push and pull request rules, `gh` rules, PR follow-up, Terminal recording or the rules files |
 
 Read `docs/product/PLAN.md` for product direction and `docs/architecture/PROTOCOL_ALIGNMENT.md` before persistence or agent integration changes. Keep protocol support claims tied to pinned SDK versions and passing contract tests.
 

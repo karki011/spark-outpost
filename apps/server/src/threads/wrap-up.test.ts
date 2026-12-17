@@ -96,4 +96,15 @@ describe('the wrap-up Spark writes for a parent', () => {
     expect(body).toContain('proof reported: pnpm test passed, 12 tests.');
     expect(body).toContain('proof reported: none');
   });
+
+  it('shares one proof budget so a large plan keeps every line and the ask', () => {
+    const many = Array.from({ length: 40 }, (_, index) =>
+      piece(`T${index}`, { position: index, proof: 'p'.repeat(600) }),
+    );
+    const body = wrapUpBody(many);
+    expect(body.length).toBeLessThan(20_000);
+    expect(body).toContain(`proof reported: ${'p'.repeat(149)}…`);
+    expect(body).toContain('“T39”');
+    expect(body.endsWith('asks for no new work.')).toBe(true);
+  });
 });

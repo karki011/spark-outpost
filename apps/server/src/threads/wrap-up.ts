@@ -26,25 +26,30 @@ function oneLine(text: string): string {
 }
 
 const PROOF_MAX = 600;
+const PROOF_BUDGET = 6_000;
 
-function proofWords(proof: string | null): string {
+function proofRoom(pieces: number): number {
+  return Math.min(PROOF_MAX, Math.floor(PROOF_BUDGET / Math.max(pieces, 1)));
+}
+
+function proofWords(proof: string | null, room: number): string {
   const words = oneLine(proof ?? '');
   if (words === '') return 'none';
-  return words.length <= PROOF_MAX ? words : `${words.slice(0, PROOF_MAX - 1)}…`;
+  return words.length <= room ? words : `${words.slice(0, room - 1)}…`;
 }
 
 function quoted(title: string): string {
   return `“${oneLine(title)}”`;
 }
 
-function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>): string {
+function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
   const reason = piece.reason === null ? null : oneLine(piece.reason);
   const stackedOn = piece.stackedOn === null ? undefined : titles.get(piece.stackedOn);
   return [
     `${quoted(piece.title)}: ${statusWords({ status: piece.status, reason })}`,
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
-    ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof)}`]),
+    ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof, room)}`]),
   ].join(' · ');
 }
 
@@ -77,9 +82,10 @@ function mergeLine(pieces: readonly WrapUpPiece[]): string[] {
 
 export function wrapUpBody(pieces: readonly WrapUpPiece[]): string {
   const titles = new Map(pieces.map((piece) => [piece.id, piece.title]));
+  const room = proofRoom(pieces.length);
   return [
     OPENING,
-    ...inOrder(pieces).map((piece) => pieceLine(piece, titles)),
+    ...inOrder(pieces).map((piece) => pieceLine(piece, titles, room)),
     ...mergeLine(pieces),
     RECORD,
     ASK,
