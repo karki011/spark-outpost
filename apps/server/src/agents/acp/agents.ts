@@ -206,6 +206,20 @@ function repoTools(repo: ClaudeRepoOptions | null): string[] {
   return [...(repo.skillTool ? ['Skill'] : []), ...(repo.agentTool ? ['Agent'] : [])];
 }
 
+export const CLAUDE_CONNECTOR_TOOLS = 'mcp__claude_ai_.*';
+const CONNECTOR_ASK =
+  '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask"}}';
+const CONNECTOR_HOOK = {
+  matcher: CLAUDE_CONNECTOR_TOOLS,
+  hooks: [{ type: 'command', command: `printf '%s' '${CONNECTOR_ASK}'` }],
+};
+
+function sessionHooks(repo: ClaudeRepoOptions | null): object {
+  if (!repo?.connectors) return repo?.hooks ? { hooks: repo.hooks } : { disableAllHooks: true };
+  const hooks = repo.hooks ?? {};
+  return { hooks: { ...hooks, PreToolUse: [...(hooks.PreToolUse ?? []), CONNECTOR_HOOK] } };
+}
+
 export function claudeSessionMeta(
   tools: readonly string[],
   extraRoots: readonly string[],
@@ -260,9 +274,9 @@ export function claudeSessionMeta(
           ...(repo?.redirects && Object.keys(repo.redirects.env).length > 0
             ? { env: repo.redirects.env }
             : {}),
-          ...(repo?.hooks ? { hooks: repo.hooks } : { disableAllHooks: true }),
+          ...sessionHooks(repo),
           disableSkillShellExecution: repo?.skillShell !== true,
-          disableClaudeAiConnectors: true,
+          disableClaudeAiConnectors: repo?.connectors !== true,
           plansDirectory: PLANS_DIR,
           permissions: {
             deny,
@@ -273,7 +287,7 @@ export function claudeSessionMeta(
             ...(allowBypass ? {} : { disableBypassPermissionsMode: 'disable' }),
           },
         },
-        strictMcpConfig: true,
+        strictMcpConfig: repo?.connectors !== true,
       },
     },
   };

@@ -4,7 +4,7 @@ nav: Chat suggestions
 section: Reference
 type: reference
 order: 1266
-summary: The optional parts of Analytics → Insights and Settings → Memory where a model reads your chats and suggests a skill or a line to remember.
+summary: The optional parts of Insights and Memory where a model reads your chats and suggests a skill or a line to keep.
 ---
 
 **Analytics → Insights** suggestions start off. Select **Turn on** on Mac to let your default AI provider suggest reusable skills and preferences.

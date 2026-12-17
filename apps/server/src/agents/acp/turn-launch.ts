@@ -30,6 +30,7 @@ import {
   prepareRepoSession,
   type NamedMcpServer,
   type RepoSession,
+  withClaudeConnectors,
 } from './repo-session.ts';
 import { openProject } from './session-start.ts';
 import {
@@ -75,6 +76,16 @@ function withPluginSession(
   if (!plugins) return repo;
   const claude = withUserPlugins(repo?.claude ?? null, plugins, mcpServers);
   return { following: [], codex: null, ...repo, mcpServers, claude };
+}
+
+function withConnectors(
+  repo: RepoSession | null,
+  on: boolean,
+  mcpServers: NamedMcpServer[],
+): RepoSession | null {
+  if (!on) return repo;
+  const claude = withClaudeConnectors(repo?.claude ?? null, true);
+  return { following: [], codex: null, mcpServers, ...repo, claude };
 }
 
 export interface LaunchPlan {
@@ -180,7 +191,16 @@ export async function planLaunch(
     making,
   );
   const mcpServers = projectRepo?.mcpServers ?? namedMcpServers([], userMcp, reserved, pluginMcp);
-  const repo = withPluginSession(projectRepo, plugins, mcpServers);
+  const connectors =
+    definition.repoStyle === 'claude' &&
+    turn.spark?.claudeAiConnectors === true &&
+    turn.settings.method === 'cli' &&
+    process.platform !== 'win32';
+  const repo = withConnectors(
+    withPluginSession(projectRepo, plugins, mcpServers),
+    connectors,
+    mcpServers,
+  );
   const notes = roots.length > 0 && !browsing ? [noFolderAccessNote(definition)] : [];
   if (roots.length < linked.length) notes.push(primaryOnlyNote(definition, roots[0]!));
   const stepEdits = policy !== null && turn.stepEdits === true && turn.mode !== 'do';

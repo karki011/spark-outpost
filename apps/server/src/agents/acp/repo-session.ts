@@ -26,6 +26,7 @@ export interface ClaudeRepoOptions {
   floor?: SparkFloor;
   readDirs?: readonly string[];
   compactIdle?: boolean;
+  connectors?: boolean;
 }
 
 export const NO_CLAUDE_REPO: ClaudeRepoOptions = {
@@ -35,6 +36,13 @@ export const NO_CLAUDE_REPO: ClaudeRepoOptions = {
   skillTool: false,
   agentTool: false,
 };
+
+export function withClaudeConnectors(
+  repo: ClaudeRepoOptions | null,
+  on: boolean,
+): ClaudeRepoOptions | null {
+  return on ? { ...(repo ?? NO_CLAUDE_REPO), connectors: true } : repo;
+}
 
 export function withPermissionRules(
   repo: ClaudeRepoOptions | null,
