@@ -100,6 +100,46 @@
 }
 
 @media not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse))) {
+  .app.collapsed .view {
+    position: relative;
+  }
+
+  .side-peek-edge {
+    position: absolute;
+    z-index: 19;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--space-3);
+  }
+
+  .app.collapsed .side.peek {
+    position: absolute;
+    z-index: 20;
+    top: 0;
+    bottom: 0;
+    left: var(--space-2);
+    --side-cap: calc(100% - 48px);
+    width: min(var(--side-w, 300px), var(--side-cap));
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22);
+    animation: side-peek-in var(--panel-dur) var(--panel-ease);
+  }
+
+  .app.collapsed .side.peek .side-in {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+
+  @keyframes side-peek-in {
+    from {
+      opacity: 0;
+      transform: translateX(calc(var(--panel-slide) * -1));
+    }
+  }
+}
+
+@media not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse))) {
   .app.side-float .view {
     position: relative;
   }
@@ -141,6 +181,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app.collapsed .side.peek {
+    animation: none;
+  }
+
   .app.side-float .side,
   .app.side-float.drawer .side {
     transition: none;

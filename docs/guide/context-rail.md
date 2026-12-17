@@ -45,6 +45,6 @@ Ports a shell tab listens on, like **localhost:5173**, open in the [Browser pane
 
 ## Float the chat list
 
-When a chat gets too narrow, the chat list floats too: **Show sidebar** opens it; a pick, **Esc** or a click outside closes it.
+A narrow chat floats the chat list: **Show sidebar** opens it; **Esc** or a click outside closes it. Hidden, it peeks on hover.
 
 **Next:** [Follow, stop and queue messages](follow-a-turn.md)

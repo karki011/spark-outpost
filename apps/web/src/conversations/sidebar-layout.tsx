@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { usePhone } from '../ui/breakpoints.ts';
@@ -15,6 +16,7 @@ import { keysText, SIDEBAR_KEYS as SIDEBAR_SHORTCUT } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { useTooltip } from '../ui/Tooltip.tsx';
+import { useSidebarPeek } from './sidebar-peek.ts';
 import { dockedSideWidth, floatsSidebar } from './sidebar-room.ts';
 
 const COLLAPSED_KEY = 'spark-outpost.sidebar.collapsed';
@@ -38,6 +40,9 @@ export interface SidebarLayout {
   attention: boolean;
   hidden: boolean;
   browserHidden: boolean;
+  peek: boolean;
+  peekSoon: (event: PointerEvent) => void;
+  peekCancel: () => void;
   width: number | null;
   setWidth: (width: number | null) => void;
   toggle: () => void;
@@ -207,6 +212,9 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   const floating = narrow || cramped;
   useEdgeSwipe(narrow, drawer, setDrawer);
   useEscapeCloses(cramped && !narrow && drawer, closeDrawer);
+  const peek = useSidebarPeek(collapsed && !floating && !onBrowser);
+  const closePeek = peek.close;
+  useEscapeCloses(peek.shown, closePeek);
 
   useEffect(() => saveCollapsed(COLLAPSED_KEY, collapsed), [collapsed]);
   useEffect(() => saveCollapsed(BROWSER_COLLAPSED_KEY, browserHidden), [browserHidden]);
@@ -215,9 +223,10 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   const flip = useCallback(() => {
     if (onBrowser) return toggleBrowser();
     rememberToggleFocus();
+    closePeek();
     if (floating) setDrawer((open) => !open);
     else setCollapsed((hidden) => !hidden);
-  }, [floating, onBrowser, toggleBrowser]);
+  }, [floating, onBrowser, toggleBrowser, closePeek]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -242,6 +251,9 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
       attention,
       hidden: floating ? !drawer : collapsed,
       browserHidden,
+      peek: peek.shown,
+      peekSoon: peek.openSoon,
+      peekCancel: peek.cancelOpen,
       width,
       setWidth: (next) => {
         const clamped = next === null ? null : clampWidth(next);
@@ -250,6 +262,7 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
       },
       toggle: () => {
         rememberToggleFocus();
+        closePeek();
         if (floating) setDrawer((open) => !open);
         else setCollapsed(!collapsed);
       },
@@ -269,6 +282,10 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
       toggleBrowser,
       closeDrawer,
       reportRoom,
+      peek.shown,
+      peek.openSoon,
+      peek.cancelOpen,
+      closePeek,
     ],
   );
 }
@@ -326,6 +343,8 @@ export function SidebarToggle() {
         aria-keyshortcuts={SIDEBAR_ARIA_KEYS}
         aria-expanded={false}
         {...tip.triggerProps}
+        onPointerEnter={layout.peekSoon}
+        onPointerLeave={layout.peekCancel}
         onClick={layout.toggle}
       >
         <PanelLeftIcon />
@@ -338,7 +357,11 @@ export function SidebarToggle() {
 export function SidebarCollapseButton() {
   const layout = useSidebarLayout();
   const ref = useRef<HTMLButtonElement>(null);
-  const label = layout?.floating ? 'Close sidebar' : 'Hide sidebar';
+  const label = layout?.peek
+    ? 'Keep sidebar open'
+    : layout?.floating
+      ? 'Close sidebar'
+      : 'Hide sidebar';
   const tip = useTooltip(label, { keys: SIDEBAR_SHORTCUT });
   const hidden = layout?.hidden ?? true;
   useLayoutEffect(() => {
@@ -353,7 +376,7 @@ export function SidebarCollapseButton() {
         className="icon-btn side-collapse"
         aria-label={label}
         aria-keyshortcuts={SIDEBAR_ARIA_KEYS}
-        aria-expanded={!layout.hidden}
+        aria-expanded={!layout.hidden || layout.peek}
         {...tip.triggerProps}
         onClick={layout.toggle}
       >
