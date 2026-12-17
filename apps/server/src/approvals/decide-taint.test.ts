@@ -198,6 +198,7 @@ describe("decide() for the chat's own repository and pull request after a secret
     'gh gist create notes.md',
     'gh release upload v1 dist.zip',
     'gh pr comment 77 --body hi',
+    'gh pr comment 80 -R other/repo --body hi',
     'gh api -X POST repos/other/repo/issues -f title=x',
     'gh api repos/{owner}/{repo}/issues -f title=x',
     `gh api graphql -f query='mutation { createIssue(input: {repositoryId: "R_x", title: "t"}) { issue { id } } }'`,

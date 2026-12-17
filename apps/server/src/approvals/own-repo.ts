@@ -229,6 +229,16 @@ export function commentsOnAnotherPull(args: readonly string[], own: OwnRepo | nu
   return !(own && ownPullReply(args, own));
 }
 
+const HOST_FLAG = /^--hostname(?:=|$)/;
+
+export function commentsInAnotherRepo(args: readonly string[], own: OwnRepo | null): boolean {
+  const [group, verb, ...rest] = args;
+  if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
+  if (args.some((token) => HOST_FLAG.test(token))) return false;
+  const byUrl = rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)));
+  return byUrl || repliesElsewhere(args, own);
+}
+
 export function ownGhUse(args: readonly string[], own: OwnRepo): boolean {
   if (args.some((token) => GH_ELSEWHERE.test(token))) return false;
   const [group, verb, ...rest] = args;

@@ -9,7 +9,7 @@ import {
   type Decision,
 } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
-import { sparkRuleReason, type SparkRuleContext } from './gh-rules.ts';
+import { ANOTHER_REPO_COMMENT_REASON, sparkRuleReason, type SparkRuleContext } from './gh-rules.ts';
 import type { OwnRepo } from './own-repo.ts';
 import { ghRailReason, type PublishGrant, type TaskBranch } from './publish-policy.ts';
 import { RECOMMENDED_RULES } from '../spark-rules/recommended.ts';
@@ -56,8 +56,7 @@ const ANOTHER_PULL = 'gh pr comment 77 --body "@greptile-apps review"';
 const NO_RULES: SparkRuleContext = { rules: NO_SPARK_RULES, once: [] };
 
 const ELSEWHERE: readonly (readonly [string, string])[] = [
-  ['gh pr comment 12 --repo other/repo --body "Fixed"', 'gh pr comment'],
-  ['gh pr comment https://github.com/other/repo/pull/12 --body "Fixed"', 'gh pr comment'],
+  ['gh pr comment 12 --hostname ghe.example.com --body "Fixed"', 'gh pr comment'],
   ['GH_REPO=other/repo gh pr comment 12 --body "Fixed"', 'gh pr comment'],
   ['gh pr comment 12 --delete-last --yes', 'gh pr comment'],
   ['gh api repos/acme/app/pulls/77/comments/55/replies -f body=Fixed', 'gh api'],
@@ -253,10 +252,32 @@ describe('a comment on a pull request in the linked repository that the chat did
 
   it.each([
     'gh pr comment 77 --repo other/repo --body hi',
+    'gh pr comment 77 -R other/repo --body-file -',
     'gh pr comment https://github.com/other/repo/pull/77 --body hi',
+  ])('asks in every mode in another repository: %s', (command) => {
+    for (const posture of POSTURES) {
+      for (const own of [FOLLOWED, null]) {
+        expect(chatRun(posture, FULL_AUTO, command, own, NO_RULES)).toMatchObject({
+          verdict: 'ask',
+          reason: ANOTHER_REPO_COMMENT_REASON,
+        });
+      }
+    }
+    const denied: SparkRuleContext = { rules: RECOMMENDED_RULES, once: [] };
+    expect(chatRun('auto', FULL_AUTO, command, FOLLOWED, denied)).toMatchObject({
+      verdict: 'reject',
+      sparkRule: { group: 'other', prefix: 'gh pr comment' },
+    });
+    const once: SparkRuleContext = { rules: RECOMMENDED_RULES, once: [command] };
+    expect(chatRun('auto', FULL_AUTO, command, FOLLOWED, once).verdict).toBe('allow');
+  });
+
+  it.each([
     'GH_REPO=other/repo gh pr comment 77 --body hi',
+    'gh pr comment 77 --hostname ghe.example.com --body hi',
+    'gh pr comment 77 --repo other/repo --delete-last --yes',
     'gh pr comment 77 --delete-last --yes',
-  ])('stays refused in another repository or when it deletes: %s', (command) => {
+  ])('stays refused on another host, by environment or when it deletes: %s', (command) => {
     for (const posture of POSTURES) {
       expect(chatRun(posture, FULL_AUTO, command, FOLLOWED, NO_RULES)).toEqual({
         verdict: 'reject',

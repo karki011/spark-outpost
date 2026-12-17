@@ -1,0 +1,1 @@
+change: When an agent comments on a pull request in another repository (gh pr comment with -R or the pull request's link), Spark now shows a card to allow it instead of refusing. It still counts as a send.
