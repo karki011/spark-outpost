@@ -135,6 +135,11 @@ svg {
   white-space: nowrap;
 }
 
+.chat-title.editing {
+  flex: 1 1 auto;
+  max-width: 48ch;
+}
+
 .head-r {
   flex-shrink: 0;
   margin-left: auto;
