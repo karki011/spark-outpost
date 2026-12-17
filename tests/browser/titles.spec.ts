@@ -44,7 +44,7 @@ test('titles a chat from the agent after its first turn', async ({ page }) => {
   );
   await expect(page.getByRole('heading', { level: 1, name: FAKE_TITLE })).toHaveAttribute(
     'title',
-    'Renamed by Spark',
+    /^Renamed by Spark/,
   );
   await expect(page.locator('.msg.ai').last()).not.toContainText('Title:');
 });
@@ -73,6 +73,43 @@ test('a rename stops auto titles, and the menu can turn them back on', async ({ 
       name: 'Stop auto-renaming this chat',
     }),
   ).toBeVisible();
+});
+
+test('a rename at the top of the chat sticks in both places and stops auto titles', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true, jev: true });
+  await openChats(page);
+  await newChat(page, '#title please tidy this');
+  await expect(rowTitles(page)).toHaveText([FAKE_TITLE]);
+
+  const heading = page.locator('header.chat-head').getByRole('heading', { level: 1 });
+  await expect(heading).toHaveAttribute('title', 'Renamed by Spark · Double-click to rename');
+  await heading.dblclick();
+  const name = page.locator('header.chat-head').getByRole('textbox', { name: 'Chat name' });
+  await expect(name).toHaveValue(FAKE_TITLE);
+  await name.fill('Named at the top');
+  await name.press('Enter');
+  await expect(heading).toHaveText('Named at the top');
+  await expect(heading).toHaveAttribute('title', 'Double-click to rename');
+  await expect(rowTitles(page)).toHaveText(['Named at the top']);
+
+  await send(page, '#title rename me please');
+  await expect(rowTitles(page)).toHaveText(['Named at the top']);
+  await expect(heading).toHaveText('Named at the top');
+
+  await heading.dblclick();
+  await name.fill('Never saved');
+  await name.press('Escape');
+  await expect(heading).toHaveText('Named at the top');
+  await page.reload();
+  await expect(rowTitles(page)).toHaveText(['Named at the top']);
+
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await expect(heading).toHaveText('New chat');
+  await expect(heading).not.toHaveAttribute('title');
+  await heading.dblclick();
+  await expect(name).toHaveCount(0);
 });
 
 test('filters the sidebar by the category stored on older chats with is:', async ({ page }) => {
