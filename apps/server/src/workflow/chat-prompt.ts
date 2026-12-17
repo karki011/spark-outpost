@@ -99,6 +99,8 @@ export interface ChatTurnFacts {
   roundRunning?: text.RunningRound | null;
   workflowRunning?: text.RunningWorkflow | null;
   openThreads?: readonly string[];
+  signIns?: readonly text.SavedSignIn[];
+  checkRecipes?: readonly text.CampRecipe[];
 }
 
 export function chatTurnNote(facts: ChatTurnFacts): string | null {
@@ -116,6 +118,10 @@ export function chatTurnNote(facts: ChatTurnFacts): string | null {
       text.TURN_NOTE_OPEN_THREADS,
       ...facts.openThreads.map((line) => `- ${text.oneLine(line)}`),
     );
+  }
+  if (facts.signIns && facts.signIns.length > 0) lines.push(text.signInNote(facts.signIns));
+  if (facts.checkRecipes && facts.checkRecipes.length > 0) {
+    lines.push(...text.checkRecipeLines(facts.checkRecipes));
   }
   return lines.length === 0 ? null : [text.TURN_NOTE_INTRO, ...lines].join('\n');
 }

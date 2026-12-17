@@ -98,6 +98,14 @@ export const THREE_PIECES = [
   { title: 'Docs', task: 'Document both.', startsAfter: ['Orders API', 'Orders page'] },
 ];
 
+export function withDoneChecks(pieces: readonly unknown[]) {
+  return pieces.map((piece) => ({
+    doneWhen: 'Its tests pass.',
+    proof: 'The test output.',
+    ...(piece as object),
+  }));
+}
+
 type PieceInput = { title: string; task: string; stackedOn?: string; startsAfter?: string[] };
 
 export async function plannedAction(

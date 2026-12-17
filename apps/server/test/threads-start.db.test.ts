@@ -42,6 +42,7 @@ import {
   threadsOf,
   THREE_PIECES,
   userTurn,
+  withDoneChecks,
   type ParentChat,
 } from './thread-plan-fixtures.ts';
 import { emptyChat } from './thread-fixtures.ts';
@@ -88,7 +89,7 @@ interface Started {
 async function split(mode: string, pieces: unknown[] = THREE_PIECES, message = 'Fix checkout.') {
   const runId = await userTurn(t, parent.id, message, mode);
   const harness = await toolsFor(parent.id, runId);
-  const called = await harness.call('spark_threads', { pieces });
+  const called = await harness.call('spark_threads', { pieces: withDoneChecks(pieces) });
   return { runId, called };
 }
 
@@ -160,7 +161,7 @@ describe('spark_threads in a mode that acts', () => {
       fromRunId: runId,
       state: 'waiting',
       deliveredAs: 'turn',
-      body: 'Add the orders endpoint with total_cents.',
+      body: 'Add the orders endpoint with total_cents.\n\nDone when: Its tests pass.\nProof: The test output.',
     });
     expect((await turnsOf(t, api!.conversation_id))[0]).toMatchObject({ source: 'chat' });
     expect(await turnsOf(t, page!.conversation_id)).toEqual([]);
@@ -257,7 +258,7 @@ describe('a chat in a camp that is not its camp conversation', () => {
     const runId = await userTurn(t, plain, 'Split the checkout work.', 'auto');
     const harness = await toolsFor(plain, runId);
     const called = await harness.call('spark_threads', {
-      pieces: [{ title: 'Orders API', task: 'Add the endpoint.' }],
+      pieces: withDoneChecks([{ title: 'Orders API', task: 'Add the endpoint.' }]),
     });
 
     const started = called.json<Started>();
@@ -451,14 +452,13 @@ describe('who a thread’s settings and mode come from', () => {
     const runId = await userTurn(t, asking.id, 'Split this into threads.', 'acceptEdits');
     const harness = await toolsFor(asking.id, runId);
 
-    const refused = await harness.call('spark_threads', {
-      pieces: [{ title: 'Web', task: 'Build it.', agent: 'codex', mode: 'Full access' }],
-    });
+    const web1 = { title: 'Web', task: 'Build it.', agent: 'codex', mode: 'Full access' };
+    const refused = await harness.call('spark_threads', { pieces: withDoneChecks([web1]) });
     expect(refused.isError).toBe(true);
     expect(refused.text).toContain('“Web” cannot be proposed in a mode that asks less often');
 
     const started = await harness.call('spark_threads', {
-      pieces: [{ title: 'Web', task: 'Build it.', agent: 'codex' }],
+      pieces: withDoneChecks([{ title: 'Web', task: 'Build it.', agent: 'codex' }]),
     });
 
     expect(started.json<Started>().outcome).toBe('done');
@@ -478,7 +478,7 @@ describe('who a thread’s settings and mode come from', () => {
     const subRun = (await turnsOf(t, api!.conversation_id))[0]!.id;
     const nested = await (
       await toolsFor(api!.conversation_id, subRun)
-    ).call('spark_threads', { pieces: [{ title: 'Deeper', task: 'Go deeper.' }] });
+    ).call('spark_threads', { pieces: withDoneChecks([{ title: 'Deeper', task: 'Go deeper.' }]) });
     expect(nested.text).toBe(THREAD_CANNOT_BE_PARENT);
     await tools?.close();
 
@@ -492,7 +492,7 @@ describe('who a thread’s settings and mode come from', () => {
     ]);
     const chained = await (
       await toolsFor(other.id, asked)
-    ).call('spark_threads', { pieces: [{ title: 'Half', task: 'Do half.' }] });
+    ).call('spark_threads', { pieces: withDoneChecks([{ title: 'Half', task: 'Do half.' }]) });
     expect(chained.text).toBe(NOT_FROM_ANOTHER_CHAT);
     expect(await threadsOf(t, other.id)).toEqual([]);
   });

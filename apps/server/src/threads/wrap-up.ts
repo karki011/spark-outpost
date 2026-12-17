@@ -9,6 +9,7 @@ export interface WrapUpPiece {
   reason: string | null;
   record: Pick<ThreadReport, 'branch' | 'committed' | 'pushed' | 'pullRequest'> | null;
   stackedOn: string | null;
+  proof?: string | null;
 }
 
 export const WRAP_UP_FROM = 'Spark';
@@ -18,23 +19,37 @@ const OPENING =
 const RECORD =
   "What each line says about branches, commits, pushes and pull requests is Spark's own record as it is now: report it as it stands, whatever a thread's report said about committing or pushing.";
 const ASK =
-  'Reply with a wrap-up for the user: what was done, what failed or was stopped, which threads need them, which pull requests are open and the order to merge them. This is a report and asks for no new work.';
+  'Reply with a wrap-up for the user: what was done, what failed or was stopped, which threads need them, which pull requests are open and the order to merge them. Give a table with one row per thread: its done check, the proof its line here reports and its status; say so where it reports none. This is a report and asks for no new work.';
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
+}
+
+const PROOF_MAX = 600;
+const PROOF_BUDGET = 6_000;
+
+function proofRoom(pieces: number): number {
+  return Math.min(PROOF_MAX, Math.floor(PROOF_BUDGET / Math.max(pieces, 1)));
+}
+
+function proofWords(proof: string | null, room: number): string {
+  const words = oneLine(proof ?? '');
+  if (words === '') return 'none';
+  return words.length <= room ? words : `${words.slice(0, room - 1)}…`;
 }
 
 function quoted(title: string): string {
   return `“${oneLine(title)}”`;
 }
 
-function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>): string {
+function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
   const reason = piece.reason === null ? null : oneLine(piece.reason);
   const stackedOn = piece.stackedOn === null ? undefined : titles.get(piece.stackedOn);
   return [
     `${quoted(piece.title)}: ${statusWords({ status: piece.status, reason })}`,
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
+    ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof, room)}`]),
   ].join(' · ');
 }
 
@@ -67,9 +82,10 @@ function mergeLine(pieces: readonly WrapUpPiece[]): string[] {
 
 export function wrapUpBody(pieces: readonly WrapUpPiece[]): string {
   const titles = new Map(pieces.map((piece) => [piece.id, piece.title]));
+  const room = proofRoom(pieces.length);
   return [
     OPENING,
-    ...inOrder(pieces).map((piece) => pieceLine(piece, titles)),
+    ...inOrder(pieces).map((piece) => pieceLine(piece, titles, room)),
     ...mergeLine(pieces),
     RECORD,
     ASK,

@@ -87,4 +87,24 @@ describe('the wrap-up Spark writes for a parent', () => {
   it('ignores a stack base that is no longer among the threads', () => {
     expect(mergeOrder([piece('b', { stackedOn: 'gone' })])).toEqual([]);
   });
+
+  it('carries each thread’s reported proof on its own line, or none', () => {
+    const body = wrapUpBody([
+      piece('Orders API', { proof: 'pnpm test passed,\n12 tests.' }),
+      piece('Docs', { position: 1, proof: null }),
+    ]);
+    expect(body).toContain('proof reported: pnpm test passed, 12 tests.');
+    expect(body).toContain('proof reported: none');
+  });
+
+  it('shares one proof budget so a large plan keeps every line and the ask', () => {
+    const many = Array.from({ length: 40 }, (_, index) =>
+      piece(`T${index}`, { position: index, proof: 'p'.repeat(600) }),
+    );
+    const body = wrapUpBody(many);
+    expect(body.length).toBeLessThan(20_000);
+    expect(body).toContain(`proof reported: ${'p'.repeat(149)}…`);
+    expect(body).toContain('“T39”');
+    expect(body.endsWith('asks for no new work.')).toBe(true);
+  });
 });

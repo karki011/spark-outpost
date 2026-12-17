@@ -29,6 +29,7 @@ describe('publishPrompt', () => {
       expect(prompt).toContain('`gh pr create`');
       expect(prompt).toContain('Open exactly one pull request');
       expect(prompt).toContain('End your reply with the pull request link.');
+      expect(prompt).toContain('each check you ran with its result');
     },
   );
 

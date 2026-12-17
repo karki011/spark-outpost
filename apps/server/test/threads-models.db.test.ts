@@ -9,7 +9,13 @@ import {
   type RecordedHooks,
   type SparkToolsHarness,
 } from './spark-mcp-support.ts';
-import { parentChat, projectAt, userTurn, type ParentChat } from './thread-plan-fixtures.ts';
+import {
+  parentChat,
+  projectAt,
+  userTurn,
+  withDoneChecks,
+  type ParentChat,
+} from './thread-plan-fixtures.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -50,7 +56,7 @@ interface Started {
 async function split(pieces: unknown[]) {
   const runId = await userTurn(t, parent.id, 'Fix checkout.', 'auto');
   tools = await startSparkTools(t, { conversationId: parent.id, runId, actions: recorded.hooks });
-  const called = await tools.call('spark_threads', { pieces });
+  const called = await tools.call('spark_threads', { pieces: withDoneChecks(pieces) });
   return { called };
 }
 

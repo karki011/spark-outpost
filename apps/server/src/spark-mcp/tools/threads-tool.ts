@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  THREAD_TASK_MAX,
   threadPieceSchema,
   threadPlacement,
   type StartThreadsAction,
@@ -26,6 +27,28 @@ const STARTED_NEXT =
   'The threads work under their own modes. Spark sends this chat a report when each one’s task ends and one wrap-up when all have ended. Do not poll or wait; tell the user what started and end your turn.';
 
 type Pieces = z.infer<typeof threadPieceSchema>[];
+
+interface Checked {
+  doneWhen: string;
+  proof: string;
+}
+
+export function taskWithDoneCheck(task: string, { doneWhen, proof }: Checked): string {
+  return `${task}\n\nDone when: ${doneWhen}\nProof: ${proof}`;
+}
+
+export function withDoneChecks(pieces: readonly (Pieces[number] & Checked)[]): Pieces {
+  return pieces.map(({ doneWhen, proof, ...piece }) => {
+    const task = taskWithDoneCheck(piece.task, { doneWhen, proof });
+    if (task.length > THREAD_TASK_MAX) {
+      const room = THREAD_TASK_MAX - (task.length - piece.task.length);
+      throw new SparkToolError(
+        `The task of “${piece.title}” leaves no room for its Done when and Proof lines. Shorten the task to ${room} characters or fewer and call again.`,
+      );
+    }
+    return { ...piece, task };
+  });
+}
 
 async function parentOf(context: SparkToolContext): Promise<{ id: string; title: string }> {
   const { db } = context.deps;
@@ -136,9 +159,11 @@ export const threadsTool = sparkTool({
             'Titles of pieces to wait for.',
           ),
           suggestion: z.string().optional().describe('Suggested thread id.'),
+          doneWhen: z.string().trim().min(1).max(500).describe('Pass or fail check.'),
+          proof: z.string().trim().min(1).max(500).describe('Evidence its report must show.'),
         }),
       )
       .min(1),
   },
-  run: (args, context) => start(context, args.pieces),
+  run: (args, context) => start(context, withDoneChecks(args.pieces)),
 });

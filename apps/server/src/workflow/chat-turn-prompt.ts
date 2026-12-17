@@ -22,7 +22,9 @@ import {
   type ChatPromptProject,
   type ChatTurnFacts,
 } from './chat-prompt.ts';
+import { campCheckRecipes } from './camp-check-recipe.ts';
 import type { RunInput } from './run-input.ts';
+import { savedSignIns } from './saved-sign-ins.ts';
 import { sessionSpark } from './turn-facts.ts';
 
 async function projectFacts(db: Queryable, input: RunInput): Promise<ChatPromptProject | null> {
@@ -111,6 +113,8 @@ export function chatTurnNoteFor(
   round: ChatTurnFacts['roundRunning'] = null,
   workflowRunning: ChatTurnFacts['workflowRunning'] = null,
   openThreads: readonly string[] = [],
+  signIns: ChatTurnFacts['signIns'] = [],
+  checkRecipes: ChatTurnFacts['checkRecipes'] = [],
 ): string | null {
   return chatTurnNote({
     project: facts.project,
@@ -119,6 +123,8 @@ export function chatTurnNoteFor(
     roundRunning: round,
     workflowRunning,
     openThreads,
+    signIns,
+    checkRecipes,
   });
 }
 
@@ -132,23 +138,27 @@ function learnedNoteFor(db: Db, input: RunInput): Promise<string> {
   });
 }
 
-export async function withChatPrompt<Deps extends Pick<TurnDeps, 'db' | 'providers'>>(
+export async function withChatPrompt<
+  Deps extends Pick<TurnDeps, 'db' | 'providers' | 'browserPane'>,
+>(
   deps: Deps,
   input: RunInput,
   prefs?: SparkPreferences,
 ): Promise<Deps & Pick<TurnDeps, 'memoryDelivery'>> {
   const provider = deps.providers.get(input.provider);
   if (!provider || input.assistant) return deps;
-  const [facts, round, workflow, threads, learned] = await Promise.all([
+  const [facts, round, workflow, threads, learned, signIns, recipe] = await Promise.all([
     chatPromptFacts(deps.db, input, prefs),
     roundRunning(deps.db, input),
     workflowRunning(deps.db, input),
     openThreads(deps.db, input),
     learnedNoteFor(deps.db, input),
+    savedSignIns(deps.db, input, deps.browserPane === true).catch(() => []),
+    campCheckRecipes(deps.db, input.identity.threadId).catch(() => []),
   ]);
   const camp = await campTurnNote(deps.db, input, learned);
   const block = chatPromptParts(facts);
-  const note = chatTurnNoteFor(input, facts, round, workflow, threads);
+  const note = chatTurnNoteFor(input, facts, round, workflow, threads, signIns, recipe);
   let delivery: MemoryDelivery | null = null;
   const providers = new Map(deps.providers);
   providers.set(input.provider, {

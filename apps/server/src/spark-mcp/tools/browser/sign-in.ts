@@ -41,9 +41,9 @@ async function projectRows(context: SparkToolContext, chatId: string): Promise<S
 
 function chosen(rows: readonly SignInRow[], wanted: string): SignInRow {
   const name = wanted.trim().toLowerCase();
-  const row = rows.find(
-    (candidate) => candidate.id === name || candidate.label.toLowerCase() === name,
-  );
+  const row =
+    rows.find((candidate) => candidate.id === name) ??
+    rows.find((candidate) => candidate.label.toLowerCase() === name);
   if (!row) {
     throw new SparkToolError(
       'No saved sign-in has that label or id. spark_browser_signins lists the ones this chat can use; the user adds them in Settings, Camps.',

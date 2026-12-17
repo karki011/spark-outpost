@@ -11,7 +11,7 @@ const RULES_EDIT_TOOL_MAX_CHARS = 1_000;
 const PLUGINS_EDIT_TOOL_MAX_CHARS = 500;
 const CREW_TOOLS_MAX_CHARS = 1_300;
 const CHAT_MESSAGES_TOOL_MAX_CHARS = 800;
-const THREADS_TOOL_MAX_CHARS = 1_500;
+const THREADS_TOOL_MAX_CHARS = 1_750;
 
 describe('the size of the Spark tool list a session is sent', () => {
   it('stays within the budget for a plain chat with nothing connected', async () => {

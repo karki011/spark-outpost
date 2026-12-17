@@ -64,3 +64,26 @@ test('a project starts with a worktree per chat, and In my files is remembered',
   await openProjects(page, name);
   await expect(place).toContainText('In my files');
 });
+
+test('how to check work in a camp is saved and shown again', async ({ page }) => {
+  const name = path.basename(root);
+  const linked = await page.request.post('/api/projects', { data: { rootPath: root } });
+  expect(linked.ok()).toBe(true);
+  await page.goto('/');
+  await openProjects(page, name);
+  const recipe = page.getByRole('textbox', { name: 'How to check work' });
+  await expect(recipe).toHaveValue('');
+  const group = page.getByRole('group', { name: `Checks in ${name}` });
+  const save = group.getByRole('button', { name: 'Save' });
+  await expect(save).toBeDisabled();
+
+  await recipe.fill('Run pnpm dev, open /orders and show a screenshot. Run pnpm test.');
+  await save.click();
+  await expect(group.getByRole('status')).toHaveText('Saved');
+
+  await page.reload();
+  await openProjects(page, name);
+  await expect(recipe).toHaveValue(
+    'Run pnpm dev, open /orders and show a screenshot. Run pnpm test.',
+  );
+});

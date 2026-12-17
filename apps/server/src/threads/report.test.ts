@@ -46,6 +46,15 @@ describe('a thread’s report', () => {
     });
   });
 
+  it('reads the Proof section and puts it in the report text, with None stated when it is missing', () => {
+    const reply = ['Changed: a.ts', 'Proof: pnpm test passed, 12 tests.', 'Risks: None'].join('\n');
+    const report = buildReport({ status: 'succeeded', reply, error: null }, FACTS);
+    expect(report.proof).toBe('pnpm test passed, 12 tests.');
+    expect(reportText(report)).toContain('Proof: pnpm test passed, 12 tests.');
+    const bare = buildReport({ status: 'succeeded', reply: REPLY, error: null }, FACTS);
+    expect(reportText(bare)).toContain(`Proof: ${NONE_STATED}`);
+  });
+
   it('ends a section at the next label, whatever it is, and keeps that text', () => {
     const reply = [
       'Changed: b.js exports B.',

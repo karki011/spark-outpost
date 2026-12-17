@@ -1,0 +1,2 @@
+change: An agent now says what done means before it changes files, shows the checks it ran in its last reply and in the pull request, and at Full auto → PR opens the pull request without asking. In the Mac app each turn names the camp's saved sign-ins (the first six), a camp can say how to check work, and every thread starts with a Done when and a Proof line and reports its proof.
+do: In Settings → Camps, open a camp and fill in How to check work.

@@ -145,6 +145,7 @@ describe('removing and restoring a project', () => {
       name: 'Main app',
       commandAllowlist: ['pnpm lint'],
       workPlace: 'worktree',
+      checkRecipe: 'Run pnpm test.',
     }).expect(200);
     const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
     await link(first, [appRepo.id, libRepo.id]);
@@ -166,6 +167,7 @@ describe('removing and restoring a project', () => {
       name: 'Main app',
       commandAllowlist: ['pnpm lint'],
       workPlace: 'worktree',
+      checkRecipe: 'Run pnpm test.',
     });
     expect(await linkedIds(first)).toEqual([appRepo.id, libRepo.id]);
     expect(await linkedIds(second)).toEqual([libRepo.id, appRepo.id]);

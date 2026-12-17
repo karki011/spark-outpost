@@ -60,6 +60,7 @@ export const threadReportSchema = z.object({
   reason: z.string().nullable(),
   result: threadResultSchema.nullable().default(null),
   changed: z.string(),
+  proof: z.string().optional(),
   risks: z.string(),
   blockers: z.string(),
   suggested: z.array(suggestedThreadSchema).default([]),

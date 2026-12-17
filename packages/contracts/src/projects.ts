@@ -4,6 +4,7 @@ import { previewConfigSchema } from './preview.ts';
 
 export const PROJECT_FILES_LIMIT = 50;
 export const CONVERSATION_PROJECTS_MAX = 8;
+export const CHECK_RECIPE_MAX = 2000;
 
 export const projectSchema = z.object({
   id: z.uuid(),
@@ -17,6 +18,7 @@ export const projectSchema = z.object({
   preview: previewConfigSchema.nullable().optional(),
   campConversationId: z.uuid().nullable().optional(),
   campLeaderTeammateId: z.uuid().nullable().optional(),
+  checkRecipe: z.string().optional(),
 });
 export type Project = z.infer<typeof projectSchema>;
 

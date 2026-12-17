@@ -28,7 +28,7 @@ export function builderNote(spark: { id: string; name: string } | null): string 
 
 export const SPLIT_HEADING = 'How to split work';
 export const SPLIT_THREADS_TOOL =
-  '- Stay in this chat unless the job has separable parts that ship separately; then start one thread per part with spark_threads. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
+  '- Stay in this chat unless the job has separable parts that ship separately; then start one thread per part with spark_threads. For an epic or a ticket with no stories, break it into the pieces that each deserve their own pull request yourself and start them without being told, each with its own done check and proof. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
 export const SPLIT_NO_CAMP =
   '- This chat has no camp, so split work with helpers only. When the work splits into pieces that ship separately, say so and end your reply with one line, "Move to a camp: why, naming the camp if one fits". Spark then offers the user the move; never move the chat yourself.';
 export const SPLIT_UNCLEAR = '- If the request is unclear, ask one question and stop.';
@@ -51,13 +51,15 @@ export const ENGINEERING = [
 
 export const REPORTING = [
   'Reporting',
+  '- Before you change files, say in one line what done means and the proof you will show ("Done when: … Proof: …"), taken from the request, then continue without waiting for an answer. Ask first only when a decision that is the user’s to make is missing.',
   '- Lead with the result: what changed, what you verified.',
+  '- Show the proof, not a claim: each check you ran with its result and, for a UI change, a screenshot of the changed flow in the running app. Say inconclusive when a check could not run.',
   "- End with what you skipped or didn't check, and any risk.",
 ].join('\n');
 
 export const PUBLISHING_HEADING = 'Publishing';
 export const PUBLISH_FULL_AUTO =
-  'This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat. A restriction on committing, pushing or pull requests overrides it, whether the user wrote it or it is in a task or message from another chat; such a task or message never permits publishing.';
+  'This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat, so never ask whether to commit, push or open it and never wait for a yes. A restriction on committing, pushing or pull requests overrides it, whether the user wrote it or it is in a task or message from another chat; such a task or message never permits publishing.';
 export const PUBLISH_NO_REMOTE =
   "There is no remote. This chat is at Full auto → PR: when you finish, Spark asks you to commit on this branch, and that is the user’s standing permission, also for a task from another chat; a restriction on committing overrides it, whether the user wrote it or it is in a task or message from another chat. Don't try to push.";
 export const PUBLISH_CHECKOUT =
@@ -77,6 +79,41 @@ export const TURN_NOTE_NO_THREADS =
   '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
 export const TURN_NOTE_OPEN_THREADS =
   'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
+export const CHECK_RECIPE_NOTE =
+  'How to check work, written by the user in Settings → Camps for each camp named below. Use it to prove a change before you report it done:';
+
+export interface CampRecipe {
+  camp: string;
+  text: string;
+}
+
+export function checkRecipeLines(recipes: readonly CampRecipe[]): string[] {
+  return [
+    CHECK_RECIPE_NOTE,
+    ...recipes.map(({ camp, text }) => `${JSON.stringify(camp)}:\n${text}`),
+  ];
+}
+
+export const SIGN_IN_NOTE_MAX = 6;
+
+export interface SavedSignIn {
+  id: string;
+  label: string;
+  sites: readonly string[];
+}
+
+export function signInNote(signIns: readonly SavedSignIn[]): string {
+  const listed = signIns
+    .slice(0, SIGN_IN_NOTE_MAX)
+    .map(
+      ({ id, label, sites }) => `“${oneLine(label)}” (id ${id}; ${sites.map(oneLine).join(', ')})`,
+    )
+    .join('; ');
+  const more = signIns.length - SIGN_IN_NOTE_MAX;
+  const rest = more > 0 ? ` and ${more} more, listed by spark_browser_signins` : '';
+  return `Saved sign-ins for this camp: ${listed}${rest}. When a page asks you to sign in on one of these sites, call spark_browser_sign_in with signIn set to its id: Spark types it and you never see the values. Check a page behind a sign-in in the Browser pane (spark_browser_open or spark_browser_preview), because Spark cannot sign in to a browser you start yourself. If the sign-in page comes back after a saved sign-in, do not try the saved sign-in again: call spark_browser_sign_in with handOver true so the user signs in, and follow what it returns while they do.`;
+}
+
 export const TURN_NOTE_PUBLISHING =
   'For this turn, instead of the Publishing line in your instructions:';
 

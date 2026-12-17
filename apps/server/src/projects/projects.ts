@@ -23,11 +23,12 @@ export interface ProjectRow {
   preview: unknown;
   camp_conversation_id: string | null;
   camp_leader_teammate_id: string | null;
+  check_recipe?: string;
   last_used_at?: Date;
 }
 
 export const PROJECT_COLUMNS =
-  'id, name, root_path, created_at, command_allowlist, work_place, preview, camp_conversation_id, camp_leader_teammate_id';
+  'id, name, root_path, created_at, command_allowlist, work_place, preview, camp_conversation_id, camp_leader_teammate_id, check_recipe';
 
 export class ProjectNotFoundError extends Error {
   constructor() {
@@ -59,6 +60,7 @@ export function toProject(row: ProjectRow, home: string): Project {
     preview: storedPreview(row.preview),
     campConversationId: row.camp_conversation_id,
     campLeaderTeammateId: row.camp_leader_teammate_id,
+    checkRecipe: row.check_recipe ?? '',
   };
 }
 
@@ -136,6 +138,7 @@ export interface ProjectChange {
   name?: string | undefined;
   commandAllowlist?: readonly string[] | undefined;
   workPlace?: WorkPlace | undefined;
+  checkRecipe?: string | undefined;
 }
 
 export async function updateProject(
@@ -147,7 +150,7 @@ export async function updateProject(
   const { rows } = await db.query<ProjectRow>(
     `UPDATE projects
      SET name = COALESCE($3, name), command_allowlist = COALESCE($4, command_allowlist),
-         work_place = COALESCE($5, work_place)
+         work_place = COALESCE($5, work_place), check_recipe = COALESCE($6, check_recipe)
      WHERE id = $1 AND workspace_id = $2
      RETURNING ${PROJECT_COLUMNS}`,
     [
@@ -156,6 +159,7 @@ export async function updateProject(
       change.name ?? null,
       change.commandAllowlist ?? null,
       change.workPlace ?? null,
+      change.checkRecipe ?? null,
     ],
   );
   if (!rows[0]) throw new ProjectNotFoundError();

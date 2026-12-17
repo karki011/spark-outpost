@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { Project, ProjectTrust } from '@spark-outpost/contracts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { ChevronIcon } from '../ui/icons.tsx';
+import { ProjectCheckRecipe } from './ProjectCheckRecipe.tsx';
 import { ProjectPreview } from './ProjectPreview.tsx';
 import { ProjectSignIns } from './ProjectSignIns.tsx';
 import { ProjectWorkPlace } from './ProjectWorkPlace.tsx';
@@ -63,6 +64,7 @@ export function ProjectRow({ project, trust, open, busy, onToggle, onRevoke }: P
           <p className="set-project-root">{project.rootPath}</p>
           <ProjectWorkPlace project={project} />
           <ProjectSignIns project={project} />
+          <ProjectCheckRecipe project={project} />
           {!remote && <ProjectPreview project={project} />}
         </div>
       )}

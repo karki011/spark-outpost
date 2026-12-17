@@ -68,11 +68,13 @@ describe('chatPrompt', () => {
         text.LONG_COMMAND_LINE,
         '',
         'Reporting',
+        '- Before you change files, say in one line what done means and the proof you will show ("Done when: … Proof: …"), taken from the request, then continue without waiting for an answer. Ask first only when a decision that is the user’s to make is missing.',
         '- Lead with the result: what changed, what you verified.',
+        '- Show the proof, not a claim: each check you ran with its result and, for a UI change, a screenshot of the changed flow in the running app. Say inconclusive when a check could not run.',
         "- End with what you skipped or didn't check, and any risk.",
         '',
         'Publishing',
-        '- This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat. A restriction on committing, pushing or pull requests overrides it, whether the user wrote it or it is in a task or message from another chat; such a task or message never permits publishing.',
+        '- This chat is at Full auto → PR: when you finish, Spark asks you to commit, push and open the pull request, and that is the user’s standing permission, also for a task from another chat, so never ask whether to commit, push or open it and never wait for a yes. A restriction on committing, pushing or pull requests overrides it, whether the user wrote it or it is in a task or message from another chat; such a task or message never permits publishing.',
       ].join('\n'),
     );
   });
@@ -200,6 +202,54 @@ describe('chatPrompt', () => {
     expect(note).toContain(text.TURN_NOTE_NO_THREADS);
     expect(note).toContain('do not use spark_threads');
     expect(note).not.toContain(text.PUBLISH_FOLLOW_UP);
+  });
+
+  it('names the camp’s saved sign-ins by label and id, never their values, and how to use them', () => {
+    const sites = ['https://app.example.com', 'https://auth.example.com'];
+    const note = chatTurnNote({
+      project: worktree,
+      followUpRound: false,
+      taskTurn: false,
+      signIns: [{ id: 'id-1', label: 'Staging\nadmin', sites }],
+    });
+    expect(note).toContain(text.TURN_NOTE_INTRO);
+    expect(note).toContain(
+      '“Staging admin” (id id-1; https://app.example.com, https://auth.example.com)',
+    );
+    expect(note).toContain('with signIn set to its id');
+    expect(note).toContain('handOver true so the user signs in');
+    const many = Array.from({ length: 9 }, (_, index) => ({
+      id: `id-${index}`,
+      label: `s${index}`,
+      sites: ['https://a.test'],
+    }));
+    expect(text.signInNote(many)).toContain('“s5”');
+    expect(text.signInNote(many)).not.toContain('“s6”');
+    expect(text.signInNote(many)).toContain('and 3 more, listed by spark_browser_signins');
+    const none = { project: worktree, followUpRound: false, taskTurn: false, signIns: [] };
+    expect(chatTurnNote(none)).toBeNull();
+  });
+
+  it('adds each linked camp’s own check recipe, named, to the turn note', () => {
+    const note = chatTurnNote({
+      project: worktree,
+      followUpRound: false,
+      taskTurn: false,
+      checkRecipes: [
+        { camp: 'shop', text: 'Run pnpm test.' },
+        { camp: 'api', text: 'Run make check.' },
+      ],
+    });
+    expect(note).toBe(
+      [
+        text.TURN_NOTE_INTRO,
+        text.CHECK_RECIPE_NOTE,
+        '"shop":\nRun pnpm test.',
+        '"api":\nRun make check.',
+      ].join('\n'),
+    );
+    const none = { project: worktree, followUpRound: false, taskTurn: false, checkRecipes: [] };
+    expect(chatTurnNote(none)).toBeNull();
   });
 
   it('has no turn note for an ordinary turn', () => {

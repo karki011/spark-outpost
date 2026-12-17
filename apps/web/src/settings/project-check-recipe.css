@@ -1,0 +1,15 @@
+.set-check-recipe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+.set-check-recipe .inp {
+  width: 100%;
+  resize: vertical;
+}
+.set-check-recipe small {
+  color: var(--muted);
+  font-size: 12px;
+}

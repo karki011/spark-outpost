@@ -145,6 +145,7 @@ export function ReportBlock({
         <dl className="sc-report-b">
           {report.reason && <Section label="What happened" text={report.reason} />}
           <Section label="Changed" text={report.changed} />
+          {report.proof?.trim() && <Section label="Proof" text={report.proof} />}
           <dt>Branch and pull request</dt>
           <dd>
             <BranchRecord report={report} />
