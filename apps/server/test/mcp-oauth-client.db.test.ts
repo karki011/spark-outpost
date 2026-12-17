@@ -21,12 +21,25 @@ let fake: FakeMcpAuth;
 let secrets: SecretStore;
 let oauth: McpOAuth;
 let app: ReturnType<typeof createApp>;
+let tokenGate: { open: Promise<void>; reached: () => void } | null;
 
 beforeEach(async () => {
+  tokenGate = null;
   t = await createTestDb();
   fake = await fakeMcpAuth();
   secrets = memorySecretStore();
-  oauth = createMcpOAuth({ db: t.db, secrets });
+  oauth = createMcpOAuth({
+    db: t.db,
+    secrets,
+    fetch: async (input, init) => {
+      const gate = tokenGate;
+      if (gate && String(input).endsWith('/token')) {
+        gate.reached();
+        await gate.open;
+      }
+      return fetch(input, init);
+    },
+  });
   app = createApp({ ...testAppOptions(t, { secrets }), mcpOAuth: oauth });
 });
 
@@ -419,6 +432,30 @@ describe('Signing in to an MCP server with an app you registered', () => {
     await elsewhere;
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
     expect((await listed()).signIn).toBe('none');
+  });
+
+  it('saves nothing from an answer that an edit to the app overtook', async () => {
+    const port = await freePort();
+    const client = { clientId: 'my-app', clientSecret: '', callbackPort: port };
+    await send('post', '/api/mcp/servers', body(client)).expect(201);
+    const server = await listed();
+    const flow = await startSignIn(server);
+    let release = () => {};
+    const open = new Promise<void>((resolve) => (release = resolve));
+    const exchanging = new Promise<void>((reached) => (tokenGate = { open, reached }));
+    await fake.authorize(flow.authorizeUrl!);
+    await exchanging;
+    const settled = oauth.settled(server.id);
+    const moved = { ...client, callbackPort: await freePort() };
+    await send('put', `/api/mcp/servers/${server.id}`, body(moved)).expect(200);
+    release();
+    await settled;
+    expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
+    expect(await listed()).toMatchObject({
+      signIn: 'none',
+      oauthClient: { callbackPort: moved.callbackPort },
+    });
+    expect(oauth.flow(server.id).status).toBe('idle');
   });
 
   it('refuses a callback port outside the allowed range', async () => {

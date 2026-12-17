@@ -16,7 +16,6 @@ import type { Db } from '../persistence/db.ts';
 import { sameText } from '../setup/pkce.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import {
-  deleteSignIn,
   forgetSignIn,
   markSignIn,
   readSignIn,
@@ -253,19 +252,21 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
   ) {
     const current = () => attempts.get(server.id) === attempt;
     try {
-      await locked(server.id, () =>
-        auth(provider(server.id, session, redirect, { state: '' }, current), {
+      await auth(
+        provider(server.id, session, redirect, { state: '' }, () => false),
+        {
           serverUrl: server.url,
           authorizationCode: code,
           ...(fetchFn ? { fetchFn } : {}),
-        }),
+        },
       );
-      if (!current()) {
-        await deleteSignIn(deps.secrets, server.id);
-        return;
-      }
-      await markSignIn(deps.db, server.id, 'signed_in');
-      flows.set(server.id, ended('connected', null));
+      const saved = await locked(server.id, async () => {
+        if (!current()) return false;
+        await writeSignIn(deps.secrets, server.id, session.saved);
+        await markSignIn(deps.db, server.id, 'signed_in');
+        return true;
+      });
+      if (saved) flows.set(server.id, ended('connected', null));
     } catch {
       if (current()) {
         flows.set(server.id, ended('failed', 'The sign-in could not be finished. Start again.'));

@@ -66,7 +66,7 @@ export async function removeSignIn(secrets: SecretStore, serverId: string): Prom
   if (left !== null) throw new Error(MCP_SIGN_IN_KEPT);
 }
 
-export async function deleteSignIn(secrets: SecretStore, serverId: string): Promise<void> {
+async function deleteSignIn(secrets: SecretStore, serverId: string): Promise<void> {
   await secrets.delete(mcpOAuthSecret(serverId)).catch(() => undefined);
 }
 

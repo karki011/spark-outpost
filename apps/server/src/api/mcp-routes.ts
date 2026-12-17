@@ -23,7 +23,7 @@ import {
   setUserEnablement,
   type UserMcpRow,
 } from '../mcp/store.ts';
-import { saveManualServer, signInStale } from '../mcp/save.ts';
+import { saveManualServer } from '../mcp/save.ts';
 import type { McpServerConfig } from '../agent-config/mcp-json.ts';
 import type { Db } from '../persistence/db.ts';
 import { getProject } from '../projects/projects.ts';
@@ -116,13 +116,8 @@ export function mcpRoutes({
       );
     }
     const body = parseBody(saveUserMcpRequestSchema, req);
-    const stale = signInStale(server, body);
-    const refused = await saveManualServer({ db, workspaceId, secrets }, server, body).then(
-      () => null,
-      (error: unknown) => error,
-    );
-    if (stale && !(refused instanceof BadRequestError)) mcpOAuth.cancel(server.id);
-    if (refused) throw refused;
+    const cancelSignIn = (serverId: string) => void mcpOAuth.cancel(serverId);
+    await saveManualServer({ db, workspaceId, secrets, cancelSignIn }, server, body);
     res.json(await list());
   });
 

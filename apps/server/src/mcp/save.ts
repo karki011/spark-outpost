@@ -23,6 +23,7 @@ export interface SaveDeps {
   db: Db;
   workspaceId: string;
   secrets: SecretStore;
+  cancelSignIn?: (serverId: string) => void;
 }
 
 function nextSecrets(body: SaveUserMcpRequest, current: McpSecretValues): McpSecretValues {
@@ -57,7 +58,7 @@ export function askedClient(
     : null;
 }
 
-export function signInStale(existing: UserMcpRow, body: SaveUserMcpRequest): boolean {
+function signInStale(existing: UserMcpRow, body: SaveUserMcpRequest): boolean {
   const stdio = body.transport === 'stdio';
   const before = existing.config.oauthClient;
   const after = stdio ? null : askedClient(body, existing);
@@ -79,7 +80,7 @@ async function nameTaken(db: Queryable, workspaceId: string, name: string, id: s
 }
 
 export async function saveManualServer(
-  { db, workspaceId, secrets }: SaveDeps,
+  { db, workspaceId, secrets, cancelSignIn }: SaveDeps,
   existing: UserMcpRow | null,
   body: SaveUserMcpRequest,
 ): Promise<string> {
@@ -118,6 +119,7 @@ export async function saveManualServer(
   };
   if (existing) {
     if (signInStale(existing, body)) {
+      cancelSignIn?.(existing.id);
       await forgetSignIn(db, secrets, existing.id);
     }
     await updateUserMcp(db, existing.id, saved);
