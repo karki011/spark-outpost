@@ -32,7 +32,7 @@ export const RESULT_ASK = [
   'End your reply with these lines:',
   'Result: done | partial | blocked',
   'Not checked: <item>; <item>',
-  'Pick done when you checked everything this step covers, partial when you could not check something, and blocked when you could not do the step. Leave out the Not checked line when you checked everything. Spark also records anything it refused you in this step, and a refusal makes the step partial.',
+  'Pick done when you checked everything this step covers, partial when you could not check something, and blocked when you could not do the step. Leave out the Not checked line when you checked everything. Spark also records anything it refused you in this step. A refusal alone does not change your result: read the same thing another way, one plain read command at a time, and pick partial with the item under Not checked only when you could not.',
 ];
 
 function postLine(permission: ReviewPermission): string {

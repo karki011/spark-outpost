@@ -243,7 +243,7 @@ describe('a review step’s copy of another repository', () => {
 });
 
 describe('settling a review step', () => {
-  it('keeps the reported outcome and what was not checked, and a refusal raises done to partial', async () => {
+  it('keeps the reported outcome and what was not checked, and a refusal alone leaves done as it is', async () => {
     const at = await reviewStep();
     await settleStepResult(
       t.db,
@@ -266,7 +266,8 @@ describe('settling a review step', () => {
     await recordStepRefusal(t.db, at.runId, { what: 'github_read', reason: 'no sign-in' });
     await settleStepResult(t.db, at.workflowRunId, 'look', 'Fine.\nResult: done');
     [look] = await workflowStepResults(t.db, at.workflowRunId);
-    expect(look).toMatchObject({ outcome: 'partial', notChecked: [] });
+    expect(look).toMatchObject({ outcome: 'done', notChecked: [] });
+    expect(look!.refused).toHaveLength(1);
 
     await settleStepResult(t.db, at.workflowRunId, 'look', 'Result: blocked');
     [look] = await workflowStepResults(t.db, at.workflowRunId);

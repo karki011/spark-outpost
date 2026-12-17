@@ -131,7 +131,6 @@ export async function settleStepResult(
     `UPDATE workflow_run_steps SET
        outcome = CASE
          WHEN $3::text IN ('blocked', 'partial') THEN $3::text
-         WHEN jsonb_array_length(refused) > 0 THEN 'partial'
          WHEN jsonb_array_length($4::jsonb) > 0 THEN 'partial'
          ELSE 'done' END,
        not_checked = $4::jsonb

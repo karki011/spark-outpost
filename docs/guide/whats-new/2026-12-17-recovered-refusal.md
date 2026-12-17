@@ -1,0 +1,1 @@
+change: A review step that Spark refused a command stays Done when it checked the same thing another way, so one refused command no longer turns an approval into a comment. Printing several line ranges with sed counts as a read.

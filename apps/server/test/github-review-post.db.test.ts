@@ -282,12 +282,12 @@ describe('approving after earlier steps', () => {
     expect((await call({ action: 'comment', body: 'Tests unfinished.' })).isError).toBeUndefined();
   });
 
-  it('refuses when an earlier step recorded refusals', async () => {
+  it('approves after an earlier step that recovered from a refused command', async () => {
     const run = await switchedOnReview();
     await earlierStep(run, 'lint', 'done', [{ what: 'npm install', reason: 'no network' }]);
-    const refused = await caller(run).call({ action: 'approve', body: 'Ship it.' });
-    expect(textOf(refused)).toContain('Not approved: lint recorded refusals');
-    expect(textOf(refused)).toContain('npm install: no network');
+    const approved = await caller(run).call({ action: 'approve', body: 'Ship it.' });
+    expect(approved.isError).toBeUndefined();
+    expect(pull().reviews).toHaveLength(1);
   });
 
   it('refuses after an earlier step failed with no outcome, and still lets it comment', async () => {

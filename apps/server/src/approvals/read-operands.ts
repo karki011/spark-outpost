@@ -131,8 +131,12 @@ function sedSubstitutes(script: string): boolean {
   return parts.length === 3 && SED_SUBSTITUTE_FLAGS.test(parts[2]!);
 }
 
+const SED_PRINTS_LINES = /^\s*\d+(?:,\d+)?p(?:\s*;\s*\d+(?:,\d+)?p)*\s*;?\s*$/;
+
 function sedScriptIsRead(script: string): boolean {
-  if (script.includes('\n') || script.includes(';')) return false;
+  if (script.includes('\n')) return false;
+  if (SED_PRINTS_LINES.test(script)) return true;
+  if (script.includes(';')) return false;
   return SED_COMMAND.test(script) || sedSubstitutes(script);
 }
 
