@@ -153,6 +153,30 @@ test('a hidden sidebar shows while the pointer is over it and hides when it leav
 
   await page.mouse.move(main!.x + main!.width - 40, main!.y + main!.height / 2);
   await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await expect(side).toHaveClass(/peek/);
+  await sidebar(page)
+    .getByRole('searchbox')
+    .or(sidebar(page).getByRole('textbox'))
+    .first()
+    .fill('First');
+  await page.mouse.move(main!.x + main!.width - 40, main!.y + main!.height / 2);
+  await page.waitForTimeout(700);
+  await expect(side).toHaveClass(/peek/);
+  await page
+    .locator('body')
+    .click({ position: { x: main!.x + main!.width - 40, y: main!.y + 300 } });
+  await expect(side).not.toHaveClass(/peek/);
+
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await expect(side).toHaveClass(/peek/);
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(side).not.toHaveClass(/peek/);
+  await page.mouse.move(500, 400);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForTimeout(400);
+  await expect(side).not.toHaveClass(/peek/);
+
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
   await sidebar(page).getByRole('button', { name: 'Keep sidebar open' }).click();
   await expect(side).not.toHaveClass(/peek/);
   await expect(sidebar(page).getByRole('button', { name: 'Hide sidebar' })).toBeVisible();

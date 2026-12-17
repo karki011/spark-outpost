@@ -19,6 +19,11 @@ function typingInSidebar(): boolean {
 
 export function useSidebarPeek(available: boolean): SidebarPeek {
   const [open, setOpen] = useState(false);
+  const [wasAvailable, setWasAvailable] = useState(available);
+  if (wasAvailable !== available) {
+    setWasAvailable(available);
+    if (!available) setOpen(false);
+  }
   const opening = useRef<number | null>(null);
   const closing = useRef<number | null>(null);
   const shown = available && open;
@@ -53,7 +58,8 @@ export function useSidebarPeek(available: boolean): SidebarPeek {
       if (closing.current !== null) return;
       closing.current = window.setTimeout(() => {
         closing.current = null;
-        if (!typingInSidebar()) setOpen(false);
+        if (typingInSidebar()) closeSoon();
+        else setOpen(false);
       }, CLOSE_DELAY_MS);
     };
     const onOver = (event: globalThis.PointerEvent) => {

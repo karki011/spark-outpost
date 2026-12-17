@@ -343,8 +343,14 @@ export function SidebarToggle() {
         aria-keyshortcuts={SIDEBAR_ARIA_KEYS}
         aria-expanded={false}
         {...tip.triggerProps}
-        onPointerEnter={layout.peekSoon}
-        onPointerLeave={layout.peekCancel}
+        onPointerEnter={(event) => {
+          tip.triggerProps.onPointerEnter(event);
+          layout.peekSoon(event);
+        }}
+        onPointerLeave={() => {
+          tip.triggerProps.onPointerLeave();
+          layout.peekCancel();
+        }}
         onClick={layout.toggle}
       >
         <PanelLeftIcon />
