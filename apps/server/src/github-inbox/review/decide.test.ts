@@ -271,7 +271,7 @@ describe('approving after earlier steps', () => {
       earlierStepRefusal([
         { stepId: 'lint', state: 'succeeded', outcome: 'done', refused: [{ what: 'git push' }] },
       ]),
-    ).toBe('Not approved: lint recorded refusals (refused: git push). Post a comment instead.');
+    ).toBeNull();
   });
 });
 

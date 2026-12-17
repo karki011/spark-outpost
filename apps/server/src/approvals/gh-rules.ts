@@ -10,7 +10,12 @@ import {
 import { normalizeCommand, programName } from './commands.ts';
 import { ghArgs } from './gh-reads.ts';
 import { hostingCommands, hostingRead, publishesThroughGit } from './git-commands.ts';
-import { commentsOnAnotherPull, namesAnotherRepo, type OwnRepo } from './own-repo.ts';
+import {
+  commentsInAnotherRepo,
+  commentsOnAnotherPull,
+  namesAnotherRepo,
+  type OwnRepo,
+} from './own-repo.ts';
 
 export interface SparkRuleContext {
   rules: SparkRuleSet;
@@ -85,8 +90,13 @@ function rulingFor(prefix: string, rules: SparkRuleContext): RuleRuling | null {
 
 function commentStanding(program: Program, rules: SparkRuleContext, scope: GhScope): GhStanding {
   const exact = ghExactRuling(rules.rules, COMMENT_PREFIX);
+  const args = program.slice(1);
+  if (!scope.elsewhere && commentsInAnotherRepo(args, scope.own)) {
+    const ruled = standingOf(ghCommandRuling(rules.rules, COMMENT_PREFIX));
+    return ruled === 'refused' ? 'refused' : 'asks';
+  }
   if (exact) return standingOf(exact);
-  if (scope.elsewhere || !commentsOnAnotherPull(program.slice(1), scope.own)) return 'policy';
+  if (scope.elsewhere || !commentsOnAnotherPull(args, scope.own)) return 'policy';
   return standingOf(ghCommandRuling(rules.rules, COMMENT_PREFIX));
 }
 
@@ -144,10 +154,16 @@ function refusalOf(program: Program, rules: SparkRuleContext): GhRuling {
   return { kind: 'refused', rule, reason: sparkRuleReason(rule), ruleId };
 }
 
-function askingOf(program: Program, rules: SparkRuleContext): GhRuling {
+export const ANOTHER_REPO_COMMENT_REASON =
+  'This posts a comment on a pull request in another repository, so Spark asks first';
+
+function askingOf(program: Program, rules: SparkRuleContext, scope: GhScope): GhRuling {
   const prefix = prefixFor(program);
-  const ruleId = rulingFor(prefix, rules)?.id ?? prefix;
-  return { kind: 'asks', reason: ruleAskReason(prefix, ruleId), ruleId };
+  const ruling = rulingFor(prefix, rules);
+  const ruleId = ruling?.id ?? prefix;
+  const elsewhere = ruling?.effect !== 'ask' && commentsInAnotherRepo(program.slice(1), scope.own);
+  const reason = elsewhere ? ANOTHER_REPO_COMMENT_REASON : ruleAskReason(prefix, ruleId);
+  return { kind: 'asks', reason, ruleId };
 }
 
 export function onceFor(command: string, rules: SparkRuleContext): boolean {
@@ -177,11 +193,14 @@ export function ghRuling(
   const standing = (program: Program) => ghStanding(program, rules, once, scope);
   const writes = hostingCommands(command).filter((program) => standing(program) !== 'read');
   if (writes.length === 0) return NONE;
-  if (writes.map(standing).includes('policy')) return NONE;
   const refused = writes.find((program) => standing(program) === 'refused');
-  if (refused) return refusalOf(refused, rules);
   const asking = writes.find((program) => standing(program) === 'asks');
-  if (asking) return askingOf(asking, rules);
+  if (writes.map(standing).includes('policy')) {
+    if (refused) return refusalOf(refused, rules);
+    return asking ? askingOf(asking, rules, scope) : NONE;
+  }
+  if (refused) return refusalOf(refused, rules);
+  if (asking) return askingOf(asking, rules, scope);
   return publishesThroughGit(command) ? NONE : { kind: 'follows' };
 }
 

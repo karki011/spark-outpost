@@ -260,14 +260,10 @@ function unfinishedWhat(unfinished: string): string {
 export function earlierStepRefusal(steps: readonly StepResult[]): string | null {
   for (const step of steps) {
     const unfinished = unfinishedAs(step);
-    if (!unfinished && step.refused.length === 0) continue;
+    if (!unfinished) continue;
     const refused = refusalText(step.refused);
-    const what = unfinished ? unfinishedWhat(unfinished) : 'recorded refusals';
-    const fallback = unfinished
-      ? unfinishedWhy(step, unfinished)
-      : `${step.refused.length} recorded`;
-    const why = refused ? `refused: ${refused}` : fallback;
-    return `Not approved: ${step.stepId} ${what} (${why}). Post a comment instead.`;
+    const why = refused ? `refused: ${refused}` : unfinishedWhy(step, unfinished);
+    return `Not approved: ${step.stepId} ${unfinishedWhat(unfinished)} (${why}). Post a comment instead.`;
   }
   return null;
 }

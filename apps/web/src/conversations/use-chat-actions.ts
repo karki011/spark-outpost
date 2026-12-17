@@ -1,3 +1,4 @@
+import { renameChat } from './rename-chat.ts';
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -189,7 +190,7 @@ export function useChatActions({
     deleting,
     flashId,
     rename: (chat: ConversationSummary, title: string) =>
-      void update(chat, { title }, { title, titleSource: 'user' }),
+      void renameChat(client, chat, title).catch((error: unknown) => fail(error, () => undefined)),
     setAutoTitle: (chat: ConversationSummary, on: boolean) =>
       void update(chat, { autoTitle: on }, { titleSource: on ? 'message' : 'user' }),
     pin: (chat: ConversationSummary) => {
