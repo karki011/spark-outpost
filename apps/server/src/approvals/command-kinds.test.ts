@@ -29,6 +29,7 @@ describe('isSafeRead', () => {
     'sed -n 1,40p src/index.ts',
     "sed -n '101,104p;576,584p; 12p;' src/index.ts",
     "cat notes.txt | sed -n '3p;9,12p'",
+    "sed -n ' 3p ; 9,12p ; ' notes.txt",
     'git status --short',
     'git diff HEAD~1 -- src',
     'git log --oneline -n 5',

@@ -253,6 +253,7 @@ describe('a comment on a pull request in the linked repository that the chat did
   it.each([
     'gh pr comment 77 --repo other/repo --body hi',
     'gh pr comment 77 -R other/repo --body-file -',
+    'gh pr comment 77 -R github.com/other/repo --body hi',
     'gh pr comment https://github.com/other/repo/pull/77 --body hi',
   ])('asks in every mode in another repository: %s', (command) => {
     for (const posture of POSTURES) {
@@ -282,6 +283,8 @@ describe('a comment on a pull request in the linked repository that the chat did
     'gh pr comment 77 --hostname ghe.example.com --body hi',
     'gh pr comment 77 --repo other/repo --delete-last --yes',
     'gh pr comment 77 --repo other/repo --delete-last=true --yes',
+    'gh pr comment https://ghe.example.com/other/repo/pull/77 --body hi',
+    'gh pr comment 77 -R ghe.example.com/other/repo --body hi',
     'gh pr comment 77 --delete-last --yes',
   ])('stays refused on another host, by environment or when it deletes: %s', (command) => {
     for (const posture of POSTURES) {

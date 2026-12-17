@@ -232,12 +232,27 @@ export function commentsOnAnotherPull(args: readonly string[], own: OwnRepo | nu
 
 const HOST_FLAG = /^--hostname(?:=|$)/;
 
+const DEFAULT_HOST = 'github.com';
+
+function hostOfUrl(word: string): string | null {
+  return URL.canParse(word) ? new URL(word).host.toLowerCase() : null;
+}
+
+function hostOfRepo(value: string): string | null {
+  const parts = value.split('/');
+  return parts.length === 3 ? parts[0]!.toLowerCase() : null;
+}
+
 export function commentsInAnotherRepo(args: readonly string[], own: OwnRepo | null): boolean {
   const [group, verb, ...rest] = args;
   if (group !== 'pr' || verb !== 'comment' || rest.some(deletesComment)) return false;
   if (args.some((token) => HOST_FLAG.test(token))) return false;
-  const byUrl = rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)));
-  return byUrl || repliesElsewhere(args, own);
+  const host = own?.host ?? DEFAULT_HOST;
+  const urls = rest.filter((word) => isUrl(word) && !(own && ownUrl(word, own)));
+  if (urls.some((word) => hostOfUrl(word) !== host)) return false;
+  const named = repoFlagValues(args).map(hostOfRepo);
+  if (named.some((found) => found !== null && found !== host)) return false;
+  return urls.length > 0 || repliesElsewhere(args, own);
 }
 
 export function ownGhUse(args: readonly string[], own: OwnRepo): boolean {
