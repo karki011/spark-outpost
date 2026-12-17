@@ -22,7 +22,7 @@ interface StepRowProps {
 function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRowProps) {
   const detailId = useId();
   const peekId = useId();
-  const prompt = step.prompt.trimEnd().replace(/^(?:[ \t]*\n)+/, '');
+  const prompt = step.prompt.trimEnd().replace(/^(?:[ \t\r]*\n)+/, '');
   const peek = prompt.trim();
   return (
     <li className={open ? 'wf-view-item open' : 'wf-view-item'}>

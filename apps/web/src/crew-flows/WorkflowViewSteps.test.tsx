@@ -76,7 +76,7 @@ it('describes a closed row with its instruction preview', () => {
 it('keeps the indentation of the saved instructions', () => {
   const indented = {
     ...workflow,
-    steps: [{ ...workflow.steps[0]!, prompt: '    first\n      child\n' }],
+    steps: [{ ...workflow.steps[0]!, prompt: '\r\n    first\n      child\n' }],
   };
   show(indented);
 
