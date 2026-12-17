@@ -108,6 +108,23 @@ describe('An MCP sign-in that meets a change made elsewhere', () => {
     expect(oauth.flow(id)).toMatchObject({ status: 'idle' });
   });
 
+  it('saves nothing when the settings were changed and changed back during the exchange', async () => {
+    const { server, port, authorizeUrl } = await signingIn();
+    const exchange = hold('token');
+    await fake.authorize(authorizeUrl);
+    await exchange.reached;
+    await saveManualServer(deps(), server, body(port + 1));
+    await saveManualServer(deps(), await row(), body(port));
+    exchange.release();
+    await oauth.settled(server.id);
+    expect(await readSignIn(stored, server.id, { fresh: true })).toBeNull();
+    expect((await row()).signIn).toBe('none');
+    expect(oauth.flow(server.id)).toMatchObject({
+      status: 'failed',
+      message: MCP_SIGN_IN_SERVER_CHANGED,
+    });
+  });
+
   it('finishes the sign-in when the server is only renamed during the exchange', async () => {
     const { server, port, authorizeUrl } = await signingIn();
     const exchange = hold('token');

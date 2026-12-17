@@ -13,6 +13,7 @@ export interface SavedSignIn {
   client?: OAuthClientInformationMixed;
   tokens?: OAuthTokens;
   discovery?: OAuthDiscoveryState;
+  attempt?: string;
   expiresAt: number | null;
 }
 

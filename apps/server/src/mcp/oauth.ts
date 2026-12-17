@@ -265,10 +265,14 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       );
       const outcome = await locked(server.id, async () => {
         if (!current()) return null;
-        if (!(await signInSettingsSaved(deps.db, deps.secrets, server))) {
+        const kept = await readSignIn(deps.secrets, server.id, { fresh: true });
+        const overtaken = !kept?.attempt || kept.attempt !== session.saved.attempt;
+        if (overtaken || !(await signInSettingsSaved(deps.db, deps.secrets, server))) {
           return ended('failed', MCP_SIGN_IN_SERVER_CHANGED);
         }
-        await writeSignIn(deps.secrets, server.id, session.saved);
+        const signedIn: SavedSignIn = { ...session.saved };
+        delete signedIn.attempt;
+        await writeSignIn(deps.secrets, server.id, signedIn);
         await markSignIn(deps.db, server.id, 'signed_in');
         return ended('connected', null);
       });
@@ -353,6 +357,16 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
         loopback.close();
         flows.set(server.id, ended('failed', MCP_SIGN_IN_UNSUPPORTED));
         return flows.get(server.id)!;
+      }
+      const marked = await locked(server.id, async () => {
+        if (attempts.get(server.id) !== attempt) return false;
+        session.saved = { ...session.saved, attempt: randomBytes(16).toString('base64url') };
+        await writeSignIn(deps.secrets, server.id, session.saved);
+        return true;
+      });
+      if (!marked) {
+        loopback.close();
+        return flows.get(server.id) ?? IDLE;
       }
       const timer = setTimeout(() => {
         if (pending.get(server.id)?.state !== state) return;
