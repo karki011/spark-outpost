@@ -66,6 +66,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | **Archive inactive chats**                                                | **After 2 days**       | [Chat list](statuses-and-limits.md#chat-list)          |
 | **Code Mode**                                                             | On                     | [Below](#code-mode)                                    |
 | **ACP v2 preview**                                                        | Off                    | [ACP](custom-agents.md#acp-v2-preview)                 |
+| **Use my claude.ai connectors**                                           | Off                    | [Use](claude-connectors.md)                            |
 | **Record Terminal sessions like chats**                                   | On                     | [Below](#record-terminal-sessions)                     |
 | **Plugins**                                                               | Off                    | [Plugins](use-claude-plugins.md)                       |
 
@@ -73,13 +74,13 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 
 ### Code Mode
 
-Agents combine Spark tools locally with cards. Off or disabled by installation: direct tools only.
+Agents combine Spark tools locally with cards. Off: direct tools only.
 
 ### Record Terminal sessions
 
-With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool calls, replies, changed files and an audit. Secret-file values are hidden.
+With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool calls, replies, changed files and audit. Secret-file values are hidden.
 
-Other-branch and force pushes, protected files and outside writes are flagged. Not for Codex.
+Other-branch and force pushes, protected files and outside writes are flagged. Not Codex.
 
 **GitHub**:
 

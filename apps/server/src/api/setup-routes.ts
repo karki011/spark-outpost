@@ -113,6 +113,10 @@ export function setupRoutes(deps: SetupDeps): Router {
       res.status(403).json({ error: 'Turn Mac control on or off on your Mac.' });
       return;
     }
+    if (isRemote(res) && update.claudeAiConnectors !== undefined) {
+      res.status(403).json({ error: 'Turn claude.ai connectors on or off on your Mac.' });
+      return;
+    }
     try {
       await updateProfile(db, workspaceId, update);
     } catch (error) {

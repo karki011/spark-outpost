@@ -31,7 +31,7 @@ The recommended rules also refuse other branches than the chat's or its [adopted
 Even with no rules:
 
 - Reading, copying or changing Spark's data folder and browser data (**Personal** included) or other chats' folders.
-- Your ChatGPT or Claude account's own apps and connectors; add MCP servers in Spark.
+- Your ChatGPT account's apps, and [claude.ai connectors](claude-connectors.md) unless turned on.
 - `--no-verify`, and reading or changing Spark's rules files directly.
 - Changing Sparks' folders or workflow files directly; agents may read them.
 

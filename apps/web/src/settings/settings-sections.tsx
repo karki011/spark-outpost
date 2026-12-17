@@ -31,6 +31,7 @@ import { ResetSection, KEEP_KEYS_LABEL } from '../reset/ResetSection.tsx';
 import { HelpSection, helpRows } from '../help/HelpSection.tsx';
 import { AUTO_CONTINUE_LABEL } from './AutoContinueSetting.tsx';
 import { ACP_V2_LABEL } from './AcpV2Setting.tsx';
+import { CLAUDE_CONNECTORS_LABEL } from './ClaudeConnectorsSetting.tsx';
 import { ARCHIVE_INACTIVE_LABEL } from './ArchiveInactiveSetting.tsx';
 import { CODE_MODE_LABEL } from './CodeModeSetting.tsx';
 import { PLUGINS_LABEL } from './PluginsSettings.tsx';
@@ -269,6 +270,7 @@ export const SETTINGS_SECTIONS = [
       ARCHIVE_INACTIVE_LABEL,
       CODE_MODE_LABEL,
       ACP_V2_LABEL,
+      CLAUDE_CONNECTORS_LABEL,
       INSTRUCTIONS_LABEL,
       TERMINAL_RECORD_LABEL,
       PLUGINS_LABEL,

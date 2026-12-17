@@ -4,7 +4,7 @@ nav: Handle PR feedback
 section: Camps and shipping
 type: how-to
 order: 760
-summary: Have the chat fix failing checks and answer review comments on its pull requests, pushing the fix by itself or after a confirm card.
+summary: Have the chat fix failing checks and answer review comments on its pull requests, alone or after a card.
 ---
 
 Let Spark handle checks and reviews on chat PRs. About 2 minutes.

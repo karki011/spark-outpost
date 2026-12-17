@@ -199,6 +199,7 @@ export const profileSchema = z.object({
   collapseFinishedTurns: z.boolean().default(true),
   suggestAsYouType: z.boolean().default(true),
   compactIdleConversations: z.boolean().default(false),
+  claudeAiConnectors: z.boolean().default(false),
   codeModeUnavailable: z.boolean().optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
@@ -211,6 +212,7 @@ export type SparkSessionPrefs = Pick<
   aboutMe?: readonly string[];
   sparkMemory?: SparkMemoryBrief | null;
   compactIdleConversations?: boolean;
+  claudeAiConnectors?: boolean;
 };
 
 export const setupStateSchema = z.object({
@@ -260,6 +262,7 @@ export const updateProfileRequestSchema = z
     collapseFinishedTurns: z.boolean(),
     suggestAsYouType: z.boolean(),
     compactIdleConversations: z.boolean(),
+    claudeAiConnectors: z.boolean(),
   })
   .partial();
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
