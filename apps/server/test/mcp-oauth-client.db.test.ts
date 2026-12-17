@@ -330,7 +330,7 @@ describe('Signing in to an MCP server with an app you registered', () => {
     });
   });
 
-  it('saves nothing from an exchange or a renewal that a sign-out overtook', async () => {
+  it('leaves nothing saved when a sign-out meets an exchange here or a renewal in another process', async () => {
     let hold: Promise<void> | null = null;
     let reached = () => {};
     const paused = createMcpOAuth({
@@ -359,8 +359,9 @@ describe('Signing in to an MCP server with an app you registered', () => {
     const flow = await paused.start({ ...target, client: { ...client, clientSecret: null } });
     await fake.authorize(flow.authorizeUrl!);
     await exchange.arrived;
-    await paused.signOut(server.id);
+    const signedOut = paused.signOut(server.id);
     exchange.release();
+    await signedOut;
     await paused.settled(server.id);
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
     expect(paused.flow(server.id).status).toBe('idle');
@@ -374,14 +375,15 @@ describe('Signing in to an MCP server with an app you registered', () => {
     const renewal = pauseNext();
     const renewing = paused.bearer({ id: server.id, url: fake.serverUrl }, { renew: true });
     await renewal.arrived;
-    await paused.signOut(server.id);
+    const elsewhere = oauth.signOut(server.id);
     renewal.release();
-    expect(await renewing).toBeNull();
+    await renewing;
+    await elsewhere;
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
     expect((await listed()).signIn).toBe('none');
   });
 
-  it('removes a token write that lands after a sign-out', async () => {
+  it('leaves nothing saved when a sign-out in another process meets a token write', async () => {
     let hold: Promise<void> | null = null;
     let reached = () => {};
     const slow: SecretStore = {
@@ -411,9 +413,10 @@ describe('Signing in to an MCP server with an app you registered', () => {
     const writing = new Promise<void>((resolve) => (reached = resolve));
     const renewing = slowOauth.bearer(target, { renew: true });
     await writing;
-    await slowOauth.signOut(server.id);
+    const elsewhere = oauth.signOut(server.id);
     release();
-    expect(await renewing).toBeNull();
+    await renewing;
+    await elsewhere;
     expect(await readSignIn(secrets, server.id, { fresh: true })).toBeNull();
     expect((await listed()).signIn).toBe('none');
   });

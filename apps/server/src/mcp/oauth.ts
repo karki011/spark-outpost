@@ -12,14 +12,16 @@ import type {
 import type { FetchLike } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { McpSignInFlow } from '@spark-outpost/contracts';
 import { startLoopback, type Loopback, type LoopbackCallback } from '../calendar/cloud/loopback.ts';
-import { withTransaction, type Db } from '../persistence/db.ts';
+import type { Db } from '../persistence/db.ts';
 import { sameText } from '../setup/pkce.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import {
   deleteSignIn,
+  forgetSignIn,
   markSignIn,
   readSignIn,
   removeSignIn,
+  withSignInLock,
   writeSignIn,
   type SavedSignIn,
 } from './oauth-store.ts';
@@ -204,10 +206,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
   };
 
   const locked = <T>(serverId: string, run: () => Promise<T>): Promise<T> =>
-    withTransaction(deps.db, async (client) => {
-      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`mcp-oauth:${serverId}`]);
-      return run();
-    });
+    withSignInLock(deps.db, serverId, run);
 
   const usable = (saved: SavedSignIn | null, server: McpSignInTarget): saved is SavedSignIn =>
     saved !== null &&
@@ -254,11 +253,13 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
   ) {
     const current = () => attempts.get(server.id) === attempt;
     try {
-      await auth(provider(server.id, session, redirect, { state: '' }, current), {
-        serverUrl: server.url,
-        authorizationCode: code,
-        ...(fetchFn ? { fetchFn } : {}),
-      });
+      await locked(server.id, () =>
+        auth(provider(server.id, session, redirect, { state: '' }, current), {
+          serverUrl: server.url,
+          authorizationCode: code,
+          ...(fetchFn ? { fetchFn } : {}),
+        }),
+      );
       if (!current()) {
         await deleteSignIn(deps.secrets, server.id);
         return;
@@ -371,8 +372,7 @@ export function createMcpOAuth(deps: McpOAuthDeps): McpOAuth {
       nextAttempt(serverId);
       clear(serverId);
       flows.delete(serverId);
-      await removeSignIn(deps.secrets, serverId);
-      await markSignIn(deps.db, serverId, 'none');
+      await forgetSignIn(deps.db, deps.secrets, serverId);
     },
     async bearer(server, options = {}) {
       const saved = await readSignIn(deps.secrets, server.id);

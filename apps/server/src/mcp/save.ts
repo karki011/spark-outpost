@@ -2,7 +2,7 @@ import type { McpOAuthClientRequest, SaveUserMcpRequest } from '@spark-outpost/c
 import { BadRequestError } from '../api/validation.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import { markSignIn, removeSignIn } from './oauth-store.ts';
+import { forgetSignIn } from './oauth-store.ts';
 import {
   deleteMcpSecrets,
   readMcpSecrets,
@@ -118,8 +118,7 @@ export async function saveManualServer(
   };
   if (existing) {
     if (signInStale(existing, body)) {
-      await removeSignIn(secrets, existing.id);
-      await markSignIn(db, existing.id, 'none');
+      await forgetSignIn(db, secrets, existing.id);
     }
     await updateUserMcp(db, existing.id, saved);
     await writeMcpSecrets(secrets, existing.id, values);

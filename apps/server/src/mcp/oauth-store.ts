@@ -4,7 +4,7 @@ import type {
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
 import type { McpSignInState } from '@spark-outpost/contracts';
-import type { Queryable } from '../persistence/db.ts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { mcpOAuthSecret, type SecretStore } from '../setup/secrets.ts';
 
 export interface SavedSignIn {
@@ -42,6 +42,20 @@ export async function writeSignIn(
   saved: SavedSignIn,
 ): Promise<void> {
   await secrets.set(mcpOAuthSecret(serverId), JSON.stringify(saved));
+}
+
+export function withSignInLock<T>(db: Db, serverId: string, run: () => Promise<T>): Promise<T> {
+  return withTransaction(db, async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`mcp-oauth:${serverId}`]);
+    return run();
+  });
+}
+
+export function forgetSignIn(db: Db, secrets: SecretStore, serverId: string): Promise<void> {
+  return withSignInLock(db, serverId, async () => {
+    await removeSignIn(secrets, serverId);
+    await markSignIn(db, serverId, 'none');
+  });
 }
 
 export const MCP_SIGN_IN_KEPT = 'The saved sign-in could not be removed. Try again.';
