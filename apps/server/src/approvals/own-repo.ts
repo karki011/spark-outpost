@@ -243,15 +243,21 @@ function hostOfRepo(value: string): string | null {
   return parts.length === 3 ? parts[0]!.toLowerCase() : null;
 }
 
+function besideText(rest: readonly string[]): string[] {
+  const kept: string[] = [];
+  for (let index = 0; index < rest.length; index += 1) {
+    if (TEXT_FLAGS.has(rest[index]!)) index += 1;
+    else kept.push(rest[index]!);
+  }
+  return kept;
+}
+
 export function commentsInAnotherRepo(args: readonly string[], own: OwnRepo | null): boolean {
   const [group, verb, ...rest] = args;
   if (group !== 'pr' || verb !== 'comment' || rest.some(deletesComment)) return false;
   if (args.some((token) => HOST_FLAG.test(token))) return false;
   const host = own?.host ?? DEFAULT_HOST;
-  const urls = rest.filter(
-    (word, index) =>
-      !TEXT_FLAGS.has(rest[index - 1] ?? '') && isUrl(word) && !(own && ownUrl(word, own)),
-  );
+  const urls = besideText(rest).filter((word) => isUrl(word) && !(own && ownUrl(word, own)));
   if (urls.some((word) => hostOfUrl(word) !== host)) return false;
   const named = repoFlagValues(args).map(hostOfRepo);
   if (named.some((found) => found !== null && found !== host)) return false;
