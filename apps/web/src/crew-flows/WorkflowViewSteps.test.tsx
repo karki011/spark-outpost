@@ -23,10 +23,10 @@ const workflow = workflowSchema.parse({
   ],
 });
 
-function show() {
+function show(shown = workflow) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <WorkflowViewSteps workflow={workflow} labels={labels} sparkById={new Map()} />
+      <WorkflowViewSteps workflow={shown} labels={labels} sparkById={new Map()} />
     </QueryClientProvider>,
   );
 }
@@ -60,4 +60,37 @@ it('opens and closes every step at once', () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
   expect(screen.queryByRole('group', { name: 'Triage details' })).toBeNull();
+});
+
+it('describes a closed row with its instruction preview', () => {
+  show();
+
+  const row = screen.getByRole('button', { name: /^Verdict\./ });
+  const peek = document.getElementById(row.getAttribute('aria-describedby') ?? '');
+  expect(peek?.textContent).toBe('Sum up the findings.');
+
+  fireEvent.click(row);
+  expect(row.hasAttribute('aria-describedby')).toBe(false);
+});
+
+it('keeps the indentation of the saved instructions', () => {
+  const indented = {
+    ...workflow,
+    steps: [{ ...workflow.steps[0]!, prompt: '    first\n      child\n' }],
+  };
+  show(indented);
+
+  fireEvent.click(screen.getByRole('button', { name: /^Triage\./ }));
+  const details = screen.getByRole('group', { name: 'Triage details' });
+  expect(details.querySelector('.wf-view-prompt')?.textContent).toBe('    first\n      child');
+});
+
+it('opens rows that share an id one at a time', () => {
+  const twice = { ...workflow, steps: [workflow.steps[1]!, workflow.steps[1]!] };
+  show(twice);
+
+  const rows = screen.getAllByRole('button', { name: /^Verdict\./ });
+  fireEvent.click(rows[0]!);
+  expect(rows[0]!.getAttribute('aria-expanded')).toBe('true');
+  expect(rows[1]!.getAttribute('aria-expanded')).toBe('false');
 });

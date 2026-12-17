@@ -45,6 +45,7 @@ export function useOngoingBuilder(onOngoing: () => void): () => void {
     onOngoing();
   }, [ongoing, onOngoing]);
   return useCallback(() => {
+    offered.current = true;
     const shown = client.getQueryData<BuilderChat | null>(builderKeys.current(null, null));
     if (shown) rememberClosed(shown.conversationId);
   }, [client]);

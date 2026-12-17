@@ -21,7 +21,9 @@ interface StepRowProps {
 
 function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRowProps) {
   const detailId = useId();
-  const prompt = step.prompt.trim();
+  const peekId = useId();
+  const prompt = step.prompt.replace(/^\s*\n|\s+$/g, '');
+  const peek = prompt.trim();
   return (
     <li className={open ? 'wf-view-item open' : 'wf-view-item'}>
       <button
@@ -30,6 +32,7 @@ function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRow
         aria-expanded={open}
         aria-controls={detailId}
         aria-label={`${name}. ${order}`}
+        aria-describedby={open ? undefined : peekId}
         onClick={onToggle}
       >
         <ChevronIcon />
@@ -37,7 +40,11 @@ function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRow
         <span className="wf-view-step">
           <b>{name}</b>
           <small>{order}</small>
-          {!open && <small className="wf-view-peek">{prompt === '' ? NO_PROMPT : prompt}</small>}
+          {!open && (
+            <small id={peekId} className="wf-view-peek">
+              {peek === '' ? NO_PROMPT : peek}
+            </small>
+          )}
         </span>
       </button>
       {open && (
@@ -48,7 +55,7 @@ function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRow
             agent={step.agent}
             nested={step.workflowId !== undefined}
           />
-          {prompt === '' ? (
+          {peek === '' ? (
             <small>{NO_PROMPT}</small>
           ) : (
             <span className="wf-view-prompt">{prompt}</span>
@@ -66,12 +73,12 @@ interface WorkflowViewStepsProps {
 }
 
 export function WorkflowViewSteps({ workflow, labels, sparkById }: WorkflowViewStepsProps) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   const { steps } = workflow;
-  const allOpen = steps.length > 0 && steps.every((step) => open.has(step.id));
-  const toggle = (id: string) => {
+  const allOpen = steps.length > 0 && steps.every((_, index) => open.has(index));
+  const toggle = (index: number) => {
     const next = new Set(open);
-    if (!next.delete(id)) next.add(id);
+    if (!next.delete(index)) next.add(index);
     setOpen(next);
   };
   return (
@@ -82,23 +89,23 @@ export function WorkflowViewSteps({ workflow, labels, sparkById }: WorkflowViewS
           <button
             type="button"
             className="btn ghost sm"
-            onClick={() => setOpen(new Set(allOpen ? [] : steps.map((step) => step.id)))}
+            onClick={() => setOpen(new Set(allOpen ? [] : steps.keys()))}
           >
             {allOpen ? 'Collapse all' : 'Expand all'}
           </button>
         )}
       </div>
       <ol className="wf-view-steps" aria-label="Steps">
-        {steps.map((step) => (
+        {steps.map((step, index) => (
           <StepRow
-            key={step.id}
+            key={index}
             workflow={workflow}
             step={step}
             name={labels.get(step.id) ?? step.id}
             order={`${afterLabel(steps, step.id, labels)} · ${failureWords(step)}`}
             spark={sparkById.get(step.sparkId ?? '')}
-            open={open.has(step.id)}
-            onToggle={() => toggle(step.id)}
+            open={open.has(index)}
+            onToggle={() => toggle(index)}
           />
         ))}
       </ol>

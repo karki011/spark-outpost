@@ -19,8 +19,8 @@ export function WorkflowWait({ onBack }: { onBack: () => void }) {
 
 export function GraphWait() {
   return (
-    <div className="wf-graph-wait" aria-hidden="true">
-      <LoadingBlob size="sm" line="Drawing the steps…" />
+    <div className="wf-graph-wait">
+      <LoadingBlob size="sm" line="Drawing the steps…" quiet />
     </div>
   );
 }
