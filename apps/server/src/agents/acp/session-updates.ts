@@ -3,8 +3,11 @@ import type {
   SessionUpdate,
   ToolCallContent,
 } from '@agentclientprotocol/sdk/unstable';
-import { awaitsCalloutInput, calloutTarget, isMcpToolName } from '@spark-outpost/contracts';
-import type { ConfigValues, PlanEntry } from '@spark-outpost/contracts';
+import { STEP_END_PREFIXES, awaitsCalloutInput, calloutTarget } from '@spark-outpost/contracts';
+import { isMcpToolName, type ConfigValues } from '@spark-outpost/contracts';
+import type { StepEnd } from '@spark-outpost/contracts';
+import { createLateThoughts } from './late-thoughts.ts';
+import { planEntries } from './plan-entries.ts';
 import type { ProviderDiff, ProviderOutput } from '../../providers/provider.ts';
 import { currentValue } from './session-config.ts';
 import { currentValues } from './capabilities.ts';
@@ -25,13 +28,13 @@ import {
   describeTool,
   opensPullRequest,
   pullRequestHead,
+  toolEnd,
   toolNameOf,
   toolPath,
   toolTarget,
 } from './tool-titles.ts';
 
 export const THINKING_STEP = 'Thinking';
-export const FAILED_PREFIX = 'Failed: ';
 
 export interface AgentFailure {
   category: string;
@@ -147,16 +150,6 @@ const noteSteps = (name: string, tool = false): ProviderOutput[] => [
   { kind: 'step_finished', name },
 ];
 
-const PLAN_ENTRY_MAX = 2000;
-const PLAN_ENTRIES_MAX = 200;
-
-export function planEntries(entries: readonly PlanEntry[]): PlanEntry[] {
-  return entries.slice(0, PLAN_ENTRIES_MAX).flatMap((entry) => {
-    const content = entry.content.trim().slice(0, PLAN_ENTRY_MAX);
-    return content ? [{ content, priority: entry.priority, status: entry.status }] : [];
-  });
-}
-
 export function createUpdateMapper(agentName = 'The agent', checksWindow = false): UpdateMapper {
   const openTools = new Map<string, OpenTool>();
   const focus = createFocusTracker();
@@ -165,6 +158,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
   let thinking = false;
   let lastMessageId: string | null = null;
   let wroteText = false;
+  const late = createLateThoughts();
   let worked = false;
   let failure: AgentFailure | null = null;
   let warned: AgentFailure | null = null;
@@ -194,17 +188,18 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
     return [{ kind: 'step_finished', name: THINKING_STEP }];
   };
 
-  const finishTool = (id: string, failed = false): ProviderOutput[] => {
+  const finishTool = (id: string, end?: StepEnd): ProviderOutput[] => {
+    const failed = end === 'failed';
     const open = openTools.get(id);
     if (open === undefined) return [];
     openTools.delete(id);
     focus.done(id);
-    const finished = stepOf('step_finished', open, failed ? [] : finishedToolDiffs(open.changes));
+    const finished = stepOf('step_finished', open, end ? [] : finishedToolDiffs(open.changes));
     const outputs = [
       ...(open.shown ? [] : [stepOf('step_started', open)]),
       failed && finished.kind === 'step_finished' ? { ...finished, failed } : finished,
     ];
-    if (failed) outputs.push(...noteSteps(FAILED_PREFIX + open.name));
+    if (end) outputs.push(...noteSteps(STEP_END_PREFIXES[end] + open.name));
     else if (open.kind === 'edit' && isPlanFile(open.path)) {
       outputs.push({ kind: 'plan_file_changed', path: open.path });
     }
@@ -302,6 +297,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
       progressed(update);
       switch (update.sessionUpdate) {
         case 'agent_thought_chunk': {
+          if (late.is(update.messageId)) return [];
           const text = update.content.type === 'text' ? update.content.text : '';
           const replace = update._meta?.sparkV2Replace === true;
           const thought: ProviderOutput[] = [];
@@ -337,6 +333,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
               : '';
           if (!replace) lastMessageId = messageId ?? lastMessageId;
           wroteText = true;
+          late.wrote(messageId);
           const next = separator ? { newMessage: true } : {};
           const said = {
             kind: 'text_delta',
@@ -348,6 +345,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
           return [...stopThinking(), ...linked, { ...said, ...messagePhase(update._meta) }];
         }
         case 'tool_call': {
+          late.wrote(null);
           const drafted = rememberPlan(update.kind, update.rawInput, update.content);
           const outputs = [...stopThinking(), ...finishTool(update.toolCallId), ...drafted];
           const name = describeTool(update.title, update.kind, update.rawInput);
@@ -383,7 +381,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
             ...openedLink(update.toolCallId, toolTexts(update.content, update.rawOutput)),
           );
           if (update.status === 'completed' || update.status === 'failed') {
-            outputs.push(...finishTool(update.toolCallId, update.status === 'failed'));
+            outputs.push(...finishTool(update.toolCallId, toolEnd(update)));
           }
           return outputs;
         }
@@ -412,7 +410,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
             ...artifactLinks(update.content),
           ];
           if (update.status === 'completed' || update.status === 'failed') {
-            return [...linked, ...finishTool(update.toolCallId, update.status === 'failed')];
+            return [...linked, ...finishTool(update.toolCallId, toolEnd(update))];
           }
           return linked;
         }

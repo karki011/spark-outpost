@@ -132,7 +132,7 @@ export function SubagentsLine({ runId, rows, live, leadModel = null }: Subagents
       </div>
       {!openAgents && open && (
         <div id={listId} className="sl-cards">
-          <AgentCards rows={rows} live={live} focus={focus} leadModel={leadModel} />
+          <AgentCards rows={rows} live={live} focus={focus} leadModel={leadModel} runId={runId} />
         </div>
       )}
     </div>

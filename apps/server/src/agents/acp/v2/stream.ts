@@ -3,6 +3,7 @@ import type { AnyMessage, AnyResponse, Stream } from '@agentclientprotocol/sdk/u
 import { effectiveAcpV2 } from '../../../persistence/acp-v2-settings.ts';
 import { objectFields } from '../object-fields.ts';
 import { STEER_METHOD } from '../steering.ts';
+import { ASYNC_TASK_STOP_METHOD } from '../task-stop.ts';
 import {
   advertised,
   fromV2Request,
@@ -11,6 +12,8 @@ import {
   toV2Result,
   type Fields,
 } from './setup.ts';
+import { stoppedSubagentOf, taskTargetOf } from './task-ids.ts';
+import { createTaskOutputs } from './task-output.ts';
 import { createUpdateMapper } from './updates.ts';
 
 type Id = string | number | null;
@@ -67,7 +70,8 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
   const sent = new Map<Id, Call>();
   const received = new Map<Id, Call>();
   const writer = stream.writable.getWriter();
-  const updates = createUpdateMapper();
+  const outputs = createTaskOutputs();
+  const updates = createUpdateMapper(outputs);
   let retrying = false;
   let version: 1 | 2 | undefined;
   let turn: Foreground | undefined;
@@ -91,6 +95,14 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
           pending: new Set([message.id]),
         };
         return message;
+      }
+      if (method === ASYNC_TASK_STOP_METHOD) {
+        const target = taskTargetOf(params.asyncTaskId);
+        if (!target || target.type === 'subagent') throw new Error('Unknown background task');
+        const { sessionId, id } = target;
+        return target.type === 'terminal'
+          ? { ...message, method: 'terminal/cancel', params: { sessionId, terminalId: id } }
+          : { ...message, method: 'tool_call/cancel', params: { sessionId, toolCallId: id } };
       }
       if (method === STEER_METHOD && 'id' in message) {
         turn?.pending.add(message.id);
@@ -286,6 +298,18 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
           deliver({ jsonrpc: '2.0', id: message.id, result: { outcome } });
           return;
         }
+        const stopped =
+          version === 2 && 'method' in message && message.method === ASYNC_TASK_STOP_METHOD
+            ? stoppedSubagentOf(objectFields(message.params).asyncTaskId)
+            : null;
+        if (stopped !== null && 'id' in message) {
+          deliver({ jsonrpc: '2.0', id: message.id, result: {} });
+          return writer.write({
+            jsonrpc: '2.0',
+            method: 'session/cancel',
+            params: { sessionId: stopped },
+          });
+        }
         let outgoing: AnyMessage;
         try {
           outgoing = outbound(message);
@@ -304,8 +328,14 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
         }
         return writer.write(outgoing);
       },
-      close: () => writer.close(),
-      abort: (reason) => writer.abort(reason),
+      close: () => {
+        outputs.close();
+        return writer.close();
+      },
+      abort: (reason) => {
+        outputs.close();
+        return writer.abort(reason);
+      },
     }),
   };
 }

@@ -35,6 +35,7 @@ const markSchema = z.discriminatedUnion('event', [
     parentId: z.string().nullable(),
     name: z.string(),
     task: z.string(),
+    canStop: z.boolean().optional(),
   }),
   z.object({
     event: z.literal('ended'),
@@ -55,6 +56,7 @@ const markSchema = z.discriminatedUnion('event', [
     ended: z.boolean(),
     name: z.string().optional(),
     turn: z.boolean().optional(),
+    owner: z.string().optional(),
     info: taskInfoSchema.optional(),
   }),
   z.object({ event: z.literal('task_info'), id: z.string().min(1), info: taskInfoSchema }),
@@ -65,6 +67,10 @@ const spawnedSchema = z.object({
   subagentSessionId: z.string().min(1),
   name: z.string(),
   task: z.string(),
+  capabilities: z
+    .object({ cancel: z.object({}).optional() })
+    .optional()
+    .catch(undefined),
 });
 
 const stateSchema = z.object({
@@ -205,12 +211,14 @@ export function createSubagentRouter(): (message: unknown) => unknown {
     const { sessionId, update } = parsed.data.params;
     if (update.sessionUpdate.startsWith('async_task_')) {
       const mark = taskMark(update, turns);
-      return mark ? control(parsed.data, rootOf(sessionId), mark) : null;
+      if (!mark) return null;
+      const owned = mark.event === 'task' && parents.has(sessionId);
+      return control(parsed.data, rootOf(sessionId), owned ? { ...mark, owner: sessionId } : mark);
     }
     if (update.sessionUpdate === 'subagent_spawned') {
       const spawned = spawnedSchema.safeParse(update);
       if (!spawned.success || spawned.data.subagentSessionId === sessionId) return null;
-      const { subagentSessionId: id, name, task } = spawned.data;
+      const { subagentSessionId: id, name, task, capabilities } = spawned.data;
       const parentId = parents.has(sessionId) ? sessionId : null;
       if (!parents.has(id)) parents.set(id, sessionId);
       return control(parsed.data, rootOf(sessionId), {
@@ -219,6 +227,7 @@ export function createSubagentRouter(): (message: unknown) => unknown {
         parentId,
         name,
         task,
+        ...(capabilities?.cancel ? { canStop: true } : {}),
       });
     }
     if (update.sessionUpdate === 'subagent_state_update') {

@@ -30,6 +30,7 @@ export function AgentsSection() {
         live={shown.live}
         focus={focusedAgent}
         leadModel={shown.leadModel}
+        runId={shown.runId}
       />
     </section>
   );

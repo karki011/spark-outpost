@@ -30,6 +30,7 @@ function LiveTime({ since }: { since: number | undefined }) {
 
 function CalloutStatus({ item, live }: { item: ToolItem; live: boolean }) {
   if (item.status === 'failed') return <FailedWord />;
+  if (item.status === 'stopped') return <StoppedWord />;
   if (live) return <LiveTime since={item.startedAt} />;
   if (item.status === 'open') return null;
   const seconds = spanSeconds([item]);
@@ -46,7 +47,7 @@ function statusWord(item: ToolItem, live: boolean) {
       </span>
     );
   }
-  if (item.status === 'open') return <StoppedWord />;
+  if (item.status === 'open' || item.status === 'stopped') return <StoppedWord />;
   return (
     <span className="trow-word ok">
       <CheckIcon className="ok" />

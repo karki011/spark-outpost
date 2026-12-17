@@ -82,6 +82,8 @@ export function StepIcon({ step, working }: { step: StepView; working: boolean }
       </svg>
     );
   }
-  if (working) return <Spinner />;
+  if (working && step.status === 'open') return <Spinner />;
+  if (step.status === 'stopped')
+    return <span className="step-open" role="img" aria-label="Stopped" />;
   return <span className="step-open" role="img" aria-label="Not finished" />;
 }

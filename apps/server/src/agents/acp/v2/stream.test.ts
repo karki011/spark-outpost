@@ -1,6 +1,7 @@
 import type { AnyMessage } from '@agentclientprotocol/sdk/unstable';
 import { afterEach, expect, it, vi } from 'vitest';
 import { protocolStream } from './stream.ts';
+import { subagentStopId, taskIdOf } from './task-ids.ts';
 
 const jsonrpc = '2.0' as const;
 const init = {
@@ -347,4 +348,36 @@ it('preserves a completed foreground while background output starts before accep
   send(idle());
   send(snapshot('fixed'));
   expect(await read()).toMatchObject({ params: { update: { _meta: { sparkV2Replace: true } } } });
+});
+
+it('turns a task stop into the agent’s own cancel for a command, a tool call and a sub-agent', async () => {
+  const { write, read, writes } = await pair();
+  const stop = (id: number, asyncTaskId: string) =>
+    write({
+      jsonrpc,
+      id,
+      method: '_session/async_task/stop',
+      params: { sessionId: 'root', asyncTaskId },
+    });
+  await stop(5, taskIdOf({ sessionId: 'child', type: 'terminal', id: 'tc' }));
+  expect(writes.at(-1)).toEqual({
+    jsonrpc,
+    id: 5,
+    method: 'terminal/cancel',
+    params: { sessionId: 'child', terminalId: 'tc' },
+  });
+  await stop(6, taskIdOf({ sessionId: 'root', type: 'tool_call', id: 't1' }));
+  expect(writes.at(-1)).toMatchObject({
+    method: 'tool_call/cancel',
+    params: { sessionId: 'root', toolCallId: 't1' },
+  });
+  await stop(7, subagentStopId('child'));
+  expect(writes.at(-1)).toEqual({
+    jsonrpc,
+    method: 'session/cancel',
+    params: { sessionId: 'child' },
+  });
+  expect(await read()).toEqual({ jsonrpc, id: 7, result: {} });
+  await stop(8, 'not-a-task');
+  expect(await read()).toMatchObject({ id: 8, error: expect.anything() });
 });

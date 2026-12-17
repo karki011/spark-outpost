@@ -1,10 +1,28 @@
 import { createHash, randomUUID, type Hash } from 'node:crypto';
+import { generationId } from '@spark-outpost/contracts';
 import { objectFields } from '../object-fields.ts';
 import { fromV2ConfigOptions, type Fields } from './setup.ts';
 import { supportedBlock } from './tool-call.ts';
+import { taskIdOf, type TaskTarget } from './task-ids.ts';
+import type { TaskOutputs } from './task-output.ts';
 import { createToolUpdates } from './tool-updates.ts';
 
-function backgroundTasks(sessionId: string) {
+function itemOf(sessionId: string, value: unknown): TaskTarget | null {
+  const item = objectFields(value);
+  const id =
+    item.type === 'subagent'
+      ? item.sessionId
+      : item.type === 'terminal'
+        ? item.terminalId
+        : item.type === 'tool_call'
+          ? item.toolCallId
+          : null;
+  if (typeof id !== 'string' || !id) return null;
+  const type = item.type as TaskTarget['type'];
+  return type === 'subagent' && id === sessionId ? null : { sessionId, type, id };
+}
+
+function backgroundTasks(sessionId: string, outputs: TaskOutputs | undefined) {
   let active = new Set<string>();
   return (items: unknown): Fields[] => {
     if (items === null) items = [];
@@ -12,25 +30,21 @@ function backgroundTasks(sessionId: string) {
     const next = new Set<string>();
     const updates: Fields[] = [];
     for (const value of items) {
-      const item = objectFields(value);
-      const child = item.type === 'subagent';
-      const id = child
-        ? item.sessionId
-        : item.type === 'terminal'
-          ? item.terminalId
-          : item.type === 'tool_call'
-            ? item.toolCallId
-            : null;
-      if (typeof id !== 'string' || !id || (child && id === sessionId)) continue;
-      const asyncTaskId = JSON.stringify([sessionId, item.type, id]);
-      if (!active.has(asyncTaskId) && !next.has(asyncTaskId))
+      const item = itemOf(sessionId, value);
+      if (!item) continue;
+      const asyncTaskId = taskIdOf(item);
+      if (!active.has(asyncTaskId) && !next.has(asyncTaskId)) {
+        const child = item.type === 'subagent';
+        const outputFilePath = item.type === 'terminal' ? outputs?.pathOf(asyncTaskId) : null;
         updates.push({
           sessionUpdate: 'async_task_spawned',
           asyncTaskId,
-          toolCallId: id,
+          toolCallId: item.id,
           ...(child ? { taskType: 'sparkV2Subagent' } : {}),
-          canStop: false,
+          ...(outputFilePath ? { outputFilePath } : {}),
+          canStop: !child,
         });
+      }
       next.add(asyncTaskId);
     }
     for (const asyncTaskId of active) {
@@ -51,8 +65,53 @@ function childState(state: Fields) {
     case 'refusal':
       return 'failed';
     default:
-      return 'completed';
+      return Array.isArray(state.background) && state.background.length > 0 ? null : 'completed';
   }
+}
+
+interface Child {
+  shownId: string;
+  generation: number;
+  ended: boolean;
+  capabilities: unknown;
+}
+
+function childSessions(aliases: Map<string, string>) {
+  const children = new Map<string, Child>();
+  const spawned = (child: Child, update: Fields): Fields => ({
+    sessionUpdate: 'subagent_spawned',
+    subagentSessionId: child.shownId,
+    name: update.title ?? 'Agent',
+    task: update.description ?? '',
+    capabilities: child.capabilities,
+  });
+  return (id: string, update: Fields): Fields[] => {
+    const result: Fields[] = [];
+    const state = objectFields(update.state);
+    let child = children.get(id);
+    if (!child) {
+      child = { shownId: id, generation: 1, ended: false, capabilities: update.capabilities };
+      children.set(id, child);
+      result.push(spawned(child, update));
+    } else if (child.ended && (state.state === 'running' || state.state === 'requires_action')) {
+      child.generation += 1;
+      child.shownId = generationId(id, child.generation);
+      child.ended = false;
+      aliases.set(id, child.shownId);
+      result.push(spawned(child, update));
+    }
+    const ended = child.ended ? null : childState(state);
+    if (ended) {
+      child.ended = true;
+      result.push({
+        sessionUpdate: 'subagent_state_update',
+        subagentSessionId: child.shownId,
+        state: ended,
+        _meta: { ...objectFields(update._meta), ...objectFields(state._meta) },
+      });
+    }
+    return result;
+  };
 }
 
 function messages() {
@@ -123,14 +182,22 @@ function messages() {
   };
 }
 
-function sessionUpdates(sessionId: string) {
-  const tools = createToolUpdates();
+function sessionUpdates(
+  sessionId: string,
+  aliases: Map<string, string>,
+  outputs: TaskOutputs | undefined,
+) {
+  const terminalTask = (id: string) => taskIdOf({ sessionId, type: 'terminal', id });
+  const tools = createToolUpdates(
+    outputs && ((id, text, replace) => outputs.write(terminalTask(id), text, replace)),
+    outputs && ((id) => outputs.ended(terminalTask(id))),
+  );
   const message = messages();
   let fallbackId = randomUUID();
   let backgroundActive = false;
   let lastPrompt: string | undefined;
-  const tasks = backgroundTasks(sessionId);
-  const children = new Set<string>();
+  const tasks = backgroundTasks(sessionId, outputs);
+  const children = childSessions(aliases);
   let checklist: unknown;
   let usage: Fields = {};
   const metadata = new Map<string, unknown>();
@@ -164,26 +231,7 @@ function sessionUpdates(sessionId: string) {
       case 'subagent_update': {
         const id = update.sessionId;
         if (typeof id !== 'string' || !id || id === sessionId) return [];
-        const result: Fields[] = [];
-        if (!children.has(id)) {
-          children.add(id);
-          result.push({
-            sessionUpdate: 'subagent_spawned',
-            subagentSessionId: id,
-            name: update.title ?? 'Agent',
-            task: update.description ?? '',
-          });
-        }
-        const state = objectFields(update.state);
-        const ended = childState(state);
-        if (ended)
-          result.push({
-            sessionUpdate: 'subagent_state_update',
-            subagentSessionId: id,
-            state: ended,
-            _meta: { ...objectFields(update._meta), ...objectFields(state._meta) },
-          });
-        return result;
+        return children(id, update);
       }
       case 'plan_update': {
         const plan = objectFields(update.plan);
@@ -258,16 +306,21 @@ function sessionUpdates(sessionId: string) {
   };
 }
 
-export function createUpdateMapper(): (params: Fields, anonymousId?: string) => Fields[] {
+export function createUpdateMapper(
+  outputs?: TaskOutputs,
+): (params: Fields, anonymousId?: string) => Fields[] {
   const sessions = new Map<string, ReturnType<typeof sessionUpdates>>();
+  const aliases = new Map<string, string>();
   return (params, anonymousId) => {
     const id = params.sessionId;
     if (typeof id !== 'string') return [];
     let map = sessions.get(id);
     if (!map) {
-      map = sessionUpdates(id);
+      map = sessionUpdates(id, aliases, outputs);
       sessions.set(id, map);
     }
-    return map(objectFields(params.update), anonymousId).map((update) => ({ ...params, update }));
+    const updates = map(objectFields(params.update), anonymousId);
+    const sessionId = aliases.get(id) ?? id;
+    return updates.map((update) => ({ ...params, sessionId, update }));
   };
 }
