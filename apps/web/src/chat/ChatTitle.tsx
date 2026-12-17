@@ -7,6 +7,8 @@ import { RenameInput } from '../conversations/RenameInput.tsx';
 
 const RENAME_HINT = 'Double-click to rename';
 
+type Named = Pick<ConversationSummary, 'title' | 'titleSource'>;
+
 interface ChatTitleProps {
   chat: ConversationSummary | undefined;
   heading: string;
@@ -15,32 +17,46 @@ interface ChatTitleProps {
 
 export function ChatTitle({ chat, heading, draft }: ChatTitleProps) {
   const client = useQueryClient();
-  const [editing, setEditing] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const latest = useRef(0);
+  const pending = useRef(0);
+  const saved = useRef<Named | null>(null);
   const renamable = chat !== undefined && !draft && chat.archivedAt === null;
+  const editing = renamable && editingId === chat.id;
+  if (editingId !== null && !editing) setEditingId(null);
 
-  const rename = (title: string | null) => {
-    setEditing(false);
-    if (!chat || title === null) return;
-    const before = { title: chat.title, titleSource: chat.titleSource };
+  const rename = (id: string, title: string | null) => {
+    setEditingId(null);
+    if (!chat || chat.id !== id || !renamable || title === null) return;
+    if (pending.current === 0) saved.current = { title: chat.title, titleSource: chat.titleSource };
     const save = ++latest.current;
-    const current = () => save === latest.current;
-    patchSummaries(client, chat.id, { title, titleSource: 'user' });
-    api.updateConversation(chat.id, { title }).then(
-      (saved) => {
-        if (current()) patchSummaries(client, chat.id, saved);
-      },
-      () => {
-        if (current()) patchSummaries(client, chat.id, before);
-        void refreshLists(client);
-      },
-    );
+    pending.current += 1;
+    patchSummaries(client, id, { title, titleSource: 'user' });
+    api
+      .updateConversation(id, { title })
+      .then(
+        (summary) => {
+          saved.current = { title: summary.title, titleSource: summary.titleSource };
+          if (save === latest.current) patchSummaries(client, id, summary);
+        },
+        () => {
+          if (save === latest.current && saved.current) patchSummaries(client, id, saved.current);
+          void refreshLists(client);
+        },
+      )
+      .finally(() => {
+        pending.current -= 1;
+      });
   };
 
-  if (editing && chat && renamable) {
+  if (editing) {
     return (
       <h1 className="chat-title editing">
-        <RenameInput title={chat.title} label="Chat name" onDone={rename} />
+        <RenameInput
+          title={chat.title}
+          label="Chat name"
+          onDone={(title) => rename(chat.id, title)}
+        />
       </h1>
     );
   }
@@ -52,7 +68,7 @@ export function ChatTitle({ chat, heading, draft }: ChatTitleProps) {
     <h1
       className="chat-title"
       title={hints.join(' · ') || undefined}
-      onDoubleClick={renamable ? () => setEditing(true) : undefined}
+      onDoubleClick={renamable ? () => setEditingId(chat.id) : undefined}
     >
       {heading}
     </h1>
