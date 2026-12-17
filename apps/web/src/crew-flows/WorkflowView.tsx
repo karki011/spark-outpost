@@ -146,7 +146,6 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
               ))}
             </ul>
           )}
-          <h3>Steps</h3>
           <WorkflowViewSteps workflow={workflow} labels={labels} sparkById={sparkById} />
           <h3>Where it is used</h3>
           <ul className="wf-view-lines" aria-label="Where it is used">

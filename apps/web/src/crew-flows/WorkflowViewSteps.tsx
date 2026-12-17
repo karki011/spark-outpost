@@ -7,36 +7,55 @@ import { StepAgentBadge } from './StepAgentBadge.tsx';
 import { afterLabel } from './workflow-model.ts';
 import { failureWords } from './workflow-view-model.ts';
 
-const SHORT_PROMPT = 160;
+const NO_PROMPT = 'No extra instructions';
 
-function isShort(prompt: string): boolean {
-  return prompt.length <= SHORT_PROMPT && !prompt.includes('\n');
+interface StepRowProps {
+  workflow: Workflow;
+  step: WorkflowStep;
+  name: string;
+  order: string;
+  spark: CrewSpark | undefined;
+  open: boolean;
+  onToggle: () => void;
 }
 
-function StepPrompt({ name, prompt }: { name: string; prompt: string }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const text = prompt.trim();
-  if (text === '') return <small>No extra instructions</small>;
-  if (isShort(text)) return <span className="wf-view-prompt">{text}</span>;
-  const action = open ? 'Hide instructions' : 'Show instructions';
+function StepRow({ workflow, step, name, order, spark, open, onToggle }: StepRowProps) {
+  const detailId = useId();
+  const prompt = step.prompt.trim();
   return (
-    <>
-      <span id={id} className={open ? 'wf-view-prompt' : 'wf-view-prompt clipped'}>
-        {text}
-      </span>
+    <li className={open ? 'wf-view-item open' : 'wf-view-item'}>
       <button
         type="button"
-        className="btn ghost xs wf-view-more"
+        className="wf-view-head"
         aria-expanded={open}
-        aria-controls={id}
-        aria-label={`${action} for ${name}`}
-        onClick={() => setOpen(!open)}
+        aria-controls={detailId}
+        aria-label={`${name}. ${order}`}
+        onClick={onToggle}
       >
         <ChevronIcon />
-        {action}
+        <SparkDot spark={spark} workflow={step.workflowId !== undefined} size={24} />
+        <span className="wf-view-step">
+          <b>{name}</b>
+          <small>{order}</small>
+          {!open && <small className="wf-view-peek">{prompt === '' ? NO_PROMPT : prompt}</small>}
+        </span>
       </button>
-    </>
+      {open && (
+        <div id={detailId} className="wf-view-detail" role="group" aria-label={`${name} details`}>
+          <StepAgentBadge
+            spark={spark}
+            workflowAgent={workflow.agent}
+            agent={step.agent}
+            nested={step.workflowId !== undefined}
+          />
+          {prompt === '' ? (
+            <small>{NO_PROMPT}</small>
+          ) : (
+            <span className="wf-view-prompt">{prompt}</span>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -47,31 +66,42 @@ interface WorkflowViewStepsProps {
 }
 
 export function WorkflowViewSteps({ workflow, labels, sparkById }: WorkflowViewStepsProps) {
-  const name = (step: WorkflowStep) => labels.get(step.id) ?? step.id;
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const { steps } = workflow;
+  const allOpen = steps.length > 0 && steps.every((step) => open.has(step.id));
+  const toggle = (id: string) => {
+    const next = new Set(open);
+    if (!next.delete(id)) next.add(id);
+    setOpen(next);
+  };
   return (
-    <ol className="wf-view-steps" aria-label="Steps">
-      {workflow.steps.map((step) => (
-        <li key={step.id}>
-          <SparkDot
+    <>
+      <div className="wf-history-heading">
+        <h3>Steps</h3>
+        {steps.length > 1 && (
+          <button
+            type="button"
+            className="btn ghost sm"
+            onClick={() => setOpen(new Set(allOpen ? [] : steps.map((step) => step.id)))}
+          >
+            {allOpen ? 'Collapse all' : 'Expand all'}
+          </button>
+        )}
+      </div>
+      <ol className="wf-view-steps" aria-label="Steps">
+        {steps.map((step) => (
+          <StepRow
+            key={step.id}
+            workflow={workflow}
+            step={step}
+            name={labels.get(step.id) ?? step.id}
+            order={`${afterLabel(steps, step.id, labels)} · ${failureWords(step)}`}
             spark={sparkById.get(step.sparkId ?? '')}
-            workflow={step.workflowId !== undefined}
-            size={24}
+            open={open.has(step.id)}
+            onToggle={() => toggle(step.id)}
           />
-          <span className="wf-view-step">
-            <b>{name(step)}</b>
-            <small>
-              {afterLabel(workflow.steps, step.id, labels)} · {failureWords(step)}
-            </small>
-            <StepAgentBadge
-              spark={sparkById.get(step.sparkId ?? '')}
-              workflowAgent={workflow.agent}
-              agent={step.agent}
-              nested={step.workflowId !== undefined}
-            />
-            <StepPrompt name={name(step)} prompt={step.prompt} />
-          </span>
-        </li>
-      ))}
-    </ol>
+        ))}
+      </ol>
+    </>
   );
 }

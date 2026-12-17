@@ -36,25 +36,28 @@ const labels = new Map([
   ['verdict', 'Verdict'],
 ]);
 
-it('folds long step instructions until the user opens them', () => {
+it('shows each step as one row and opens its details on demand', () => {
   show();
 
-  const toggle = screen.getByRole('button', { name: 'Show instructions for Triage' });
-  expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  const prompt = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
-  expect(prompt?.className).toContain('clipped');
+  const row = screen.getByRole('button', { name: /^Triage\. Starts first/ });
+  expect(row.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByRole('group', { name: 'Triage details' })).toBeNull();
 
-  fireEvent.click(toggle);
+  fireEvent.click(row);
 
-  const hide = screen.getByRole('button', { name: 'Hide instructions for Triage' });
-  expect(hide.getAttribute('aria-expanded')).toBe('true');
-  expect(prompt?.className).not.toContain('clipped');
-  expect(prompt?.textContent).toBe(LONG.trim());
+  expect(row.getAttribute('aria-expanded')).toBe('true');
+  const details = screen.getByRole('group', { name: 'Triage details' });
+  expect(details.textContent).toContain(LONG.trim());
+  expect(screen.queryByRole('group', { name: 'Verdict details' })).toBeNull();
 });
 
-it('shows short instructions whole, with nothing to open', () => {
+it('opens and closes every step at once', () => {
   show();
 
-  expect(screen.getByText('Sum up the findings.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /instructions for Verdict/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+  expect(screen.getByRole('group', { name: 'Triage details' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: 'Verdict details' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+  expect(screen.queryByRole('group', { name: 'Triage details' })).toBeNull();
 });
