@@ -94,3 +94,21 @@ it('keeps each chat to its own names', async () => {
   await first;
   expect(shown(CHAT.id)?.title).toBe('Second');
 });
+
+it('reports no failure for a rename a newer one replaced', async () => {
+  let fail: (reason: Error) => void = () => undefined;
+  const update = vi
+    .spyOn(api, 'updateConversation')
+    .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+    .mockImplementation((id, change) =>
+      Promise.resolve({ ...CHAT, id, title: change.title ?? '', titleSource: 'user' }),
+    );
+  const { client, shown } = cache();
+  const first = renameChat(client, CHAT, 'Second');
+  await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+  const second = renameChat(client, CHAT, 'Third');
+  fail(new Error('offline'));
+  await expect(first).resolves.toBeUndefined();
+  await second;
+  expect(shown(CHAT.id)?.title).toBe('Third');
+});

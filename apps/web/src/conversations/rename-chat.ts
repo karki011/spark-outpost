@@ -39,7 +39,8 @@ export function renameChat(
       state.saved = named(summary);
       if (save === state.latest) patchSummaries(client, id, summary);
     } catch (error) {
-      if (save === state.latest) patchSummaries(client, id, state.saved);
+      if (save !== state.latest) return;
+      patchSummaries(client, id, state.saved);
       throw error;
     }
   });

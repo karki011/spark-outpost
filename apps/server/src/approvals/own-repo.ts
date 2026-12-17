@@ -54,6 +54,7 @@ const REPLY_MUTATIONS = new Set([
 ]);
 const MUTATION_CALL = /\b([A-Za-z_]\w*)\s*\(\s*input\s*:/g;
 const DELETES_COMMENT = '--delete-last';
+const deletesComment = (token: string) => flagName(token) === DELETES_COMMENT;
 const ENV_ELSEWHERE = /\b(?:GH_HOST|GH_REPO|GIT_DIR|GIT_WORK_TREE)=/;
 
 function isUrl(word: string): boolean {
@@ -217,14 +218,14 @@ export function ownPullReply(args: readonly string[], own: OwnRepo): boolean {
   if (own.byName && !namesOwnRepoItself(args, own)) return false;
   const [group, verb, ...rest] = args;
   if (group === 'api') return repliesThroughApi(apiWords(args.slice(1)), own);
-  if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
+  if (group !== 'pr' || verb !== 'comment' || rest.some(deletesComment)) return false;
   return commentsOnOwnPull(rest, own);
 }
 
 export function commentsOnAnotherPull(args: readonly string[], own: OwnRepo | null): boolean {
   if (repliesElsewhere(args, own)) return false;
   const [group, verb, ...rest] = args;
-  if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
+  if (group !== 'pr' || verb !== 'comment' || rest.some(deletesComment)) return false;
   if (rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)))) return false;
   return !(own && ownPullReply(args, own));
 }
@@ -233,7 +234,7 @@ const HOST_FLAG = /^--hostname(?:=|$)/;
 
 export function commentsInAnotherRepo(args: readonly string[], own: OwnRepo | null): boolean {
   const [group, verb, ...rest] = args;
-  if (group !== 'pr' || verb !== 'comment' || rest.includes(DELETES_COMMENT)) return false;
+  if (group !== 'pr' || verb !== 'comment' || rest.some(deletesComment)) return false;
   if (args.some((token) => HOST_FLAG.test(token))) return false;
   const byUrl = rest.some((word) => isUrl(word) && !(own && ownUrl(word, own)));
   return byUrl || repliesElsewhere(args, own);

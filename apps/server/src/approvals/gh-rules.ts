@@ -90,13 +90,14 @@ function rulingFor(prefix: string, rules: SparkRuleContext): RuleRuling | null {
 
 function commentStanding(program: Program, rules: SparkRuleContext, scope: GhScope): GhStanding {
   const exact = ghExactRuling(rules.rules, COMMENT_PREFIX);
-  if (exact) return standingOf(exact);
-  if (scope.elsewhere) return 'policy';
-  const general = standingOf(ghCommandRuling(rules.rules, COMMENT_PREFIX));
-  if (commentsInAnotherRepo(program.slice(1), scope.own)) {
-    return general === 'refused' ? 'refused' : 'asks';
+  const args = program.slice(1);
+  if (!scope.elsewhere && commentsInAnotherRepo(args, scope.own)) {
+    const ruled = standingOf(exact ?? ghCommandRuling(rules.rules, COMMENT_PREFIX));
+    return ruled === 'refused' ? 'refused' : 'asks';
   }
-  return commentsOnAnotherPull(program.slice(1), scope.own) ? general : 'policy';
+  if (exact) return standingOf(exact);
+  if (scope.elsewhere || !commentsOnAnotherPull(args, scope.own)) return 'policy';
+  return standingOf(ghCommandRuling(rules.rules, COMMENT_PREFIX));
 }
 
 export function ghStanding(

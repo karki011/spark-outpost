@@ -268,6 +268,11 @@ describe('a comment on a pull request in the linked repository that the chat did
       verdict: 'reject',
       sparkRule: { group: 'other', prefix: 'gh pr comment' },
     });
+    const allowed: SparkRuleContext = {
+      rules: { ...NO_SPARK_RULES, user: { allow: ['Gh(pr comment)'], ask: [], deny: [] } },
+      once: [],
+    };
+    expect(chatRun('full_access', FULL_AUTO, command, FOLLOWED, allowed).verdict).toBe('ask');
     const once: SparkRuleContext = { rules: RECOMMENDED_RULES, once: [command] };
     expect(chatRun('auto', FULL_AUTO, command, FOLLOWED, once).verdict).toBe('allow');
   });
@@ -276,6 +281,7 @@ describe('a comment on a pull request in the linked repository that the chat did
     'GH_REPO=other/repo gh pr comment 77 --body hi',
     'gh pr comment 77 --hostname ghe.example.com --body hi',
     'gh pr comment 77 --repo other/repo --delete-last --yes',
+    'gh pr comment 77 --repo other/repo --delete-last=true --yes',
     'gh pr comment 77 --delete-last --yes',
   ])('stays refused on another host, by environment or when it deletes: %s', (command) => {
     for (const posture of POSTURES) {
