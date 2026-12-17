@@ -24,6 +24,7 @@ export const subagentRowSchema = subagentRecordSchema.extend({
   step: z.string().nullable(),
   startedAt: z.number().nullable(),
   endedAt: z.number().nullable(),
+  canStop: z.boolean().optional(),
 });
 export type SubagentRow = z.infer<typeof subagentRowSchema>;
 
@@ -59,14 +60,27 @@ export const emptySubagentRoster: SubagentRoster = {
 
 const GENERATION_MARK = ':generation:';
 
+export function generationId(id: string, generation: number): string {
+  return generation <= 1 ? id : `${id}${GENERATION_MARK}${generation}`;
+}
+
 export function firstGenerationId(id: string): string {
   const at = id.indexOf(GENERATION_MARK);
   return at < 0 ? id : id.slice(0, at);
 }
 
-const ownMarkSchema = z.object({ ownSubagent: z.literal(true) });
+const ownMarkSchema = z.object({ ownSubagent: z.literal(true), canStop: z.boolean().optional() });
 
 export const OWN_SUBAGENT_METADATA = { [SPARK_METADATA]: { ownSubagent: true } } as const;
+
+export function ownSubagentMetadata(canStop: boolean) {
+  return canStop ? { [SPARK_METADATA]: { ownSubagent: true, canStop } } : OWN_SUBAGENT_METADATA;
+}
+
+function stoppable(event: { metadata?: Record<string, unknown> | undefined }): boolean {
+  const mark = ownMarkSchema.safeParse(event.metadata?.[SPARK_METADATA]);
+  return mark.success && mark.data.canStop === true;
+}
 
 function isOwn(event: { metadata?: Record<string, unknown> | undefined }): boolean {
   return ownMarkSchema.safeParse(event.metadata?.[SPARK_METADATA]).success;
@@ -178,6 +192,7 @@ export function applySubagentEvent(roster: SubagentRoster, raw: RunEvent): Subag
         step: null,
         startedAt: event.timestamp ?? null,
         endedAt: null,
+        ...(stoppable(event) ? { canStop: true } : {}),
       };
       return { ...roster, rows: [...roster.rows, row] };
     }

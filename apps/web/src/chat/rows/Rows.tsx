@@ -67,6 +67,7 @@ const KIND_ICONS: Record<GroupKind, RowIconName> = {
 
 function ToolEnd({ item, context }: { item: ToolItem; context: RowContext }) {
   if (item.status === 'failed') return <FailedWord />;
+  if (item.status === 'stopped') return <StoppedWord />;
   if (item.status !== 'open') return null;
   if (context.working) return <Spinner />;
   return context.stopped ? <StoppedWord /> : null;

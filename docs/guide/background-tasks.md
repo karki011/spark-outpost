@@ -20,6 +20,7 @@ While the turn waits on a task, the working line reads **Waiting on 1 background
 3. A count in the output (tests, checks, 3 of 9) shows as a bar. **Last output 8 s ago** says how fresh it is.
 4. **No output for 4m** is only a warning. Spark never stops a quiet task.
 5. **Stop** ends that one task, where the agent allows it. Expand the list and choose **Stop all** to end the turn.
+6. With the ACP v2 preview on, a working sub-agent's card has its own **Stop**, on your Mac. It ends that sub-agent and the turn goes on.
 
 Output is read on your Mac, with secret values hidden. Paired devices see each task's status and command, not its output.
 

@@ -10,6 +10,7 @@ import {
   workerPresentation,
   workerRole,
 } from '../../crew/worker-identity.ts';
+import { StopAgent } from './StopAgent.tsx';
 import { SubagentDetail } from './SubagentDetail.tsx';
 import { agentActivity, agentMeta, agentPurpose } from './agent-cards.ts';
 import type { AgentFocus } from './agent-board.ts';
@@ -25,6 +26,7 @@ function AgentCard({
   live,
   focus,
   leadModel,
+  runId,
   onRedirect,
 }: {
   row: SubagentRow;
@@ -32,6 +34,7 @@ function AgentCard({
   live: boolean;
   focus: AgentFocus | null;
   leadModel: string | null;
+  runId?: string | undefined;
   onRedirect?: ((row: SubagentRow) => void) | undefined;
 }) {
   const focused = focus?.workerId === row.id;
@@ -104,6 +107,7 @@ function AgentCard({
         </p>
       )}
       {open && <SubagentDetail id={detailId} row={row} task={task} live={live} />}
+      {runId && live && working && row.canStop && <StopAgent runId={runId} row={row} />}
       {onRedirect && live && working && (
         <button
           type="button"
@@ -124,6 +128,7 @@ interface AgentCardsProps {
   label?: string;
   focus?: AgentFocus | null;
   leadModel?: string | null;
+  runId?: string | undefined;
   onRedirect?: ((row: SubagentRow) => void) | undefined;
 }
 
@@ -133,6 +138,7 @@ export function AgentCards({
   label = 'Sub-agents',
   focus = null,
   leadModel = null,
+  runId,
   onRedirect,
 }: AgentCardsProps) {
   if (rows.length === 0) return null;
@@ -146,6 +152,7 @@ export function AgentCards({
           live={live}
           focus={focus}
           leadModel={leadModel}
+          runId={runId}
           onRedirect={onRedirect}
         />
       ))}

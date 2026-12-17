@@ -110,6 +110,20 @@ describe('sub-agent updates', () => {
     expect(claudeWait.filter((output) => 'waits' in output)).toHaveLength(1);
   });
 
+  it('attaches a child of a restarted sub-agent to that sub-agent’s row', () => {
+    const { spawn, end } = harness();
+    spawn('root', 'a');
+    end('root', 'a');
+    spawn('root', 'a:generation:2');
+    expect(spawn('a:generation:2', 'b')).toContainEqual({
+      kind: 'subagent_started',
+      id: 'b',
+      parentId: 'a',
+      name: 'b',
+      task: 'do',
+    });
+  });
+
   describe('a sub-agent that ends while a shell it started still runs', () => {
     const startShell = (send: ReturnType<typeof harness>['send']) => {
       send('root', { sessionUpdate: 'async_task_spawned', asyncTaskId: 't1', name: 'sleep 60' });
@@ -146,6 +160,20 @@ describe('sub-agent updates', () => {
         'subagent_finished',
         'subagent_started',
       ]);
+    });
+
+    it('ends at once when it was cancelled or failed', () => {
+      for (const [state, shown] of [
+        ['cancelled', 'cancelled'],
+        ['failed', 'failed'],
+      ] as const) {
+        const { spawn, end, send } = harness();
+        spawn('root', 'a');
+        startShell(send);
+        expect(finished(end('root', 'a', state))).toEqual([
+          { kind: 'subagent_finished', id: 'a', state: shown },
+        ]);
+      }
     });
 
     it('is stopped with the turn when the shell never ends', () => {

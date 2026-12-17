@@ -224,6 +224,9 @@ function snakeStep(title: string): string {
 export const WRITE_UP_STEP = 'Writing up results';
 export const CONTINUED_SESSION_STEP = 'Continued session';
 
+export const STEP_END_PREFIXES = { failed: 'Failed: ', stopped: 'Stopped: ' } as const;
+export type StepEnd = keyof typeof STEP_END_PREFIXES;
+
 const SPARK_NOTES = [
   /^Working on \S+ in (?:this chat's worktree|your checkout)\./,
   /^Denied: .+ \(you denied it\)$/s,

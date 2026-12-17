@@ -7,6 +7,7 @@ import { createReplyText } from '../../../workflow/reply-text.ts';
 import { createBackgroundWork, endsAgentCycle } from '../background-work.ts';
 import { createUpdateMapper } from './updates.ts';
 import { fromV2ToolCall } from './tool-call.ts';
+import { taskTargetOf } from './task-ids.ts';
 
 const text = (text: string) => ({ type: 'text', text });
 
@@ -43,9 +44,9 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
         content: [text('hello world'), { type: '_unknown' }],
       }),
     ).toMatchObject([{ kind: 'text_delta', delta: ' world' }]);
-    expect(send('agent_thought', { messageId: 'a', content: [text('think')] })).toContainEqual({
+    expect(send('agent_thought', { messageId: 'b', content: [text('think')] })).toContainEqual({
       kind: 'thought_delta',
-      messageId: 'a',
+      messageId: 'b',
       delta: 'think',
     });
     expect(send('_unknown', {})).toEqual([]);
@@ -223,7 +224,67 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
     expect(result).toContainEqual(
       expect.objectContaining({ kind: 'tool_result', id: 't', output: 'hello' }),
     );
-    expect(result).toContainEqual(expect.objectContaining({ kind: 'step_finished', failed: true }));
+    expect(result).not.toContainEqual(expect.objectContaining({ failed: true }));
+    expect(result).toContainEqual({
+      kind: 'step_started',
+      name: expect.stringMatching(/^Stopped: /),
+    });
+  });
+
+  it('gives a background command a stoppable task with a safe id', () => {
+    const map = createUpdateMapper();
+    const background = [{ type: 'terminal', terminalId: 'tc' }];
+    const [spawned] = map({
+      sessionId: 'root',
+      update: { sessionUpdate: 'state_update', state: 'idle', background },
+    }).map((params) => params.update as Record<string, unknown>);
+    expect(spawned).toMatchObject({ sessionUpdate: 'async_task_spawned', canStop: true });
+    expect(spawned!.asyncTaskId).toMatch(/^[A-Za-z0-9_-]{1,200}$/);
+    expect(taskTargetOf(spawned!.asyncTaskId)).toEqual({
+      sessionId: 'root',
+      type: 'terminal',
+      id: 'tc',
+    });
+  });
+
+  it('shows each file of a multi-file patch and skips files it cannot match', () => {
+    const patch = {
+      format: 'git_patch',
+      text:
+        '--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-one\n+two\n' +
+        '--- a/src/b.ts\n+++ b/src/b.ts\n@@ -1 +1 @@\n-red\n+blue\n',
+    };
+    const changes = ['a', 'b', 'c'].map((name) => ({
+      operation: 'modify',
+      path: `/work/src/${name}.ts`,
+    }));
+    expect(fromV2ToolCall({ content: [{ type: 'diff', changes, patch }] })).toMatchObject({
+      content: [
+        { type: 'diff', path: '/work/src/a.ts', oldText: 'one', newText: 'two' },
+        { type: 'diff', path: '/work/src/b.ts', oldText: 'red', newText: 'blue' },
+      ],
+      locations: [
+        { path: '/work/src/a.ts' },
+        { path: '/work/src/b.ts' },
+        { path: '/work/src/c.ts' },
+      ],
+    });
+  });
+
+  it('marks a sub-agent the agent lets Spark cancel as stoppable', () => {
+    const { send } = session();
+    const state = { state: 'running' };
+    expect(
+      send('subagent_update', {
+        sessionId: 'c',
+        title: 'Builder',
+        capabilities: { cancel: {} },
+        state,
+      }),
+    ).toContainEqual(expect.objectContaining({ kind: 'subagent_started', id: 'c', canStop: true }));
+    expect(send('subagent_update', { sessionId: 'd', title: 'Reader', state })).toContainEqual(
+      expect.not.objectContaining({ canStop: true }),
+    );
   });
 
   it('keeps both paths of moves even without a patch, and converts single-file hunks', () => {
@@ -242,6 +303,90 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
         content: [{ ...diff, patch, changes: [{ ...changes[0], oldPath: '/work/.env' }] }],
       }).content,
     ).toEqual([]);
+  });
+
+  it('keeps a child working while it waits on its own background command', () => {
+    const { work, send } = session();
+    const terminal = { type: 'terminal', terminalId: 'tc' };
+    const idle = (background: unknown[]) => ({
+      sessionId: 'c',
+      state: { state: 'idle', stopReason: 'end_turn', background },
+    });
+    send('subagent_update', { sessionId: 'c', title: 'Builder' });
+    send('state_update', { background: [{ type: 'subagent', sessionId: 'c' }] });
+    send('state_update', { state: 'running', background: [terminal] }, 'c');
+    const waiting = send('subagent_update', idle([terminal]));
+    expect(waiting.filter((output) => output.kind === 'subagent_finished')).toEqual([]);
+    expect(work.count()).toEqual({ agents: 1, tasks: 0, names: ['Builder'] });
+    send('subagent_update', {
+      sessionId: 'c',
+      state: { state: 'running', background: [terminal] },
+    });
+    send('state_update', { state: 'running', background: [] }, 'c');
+    expect(send('subagent_update', idle([]))).toContainEqual({
+      kind: 'subagent_finished',
+      id: 'c',
+      state: 'done',
+    });
+    expect(send('subagent_update', idle([]))).toEqual([]);
+  });
+
+  it('ends a cancelled child at once, even with background work left', () => {
+    const { send } = session();
+    send('subagent_update', { sessionId: 'c', title: 'Builder' });
+    const state = {
+      state: 'idle',
+      stopReason: 'cancelled',
+      background: [{ type: 'terminal', terminalId: 'tc' }],
+    };
+    expect(send('subagent_update', { sessionId: 'c', state })).toContainEqual({
+      kind: 'subagent_finished',
+      id: 'c',
+      state: 'cancelled',
+    });
+  });
+
+  it('reopens a finished child that runs again and shows its later steps', () => {
+    const { send } = session();
+    const idle = { sessionId: 'c', state: { state: 'idle', stopReason: 'end_turn' } };
+    send('subagent_update', { sessionId: 'c', title: 'Builder', description: 'Build' });
+    send('subagent_update', idle);
+    expect(send('subagent_update', { sessionId: 'c', state: { state: 'running' } })).toContainEqual(
+      {
+        kind: 'subagent_started',
+        id: 'c:generation:2',
+        parentId: null,
+        name: 'Builder',
+        task: 'Build',
+      },
+    );
+    const call = { toolCallId: 't', name: 'Read', kind: 'read' };
+    expect(send('tool_call_update', call, 'c')).toContainEqual(
+      expect.objectContaining({ kind: 'tool_started', id: 't', subagent: 'c:generation:2' }),
+    );
+    expect(send('subagent_update', idle)).toContainEqual({
+      kind: 'subagent_finished',
+      id: 'c:generation:2',
+      state: 'done',
+    });
+  });
+
+  it('reopens a finished child from its own running state, before its parent reports it', () => {
+    const { send } = session();
+    send('subagent_update', { sessionId: 'c', title: 'Builder', description: 'Build' });
+    send('subagent_update', { sessionId: 'c', state: { state: 'idle', stopReason: 'end_turn' } });
+    expect(send('state_update', { state: 'running' }, 'c')).toContainEqual({
+      kind: 'subagent_started',
+      id: 'c:generation:2',
+      parentId: null,
+      name: 'Builder',
+      task: 'Build',
+    });
+    const call = { toolCallId: 't', name: 'Read', kind: 'read' };
+    expect(send('tool_call_update', call, 'c')).toContainEqual(
+      expect.objectContaining({ kind: 'tool_started', id: 't', subagent: 'c:generation:2' }),
+    );
+    expect(send('subagent_update', { sessionId: 'c', state: { state: 'running' } })).toEqual([]);
   });
 
   it('tracks background lists independently from child agents and ignores repeated lists', () => {

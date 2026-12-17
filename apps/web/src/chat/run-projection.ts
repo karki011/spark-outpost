@@ -1,6 +1,7 @@
 import {
   EventType,
   MODEL_SWITCH_ACTIVITY,
+  STEP_END_PREFIXES,
   ORCHESTRATION_ACTIVITY,
   TODO_ACTIVITY,
   applyBackgroundTaskEvent,
@@ -17,6 +18,7 @@ import {
   type AgentTerminalStarted,
   type RunEvent,
   type StepDiff,
+  type StepEnd,
   type SubagentRoster,
   type BackgroundTask,
 } from '@spark-outpost/contracts';
@@ -60,7 +62,7 @@ export interface RunStep extends StepAnchor, StepTimes, StepTool {
   waits?: boolean | undefined;
 }
 
-export type StepStatus = 'done' | 'failed' | 'open';
+export type StepStatus = 'done' | 'failed' | 'stopped' | 'open';
 
 export interface StepView extends StepAnchor, StepTimes, StepTool {
   name: string;
@@ -175,20 +177,23 @@ export function shownSteps(
   });
 }
 
-const FAILED_PREFIX = 'Failed: ';
+function endOf(name: string): { end: StepEnd; step: string } | null {
+  for (const end of ['failed', 'stopped'] as const) {
+    const prefix = STEP_END_PREFIXES[end];
+    if (name.startsWith(prefix)) return { end, step: name.slice(prefix.length) };
+  }
+  return null;
+}
 
 export function viewSteps(steps: readonly RunStep[]): StepView[] {
   const views: StepView[] = [];
   for (const step of steps) {
-    const failedName = step.name.startsWith(FAILED_PREFIX)
-      ? step.name.slice(FAILED_PREFIX.length)
-      : null;
-    const failedStep =
-      failedName === null
-        ? undefined
-        : views.findLast((view) => view.name === failedName && view.status === 'done');
-    if (failedStep) {
-      failedStep.status = 'failed';
+    const ended = endOf(step.name);
+    const endedStep = ended
+      ? views.findLast((view) => view.name === ended.step && view.status === 'done')
+      : undefined;
+    if (ended && endedStep) {
+      endedStep.status = ended.end;
       continue;
     }
     views.push({

@@ -6,7 +6,7 @@ import {
   BACKGROUND_NAME_MAX,
   BACKGROUND_NAMES_SHOWN,
   EventType,
-  OWN_SUBAGENT_METADATA,
+  ownSubagentMetadata,
   SUBAGENTS_ACTIVITY,
   SUBAGENT_REPORT,
   type BackgroundTask,
@@ -75,7 +75,7 @@ export function createSubagentProgress({
           ...(task ? { description: task } : {}),
           ...(output.parentId ? { parentSubagentRunId: output.parentId } : {}),
           timestamp: now(),
-          metadata: OWN_SUBAGENT_METADATA,
+          metadata: ownSubagentMetadata(output.canStop === true),
         },
       ];
     }

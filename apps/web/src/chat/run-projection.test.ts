@@ -328,11 +328,14 @@ describe('viewSteps', () => {
         { name: 'Failed: Read `a.ts`', done: true },
         { name: 'Search', done: false },
         { name: 'Failed: Unknown', done: true },
+        { name: 'Run `pnpm test`', done: true },
+        { name: 'Stopped: Run `pnpm test`', done: true },
       ]),
     ).toEqual([
       { name: 'Read `a.ts`', status: 'failed' },
       { name: 'Search', status: 'open' },
       { name: 'Failed: Unknown', status: 'done' },
+      { name: 'Run `pnpm test`', status: 'stopped' },
     ]);
   });
 });

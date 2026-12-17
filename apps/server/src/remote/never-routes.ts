@@ -3,6 +3,7 @@ GET /api/analytics/memory-impact
 PUT /api/spark-assistant/identity
 GET /api/runs/:id/background-tasks/:taskId/output
 POST /api/runs/:id/background-tasks/:taskId/stop
+POST /api/runs/:id/subagents/:subagentId/stop
 GET /api/hosted/sign-in
 GET /api/hosted/callback
 GET /api/hosted/me

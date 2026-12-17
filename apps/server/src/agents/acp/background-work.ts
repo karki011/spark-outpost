@@ -90,6 +90,7 @@ export function createBackgroundWork(now: () => number = Date.now): BackgroundWo
           tasks.add(mark.id);
           if (mark.info?.kind === 'sparkV2Subagent' && mark.info.toolCallId)
             owners.set(mark.id, firstGenerationId(mark.info.toolCallId));
+          else if (mark.owner) owners.set(mark.id, firstGenerationId(mark.owner));
         }
         if (mark.name) names.set(mark.id, mark.name);
       }

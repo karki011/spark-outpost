@@ -11,7 +11,10 @@ interface Terminal {
   meta: Fields;
 }
 
-export function createToolUpdates() {
+export type TerminalOutput = (terminalId: string, text: string, replace: boolean) => void;
+export type TerminalEnded = (terminalId: string) => void;
+
+export function createToolUpdates(onOutput?: TerminalOutput, onEnded?: TerminalEnded) {
   const seen = new Set<string>();
   const terminals = new Map<string, Terminal>();
   const associated = new Map<string, string>();
@@ -57,6 +60,7 @@ export function createToolUpdates() {
         (gap ? '\n[… output discontinuity …]\n' : '') +
         current.decoder.decode(bytes.subarray(overlap), { stream: true });
       current.nextOffset = offset + bytes.length;
+      onOutput?.(id, decoded, !delta);
       if (!delta) delete meta.terminal_output_delta;
       meta[key] = {
         terminal_id: id,
@@ -103,7 +107,10 @@ export function createToolUpdates() {
       current.meta = current.meta.terminal_exit
         ? { terminal_exit: current.meta.terminal_exit }
         : {};
-      if (final) terminals.delete(terminalId);
+      if (final) {
+        terminals.delete(terminalId);
+        onEnded?.(terminalId);
+      }
     }
     if (final) {
       const parts = text.get(id);

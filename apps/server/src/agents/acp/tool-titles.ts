@@ -1,5 +1,5 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
-import { friendlyStep, isMcpToolName } from '@spark-outpost/contracts';
+import { friendlyStep, isMcpToolName, type StepEnd } from '@spark-outpost/contracts';
 import { hostingCommands } from '../../approvals/git-commands.ts';
 import {
   API_FIELD_FLAGS,
@@ -175,4 +175,11 @@ export function toolPath(
     if (typeof value === 'string' && value.trim()) return value;
   }
   return null;
+}
+
+export const CANCELLED_TOOL_META = 'sparkV2Cancelled';
+
+export function toolEnd(update: { status?: string | null; _meta?: unknown }): StepEnd | undefined {
+  if (update.status !== 'failed') return undefined;
+  return objectFields(update._meta)[CANCELLED_TOOL_META] === true ? 'stopped' : 'failed';
 }

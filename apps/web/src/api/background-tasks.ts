@@ -16,4 +16,9 @@ export const backgroundTasksApi = {
     request(backgroundOutputSchema, at(runId, taskId, 'output'), signal ? { signal } : {}),
   stop: (runId: string, taskId: string): Promise<{ requested: boolean }> =>
     request(stopResponseSchema, at(runId, taskId, 'stop'), { method: 'POST', body: '{}' }),
+  stopSubagent: (runId: string, subagentId: string): Promise<{ requested: boolean }> =>
+    request(stopResponseSchema, `/runs/${runId}/subagents/${encodeURIComponent(subagentId)}/stop`, {
+      method: 'POST',
+      body: '{}',
+    }),
 };

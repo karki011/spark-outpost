@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { emptySubagentRecord, type SubagentRow } from '@spark-outpost/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentCards } from './AgentCards.tsx';
 import { AgentsSection } from './AgentsSection.tsx';
@@ -223,5 +224,54 @@ describe('AgentsSection', () => {
     expect(same).toBe(name);
     expect(same.getAttribute('aria-expanded')).toBe('true');
     expect(document.activeElement).toBe(same);
+  });
+});
+
+describe('Stop on a sub-agent card', () => {
+  const stoppable: SubagentRow = { ...rows[1]!, canStop: true };
+  const stop = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) =>
+    Promise.resolve(Response.json({ requested: true }, { status: 202 })),
+  );
+  const cards = (list: SubagentRow[], live: boolean, runId?: string) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AgentCards rows={list} live={live} runId={runId} />
+      </QueryClientProvider>,
+    );
+
+  beforeEach(() => {
+    stop.mockClear();
+    vi.stubGlobal('fetch', stop);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks the server to stop that one sub-agent and then waits', async () => {
+    cards([rows[0]!, stoppable], true, 'run-1');
+    const button = screen.getByRole('button', { name: 'Stop Web state' });
+    fireEvent.click(button);
+    expect(await screen.findByText('Stopping…')).toHaveProperty('disabled', true);
+    const sent = stop.mock.calls.find(([url]) => String(url).includes('/subagents/'));
+    expect(String(sent?.[0])).toContain('/runs/run-1/subagents/b/stop');
+    expect(sent?.[1]).toMatchObject({ method: 'POST' });
+  });
+
+  it('offers Stop again when the sub-agent is still working ten seconds later', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      cards([stoppable], true, 'run-1');
+      fireEvent.click(screen.getByRole('button', { name: 'Stop Web state' }));
+      await screen.findByText('Stopping…');
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByRole('button', { name: 'Stop Web state' }).textContent).toBe('Stop');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers no Stop when the agent cannot cancel, the turn ended or the run is unknown', () => {
+    cards(rows, true, 'run-1').unmount();
+    cards([stoppable], false, 'run-1').unmount();
+    cards([stoppable], true);
+    expect(screen.queryByRole('button', { name: /^Stop / })).toBeNull();
   });
 });

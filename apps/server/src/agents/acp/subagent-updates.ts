@@ -161,6 +161,7 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
       if (mark.event === 'task') {
         if (!mark.ended) {
           liveTasks.add(mark.id);
+          if (mark.owner) taskOwners.set(mark.id, firstGenerationId(mark.owner));
           return [];
         }
         liveTasks.delete(mark.id);
@@ -175,8 +176,18 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
         const { id, name } = mark;
         const task = shownTask(mark.task, name);
         names.set(id, name);
-        const parentId = mark.parentId !== null && seen.has(mark.parentId) ? mark.parentId : null;
-        const started: ProviderOutput = { kind: 'subagent_started', id, parentId, name, task };
+        const parentId =
+          mark.parentId !== null && seen.has(mark.parentId)
+            ? firstGenerationId(mark.parentId)
+            : null;
+        const started: ProviderOutput = {
+          kind: 'subagent_started',
+          id,
+          parentId,
+          name,
+          task,
+          ...(mark.canStop ? { canStop: true } : {}),
+        };
         if (parentId !== null) return [...ending, started];
         const spawning = main
           .clientAction(SPAWN_STEP)
@@ -192,7 +203,7 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
           ...close(mark.id, false),
           ...reporting(mark.id, mark.reported, ending.activity.lastMessage()),
         ];
-        if (!ownsLiveTask(mark.id)) {
+        if (mark.state !== 'done' || !ownsLiveTask(mark.id)) {
           return [...closing, { kind: 'subagent_finished', id: mark.id, state: mark.state }];
         }
         heldEnds.set(mark.id, mark.state);

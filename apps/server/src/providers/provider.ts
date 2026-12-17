@@ -328,7 +328,14 @@ export type ProviderOutput =
     }
   | { kind: 'thought_delta'; delta: string; messageId?: string; replace?: boolean }
   | { kind: 'tool_started'; id: string; name: string; subagent?: string }
-  | { kind: 'subagent_started'; id: string; parentId: string | null; name: string; task: string }
+  | {
+      kind: 'subagent_started';
+      id: string;
+      parentId: string | null;
+      name: string;
+      task: string;
+      canStop?: boolean;
+    }
   | { kind: 'subagent_finished'; id: string; state: 'done' | 'failed' | 'cancelled' }
   | { kind: 'subagent_report'; id: string; report: SubagentReported }
   | {

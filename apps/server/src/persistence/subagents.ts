@@ -54,6 +54,16 @@ export async function conversationSubagents(
   return subagentsFromEvents(rows);
 }
 
+export async function runSubagents(db: Queryable, runId: string): Promise<SubagentRow[]> {
+  const { rows } = await db.query<EventRow>(
+    `SELECT e.run_id, e.payload FROM run_events e
+     WHERE e.run_id = $1 AND e.type IN ${LIFECYCLE}
+     ORDER BY e.seq`,
+    [runId],
+  );
+  return subagentsFromEvents(rows)[runId] ?? [];
+}
+
 export async function runWaitingOn(db: Queryable, runId: string): Promise<number> {
   const { rows } = await db.query<{ waiting_on: number | null }>(
     `SELECT (e.payload->'content'->>'waitingOn')::int AS waiting_on FROM run_events e
