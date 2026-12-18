@@ -101,7 +101,6 @@ GET /api/model-cards
 GET /api/runs/:id/outcome
 PUT /api/runs/:id/feedback
 GET /api/conversations/:id/pull-requests
-GET /api/conversations/:id/pull-requests/:watchId/files
 POST /api/conversations/:id/pull-requests/refresh
 POST /api/conversations/:id/pull-requests/:watchId/refresh
 GET /api/project-clones

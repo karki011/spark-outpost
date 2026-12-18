@@ -20,6 +20,7 @@ export interface AgentBoard {
   show(entry: BoardEntry): void;
   forget(runId: string): void;
   focusRequest(): number;
+  consumeFocus(nonce: number): void;
   focusedWorker(): AgentFocus | null;
   open(runId: string, workerId?: string): void;
 }
@@ -30,6 +31,7 @@ export function createAgentBoard(): AgentBoard {
   let latest: BoardEntry | null = null;
   let picked: string | null = null;
   let focusRequest = 0;
+  let consumed = 0;
   let focused: AgentFocus | null = null;
   const notify = () => {
     for (const listener of listeners) listener();
@@ -65,7 +67,13 @@ export function createAgentBoard(): AgentBoard {
     forget(runId) {
       if (entries.delete(runId)) changed();
     },
-    focusRequest: () => focusRequest,
+    focusRequest: () => (focusRequest === consumed ? 0 : focusRequest),
+    consumeFocus(nonce) {
+      if (nonce !== focusRequest || consumed === nonce) return;
+      consumed = nonce;
+      focused = null;
+      notify();
+    },
     focusedWorker: () => focused,
     open(runId, workerId) {
       picked = runId;

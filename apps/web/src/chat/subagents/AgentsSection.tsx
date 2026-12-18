@@ -1,9 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
+import { use, useState, useEffect, useRef } from 'react';
 import { AgentCards } from './AgentCards.tsx';
-import { useAgentsFocusRequest, useFocusedAgent, useShownAgents } from './agent-board.ts';
+import { workerPresentation } from '../../crew/worker-identity.ts';
+import {
+  AgentBoardContext,
+  useAgentsFocusRequest,
+  useFocusedAgent,
+  useShownAgents,
+} from './agent-board.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 
 export function AgentsSection() {
+  const board = use(AgentBoardContext);
   const shown = useShownAgents();
   const focusRequest = useAgentsFocusRequest();
   const focusedAgent = useFocusedAgent();
@@ -17,19 +24,28 @@ export function AgentsSection() {
   const headingId = usePaneId('wp-agents');
 
   useEffect(() => {
-    if (focusRequest === 0 || focusedAgent) return;
+    if (!focusRequest || !shown?.rows.length) return;
+    if (focusedAgent) {
+      if (shown.rows.some((row) => row.id === focusedAgent.workerId))
+        board?.consumeFocus(focusRequest);
+      return;
+    }
     const frame = requestAnimationFrame(() => {
+      board?.consumeFocus(focusRequest);
       heading.current?.focus();
       heading.current?.scrollIntoView({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [focusRequest, focusedAgent]);
+  }, [board, focusRequest, focusedAgent, shown]);
 
   if (!shown || shown.rows.length === 0) return null;
   const search = query.trim().toLowerCase();
   const rows = search
     ? shown.rows.filter((row) =>
-        [row.name, row.task, row.state, row.step].join(' ').toLowerCase().includes(search),
+        [row.name, row.task, row.state, workerPresentation(row.state, shown.live).label, row.step]
+          .join(' ')
+          .toLowerCase()
+          .includes(search),
       )
     : shown.rows;
   return (

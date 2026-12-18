@@ -10,6 +10,7 @@ import { ArtifactIcon, ShieldIcon } from '../ui/icons.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
 import { AdoptPullSection } from './AdoptPullSection.tsx';
 import { AutonomySection } from './AutonomySection.tsx';
+import { useShownAgents } from '../chat/subagents/agent-board.ts';
 import { AgentsSection } from '../chat/subagents/AgentsSection.tsx';
 import { TerminalWork } from '../terminal/usage/TerminalWork.tsx';
 import { ThreadsPane } from './ThreadsPane.tsx';
@@ -186,13 +187,15 @@ export function WorkPanel({
   const tabs = panelTabs(hasWork, browser !== null, artifact?.title ?? null);
   const phone = usePhone();
   const { phase, remote } = useContext(PlanReviewContext);
+  const shown = useShownAgents();
   const taskTabs = task
     ? workTabs({
         todo: !terminal || hasTodo(task) || task.recorded.some((item) => item.state !== 'waiting'),
         steps: terminal,
         threads: listsThreads,
         plan: planTabShows(task, phase),
-        crew: !terminal || (orchestration !== null && agents.length > 0),
+        crew:
+          !terminal || Boolean(shown?.rows.length) || (orchestration !== null && agents.length > 0),
       })
     : null;
   const taskTab = taskTabs ? shownWorkTab(taskTabs, tab) : null;
@@ -362,20 +365,20 @@ export function WorkPanel({
               </>
             )}
           </div>
-          {(onAudit || (task && !terminal)) && !wideView && !planFills && (
+          {(onAudit || (task && !terminal)) && !wideView && (
             <div className="wp-foot">
               {task && !terminal && (
                 <button
                   type="button"
                   className="btn ghost sm"
-                  aria-label="Cost"
+                  aria-label={costLabel === 'Cost' ? 'Cost' : `Cost · ${costLabel}`}
                   aria-pressed={taskTab === 'cost'}
                   onClick={() => onTab('cost')}
                 >
                   {costLabel}
                 </button>
               )}
-              {onAudit && (
+              {onAudit && !planFills && (
                 <button type="button" className="btn ghost sm" onClick={onAudit}>
                   <ShieldIcon />
                   Audit this session

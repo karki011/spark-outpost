@@ -147,7 +147,7 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
     if ((await target.count()) === 0) continue;
     steps[`work ${tab}`] = await measure(page, target, target, async () => undefined);
   }
-  await work.getByRole('button', { name: 'Cost', exact: true }).click();
+  await work.getByRole('button', { name: /^Cost(?: ·|$)/ }).click();
   const audit = page.getByRole('dialog', { name: 'Audit this chat' });
   steps.audit = await measure(
     page,

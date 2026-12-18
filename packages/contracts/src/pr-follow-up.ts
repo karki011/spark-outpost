@@ -226,6 +226,8 @@ export const feedbackTriageLabels: Record<FeedbackTriage, string> = {
 };
 
 export const pullFilesSchema = z.object({
+  headSha: z.string().optional(),
+  baseSha: z.string().optional(),
   files: z.array(
     z.object({
       path: z.string(),

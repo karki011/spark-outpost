@@ -1,4 +1,5 @@
 export const NEVER_ROUTES = `
+GET /api/conversations/:id/pull-requests/:watchId/files
 GET /api/analytics/memory-impact
 PUT /api/spark-assistant/identity
 GET /api/runs/:id/background-tasks/:taskId/output

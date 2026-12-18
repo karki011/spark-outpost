@@ -106,7 +106,7 @@ test('the Work panel cost tab shows the plan limits of the chat provider', async
 
   await expect(ring(page)).toHaveCount(0);
   const panel = page.getByRole('complementary', { name: 'Work panel' });
-  await panel.getByRole('button', { name: 'Cost', exact: true }).click();
+  await panel.getByRole('button', { name: /^Cost(?: ·|$)/ }).click();
   const plan = panel.getByRole('region', { name: 'Claude plan limits' });
   await expect(plan.getByRole('progressbar', { name: '5-hour limit used' })).toHaveAttribute(
     'aria-valuenow',

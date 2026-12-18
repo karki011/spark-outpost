@@ -1,7 +1,58 @@
 import { describe, it, expect } from 'vitest';
-import { readFilePages } from './files.ts';
+import { readFilePages, readSnapshot } from './files.ts';
 
 describe('watched PR files', () => {
+  it('redacts added and removed assignments without losing diff markers', async () => {
+    const result = await readFilePages(
+      {
+        async get(_, schema) {
+          return schema.parse([
+            {
+              filename: 'config.txt',
+              patch: '+API_TOKEN=syntheticValue123456\n-API_TOKEN=syntheticValue123456\n+ok',
+            },
+          ]);
+        },
+      },
+      '/pulls/7',
+    );
+    expect(result.files[0]?.patch).not.toContain('syntheticValue');
+    expect(result.files[0]?.patch).toMatch(/^\+API_TOKEN=.*\n-API_TOKEN=.*\n\+ok$/);
+  });
+
+  it('keeps the first 500 files when the extra page cannot be checked', async () => {
+    let n = 0;
+    const result = await readFilePages(
+      {
+        async get(_, schema) {
+          if (n === 500) throw new Error('probe failed');
+          return schema.parse(Array.from({ length: 100 }, () => ({ filename: String(n++) })));
+        },
+      },
+      '/pulls/7',
+    );
+    expect(result.files).toHaveLength(500);
+    expect(result.more).toBe(true);
+  });
+
+  it('rejects mixed revisions', async () => {
+    let n = 0;
+    await expect(
+      readSnapshot(
+        {
+          async get(path, schema) {
+            return schema.parse(
+              path.includes('/files')
+                ? []
+                : { head: { sha: String(n++) }, base: { sha: 'main' }, changed_files: 0 },
+            );
+          },
+        },
+        '/pulls/7',
+      ),
+    ).rejects.toThrow('changed while loading');
+  });
+
   it('withholds patches for secret paths, including renamed secrets', async () => {
     const result = await readFilePages(
       {

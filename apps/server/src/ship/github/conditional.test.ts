@@ -25,6 +25,13 @@ const answer = (status: number, data: unknown, etag: string | null): GitHubRespo
 });
 
 describe('conditional requests', () => {
+  it('never retains raw pull request patches', async () => {
+    const { request } = github(() => answer(200, [{ patch: 'private' }], '"v1"'));
+    const cache = new Map();
+    await conditional(request, cache)('GET', '/repos/a/b/pulls/7/files?per_page=100');
+    expect(cache.size).toBe(0);
+  });
+
   it('asks again with the ETag and answers from what it kept when nothing changed', async () => {
     const { request, sent } = github(({ ifNoneMatch }) =>
       ifNoneMatch === '"v1"' ? answer(304, null, null) : answer(200, { title: 'One' }, '"v1"'),

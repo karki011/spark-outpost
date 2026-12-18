@@ -243,7 +243,7 @@ function OpenRail({
 
   const showArtifact = (page: ArtifactPage) => {
     if (overlay) onClose(false);
-    openArtifact(conversationId, page.id, { focus: overlay });
+    openArtifact(conversationId, page.id, { focus: overlay || embedded === 'resources' });
   };
 
   const resources = (

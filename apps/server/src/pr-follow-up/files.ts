@@ -3,7 +3,8 @@ import { redactText, type PullFiles } from '@spark-outpost/contracts';
 import { trackedPullsOf } from '../persistence/tracked-pulls.ts';
 import { isSecretPath } from '../projects/path-policy.ts';
 import { connectionsFor, type GitHubDeps } from '../ship/github/access.ts';
-import { repoPath, type GitHubConnection } from '../ship/github/connection.ts';
+import { GitHubApiError, repoPath, type GitHubConnection } from '../ship/github/connection.ts';
+import { hostPace } from '../ship/github/guard.ts';
 import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
 
 const count = z.number().int().nonnegative().nullish();
@@ -20,9 +21,23 @@ const MAX_PAGES = 5;
 const MAX_PATCH = 40_000;
 const PATCH_BUDGET = 1_000_000;
 
+const revision = z.object({
+  head: z.object({ sha: z.string().min(1) }),
+  base: z.object({ sha: z.string().min(1) }),
+  changed_files: count,
+});
+
+function redactPatch(patch: string) {
+  return redactText(patch)
+    .split('\n')
+    .map((line) => (/^[+-]/.test(line) ? line[0] + redactText(line.slice(1)) : line))
+    .join('\n');
+}
+
 export async function readFilePages(
   connection: Pick<GitHubConnection, 'get'>,
   path: string,
+  total?: number | null,
 ): Promise<PullFiles> {
   const files: PullFiles['files'] = [];
   let remaining = PATCH_BUDGET;
@@ -42,7 +57,7 @@ export async function readFilePages(
         (file.previous_filename && isSecretPath(file.previous_filename));
       const limit = Math.min(remaining, MAX_PATCH);
       const redacted =
-        !secret && file.patch && file.patch.length <= limit ? redactText(file.patch) : null;
+        !secret && file.patch && file.patch.length <= limit ? redactPatch(file.patch) : null;
       const patch = redacted && redacted.length <= limit ? redacted : null;
       remaining -= patch?.length ?? 0;
       files.push({
@@ -54,12 +69,31 @@ export async function readFilePages(
     }
     if (batch.length < GITHUB_PAGE_SIZE) return { files, more: false };
   }
-  const next = await connection.get(
-    `${path}/files?per_page=1&page=${files.length + 1}`,
-    pageSchema,
-    'checking for more changed files',
-  );
-  return { files, more: next.length > 0 };
+  if (total != null) return { files, more: total > files.length };
+  const next = await connection
+    .get(
+      `${path}/files?per_page=1&page=${files.length + 1}`,
+      pageSchema,
+      'checking for more changed files',
+    )
+    .catch(() => null);
+  return { files, more: next === null || next.length > 0 };
+}
+
+export async function readSnapshot(connection: Pick<GitHubConnection, 'get'>, path: string) {
+  const readRevision = () => connection.get(path, revision, 'checking pull request revision');
+  const before = await readRevision();
+  const result = await readFilePages(connection, path, before.changed_files);
+  const after = await readRevision();
+  if (
+    before.head.sha !== after.head.sha ||
+    before.base.sha !== after.base.sha ||
+    (after.changed_files != null &&
+      result.files.length !== Math.min(after.changed_files, MAX_PAGES * GITHUB_PAGE_SIZE))
+  ) {
+    throw new GitHubApiError(409, 'Pull request changed while loading. Try again.');
+  }
+  return { ...result, headSha: after.head.sha, baseSha: after.base.sha };
 }
 
 export async function watchedFiles(deps: GitHubDeps, conversationId: string, watchId: string) {
@@ -70,9 +104,23 @@ export async function watchedFiles(deps: GitHubDeps, conversationId: string, wat
   const connections = await connectionsFor(deps, repo);
   for (const connection of connections) {
     try {
-      return await readFilePages(connection, `${repoPath(repo)}/pulls/${watch.number}`);
+      const paced: Pick<GitHubConnection, 'get'> = {
+        get(path, schema, action) {
+          const now = (deps.now ?? Date.now)();
+          const pace = hostPace(deps.workspaceId, repo.host, now);
+          if (pace.low || pace.until > now)
+            throw new GitHubApiError(429, 'GitHub requests are limited. Try again later.');
+          return connection.get(path, schema, action);
+        },
+      };
+      return await readSnapshot(paced, `${repoPath(repo)}/pulls/${watch.number}`);
     } catch (error) {
-      if (connection === connections.at(-1)) throw error;
+      if (
+        connection === connections.at(-1) ||
+        !(error instanceof GitHubApiError) ||
+        ![401, 403, 404].includes(error.status)
+      )
+        throw error;
     }
   }
   return undefined;
