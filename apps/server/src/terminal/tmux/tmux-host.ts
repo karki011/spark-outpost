@@ -125,6 +125,7 @@ export function tmuxArgs(host: TmuxHost, args: readonly string[]): string[] {
 }
 
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+const TMUX_TIMEOUT_MS = 10_000;
 
 export function tmux(
   host: TmuxHost,
@@ -137,6 +138,7 @@ export function tmux(
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: MAX_OUTPUT_BYTES,
+    timeout: TMUX_TIMEOUT_MS,
   });
 }
 

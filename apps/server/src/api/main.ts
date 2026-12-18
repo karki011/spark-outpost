@@ -427,6 +427,7 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
     researchCopies,
     sparkFolders: crewSparksDir(),
     sweepShares: shares.sweepShares,
+    work: activeWork,
   };
   void sweepAtStart(pruning);
   pruneSchedule = schedulePrune(pruning);

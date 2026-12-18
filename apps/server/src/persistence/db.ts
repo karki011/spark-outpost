@@ -1,3 +1,4 @@
+import { performance } from 'node:perf_hooks';
 import pg from 'pg';
 
 export type Db = pg.Pool;
@@ -58,6 +59,22 @@ function isPlainQuery(args: readonly unknown[]): boolean {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export const SLOW_CONNECT_MS = 1000;
+export const SLOW_CONNECT_MARKER = 'Database connection wait';
+
+export interface PoolCounts {
+  total: number;
+  idle: number;
+  waiting: number;
+  max: number;
+}
+
+export function slowConnectWarning(waitMs: number, counts: PoolCounts): string | null {
+  if (waitMs < SLOW_CONNECT_MS) return null;
+  const busy = counts.total - counts.idle;
+  return `${SLOW_CONNECT_MARKER} of ${Math.round(waitMs)} ms: ${busy} of ${counts.max} connections busy, ${counts.waiting} more waiting`;
+}
+
 type ConnectCallback = (
   error: Error | undefined,
   client: pg.PoolClient | undefined,
@@ -79,10 +96,28 @@ class RetryingPool extends pg.Pool {
         : query(...args)) as pg.Pool['query'];
   }
 
+  #counts(): PoolCounts {
+    return {
+      total: this.totalCount,
+      idle: this.idleCount,
+      waiting: this.waitingCount,
+      max: this.options.max ?? 10,
+    };
+  }
+
+  async #connectTimed(): Promise<pg.PoolClient> {
+    const asked = performance.now();
+    const counts = this.#counts();
+    const client = await super.connect();
+    const warning = slowConnectWarning(performance.now() - asked, counts);
+    if (warning) console.warn(warning);
+    return client;
+  }
+
   async #connectWithRetry(): Promise<pg.PoolClient> {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await super.connect();
+        return await this.#connectTimed();
       } catch (error) {
         if (attempt >= this.#tries || this.ending || !isTransientConnectError(error)) throw error;
         console.warn(`Database connection failed (${String(error)}); retry ${attempt}.`);

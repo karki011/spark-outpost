@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../persistence/db.ts';
-import { schedulePrune, type StartupPrune } from './startup-prune.ts';
+import { ActiveWork } from '../diagnostics/event-loop-lag.ts';
+import { FIRST_PRUNE_MS, schedulePrune, type StartupPrune } from './startup-prune.ts';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -22,9 +23,29 @@ afterEach(() => {
 });
 
 describe('pruning old rows every hour', () => {
-  it('prunes once at start and again every hour until stopped', async () => {
+  it('waits before the first prune so it does not compete with launch', async () => {
     const prune = vi.fn(() => Promise.resolve());
     const schedule = schedulePrune(options([]), HOUR, prune);
+    expect(prune).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(FIRST_PRUNE_MS);
+    expect(prune).toHaveBeenCalledTimes(1);
+    schedule.stop();
+  });
+
+  it('names the prune as running work while it runs', async () => {
+    const work = new ActiveWork();
+    const schedule = schedulePrune({ ...options([]), work }, HOUR, () => Promise.resolve(), 0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(work.takeRecent()).toEqual(['hourly prune']);
+    expect(work.takeRecent()).toEqual([]);
+    schedule.stop();
+  });
+
+  it('prunes once at start and again every hour until stopped', async () => {
+    const prune = vi.fn(() => Promise.resolve());
+    const schedule = schedulePrune(options([]), HOUR, prune, 0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(prune).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(HOUR);
@@ -44,7 +65,7 @@ describe('pruning old rows every hour', () => {
           finish = resolve;
         }),
     );
-    const schedule = schedulePrune(options([]), HOUR, prune);
+    const schedule = schedulePrune(options([]), HOUR, prune, 0);
 
     await vi.advanceTimersByTimeAsync(2 * HOUR);
     expect(prune).toHaveBeenCalledTimes(1);
@@ -61,7 +82,7 @@ describe('pruning old rows every hour', () => {
       .fn<(options: StartupPrune) => Promise<void>>()
       .mockRejectedValueOnce(new Error('database restarting'))
       .mockResolvedValue(undefined);
-    const schedule = schedulePrune(options(reported), HOUR, prune);
+    const schedule = schedulePrune(options(reported), HOUR, prune, 0);
 
     await vi.advanceTimersByTimeAsync(HOUR);
 
