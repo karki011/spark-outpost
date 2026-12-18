@@ -1,31 +1,27 @@
 import type { Page } from '@playwright/test';
+import { openDestination } from './command-menu.ts';
 
 export async function openChats(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openDestination(page, 'Camps');
 }
 
 export async function openFromMore(page: Page, place: 'Sparks' | 'Map'): Promise<void> {
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^More/ })
-    .click();
-  await page
-    .getByRole('menu', { name: 'More' })
-    .getByRole('menuitem', { name: new RegExp(`^${place}`) })
-    .click();
+  await openDestination(page, place);
 }
 
 export async function chooseSessionType(page: Page, type: 'Chat' | 'Terminal'): Promise<void> {
-  await page
-    .locator('.comp-foot')
-    .getByRole('button', { name: /^Session type: / })
-    .click();
+  await page.getByRole('button', { name: /^Session type: / }).click();
   await page
     .getByRole('menu', { name: 'Session type' })
     .getByRole('menuitemradio', { name: new RegExp(`^${type}`) })
     .click();
+}
+
+export async function openSidebarFilter(page: Page): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('button', { name: 'Group sessions' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Filter chats' }).click();
 }

@@ -12,7 +12,7 @@ import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { FAKE_CALENDAR_STATE } from './stub-config.ts';
 import { calendarCard, editCalendars } from './calendar-card.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.skip(process.env.SPARK_FAKE_CALENDAR !== '1', 'needs SPARK_FAKE_CALENDAR=1');
 test.describe.configure({ mode: 'serial' });

@@ -1,6 +1,6 @@
 import { browserViewAvailable } from '../browser-view/view-store.ts';
 import { usePhone } from '../ui/breakpoints.ts';
-import type { AppView } from './Rail.tsx';
+import type { AppView } from './Destinations.tsx';
 
 const VIEW_KEY = 'spark-outpost.view';
 const VIEWS: readonly AppView[] = [
@@ -40,15 +40,15 @@ export function isHiddenView(view: AppView, place: ViewPlace): boolean {
 export function useShownView(stored: AppView, remote: boolean): AppView {
   const phone = usePhone();
   const hidden = isHiddenView(stored, { phone, remote, browser: browserViewAvailable() });
-  return hidden ? 'home' : stored;
+  return hidden ? 'threads' : stored;
 }
 
 export function readSavedView(): AppView {
   try {
     const saved = localStorage.getItem(VIEW_KEY);
-    return isAppView(saved) ? saved : 'home';
+    return isAppView(saved) ? saved : 'threads';
   } catch {
-    return 'home';
+    return 'threads';
   }
 }
 

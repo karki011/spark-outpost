@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -135,10 +136,7 @@ test('a draft waiting for you shows on the page and opens the builder chat', asy
 
 test('the corner companion opens the builder chat', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openDestination(page, 'Home');
   await page.getByRole('button', { name: /^Status: / }).click();
   await page
     .getByRole('dialog', { name: 'Status' })

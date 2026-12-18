@@ -1,4 +1,4 @@
-import { type ConversationSummary } from '@spark-outpost/contracts';
+import { type ConversationSummary, type Project } from '@spark-outpost/contracts';
 import { asCampThread, tuckDone } from './row-mark.ts';
 import type { ActiveGroups } from './sidebar-groups.ts';
 
@@ -60,4 +60,19 @@ export function campRows(camps: ReadonlyMap<string, Camp>): Map<string, Conversa
     for (const chat of camp.threads) rows.set(chat.id, chat);
   }
   return rows;
+}
+
+export function campFamilyIds(chats: readonly ConversationSummary[], projects: readonly Project[]) {
+  const homes = new Map(projects.map((project) => [project.id, project.campConversationId]));
+  const members = new Set<string>();
+  for (const chat of chats) {
+    const home = chat.projectIds[0];
+    if (!home || chat.archivedAt || !homes.has(home)) continue;
+    if (chat.id === homes.get(home)) members.add(chat.id);
+    if (chat.parent?.id) {
+      members.add(chat.id);
+      members.add(chat.parent.id);
+    }
+  }
+  return members;
 }

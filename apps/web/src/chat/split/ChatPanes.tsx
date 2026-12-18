@@ -77,12 +77,13 @@ function usePane(side: PaneSide, split: boolean, focused: boolean, closer: React
 }
 
 interface ChatPanesProps {
+  suspended: boolean;
   primary: string;
   control: ChatSplitControl;
   onOpenChat(id: string): void;
 }
 
-export function ChatPanes({ primary, control, onOpenChat }: ChatPanesProps) {
+export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanesProps) {
   const { secondary, focus, ratio, setRatio, focusPane, close } = control;
   const split = secondary !== null;
   const [moving, setMoving] = useState<number | null>(null);
@@ -95,9 +96,14 @@ export function ChatPanes({ primary, control, onOpenChat }: ChatPanesProps) {
   return (
     <div className={split ? 'cpanes split' : 'cpanes'} style={style}>
       <Pane key="primary" side="primary" pane={left} onFocus={focusPane}>
-        <StableChatView key={primary} conversationId={primary} onOpenChat={onOpenChat} />
+        <StableChatView
+          suspended={suspended}
+          key={primary}
+          conversationId={primary}
+          onOpenChat={onOpenChat}
+        />
       </Pane>
-      {split && (
+      {split && !suspended && (
         <SplitDivider
           key="divider"
           ratio={shown}
@@ -112,7 +118,12 @@ export function ChatPanes({ primary, control, onOpenChat }: ChatPanesProps) {
       )}
       {split && (
         <Pane key="secondary" side="secondary" pane={right} onFocus={focusPane}>
-          <StableChatView key={secondary} conversationId={secondary} onOpenChat={onOpenChat} />
+          <StableChatView
+            suspended={suspended}
+            key={secondary}
+            conversationId={secondary}
+            onOpenChat={onOpenChat}
+          />
         </Pane>
       )}
     </div>

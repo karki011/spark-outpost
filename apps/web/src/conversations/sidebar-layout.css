@@ -33,7 +33,7 @@
     top: 0;
     bottom: 0;
     left: 0;
-    width: 288px;
+    width: min(89vw, 352px);
     opacity: 1;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -43,7 +43,7 @@
   }
 
   .side-in {
-    width: 288px;
+    width: min(89vw, 352px);
   }
 
   .app.drawer .side {
@@ -141,6 +141,10 @@
 }
 
 @media not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse))) {
+  .app.side-float .main {
+    margin-left: 8px;
+  }
+
   .app.side-float .view {
     position: relative;
   }

@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const SHOTS = process.env.SPARK_MEMORY_SHOTS ?? '';

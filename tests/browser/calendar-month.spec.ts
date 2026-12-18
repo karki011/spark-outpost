@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -24,10 +25,7 @@ const scheduled = (page: Page) => today(page).getByRole('complementary', { name:
 
 async function openToday(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openDestination(page, 'Today');
   await expect(grid(page)).toBeVisible();
 }
 

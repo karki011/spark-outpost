@@ -2,7 +2,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { FEEDBACK_SETTINGS_FOCUS } from '../../packages/contracts/src/desktop-help.ts';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SAVED = '/Users/tester/Downloads/spark-outpost-diagnostics-2026-10-01-120000.zip';
 const LOGS = '/Users/tester/Library/Application Support/Spark Outpost/logs';
@@ -265,7 +265,11 @@ test("the Full Disk Access prompt's Remind me later lasts two hours and Don't as
   await expect(prompt).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(prompt).toHaveCount(0);
 
   await page.evaluate(() =>
@@ -277,7 +281,11 @@ test("the Full Disk Access prompt's Remind me later lasts two hours and Don't as
   await expect(prompt).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(prompt).toHaveCount(0);
 });
 

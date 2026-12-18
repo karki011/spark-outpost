@@ -1,5 +1,5 @@
 ---
-title: Work from the Reviews page
+title: Work from the GitHub page
 section: Camps and shipping
 type: how-to
 order: 780
@@ -8,7 +8,7 @@ summary: See pull requests waiting for your review and your own, search or paste
 
 About 2 minutes. Mac app only.
 
-[Connect GitHub](tickets-and-github.md#connect-github), then open **Reviews**. Spark checks every 2 minutes. A dot marks new activity.
+[Connect GitHub](tickets-and-github.md#connect-github), then choose **Search & commands → GitHub**. Spark checks every 2 minutes. A dot marks new activity.
 
 ## Find a pull request
 

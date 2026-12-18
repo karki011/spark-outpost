@@ -10,7 +10,7 @@ import {
   turnDone,
   type ChatRepo,
 } from './project-chat-kit.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
 

@@ -109,7 +109,7 @@ async function openCard(page: Page) {
   await openChats(page);
   await page
     .getByRole('navigation', { name: 'Camps' })
-    .getByRole('button', { name: /^Outcomes\b/ })
+    .getByRole('button', { name: 'Outcomes', exact: true })
     .click();
   await page.getByRole('button', { name: 'Details for Scout' }).click();
   const card = page
@@ -346,7 +346,7 @@ test('the card is one line answered in place', async ({ page }) => {
   await openChats(page);
   await page
     .getByRole('navigation', { name: 'Camps' })
-    .getByRole('button', { name: /^Outcomes\b/ })
+    .getByRole('button', { name: 'Outcomes', exact: true })
     .click();
   const line = page.getByRole('group', { name: /Change the Scout Spark\?/ });
   await expect(line).toContainText('skills/notes/SKILL.md (new)');

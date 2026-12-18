@@ -20,7 +20,7 @@ import { seedPrFollowUp } from './pr-follow-up-seed.ts';
 import { FAKE_GH_STATE, STUB_PORT } from './stub-config.ts';
 import { seedFlowChats } from './ticket-flow-seed.ts';
 import { connectTickets, openTickets, resetTicketFakes } from './ticket-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const PLAN_APPROVAL = {
   kind: 'other',
@@ -57,7 +57,7 @@ async function openSettings(page: Page, tab?: RegExp) {
 async function newChat(page: Page) {
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
-  await expect(page.getByText('What should we work on?')).toBeVisible();
+  await expect(page.getByText('What would you like to work on?')).toBeVisible();
 }
 
 test('Providers, models and Jev screenshots', async ({ page }) => {

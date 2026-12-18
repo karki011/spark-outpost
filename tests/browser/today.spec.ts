@@ -5,11 +5,12 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { decorateLatestRun } from './home-seed.ts';
+import { asPairedPhone } from './paired-phone.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
-const GREETING = /^(Good (morning|afternoon|evening)|Working late), Test$/;
+const PROMPT = 'What would you like to work on?';
 
 const PAYLOAD = { command: null, cwd: null, paths: [], diffs: [], truncated: false };
 
@@ -31,7 +32,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const today = (page: Page) => page.getByRole('region', { name: 'Today so far' });
+const recent = (page: Page) => page.getByRole('region', { name: 'Recent chats' });
 const composer = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
 async function newChat(page: Page) {
@@ -95,64 +96,98 @@ async function linkProject(page: Page) {
   const menu = page.getByRole('dialog', { name: 'Camp folders' });
   await menu.getByRole('button', { name: new RegExp(`^${path.basename(root)}`) }).click();
   await page.keyboard.press('Escape');
-  const kit = page.getByRole('region', { name: /gives the agents$/ });
-  await expect(kit.getByRole('button').first()).toBeVisible();
-  return kit;
+  const camp = page.getByRole('button', { name: 'Camp folders: ' + path.basename(root) });
+  await expect(camp).toBeVisible();
+  return camp;
 }
 
-test('greets by name and says so when nothing else happened today', async ({ page }) => {
+test('a first draft focuses the composer without an empty recent list', async ({ page }) => {
   await newChat(page);
-  await expect(page.getByRole('heading', { name: GREETING })).toBeVisible();
-  await expect(page.getByText('What should we work on?')).toBeVisible();
-  await expect(today(page)).toContainText('No other chats today.');
-  await expect(today(page).getByRole('list')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: PROMPT })).toBeVisible();
+  await expect(recent(page)).toHaveCount(0);
 });
 
-test('shows what happened today and opens a chat from it', async ({ page }) => {
+test('recent chats open directly without repeating Today metrics', async ({ page }) => {
   await seedDay();
   await newChat(page);
-  const numbers = today(page).getByRole('list', { name: 'Today in numbers' });
-  await expect(numbers).toHaveText(/2 chats\s*1 change kept\s*1 PR\s*\$0\.50 spent/);
-  const chats = today(page).getByRole('list', { name: 'Chats from today' });
+  const chats = recent(page);
   await expect(chats.getByRole('button')).toHaveCount(2);
-  await expect(chats.getByRole('button', { name: /Fix the login bug/ })).toContainText(
-    '1 kept · 1 PR',
-  );
-
+  await expect(chats).not.toContainText('spent');
+  await expect(chats).not.toContainText('1 kept');
   await chats.getByRole('button', { name: /Fix the login bug/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Fix the login bug' })).toBeVisible();
-  await expect(today(page)).toHaveCount(0);
+  await expect(recent(page)).toHaveCount(0);
 });
 
-test('fits a laptop screen with the project kit and the composer', async ({ page }) => {
+test('fits a laptop screen with a linked camp, recent chats and the composer', async ({ page }) => {
   await seedDay();
   const linked = await page.request.post('/api/projects', { data: { rootPath: root } });
   expect(linked.ok()).toBe(true);
   await page.setViewportSize({ width: 1280, height: 720 });
   await newChat(page);
-  const kit = await linkProject(page);
-  const scroller = page.locator('.thread');
-  await expect(today(page).getByRole('button', { name: /Update the docs/ })).toBeVisible();
-  await within(page, today(page), scroller);
-  await within(page, kit.getByRole('button').first(), scroller);
+  const camp = await linkProject(page);
+  await expect(recent(page).getByRole('button', { name: /Update the docs/ })).toBeVisible();
+  await within(page, recent(page), page.locator('body'));
+  await within(page, camp, page.locator('body'));
   await within(page, composer(page), page.locator('body'));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'today-laptop.png') });
 });
 
-test('collapses to the two latest chats on a phone', async ({ page }) => {
+test('shows only the three most recent chats on a phone', async ({ page }) => {
   await seedChats([
-    { title: 'Oldest chat', run: { status: 'succeeded' }, minutesAgo: 30 },
+    { title: 'Oldest chat', run: { status: 'succeeded' }, minutesAgo: 40 },
+    { title: 'Older chat', run: { status: 'succeeded' }, minutesAgo: 30 },
     { title: 'Middle chat', run: { status: 'succeeded' }, minutesAgo: 20 },
     { title: 'Newest chat', run: { status: 'failed', error: 'Boom' }, minutesAgo: 10 },
   ]);
   await newChat(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.app.drawer')).toHaveCount(0);
-  const chats = today(page).getByRole('list', { name: 'Chats from today' });
-  await expect(chats.getByRole('button', { name: /Newest chat/ })).toContainText('Failed');
-  await expect(chats.getByRole('button', { name: /Middle chat/ })).toBeVisible();
-  await expect(chats.getByRole('button', { name: /Oldest chat/ })).toBeHidden();
-  await within(page, today(page), page.locator('.thread'));
+  await expect(recent(page).getByRole('button')).toHaveText([
+    'Newest chat',
+    'Middle chat',
+    'Older chat',
+  ]);
+  await within(page, recent(page), page.locator('body'));
   await within(page, composer(page), page.locator('body'));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'today-phone.png') });
+});
+
+test('a titled empty chat keeps its heading, greeting, today totals and project kit', async ({
+  page,
+}) => {
+  await seedDay();
+  const response = await page.request.post('/api/projects', { data: { rootPath: root } });
+  expect(response.ok()).toBe(true);
+  const project = await response.json();
+  const title = 'PR #9: Login fix';
+  const [id] = await seedChats([{ title, projectIds: [project.id] }]);
+  const db = openTestDb();
+  try {
+    await db.query('DELETE FROM messages WHERE conversation_id = $1', [id]);
+  } finally {
+    await db.end();
+  }
+  await asPairedPhone(page);
+  await page.goto(`/?chat=${id}`);
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Working late), Test$/ }),
+  ).toBeVisible();
+  await expect(page.getByText('What should we work on?')).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: /gives the agents$/ })
+      .getByRole('button')
+      .first(),
+  ).toBeVisible();
+  const today = page.getByRole('region', { name: 'Today so far' });
+  await expect(today.getByRole('list', { name: 'Today in numbers' })).toHaveText(
+    /2 chats\s*1 change kept\s*1 PR\s*\$0\.50 spent/,
+  );
+  const chats = today.getByRole('list', { name: 'Chats from today' });
+  await expect(chats.getByRole('button')).toHaveCount(2);
+  await expect(chats.getByRole('button', { name: /Fix the login bug/ })).toContainText(
+    '1 kept · 1 PR',
+  );
 });

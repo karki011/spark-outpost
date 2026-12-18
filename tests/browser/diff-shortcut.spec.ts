@@ -3,7 +3,7 @@ import { chatRepo, type ChatRepo } from './project-chat-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { allowEdit, askForEdit, editedChat } from './edited-chat.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.use({ trace: 'off' });
 

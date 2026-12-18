@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { CloneJob } from '../../packages/contracts/src/project-clone.ts';
 import { resetTestDatabase } from './database.ts';
+import { ADD_FOLDER } from './add-folder-kit.ts';
 import { openChats } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
 import { CLONE_TEST_ROOT, STUB_PORT } from './stub-config.ts';
@@ -69,9 +70,17 @@ test.afterAll(() => {
 
 const cloneDialog = (page: Page) => page.getByRole('dialog', { name: 'Clone a repository' });
 
+async function addCamp(page: Page) {
+  await page.locator('.ctx-repo').click();
+  await page
+    .getByRole('dialog', { name: 'Camp folders' })
+    .getByRole('button', { name: ADD_FOLDER })
+    .click();
+}
+
 async function openClone(page: Page) {
   await openChats(page);
-  await page.getByRole('button', { name: 'Add camp' }).click();
+  await addCamp(page);
   const chooser = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await chooser.getByRole('radio', { name: 'Clone a repository' }).click();
   await expect(cloneDialog(page)).toBeVisible();
@@ -142,7 +151,7 @@ async function serveJob(page: Page, current: { job: CloneJob | null }) {
   });
 }
 
-test('pastes an address, clones it and adds the project from the sidebar', async ({ page }) => {
+test('pastes an address, clones it and adds the project from the camp picker', async ({ page }) => {
   const dialog = await openClone(page);
   await expect(dialog.getByText('To pick from your repositories,')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'connect GitHub' })).toBeVisible();
@@ -164,8 +173,7 @@ test('pastes an address, clones it and adds the project from the sidebar', async
   await shots(page, 'paste');
 
   await address.press('Enter');
-  await expect(page.getByText('Added camp widgets')).toBeVisible({ timeout: 20_000 });
-  await expect(dialog).toHaveCount(0);
+  await expect(dialog).toHaveCount(0, { timeout: 20_000 });
   await expect(
     page.getByRole('main').getByRole('button', { name: 'Camp folders: widgets' }),
   ).toBeVisible();
@@ -214,7 +222,9 @@ test('picks a repository from the GitHub list, changes the folder and clones', a
   const target = path.join(DOCUMENTS, 'Code', 'my-widgets');
   await expect(dialog.locator('.fdlg-path')).toHaveText(target);
   await dialog.getByRole('button', { name: 'Clone', exact: true }).click();
-  await expect(page.getByText('Added camp my-widgets')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Camp folders: my-widgets' })).toBeVisible({
+    timeout: 20_000,
+  });
   expect(existsSync(path.join(target, '.git'))).toBe(true);
   expect(readFileSync(path.join(target, '.git', 'config'), 'utf8')).not.toContain(PAT);
 });
@@ -234,7 +244,7 @@ test('shows progress, survives closing the dialog, and cancels', async ({ page }
   const current = { job: job({}) as CloneJob | null };
   await serveJob(page, current);
   await openChats(page);
-  await page.getByRole('button', { name: 'Add camp' }).click();
+  await addCamp(page);
   const dialog = cloneDialog(page);
   const bar = dialog.getByRole('progressbar', { name: 'Clone progress' });
   await expect(bar).toHaveAttribute('aria-valuenow', '41');
@@ -249,7 +259,7 @@ test('shows progress, survives closing the dialog, and cancels', async ({ page }
 
   await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add camp' }).click();
+  await addCamp(page);
   await expect(bar).toHaveAttribute('aria-valuenow', '88');
 
   await dialog.getByRole('button', { name: 'Cancel clone' }).focus();
@@ -274,7 +284,7 @@ test('shows a failed clone with a plain reason and lets you try again', async ({
   };
   await serveJob(page, current);
   await openChats(page);
-  await page.getByRole('button', { name: 'Add camp' }).click();
+  await addCamp(page);
   const dialog = cloneDialog(page);
   const alert = dialog.getByRole('alert');
   await expect(alert).toContainText('Sign-in failed.');

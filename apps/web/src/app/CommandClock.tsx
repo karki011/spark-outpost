@@ -2,10 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTooltip } from '../ui/Tooltip.tsx';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
-import { clockLabel, clockParts, clockTitle, type ClockPart } from './rail-clock-format.ts';
-import './rail-clock.css';
+import { clockLabel, clockParts, clockTitle, type ClockPart } from './command-clock-format.ts';
+import './command-clock.css';
 
-interface RailClockProps {
+interface CommandClockProps {
   onOpen: (() => void) | undefined;
   onIntent: () => void;
 }
@@ -18,7 +18,7 @@ function FlipDigits({ text }: { text: string }) {
     setChanged(true);
   }
   return (
-    <span key={text} className={changed ? 'rail-clock-digits flip' : 'rail-clock-digits'}>
+    <span key={text} className={changed ? 'command-clock-digits flip' : 'command-clock-digits'}>
       {text}
     </span>
   );
@@ -45,10 +45,10 @@ function useShrinkToFit(text: string) {
   }, [text]);
   useEffect(() => {
     const element = ref.current;
-    const rail = element?.closest('nav') ?? element?.parentElement;
-    if (!element || !rail || typeof ResizeObserver !== 'function') return;
+    const container = element?.closest('nav') ?? element?.parentElement;
+    if (!element || !container || typeof ResizeObserver !== 'function') return;
     const observer = new ResizeObserver(() => shrinkToFit(element));
-    observer.observe(rail);
+    observer.observe(container);
     return () => observer.disconnect();
   }, []);
   return ref;
@@ -56,14 +56,14 @@ function useShrinkToFit(text: string) {
 
 function ClockPartView({ part }: { part: ClockPart }) {
   if (part.kind === 'hour' || part.kind === 'minute') return <FlipDigits text={part.text} />;
-  if (part.kind === 'period') return <span className="rail-clock-period">{part.text}</span>;
+  if (part.kind === 'period') return <span className="command-clock-period">{part.text}</span>;
   return <span>{part.text}</span>;
 }
 
 function ClockFace({ parts, decorative }: { parts: ClockPart[]; decorative: boolean }) {
   const ref = useShrinkToFit(parts.map((part) => part.text).join(''));
   return (
-    <span ref={ref} className="rail-clock-face" aria-hidden={decorative || undefined}>
+    <span ref={ref} className="command-clock-face" aria-hidden={decorative || undefined}>
       {parts.map((part, index) => (
         <ClockPartView key={part.kind === 'literal' ? index : part.kind} part={part} />
       ))}
@@ -71,14 +71,14 @@ function ClockFace({ parts, decorative }: { parts: ClockPart[]; decorative: bool
   );
 }
 
-export function RailClock({ onOpen, onIntent }: RailClockProps) {
+export function CommandClock({ onOpen, onIntent }: CommandClockProps) {
   const now = new Date(useMinuteClock());
   const cycle = hourCycle();
   const { triggerProps, tooltip } = useTooltip(clockTitle(now, undefined, cycle), { side: 'top' });
   const parts = clockParts(now, undefined, cycle);
   if (!onOpen) {
     return (
-      <time className="rail-clock" dateTime={now.toISOString()}>
+      <time className="command-clock" dateTime={now.toISOString()}>
         <ClockFace parts={parts} decorative={false} />
       </time>
     );
@@ -87,7 +87,7 @@ export function RailClock({ onOpen, onIntent }: RailClockProps) {
     <>
       <button
         type="button"
-        className="rail-clock"
+        className="command-clock"
         aria-label={`${clockLabel(now, undefined, cycle)}. Open Today`}
         {...triggerProps}
         onPointerEnter={(event) => {

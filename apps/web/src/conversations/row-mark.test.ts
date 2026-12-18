@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { ConversationSummary, ThreadStatus } from '@spark-outpost/contracts';
-import { busyChats, markOf, newNote, rollUp, rowStatusText, tuckDone } from './row-mark.ts';
+import {
+  busyChats,
+  keepInSummary,
+  markOf,
+  newNote,
+  rollUp,
+  rowStatusText,
+  tuckDone,
+} from './row-mark.ts';
 
 const NOW = Date.parse('2026-11-18T10:00:00.000Z');
 
@@ -61,6 +69,22 @@ const finished = chat('finished', {
 const flagged = chat('flagged', {
   attention: attention('flag', { title: 'Sent data after reading' }),
   latestRun: run('succeeded'),
+});
+
+describe('keepInSummary', () => {
+  it('keeps open, working and waiting chats above the sidebar limits', () => {
+    const chats = [
+      working,
+      waiting,
+      sub('approval', 'needs_you'),
+      sub('job', 'working'),
+      finished,
+      failed,
+    ];
+    expect(
+      chats.filter((item) => keepInSummary(item, [finished.id])).map((item) => item.id),
+    ).toEqual(['working', 'waiting', 'approval', 'job', 'finished']);
+  });
 });
 
 describe('markOf', () => {

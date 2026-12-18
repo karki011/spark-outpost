@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { decidedApproval, seedPrFollowUp, SEED_DOING } from './pr-follow-up-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });

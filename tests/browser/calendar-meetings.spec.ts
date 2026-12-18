@@ -2,7 +2,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { apiNow, matchApiClock } from './api-clock.ts';
 import { resetTestDatabase } from './database.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openDestination, openSettingsTab } from './command-menu.ts';
 import { FAKE_CALENDAR_STATE } from './stub-config.ts';
 
 test.skip(
@@ -29,10 +29,7 @@ test.afterAll(() => {
 
 async function openMeetings(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openDestination(page, 'Today');
   await today(page).getByRole('tab', { name: 'Transcripts' }).click();
 }
 
@@ -51,7 +48,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
 
   await expect(main.getByText('Recording').first()).toBeVisible();
   const railRecording = page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ });
   await expect(railRecording).toContainText('Rec');
   const list = main.getByRole('list', { name: 'Meetings' });
@@ -67,6 +64,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
   await expect(transcript).toContainText('apply it in January', { timeout: 15_000 });
 
   const size = page.viewportSize()!;
+  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
   await page.setViewportSize({ width: 920, height: 560 });
   await expect
     .poll(() =>
@@ -76,11 +74,14 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
   expect(
     await main.locator('.home').evaluate((el) => el.scrollHeight - el.clientHeight),
   ).toBeLessThanOrEqual(1);
-  const side = await main.getByRole('region', { name: 'Meeting history' }).boundingBox();
-  const open = await main.getByRole('region', { name: 'Open meeting' }).boundingBox();
-  expect(open!.x).toBeGreaterThanOrEqual(side!.x + side!.width - 1);
-  expect(open!.width).toBeGreaterThan(side!.width);
+  await expect(async () => {
+    const side = await main.getByRole('region', { name: 'Meeting history' }).boundingBox();
+    const open = await main.getByRole('region', { name: 'Open meeting' }).boundingBox();
+    expect(open!.x).toBeGreaterThanOrEqual(side!.x + side!.width - 1);
+    expect(open!.width).toBeGreaterThan(side!.width);
+  }).toPass({ timeout: 5000 });
   await page.setViewportSize(size);
+  await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
 
   const status = await (await page.request.get('/api/meetings/status')).json();
   const id = (status as { recordingId: string }).recordingId;
@@ -125,10 +126,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
   const response = await page.request.post('/api/calendar/disconnect', { data: {} });
   expect(response.ok()).toBe(true);
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openDestination(page, 'Today');
   const main = today(page);
   await expect(main.getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
     'aria-selected',
@@ -142,12 +140,9 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
   await main.getByRole('button', { name: 'New meeting' }).click();
   await expect(main.getByText('Recording').first()).toBeVisible();
 
+  await openDestination(page, 'Home');
   await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ })
     .click();
   await expect(main.getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
@@ -162,10 +157,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
 
 test('a calendar meeting offers Take notes and shows it is recording', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openDestination(page, 'Today');
   const main = today(page);
   await main.getByRole('radio', { name: 'Day' }).click();
   await main

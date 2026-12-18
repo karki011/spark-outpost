@@ -112,7 +112,9 @@ test('removes a project after one confirmation and undo brings its chats back @p
   expect(existsSync(project.folder)).toBe(true);
 });
 
-test('the sidebar is wider, rows keep a gap, and the rail has a separator', async ({ page }) => {
+test('the sidebar is wider, rows keep a gap, and there is no extra rail separator', async ({
+  page,
+}) => {
   await seedChats([{ title: 'First chat' }, { title: 'Second chat' }, { title: 'Third chat' }]);
   await page.setViewportSize({ width: 1440, height: 900 });
   await openChats(page);
@@ -125,12 +127,12 @@ test('the sidebar is wider, rows keep a gap, and the rail has a separator', asyn
   expect(second!.y - (first!.y + first!.height)).toBeGreaterThanOrEqual(2);
 
   const separator = await page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .evaluate((rail) => getComputedStyle(rail, '::after').content);
   expect(separator).toBe('none');
 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByRole('button', { name: 'Show sidebar' }).click();
   await expect(sidebar(page)).toBeInViewport();
-  expect(Math.round((await sidebar(page).boundingBox())!.width)).toBe(288);
+  expect(Math.round((await sidebar(page).boundingBox())!.width)).toBe(Math.round(390 * 0.89));
 });

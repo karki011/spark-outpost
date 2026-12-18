@@ -124,7 +124,7 @@ export function UpdateBlob() {
       {view && (
         <button
           type="button"
-          className={`rail-btn upd-blob ${view.step}${hopping ? ' nudge' : ''}`}
+          className={`nav-control upd-blob ${view.step}${hopping ? ' nudge' : ''}`}
           aria-label={view.description}
           aria-busy={view.step === 'downloading' || view.step === 'installing'}
           data-fill={fill ?? undefined}

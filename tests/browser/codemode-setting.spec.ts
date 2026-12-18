@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test('Code Mode starts on and keeps the user’s choice after reload', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });

@@ -10,7 +10,7 @@ Make a Spark. About 3 minutes.
 
 ## Make one
 
-1. Open **More**, then **Sparks**.
+1. Open **Search & commands**, then **Sparks**.
 2. On **Crew**, select **New Spark**, or **Add** on a suggestion such as **Pip · Code reviewer**.
 3. Type **Name** and **Role**; **Change look** picks the blob.
 4. Pick the **Provider**, **Model**, **Effort**, **Mode**, **Spark autonomy** and **Default camp**.

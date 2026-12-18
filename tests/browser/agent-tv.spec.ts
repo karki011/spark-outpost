@@ -237,7 +237,7 @@ test('Agent TV keeps following its chat while you look at another one', async ({
   await page.getByRole('button', { name: 'New chat' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveAttribute(
     'placeholder',
-    /^Ask anything/,
+    /^Ask Spark anything/,
   );
   await expect(tv).toBeVisible();
   await expect(row).toHaveCount(1);

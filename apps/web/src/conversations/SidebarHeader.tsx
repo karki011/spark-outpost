@@ -1,14 +1,16 @@
-import type { KeyboardEvent, RefObject } from 'react';
-import { requestSessionPalette } from '../sessions/palette-request.ts';
-import { FolderPlusIcon, SessionsIcon, XIcon } from '../ui/icons.tsx';
-import { Keys, keysText, NEW_CHAT_KEYS, PALETTE_KEYS, SEARCH_KEYS } from '../ui/Keys.tsx';
+import { useNavigation } from '../app/Navigation.tsx';
+import { sparkDesktop } from '../desktop/desktop-bridge.ts';
+import type { ConversationSummary } from '@spark-outpost/contracts';
+import { SidebarCollapseButton } from './sidebar-layout.tsx';
+import { LookoutRow } from './LookoutRow.tsx';
+import { TeammateFilter } from './TeammateFilter.tsx';
+import type { Attention } from './row-state.ts';
+import { AttentionCard } from './AttentionCard.tsx';
+import type { RefObject } from 'react';
+import { SearchIcon, StrokeIcon, XIcon } from '../ui/icons.tsx';
+import { Keys, keysText, NEW_CHAT_KEYS, SEARCH_KEYS } from '../ui/Keys.tsx';
 import { hasModifier, MAC } from '../ui/shortcuts.ts';
-import { useTooltip } from '../ui/Tooltip.tsx';
-import { phoneSwitchOff } from '../phone/use-remote-client.ts';
-
-export type SidebarTab = 'active' | 'history' | 'threads';
-
-const TAB_ORDER: readonly SidebarTab[] = ['active', 'history'];
+export type SidebarTab = 'active' | 'history';
 
 export const LIST_PANEL_ID = 'chat-list-panel';
 export const SEARCH_DELAY_MS = 180;
@@ -32,76 +34,68 @@ export function NewChatIcon() {
   );
 }
 
-export const NEW_CHAT_HINT = keysText(NEW_CHAT_KEYS);
+const NEW_CHAT_HINT = keysText(NEW_CHAT_KEYS);
 
 export function isNewChatShortcut(event: globalThis.KeyboardEvent): boolean {
-  return hasModifier(event) && event.shiftKey && event.key.toLowerCase() === 'o';
+  return (
+    hasModifier(event) && !event.altKey && event.key.toLowerCase() === (event.shiftKey ? 'o' : 'n')
+  );
 }
 
-export function NewThreadButton({ onNew }: { onNew: () => void }) {
+function NewThreadButton({ onNew }: { onNew: () => void }) {
   return (
     <button
       type="button"
-      className="side-new"
+      className="btn workspace-action side-new"
       aria-label="New chat"
-      aria-keyshortcuts={MAC ? 'Meta+Shift+O' : 'Control+Shift+O'}
+      aria-keyshortcuts={
+        sparkDesktop() ? (MAC ? 'Meta+N' : 'Control+N') : MAC ? 'Meta+Shift+O' : 'Control+Shift+O'
+      }
       title={`New chat (${NEW_CHAT_HINT})`}
       onClick={onNew}
     >
-      <NewChatIcon />
+      <StrokeIcon path="M12 4H6Q3 4 3 7V18Q3 21 6 21H17Q20 21 20 18V12M10 14L11 10L19 2L22 5L14 13Z" />
       <span>New chat</span>
       <Keys keys={NEW_CHAT_KEYS} className="key-hint" />
     </button>
   );
 }
 
-export function SessionsButton() {
-  const tip = useTooltip('Sessions', { keys: PALETTE_KEYS });
+function SessionsButton({ onSearch }: { onSearch: () => void }) {
+  const { ticketsWaiting, ticketNotices, githubUpdates, pins, destinations } = useNavigation();
+  const tickets = !pins.includes('tickets') ? ticketsWaiting + ticketNotices : 0;
+  const github =
+    githubUpdates && !pins.includes('github') && destinations.some((d) => d.id === 'github');
+  const updates = [tickets && tickets + ' ticket updates', github && 'New pull request activity']
+    .filter(Boolean)
+    .join(', ');
   return (
-    <>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Sessions"
-        aria-haspopup="dialog"
-        aria-keyshortcuts={MAC ? 'Meta+Shift+K' : 'Control+Shift+K'}
-        {...tip.triggerProps}
-        onClick={requestSessionPalette}
-      >
-        <SessionsIcon />
-      </button>
-      {tip.tooltip}
-    </>
+    <button
+      type="button"
+      className="btn workspace-action"
+      aria-haspopup="dialog"
+      aria-keyshortcuts={MAC ? 'Meta+K' : 'Control+K'}
+      onClick={onSearch}
+    >
+      <SearchIcon />
+      <span>Search &amp; commands</span>
+      {updates ? (
+        <span className="activity-count" title={updates} aria-label={updates}>
+          {[tickets && 'Tickets ' + tickets, github && 'PR'].filter(Boolean).join(' · ')}
+        </span>
+      ) : (
+        <Keys keys={SEARCH_KEYS} className="key-hint" />
+      )}
+    </button>
   );
 }
-
-export function AddProjectButton({ allowed, onAdd }: { allowed: boolean; onAdd: () => void }) {
-  const tip = useTooltip(allowed ? 'Add camp' : phoneSwitchOff());
-  return (
-    <>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Add camp"
-        aria-haspopup="dialog"
-        aria-disabled={!allowed}
-        {...tip.triggerProps}
-        onClick={allowed ? onAdd : undefined}
-      >
-        <FolderPlusIcon />
-      </button>
-      {tip.tooltip}
-    </>
-  );
-}
-
 interface SearchBoxProps {
   value: string;
   inputRef: RefObject<HTMLInputElement | null>;
   onChange: (value: string) => void;
 }
 
-export function SearchBox({ value, inputRef, onChange }: SearchBoxProps) {
+function SearchBox({ value, inputRef, onChange }: SearchBoxProps) {
   return (
     <label className="search">
       <svg
@@ -143,58 +137,74 @@ export function SearchBox({ value, inputRef, onChange }: SearchBoxProps) {
         >
           <XIcon />
         </button>
-      ) : (
-        <Keys keys={SEARCH_KEYS} className="key-hint search-key" />
-      )}
+      ) : null}
     </label>
   );
 }
 
-interface SidebarTabsProps {
-  tab: SidebarTab;
-  activeCount: number;
-  historyCount: number;
-  activeNeedsInput: boolean;
-  onTab: (tab: SidebarTab) => void;
+interface NavigationProps {
+  startNew: () => void;
+  commands: () => void;
+  allThreads: boolean;
+  count: number;
+  onLookout: () => void;
+  showFilters: boolean;
+  search: string;
+  searchRef: RefObject<HTMLInputElement | null>;
+  setSearch: (query: string) => void;
+  waiting: Attention;
+  onJump: (chat: ConversationSummary) => void;
 }
-
-export function SidebarTabs({
-  tab,
-  activeCount,
-  historyCount,
-  activeNeedsInput,
-  onTab,
-}: SidebarTabsProps) {
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const step = event.key === 'ArrowRight' ? 1 : -1;
-    const at = TAB_ORDER.indexOf(tab);
-    const next = TAB_ORDER[(at + step + TAB_ORDER.length) % TAB_ORDER.length]!;
-    onTab(next);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)?.focus();
-  };
-  const tabProps = (id: SidebarTab) => ({
-    type: 'button' as const,
-    role: 'tab',
-    'data-tab': id,
-    'aria-selected': tab === id,
-    'aria-controls': LIST_PANEL_ID,
-    tabIndex: tab === id ? 0 : -1,
-    onClick: () => onTab(id),
-  });
+export function SidebarNavigation({
+  startNew,
+  commands,
+  allThreads,
+  count,
+  onLookout,
+  showFilters,
+  search,
+  searchRef,
+  setSearch,
+  waiting,
+  onJump,
+}: NavigationProps) {
   return (
-    <div className={`tabs on-${tab}`} role="tablist" aria-label="Chat lists" onKeyDown={onKeyDown}>
-      <span className="tab-ind" aria-hidden="true" />
-      <button {...tabProps('active')}>
-        Active <span className="cnt">{activeCount || ''}</span>
-        {activeNeedsInput && tab !== 'active' && (
-          <i className="adot" role="img" aria-label="A chat needs your input" />
-        )}
-      </button>
-      <button {...tabProps('history')}>
-        History <span className="cnt">{historyCount || ''}</span>
-      </button>
-    </div>
+    <>
+      <div className="side-top">
+        <img src="/favicon.svg" alt="" width="27" height="27" />
+        <b>Spark Outpost</b>
+        <SidebarCollapseButton />
+      </div>
+      <NewThreadButton onNew={startNew} />
+      <SessionsButton onSearch={commands} />
+      <LookoutRow open={allThreads} count={count} onOpen={onLookout} />
+      {showFilters && (
+        <>
+          <SearchBox value={search} inputRef={searchRef} onChange={setSearch} />
+          <TeammateFilter search={search} onSearch={setSearch} />
+        </>
+      )}
+      <AttentionCard waiting={waiting} onJump={onJump} />
+    </>
+  );
+}
+export function HistoryButton({
+  listing,
+  onToggle,
+}: {
+  listing: SidebarTab;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      className="btn workspace-action"
+      type="button"
+      aria-controls={LIST_PANEL_ID}
+      aria-pressed={listing === 'history'}
+      onClick={onToggle}
+    >
+      <StrokeIcon path="M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 6V12L16 14" />
+      {listing === 'history' ? 'Back to active chats' : 'History'}
+    </button>
   );
 }

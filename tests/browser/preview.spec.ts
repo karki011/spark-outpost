@@ -10,7 +10,7 @@ import { editedChat } from './edited-chat.ts';
 import { openChats } from './navigation.ts';
 import { slot } from './stub-config.ts';
 import { toggleHeaderPane } from './header-menu.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
 const PORT = slot === 0 ? 4877 : 20_000 + slot * 10 + 7;

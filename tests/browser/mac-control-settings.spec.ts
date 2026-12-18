@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 async function fakeDesktop(page: Page, indicator: unknown = null) {
   await page.addInitScript((shown) => {

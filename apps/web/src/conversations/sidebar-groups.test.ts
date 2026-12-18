@@ -170,14 +170,14 @@ describe('pinned order', () => {
     expect(sorted.map((entry) => entry.id)).toEqual(['fresh', 'first', 'second', 'loose']);
   });
 
-  it('lists pinned siblings in the same group and moves one step at a time', () => {
+  it('lists pinned siblings across camps and moves one step at a time', () => {
     const chats = [
       pinned('a', '1', 1),
       pinned('b', '2', 2),
       pinned('c', '3', 1, ['web']),
       chat('d'),
     ];
-    expect(pinnedSiblings(chats, chats[1]!)).toEqual(['a', 'b']);
+    expect(pinnedSiblings(chats)).toEqual(['c', 'a', 'b']);
     expect(movedOrder(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
     expect(movedOrder(['a', 'b'], 'a', -1)).toBeNull();
     expect(movedOrder(['a', 'b'], 'b', 1)).toBeNull();

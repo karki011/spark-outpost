@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { APP_ORIGIN } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
 
@@ -43,22 +43,20 @@ export async function openTouch(
   }, view);
   await prepare(page);
   await page.goto('/');
-  await mainNav(page).waitFor();
+  await mainNav(page)
+    .or(page.getByRole('button', { name: /^(Show|Open) sidebar/ }))
+    .first()
+    .waitFor();
   return page;
 }
 
-export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+export const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 export const navButton = (page: Page, name: string) =>
   mainNav(page).getByRole('button', { name: new RegExp(`^${name}`) });
 
-export async function openSettings(page: Page, phone: boolean): Promise<Locator> {
-  if (phone) {
-    await navButton(page, 'More').click();
-    await navButton(page, 'Settings').click();
-  } else {
-    await clickSettings(page);
-  }
+export async function openSettings(page: Page, _phone: boolean): Promise<Locator> {
+  await clickSettings(page);
   const dialog = page.getByRole('dialog', { name: 'General' });
   await expect(dialog).toBeVisible();
   return dialog;

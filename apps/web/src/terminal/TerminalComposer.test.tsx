@@ -44,7 +44,15 @@ vi.mock('./terminal-api.ts', () => ({
   terminalStartKey: (id: string) => ['terminal-start', id],
   nativeTerminalApi: { launch: fake.launch, startPhase: fake.phase, agents: fake.agents },
 }));
-const { TerminalComposer } = await import('./TerminalComposer.tsx');
+const { TerminalComposer: Composer } = await import('./TerminalComposer.tsx');
+const { useTerminalStart } = await import('./use-terminal-start.ts');
+
+function TerminalComposer(
+  props: Omit<React.ComponentProps<typeof Composer>, 'launch' | 'onFailed'>,
+) {
+  const launch = useTerminalStart();
+  return <Composer {...props} launch={launch} onFailed={() => undefined} />;
+}
 const SETTLE = { timeout: 20_000 };
 vi.setConfig({ testTimeout: 60_000 });
 let client: QueryClient;

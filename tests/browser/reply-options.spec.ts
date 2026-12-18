@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ensureLocalWorkspace } from '../../apps/server/src/persistence/conversations.ts';
@@ -149,9 +150,8 @@ test('Show as list swaps the buttons back to the list, keeps it per turn, and qu
 
   await page.getByRole('button', { name: 'Show as list' }).click();
   await expect.poll(() => highlightCount(page)).toBe(2);
-  const main = page.getByRole('navigation', { name: 'Main' });
-  await main.getByRole('button', { name: /^Home/ }).click();
-  await main.getByRole('button', { name: /^Camps/ }).click();
+  await openDestination(page, 'Home');
+  await openDestination(page, 'Camps');
   await page.getByText('Outcomes').first().click();
   await expect(listItem(page)).toBeVisible();
   await page.getByRole('button', { name: 'Show as buttons' }).click();

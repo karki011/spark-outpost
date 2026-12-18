@@ -97,7 +97,7 @@ export function ContextBar({
         details={{
           id: detailsId,
           open: detailsOpen,
-          showProject: !phone,
+          showProject: !phone || fresh,
           onKeyDown: closeDetails,
           items: (
             <>

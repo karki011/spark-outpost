@@ -425,7 +425,7 @@ test('in a narrow chat on a desktop window the indicator drops its word and keep
   await addPull(request, { reviews: APPROVED });
   await openFollowed(page);
   await expect(mark(page)).toHaveText('Watching', POLLED);
-  await page.setViewportSize({ width: 920, height: 900 });
+  await page.setViewportSize({ width: 860, height: 900 });
   await expect
     .poll(async () => (await page.getByRole('main').boundingBox())!.width)
     .toBeLessThan(620);

@@ -146,7 +146,7 @@ test('Edit my files changes the checked-out branch and is remembered for the pro
   expect(readFileSync(path.join(repo.root, 'notes.txt'), 'utf8')).not.toBe('one\n');
   expect(git(repo.root, 'worktree', 'list')).not.toContain('.spark');
 
-  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New chat in inplace' }).click();
   await expect(page.locator('.ctx-repo')).toContainText('inplace');
   await showChatDetails(page);
   await expect(page.getByRole('button', { name: /^Where this chat works/ })).toHaveText(

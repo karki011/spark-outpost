@@ -2,7 +2,7 @@ import { Firefly } from '../brand/ActivityMark.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { SPARK_RUN_STATUS_WORDS, type CloudChat } from '@spark-outpost/contracts';
 import { FoldSection } from '../conversations/FoldSection.tsx';
-import { useSidebarLayout } from '../conversations/sidebar-layout.tsx';
+import { useNavigation } from '../app/Navigation.tsx';
 import type { SidebarFolds } from '../conversations/use-sidebar-folds.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CloudIcon } from '../ui/icons.tsx';
@@ -27,7 +27,7 @@ function rowLine(chat: CloudChat): string {
 }
 
 function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
-  const layout = useSidebarLayout();
+  const { onView } = useNavigation();
   const line = rowLine(chat);
   return (
     <li className={selected ? 'row cloud-row active' : 'row cloud-row'} data-cloud-chat={chat.id}>
@@ -38,7 +38,7 @@ function CloudRow({ chat, selected }: { chat: CloudChat; selected: boolean }) {
         title={`${chat.title} · Cloud · ${chat.sparkName} · ${line}`}
         onClick={() => {
           openCloudChat(chat.id);
-          layout?.closeDrawer();
+          onView('chats');
         }}
       >
         <span className="st" aria-hidden="true">
@@ -79,6 +79,7 @@ export function useHasCloudChats(archived: boolean, search = ''): boolean {
 }
 
 export function CloudChatRows({ archived, search, folds }: CloudChatRowsProps) {
+  const { view } = useNavigation();
   const openId = useOpenCloudChatId();
   const list = useCloudChatList();
   const needle = search.trim().toLowerCase();
@@ -95,7 +96,7 @@ export function CloudChatRows({ archived, search, folds }: CloudChatRowsProps) {
     >
       <ul className="rows" aria-label="Cloud chats">
         {chats.map((chat) => (
-          <CloudRow key={chat.id} chat={chat} selected={chat.id === openId} />
+          <CloudRow key={chat.id} chat={chat} selected={view === 'chats' && chat.id === openId} />
         ))}
       </ul>
     </FoldSection>

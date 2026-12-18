@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addSpark, openSparksPage } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 const SLOW = 30_000;
 
@@ -96,10 +96,14 @@ test('Run keeps its chat out of the Chats list, and the Runs tab lists the run a
 
   await openChats(page);
   const chats = page.getByRole('navigation', { name: 'Camps' });
-  await expect(chats.getByRole('tab', { name: /^Active/ })).toBeVisible();
+  await expect(chats.getByRole('region', { name: 'Active chats' })).toBeVisible();
   await expect(chats.getByText('Release check')).toHaveCount(0);
+  await openSidebarFilter(page);
   await chats.getByRole('searchbox').fill('Release');
-  await expect(chats.getByRole('tabpanel')).toHaveAttribute('aria-busy', 'false');
+  await expect(chats.getByRole('region', { name: 'Active chats' })).toHaveAttribute(
+    'aria-busy',
+    'false',
+  );
   await expect(chats.getByText('Release check')).toHaveCount(0);
 
   await openSparksPage(page);

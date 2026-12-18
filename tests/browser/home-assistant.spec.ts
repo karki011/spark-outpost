@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addSpark } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
@@ -11,11 +12,10 @@ const home = (page: Page) => page.locator('main.page', { has: page.locator('#hom
 const strip = (page: Page) =>
   home(page).getByRole('navigation', { name: 'Your assistant and Sparks' });
 const box = (page: Page) => home(page).getByRole('textbox', { name: 'Ask Spark' });
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await rail(page).getByRole('button', { name: /^Home/ }).click();
+  await openDestination(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
@@ -38,13 +38,11 @@ test('the strip loads in one request and opens a Spark’s page', async ({ page 
   await expect(strip(page).getByRole('button', { name: /^Wren: Idle/ })).toBeVisible();
   expect([...new Set(requests)]).toEqual(['/api/teammates']);
 
-  await rail(page)
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openDestination(page, 'Camps');
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   requests.length = 0;
-  await rail(page).getByRole('button', { name: /^Home/ }).click();
+  await openDestination(page, 'Home');
   await expect(strip(page).getByRole('button', { name: /^Wren: Idle/ })).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(requests.length).toBeLessThanOrEqual(1);
@@ -68,7 +66,7 @@ test('Home keeps the draft, the caret, the focus and the scroll across a visit t
   await box(page).evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(6, 6));
   await strip(page).getByRole('button', { name: /^Pip:/ }).click();
   await expect(page.locator('main.sparks')).toBeVisible();
-  await rail(page).getByRole('button', { name: /^Home/ }).click();
+  await openDestination(page, 'Home');
 
   await expect(box(page)).toHaveValue('half a thought about retries');
   await expect(box(page)).toBeFocused();
@@ -83,11 +81,9 @@ test('Home keeps the draft, the caret, the focus and the scroll across a visit t
   await expect
     .poll(() => page.evaluate(() => document.querySelector('.home')?.scrollTop))
     .toBe(kept);
-  await rail(page)
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openDestination(page, 'Camps');
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
-  await rail(page).getByRole('button', { name: /^Home/ }).click();
+  await openDestination(page, 'Home');
   await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBe(kept);
 });
 

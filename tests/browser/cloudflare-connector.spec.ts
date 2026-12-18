@@ -4,7 +4,7 @@ import { connectorCard, connectorHead, connectorStatus } from './connector-cards
 import { openChats } from './navigation.ts';
 import { permissionChip, pickMode } from './permissions-kit.ts';
 import { resetWithAgents } from './project-chat-kit.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 import { OWN_SHARE_HOST, OWN_SHARE_UPLOAD_KEY } from './stub-config.ts';
 
 test.beforeEach(async () => {

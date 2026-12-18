@@ -19,6 +19,7 @@ interface ComposerShellProps {
   children: ReactNode;
   bar: ReactNode;
   foot?: ReactNode;
+  welcome?: boolean;
 }
 
 export function ComposerShell({
@@ -28,6 +29,7 @@ export function ComposerShell({
   children,
   bar,
   foot = null,
+  welcome = false,
 }: ComposerShellProps) {
   return (
     <div className="composer-wrap">
@@ -41,9 +43,12 @@ export function ComposerShell({
       <div className="composer-frame">
         <div className="composer">
           {children}
-          <div className="comp-bar">{bar}</div>
+          <div className="comp-bar">
+            {welcome && foot}
+            {bar}
+          </div>
         </div>
-        {foot && (
+        {!welcome && foot && (
           <div className="comp-foot" role="group" aria-label="Chat settings">
             {foot}
           </div>

@@ -1,6 +1,15 @@
-import { useId, type RefObject } from 'react';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { useEffect, useId, useRef, type RefObject } from 'react';
 import type { Project } from '@spark-outpost/contracts';
-import { FolderIcon, PlusIcon, TickIcon, XIcon } from '../../ui/icons.tsx';
+import { usePhone } from '../../ui/breakpoints.ts';
+import {
+  FolderIcon,
+  FolderPlusIcon,
+  BranchIcon,
+  SearchIcon,
+  TickIcon,
+  XIcon,
+} from '../../ui/icons.tsx';
 import { AllowlistEditor } from './AllowlistEditor.tsx';
 import type { PickerAction } from '../../ui/ChoicePicker.tsx';
 import type { RepoChange } from './repo-list.ts';
@@ -14,9 +23,11 @@ interface ProjectSearch {
 interface RepoMenuProps {
   id: string;
   open: boolean;
+  onClose: () => void;
   panelRef: RefObject<HTMLDivElement | null>;
   linked: Project[];
   shown: Project[];
+  loading: boolean;
   search: ProjectSearch | null;
   busy: boolean;
   error: string | null;
@@ -79,9 +90,11 @@ function LinkedRepo({
 export function RepoMenu({
   id,
   open,
+  onClose,
   panelRef,
   linked,
   shown,
+  loading,
   search,
   busy,
   error,
@@ -90,6 +103,17 @@ export function RepoMenu({
 }: RepoMenuProps) {
   const searchId = useId();
   const searching = search?.searching ?? false;
+  const phone = usePhone();
+  const names = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { name } of [...linked, ...shown]) {
+    if (names.has(name)) duplicates.add(name);
+    names.add(name);
+  }
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open && !phone) inputRef.current?.focus({ preventScroll: true });
+  }, [open, phone]);
   return (
     <div
       ref={panelRef}
@@ -117,25 +141,47 @@ export function RepoMenu({
       )}
       {search && (
         <>
-          <label htmlFor={searchId} className="sr-only">
-            Find a camp
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            className="inp repo-search"
-            placeholder="Find a camp"
-            autoComplete="off"
-            spellCheck={false}
-            value={search.query}
-            onChange={(event) => search.onQuery(event.target.value)}
-          />
+          <div className="repo-find">
+            <SearchIcon />
+            <label htmlFor={searchId} className="sr-only">
+              Find a camp
+            </label>
+            <input
+              ref={inputRef}
+              id={searchId}
+              type="search"
+              className="inp repo-search"
+              placeholder="Search camps…"
+              autoComplete="off"
+              spellCheck={false}
+              value={search.query}
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter' &&
+                  !event.nativeEvent.isComposing &&
+                  !busy &&
+                  searching &&
+                  shown.length === 1
+                ) {
+                  event.preventDefault();
+                  onChange({ type: 'add', projectId: shown[0]!.id });
+                }
+              }}
+              onChange={(event) => search.onQuery(event.target.value)}
+            />
+            {phone && (
+              <button type="button" className="btn sm" onClick={onClose}>
+                Done
+              </button>
+            )}
+          </div>
         </>
       )}
       {(shown.length > 0 || searching) && (
-        <div className="mgroup">{searching ? 'Camps' : 'Recent'}</div>
+        <div className="mgroup">{searching ? 'Camps' : 'Recent camps'}</div>
       )}
-      {searching && shown.length === 0 && (
+      {open && loading && <Skeleton label="Loading camps" shape="list" rows={4} />}
+      {!loading && !error && searching && shown.length === 0 && (
         <p className="eff-note repo-empty" role="status">
           No camp matches “{search?.query.trim()}”.
         </p>
@@ -143,6 +189,8 @@ export function RepoMenu({
       {shown.map((project) => (
         <button
           key={project.id}
+          title={project.rootPath}
+          data-disambiguate={duplicates.has(project.name) || undefined}
           type="button"
           className="mopt"
           disabled={busy}
@@ -152,6 +200,24 @@ export function RepoMenu({
             <FolderIcon />
           </span>
           <RepoText project={project} />
+        </button>
+      ))}
+      <div className="repo-sep" />
+      {actions.map((action) => (
+        <button
+          key={action.id}
+          type="button"
+          className="mopt"
+          disabled={busy || action.disabled}
+          onClick={action.onSelect}
+        >
+          <span className="mi">
+            {action.id === 'add-folder' ? <FolderPlusIcon /> : <BranchIcon />}
+          </span>
+          <span className="repo-text">
+            <b>{action.label}</b>
+            {action.description && <small>{action.description}</small>}
+          </span>
         </button>
       ))}
       <button
@@ -172,27 +238,9 @@ export function RepoMenu({
             />
           </svg>
         </span>
-        <b>No camp folder</b>
+        <b>{linked.length ? 'No camp folder' : 'Without a camp'}</b>
         <TickIcon />
       </button>
-      <div className="repo-sep" />
-      {actions.map((action) => (
-        <button
-          key={action.id}
-          type="button"
-          className="mopt"
-          disabled={busy || action.disabled}
-          onClick={action.onSelect}
-        >
-          <span className="mi">
-            <PlusIcon />
-          </span>
-          <span className="repo-text">
-            <b>{action.label}</b>
-            {action.description && <small>{action.description}</small>}
-          </span>
-        </button>
-      ))}
       {error && (
         <p className="mpop-error" role="alert">
           {error}

@@ -6,6 +6,7 @@ import { resetTestDatabase } from './database.ts';
 import { editedChat } from './edited-chat.ts';
 import { FITS, menuFit } from './menu-fit-kit.ts';
 import { openChats } from './navigation.ts';
+import { openSidebar } from './command-menu.ts';
 import { chatRepo, type ChatRepo } from './project-chat-kit.ts';
 import { openTouch, PHONE, shot, smallTapTargets } from './responsive-kit.ts';
 import { seedChats } from './sidebar-seed.ts';
@@ -48,7 +49,7 @@ async function seed(page: Page): Promise<void> {
 }
 
 async function openPicker(page: Page) {
-  await page.getByRole('button', { name: 'New chat', exact: true }).first().dispatchEvent('click');
+  await (await openSidebar(page)).locator('.side-new').click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
   await page.getByRole('button', { name: 'Add files and context' }).click();
   await page.getByRole('menuitem', { name: 'Add another chat…' }).click();

@@ -31,7 +31,7 @@ test('an archived cloud chat stands in History without the empty line', async ({
   await view.getByRole('button', { name: 'Options for Put away' }).click();
   await page.getByRole('menuitem', { name: 'Archive on this Mac' }).click();
   await sidebar(page)
-    .getByRole('tab', { name: /History/ })
+    .getByRole('button', { name: /History/ })
     .click();
   await expect(cloudRow(page, 'Put away')).toBeVisible();
   await expect(sidebar(page).getByText(/Nothing archived/)).toHaveCount(0);
@@ -279,4 +279,17 @@ test('a start whose answer was lost keeps its ids across switching chats', async
   expect(bodies).toHaveLength(2);
   expect(bodies[1]).toMatchObject({ id: bodies[0]!.id, messageId: bodies[0]!.messageId });
   await expect(cloudRow(page, 'Tidy the readme')).toHaveCount(1);
+});
+
+test('opening a cloud chat from Lookout selects only the cloud conversation', async ({ page }) => {
+  await seedChats([{ title: 'Local behind' }]);
+  const view = await startCloudChat(page, 'Stay open');
+  await sidebar(page).locator('.row-open').filter({ hasText: 'Local behind' }).click();
+  await sidebar(page).locator('.lookout-row').click();
+  await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
+  const cloud = cloudRow(page, 'Stay open');
+  await cloud.click();
+  await expect(view).toBeVisible();
+  await expect(cloud).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar(page).locator('.row-open[aria-current="page"]')).toHaveCount(1);
 });

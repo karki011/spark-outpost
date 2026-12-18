@@ -1,7 +1,7 @@
 import '../chat/composer.css';
 import '../chat/composer/composer-popovers.css';
 import '../chat/project/project.css';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { useIsMutating, useQuery } from '@tanstack/react-query';
 import {
   isTrackedTerminalProvider,
@@ -22,14 +22,16 @@ import type { SessionChoice } from './SessionTypePicker.tsx';
 import { TerminalAgentPicker } from './TerminalAgentPicker.tsx';
 import { CODEX_ASK_UNAVAILABLE, UNTRACKED_NOTE, terminalModeBlocked } from './terminal-agents.ts';
 import { nativeTerminalApi, terminalStartKey } from './terminal-api.ts';
-import { useTerminalStart, type TerminalStartEvents } from './use-terminal-start.ts';
+import type { useTerminalStart } from './use-terminal-start.ts';
 
 const PROMPT_LABEL = 'What would you like to work on?';
 const PULL_REQUEST_HINT = 'Terminal sessions don’t open pull requests automatically';
 const WORKTREE_HINT = 'Linked folders open in this session’s worktree.';
 const IN_PLACE_HINT = 'This agent works in your linked folder, not in a worktree of its own.';
 
-interface TerminalComposerProps extends TerminalStartEvents {
+interface TerminalComposerProps {
+  launch: ReturnType<typeof useTerminalStart>;
+  onFailed(created: boolean): void;
   conversationId: string;
   choice: SessionChoice;
   onChoice: (choice: SessionChoice) => void;
@@ -47,8 +49,7 @@ export function TerminalComposer({
   settings,
   connected,
   sessionPicker = null,
-  onStarting,
-  onLaunched,
+  launch,
   onFailed,
 }: TerminalComposerProps) {
   const provider = choice.terminalProvider;
@@ -63,7 +64,7 @@ export function TerminalComposer({
     staleTime: CAPABILITIES_STALE_MS,
     enabled: connected && tracked !== null,
   });
-  const [modes, setModes] = useState<Record<string, string>>({});
+  const { modes, setModes } = launch;
   const mode =
     connected && tracked
       ? (modes[provider] ??
@@ -75,20 +76,14 @@ export function TerminalComposer({
   const promptInput = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
   const secrets = useSecretGuard(prompt);
-  const launch = useTerminalStart({
-    onStarting,
-    onLaunched: () => {
-      setPrompt('');
-      onLaunched?.();
-    },
-    onFailed,
-  });
   const blocked = terminalModeBlocked(provider, mode);
   const ready =
     (!tracked || prompt.trim().length > 0) && !launch.busy && !folderPending && !blocked;
   const start = () => {
     if (!ready || (tracked && secrets.blocks(prompt))) return;
     void launch.start({
+      onLaunched: () => setPrompt(''),
+      onFailed,
       conversationId,
       choice,
       projectIds,

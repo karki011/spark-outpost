@@ -9,9 +9,9 @@ import {
   setRuns,
   shot,
 } from './fake-updater.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 test('Settings shows the version, channel, automatic downloads and Check now', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
@@ -47,7 +47,7 @@ test('Settings shows the version, channel, automatic downloads and Check now', a
   await expect(updates).toContainText('Downloading 0.3.0… 42%');
   await expect(updates.getByRole('button', { name: 'Checking…' })).toHaveCount(0);
   await expect(updates.getByRole('button', { name: 'Check now' })).toBeDisabled();
-  await expect(rail(page).getByRole('button', { name: /0\.3\.0/ })).toHaveCount(0);
+  await expect(sidebar(page).getByRole('button', { name: /0\.3\.0/ })).toHaveCount(0);
 
   expect(await desktopCalls(page)).toEqual([
     ['channel', 'beta'],
@@ -76,11 +76,11 @@ test('the update blob goes from available through downloading to ready and insta
   await resetTestDatabase({ onboarded: true });
   await fakeUpdater(page, { autoDownload: false });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
-  await expect(rail(page).locator('.upd-blob')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
+  await expect(sidebar(page).locator('.upd-blob')).toHaveCount(0);
 
   await pushUpdate(page, { phase: 'available', availableVersion: '0.3.0' });
-  const available = rail(page).getByRole('button', {
+  const available = sidebar(page).getByRole('button', {
     name: 'Update ready to download · click to get it (Spark Outpost 0.3.0)',
   });
   await expect(available).toBeVisible();
@@ -92,7 +92,7 @@ test('the update blob goes from available through downloading to ready and insta
   await shot(page, 'available');
 
   await available.click();
-  const downloading = rail(page).getByRole('button', { name: /Getting Spark Outpost 0\.3\.0/ });
+  const downloading = sidebar(page).getByRole('button', { name: /Getting Spark Outpost 0\.3\.0/ });
   await expect(downloading).toHaveText('0%');
   await pushUpdate(page, { progress: 64 });
   await expect(downloading).toHaveText('64%');
@@ -101,7 +101,7 @@ test('the update blob goes from available through downloading to ready and insta
   await shot(page, 'downloading');
 
   await pushUpdate(page, { phase: 'ready', progress: 100, installRequested: false });
-  const ready = rail(page).getByRole('button', {
+  const ready = sidebar(page).getByRole('button', {
     name: 'Restart to update (Spark Outpost 0.3.0)',
   });
   await expect(ready).toHaveText('Restart');
@@ -113,7 +113,7 @@ test('the update blob goes from available through downloading to ready and insta
   await shot(page, 'ready');
 
   await ready.click();
-  const waiting = rail(page).getByRole('button', {
+  const waiting = sidebar(page).getByRole('button', {
     name: 'Spark will update when your work finishes. (Spark Outpost 0.3.0)',
   });
   await expect(waiting).toHaveText('Waiting');
@@ -124,7 +124,7 @@ test('the update blob goes from available through downloading to ready and insta
 
   await setRuns(page, 0);
   await waiting.click();
-  const installing = rail(page).getByRole('button', {
+  const installing = sidebar(page).getByRole('button', {
     name: 'Installing Spark Outpost 0.3.0 and restarting',
   });
   await expect(installing).toHaveText('Installing…');
@@ -141,7 +141,7 @@ test('the ready toast appears once per version', async ({ page }) => {
   const toast = page.locator('.toast-stack').getByRole('status');
   await expect(toast).toContainText('Spark Outpost 0.3.0 is ready.');
   await page.reload();
-  await expect(rail(page).getByRole('button', { name: /Restart to update/ })).toBeVisible();
+  await expect(sidebar(page).getByRole('button', { name: /Restart to update/ })).toBeVisible();
   await expect(page.getByText('Spark Outpost 0.3.0 is ready.')).toHaveCount(0);
 });
 
@@ -151,10 +151,10 @@ test('a stalled install goes back to Restart to update and says why', async ({ p
   await resetTestDatabase({ onboarded: true });
   await fakeUpdater(page, { phase: 'installing', availableVersion: '0.3.0', progress: 100 });
   await page.goto('/');
-  await expect(rail(page).getByRole('button', { name: /^Installing/ })).toBeDisabled();
+  await expect(sidebar(page).getByRole('button', { name: /^Installing/ })).toBeDisabled();
 
   await pushUpdate(page, { phase: 'ready', error: stalled });
-  const ready = rail(page).getByRole('button', {
+  const ready = sidebar(page).getByRole('button', {
     name: `Restart to update (Spark Outpost 0.3.0) · ${stalled}`,
   });
   await expect(ready).toBeEnabled();
@@ -172,7 +172,7 @@ test('a newer version found at restart replaces the staged one on the blob and i
   await fakeUpdater(page, { phase: 'installing', availableVersion: '0.3.0', progress: 100 });
   await page.goto('/');
   await expect(
-    rail(page).getByRole('button', { name: 'Installing Spark Outpost 0.3.0 and restarting' }),
+    sidebar(page).getByRole('button', { name: 'Installing Spark Outpost 0.3.0 and restarting' }),
   ).toBeDisabled();
 
   await pushUpdate(page, {
@@ -181,15 +181,15 @@ test('a newer version found at restart replaces the staged one on the blob and i
     progress: 0,
     installRequested: true,
   });
-  const downloading = rail(page).getByRole('button', { name: /Getting Spark Outpost 0\.4\.0/ });
+  const downloading = sidebar(page).getByRole('button', { name: /Getting Spark Outpost 0\.4\.0/ });
   await expect(downloading).toHaveText('0%');
-  await expect(rail(page).getByRole('button', { name: /0\.3\.0/ })).toHaveCount(0);
+  await expect(sidebar(page).getByRole('button', { name: /0\.3\.0/ })).toHaveCount(0);
   await pushUpdate(page, { progress: 40 });
   await expect(downloading).toHaveAttribute('data-fill', '40');
 
   await pushUpdate(page, { phase: 'installing', progress: 100 });
   await expect(
-    rail(page).getByRole('button', { name: 'Installing Spark Outpost 0.4.0 and restarting' }),
+    sidebar(page).getByRole('button', { name: 'Installing Spark Outpost 0.4.0 and restarting' }),
   ).toBeDisabled();
 
   await pushUpdate(page, { phase: 'ready', installRequested: false });
@@ -216,7 +216,7 @@ test('the dev copy shows its version, says it never updates and has no blob', as
   await expect(updates).toContainText('This dev copy never updates.');
   await expect(updates.getByRole('button', { name: 'Check now' })).toHaveCount(0);
   await expect(updates.getByRole('radiogroup', { name: 'Update channel' })).toHaveCount(0);
-  await expect(rail(page).locator('.upd-blob')).toHaveCount(0);
+  await expect(sidebar(page).locator('.upd-blob')).toHaveCount(0);
   await expect(updates.getByRole('button', { name: 'Preview the update flow' })).toHaveCount(0);
 });
 
@@ -250,7 +250,7 @@ test('the browser build has no Updates section and no update blob', async ({ pag
   await expect(about.getByRole('heading', { name: 'Help' })).toBeVisible();
   await expect(about.getByRole('heading', { name: 'Updates' })).toHaveCount(0);
   await expect(page.locator('.upd-blob')).toHaveCount(0);
-  await expect(rail(page).getByRole('button', { name: /^App version/ })).toHaveCount(0);
+  await expect(sidebar(page).getByRole('button', { name: /^App version/ })).toHaveCount(0);
 });
 
 const PREVIEW = {
@@ -262,7 +262,7 @@ const PREVIEW = {
   releaseNotesUrl: null,
 };
 
-const blob = (page: Page) => rail(page).locator('.upd-blob');
+const blob = (page: Page) => sidebar(page).locator('.upd-blob');
 const toasts = (page: Page) => page.locator('.toast-stack').getByRole('status');
 
 async function hoverTip(page: Page, text: string) {
@@ -276,7 +276,7 @@ async function startPreview(page: Page, runs = 0) {
   await fakeUpdater(page, PREVIEW);
   await page.goto('/');
   await setRuns(page, runs);
-  await expect(rail(page).getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(sidebar(page).getByRole('button', { name: 'Settings' })).toBeVisible();
   await pushUpdate(page, { phase: 'available', availableVersion: '0.1.0-beta.2' });
   await expect(blob(page)).toHaveAttribute('data-fill', '0');
 }
@@ -345,7 +345,7 @@ test.describe('update preview flow', () => {
     await page.keyboard.press('Escape');
 
     await page.reload();
-    await expect(rail(page).getByRole('button', { name: /^More/ })).toBeVisible();
+    await expect(sidebar(page).getByRole('button', { name: 'Settings' })).toBeVisible();
     await expect(toasts(page)).toHaveCount(0);
     await expect(blob(page)).toHaveCount(0);
     expect(await desktopCalls(page)).toEqual([]);
@@ -400,7 +400,7 @@ test.describe('update preview flow', () => {
     expect(await animation('.sc-body')).toBe('none');
   });
 
-  test('the rail shows no version text and Settings, About shows it', async ({ page }) => {
+  test('the sidebar shows no version text and Settings, About shows it', async ({ page }) => {
     await resetTestDatabase({ onboarded: true });
     await fakeUpdater(page, {
       currentVersion: '0.1.0-beta.1',
@@ -409,13 +409,15 @@ test.describe('update preview flow', () => {
       devBuild: true,
     });
     await page.goto('/');
-    const settings = rail(page).getByRole('button', { name: /^More/ });
+    const settings = sidebar(page).getByRole('button', { name: 'Settings' });
     await expect(settings).toBeVisible();
-    await expect(rail(page)).not.toContainText('0.1.0-beta.1');
-    await expect(rail(page)).not.toContainText('dev');
-    await expect(rail(page).getByRole('button', { name: /^App version/ })).toHaveCount(0);
-    await expect(rail(page).locator('.rail-btn').last()).toHaveAccessibleName('More');
-    await railShot(page, 'rail-no-version');
+    await expect(sidebar(page)).not.toContainText('0.1.0-beta.1');
+    await expect(sidebar(page)).not.toContainText('dev');
+    await expect(sidebar(page).getByRole('button', { name: /^App version/ })).toHaveCount(0);
+    await expect(sidebar(page).locator('.nav-profile button').last()).toHaveAccessibleName(
+      'Settings',
+    );
+    await railShot(page, 'sidebar-no-version');
 
     await clickSettings(page);
     await page.getByRole('tab', { name: 'About' }).click();
@@ -433,6 +435,6 @@ test.describe('update preview flow', () => {
     await pushUpdate(page, { progress: 42 });
     await expect(blob(page)).toHaveText('42%');
     await expect(blob(page)).toHaveAccessibleName('Getting Spark Outpost 0.1.0-beta.2: 42%');
-    await expect(rail(page).getByText('42%')).toHaveCount(1);
+    await expect(sidebar(page).getByText('42%')).toHaveCount(1);
   });
 });

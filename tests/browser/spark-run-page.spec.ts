@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { asPairedPhone } from './paired-phone.ts';
-import { openRailMenu } from './rail-menu.ts';
+import { openCommands, openDestination } from './command-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 
 test.beforeEach(async () => {
@@ -10,7 +10,7 @@ test.beforeEach(async () => {
 
 async function openSparkRun(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Spark Run');
+  await openDestination(page, 'Spark Run');
   return page.getByRole('main', { name: 'Spark Run' });
 }
 
@@ -82,19 +82,16 @@ test('Load more shows the next page of older runs', async ({ page }) => {
   await expect(main.getByRole('button', { name: 'Load more' })).toHaveCount(0);
 });
 
-test('a paired device has no Spark Run entry and a saved Spark Run view opens Home', async ({
+test('a paired device has no Spark Run entry and a saved Spark Run view opens Lookout', async ({
   page,
 }) => {
   await seedChats([{ title: 'Fix login redirect', run: { status: 'running' } }]);
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'spark-run'));
   await asPairedPhone(page);
   await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('button', { name: /^More/ }).waitFor();
+  await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
   await expect(page.getByRole('main', { name: 'Spark Run' })).toHaveCount(0);
-  await expect(nav.getByRole('button', { name: 'Spark Run', exact: true })).toHaveCount(0);
-  await nav.getByRole('button', { name: /^More/ }).click();
-  const menu = page.getByRole('menu', { name: 'More' });
-  await expect(menu.getByRole('menuitem', { name: 'Remote control' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Spark Run' })).toHaveCount(0);
+  const menu = await openCommands(page);
+  await expect(menu.getByRole('button', { name: 'Remote control', exact: true })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Spark Run' })).toHaveCount(0);
 });

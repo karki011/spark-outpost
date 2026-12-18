@@ -11,7 +11,7 @@ About 3 minutes. Mac app, or a hosted Spark after sign-in.
 
 ## Find a run
 
-1. On the Mac, open **More** in the left bar, then **Spark Run**. A hosted Spark opens on it.
+1. On the Mac, open **Search & commands**, then **Spark Run**. A hosted Spark opens on it.
 2. Select **Needs you**, **Working** or **Queued** to filter; again to clear.
 3. Narrow by status, way, camp, tag or title; **Clear filters** resets.
 4. Select a row to open its chat (on a hosted Spark, its details). **Details** opens a panel; Esc closes it.
@@ -41,4 +41,4 @@ After a turn that changed files, Spark commits in your name, pushes and opens th
 
 You change only your own runs; an admin changes any.
 
-**Next:** [Work from the Reviews page](reviews-page.md)
+**Next:** [Work from the GitHub page](reviews-page.md)

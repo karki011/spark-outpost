@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test('ACP v2 preview starts off and saves the choice across reloads', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });

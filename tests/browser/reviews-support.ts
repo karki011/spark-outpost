@@ -289,16 +289,13 @@ export async function stubReviewsPage(page: Page, start: Start = {}): Promise<Se
 export async function openReviews(page: Page) {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'github'));
   await page.goto('/');
-  const main = page.getByRole('main', { name: 'Reviews' });
-  await expect(main.getByRole('heading', { level: 1, name: 'Reviews' })).toBeVisible();
+  const main = page.getByRole('main', { name: 'GitHub' });
+  await expect(main.getByRole('heading', { level: 1, name: 'GitHub' })).toBeVisible();
   return main;
 }
 
 export const rowOf = (page: Page, title: string) =>
-  page
-    .getByRole('main', { name: 'Reviews' })
-    .locator('.rv-row[data-id]')
-    .filter({ hasText: title });
+  page.getByRole('main', { name: 'GitHub' }).locator('.rv-row[data-id]').filter({ hasText: title });
 
 export async function expectAxeClean(page: Page) {
   for (const colorScheme of ['light', 'dark'] as const) {

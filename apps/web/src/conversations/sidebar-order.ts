@@ -2,6 +2,7 @@ import type { ActiveGroups } from './sidebar-groups.ts';
 
 export const NO_PROJECT = 'none';
 export const LOOSE = 'loose';
+export const PINNED = 'pinned';
 
 export type Layout = Readonly<Record<string, readonly string[]>>;
 
@@ -63,10 +64,10 @@ export function landing(
   target: DropTarget,
 ): Landing | null {
   const from = containerOf(layout, chatId);
-  if (!from) return null;
+  if (!from || from === PINNED) return null;
   if (target.kind === 'chat') {
     const overContainer = target.id === chatId ? null : containerOf(layout, target.id);
-    if (!overContainer) return null;
+    if (!overContainer || overContainer === PINNED) return null;
     const to = destination(pinned, groupOf(overContainer));
     if (to === from) return null;
     const items = layout[to] ?? [];

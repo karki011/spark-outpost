@@ -184,6 +184,7 @@ test('rows move with the keyboard, Enter opens one, and focus shows a preview', 
   const first = row(page, 'WEB-421').locator('.ir-main');
   await expect(first).toBeVisible({ timeout: 15_000 });
 
+  await page.mouse.move(0, 0);
   await first.focus();
   await page.keyboard.press('ArrowDown');
   const second = main(page).locator('.ir-main').nth(1);

@@ -51,6 +51,7 @@ export interface ComposerProps {
   agentCommands?: readonly AgentCommand[];
   agentName?: string;
   autoFocus?: boolean;
+  welcome?: boolean;
   sessionChip?: ReactNode;
   noProject?: boolean;
 }

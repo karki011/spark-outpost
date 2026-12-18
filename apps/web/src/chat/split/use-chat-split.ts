@@ -25,6 +25,7 @@ export interface ChatSplitControl {
   ratio: number;
   canSplit: boolean;
   show(id: string): void;
+  showIfEmpty(id: string): void;
   openBeside(id: string, current: string | null): void;
   close(side: PaneSide): void;
   focusPane(side: PaneSide): void;
@@ -110,6 +111,9 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
       ratio: split.ratio,
       canSplit: !narrow,
       show,
+      showIfEmpty(id: string) {
+        setSplit((current) => (current.primary === null ? showChat(current, id, narrow) : current));
+      },
       openBeside: beside,
       close,
       focusPane: focus,

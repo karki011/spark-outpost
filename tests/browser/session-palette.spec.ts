@@ -116,11 +116,13 @@ test('arrow keys and Enter open a session, and Esc returns focus to where it was
   await seedSessions();
   await page.setViewportSize({ width: 1280, height: 800 });
   await openChats(page);
-  const search = page.getByRole('searchbox', { name: 'Search chats' });
+  const search = page.getByRole('combobox', { name: 'Search Spark' });
   await page.keyboard.press('ControlOrMeta+K');
   await expect(search).toBeFocused();
   await expect(palette(page)).toHaveCount(0);
-
+  await search.press('Escape');
+  const composer = page.getByRole('textbox', { name: 'Message' });
+  await composer.focus();
   await page.keyboard.press('ControlOrMeta+Shift+K');
   await expect(field(page)).toBeFocused();
   await page.keyboard.press('Tab');
@@ -134,9 +136,10 @@ test('arrow keys and Enter open a session, and Esc returns focus to where it was
   await expect(rows(page).nth(1)).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(palette(page)).toHaveCount(0);
-  await expect(search).toBeFocused();
+  await expect(composer).toBeFocused();
 
-  await page.getByRole('button', { name: 'Sessions', exact: true }).click();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByRole('button', { name: 'All sessions', exact: true }).click();
   await field(page).fill('tidy');
   await expect(titles(page)).toHaveText(['Tidy the README']);
   await page.keyboard.press('Enter');
@@ -185,7 +188,7 @@ for (const [mode, theme] of Object.entries(THEMES)) {
     await useTheme(page, theme);
     await page.setViewportSize({ width: 390, height: 780 });
     await page.goto('/');
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.locator('.side-toggle').first()).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Shift+K');
     await expect(field(page)).toBeFocused();
     await expect

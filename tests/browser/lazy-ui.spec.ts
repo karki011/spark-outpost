@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { chatMenuButton } from './header-menu.ts';
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 type LazyPart = 'Analytics' | 'Tickets' | 'xterm-terminal' | 'DayCalendarGrid' | 'SettingsPanes';
 
@@ -20,7 +20,7 @@ async function hold(page: Page, part: LazyPart): Promise<() => void> {
   return release;
 }
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -32,9 +32,9 @@ test('Analytics and Tickets show their outline until their code arrives @package
   const releaseAnalytics = await hold(page, 'Analytics');
   const releaseTickets = await hold(page, 'Tickets');
   await page.goto('/');
-  await expect(rail(page)).toBeVisible();
+  await expect(sidebar(page)).toBeVisible();
 
-  await openRailMenu(page, 'Analytics');
+  await openDestination(page, 'Analytics');
   const analytics = page.getByRole('main');
   await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible();
   await expect(analytics).toHaveAttribute('aria-busy', 'true');
@@ -47,18 +47,16 @@ test('Analytics and Tickets show their outline until their code arrives @package
   );
   await expect(page.getByRole('main')).not.toHaveAttribute('aria-busy', 'true');
 
-  await rail(page)
-    .getByRole('button', { name: /^Tickets/ })
-    .click();
+  await openDestination(page, 'Tickets');
   await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Loading tickets');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Loading tickets');
   await expect(page.getByRole('searchbox')).toHaveCount(0);
   releaseTickets();
   await expect(page.getByRole('button', { name: 'Connect Atlassian' })).toBeVisible();
   await expect(page.getByRole('searchbox')).toHaveCount(0);
 
   await page.keyboard.press('Tab');
-  await openRailMenu(page, 'Analytics');
+  await openDestination(page, 'Analytics');
   await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
 });
 
@@ -70,17 +68,16 @@ test('Settings loads only when opened, then takes focus and closes with Escape @
     if (partUrl('SettingsPanes').test(request.url())) asked.push(request.url());
   });
   await page.goto('/');
-  await expect(rail(page)).toBeVisible();
+  await expect(sidebar(page)).toBeVisible();
   await page.mouse.move(700, 450);
   expect(asked).toEqual([]);
 
   const release = await hold(page, 'SettingsPanes');
-  const settings = rail(page).getByRole('button', { name: /^More/ });
+  const settings = sidebar(page).getByRole('button', { name: 'Settings' });
   await settings.hover();
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   await settings.click();
-  await page.getByRole('menuitem', { name: 'Settings…' }).click();
-  await expect(rail(page)).toBeVisible();
+  await expect(sidebar(page)).toBeVisible();
   release();
   const dialog = page.getByRole('dialog').last();
   await expect(dialog).toBeVisible();
@@ -95,7 +92,7 @@ test('the calendar keeps its size and focus while its code arrives @packaged', a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const releaseCalendar = await hold(page, 'DayCalendarGrid');
   await page.goto('/');
-  await openRailMenu(page, 'Analytics');
+  await openDestination(page, 'Analytics');
   await page.getByRole('radio', { name: /^Custom/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a custom date range' });
   await expect(dialog).toBeVisible();

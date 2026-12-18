@@ -15,7 +15,7 @@ import { animationsSettled } from './settle.ts';
 import { seedFlowChats } from './ticket-flow-seed.ts';
 import { connectTickets, openTickets, resetTicketFakes, STUB_URL } from './ticket-seed.ts';
 import { JIRA_EMAIL } from '../../apps/server/test/fake-jira.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 
 const THEMES = [
   'light',
@@ -132,10 +132,7 @@ for (const theme of THEMES) {
     found.push(...(await blockingViolations(page, 'settings reset')));
 
     await page.getByRole('button', { name: 'Close settings' }).click();
-    await page
-      .getByRole('navigation', { name: 'Main' })
-      .getByRole('button', { name: /^Home/ })
-      .click();
+    await openDestination(page, 'Home');
     await expect(page.getByRole('list', { name: 'Needs you' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Ask Spark' })).toBeVisible();
     found.push(...(await blockingViolations(page, 'home')));
@@ -191,10 +188,7 @@ test('Home and the Tickets brief strip have no serious issues with a brief and a
   await connectTickets(page);
   await openTickets(page);
   await expect(page.locator('li[data-ticket$=":WEB-433"]')).toBeVisible({ timeout: 15_000 });
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openDestination(page, 'Home');
   const today = page.getByRole('region', { name: 'Brief', exact: true });
   await expect(today.getByRole('list', { name: 'Do these first' })).toBeVisible({
     timeout: 15_000,

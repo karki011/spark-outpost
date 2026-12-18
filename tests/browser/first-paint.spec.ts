@@ -22,7 +22,7 @@ test('the app shows before its bundled fonts have loaded, and asks no font host'
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'commit' });
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   expect(askedBundled).toBeGreaterThan(0);
   expect(askedHost).toBe(0);
   release();

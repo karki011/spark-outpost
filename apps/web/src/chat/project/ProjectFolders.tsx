@@ -1,7 +1,7 @@
 import './context-bar.css';
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Project } from '@spark-outpost/contracts';
-import { FolderIcon } from '../../ui/icons.tsx';
+import { FolderIcon, ChevronIcon } from '../../ui/icons.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { useAddFolder } from '../../projects/use-add-folder.tsx';
 import type { usePopover } from '../../ui/use-popover.ts';
@@ -73,7 +73,7 @@ export function ProjectFolders({
   const apply = (request: RepoChange) => {
     change.mutate(request, {
       onSuccess: () => {
-        if (request.type !== 'add') return;
+        if (request.type !== 'add' && request.type !== 'clear') return;
         setOpen(false);
         anchorRef.current?.focus();
       },
@@ -112,6 +112,7 @@ export function ProjectFolders({
       >
         <FolderIcon />
         <span className="ctx-name">{primary ? repoSummary(names) : 'Choose camp'}</span>
+        <ChevronIcon />
       </button>
       {projectTip.tooltip}
     </>
@@ -140,10 +141,17 @@ export function ProjectFolders({
       <RepoMenu
         id={menuId}
         open={open}
+        onClose={() => {
+          setOpen(false);
+          anchorRef.current?.focus();
+        }}
         panelRef={panelRef}
         linked={repos}
         shown={shown}
-        search={unlinked > RECENT_LIMIT ? { query, searching, onQuery: setQuery } : null}
+        loading={projects.isPending}
+        search={
+          !primary || unlinked > RECENT_LIMIT ? { query, searching, onQuery: setQuery } : null
+        }
         busy={change.isPending || adder.busy}
         error={error ?? (projects.isError ? projects.error.message : null)}
         actions={adder.actions.map((action) => ({

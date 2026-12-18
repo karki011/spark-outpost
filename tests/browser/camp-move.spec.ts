@@ -217,6 +217,7 @@ test('the ··· Move to camp menu keeps each camp name readable in a narrow win
 test('the Chat actions menu takes Home and End, ArrowRight opens Move to camp, and Esc returns to Chat actions', async ({
   page,
 }) => {
+  await expect(page.locator('.chat-title')).toHaveText(CHAT);
   const actions = page.getByRole('button', { name: /^Chat actions/ });
   await actions.focus();
   await page.keyboard.press('Enter');

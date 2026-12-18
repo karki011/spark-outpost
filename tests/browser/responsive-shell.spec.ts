@@ -23,7 +23,7 @@ import {
 } from './responsive-kit.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { closeChatMenu, headerPaneItem, openChatMenu } from './header-menu.ts';
-import { openRailMenu } from './rail-menu.ts';
+import { openSidebar, openCommands, openDestination } from './command-menu.ts';
 import { newChatBox } from './home-kit.ts';
 
 test.describe.configure({ timeout: 120_000 });
@@ -86,30 +86,30 @@ for (const size of TOUCH_SIZES) {
 
   test(`every destination is reachable at ${sizeName(size)}`, async ({ browser }) => {
     const page = await openTouch(browser, size, 'home');
-    const nav = await mainNav(page).boundingBox();
-    expect(nav).not.toBeNull();
-    if (phone) expect(nav!.y + nav!.height).toBeGreaterThan(size.height - 2);
-    else expect(nav!.width).toBeLessThan(100);
-
     expect(await widerThanItsBox(page.locator('.home'))).toEqual([]);
-    if (phone) await expect(navButton(page, 'Map')).toHaveCount(0);
-    for (const name of phone ? PRIMARY : RAIL) {
-      await expectInsideViewport(page, navButton(page, name));
-      await navButton(page, name).click();
-      await expect(navButton(page, name)).toHaveAttribute('aria-current', 'page');
-      await shot(page, name.toLowerCase());
-    }
-    for (const name of phone ? UNDER_MORE : RAIL_MENU) {
-      await navButton(page, 'More').click();
-      const more = phone
-        ? page.getByRole('group', { name: 'More destinations' })
-        : page.getByRole('menu', { name: 'More' });
-      await expectInsideViewport(page, more);
-      const item = phone ? navButton(page, name) : more.getByRole('menuitem', { name });
+    for (const name of phone ? [...PRIMARY, ...UNDER_MORE] : [...RAIL, ...RAIL_MENU]) {
+      const commands = await openCommands(page);
+      await expectInsideViewport(page, commands);
+      if (phone)
+        await expect(commands.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0);
+      const item = commands.getByRole('button', { name, exact: true }).last();
+      await item.scrollIntoViewIfNeeded();
       await expectInsideViewport(page, item);
       await item.click();
-      await expect(page.getByRole('main', { name: PAGE_NAME[name] ?? name })).toBeVisible();
-      await expect(navButton(page, 'More')).toHaveAccessibleName(`More, showing ${name}`);
+      await expect(commands).toHaveCount(0);
+      if (name === 'Camps')
+        await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+      else if (name === 'Home') await expect(page.locator('.home')).toBeVisible();
+      else if (name === 'Tickets' || name === 'Analytics')
+        await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
+      else await expect(page.getByRole('main', { name: PAGE_NAME[name] ?? name })).toBeVisible();
+      await shot(page, name.toLowerCase());
+      const reopened = await openCommands(page);
+      const current = reopened.getByRole('button', { name, exact: true }).last();
+      await expect(current).toHaveAttribute('aria-current', 'page');
+      await current.scrollIntoViewIfNeeded();
+      await expectInsideViewport(page, current);
+      await page.keyboard.press('Escape');
     }
     await expectNoSidewaysScroll(page);
     await shot(page, 'phone-page');
@@ -161,8 +161,7 @@ for (const size of TOUCH_SIZES) {
     await shot(page, 'home-talk-to-menu');
     await page.keyboard.press('Escape');
 
-    if (phone) await navButton(page, 'Analytics').click();
-    else await openRailMenu(page, 'Analytics');
+    await openDestination(page, 'Analytics');
     await page.getByText('Custom', { exact: true }).click();
     const calendar = page.getByRole('dialog', { name: 'Choose a custom date range' });
     await expectInsideViewport(page, calendar);
@@ -170,7 +169,7 @@ for (const size of TOUCH_SIZES) {
     await shot(page, 'analytics-custom-range');
     await page.keyboard.press('Escape');
 
-    await navButton(page, 'Camps').click();
+    await openDestination(page, 'Camps');
     if (phone) {
       await page.getByRole('button', { name: 'Chat actions' }).click();
       const menu = page.locator('.head-menu-pop');
@@ -229,8 +228,7 @@ test('a paired phone hides what only works on the Mac', async ({ browser }) => {
   await shot(phone, 'remote-settings-reset-off');
   await phone.keyboard.press('Escape');
 
-  await navButton(phone, 'More').click();
-  await navButton(phone, 'Remote control').click();
+  await openDestination(phone, 'Remote control');
   await expect(phone.getByRole('heading', { name: 'Connected to your Mac' })).toBeVisible();
   await expect(phone.getByText('Maya’s iPhone')).toBeVisible();
   await expect(phone.getByText('https://mac.tail.test')).toBeVisible();
@@ -245,8 +243,7 @@ test('a phone paired to a Windows PC names the PC', async ({ browser }) => {
   const phone = await openTouch(browser, PHONE, 'chats', (opened) =>
     asRemote(opened, {}, 'windows'),
   );
-  await navButton(phone, 'More').click();
-  await navButton(phone, 'Remote control').click();
+  await openDestination(phone, 'Remote control');
   await expect(phone.getByRole('heading', { name: 'Connected to your PC' })).toBeVisible();
   await expect(phone.getByText(/Change these on your PC/)).toBeVisible();
   await expect(phone.getByText(/your Mac/)).toHaveCount(0);
@@ -278,16 +275,21 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const phone = await openTouch(browser, PHONE, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }),
   );
-  await navButton(phone, 'More').click();
-  const group = phone.getByRole('group', { name: 'Computers' });
+  await openSidebar(phone);
+  await mainNav(phone).locator('.rs-switch').click();
+  const group = phone.getByRole('menu', { name: 'Computers' });
   await expectInsideViewport(phone, group);
-  await expect(group.getByText('This computer')).toBeVisible();
-  const link = group.getByRole('link', { name: /Studio/ });
+  const own = group.getByRole('menuitemradio');
+  await expect(own).toBeVisible();
+  await expect(own).toHaveAccessibleName(
+    (await mainNav(phone).locator('.rs-switch').getAttribute('aria-label')) ?? 'This computer',
+  );
+  const link = group.getByRole('menuitem', { name: /Studio/ });
   await expect(link).toHaveAttribute('href', studio);
   await expect(link).not.toContainText('Not paired yet');
   await expectInsideViewport(phone, link);
-  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(group.getByRole('button')).toHaveCount(0);
+  await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(group.getByRole('menuitemradio')).toHaveAttribute('aria-checked', 'true');
   await expectNoSidewaysScroll(phone);
   await shot(phone, 'remote-computers-more');
   await phone.close();
@@ -295,6 +297,7 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const tablet = await openTouch(browser, TABLET, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }),
   );
+  await openSidebar(tablet);
   await mainNav(tablet)
     .getByRole('button', { name: /Computers|^\S/ })
     .first()
@@ -313,15 +316,18 @@ test('a paired device moves between computers by links, behind its switch', asyn
   await tablet.close();
 
   const off = await openTouch(browser, PHONE, 'chats', (opened) => asRemote(opened));
-  await navButton(off, 'More').click();
-  await expect(navButton(off, 'Remote control')).toBeVisible();
-  await expect(off.getByRole('group', { name: 'Computers' })).toHaveCount(0);
+  await openSidebar(off);
+  await expect(mainNav(off).locator('.rs-switch')).toHaveCount(0);
+  await expect(
+    (await openCommands(off)).getByRole('button', { name: 'Remote control', exact: true }),
+  ).toBeVisible();
   await off.close();
 
   const other = await openTouch(browser, TABLET, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }, 'mac', 'spark'),
   );
-  await expect(navButton(other, 'Camps')).toBeVisible();
+  await openSidebar(other);
+  await expect(navButton(other, 'New chat')).toBeVisible();
   await expect(mainNav(other).locator('.rs-switch')).toHaveCount(0);
   await other.close();
 });
@@ -329,23 +335,23 @@ test('a paired device moves between computers by links, behind its switch', asyn
 test('phone landscape with a mouse-sized window keeps the desktop shell', async ({ page }) => {
   await page.setViewportSize(PHONE_WIDE);
   await page.goto('/');
-  const nav = await mainNav(page).boundingBox();
-  expect(nav!.width).toBeLessThan(100);
-  await expect(navButton(page, 'More')).toHaveAttribute('aria-haspopup', 'menu');
+  await openSidebar(page);
+  await expect(navButton(page, 'Search & commands')).toHaveAttribute('aria-haspopup', 'dialog');
+  await expectNoSidewaysScroll(page);
 });
 
-test('the desktop rail keeps the places you work in, then More', async ({ page }) => {
+test('the desktop sidebar prioritizes starting, searching and monitoring chats', async ({
+  page,
+}) => {
   await page.setViewportSize(DESKTOP);
   await page.goto('/');
-  await expect(mainNav(page).locator('.rail-btn')).toHaveText([
-    /^Home/,
-    /^Camps/,
-    /^Today/,
-    /^Tickets/,
-    /^Reviews/,
-    /^More/,
+  await expect(mainNav(page).locator('.workspace-action')).toHaveText([
+    /^New chat/,
+    /^Search & commands/,
+    /^Lookout/,
+    /^History/,
   ]);
-  await shot(page, 'rail');
+  await shot(page, 'sidebar');
 });
 
 test('the web app manifest and phone icons are served', async ({ page }) => {

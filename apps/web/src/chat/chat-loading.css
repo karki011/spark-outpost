@@ -1,0 +1,15 @@
+.thread-preview {
+  overflow: hidden;
+  pointer-events: none;
+  padding-top: var(--space-6);
+}
+.thread-preview .skel-bar:nth-child(5n + 1) {
+  align-self: flex-end;
+  max-width: 46%;
+  height: 44px;
+  border-radius: var(--r);
+  margin-block: var(--space-4);
+}
+.thread-preview .skel-bar:nth-child(5) {
+  margin-bottom: var(--space-6);
+}

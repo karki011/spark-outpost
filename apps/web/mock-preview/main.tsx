@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Rail, type AppView } from '../src/app/Rail.tsx';
+import { VIEWS, type AppView } from '../src/app/Destinations.tsx';
 import { ProviderBlob } from '../src/brand/ProviderBlob.tsx';
 import { Glyph } from '../src/tickets/ticket-icons.tsx';
 import { ChoicePicker } from '../src/ui/ChoicePicker.tsx';
@@ -227,19 +227,19 @@ function Preview() {
         </div>
       </div>
       <div className="app preview-app">
-        <Rail
-          view={view}
-          waiting={0}
-          ticketsWaiting={0}
-          ticketNotices={0}
-          mood={null}
-          onView={go}
-          onIntent={() => {}}
-          onSettings={() =>
-            setNotice('Use the theme picker above to preview Spark’s existing themes.')
-          }
-          onProfile={() => setNotice('This is a sample profile for the design preview.')}
-        />
+        <nav aria-label="Preview destinations">
+          {VIEWS.map(({ id, label }) => (
+            <button
+              type="button"
+              key={id}
+              className="btn"
+              onClick={() => go(id)}
+              aria-current={id === view ? 'page' : undefined}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
         {view === 'chats' ? (
           <>
             {sidebar && (

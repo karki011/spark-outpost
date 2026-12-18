@@ -8,7 +8,7 @@ import { archiveInactive } from '../../apps/server/src/workflow/archive-inactive
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 let base = '';
 
@@ -132,9 +132,7 @@ test('an idle chat moves to History with its line, and its empty project leaves 
   await expect(projectRow(page, 'billing')).toHaveCount(0);
   await expect(sidebar(page).getByRole('listitem').locator('.tt')).toHaveText(['Fresh loose chat']);
 
-  await sidebar(page)
-    .getByRole('tab', { name: /History/ })
-    .click();
+  await sidebar(page).getByRole('button', { name: 'History', exact: true }).click();
   const row = sidebar(page).getByRole('button', { name: /^Old invoice work/ });
   await expect(row).toHaveAccessibleName(/Archived after 2 days without activity/);
   await row.click();
@@ -147,7 +145,7 @@ test('a project with no active chat comes back with the chat started in it', asy
   await openChats(page);
   await createProject(page, 'atlas');
   await page.reload();
-  await expect(sidebar(page).getByRole('button', { name: 'Add camp' })).toBeVisible();
+  await expect(sidebar(page).getByRole('button', { name: 'Add camp' })).toHaveCount(0);
   await expect(projectRow(page, 'atlas')).toHaveCount(0);
   await expect(sidebar(page).getByText('No chats yet. Start one with New chat.')).toBeVisible();
 

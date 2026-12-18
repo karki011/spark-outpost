@@ -84,8 +84,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rail-btn.upd-blob .scout .sc-hop,
-  .rail-btn.upd-blob .scout .sc-body {
+  .nav-control.upd-blob .scout .sc-hop,
+  .nav-control.upd-blob .scout .sc-body {
     animation: none;
   }
 }

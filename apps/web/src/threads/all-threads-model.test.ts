@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { CampThreadRow, ThreadStatus } from '@spark-outpost/contracts';
 import { toggledStatuses } from './all-threads-filter.ts';
-import { campThreadGroups, countBy, chatCountText, threadModelText } from './all-threads-model.ts';
+import {
+  campThreadGroups,
+  countBy,
+  chatCountText,
+  threadModelText,
+  lookoutSummary,
+} from './all-threads-model.ts';
 import { allThreadsPath } from './use-all-threads.ts';
 
 const CAMP = '00000000-0000-4000-8000-0000000000aa';
@@ -63,4 +69,25 @@ describe('Lookout', () => {
     expect(toggledStatuses([], 'held')).toEqual(['held']);
     expect(toggledStatuses(['held', 'done'], 'held')).toEqual(['done']);
   });
+});
+
+it('summarizes open work without double-counting completed chats', () => {
+  expect(lookoutSummary(new Map([['done', 2]]))).toBe('All quiet.');
+  expect(
+    lookoutSummary(
+      new Map([
+        ['needs_you', 1],
+        ['held', 3],
+      ]),
+    ),
+  ).toBe('1 needs you · 3 held');
+  expect(
+    lookoutSummary(
+      new Map([
+        ['needs_you', 3],
+        ['working', 2],
+        ['ready_for_review', 1],
+      ]),
+    ),
+  ).toBe('3 need you · 2 working · 1 ready for review');
 });

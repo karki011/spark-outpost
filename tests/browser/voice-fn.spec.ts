@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { installFakeVoice, voiceCalls } from './fake-voice.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openSettingsTab } from './command-menu.ts';
 
 test('with 🌐 in use, Fn twice asks for Accessibility to take the key', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });

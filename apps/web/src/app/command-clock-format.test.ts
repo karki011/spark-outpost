@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockLabel, clockParts, clockTitle } from './rail-clock-format.ts';
+import { clockLabel, clockParts, clockTitle } from './command-clock-format.ts';
 
 const AFTERNOON = new Date(2026, 9, 17, 16, 30);
 const MORNING = new Date(2026, 9, 17, 9, 5);
@@ -16,7 +16,7 @@ const face = (date: Date, locale: string) =>
     .join('')
     .replace(/\s/g, ' ');
 
-describe('rail clock in a 12-hour locale', () => {
+describe('command clock in a 12-hour locale', () => {
   it('shows two-digit hours and minutes with the day period apart', () => {
     expect(face(AFTERNOON, 'en-US')).toBe('04:30 PM');
     expect(textOf('hour', AFTERNOON, 'en-US')).toBe('04');
@@ -35,7 +35,7 @@ describe('rail clock in a 12-hour locale', () => {
   });
 });
 
-describe('rail clock in a 24-hour locale', () => {
+describe('command clock in a 24-hour locale', () => {
   it('shows the 24-hour time with no day period', () => {
     expect(face(AFTERNOON, 'en-GB')).toBe('16:30');
     expect(face(MORNING, 'en-GB')).toBe('09:05');

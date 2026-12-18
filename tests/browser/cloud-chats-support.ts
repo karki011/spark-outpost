@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 import { STUB_URL } from './ticket-seed.ts';
 
 export const runsOn = (page: Page) => page.getByRole('button', { name: /^Runs on / });

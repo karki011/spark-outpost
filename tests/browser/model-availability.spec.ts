@@ -6,7 +6,7 @@ import { openTestDb, resetTestDatabase } from './database.ts';
 import { shoot, useSystemTheme } from './docs-seed.ts';
 import { openChats } from './navigation.ts';
 import { expandSection } from './provider-screen.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
 const SOL_61 = { id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol', description: 'Newest' };

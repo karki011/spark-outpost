@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 165">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#294661"/>
+      <stop offset=".85" stop-color="#efad89"/>
+    </linearGradient>
+    <pattern id="pines" width="75" height="50" patternUnits="userSpaceOnUse">
+      <path fill="#122e36" d="M0 44L9 13 18 44 26 19 34 44 45 3 56 44 65 10 75 44V50H0Z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H880V165H0Z"/>
+  <circle cx="660" cy="69" r="33" fill="#ffdb9c"/>
+  <path fill="#53617a" d="M0 100L325 20 430 97 502 43 578 86 610 62 683 103 768 33 880 81V165H0Z"/>
+  <path fill="#344f61" d="M0 100L344 32 486 103 550 71 652 123 777 74 841 38 880 61V165H0Z"/>
+  <path fill="#1e4149" d="M0 80Q350 56 520 102T880 69V165H0Z"/>
+  <path fill="url(#pines)" d="M0 100H880V150H0Z"/>
+  <path fill="#11282c" d="M0 133Q280 100 520 139T880 124V165H0Z"/>
+  <path d="M561 141l36-46 43 46z" fill="#e9ad65"/>
+  <path fill="#b0754d" d="M597 95l59 8 32 38h-48z"/>
+  <path fill="#543e36" d="M580 141l18-34 20 34z"/>
+  <path fill="#ffcc70" d="M705 145q-13-6 1-22 0 10 5 4 8 17-6 18"/>
+</svg>

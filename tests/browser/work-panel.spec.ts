@@ -92,6 +92,7 @@ test('the work panel is wider by default, resizes from its edge and remembers th
   await input.fill('Fix the date divider #plan');
   await input.press('Enter');
   await expect(page.locator('.todo-line')).toContainText('3 of 3 done', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Show work panel' }).click();
   await expect.poll(() => panelWidth(page)).toBe(432);
 
   const handle = page.getByRole('separator', { name: 'Resize work panel' });
@@ -171,7 +172,7 @@ test.describe('a finished change', () => {
   test.beforeEach(async ({ page }) => {
     await resetWithAgents();
     repo = chatRepo();
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1300, height: 900 });
   });
 
   test.afterEach(() => repo.remove());
@@ -250,7 +251,7 @@ test.describe('a finished change', () => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.getByRole('button', { name: 'Show work panel' }).click();
     await expect.poll(() => overlappingCells(page)).toEqual([]);
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1300, height: 900 });
 
     await work.getByRole('button', { name: 'View in audit' }).click();
     await expect(page.getByRole('dialog', { name: /Audit/ })).toBeVisible();

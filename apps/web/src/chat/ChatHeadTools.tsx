@@ -25,6 +25,7 @@ interface ChatHeadToolsProps {
   onStartFresh: () => void;
   terminalDock?: boolean;
   canStartFresh?: boolean;
+  compact?: boolean;
 }
 
 export function ChatHeadTools({
@@ -33,10 +34,12 @@ export function ChatHeadTools({
   browser,
   onAudit,
   onStartFresh,
+  compact = false,
   terminalDock = true,
   canStartFresh = true,
 }: ChatHeadToolsProps) {
   const phone = usePhone();
+  const themeInMenu = compact || phone;
   const { remote } = useRemoteClient();
   const tv = useAgentTv();
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -72,11 +75,11 @@ export function ChatHeadTools({
           onAudit={onAudit}
           onStartFresh={onAudit && canStartFresh ? onStartFresh : undefined}
           panes={panes}
-          extras={[...(campMove.extra ? [campMove.extra] : []), ...(phone ? [theme] : [])]}
+          extras={[...(campMove.extra ? [campMove.extra] : []), ...(themeInMenu ? [theme] : [])]}
           buttonRef={menuButton}
         />
       )}
-      {!phone && <ThemePicker />}
+      {!themeInMenu && <ThemePicker />}
       {campMove.element}
     </>
   );

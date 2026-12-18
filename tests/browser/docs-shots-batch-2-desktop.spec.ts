@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openTestDb } from './database.ts';
 import { demoRepo, seedDemo, shoot, useSystemTheme, type DemoRepo } from './docs-seed.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const IMAGES = path.resolve('docs/guide/images');
 const ISLAND_CLIP = { x: 340, y: 0, width: 600, height: 380 };
