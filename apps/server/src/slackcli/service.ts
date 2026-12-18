@@ -28,9 +28,12 @@ export interface SlackcliServiceDeps {
   installedVersion: (file: string) => Promise<string | null>;
   workspaces: (file: string) => ReturnType<typeof slackcliWorkspaces>;
   signIn: (file: string) => Promise<boolean>;
-  download: () => Promise<string>;
+  download: (replace: boolean) => Promise<string>;
   installable: boolean;
+  now?: () => number;
 }
+
+const DETAILS_FRESH_MS = 10_000;
 
 async function recorded(recordFile: string): Promise<string | null> {
   try {
@@ -44,11 +47,18 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
   let installing: Promise<void> | null = null;
   let signingIn = false;
   let signInFailed = false;
+  const now = deps.now ?? Date.now;
+  let asked: { file: string; at: number; answer: ReturnType<typeof ask> } | null = null;
+  const ask = (file: string) =>
+    Promise.all([deps.account(file), deps.installedVersion(file), deps.workspaces(file)]);
+  const details = (file: string) => {
+    const fresh = asked?.file === file && (signingIn || now() - asked.at < DETAILS_FRESH_MS);
+    if (!asked || !fresh) asked = { file, at: now(), answer: ask(file) };
+    return asked.answer;
+  };
   const status = async (): Promise<SlackcliStatus> => {
     const [file, ours] = await Promise.all([deps.find(), recorded(deps.recordFile)]);
-    const [account, installedVersion, workspaces] = file
-      ? await Promise.all([deps.account(file), deps.installedVersion(file), deps.workspaces(file)])
-      : [null, null, []];
+    const [account, installedVersion, workspaces] = file ? await details(file) : [null, null, []];
     return {
       path: file,
       installedBySpark: file !== null && file === ours,
@@ -63,14 +73,15 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       workspaces,
     };
   };
-  const downloadOnce = async () => {
-    installing ??= download().finally(() => {
+  const downloadOnce = async (replace: boolean) => {
+    installing ??= download(replace).finally(() => {
       installing = null;
+      asked = null;
     });
     await installing;
   };
-  const download = async () => {
-    const file = await deps.download();
+  const download = async (replace: boolean) => {
+    const file = await deps.download(replace);
     await mkdir(path.dirname(deps.recordFile), { recursive: true });
     await writeFile(deps.recordFile, `${file}\n`);
   };
@@ -80,13 +91,13 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       if (!deps.installable) {
         throw new SlackcliInstallError('Spark has no slackcli download for this computer.');
       }
-      if ((await deps.find()) === null) await downloadOnce();
+      if ((await deps.find()) === null) await downloadOnce(false);
       return status();
     },
     update: async () => {
       const current = await status();
       if (current.installedBySpark && current.updateAvailable && deps.installable) {
-        await downloadOnce();
+        await downloadOnce(true);
       }
       return status();
     },
@@ -101,6 +112,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
           .then((worked) => {
             signInFailed = !worked;
             signingIn = false;
+            asked = null;
           });
       }
       return status();
@@ -110,6 +122,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       if (ours) await rm(ours, { force: true });
       await rm(deps.recordFile, { force: true });
       signInFailed = false;
+      asked = null;
       return status();
     },
   };
@@ -129,9 +142,9 @@ export function realSlackcliService(dataDir: string): SlackcliService {
     installedVersion: (file) => slackcliVersion(file),
     workspaces: (file) => slackcliWorkspaces(file),
     signIn: signInWithBrowser,
-    download: async () => {
+    download: async (replace) => {
       if (!asset) throw new SlackcliInstallError('No download for this computer.');
-      return installSlackcli({ binDir, asset, fetch });
+      return installSlackcli({ binDir, replace, asset, fetch });
     },
     installable: asset !== null,
   });

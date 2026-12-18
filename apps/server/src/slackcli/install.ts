@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { chmod, mkdir, rename, rm } from 'node:fs/promises';
+import { chmod, lstat, mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -16,6 +16,7 @@ export function slackcliFileIn(binDir: string, platform: string = process.platfo
 
 export interface InstallSlackcliDeps {
   binDir: string;
+  replace: boolean;
   asset: SlackcliAsset;
   fetch: typeof fetch;
 }
@@ -42,10 +43,24 @@ async function download(url: string, file: string, asset: SlackcliAsset, get: ty
   }
 }
 
+async function exists(file: string): Promise<boolean> {
+  try {
+    await lstat(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function installSlackcli(deps: InstallSlackcliDeps): Promise<string> {
   const target = slackcliFileIn(deps.binDir);
   const partial = path.join(deps.binDir, `.slackcli-download-${randomUUID()}`);
   await mkdir(deps.binDir, { recursive: true });
+  if (!deps.replace && (await exists(target))) {
+    throw new SlackcliInstallError(
+      `A file is already at ${target}, and Spark will not replace a file it did not install. Move it, then try again.`,
+    );
+  }
   try {
     await download(slackcliAssetUrl(deps.asset), partial, deps.asset, deps.fetch);
     await chmod(partial, 0o755);

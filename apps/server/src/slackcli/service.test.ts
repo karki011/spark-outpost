@@ -23,11 +23,15 @@ function service(
   signIn: () => Promise<boolean> = async () => true,
 ) {
   let downloads = 0;
+  let asks = 0;
   const made = slackcliService({
     recordFile: join(dir, 'record', 'installed-by-spark'),
     find: async () => (found.file && existsSync(found.file) ? found.file : null),
     account: async () => ({ status: 'ok', workspace: 'Acme', user: 'alice' }),
-    installedVersion: async () => installed,
+    installedVersion: async () => {
+      asks += 1;
+      return installed;
+    },
     workspaces: async () => [{ name: 'Acme', isDefault: true }],
     signIn,
     download: async () => {
@@ -39,7 +43,7 @@ function service(
     },
     installable,
   });
-  return { made, downloads: () => downloads };
+  return { made, downloads: () => downloads, asks: () => asks };
 }
 
 async function own(): Promise<string> {
@@ -142,6 +146,19 @@ describe('slackcli sign-in', () => {
     finish(false);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(await made.status()).toMatchObject({ signingIn: false, signInFailed: true });
+  });
+
+  it('does not run slackcli again on every status check while waiting', async () => {
+    const { made, asks } = service(
+      { file: await own() },
+      true,
+      '0.21.0',
+      () => new Promise(() => {}),
+    );
+    await made.signIn();
+    await made.status();
+    await made.status();
+    expect(asks()).toBe(1);
   });
 
   it('does nothing when slackcli is not installed', async () => {

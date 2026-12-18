@@ -3,11 +3,17 @@ import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SLACKCLI_SIGN_IN_COMMAND, type SlackcliStatus } from '@spark-outpost/contracts';
 import { ConnectorCard } from '../connectors/ConnectorCard.tsx';
+import { InfoTip } from '../ui/InfoTip.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
 import { slackcliApi, slackcliKeys } from './slackcli-api.ts';
 import { SLACKCLI_DESCRIPTION, slackcliLine, slackcliStep } from './slackcli-model.ts';
 
 const SIGNING_IN_POLL_MS = 2000;
+
+const ABOUT =
+  'slackcli is not made by Slack or Spark. It signs in as you and can see everything your Slack account can, so check your company’s rules first. Spark asks before an agent sends or changes anything. There are no live @mention alerts.';
+const ABOUT_SIGN_IN =
+  'slackcli opens its own browser window. Sign in there as you normally do; every workspace you are signed in to is added. Spark never sees your Slack sign-in.';
 
 function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean }) {
   const { state, copy } = useCopyFeedback();
@@ -18,43 +24,42 @@ function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean
   });
   return (
     <>
-      <p>
-        {again ? 'Your Slack sign-in ended. ' : ''}
-        <b>Sign in to Slack</b> opens a browser window from slackcli. Sign in there as you normally
-        do; Spark never sees your Slack sign-in.
-      </p>
-      {status.signInFailed && (
-        <p className="gh-err" role="alert">
-          The sign-in did not finish. Try again, or run the command below in Terminal.
-        </p>
-      )}
+      {again && <p className="gh-state warn">Your Slack sign-in ended.</p>}
       <div className="cx-actions">
         <button
           type="button"
-          className="btn sm"
+          className="btn primary sm"
           onClick={() => signIn.mutate()}
           disabled={status.signingIn || signIn.isPending}
         >
           {status.signingIn ? 'Waiting for the browser…' : 'Sign in to Slack'}
         </button>
-        <button
-          type="button"
-          className="btn line sm"
-          onClick={() => queryClient.invalidateQueries({ queryKey: slackcliKeys.status })}
-        >
-          Check again
-        </button>
+        <InfoTip topic="signing in to Slack" text={ABOUT_SIGN_IN} />
       </div>
-      <p className="tk-field-help">
-        Or run <code>{SLACKCLI_SIGN_IN_COMMAND}</code> in Terminal.{' '}
-        <button
-          type="button"
-          className="btn ghost xs"
-          onClick={() => copy(SLACKCLI_SIGN_IN_COMMAND)}
-        >
-          {copyButtonText(state)} command
-        </button>
-      </p>
+      {status.signInFailed && (
+        <>
+          <p className="gh-err" role="alert">
+            The sign-in did not finish. Try again, or run <code>{SLACKCLI_SIGN_IN_COMMAND}</code> in
+            Terminal.
+          </p>
+          <div className="cx-actions">
+            <button
+              type="button"
+              className="btn line sm"
+              onClick={() => copy(SLACKCLI_SIGN_IN_COMMAND)}
+            >
+              {copyButtonText(state)} command
+            </button>
+            <button
+              type="button"
+              className="btn line sm"
+              onClick={() => queryClient.invalidateQueries({ queryKey: slackcliKeys.status })}
+            >
+              Check again
+            </button>
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -76,7 +81,7 @@ function UpdateNotice({ status }: { status: SlackcliStatus }) {
         <div className="cx-actions">
           <button
             type="button"
-            className="btn sm"
+            className="btn primary sm"
             onClick={() => update.mutate()}
             disabled={update.isPending}
           >
@@ -93,6 +98,26 @@ function UpdateNotice({ status }: { status: SlackcliStatus }) {
   );
 }
 
+function installTip(status: SlackcliStatus): string {
+  return `Downloads slackcli ${status.version} from GitHub (about 70 MB), checks it against a known checksum and puts it in ~/.local/bin, where agents can run it.`;
+}
+
+function foundTip(status: SlackcliStatus): string {
+  const where = `${status.installedBySpark ? 'Installed by Spark at' : 'Found at'} ${status.path}`;
+  const version = status.installedVersion ? `, version ${status.installedVersion}` : '';
+  const many =
+    status.workspaces.length > 1
+      ? ' Tell the agent which workspace to use; without a name it uses the default.'
+      : '';
+  return `${where}${version}.${many}`;
+}
+
+function workspaceNames(status: SlackcliStatus): string {
+  return status.workspaces
+    .map((workspace) => (workspace.isDefault ? `${workspace.name} (default)` : workspace.name))
+    .join(', ');
+}
+
 function Body({ status }: { status: SlackcliStatus }) {
   const queryClient = useQueryClient();
   const store = (next: SlackcliStatus) => queryClient.setQueryData(slackcliKeys.status, next);
@@ -102,64 +127,41 @@ function Body({ status }: { status: SlackcliStatus }) {
   const failed = install.error ?? remove.error;
   return (
     <div className="cx-body">
-      <p>{SLACKCLI_DESCRIPTION}</p>
       <p>
-        slackcli is an unofficial tool, not made by Slack or Spark. It signs in as you and can see
-        everything your Slack account can, so check your company&rsquo;s rules first. Spark asks
-        before an agent sends or changes anything, and there are no live @mention alerts.
+        {SLACKCLI_DESCRIPTION} <InfoTip topic="slackcli" text={ABOUT} />
       </p>
       {step === 'install' &&
         (status.installable ? (
           <div className="cx-actions">
             <button
               type="button"
-              className="btn sm"
+              className="btn primary sm"
               onClick={() => install.mutate()}
               disabled={install.isPending}
             >
               {install.isPending ? 'Installing…' : 'Install slackcli'}
             </button>
+            <InfoTip topic="installing slackcli" text={installTip(status)} />
           </div>
         ) : (
-          <p>
-            Spark has no slackcli download for this computer. Install it yourself and Spark finds
-            it.
-          </p>
+          <p>Spark has no slackcli download for this computer.</p>
         ))}
-      {step === 'install' && status.installable && (
-        <p className="tk-field-help">
-          Downloads version {status.version} from GitHub (about 70 MB), checks it against a known
-          checksum and puts it in <code>~/.local/bin</code>, where agents can run it.
-        </p>
-      )}
       {(step === 'sign_in' || step === 'sign_in_again') && (
         <SignInSteps status={status} again={step === 'sign_in_again'} />
       )}
       <UpdateNotice status={status} />
       {step === 'ready' && (
-        <p className="gh-state ok">Agents can use Slack. Ask a chat what you missed.</p>
-      )}
-      {status.workspaces.length > 1 && (
-        <p>
-          Signed-in workspaces:{' '}
-          {status.workspaces
-            .map((workspace) =>
-              workspace.isDefault ? `${workspace.name} (default)` : workspace.name,
-            )
-            .join(', ')}
-          . Tell the agent which one to use; without a name it uses the default.
+        <p className="gh-state ok">
+          {status.workspaces.length > 1
+            ? `Agents can use Slack: ${workspaceNames(status)}`
+            : 'Agents can use Slack'}{' '}
+          <InfoTip topic="this slackcli" text={foundTip(status)} />
         </p>
       )}
       {step === 'unreachable' && <p className="gh-state warn">{slackcliLine(status)}</p>}
       {failed && (
         <p className="gh-err" role="alert">
           {failed.message}
-        </p>
-      )}
-      {status.path && (
-        <p className="tk-field-help">
-          {status.installedBySpark ? 'Installed by Spark at' : 'Found at'}{' '}
-          <code>{status.path}</code>
         </p>
       )}
       {status.installedBySpark && (

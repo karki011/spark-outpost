@@ -26,25 +26,36 @@ const READS: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 const SIGN_IN_GROUPS: ReadonlySet<string> = new Set(['auth', 'update']);
 
-function subcommandWords(args: readonly string[]): string[] {
+const WORKSPACE_WITH_VALUE = /^--workspace=/;
+
+function leadingWords(args: readonly string[]): { words: string[]; rest: string[] } {
   const words: string[] = [];
-  for (let index = 0; index < args.length; index += 1) {
+  let index = 0;
+  while (index < args.length) {
     const token = args[index]!;
-    if (VALUE_FLAGS.has(token)) index += 1;
-    else if (!token.startsWith('-')) words.push(token);
+    if (VALUE_FLAGS.has(token)) index += 2;
+    else if (WORKSPACE_WITH_VALUE.test(token)) index += 1;
+    else if (token.startsWith('-')) break;
+    else {
+      words.push(token);
+      index += 1;
+    }
   }
-  return words;
+  return { words, rest: args.slice(index) };
+}
+
+function onlyAsksForHelp(rest: readonly string[]): boolean {
+  return rest.length > 0 && rest.every((token) => ASKS_FOR_HELP.test(token));
 }
 
 export function slackcliUse(program: readonly string[]): SlackcliUse {
   const args = program.slice(1);
-  const [group = '', verb = '', third = ''] = subcommandWords(args).map((word) =>
-    word.toLowerCase(),
-  );
-  if (group === '') return 'read';
+  const { words, rest } = leadingWords(args);
+  const [group = '', verb = '', third = ''] = words.map((word) => word.toLowerCase());
+  if (group === '') return rest.length === 0 || onlyAsksForHelp(rest) ? 'read' : 'write';
   const reads = READS[group];
   if (reads?.has(`${verb} ${third}`) || reads?.has(verb)) return 'read';
-  if (verb === '' && args.some((token) => ASKS_FOR_HELP.test(token))) return 'read';
+  if (verb === '' && onlyAsksForHelp(rest)) return 'read';
   return SIGN_IN_GROUPS.has(group) ? 'sign_in' : 'write';
 }
 

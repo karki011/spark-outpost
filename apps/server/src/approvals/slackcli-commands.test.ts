@@ -75,4 +75,25 @@ describe('slackcli commands in a command line', () => {
     expect(slackcliCommands('echo slackcli-notes.md && ls')).toEqual([]);
     expect(slackcliCommands('git commit -m "use slackcli later"')).toEqual([]);
   });
+
+  it.each([
+    'slackcli conversations --message read mark-read C1',
+    'slackcli conversations --json mark-read read',
+    'slackcli --json messages send --recipient-id=C1 --message=Hi',
+    'slackcli --message conversations read messages send',
+    'slackcli messages --message --help send --recipient-id=C1',
+  ])('asks when a flag comes before the command words: %s', (command) => {
+    expect(slackcliUses(command)).not.toContain('read');
+  });
+
+  it('still reads with the workspace picked first and flags after the command', () => {
+    expect(
+      slackcliUses('slackcli --workspace acme conversations read C1 --json --limit 5'),
+    ).toEqual(['read']);
+    expect(slackcliUses('slackcli --workspace=acme search messages "outage" --json')).toEqual([
+      'read',
+    ]);
+    expect(slackcliUses('slackcli conversations --help')).toEqual(['read']);
+    expect(slackcliUses('slackcli --version')).toEqual(['read']);
+  });
 });

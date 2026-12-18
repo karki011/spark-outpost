@@ -18,18 +18,18 @@ test('Settings installs slackcli, signs in and removes it again', async ({ page 
   await page.getByRole('tab', { name: 'Connectors' }).click();
   const card = connectorCard(page, 'slackcli');
   await connectorHead(card).click();
-  await expect(card).toContainText('unofficial tool');
+  await expect(card).toContainText('an unofficial tool');
+  await expect(
+    card.getByRole('button', { name: 'More about slackcli', exact: true }),
+  ).toBeVisible();
 
   await card.getByRole('button', { name: 'Install slackcli' }).click();
   await expect(connectorStatus(card)).toHaveText('Installed. Sign in to Slack to finish.');
-  await expect(card.getByText('slackcli auth login-auto')).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Copy command' })).toBeVisible();
-  await expect(card).toContainText('Installed by Spark at');
+  await expect(card.getByRole('button', { name: 'Remove slackcli' })).toBeVisible();
 
   await card.getByRole('button', { name: 'Sign in to Slack', exact: true }).click();
   await expect(connectorStatus(card)).toHaveText('Signed in to Acme as alice');
-  await expect(card).toContainText('Agents can use Slack');
-  await expect(card).toContainText('Signed-in workspaces: Acme (default), Side Project.');
+  await expect(card).toContainText('Agents can use Slack: Acme (default), Side Project');
 
   await card.getByRole('button', { name: 'Remove slackcli' }).click();
   await expect(card.getByRole('button', { name: 'Install slackcli' })).toBeVisible();

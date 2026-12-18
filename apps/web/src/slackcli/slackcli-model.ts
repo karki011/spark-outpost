@@ -1,7 +1,7 @@
 import type { SlackcliStatus } from '@spark-outpost/contracts';
 
 export const SLACKCLI_DESCRIPTION =
-  'Let agents read and write Slack as you through slackcli, with no Slack app to approve.';
+  'Let agents read and write Slack as you through slackcli, an unofficial tool that needs no Slack app.';
 
 export type SlackcliStep = 'install' | 'sign_in' | 'sign_in_again' | 'unreachable' | 'ready';
 
