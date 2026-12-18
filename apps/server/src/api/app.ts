@@ -63,6 +63,7 @@ import { taskRoutes } from './task-routes.ts';
 import { userPluginRoutes } from './user-plugin-routes.ts';
 import { queueRoutes } from './queue-routes.ts';
 import { sparkPauseRoutes } from './spark-pause-routes.ts';
+import { slackcliRoutes, type SlackcliRouteDeps } from './slackcli-routes.ts';
 import { browserHistoryRoutes } from './browser-history-routes.ts';
 import { calendarRoutes } from '../calendar/routes.ts';
 import { zoomRoutes } from '../zoom/routes.ts';
@@ -133,6 +134,7 @@ export interface AppOptions
     Pick<RemoteSparkRouteDeps, 'remoteSparkPort' | 'thisMacName'>,
     Pick<CustomAgentRouteDeps, 'acpRegistry'>,
     PolishRouteDeps,
+    SlackcliRouteDeps,
     Pick<
       CloudflareRouteDeps,
       'cloudflareCheck' | 'cloudflareClient' | 'cloudflareSetup' | 'tunnelRunner' | 'cloudflareBoot'
@@ -229,6 +231,7 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', taskRoutes(options));
   app.use('/api', queueRoutes(options));
   app.use('/api', sparkPauseRoutes(options));
+  app.use('/api', slackcliRoutes(options));
   app.use('/api', browserHistoryRoutes(options));
   app.use('/api', calendarRoutes(options));
   app.use('/api', zoomRoutes(options));

@@ -80,6 +80,10 @@ export function heredocBodies(command: string): string[] {
   return [...command.matchAll(HEREDOC)].map((match) => match[4]!);
 }
 
+export function unquotedHeredocBodies(command: string): string[] {
+  return [...command.matchAll(HEREDOC)].filter((match) => !match[1]).map((match) => match[4]!);
+}
+
 export function heredocBodySpans(command: string): [number, number][] {
   return [...command.matchAll(HEREDOC)].map((match) => {
     const start = match.index + match[0].indexOf('\n') + 1;

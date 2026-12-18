@@ -152,6 +152,7 @@ export function secretRules(extraRoots: readonly string[]): string[] {
 }
 
 export const GIT_CONFIG_ASK_RULE = 'Bash(git config:*)';
+export const SLACKCLI_ASK_RULE = 'Bash(*slackcli*)';
 
 function absoluteEditRules(globs: readonly string[]): string[] {
   return globs.map((glob) => `Edit(/${glob})`);
@@ -172,7 +173,12 @@ function floorRules(
   const edits = tools.includes('Edit')
     ? [...editRules(globs, extraRoots), ...(gitControl ? absoluteEditRules(gitControlGlobs) : [])]
     : [];
-  return [...edits, ...(tools.includes('Bash') && gitControl ? [GIT_CONFIG_ASK_RULE] : [])];
+  const shell = tools.includes('Bash');
+  return [
+    ...edits,
+    ...(shell && gitControl ? [GIT_CONFIG_ASK_RULE] : []),
+    ...(shell && effect === 'ask' && floor.slackcli ? [SLACKCLI_ASK_RULE] : []),
+  ];
 }
 
 export function floorAskRules(

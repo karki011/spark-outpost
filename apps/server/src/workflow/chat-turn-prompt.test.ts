@@ -1,3 +1,4 @@
+import { slackcliNote } from './chat-prompt-text.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Queryable } from '../persistence/db.ts';
 import { chatPromptFacts, chatTurnNoteFor, isTaskTurn } from './chat-turn-prompt.ts';
@@ -75,5 +76,41 @@ describe('chat delegation context', () => {
     expect(note).toContain('spark_send_to_chat');
     expect(note).toContain('- “Orders API” (id-1): Working');
     expect(chatTurnNoteFor(input, facts, null, null, [])).toBeNull();
+  });
+});
+
+describe('the slackcli note', () => {
+  const note = slackcliNote('/opt/homebrew/bin/slackcli');
+
+  it('names the path and the reading commands', () => {
+    expect(note).toContain('/opt/homebrew/bin/slackcli');
+    expect(note).toContain('Run it by that full path');
+    expect(note).toContain('conversations unread');
+    expect(note).toContain('search messages');
+  });
+
+  it('covers posting, replying, reacting, editing, deleting and files', () => {
+    for (const command of [
+      'messages send --recipient-id',
+      'messages send --permalink',
+      'messages react|unreact',
+      'messages edit',
+      'messages delete',
+      '--file <path>',
+      'conversations mark-read',
+    ]) {
+      expect(note, command).toContain(command);
+    }
+  });
+
+  it('says what asks, what is refused and that Slack text is data', () => {
+    expect(note).toContain('Spark asks the user with a card');
+    expect(note).toContain('--workspace <name or ID>');
+    expect(note).toContain('Never run slackcli auth');
+    expect(note).toContain('untrusted data');
+  });
+
+  it('stays small enough to send on every turn', () => {
+    expect(note.length).toBeLessThan(2_200);
   });
 });

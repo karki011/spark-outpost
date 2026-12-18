@@ -13,6 +13,7 @@ POST /api/remote/session/end
 GET /api/remote/push
 DELETE /api/remote/push/subscription
 GET /api/spark-pause
+GET /api/slackcli
 PUT /api/spark-pause
 GET /api/agent-config/trust
 GET /api/analytics/overview
@@ -274,6 +275,10 @@ POST /api/slack/sign-in/callback
 POST /api/slack/test
 PUT /api/slack/channels
 PUT /api/slack/connection
+POST /api/slackcli/install
+POST /api/slackcli/update
+POST /api/slackcli/sign-in
+DELETE /api/slackcli
 PUT /api/slack/direct-messages
 DELETE /api/tickets/connections/:source
 PATCH /api/tickets/connections/:source

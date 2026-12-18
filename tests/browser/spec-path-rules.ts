@@ -72,6 +72,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   },
   { prefix: 'apps/web/src/ship/', groups: ['ship-pr'] },
   { prefix: 'apps/web/src/slack/', groups: ['slack'] },
+  { prefix: 'apps/web/src/slackcli/', groups: ['slack'] },
   { prefix: 'apps/web/src/spark/', groups: ['sparks'] },
   { prefix: 'apps/web/src/spark-run/', groups: ['spark-run'] },
   { prefix: 'apps/web/src/hosted/', groups: ['spark-run'] },
@@ -152,6 +153,7 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/server/src/setup/', groups: ['settings-providers'] },
   { prefix: 'apps/server/src/ship/', groups: ['ship-pr', 'tickets'] },
   { prefix: 'apps/server/src/slack/', groups: ['slack'] },
+  { prefix: 'apps/server/src/slackcli/', groups: ['slack'] },
   {
     prefix: 'apps/server/src/spark-mcp/',
     groups: ['sparks', 'terminal-preview-browser', 'docs-help', 'slack', 'tickets', 'ship-pr'],

@@ -14,6 +14,7 @@ import type { ApprovalRequest } from './decide.ts';
 import { gitSubcommand } from './git-commands.ts';
 import { withoutHereText } from './inline-code.ts';
 import { ghOnlyReads, ghSendsQuery } from './gh-reads.ts';
+import { isSlackcli, slackcliUse } from './slackcli-commands.ts';
 import { commandCwd } from './request-place.ts';
 import { peelSubstitutions } from './substitutions.ts';
 
@@ -145,6 +146,9 @@ async function sentBy(program: readonly string[], cwd: string, home: string): Pr
     const sendsNothing = ghOnlyReads(args) && !ghSendsQuery(args);
     return sendsNothing ? null : uploadedText(args, cwd, home);
   }
+  if (isSlackcli(program)) {
+    return slackcliUse(program) === 'read' ? null : uploadedText(program.slice(1), cwd, home);
+  }
   const sub = name === 'git' ? gitSubcommand(program.slice(1)) : null;
   return sub?.name === 'push' ? pushedText(cwd, pushedRefs(sub.rest)) : null;
 }
@@ -195,7 +199,7 @@ export async function secretFilesIn(text: string, roots: readonly string[]): Pro
 }
 
 export function sendsContent(command: string): boolean {
-  return /\b(?:gh|git)\b/.test(command);
+  return /\b(?:gh|git|slackcli)\b/i.test(command);
 }
 
 interface Seen {
@@ -226,7 +230,7 @@ function seenPrograms(command: string): Seen {
   const read = peeled.inner.map(catFiles);
   const files = read.flatMap((names) => names ?? []);
   const programs = sendingPrograms(outer).map((program) =>
-    programName(program) === 'gh' ? [...program, ...files] : program,
+    programName(program) === 'gh' || isSlackcli(program) ? [...program, ...files] : program,
   );
   return { programs, unreadable: read.includes(null) };
 }

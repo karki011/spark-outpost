@@ -7,7 +7,7 @@ const PREVIEW = 80;
 const AGENT_TOOL_RULE =
   /^(?:[A-Z]\w*\(.*\)|mcp__.+|Bash|Read|Edit|MultiEdit|Write|NotebookEdit|WebFetch|WebSearch|Glob|Grep|Agent|Task)$/s;
 const SPARK_RULE_NAME =
-  /^(?:Push|PullRequest|SecretFile|InstructionFile|GitConfig|WriteOutside|SecretSend|GitRemote|Gh)\b/;
+  /^(?:Push|PullRequest|SecretFile|InstructionFile|GitConfig|WriteOutside|SecretSend|GitRemote|Gh|Slackcli)\b/;
 const KNOWN_EFFECTS: ReadonlySet<string> = new Set(RULE_EFFECTS);
 
 function clipped(text: string): string {

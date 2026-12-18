@@ -5,6 +5,7 @@ import {
   CHAT_RUN_DENY_RULES,
   FORCE_PUSH_DENY_RULES,
   GIT_CONFIG_ASK_RULE,
+  SLACKCLI_ASK_RULE,
   PUBLISH_ASK_RULES,
   agentDefinitions,
 } from './agents.ts';
@@ -33,7 +34,7 @@ describe("a Claude session for the chat's own changing run", () => {
       sessionMeta(claude, project, true, null, { changesProject: true }),
     );
     const commands = (permissions.ask ?? []).filter((rule) => rule.startsWith('Bash('));
-    expect(commands).toEqual([GIT_CONFIG_ASK_RULE, ...PUBLISH_ASK_RULES]);
+    expect(commands).toEqual([GIT_CONFIG_ASK_RULE, SLACKCLI_ASK_RULE, ...PUBLISH_ASK_RULES]);
   });
 
   it('never denies gh or a plain push outright, so reads through gh reach the gate', () => {

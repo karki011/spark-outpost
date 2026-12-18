@@ -1,3 +1,4 @@
+import { slackcliFinder } from '../slackcli/find.ts';
 import { loginShellEnv, loginShellPath } from '../setup/login-path.ts';
 import type { CodeScanner } from '../codescan/scanner.ts';
 import { sparkDataDir, type Config } from '../config.ts';
@@ -102,6 +103,7 @@ export function executorOptions(context: ExecutorContext, runtime: ExecutorRunti
     db,
     runStore: pgRunStore(db),
     browserPane: sparkTools.browser,
+    ...(config.AGENT_RUNTIME === 'fake' ? {} : { slackcli: slackcliFinder(null) }),
     activeWork: runtime.activeWork,
     approvalWaiters: runtime.approvalWaiters,
     providers: createProviders(

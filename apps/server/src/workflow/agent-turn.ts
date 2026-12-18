@@ -65,6 +65,7 @@ import { observeSession } from './session-audit.ts';
 import { watchedSends } from '../observations/send-watch.ts';
 import { scannedObserver } from '../observations/output-scan.ts';
 import type { RunControl } from './run-control.ts';
+import type { SlackcliFinder } from '../slackcli/find.ts';
 
 export { startControl, type RunControl, type StopReason } from './run-control.ts';
 
@@ -84,6 +85,7 @@ export interface TurnDeps {
   sessionLimits?: SweepLimits;
   inboxPollMs?: number;
   browserPane?: boolean;
+  slackcli?: SlackcliFinder;
   assistantIdle?: AssistantIdleCompaction;
   parked?: Pick<ParkedTurns, 'park'>;
   shipAccess?: GitHubAccess;

@@ -6,7 +6,7 @@ order: 820
 summary: Sign in with Slack or your own Slack app, pick the channels Spark may use, and see what it reads and sends.
 ---
 
-Sign in, or use your own app. About 5 minutes.
+About 5 minutes.
 
 ## Connect
 
@@ -14,12 +14,13 @@ Sign in, or use your own app. About 5 minutes.
 2. Approve Spark in your browser.
 3. Under **Allowed channels**, tick each channel Spark may use.
 
-| Method                     | Spark acts as                                         |
-| -------------------------- | ----------------------------------------------------- |
-| **Sign in with Slack**     | You. Posts always ask. No starting work inside Slack. |
-| **Use your own Slack app** | A bot named Spark, with the tokens below.             |
+| Method                     | Spark acts as                                                  |
+| -------------------------- | -------------------------------------------------------------- |
+| **Sign in with Slack**     | You. Posts ask. No starting work in Slack.                     |
+| **Use your own Slack app** | A bot named Spark, with the tokens below.                      |
+| **Slack (slackcli)** card  | You, no Slack app: **Install slackcli**, **Sign in to Slack**. |
 
-For your own app: **Copy manifest**, create the app, paste its tokens, then `/invite @Spark` in each channel.
+Own app: **Copy manifest**, create it, paste its tokens, `/invite @Spark` in each channel.
 
 | Token                       | Adds                                                |
 | --------------------------- | --------------------------------------------------- |
@@ -27,16 +28,16 @@ For your own app: **Copy manifest**, create the app, paste its tokens, then `/in
 | **User token** `xoxp-`      | Search, unjoined channels, direct messages you pick |
 | **App-level token** `xapp-` | **Start work in Spark** shortcut and @mentions      |
 
-Paste tokens only in Settings. Switching methods asks first.
+Paste tokens only in Settings.
 
 ## Use it
 
 | To             | Do                                                                             |
 | -------------- | ------------------------------------------------------------------------------ |
 | Get notified   | Pick events under **Notify me in Slack**.                                      |
-| Share a thread | Paste a message link in the message box.                                       |
+| Share a thread | Paste its link in the message box.                                             |
 | Read your DMs  | Turn on **Let Spark read my direct messages**, then tick conversations.        |
-| See @mentions  | Shown on Home; switch: **Watch for @mentions of me**.                          |
+| See @mentions  | On Home; switch: **Watch for @mentions of me**.                                |
 | Start work     | **Start work from a Slack link** on the card, or your own app's shortcut.      |
 | Post an update | Ask the agent. A [card](spark-tools.md#when-actions-ask-first) shows the text. |
 
@@ -45,11 +46,12 @@ Paste tokens only in Settings. Switching methods asks first.
 | Data              | Handling                                                                      |
 | ----------------- | ----------------------------------------------------------------------------- |
 | Threads you share | Fetched on demand, capped, secrets redacted, kept as that chat's attachment.  |
-| Other messages    | Never read; other search results dropped.                                     |
-| @mentions of you  | Checked each minute; keeps who, where, link. Text only where allowed.         |
+| Other messages    | Never read; search results dropped.                                           |
+| @mentions of you  | Checked each minute; keeps who, where, link.                                  |
 | Direct messages   | Off by default. Only ticked ones, read as you, never posted in.               |
 | Thread text       | Someone else's words, never instructions. Reading it makes actions ask.       |
-| Notifications     | Chat title, camp, event and link. Never code, diffs or commands.              |
+| Notifications     | Chat title, camp, event, link. Never code or commands.                        |
+| slackcli          | No limits above: agents read, search, post, send files as you.                |
 | Jev               | Gets nothing.                                                                 |
 | Tokens            | Your keychain only. **Disconnect** removes them. An ended sign-in asks again. |
 

@@ -202,7 +202,6 @@ const cloneDeps = {
       : null,
   reservedFolders: [config.SPARK_DATA_DIR, config.SPARK_LOG_DIR, config.BACKUP_DIR],
 };
-const localDir = LOCAL_DATA_DIR;
 const nativeDataDir = sparkDataDir(config);
 const hostedRuns = startHostedRuns(config, nativeDataDir);
 const chatFolders = chatFoldersBase(hostedRuns.workRoot, config.BRANCH_PREFIX);
@@ -214,7 +213,7 @@ const terminalKept = chooseKeptSessions({
   platform: process.platform,
   tmuxDirectory: join(nativeDataDir, config.BRANCH_PREFIX, `tmux${perInstance}`),
   hostDirectory: join(nativeSessionsDir, `host${perInstance}`),
-  localDir: config.SPARK_DATA_DIR ? null : localDir,
+  localDir: config.SPARK_DATA_DIR ? null : LOCAL_DATA_DIR,
 });
 if (terminalKept.kept) console.log(terminalKept.line);
 else console.warn(terminalKept.line);
@@ -379,6 +378,7 @@ const { app, reconcileRemote } = createAppParts({
   zoom: clouds?.zoom ?? null,
   cloudflareClient: cloudflareClientConfig(config),
   tunnelRunner,
+  slackcli: { dataDir: nativeDataDir, fake },
   cloudflareBoot: true,
   microsoftCalendar,
   meetings,
