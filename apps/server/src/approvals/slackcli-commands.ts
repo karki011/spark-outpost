@@ -1,6 +1,12 @@
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
-import { heredocs, namesARunner, withoutDataHeredocs, type Heredoc } from './inline-code.ts';
+import {
+  heredocs,
+  namesARunner,
+  withoutDataHeredocs,
+  withoutHereText,
+  type Heredoc,
+} from './inline-code.ts';
 
 export const SLACKCLI = 'slackcli';
 
@@ -137,14 +143,28 @@ function lastCommand(text: string): string {
     .replace(/^\(+\s*/, '');
 }
 
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
+const ONE_PLAIN_READER = /^\s*(?:cat|tee)\b[^'"\\$`|;&()]*$/;
+
+function withoutQuoted(text: string): string | null {
+  const bare = text.replace(QUOTED, ' ');
+  return /['"\\]/.test(bare) ? null : bare;
+}
+
 function plainlyData(heredoc: Heredoc): boolean {
   if (heredoc.after.includes('|')) return false;
-  const { openAt } = substitutionsIn(heredoc.prefix);
-  if (openAt === null) return ONLY_READS_ITS_INPUT.test(lastCommand(heredoc.before));
-  if (heredoc.prefix[openAt] !== '$') return false;
+  const prefix = withoutHereText(heredoc.prefix);
+  const { openAt } = substitutionsIn(prefix);
+  if (openAt === null) {
+    const bare = withoutQuoted(prefix);
+    return bare !== null && ONLY_READS_ITS_INPUT.test(lastCommand(bare));
+  }
+  if (prefix[openAt] !== '$') return false;
+  const outer = withoutQuoted(prefix.slice(0, openAt).replace(/"$/, ''));
   return (
-    TAKES_TEXT.test(lastCommand(heredoc.prefix.slice(0, openAt))) &&
-    ONLY_READS_ITS_INPUT.test(lastCommand(heredoc.prefix.slice(openAt + 2)))
+    outer !== null &&
+    TAKES_TEXT.test(lastCommand(outer)) &&
+    ONE_PLAIN_READER.test(prefix.slice(openAt + 2))
   );
 }
 

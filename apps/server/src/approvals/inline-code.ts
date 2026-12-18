@@ -95,7 +95,7 @@ export function withoutHereText(command: string): string {
 
 const RUNNER = 'sh|bash|zsh|dash|ksh|fish|python[\\d.]*|node|ruby|perl|php|ssh|eval|xargs|sudo|env';
 const RUNS_HERE_TEXT = new RegExp(`(?:^|[\\s;&|(])(?:${RUNNER})\\b`);
-const NAMES_A_RUNNER = new RegExp(`(?:^|[\\s;&|(/])(?:${RUNNER})\\b`);
+const NAMES_A_RUNNER = new RegExp(`(?:^|[\\s;&|(/])(?:${RUNNER}|source)\\b|(?:^|[\\s;&|(])\\.\\s`);
 
 export function namesARunner(command: string): boolean {
   return NAMES_A_RUNNER.test(withoutHereText(command));
