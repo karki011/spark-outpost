@@ -83,12 +83,38 @@ function opaqueCommands(command: string): string[][] {
   ]);
 }
 
-const RUNS_A_COMMAND = /\$\(|`/;
+function closing(text: string, from: number): number {
+  let depth = 1;
+  for (let at = from; at < text.length; at += 1) {
+    if (text[at] === '(') depth += 1;
+    else if (text[at] === ')' && (depth -= 1) === 0) return at;
+  }
+  return text.length;
+}
+
+function substitutions(text: string): string[] {
+  const found: string[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const dollar = text.indexOf('$(', at);
+    const tick = text.indexOf('`', at);
+    if (dollar === -1 && tick === -1) break;
+    if (tick === -1 || (dollar !== -1 && dollar < tick)) {
+      const end = closing(text, dollar + 2);
+      found.push(text.slice(dollar + 2, end));
+      at = end + 1;
+    } else {
+      const end = text.indexOf('`', tick + 1);
+      const stop = end === -1 ? text.length : end;
+      found.push(text.slice(tick + 1, stop));
+      at = stop + 1;
+    }
+  }
+  return found;
+}
 
 function runInHeredocs(command: string): string[][] {
-  return unquotedHeredocBodies(command)
-    .filter((body) => RUNS_A_COMMAND.test(body))
-    .flatMap(opaqueCommands);
+  return unquotedHeredocBodies(command).flatMap(substitutions).flatMap(opaqueCommands);
 }
 
 export function isSlackcli(program: readonly string[]): boolean {

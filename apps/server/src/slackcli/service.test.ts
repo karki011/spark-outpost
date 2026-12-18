@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { olderVersion, parseVersion, parseWhoami, parseWorkspaces } from './account.ts';
 import { slackcliService } from './service.ts';
 
@@ -265,27 +265,31 @@ describe('slackcli sign-in', () => {
     const answers: ((account: { status: 'ok'; workspace: string; user: string } | null) => void)[] =
       [];
     let finish: (worked: boolean) => void = () => undefined;
+    let signInStarted = false;
     const made = slackcliService({
       recordFile: join(dir, 'record', 'installed-by-spark'),
       find: async () => file,
       account: () => new Promise((resolve) => answers.push(resolve)),
       installedVersion: async () => '0.21.0',
       workspaces: async () => [],
-      signIn: () => new Promise((resolve) => (finish = resolve)),
+      signIn: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+          signInStarted = true;
+        }),
       download: async () => file,
       installable: true,
       now: () => 0,
     });
     const waiting = made.status();
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
     void made.signIn();
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.waitFor(() => expect(signInStarted).toBe(true));
     finish(true);
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    void made.status();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
     answers[0]!(null);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    for (const answer of answers.slice(1))
-      answer({ status: 'ok', workspace: 'Acme', user: 'alice' });
+    answers[1]!({ status: 'ok', workspace: 'Acme', user: 'alice' });
     expect(await waiting).toMatchObject({ signingIn: false, account: { user: 'alice' } });
   });
 

@@ -111,8 +111,13 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
         writeRecord(deps.recordFile, `${target}\n${await fileMark(staged)}\n`),
       );
     } catch (error) {
-      if (before) await writeRecord(deps.recordFile, `${before}\n`).catch(() => undefined);
-      else await rm(deps.recordFile, { force: true });
+      if (!before) await rm(deps.recordFile, { force: true });
+      else
+        await writeRecord(deps.recordFile, `${before}\n`).catch(() => {
+          throw new SlackcliInstallError(
+            'The install failed, and Spark could not restore its record of the copy it installed, so it can no longer update or uninstall that copy.',
+          );
+        });
       throw error;
     } finally {
       asked = null;

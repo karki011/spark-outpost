@@ -146,5 +146,11 @@ describe('slackcli commands in a command line', () => {
       'sign_in',
     ]);
     expect(slackcliUses('cat <<EOF\nrun slackcli auth logout yourself\nEOF')).toEqual([]);
+    expect(
+      slackcliUses('cat <<EOF\nGenerated at $(date)\nRun slackcli auth logout yourself\nEOF'),
+    ).toEqual([]);
+    expect(slackcliUses('cat <<EOF\n$(echo $(slackcli messages send --message=hi))\nEOF')).toEqual([
+      'write',
+    ]);
   });
 });
