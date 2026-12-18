@@ -189,7 +189,7 @@ test('saved Sparks show their status, what waits there, and open from their row'
   const switcher = rail.getByRole('button', {
     name: 'This computer. 2 requests waiting on other computers',
   });
-  await expect(rail.getByRole('button').nth(1)).toHaveAccessibleName(/^This computer/);
+  await expect(switcher).toBeInViewport();
   await switcher.click();
   const menu = page.getByRole('menu', { name: 'Computers' });
   await expect(menu.getByRole('menuitemradio', { name: /This computer/ })).toBeChecked();

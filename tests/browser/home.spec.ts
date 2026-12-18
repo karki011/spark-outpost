@@ -238,6 +238,7 @@ test('Home marks its sections busy while chats load', async ({ page }) => {
     await route.fallback();
   });
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   const sections = home(page).locator('.home-sections');
   await expect(sections).toHaveAttribute('aria-busy', 'true');
   release();

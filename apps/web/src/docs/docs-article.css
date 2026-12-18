@@ -404,6 +404,11 @@
     padding: 10px 0;
   }
 
+  .docs-body td code {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   .docs-body .md-table:has(td[data-label]) {
     overflow: visible;
     border: 0;
