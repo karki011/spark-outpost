@@ -8,7 +8,7 @@ import { repoWithRemote } from '../../apps/server/test/ship-support.ts';
 import { connectorCard, connectorHead, connectorStatus } from './connector-cards.ts';
 import { resetTestDatabase } from './database.ts';
 import { STUB_PORT } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings, openRailMenu } from './rail-menu.ts';
 
 const STUB_URL = `http://127.0.0.1:${STUB_PORT}`;
 const SHOTS = process.env.SPARK_GITHUB_APP_SHOTS;
@@ -174,7 +174,7 @@ test('a refused refresh asks to sign in again without blocking', async ({ page }
   await shot(page, 'needs-sign-in');
 
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Home' }).first().click();
+  await openRailMenu(page, 'Home');
   const notice = page.locator('.ps-warn', { hasText: 'GitHub: your sign-in ended' });
   await expect(notice).toBeVisible();
   await notice.getByRole('button', { name: 'Sign in again' }).click();

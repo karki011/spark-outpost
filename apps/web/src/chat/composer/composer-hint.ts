@@ -30,7 +30,7 @@ interface PlaceholderFacts {
 export function composerPlaceholder(facts: PlaceholderFacts): string {
   if (facts.queueing && facts.planWaiting) return PLAN_REPLY_PLACEHOLDER;
   if (facts.queueing) return busyPlaceholder(facts.preferred, facts.busy ?? TURN_FACTS);
-  if (facts.welcome) return 'Ask Spark anything…';
+  if (facts.welcome && !facts.hasSparks) return 'Ask Spark anything…';
   if (facts.hasRepos && facts.hasSparks)
     return 'Ask anything. @ for files or a Spark, / for commands';
   if (facts.hasRepos) return 'Ask anything. @ for files, / for commands';

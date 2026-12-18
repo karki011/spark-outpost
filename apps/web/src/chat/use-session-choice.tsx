@@ -35,6 +35,7 @@ export function useSessionChoice(
       !terminalDraft &&
       !assistantChat &&
       !data?.conversation.parent &&
+      !data?.conversation.teammate &&
       (!data || data.conversation.title === UNTITLED_CONVERSATION),
     terminalSession,
     assistantChat,

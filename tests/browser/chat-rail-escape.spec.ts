@@ -81,7 +81,7 @@ test.describe('a running turn', () => {
       await expect(show).toBeFocused();
       await expect(stopButton(page)).toBeVisible();
 
-      await page.setViewportSize({ width: 760, height: 900 });
+      await page.setViewportSize({ width: 660, height: 900 });
       await page.getByRole('button', { name: 'Show sidebar' }).click();
       const sidebar = page.locator('nav.side');
       await expect(sidebar).toBeVisible();

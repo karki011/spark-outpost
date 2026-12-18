@@ -1,6 +1,7 @@
 import { openRailMenu } from './rail-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { seedChats } from './sidebar-seed.ts';
 import { resetTestDatabase } from './database.ts';
 
 const SHOTS = 'test-results/boot-screen';
@@ -374,6 +375,7 @@ test.describe('first paint', () => {
     page,
   }) => {
     await resetTestDatabase({ onboarded: true });
+    await seedChats([{ title: 'Example conversation' }]);
     await page.addInitScript(() => {
       const calls: string[] = [];
       const none = () => () => undefined;
@@ -401,8 +403,8 @@ test.describe('first paint', () => {
       .toEqual(['rendered']);
 
     await openRailMenu(page, 'Camps');
-    await page.getByRole('button', { name: 'New chat' }).first().click();
-    await page.getByRole('button', { name: 'Theme' }).click();
+    await page.locator('.row-open').filter({ hasText: 'Example conversation' }).click();
+    await page.getByRole('button', { name: 'Theme', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');
     expect(

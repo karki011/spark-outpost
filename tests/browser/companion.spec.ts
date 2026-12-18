@@ -258,7 +258,7 @@ test('on a phone there is no floating companion', async ({ page }) => {
   await page.goto('/');
   await goHome(page);
 
-  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
   await expect(companion(page)).toHaveCount(0);
 });
 

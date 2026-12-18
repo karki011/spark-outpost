@@ -231,7 +231,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     terminalSession,
   );
   const showDraft = !pane.intro && !pane.crewChat && !pane.docked && !sends.pending.length;
-  const welcome = session.welcome && !detail.isError && showDraft;
+  const welcome = session.welcome && (!detail.isError || !!detail.data) && showDraft;
   const tools = (
     <>
       <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />

@@ -257,7 +257,7 @@ test('on a phone a saved Map view opens Lookout and the Map is not offered', asy
   await page.goto('/');
   await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
   const more = await openCommands(page);
-  await expect(more.getByRole('button', { name: 'Remote control' })).toBeVisible();
+  await expect(more.getByRole('button', { name: 'Remote control', exact: true })).toBeVisible();
   await expect(more.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0);
   await expect(page.locator('.map-stage')).toHaveCount(0);
   await expect(outline(page)).toHaveCount(0);

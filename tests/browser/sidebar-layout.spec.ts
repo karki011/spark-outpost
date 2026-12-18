@@ -51,12 +51,12 @@ test('New chat sits above the chat list and has a shortcut', async ({ page }) =>
   const list = await sidebar(page).locator('.list').boundingBox();
   const box = await button.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(list!.y);
-  await expect(button).toHaveAttribute('title', /New chat \((⌘N|Ctrl N)\)/);
+  await expect(button).toHaveAttribute('title', /New chat \((⌘⇧O|Ctrl Shift O)\)/);
 
-  await expect(button.locator('kbd')).toHaveText([/⌘|Ctrl/, 'N']);
+  await expect(button.locator('kbd')).toHaveText([/⌘|Ctrl/, /⇧|Shift/, 'O']);
 
   await page.getByRole('textbox', { name: 'Message' }).focus();
-  await page.keyboard.press('ControlOrMeta+n');
+  await page.keyboard.press('ControlOrMeta+Shift+O');
   await expect(page.locator('.chat-title')).toHaveText('New chat');
 });
 

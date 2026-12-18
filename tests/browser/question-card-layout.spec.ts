@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
+import { openRailMenu } from './rail-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 
 const QUESTION =
@@ -118,6 +119,7 @@ async function openCard(page: Page, fields: Field[], name: string): Promise<Loca
   await resetTestDatabase({ onboarded: true });
   await seedQuestions(fields);
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   await page.getByRole('button', { name: /^Answer: / }).click();
   const card = page.getByRole('group', { name });
   await expect(card).toBeVisible({ timeout: 20_000 });

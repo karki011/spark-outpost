@@ -29,7 +29,11 @@ test('commands keep destinations and actions on one line and wrap keyboard selec
   }
   const input = menu.getByRole('combobox');
   await expect(input).toBeFocused();
+  await expect(menu.getByRole('columnheader', { name: 'Navigate' })).toBeVisible();
   await page.keyboard.press('ArrowUp');
+  await expect(menu.getByRole('row', { selected: true })).toHaveAccessibleName(
+    /^Actions, Send feedback/,
+  );
   await expect(menu.locator('.chosen .destination')).toHaveAccessibleName('Send feedback');
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);

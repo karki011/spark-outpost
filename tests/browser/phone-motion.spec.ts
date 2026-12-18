@@ -200,6 +200,20 @@ async function placedAtEachSize(page: Page, scene: Locator) {
   const seen = [];
   for (const size of [NARROW, WIDE]) {
     await page.setViewportSize(size);
+    await expect(page.locator('.workspace-tools')).toHaveCount(size === NARROW ? 1 : 0);
+    await expect
+      .poll(() =>
+        scene.evaluate(
+          (node) =>
+            node
+              .closest('.view')
+              ?.getAnimations({ subtree: true })
+              .filter(
+                (a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity,
+              ).length,
+        ),
+      )
+      .toBe(0);
     seen.push(await placed(scene));
   }
   return seen;

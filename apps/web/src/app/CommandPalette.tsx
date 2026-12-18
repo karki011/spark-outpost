@@ -1,5 +1,5 @@
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   guideLink,
@@ -313,15 +313,18 @@ export function CommandPalette({ close }: { close: () => void }) {
         <div className="command-results">
           <div role="grid" aria-label="Commands" id="command-grid">
             {commands.map((c, i) => (
-              <div key={c.id} role="presentation">
+              <Fragment key={c.id}>
                 {commands[i - 1]?.group !== c.group && (
-                  <h3 aria-hidden="true" className="section-label">
-                    {c.group}
-                  </h3>
+                  <div role="row">
+                    <div role="columnheader" aria-colspan={2}>
+                      <h3 className="section-label">{c.group}</h3>
+                    </div>
+                  </div>
                 )}
                 <div
                   className={'nav-pin-row' + (i === current ? ' chosen' : '')}
                   role="row"
+                  aria-label={[c.group, c.label, c.hint].filter(Boolean).join(', ')}
                   aria-selected={i === current}
                   id={'command-' + i}
                   onPointerMove={() => setActive(c.id)}
@@ -366,7 +369,7 @@ export function CommandPalette({ close }: { close: () => void }) {
                     </div>
                   )}
                 </div>
-              </div>
+              </Fragment>
             ))}
           </div>
           {pinFailed && <p role="alert">Couldn’t save pins on this device.</p>}
