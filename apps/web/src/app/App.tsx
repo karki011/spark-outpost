@@ -205,12 +205,12 @@ function ChatShell({ entering }: { entering: boolean }) {
   );
   useViewOpeners(showView);
   useSlackPresence(remote);
-  const openFromNotification = useStableCallback((chatId: string, cardId: string | null) => {
+  const openChatAndFocusCard = useStableCallback((chatId: string, cardId: string | null) => {
     setSettings(null);
     openChat(chatId);
     if (cardId) focusCardFromNotification(cardId);
   });
-  useNotificationChats(remote, openFromNotification);
+  useNotificationChats(remote, openChatAndFocusCard);
   useDesktopSettingsOpener(
     setSettings,
     useStableCallback(() => showView('phone')),
@@ -301,21 +301,27 @@ function ChatShell({ entering }: { entering: boolean }) {
             </OnScreenChat.Provider>
             <SidebarEdges />
             {!chatsShown && <ViewToolbar />}
-            <div className="chat-surface" hidden={!chatsShown}>
+            <div className="chat-surface" hidden={view !== 'chats'}>
               <FreezeWhileHidden hidden={!chatsShown}>
-                {view === 'threads' ? (
-                  <Suspense fallback={<PageWait label="Lookout" />}>
-                    <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
-                  </Suspense>
-                ) : cloudChatId ? (
+                {cloudChatId ? (
                   <CloudChatView key={cloudChatId} id={cloudChatId} />
                 ) : activeId ? (
-                  <ChatPanes primary={activeId} control={split} onOpenChat={openChat} />
+                  <ChatPanes
+                    suspended={view === 'threads'}
+                    primary={activeId}
+                    control={split}
+                    onOpenChat={openChat}
+                  />
                 ) : (
                   <main className="main" aria-busy="true" />
                 )}
               </FreezeWhileHidden>
             </div>
+            {view === 'threads' && (
+              <Suspense fallback={<PageWait label="Lookout" />}>
+                <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
+              </Suspense>
+            )}
             {view === 'home' && (
               <Home
                 chats={chats}
@@ -432,10 +438,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 section={settings}
                 onSection={setSettings}
                 onClose={() => setSettings(null)}
-                onOpenChat={(id) => {
-                  setSettings(null);
-                  openChat(id);
-                }}
+                onOpenChat={(id) => openChatAndFocusCard(id, null)}
               />
             </Suspense>
           )}

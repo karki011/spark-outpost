@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -209,4 +210,23 @@ test('attaches a PDF and a spreadsheet and downloads them from the sent message'
     sniff: 'nosniff',
     size: pdf.length,
   });
+});
+
+test('Lookout preserves unsent files only in their original chat', async ({ page }) => {
+  const input = await newChat(page);
+  await input.fill('Keep this draft');
+  await dispatchFileDrag(page, 'drop');
+  await expect(chips(page)).toContainText('archive.zip');
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: 'Lookout', exact: true }).click();
+    await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
+    await expect(page.locator('.cpane .composer')).toHaveCount(0);
+    await openRailMenu(page, 'Camps');
+    await expect(input).toHaveValue('Keep this draft');
+    await expect(chips(page).getByRole('img', { name: 'dropped.png' })).toBeVisible();
+    await expect(chips(page)).toContainText('archive.zip');
+  }
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await expect(input).toHaveValue('');
+  await expect(chips(page)).toHaveCount(0);
 });

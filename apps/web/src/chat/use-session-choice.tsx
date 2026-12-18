@@ -5,17 +5,23 @@ import { sessionView } from './session-view.ts';
 import { SessionTypeChip } from '../terminal/SessionTypeChip.tsx';
 import type { SessionChoice } from '../terminal/SessionTypePicker.tsx';
 
-export function useSessionChoice(
-  conversationId: string,
-  data: ConversationDetail | undefined,
-  remote: boolean,
-  refresh: () => Promise<unknown>,
-) {
+export function useSessionDraft() {
   const [sessionChoice, setSessionChoice] = useState<SessionChoice>({
     sessionType: 'chat',
     terminalProvider: 'claude',
   });
   const [terminalLaunching, setTerminalLaunching] = useState(false);
+  return { sessionChoice, setSessionChoice, terminalLaunching, setTerminalLaunching };
+}
+
+export function useSessionChoice(
+  draft: ReturnType<typeof useSessionDraft>,
+  conversationId: string,
+  data: ConversationDetail | undefined,
+  remote: boolean,
+  refresh: () => Promise<unknown>,
+) {
+  const { sessionChoice, setSessionChoice, terminalLaunching, setTerminalLaunching } = draft;
   const view = sessionView(data, terminalLaunching);
   const terminalSession = view === 'terminal';
   const assistantChat = data?.conversation.assistant === true;
