@@ -4,6 +4,18 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.6-beta.3
+
+- **Use Slack through slackcli.** Open **Settings → Connectors → Slack (slackcli)**, select **Install slackcli**, then **Sign in to Slack**. Agents can then read, search, post, reply, react and send files as you, in every signed-in workspace. In Claude chats Spark asks before an agent sends or changes anything, unless your Spark rules say otherwise. Codex modes that run commands without asking are not checked.
+- **One sidebar for Lookout, chats and camps.** New users start on Lookout, and Spark keeps your saved view. A hidden sidebar slides out when the pointer reaches the left edge.
+- **A new chat opens at once** instead of waiting on the server, and Spark reloads less when a turn finishes, so the app stays responsive while several chats work.
+- **Use your claude.ai connectors in Claude chats.** Turn on **Use my claude.ai connectors** in **Settings → Chats & autonomy → Agent sessions**. Every connector call follows the chat's agent mode.
+- **Sign in to an MCP server with an app you registered.** Enter the app's client ID, secret and callback port on the server form.
+- **Agents say what done means and show their proof.** An agent states its done criteria before it changes files and lists the checks it ran. A camp can say how to check work.
+- **Rename a chat from its title.** Double-click the title at the top of the chat. A name you give is never replaced by an automatic one.
+- **Clearer camp rows and workflow pages.** Each chat's status mark sits before its title, threads stay under a pinned parent, and a workflow lists each step as one row you open.
+- **Better sub-agent tracking in the ACP v2 preview.** Stop one sub-agent or one background command, and read a command's output.
+
 ## 0.1.6-beta.2
 
 - **Find reviews that need you.** Open Focus in GitHub Reviews to see pull requests that need your attention. Search review settings by repository or owner, with enabled repositories first.
