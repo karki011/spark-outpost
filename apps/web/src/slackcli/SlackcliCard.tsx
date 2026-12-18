@@ -172,7 +172,7 @@ function Body({ status }: { status: SlackcliStatus }) {
             onClick={() => remove.mutate()}
             disabled={remove.isPending}
           >
-            Remove slackcli
+            Uninstall slackcli
           </button>
         </div>
       )}
