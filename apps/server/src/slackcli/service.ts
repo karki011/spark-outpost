@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { SLACKCLI_VERSION, type SlackcliStatus } from '@spark-outpost/contracts';
@@ -43,6 +43,21 @@ async function recorded(recordFile: string): Promise<string | null> {
   }
 }
 
+async function fileMark(file: string): Promise<string | null> {
+  try {
+    const { size, mtimeMs, ino } = await stat(file);
+    return `${size}:${mtimeMs}:${ino}`;
+  } catch {
+    return null;
+  }
+}
+
+async function installedCopy(recordFile: string): Promise<string | null> {
+  const [file, mark] = ((await recorded(recordFile)) ?? '').split('\n');
+  if (!file || !mark) return null;
+  return (await fileMark(file)) === mark ? file : null;
+}
+
 export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
   let installing: Promise<void> | null = null;
   let signingIn = false;
@@ -57,7 +72,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
     return asked.answer;
   };
   const status = async (): Promise<SlackcliStatus> => {
-    const [file, ours] = await Promise.all([deps.find(), recorded(deps.recordFile)]);
+    const [file, ours] = await Promise.all([deps.find(), installedCopy(deps.recordFile)]);
     const [account, installedVersion, workspaces] = file ? await details(file) : [null, null, []];
     return {
       path: file,
@@ -83,7 +98,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
   const download = async (replace: boolean) => {
     const file = await deps.download(replace);
     await mkdir(path.dirname(deps.recordFile), { recursive: true });
-    await writeFile(deps.recordFile, `${file}\n`);
+    await writeFile(deps.recordFile, `${file}\n${await fileMark(file)}\n`);
   };
   return {
     status,
@@ -118,7 +133,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       return status();
     },
     remove: async () => {
-      const ours = await recorded(deps.recordFile);
+      const ours = await installedCopy(deps.recordFile);
       if (ours) await rm(ours, { force: true });
       await rm(deps.recordFile, { force: true });
       signInFailed = false;

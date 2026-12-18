@@ -96,4 +96,23 @@ describe('slackcli commands in a command line', () => {
     expect(slackcliUses('slackcli conversations --help')).toEqual(['read']);
     expect(slackcliUses('slackcli --version')).toEqual(['read']);
   });
+
+  it('does not trust a call whose words come from xargs', () => {
+    expect(slackcliUses('echo "messages send --recipient-id=C1" | xargs slackcli')).not.toContain(
+      'read',
+    );
+    expect(slackcliUses('cat ids | xargs slackcli conversations read')).not.toContain('read');
+  });
+
+  it('covers the Windows executable, by name and by path', () => {
+    expect(slackcliUses('slackcli.exe messages send --recipient-id=C1 --message=Hi')).toEqual([
+      'write',
+    ]);
+    expect(slackcliUses('/c/Users/me/.local/bin/slackcli.exe auth logout')).toEqual(['sign_in']);
+    expect(slackcliUses('SLACKCLI.EXE conversations unread --json')).toEqual(['read']);
+  });
+
+  it('keeps the token guide with the sign-in commands', () => {
+    expect(slackcliUses('slackcli auth extract-tokens')).toEqual(['sign_in']);
+  });
 });

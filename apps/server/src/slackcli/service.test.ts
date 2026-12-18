@@ -86,6 +86,17 @@ describe('slackcli status', () => {
     expect((await made.remove()).path).toBe(file);
   });
 
+  it('stops treating the file as its own once the user replaces it', async () => {
+    const found = { file: null as string | null };
+    const { made, downloads } = service(found, true, '0.20.0');
+    await made.install();
+    await writeFile(found.file!, 'the user put a different build here');
+    expect((await made.status()).installedBySpark).toBe(false);
+    await made.update();
+    expect(downloads()).toBe(1);
+    expect((await made.remove()).path).toBe(found.file);
+  });
+
   it('removes the copy Spark installed', async () => {
     const { made } = service({ file: null });
     await made.install();

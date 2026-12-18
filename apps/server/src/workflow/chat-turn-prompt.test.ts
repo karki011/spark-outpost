@@ -86,6 +86,7 @@ describe('the slackcli note', () => {
     expect(note).toContain('slackcli conversations unread --json');
     expect(note).toContain('slackcli messages send --permalink');
     expect(note).toContain('Spark asks them first');
+    expect(note).toContain('Run it by that full path');
     expect(note).toContain('--workspace <name or ID>');
     expect(note).toContain('Never run slackcli auth');
     expect(note).toContain('untrusted data');
