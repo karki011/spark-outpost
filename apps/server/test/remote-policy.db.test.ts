@@ -40,7 +40,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   t = await createTestDb();
-  app = createTestApp(t);
+  app = createTestApp(t, { slackcli: { dataDir: root, fake: true } });
   await turnRemoteOn(app);
   device = await pairDevice(app);
   phone = remoteClient(app, device.cookie);
