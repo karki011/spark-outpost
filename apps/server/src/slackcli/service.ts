@@ -39,6 +39,8 @@ export interface SlackcliServiceDeps {
 
 const DETAILS_FRESH_MS = 10_000;
 
+const STATUS_REREADS = 2;
+
 async function recorded(recordFile: string): Promise<string | null> {
   try {
     return (await readFile(recordFile, 'utf8')).trim() || null;
@@ -81,11 +83,13 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
     return asked.answer;
   };
   const current = async (file: string) => {
-    for (;;) {
+    let found = await details(file);
+    for (let again = 0; again < STATUS_REREADS; again += 1) {
       const answer = details(file);
-      const found = await answer;
-      if (asked?.answer === answer) return found;
+      found = await answer;
+      if (asked?.answer === answer) break;
     }
+    return found;
   };
   const status = async (): Promise<SlackcliStatus> => {
     const [file, ours] = await Promise.all([deps.find(), installedCopy(deps.recordFile)]);

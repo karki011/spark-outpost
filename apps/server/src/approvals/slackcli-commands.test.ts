@@ -155,6 +155,10 @@ describe('slackcli commands in a command line', () => {
     expect(slackcliUses('cat <<EOF\n$(echo ${a:-)}; slackcli auth logout)\nEOF')).toEqual([
       'sign_in',
     ]);
+    expect(slackcliUses('/bin/bash <<EOF\nslackcli auth logout\necho $(date "+%s")\nEOF')).toEqual([
+      'sign_in',
+    ]);
+    expect(slackcliUses('/usr/bin/env bash <<EOF\nslackcli auth logout\nEOF')).toEqual(['sign_in']);
     expect(slackcliUses('cat <<EOF\n$(echo ")"; slackcli auth logout)\nEOF')).toEqual(['sign_in']);
     expect(slackcliUses('cat <<EOF\n$(case x in a) slackcli auth logout;; esac)\nEOF')).toEqual([
       'sign_in',
