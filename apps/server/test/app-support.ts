@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { API_TOKEN_HEADER } from '@spark-outpost/contracts';
 import { AppEventFeed } from '../src/api/app-events.ts';
@@ -96,6 +98,7 @@ export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOpti
       fetch: options.fetch ?? (() => Promise.reject(new Error('Network disabled in tests'))),
     },
     runCommand: options.runCommand ?? noClis,
+    slackcli: { dataDir: join(tmpdir(), 'spark-test-slackcli'), fake: true },
     terminals: options.terminals ?? new TerminalSessions(loginShellSpawner('/bin/sh')),
     previews:
       options.previews ?? new PreviewServers(t.db, t.workspaceId, fakePreviewRuntime().runtime),
