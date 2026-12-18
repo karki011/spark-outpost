@@ -218,8 +218,8 @@ async function openTab(page: Page) {
   await seedTask(parentId, 'Rewrite checkout');
   await openParent(page);
   await startedLine(page).getByRole('button', { name: 'Open the Threads tab' }).click();
-  await expect(panel(page).getByRole('tab', { name: 'Threads' })).toHaveAttribute(
-    'aria-selected',
+  await expect(panel(page).getByRole('button', { name: 'Threads', exact: true })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
 }
@@ -266,7 +266,7 @@ test('the Threads tab groups the threads by status and shows each row’s facts'
   await expect(panel(page)).toContainText(
     'Spark never merges. Each thread publishes under its own mode and autonomy.',
   );
-  await expect(panel(page).getByRole('tab', { name: 'Plan' })).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: 'Plan', exact: true })).toHaveCount(0);
   for (const [theme, skin] of Object.entries(SKINS)) {
     await page.evaluate((value) => {
       document.documentElement.dataset.skin = value;
@@ -321,7 +321,7 @@ test('a row opens its thread by keyboard, which starts with the parent’s task 
   page,
 }) => {
   await openTab(page);
-  const tab = panel(page).getByRole('tab', { name: 'Threads' });
+  const tab = panel(page).getByRole('button', { name: 'Threads', exact: true });
   await tab.focus();
   await page.keyboard.press('Tab');
   await expect(
@@ -339,7 +339,7 @@ test('a row opens its thread by keyboard, which starts with the parent’s task 
   await expect(thread(page).locator('.sc-asks')).toContainText(
     `From ${PARENT}: Is the tax table shared with invoices? · not your message`,
   );
-  await expect(panel(page).getByRole('tab', { name: 'Threads' })).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: 'Threads', exact: true })).toHaveCount(0);
   await expectAccessible(page, 'main');
 });
 
@@ -366,7 +366,7 @@ test('a parent with no task of its own still lists its threads', async ({ page }
     'Working · 1',
     'Held · 1',
   ]);
-  await expect(panel(page).getByRole('tab', { name: 'Threads' })).toHaveCount(0);
+  await expect(panel(page).getByRole('button', { name: 'Threads', exact: true })).toHaveCount(0);
 });
 
 test('a paired phone reads the Threads tab', async ({ page }) => {

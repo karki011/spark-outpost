@@ -131,7 +131,7 @@ test('a crew turn stored by an earlier version opens read-only, and the chat goe
   await expect(stored.locator('.crew-foot')).toContainText('$0.50');
   const show = page.getByRole('button', { name: 'Show work panel' });
   if (await show.isVisible()) await show.click();
-  await expect(page.getByRole('tab', { name: 'Crew' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Agents' })).toBeVisible();
   await expect(stored.getByRole('button', { name: /^Message/ })).toHaveCount(0);
   await expect(page.getByText(/Steer/)).toHaveCount(0);
   await expect(page.locator('[data-piece]')).toHaveCount(0);

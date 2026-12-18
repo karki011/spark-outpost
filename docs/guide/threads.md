@@ -31,7 +31,7 @@ Any chat in a camp starts them: [ask it to split](split-into-threads.md). A chat
 | Top of a thread                                    | **‹** and its parent chat's name lead back; the status beside the title                                                |
 | Parent chat's Work panel, **Threads**              | Every thread by status, with its branch, pull request, model and what it waits for; **Open ›** on one that needs you   |
 | First item in a thread                             | **Task from** its parent: the task and what the thread started with                                                    |
-| Parent chat's Work panel, **Links**                | Threads' pull requests, marked **↳** with the thread                                                                   |
+| Parent chat's Work panel, **Resources**            | Threads' pull requests, marked **↳** with the thread                                                                   |
 
 Spark remembers **Show** for each camp.
 

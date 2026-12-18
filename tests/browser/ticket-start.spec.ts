@@ -105,7 +105,7 @@ test('Add context takes a note, links, files and folders, and the chat gets a sh
   await expect(brief).toContainText('copy-notes.md');
 
   const panel = page.getByRole('complementary', { name: 'Work panel' });
-  await panel.getByRole('tab', { name: 'Links' }).click();
+  await panel.getByRole('tab', { name: 'Resources' }).click();
   await expect(panel.getByRole('link', { name: /docs\.example\.com/ })).toContainText(
     'Added by you',
   );

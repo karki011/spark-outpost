@@ -1,3 +1,4 @@
+import { watchedFiles } from '../pr-follow-up/files.ts';
 import { Router } from 'express';
 import { trackPullRequestSchema } from '@spark-outpost/contracts';
 import { chatPullList } from '../pr-follow-up/view.ts';
@@ -14,6 +15,14 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
 
   router.get('/conversations/:id/pull-requests', async (req, res) => {
     res.json(await chatPullList(db, workspaceId, paramId(req)));
+  });
+
+  router.get('/conversations/:id/pull-requests/:watchId/files', async (req, res) => {
+    const result = await watchedFiles(gitHubDepsOf(deps), paramId(req), paramId(req, 'watchId'));
+    if (result === null) res.status(404).json({ error: 'That pull request is not in this chat.' });
+    else if (!result)
+      res.status(409).json({ error: 'Connect GitHub to read files in this repository.' });
+    else res.json(result);
   });
 
   router.post('/conversations/:id/pull-requests/refresh', async (req, res) => {

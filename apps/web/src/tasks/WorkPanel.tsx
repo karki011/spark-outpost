@@ -1,3 +1,4 @@
+import type { ChatRailProps } from '../chat/rail/ChatRail.tsx';
 import './task-card.css';
 import '../ui/panel-motion.css';
 import './work-panel.css';
@@ -32,6 +33,7 @@ import { WORK_PANEL_LIMITS, type PanelView } from './work-panel-state.ts';
 import { WorkPanelResizer } from './WorkPanelResizer.tsx';
 import { PaneResizer } from '../browser/PaneResizer.tsx';
 import { openingPaneWidth } from '../browser/pane-width.ts';
+import { formatCost, latestContext, contextPercent } from '../usage/format.ts';
 import { usePhone } from '../ui/breakpoints.ts';
 import { usePaneId } from '../chat/split/chat-pane.ts';
 
@@ -41,6 +43,7 @@ interface AutonomySetting {
 }
 
 interface WorkPanelProps {
+  sessionContext?: ChatRailProps | null | undefined;
   conversationId: string;
   task: TaskOverview | null;
   autonomy: AutonomySetting | null;
@@ -147,6 +150,7 @@ function panelTabs(hasWork: boolean, browser: boolean, artifact: string | null):
 }
 
 export function WorkPanel({
+  sessionContext,
   conversationId,
   task,
   autonomy,
@@ -184,11 +188,11 @@ export function WorkPanel({
   const { phase, remote } = useContext(PlanReviewContext);
   const taskTabs = task
     ? workTabs({
-        todo: hasTodo(task) || task.recorded.some((item) => item.state !== 'waiting'),
+        todo: !terminal || hasTodo(task) || task.recorded.some((item) => item.state !== 'waiting'),
         steps: terminal,
         threads: listsThreads,
         plan: planTabShows(task, phase),
-        crew: orchestration !== null && agents.length > 0,
+        crew: !terminal || (orchestration !== null && agents.length > 0),
       })
     : null;
   const taskTab = taskTabs ? shownWorkTab(taskTabs, tab) : null;
@@ -234,6 +238,18 @@ export function WorkPanel({
     />
   );
 
+  const context = sessionContext?.detail;
+  const budget = context ? latestContext(context.runs, context.settings.provider) : null;
+  const usage = context?.usageTotals;
+  const costLabel =
+    [
+      budget?.used != null && budget.size != null && budget.size > 0
+        ? `${contextPercent(budget.used, budget.size)}% context`
+        : null,
+      usage?.costUsd != null ? formatCost(usage.costUsd, usage.costSource ?? null) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'Cost';
   const views = tabs.length > 1 && onView && <ViewSwitch tabs={tabs} view={view} onView={onView} />;
   const close = (
     <>
@@ -290,7 +306,7 @@ export function WorkPanel({
             <div className="wp-head">
               {views}
               <b ref={title} tabIndex={-1}>
-                Work
+                Session
               </b>
               {close}
             </div>
@@ -298,8 +314,10 @@ export function WorkPanel({
           <div
             className={wideView ? 'wp-body browser' : planFills ? 'wp-body plan-fills' : 'wp-body'}
           >
-            {!wideView && <AgentsSection />}
-            {!wideView && !terminal && <AdoptPullSection conversationId={conversationId} />}
+            {!wideView && !task && <AgentsSection />}
+            {!wideView && !terminal && !task && (
+              <AdoptPullSection conversationId={conversationId} />
+            )}
             {reading ? (
               artifact.render({ views, close, setWidth: null })
             ) : browsing ? (
@@ -307,6 +325,7 @@ export function WorkPanel({
             ) : task && taskTabs && taskTab ? (
               <TaskDetails
                 conversationId={conversationId}
+                sessionContext={sessionContext}
                 task={task}
                 open={open}
                 wide={wide}
@@ -343,12 +362,25 @@ export function WorkPanel({
               </>
             )}
           </div>
-          {onAudit && !wideView && !planFills && (
+          {(onAudit || (task && !terminal)) && !wideView && !planFills && (
             <div className="wp-foot">
-              <button type="button" className="btn ghost sm" onClick={onAudit}>
-                <ShieldIcon />
-                Audit this session
-              </button>
+              {task && !terminal && (
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  aria-label="Cost"
+                  aria-pressed={taskTab === 'cost'}
+                  onClick={() => onTab('cost')}
+                >
+                  {costLabel}
+                </button>
+              )}
+              {onAudit && (
+                <button type="button" className="btn ghost sm" onClick={onAudit}>
+                  <ShieldIcon />
+                  Audit this session
+                </button>
+              )}
             </div>
           )}
         </div>

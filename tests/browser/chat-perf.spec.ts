@@ -104,7 +104,7 @@ test('a heavy chat resizes and switches panels without long main-thread work', a
   await page.setViewportSize({ width: 1400, height: 900 });
   await openHeavyChat(page);
   const work = page.getByRole('complementary', { name: 'Work panel' });
-  await expect(work.getByRole('tab', { name: 'To-do' })).toBeVisible();
+  await expect(work.getByRole('tab', { name: 'Overview' })).toBeVisible();
   await page.waitForTimeout(1500);
   const layers = await compositedLayers(page);
   await watchLongTasks(page);
@@ -123,11 +123,14 @@ test('a heavy chat resizes and switches panels without long main-thread work', a
   );
 
   const clicks: Record<string, number> = {};
-  for (const name of ['Plan', 'Crew', 'Links', 'Cost', 'To-do']) {
-    const tab = work.getByRole('tab', { name });
+  for (const name of ['Plan', 'Agents', 'Resources', 'Cost', 'Overview']) {
+    const button = name === 'Cost' || name === 'Plan';
+    const tab = work.getByRole(button ? 'button' : 'tab', { name, exact: true });
     if ((await tab.count()) === 0) continue;
     clicks[name] = await clickLatency(tab);
-    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
+    await expect(tab).toHaveAttribute(button ? 'aria-pressed' : 'aria-selected', 'true', {
+      timeout: 20_000,
+    });
   }
   const header = page.getByRole('main').locator('.head');
   clicks.hide = await clickLatency(header.getByRole('button', { name: 'Hide work panel' }));

@@ -171,7 +171,7 @@ test('the Cost tab counts calls and time by tool, MCP server and skill', async (
   await page.reload();
 
   const panel = page.getByRole('complementary', { name: 'Work panel' });
-  await panel.getByRole('tab', { name: 'Cost' }).click();
+  await panel.getByRole('button', { name: 'Cost', exact: true }).click();
   const tools = panel.getByRole('list', { name: 'By tool' }).getByRole('listitem');
   await expect(tools.first()).toContainText('2 calls · 6s');
   await expect(panel.getByRole('list', { name: 'By MCP server' })).toHaveText(

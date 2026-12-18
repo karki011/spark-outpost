@@ -111,7 +111,10 @@ test('a chat lists every pull request it opened, by repo, with checks and review
   await expect(page.locator('header.chat-head')).not.toContainText('4 PRs');
   await shoot(page, 'composer-card', page.locator('.composer-wrap'));
   await showInLinks(page);
-  await expect(page.getByRole('tab', { name: 'Links' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Resources' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   const groups = links(page).getByRole('heading', { level: 3 });
   await expect(groups).toHaveText(['acme/widgets', 'acme/gadgetsoutside', 'acme/vaultoutside']);

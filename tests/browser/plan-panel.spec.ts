@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(() => repo.remove());
 
-const planTab = (page: Page) => workPanel(page).getByRole('tab', { name: 'Plan' });
+const planTab = (page: Page) => workPanel(page).getByRole('button', { name: 'Plan', exact: true });
 const readyLine = (page: Page) => card(page, /^Plan ready/);
 const panelWidth = async (page: Page) =>
   Math.round((await workPanel(page).boundingBox())?.width ?? 0);
@@ -32,7 +32,7 @@ test('with Reduce Motion the Work panel changes width for the plan at once', asy
   await send(page, 'Add CSV export #planmode #longplan #build');
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => panelWidth(page)).toBe(640);
-  await workPanel(page).getByRole('tab', { name: 'Links' }).click();
+  await workPanel(page).getByRole('tab', { name: 'Resources' }).click();
   expect(await panelWidth(page)).toBe(432);
   await planTab(page).click();
   expect(await panelWidth(page)).toBe(640);
@@ -45,11 +45,11 @@ test('choosing the Plan tab in the overlay Work panel keeps focus on the tab', a
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
   await page.setViewportSize({ width: 1000, height: 800 });
   await readyLine(page).getByRole('button', { name: 'Review' }).click();
-  const links = workPanel(page).getByRole('tab', { name: 'Links' });
+  const links = workPanel(page).getByRole('tab', { name: 'Resources' });
   await links.click();
   await expect(links).toBeFocused();
   await planTab(page).click();
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(planTab(page)).toBeFocused();
 });
 
@@ -62,13 +62,13 @@ test('the Spark autonomy row in the rail leaves the Plan tab and focuses the set
   await send(page, 'Add CSV export #planmode #longplan #build');
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
   await readyLine(page).getByRole('button', { name: 'Review' }).click();
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   await workPanel(page).getByRole('button', { name: 'Hide work panel' }).click();
   await page
     .getByRole('region', { name: 'Chat context' })
     .getByRole('button', { name: /^Spark autonomy: / })
     .click();
-  await expect(workPanel(page).getByRole('tab', { name: 'Links' })).toHaveAttribute(
+  await expect(workPanel(page).getByRole('tab', { name: 'Resources' })).toHaveAttribute(
     'aria-selected',
     'true',
   );

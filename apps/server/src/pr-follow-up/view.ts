@@ -64,6 +64,7 @@ export async function watchView(db: Queryable, watch: TrackedPull, excerptChars?
       .length,
     approvalId: watch.approvalId,
     roundRunId: watch.phase === 'fixing' ? watch.roundRunId : null,
+    headSha: watch.headSha,
     lastPolledAt: watch.lastPolledAt?.toISOString() ?? null,
     nextPollAt: watch.phase === 'done' ? null : watch.nextPollAt.toISOString(),
     pollProblem: watch.pollProblem,

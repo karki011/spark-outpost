@@ -18,13 +18,13 @@ describe('opening the agents list', () => {
     const setView = vi.fn();
     const { result } = renderHook(() => useAgentsOn('plan'));
     act(() => result.current.agents.open({ setView }, result.current.setTab, RUN));
-    expect(result.current.tab).toBe('links');
+    expect(result.current.tab).toBe('crew');
     expect(setView).toHaveBeenCalledWith('work');
   });
 
-  it('keeps any other tab', () => {
+  it('switches from Changes to Agents', () => {
     const { result } = renderHook(() => useAgentsOn('changes'));
     act(() => result.current.agents.open({ setView: vi.fn() }, result.current.setTab, RUN));
-    expect(result.current.tab).toBe('changes');
+    expect(result.current.tab).toBe('crew');
   });
 });

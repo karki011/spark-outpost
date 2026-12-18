@@ -251,6 +251,22 @@ export function ChatContent({
       />
     </>
   );
+  const context =
+    detail.data && !terminalSession && !terminalDraft
+      ? {
+          detail: detail.data,
+          repos,
+          taskId,
+          task: railTask,
+          autonomy: autonomyLevel,
+          collapsed: rail.collapsed,
+          overlay: rail.state === 'overlay',
+          onCollapse: rail.setCollapsed,
+          onTab: openPanelTab,
+          onAutonomy: openAutonomyPanel,
+          onChanges: reviewChanges,
+        }
+      : null;
   const Landmark = pane.landmark;
   return (
     <ChatContexts
@@ -416,21 +432,9 @@ export function ChatContent({
             </>
           )}
           {welcome && <RecentChats onOpenChat={onOpenChat} />}
-          {detail.data && rail.state !== 'hidden' && !terminalSession && !terminalDraft && (
-            <ChatRail
-              detail={detail.data}
-              repos={repos}
-              taskId={taskId}
-              task={railTask}
-              autonomy={autonomyLevel}
-              collapsed={rail.collapsed}
-              overlay={rail.state === 'overlay'}
-              onCollapse={rail.setCollapsed}
-              onTab={openPanelTab}
-              onAutonomy={openAutonomyPanel}
-              onChanges={reviewChanges}
-            />
-          )}
+          {context &&
+            (!panel.open || panel.view !== 'work' || !task) &&
+            rail.state !== 'hidden' && <ChatRail {...context} />}
           {!remote && !terminalSession && !terminalDraft && (
             <TerminalDock chatId={conversationId} preload={repos.length > 0} />
           )}
@@ -438,6 +442,7 @@ export function ChatContent({
         </Landmark>
         {panel.available && (
           <WorkPanel
+            sessionContext={context}
             conversationId={conversationId}
             task={task}
             autonomy={

@@ -286,7 +286,7 @@ test('a finished turn keeps its sub-agents, nested ones under their parent, afte
   await expect(cards.nth(0)).toContainText('Ran pnpm test');
   await expect(cards.nth(0)).toContainText('Found 4 routes and moved them.');
   await shot(page, 'subagents-chat-finished.png');
-  await page.getByRole('tab', { name: 'Cost' }).click();
+  await page.getByRole('button', { name: 'Cost', exact: true }).click();
   await expect(page.locator('.cost-split')).toContainText('Sub-agents 3.4K');
   await expect(page.getByRole('list', { name: 'Usage by sub-agent' })).toContainText('Explore');
   await toggleHeaderPane(page, 'Agent TV');

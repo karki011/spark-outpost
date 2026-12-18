@@ -26,7 +26,7 @@ test.afterEach(() => repo.remove());
 const headStatus = (page: Page) => page.locator('.chat-head .plan-phase');
 const rowStatus = (page: Page) => page.locator('.row.active > .row-open');
 const planningLine = (page: Page) => page.locator('.planning-line');
-const planTab = (page: Page) => workPanel(page).getByRole('tab', { name: 'Plan' });
+const planTab = (page: Page) => workPanel(page).getByRole('button', { name: 'Plan', exact: true });
 const planCard = (page: Page) => card(page, /Approve the plan\?/);
 const readyLine = (page: Page) => card(page, /^Plan ready/);
 const answers = (page: Page) => workPanel(page).getByRole('group', { name: 'Answer the plan' });
@@ -74,7 +74,7 @@ test('the Plan tab opens when planning starts, and the plan is approved there', 
   await send(page, 'Add CSV export #nativeplan #planread #planpause #build');
 
   await expectPlanning(page);
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   const writing = workPanel(page).getByRole('region', { name: 'Plan', exact: true });
   await expect(writing).toHaveAttribute('aria-busy', 'true');
   await expect(writing.getByRole('status')).toHaveText('The agent is writing the plan');
@@ -135,7 +135,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
   await expectPlanning(page);
   await expect(rowStatus(page)).toHaveAccessibleDescription(/Planning · no files change/);
   await expect(page.locator('.row.active')).toHaveClass(/st-running/);
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   const draft = workPanel(page).getByRole('region', { name: 'Draft' });
   await expect(draft).toContainText('the agent is writing');
   await expect(draft.getByRole('heading', { name: 'Add CSV export' })).toBeVisible();
@@ -149,7 +149,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
   await expectPlanning(page);
   await planTab(page).click();
   await expect(workPanel(page).getByRole('region', { name: 'Draft' })).toBeVisible();
-  await workPanel(page).getByRole('tab', { name: 'Links' }).click();
+  await workPanel(page).getByRole('tab', { name: 'Resources' }).click();
 
   await card(page, /^Run /).getByRole('button', { name: 'Yes', exact: true }).click();
 
@@ -162,7 +162,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
   await expect(page.locator('.row.active')).toHaveClass(/st-asking/);
   await expect(planningLine(page)).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'Proposed plan' })).toHaveCount(0);
-  await expect(workPanel(page).getByRole('tab', { name: 'Links' })).toHaveAttribute(
+  await expect(workPanel(page).getByRole('tab', { name: 'Resources' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -170,7 +170,7 @@ test('a long plan is read and answered in the Plan tab, through a reload', async
   const open = line.getByRole('button', { name: 'Review' });
   await expectFocusRing(open);
   await page.keyboard.press('Enter');
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   const review = workPanel(page).getByRole('region', { name: 'Version 1' });
   await expect(review).toContainText('waiting for your review');
   await expect(
@@ -221,12 +221,12 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await turnDone(page);
   await expect(planTab(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Show work panel' }).click();
-  await workPanel(page).getByRole('tab', { name: 'Cost' }).click();
+  await workPanel(page).getByRole('button', { name: 'Cost', exact: true }).click();
 
   await send(page, 'Add CSV export #planmode #build');
   await expect(readyLine(page)).toContainText('Plan ready · Add CSV export', { timeout: 30_000 });
   await expect(headStatus(page)).toHaveText('Plan ready');
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   expect(await focusOutsideWorkPanel(page)).toBe(true);
   await expect(workPanel(page).getByRole('region', { name: 'Version 1' })).toContainText(
     'waiting for your review',
@@ -248,7 +248,7 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await expect(workPanel(page)).not.toHaveClass(/\bon\b/);
   await line.getByRole('button', { name: 'Review' }).click();
   await expect(workPanel(page)).toHaveClass(/\bon\b/);
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(workPanel(page).getByRole('region', { name: 'Version 2' })).toContainText(
     'waiting for your review',
   );
@@ -321,7 +321,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   const footer = panel.getByRole('button', { name: 'Audit this session' });
   const handle = page.getByRole('separator', { name: 'Resize work panel' });
   await page.getByRole('button', { name: 'Show work panel' }).click();
-  await panel.getByRole('tab', { name: 'Cost' }).click();
+  await panel.getByRole('button', { name: 'Cost', exact: true }).click();
   await handle.focus();
   await page.keyboard.press('Home');
   await expect.poll(() => panelWidth(page)).toBe(340);
@@ -330,7 +330,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
 
   await send(page, 'Add CSV export #planmode #longplan #build');
   await expect(readyLine(page)).toBeVisible({ timeout: 30_000 });
-  await expect(planTab(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(planTab(page)).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => panelWidth(page)).toBe(528);
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.setViewportSize({ width: 1600, height: 460 });
@@ -339,7 +339,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await expect(autonomy).toBeHidden();
   await expect(footer).toBeHidden();
   await expect(panel.getByRole('list', { name: 'Waiting for you' })).toHaveCount(0);
-  await expect(panel.getByRole('tab', { name: 'Links' })).toBeVisible();
+  await expect(panel.getByRole('tab', { name: 'Resources' })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Hide work panel' })).toBeVisible();
   await shots(page, 'plan-full-top');
 
@@ -369,7 +369,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await thread.evaluate((node, top) => (node.scrollTop = top), middle);
   const threadTop = () => thread.evaluate((node) => node.scrollTop);
 
-  await panel.getByRole('tab', { name: 'Links' }).click();
+  await panel.getByRole('tab', { name: 'Resources' }).click();
   await expect.poll(() => panelWidth(page)).toBe(340);
   expect(await threadTop()).toBe(middle);
   await expect(chatBlock).toBeVisible();
@@ -383,7 +383,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await handle.focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => panelWidth(page)).toBe(624);
-  await panel.getByRole('tab', { name: 'Links' }).click();
+  await panel.getByRole('tab', { name: 'Resources' }).click();
   await expect.poll(() => panelWidth(page)).toBe(340);
   await planTab(page).click();
   await expect.poll(() => panelWidth(page)).toBe(624);

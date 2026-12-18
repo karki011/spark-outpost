@@ -62,7 +62,7 @@ test('a pull request the agent only mentioned can be worked on in this chat', as
   const show = page.getByRole('button', { name: 'Show work panel' });
   await expect(panel.or(show).first()).toBeVisible();
   if (!(await panel.isVisible())) await show.click();
-  await panel.getByRole('tab', { name: 'Links' }).click();
+  await panel.getByRole('tab', { name: 'Resources' }).click();
   await expect(panel).toContainText('Mentioned by the agent');
 
   const work = panel.getByRole('button', { name: 'Work on pull request #2818 in this chat' });
@@ -83,6 +83,7 @@ test('the Work panel offers a pull request to a chat that already has its own br
   const show = page.getByRole('button', { name: 'Show work panel' });
   await expect(panel.or(show).first()).toBeVisible();
   if (await show.isVisible()) await show.click();
+  await panel.getByRole('tab', { name: 'Resources' }).click();
   await panel.getByRole('button', { name: 'Work on a pull request…' }).click();
   await expect(panel).toContainText(
     'This chat switches to its branch; earlier work stays on spark/tidy-1a2b.',

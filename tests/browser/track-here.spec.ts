@@ -59,7 +59,7 @@ async function openLinks(page: Page) {
   const show = page.getByRole('button', { name: 'Show work panel' });
   await expect(panel.or(show).first()).toBeVisible();
   if (!(await panel.isVisible())) await show.click();
-  await panel.getByRole('tab', { name: 'Links' }).click();
+  await panel.getByRole('tab', { name: 'Resources' }).click();
   return panel;
 }
 
@@ -98,4 +98,61 @@ test('a mentioned pull request can be tracked here, and one another chat has nam
 
   await opened.click();
   await expect(page.locator('.chat-title')).toHaveText(OTHER_TITLE);
+});
+
+test('change sources isolate local work from tracked PRs and handle missing patches', async ({
+  page,
+}) => {
+  await seedTrackedPulls();
+  let release!: () => void;
+  const pending = new Promise<void>((done) => {
+    release = done;
+  });
+  let calls = 0;
+  await page.route('**/pull-requests/*/files', async (route) => {
+    calls++;
+    await pending;
+    if (calls === 2) {
+      await route.fulfill({ status: 503, json: { error: 'GitHub unavailable' } });
+      return;
+    }
+    await route.fulfill({
+      json: {
+        files:
+          calls === 1
+            ? [
+                { path: 'src/app.ts', added: 3, removed: 1, patch: '+example' },
+                { path: 'src/image.png', added: null, removed: null, patch: null },
+              ]
+            : [],
+        more: false,
+      },
+    });
+  });
+  await openChats(page);
+  await expect(page.locator('.chat-title')).toHaveText(SEED_TITLE);
+  const panel = await openLinks(page);
+  await panel.getByRole('tab', { name: 'Changes' }).click();
+  const picker = panel.getByRole('button', { name: 'Change source' });
+  await expect(picker).toHaveText('This chat');
+  expect(calls).toBe(0);
+  await picker.click();
+  await page.getByRole('menuitemradio', { name: /#7 · acme\/widgets/ }).click();
+  await expect(panel.getByText('Loading pull request files')).toBeVisible();
+  release();
+  await expect(panel.getByText('Read only')).toBeVisible();
+  await expect(panel.getByText('2 files')).toBeVisible();
+  await panel.getByRole('searchbox').fill('image');
+  await panel.getByRole('button', { name: /image.png/ }).click();
+  await expect(panel).toContainText('No inline diff available');
+  await expect(panel).not.toContainText('undefined');
+  await expect(panel).not.toContainText('null');
+  await picker.click();
+  await page.getByRole('menuitemradio', { name: /#8 · acme\/widgets/ }).click();
+  await expect(panel.getByRole('alert')).toContainText('Couldn’t load pull request files');
+  await panel.getByRole('button', { name: 'Try again' }).click();
+  await expect(panel).toContainText('No changed files.');
+  await picker.click();
+  await page.getByRole('menuitemradio', { name: /This chat/ }).click();
+  await expect(panel.getByText('Read only')).toHaveCount(0);
 });
