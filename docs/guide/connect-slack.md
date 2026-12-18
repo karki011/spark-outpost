@@ -18,11 +18,11 @@ The card shows the workspace and name you signed in with. It offers **Update sla
 
 ## What asks first
 
-| The agent wants to                                | Spark                                               |
-| ------------------------------------------------- | --------------------------------------------------- |
-| Read channels, threads, direct messages or search | Follows the chat's [mode](modes-and-levels.md).     |
-| Send, edit, delete, react or change anything else | Asks on a card, in every mode.                      |
-| Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks. |
+| The agent wants to                                | Spark                                                 |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| Read channels, threads, direct messages or search | Follows the chat's [mode](modes-and-levels.md).       |
+| Send, edit, delete, react or change anything else | Asks on a card unless your Spark rules say otherwise. |
+| Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks.   |
 
 Change these under **Settings → Spark rules → Slack commands** ([rows](protected-paths.md)).
 

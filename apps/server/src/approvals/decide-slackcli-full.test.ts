@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ModePosture } from '@spark-outpost/contracts';
-import { RECOMMENDED_RULES } from '../spark-rules/recommended.ts';
+import { RECOMMENDED_RULES, userRules } from '../spark-rules/recommended.ts';
+import type { SparkRuleSet } from '../spark-rules/resolve.ts';
 import { decide, NO_RUN_RULES, type ApprovalRequest } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
 
@@ -8,7 +9,7 @@ const ROOT = '/work/app/.spark/worktrees/chat-1';
 const CLI = '/Users/me/.local/bin/slackcli';
 const files: FileLister = { glob: () => [], walk: () => [], script: () => null };
 
-function verdict(command: string, posture: ModePosture) {
+function verdict(command: string, posture: ModePosture, rules: SparkRuleSet = RECOMMENDED_RULES) {
   const asked: ApprovalRequest = {
     toolCallId: 't1',
     rpcId: null,
@@ -27,7 +28,7 @@ function verdict(command: string, posture: ModePosture) {
     changesProject: true,
     files,
     browserData: '/Users/me/Library/Application Support/Spark Outpost',
-    sparkRules: { rules: RECOMMENDED_RULES, once: [] },
+    sparkRules: { rules, once: [] },
     publish: {
       grant: { level: 'hands-off', requested: false },
       task: { branch: 'spark/x', protectedBranches: ['main'] },
@@ -61,5 +62,20 @@ describe('slackcli under the recommended rules, through the whole gate', () => {
     for (const posture of ['asks', 'auto', 'full_access'] as const) {
       expect(verdict(`${CLI} auth logout`, posture)).toBe('reject');
     }
+  });
+
+  it('refuses a sign-in change run from a heredoc', () => {
+    for (const posture of ['asks', 'auto', 'full_access'] as const) {
+      expect(verdict(`cat <<EOF\n$(${CLI} auth logout)\nEOF`, posture), posture).toBe('reject');
+      const nested = `cat <<EOF\n$(${CLI} auth logout$(printf ''))\nEOF`;
+      expect(verdict(nested, posture), posture).toBe('reject');
+    }
+  });
+
+  it('refuses a send that also writes where a rule denies it', () => {
+    const denying = userRules(JSON.stringify({ permissions: { deny: ['WriteOutside'] } }));
+    const send = `${CLI} messages send --recipient-id=C1 --message=Hi`;
+    expect(verdict(`${send}; echo bad > /Users/me/outside.txt`, 'auto', denying)).toBe('reject');
+    expect(verdict(send, 'auto', denying)).toBe('ask');
   });
 });

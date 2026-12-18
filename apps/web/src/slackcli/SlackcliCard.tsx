@@ -1,12 +1,17 @@
 import '../ship/github-card.css';
 import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SLACKCLI_SIGN_IN_COMMAND, type SlackcliStatus } from '@spark-outpost/contracts';
+import type { SlackcliStatus } from '@spark-outpost/contracts';
 import { ConnectorCard } from '../connectors/ConnectorCard.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
 import { slackcliApi, slackcliKeys } from './slackcli-api.ts';
-import { SLACKCLI_DESCRIPTION, slackcliLine, slackcliStep } from './slackcli-model.ts';
+import {
+  SLACKCLI_DESCRIPTION,
+  signInCommand,
+  slackcliLine,
+  slackcliStep,
+} from './slackcli-model.ts';
 
 const SIGNING_IN_POLL_MS = 2000;
 
@@ -43,17 +48,22 @@ function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean
         </button>
         <InfoTip topic="signing in to Slack" text={ABOUT_SIGN_IN} />
       </div>
+      {signIn.error && (
+        <p className="gh-err" role="alert">
+          {signIn.error.message}
+        </p>
+      )}
       {status.signInFailed && (
         <>
           <p className="gh-err" role="alert">
-            The sign-in did not finish. Try again, or run <code>{SLACKCLI_SIGN_IN_COMMAND}</code> in
-            Terminal.
+            The sign-in did not finish. Try again, or run <code>{signInCommand(status.path)}</code>{' '}
+            in Terminal.
           </p>
           <div className="cx-actions">
             <button
               type="button"
               className="btn line sm"
-              onClick={() => copy(SLACKCLI_SIGN_IN_COMMAND)}
+              onClick={() => copy(signInCommand(status.path))}
             >
               {copyButtonText(state)} command
             </button>

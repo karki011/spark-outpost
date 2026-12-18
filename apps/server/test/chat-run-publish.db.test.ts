@@ -10,6 +10,7 @@ import { CHAT_PUBLISH_REASON } from '../src/approvals/decide.ts';
 import { agentEnvironment } from '../src/agents/acp/agent-env.ts';
 import {
   GIT_CONFIG_ASK_RULE,
+  SLACKCLI_ASK_RULE,
   PUBLISH_ASK_RULES,
   agentDefinitions,
 } from '../src/agents/acp/agents.ts';
@@ -129,6 +130,7 @@ describe("the chat's own changing run through the turn seam", () => {
     ).meta.claudeCode.options.settings;
     expect((permissions.ask ?? []).filter((rule) => rule.startsWith('Bash('))).toEqual([
       GIT_CONFIG_ASK_RULE,
+      SLACKCLI_ASK_RULE,
       ...PUBLISH_ASK_RULES,
     ]);
     expect(permissions.deny).not.toContain('Bash(gh:*)');

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { chmod, lstat, mkdir, rename, rm } from 'node:fs/promises';
+import { chmod, link, lstat, mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -19,6 +19,7 @@ export interface InstallSlackcliDeps {
   mayReplace: (() => Promise<boolean>) | null;
   asset: SlackcliAsset;
   fetch: typeof fetch;
+  beforePublish?: (staged: string, target: string) => Promise<void>;
 }
 
 async function download(url: string, file: string, asset: SlackcliAsset, get: typeof fetch) {
@@ -52,6 +53,20 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
+async function publishNew(partial: string, target: string): Promise<void> {
+  try {
+    await link(partial, target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+      throw new SlackcliInstallError(`Spark could not put slackcli at ${target}.`);
+    }
+    throw new SlackcliInstallError(
+      `A file appeared at ${target} during the download, so Spark left it alone. Move it, then try again.`,
+    );
+  }
+  await rm(partial, { force: true }).catch(() => undefined);
+}
+
 export async function installSlackcli(deps: InstallSlackcliDeps): Promise<string> {
   const target = slackcliFileIn(deps.binDir);
   const partial = path.join(deps.binDir, `.slackcli-download-${randomUUID()}`);
@@ -69,7 +84,9 @@ export async function installSlackcli(deps: InstallSlackcliDeps): Promise<string
         `The file at ${target} changed during the download, so Spark left it alone.`,
       );
     }
-    await rename(partial, target);
+    await deps.beforePublish?.(partial, target);
+    if (deps.mayReplace) await rename(partial, target);
+    else await publishNew(partial, target);
     return target;
   } catch (error) {
     await rm(partial, { force: true });

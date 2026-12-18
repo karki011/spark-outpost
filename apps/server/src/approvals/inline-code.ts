@@ -93,8 +93,36 @@ export function withoutHereText(command: string): string {
     .replace(HERESTRING, ' ');
 }
 
-const RUNS_HERE_TEXT =
-  /(?:^|[\s;&|(])(?:sh|bash|zsh|dash|ksh|fish|python[\d.]*|node|ruby|perl|php|ssh|eval|xargs|sudo|env)\b/;
+const RUNNER = 'sh|bash|zsh|dash|ksh|fish|python[\\d.]*|node|ruby|perl|php|ssh|eval|xargs|sudo|env';
+const RUNS_HERE_TEXT = new RegExp(`(?:^|[\\s;&|(])(?:${RUNNER})\\b`);
+const NAMES_A_RUNNER = new RegExp(`(?:^|[\\s;&|(/])(?:${RUNNER})\\b`);
+
+export function namesARunner(command: string): boolean {
+  return NAMES_A_RUNNER.test(withoutHereText(command));
+}
+
+export interface Heredoc {
+  before: string;
+  after: string;
+  body: string;
+  quoted: boolean;
+  runs: boolean;
+  prefix: string;
+}
+
+export function heredocs(command: string): Heredoc[] {
+  return [...command.matchAll(HEREDOC)].map((match) => {
+    const before = command.slice(command.lastIndexOf('\n', match.index) + 1, match.index);
+    return {
+      before,
+      after: match[3]!,
+      body: match[4]!,
+      quoted: Boolean(match[1]),
+      runs: RUNS_HERE_TEXT.test(before),
+      prefix: command.slice(0, match.index),
+    };
+  });
+}
 
 export function withoutDataHeredocs(command: string): string {
   return command.replace(HEREDOC, (match: string, ...groups: unknown[]) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SlackcliStatus } from '@spark-outpost/contracts';
-import { slackcliLine, slackcliStep } from './slackcli-model.ts';
+import { signInCommand, slackcliLine, slackcliStep } from './slackcli-model.ts';
 
 const BASE: SlackcliStatus = {
   path: null,
@@ -36,5 +36,20 @@ describe('the slackcli card', () => {
     };
     expect(slackcliStep(ended as SlackcliStatus)).toBe('sign_in_again');
     expect(slackcliStep(offline as SlackcliStatus)).toBe('unreachable');
+  });
+
+  describe('the Terminal sign-in command', () => {
+    it('runs the copy that was found, quoted for the shell', () => {
+      expect(signInCommand('/Users/me/.local/bin/slackcli')).toBe(
+        "'/Users/me/.local/bin/slackcli' auth login-auto",
+      );
+      expect(signInCommand("/Users/o'neil/bin/slackcli")).toBe(
+        "'/Users/o'\\''neil/bin/slackcli' auth login-auto",
+      );
+      expect(signInCommand('/Users/me/$&/slackcli')).toBe(
+        "'/Users/me/$&/slackcli' auth login-auto",
+      );
+      expect(signInCommand(null)).toBe('slackcli auth login-auto');
+    });
   });
 });

@@ -10,6 +10,7 @@ export interface SparkFloor {
   remotes: FlagEffect;
   instructions: FlagEffect;
   gitConfig: FlagEffect;
+  slackcli: boolean;
 }
 
 function flagEffect(rules: SparkRuleSet, id: FloorRuleId): FlagEffect {
@@ -24,6 +25,8 @@ export function sparkFloor(rules: SparkRuleSet): SparkFloor {
     remotes: flagEffect(rules, 'GitRemote'),
     instructions: flagEffect(rules, 'InstructionFile(edit)'),
     gitConfig: flagEffect(rules, 'GitConfig'),
+    slackcli:
+      flagEffect(rules, 'Slackcli(write)') !== null || flagEffect(rules, 'Slackcli(auth)') !== null,
   };
 }
 

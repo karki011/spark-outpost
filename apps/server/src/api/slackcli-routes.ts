@@ -46,7 +46,12 @@ export function slackcliRouter(slackcli: SlackcliService): Router {
   });
 
   router.delete('/slackcli', async (_req, res) => {
-    res.json(await slackcli.remove());
+    try {
+      res.json(await slackcli.remove());
+    } catch (error) {
+      if (!(error instanceof SlackcliInstallError)) throw error;
+      res.status(502).json({ error: error.message });
+    }
   });
 
   return router;

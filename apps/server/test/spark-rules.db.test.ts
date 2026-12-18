@@ -32,7 +32,6 @@ import { createTestDb, eventually, type TestDb } from './support.ts';
 
 const WORKFLOW = 'gh workflow run cd-staging.yml';
 const RELEASE = 'gh release create v1.2.0 --notes "Release"';
-const ASKS_WITH_NO_FILE: readonly string[] = ['WriteOutside', 'Slackcli(write)', 'Slackcli(auth)'];
 
 let t: TestDb;
 let root: string;
@@ -264,7 +263,7 @@ describe("Spark's rules file", () => {
   const fileRules = async () =>
     JSON.parse(await readFile(userFile(), 'utf8')) as { permissions: Record<string, string[]> };
 
-  it('with no file, leaves every gh command to the mode and every rule but writing outside and slackcli unset', async () => {
+  it('with no file, leaves every gh command to the mode and asks only for writing outside and Slack', async () => {
     await rm(userFile());
     const run = await doRun(t, root);
     const { gate } = gateFor(run.runId, 'bypassPermissions');
@@ -274,13 +273,13 @@ describe("Spark's rules file", () => {
     const view = await sparkRules();
     expect(view.ghAllowed).toEqual([]);
     expect(view.rows.every((row) => row.source === null)).toBe(true);
-    const asking = view.rows.filter((row) => row.ids.some((id) => ASKS_WITH_NO_FILE.includes(id)));
-    expect(asking.map((row) => [row.ids, row.choice])).toEqual([
-      [['WriteOutside'], 'ask'],
-      [['Slackcli(write)'], 'ask'],
-      [['Slackcli(auth)'], 'ask'],
-    ]);
-    const others = view.rows.filter((row) => !asking.includes(row));
+    const outside = view.rows.filter((row) => row.ids.includes('WriteOutside'));
+    expect(outside.map((row) => row.choice)).toEqual(['ask']);
+    const slack = view.rows.filter((row) => row.ids.some((id) => id.startsWith('Slackcli')));
+    expect(slack.every((row) => row.choice === 'ask')).toBe(true);
+    const others = view.rows.filter(
+      (row) => !row.ids.includes('WriteOutside') && !slack.includes(row),
+    );
     expect(others.every((row) => row.choice === 'mode')).toBe(true);
   });
 

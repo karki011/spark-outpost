@@ -1,8 +1,13 @@
 import { floorRuling, floorEffect, type SparkRuleSet } from '../spark-rules/resolve.ts';
 import type { FloorRuleId } from '../spark-rules/rule-ids.ts';
-import type { Decision } from './decide.ts';
+import type { ApprovalRequest, Decision } from './decide.ts';
+import type { FileLister } from './file-lister.ts';
+import { railsWith } from './floor-rules.ts';
+import { alwaysAsk } from './rails.ts';
+import type { ShellView } from './shell-view.ts';
 import { managedRuleReason } from './gh-rules.ts';
 import { slackcliUses, type SlackcliUse } from './slackcli-commands.ts';
+import { secretSendReason } from './taint.ts';
 
 const RULE_OF: Readonly<Record<Exclude<SlackcliUse, 'read'>, FloorRuleId>> = {
   write: 'Slackcli(write)',
@@ -53,4 +58,18 @@ export function slackcliDecision(
   if (refused) return refusal(rules, refused);
   const asked = used.find((rule) => floorEffect(rules, rule) === 'ask');
   return asked ? { verdict: 'ask', reason: ASK_REASON[asked]!, rule: asked } : null;
+}
+
+export function slackAsked(
+  slack: Decision,
+  secretFiles: string[] | null,
+  request: ApprovalRequest,
+  files: FileLister,
+  view: ShellView | null,
+  rules: SparkRuleSet,
+): Decision {
+  const denied = alwaysAsk(request, files, view, railsWith(rules, 'deny'));
+  if (denied) return { verdict: 'reject', reason: denied.reason, rule: denied.rule };
+  if (!secretFiles || slack.verdict !== 'ask') return slack;
+  return { ...slack, reason: secretSendReason(secretFiles), secretSend: secretFiles };
 }

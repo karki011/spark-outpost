@@ -164,13 +164,14 @@ describe('with no Spark rules, the agent’s mode decides', () => {
     }
   });
 
-  it('turns every agent flag off', async () => {
+  it('turns every agent flag off but the one for slackcli', async () => {
     expect(sparkFloor(await emptyRules(null))).toEqual({
       secretEdits: false,
       forcePush: false,
       remotes: null,
       instructions: null,
       gitConfig: null,
+      slackcli: true,
     });
   });
 });

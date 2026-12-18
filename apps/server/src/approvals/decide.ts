@@ -27,7 +27,7 @@ import {
 import { modeAllows } from './mode-allows.ts';
 import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
-import { slackcliDecision } from './slackcli-rules.ts';
+import { slackAsked, slackcliDecision } from './slackcli-rules.ts';
 import {
   adoptedForceReason,
   ruled,
@@ -367,7 +367,8 @@ function ruledDecide(
     },
   );
   if (denied) return denied;
-  if (slack) return slack;
+  const files = options.files ?? NO_FILES;
+  if (slack) return slackAsked(slack, found, request, files, view, rules);
   if (ghAsked?.verdict === 'ask') {
     return found ? { ...ghAsked, reason: secretSendReason(found), secretSend: found } : ghAsked;
   }
@@ -388,7 +389,6 @@ function ruledDecide(
     return { verdict: 'ask', reason: INSTRUCTION_REASON, instructionFiles: guarded.instructions };
   }
   if (found) return { verdict: 'ask', reason: secretSendReason(found), secretSend: found };
-  const files = options.files ?? NO_FILES;
   const weighed: Weighing = { posture, asked, request, view, published, files };
   return noted(byMode(weighed, runRules, allowlist, options), sentOut(request, files, options));
 }

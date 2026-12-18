@@ -1,4 +1,4 @@
-import type { SlackcliStatus } from '@spark-outpost/contracts';
+import { SLACKCLI_SIGN_IN_COMMAND, type SlackcliStatus } from '@spark-outpost/contracts';
 
 export const SLACKCLI_DESCRIPTION =
   'Let agents read and write Slack as you through slackcli, an unofficial tool that needs no Slack app.';
@@ -22,4 +22,10 @@ export function slackcliLine(status: SlackcliStatus): string {
   if (step === 'unreachable') return 'Installed. Slack could not be reached to check the sign-in.';
   const { workspace, user } = status.account ?? { workspace: null, user: null };
   return `Signed in to ${workspace ?? 'Slack'} as ${user ?? 'you'}`;
+}
+
+export function signInCommand(file: string | null): string {
+  if (!file) return SLACKCLI_SIGN_IN_COMMAND;
+  const quoted = `'${file.replace(/'/g, `'\\''`)}'`;
+  return SLACKCLI_SIGN_IN_COMMAND.replace(/^slackcli/, () => quoted);
 }

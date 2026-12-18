@@ -1,4 +1,5 @@
-import { chmod, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, link, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { SLACKCLI_VERSION, type SlackcliStatus } from '@spark-outpost/contracts';
@@ -22,6 +23,7 @@ export interface SlackcliService {
 }
 
 type MayReplace = (() => Promise<boolean>) | null;
+type RecordCopy = (staged: string, target: string) => Promise<void>;
 
 export interface SlackcliServiceDeps {
   recordFile: string;
@@ -30,7 +32,7 @@ export interface SlackcliServiceDeps {
   installedVersion: (file: string) => Promise<string | null>;
   workspaces: (file: string) => ReturnType<typeof slackcliWorkspaces>;
   signIn: (file: string) => Promise<boolean>;
-  download: (mayReplace: MayReplace) => Promise<string>;
+  download: (mayReplace: MayReplace, record: RecordCopy) => Promise<string>;
   installable: boolean;
   now?: () => number;
 }
@@ -61,11 +63,21 @@ async function installedCopy(recordFile: string): Promise<string | null> {
 }
 
 export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
-  let installing: Promise<void> | null = null;
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const mine = turn.then(work, work);
+    turn = mine.catch(() => undefined);
+    return mine;
+  };
   let signingIn = false;
   let signInFailed = false;
   const now = deps.now ?? Date.now;
   let asked: { file: string; at: number; answer: ReturnType<typeof ask> } | null = null;
+  let changes = 0;
+  const forget = () => {
+    asked = null;
+    changes += 1;
+  };
   const ask = (file: string) =>
     Promise.all([deps.account(file), deps.installedVersion(file), deps.workspaces(file)]);
   const details = (file: string) => {
@@ -73,9 +85,16 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
     if (!asked || !fresh) asked = { file, at: now(), answer: ask(file) };
     return asked.answer;
   };
+  const current = async (file: string) => {
+    for (;;) {
+      const before = changes;
+      const found = await details(file);
+      if (changes === before) return found;
+    }
+  };
   const status = async (): Promise<SlackcliStatus> => {
     const [file, ours] = await Promise.all([deps.find(), installedCopy(deps.recordFile)]);
-    const [account, installedVersion, workspaces] = file ? await details(file) : [null, null, []];
+    const [account, installedVersion, workspaces] = file ? await current(file) : [null, null, []];
     return {
       path: file,
       installedBySpark: file !== null && file === ours,
@@ -90,34 +109,44 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       workspaces,
     };
   };
-  const downloadOnce = async (mayReplace: MayReplace) => {
-    installing ??= download(mayReplace).finally(() => {
-      installing = null;
-      asked = null;
-    });
-    await installing;
-  };
   const download = async (mayReplace: MayReplace) => {
-    const file = await deps.download(mayReplace);
-    await mkdir(path.dirname(deps.recordFile), { recursive: true });
-    await writeFile(deps.recordFile, `${file}\n${await fileMark(file)}\n`);
+    const before = await recorded(deps.recordFile);
+    try {
+      await deps.download(mayReplace, async (staged, target) =>
+        writeRecord(deps.recordFile, `${target}\n${await fileMark(staged)}\n`),
+      );
+    } catch (error) {
+      if ((await recorded(deps.recordFile)) === before) throw error;
+      if (!before) await rm(deps.recordFile, { force: true });
+      else
+        await writeRecord(deps.recordFile, `${before}\n`).catch(() => {
+          throw new SlackcliInstallError(
+            `${error instanceof Error ? error.message : 'The install failed.'} Spark also could not restore its record of the copy it installed, so it can no longer update or uninstall that copy.`,
+          );
+        });
+      throw error;
+    } finally {
+      forget();
+    }
   };
   return {
     status,
-    install: async () => {
-      if (!deps.installable) {
-        throw new SlackcliInstallError('Spark has no slackcli download for this computer.');
-      }
-      if ((await deps.find()) === null) await downloadOnce(null);
-      return status();
-    },
-    update: async () => {
-      const current = await status();
-      if (current.installedBySpark && current.updateAvailable && deps.installable) {
-        await downloadOnce(async () => (await installedCopy(deps.recordFile)) !== null);
-      }
-      return status();
-    },
+    install: () =>
+      inTurn(async () => {
+        if (!deps.installable) {
+          throw new SlackcliInstallError('Spark has no slackcli download for this computer.');
+        }
+        if ((await deps.find()) === null) await download(null);
+        return status();
+      }),
+    update: () =>
+      inTurn(async () => {
+        const current = await status();
+        if (current.installedBySpark && current.updateAvailable && deps.installable) {
+          await download(async () => (await installedCopy(deps.recordFile)) !== null);
+        }
+        return status();
+      }),
     signIn: async () => {
       const file = await deps.find();
       if (file && !signingIn) {
@@ -129,21 +158,57 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
           .then((worked) => {
             signInFailed = !worked;
             signingIn = false;
-            asked = null;
+            forget();
           });
       }
       return status();
     },
-    remove: async () => {
-      await installing?.catch(() => undefined);
-      const ours = await installedCopy(deps.recordFile);
-      if (ours) await rm(ours, { force: true });
-      await rm(deps.recordFile, { force: true });
-      signInFailed = false;
-      asked = null;
-      return status();
-    },
+    remove: () =>
+      inTurn(async () => {
+        await asked?.answer.catch(() => undefined);
+        await removeOwnCopy(deps.recordFile);
+        await rm(deps.recordFile, { force: true });
+        signInFailed = false;
+        forget();
+        return status();
+      }),
   };
+}
+
+async function writeRecord(recordFile: string, text: string): Promise<void> {
+  const staged = `${recordFile}.${randomUUID()}`;
+  await mkdir(path.dirname(recordFile), { recursive: true });
+  try {
+    await writeFile(staged, text);
+    await rename(staged, recordFile);
+  } catch (error) {
+    await rm(staged, { force: true });
+    throw error;
+  }
+}
+
+async function removeOwnCopy(recordFile: string): Promise<void> {
+  const [file, mark] = ((await recorded(recordFile)) ?? '').split('\n');
+  if (!file || !mark) return;
+  const claimed = `${file}.spark-removing-${randomUUID()}`;
+  try {
+    await rename(file, claimed);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+    throw new SlackcliInstallError(`Spark could not remove ${file}. Remove it yourself.`);
+  }
+  if ((await fileMark(claimed)) === mark) {
+    await rm(claimed, { force: true });
+    return;
+  }
+  try {
+    await link(claimed, file);
+  } catch {
+    throw new SlackcliInstallError(
+      `The file at ${file} was not the copy Spark installed, and Spark could not put it back. It is at ${claimed}; move it back yourself.`,
+    );
+  }
+  await rm(claimed, { force: true });
 }
 
 function recordFileIn(dataDir: string): string {
@@ -160,9 +225,9 @@ export function realSlackcliService(dataDir: string): SlackcliService {
     installedVersion: (file) => slackcliVersion(file),
     workspaces: (file) => slackcliWorkspaces(file),
     signIn: signInWithBrowser,
-    download: async (mayReplace) => {
+    download: async (mayReplace, beforePublish) => {
       if (!asset) throw new SlackcliInstallError('No download for this computer.');
-      return installSlackcli({ binDir, mayReplace, asset, fetch });
+      return installSlackcli({ binDir, mayReplace, asset, fetch, beforePublish });
     },
     installable: asset !== null,
   });
@@ -189,11 +254,12 @@ export function fakeSlackcliService(dataDir: string): SlackcliService {
       await writeFile(signedInFile, 'yes');
       return true;
     },
-    download: async () => {
+    download: async (_mayReplace, record) => {
       await mkdir(binDir, { recursive: true });
       await rm(signedInFile, { force: true });
       await writeFile(file, '#!/bin/sh\nexit 1\n');
       await chmod(file, 0o755);
+      await record(file, file);
       return file;
     },
     installable: true,
