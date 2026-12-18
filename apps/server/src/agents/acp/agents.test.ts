@@ -9,6 +9,7 @@ import {
   claudeSessionMeta,
   floorAskRules,
   GIT_CONFIG_ASK_RULE,
+  SLACKCLI_ASK_RULE,
   FORCE_PUSH_DENY_RULES,
   secretRules,
 } from './agents.ts';
@@ -138,7 +139,12 @@ describe('Claude session options', () => {
       'ExitPlanMode',
       'AskUserQuestion',
     ]);
-    expect(asking.settings.permissions.ask).toEqual(['WebFetch', 'Monitor', GIT_CONFIG_ASK_RULE]);
+    expect(asking.settings.permissions.ask).toEqual([
+      'WebFetch',
+      'Monitor',
+      GIT_CONFIG_ASK_RULE,
+      SLACKCLI_ASK_RULE,
+    ]);
     expect(project.settings.permissions).not.toHaveProperty('ask');
     expect(project.tools).not.toContain('WebFetch');
     expect(chat.settings.permissions).not.toHaveProperty('ask');
@@ -155,7 +161,7 @@ describe('Claude session options', () => {
       'Monitor',
       ...floorAskRules(options.tools, []),
     ]);
-    expect(bashAsks(options)).toEqual([GIT_CONFIG_ASK_RULE]);
+    expect(bashAsks(options)).toEqual([GIT_CONFIG_ASK_RULE, SLACKCLI_ASK_RULE]);
     expect(options.settings.permissions).toMatchObject({
       blockReadsOutsideWorkingDirectories: false,
       deny: expect.arrayContaining([...FORCE_PUSH_DENY_RULES, 'Edit(**/.env)']),

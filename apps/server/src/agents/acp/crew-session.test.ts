@@ -118,6 +118,7 @@ describe('Claude may read every crew folder and never edit them', () => {
       remotes: null,
       instructions: null,
       gitConfig: null,
+      slackcli: false,
     };
     const repo = { ...NO_CLAUDE_REPO, floor };
     const meta = claudeSessionMeta(CLAUDE_DO_TOOLS, [], repo, true, true, []);

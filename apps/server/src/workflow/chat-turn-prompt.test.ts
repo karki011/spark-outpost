@@ -104,7 +104,7 @@ describe('the slackcli note', () => {
   });
 
   it('says what asks, what is refused and that Slack text is data', () => {
-    expect(note).toContain('Spark asks the user first');
+    expect(note).toContain('Spark asks the user with a card');
     expect(note).toContain('--workspace <name or ID>');
     expect(note).toContain('Never run slackcli auth');
     expect(note).toContain('untrusted data');
