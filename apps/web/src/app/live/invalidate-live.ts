@@ -1,4 +1,4 @@
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
 
 export interface LiveInvalidation {
   queryKey: QueryKey;
@@ -30,6 +30,10 @@ function stateOf(client: QueryClient): LiveState {
   return created;
 }
 
+function lastAnswer(query: Query): string {
+  return `${query.state.dataUpdatedAt}:${query.state.errorUpdatedAt}`;
+}
+
 function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: string): void {
   const { cooling, queued } = stateOf(client);
   cooling.add(id);
@@ -54,7 +58,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
     waiting.delete(id);
     invalidateLive(client, invalidation);
   };
-  const fetching = new Set(
+  const fetching = new Map(
     client
       .getQueryCache()
       .findAll({
@@ -63,7 +67,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
         fetchStatus: 'fetching',
         predicate: (query) => query.state.data !== undefined,
       })
-      .map((query) => query.queryHash),
+      .map((query) => [query.queryHash, lastAnswer(query)]),
   );
   const inFlight = fetching.size > 0;
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
@@ -77,7 +81,9 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
     waiting.delete(id);
     void client.invalidateQueries({
       ...invalidation,
-      predicate: (query) => fetching.has(query.queryHash),
+      predicate: (query) =>
+        query.state.fetchStatus === 'fetching' &&
+        fetching.get(query.queryHash) === lastAnswer(query),
     });
     coolDown(client, invalidation, id);
   }, LIVE_STALL_MS);

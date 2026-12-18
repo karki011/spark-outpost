@@ -170,6 +170,32 @@ describe('invalidateLive', () => {
     now.mockRestore();
   });
 
+  it('does not reload a query under the prefix that answered while another stayed stuck', async () => {
+    const client = new QueryClient();
+    const stuck = gatedList(client);
+    stuck.release();
+    await settle();
+    let answered = 0;
+    const observer = new QueryObserver(client, {
+      queryKey: [...KEY, 'quick'],
+      staleTime: Infinity,
+      queryFn: async () => {
+        answered += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return answered;
+      },
+    });
+    observer.subscribe(() => undefined);
+    await vi.advanceTimersByTimeAsync(1000);
+    invalidateLive(client, { queryKey: KEY });
+    await pastGap();
+    invalidateLive(client, { queryKey: KEY });
+    expect(answered).toBe(2);
+    await vi.advanceTimersByTimeAsync(LIVE_STALL_MS);
+    expect(stuck.started).toBe(3);
+    expect(answered).toBe(2);
+  });
+
   it('does not repeat a first load that an event arrived during', async () => {
     const client = new QueryClient();
     const gate = gatedList(client);
