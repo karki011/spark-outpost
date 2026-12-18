@@ -230,17 +230,20 @@ test('allowed gh commands take gh prefixes, send the ones with their own rule to
   await expect.poll(() => userFile().permissions.allow).not.toContain('Gh(release create)');
 });
 
-test("with no rules file every rule but writing outside shows the agent's mode", async ({
+const ASKS_WITH_NO_FILE =
+  /Write outside the camp folders|Send, edit, delete or react in Slack|Change the slackcli sign-in or update slackcli/;
+
+test("with no rules file every rule but writing outside and slackcli shows the agent's mode", async ({
   page,
 }) => {
   await resetTestDatabase({ onboarded: true, sparkRules: 'none' });
   await page.goto('/');
   const settings = await openSparkRules(page);
   const rows = settings.locator('.rules-row').filter({ has: page.locator('.rules-choice') });
-  await expect(rows).toHaveCount(18);
-  const outside = rows.filter({ hasText: 'Write outside the camp folders' });
-  await expect(outside.locator('.field-button')).toHaveText('Ask');
-  const others = rows.filter({ hasNotText: 'Write outside the camp folders' });
+  await expect(rows).toHaveCount(20);
+  const asking = rows.filter({ hasText: ASKS_WITH_NO_FILE });
+  await expect(asking.locator('.field-button')).toHaveText(['Ask', 'Ask', 'Ask']);
+  const others = rows.filter({ hasNotText: ASKS_WITH_NO_FILE });
   await expect(others).toHaveCount(17);
   for (const picker of await others.locator('.field-button').all())
     await expect(picker).toHaveText("Agent's mode");
