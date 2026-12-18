@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
-import { invalidateLive } from './invalidate-live.ts';
+import { LIVE_GAP_MS, invalidateLive } from './invalidate-live.ts';
 
 const KEY = ['conversations'];
 
@@ -29,9 +29,20 @@ function gatedList(client: QueryClient): Gate {
 }
 
 async function settle(): Promise<void> {
-  for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await vi.advanceTimersByTimeAsync(0);
 }
+
+async function pastGap(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(LIVE_GAP_MS);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('invalidateLive', () => {
   it('starts a fetch at once when none is in flight', async () => {
@@ -52,14 +63,51 @@ describe('invalidateLive', () => {
     invalidateLive(client, { queryKey: KEY, exact: true });
     invalidateLive(client, { queryKey: KEY, exact: true });
     expect(gate.started).toBe(2);
+    await pastGap();
+    expect(gate.started).toBe(2);
     gate.release();
-    await settle();
+    await pastGap();
     expect(gate.started).toBe(3);
     gate.release();
-    await settle();
+    await pastGap();
     expect(gate.started).toBe(3);
     expect(client.getQueryData(KEY)).toBe(3);
     expect(client.getQueryState(KEY)?.isInvalidated).toBe(false);
+  });
+
+  it('holds a second reload of the same data until the gap has passed, then runs it once', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    expect(gate.started).toBe(2);
+    await vi.advanceTimersByTimeAsync(LIVE_GAP_MS - 1);
+    expect(gate.started).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(gate.started).toBe(3);
+    gate.release();
+    await pastGap();
+    expect(gate.started).toBe(3);
+  });
+
+  it('still runs the held reload when the clock does not move', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    await pastGap();
+    expect(gate.started).toBe(3);
+    now.mockRestore();
   });
 
   it('does not repeat a first load that an event arrived during', async () => {
@@ -92,7 +140,7 @@ describe('invalidateLive', () => {
     expect(started).toBe(1);
     release();
     await prefetch;
-    await settle();
+    await pastGap();
     expect(started).toBe(1);
     invalidateLive(client, { queryKey: KEY, exact: true });
     expect(client.getQueryState(KEY)?.isInvalidated).toBe(true);

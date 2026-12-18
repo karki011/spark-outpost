@@ -5,20 +5,45 @@ export interface LiveInvalidation {
   exact?: boolean;
 }
 
-const trailing = new WeakMap<QueryClient, Set<string>>();
+export const LIVE_GAP_MS = 400;
 
-function trailingOf(client: QueryClient): Set<string> {
-  const known = trailing.get(client);
+interface LiveState {
+  waiting: Set<string>;
+  cooling: Set<string>;
+  queued: Set<string>;
+}
+
+const states = new WeakMap<QueryClient, LiveState>();
+
+function stateOf(client: QueryClient): LiveState {
+  const known = states.get(client);
   if (known) return known;
-  const created = new Set<string>();
-  trailing.set(client, created);
+  const created = {
+    waiting: new Set<string>(),
+    cooling: new Set<string>(),
+    queued: new Set<string>(),
+  };
+  states.set(client, created);
   return created;
 }
 
+function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: string): void {
+  const { cooling, queued } = stateOf(client);
+  cooling.add(id);
+  setTimeout(() => {
+    cooling.delete(id);
+    if (queued.delete(id)) invalidateLive(client, invalidation);
+  }, LIVE_GAP_MS);
+}
+
 export function invalidateLive(client: QueryClient, invalidation: LiveInvalidation): void {
-  const waiting = trailingOf(client);
+  const { waiting, cooling, queued } = stateOf(client);
   const id = JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]);
   if (waiting.has(id)) return;
+  if (cooling.has(id)) {
+    queued.add(id);
+    return;
+  }
   const inFlight =
     client.isFetching({
       ...invalidation,
@@ -26,6 +51,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
       predicate: (query) => query.state.data !== undefined,
     }) > 0;
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
+  coolDown(client, invalidation, id);
   if (!inFlight) return;
   waiting.add(id);
   const again = () => {
