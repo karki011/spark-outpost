@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 async function fakeDesktop(page: Page) {
   await page.addInitScript(() => {
@@ -360,7 +360,11 @@ test('the island opens these settings, and its chimes stay off until switched on
   await resetTestDatabase({ onboarded: true });
   await fakeDesktop(page);
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   const fromIsland = (target: string) =>
     page.evaluate(
       (target) =>

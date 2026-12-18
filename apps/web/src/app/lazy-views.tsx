@@ -1,5 +1,6 @@
+import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { lazy } from 'react';
-import type { AppView } from './Rail.tsx';
+import type { AppView } from './Destinations.tsx';
 
 const loadAnalytics = () =>
   import('../analytics/Analytics.tsx').then((module) => ({ default: module.Analytics }));
@@ -43,7 +44,11 @@ export const DocsPage = lazy(() =>
 );
 
 export function PageWait({ label }: { label: string }) {
-  return <main className="page" aria-label={label} aria-busy="true" />;
+  return (
+    <main className="page" aria-label={label} aria-busy="true">
+      <Skeleton className="page-preview" label={'Opening ' + label} shape="list" rows={6} />
+    </main>
+  );
 }
 
 const VIEW_LOADERS: Partial<Record<AppView, () => Promise<unknown>>> = {

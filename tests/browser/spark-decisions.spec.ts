@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -81,7 +81,11 @@ const NEW_DEFAULT_NOTICE =
 
 test('a new install never sees the notice about the new default', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(page.getByText(NEW_DEFAULT_NOTICE)).toHaveCount(0);
 });
 
@@ -102,7 +106,11 @@ test('an updated install is told once about the new default and can dismiss it',
   expect((await savedProfile(page)).defaultLevel).toBe('full-auto');
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(page.getByText(NEW_DEFAULT_NOTICE)).toHaveCount(0);
 });
 

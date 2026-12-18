@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { JIRA_EMAIL, JIRA_TOKEN } from '../../apps/server/test/fake-jira.ts';
 import type { DevStatusMode, FakeDevelopment } from '../../apps/server/test/fake-jira-dev.ts';
@@ -122,10 +123,7 @@ export async function seedAssignedSince(entries: [key: string, days: number][]):
 
 export async function openTickets(page: Page): Promise<void> {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Tickets/ })
-    .click();
+  await openDestination(page, 'Tickets');
 }
 
 export async function hoverOnceSettled(page: Page, target: Locator): Promise<void> {

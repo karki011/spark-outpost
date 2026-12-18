@@ -16,7 +16,7 @@ import { seedChats } from './sidebar-seed.ts';
 import { apiNow, matchApiClock } from './api-clock.ts';
 import { calendarCard, chooseCalendars } from './calendar-card.ts';
 import { FAKE_CALENDAR_STATE } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 
 test.skip(process.env.SPARK_FAKE_CALENDAR !== '1', 'needs SPARK_FAKE_CALENDAR=1');
 test.describe.configure({ mode: 'serial' });
@@ -35,7 +35,6 @@ export function writeFakeCalendar(state: FakeCalendarState | null): void {
   else writeFileSync(FAKE_CALENDAR_STATE, JSON.stringify({ ...state, anchor }));
 }
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const today = (page: Page) => page.getByRole('main', { name: 'Today' });
 const event = (page: Page, title: string) =>
   today(page).getByRole('button', { name: new RegExp(`^${title}, `) });
@@ -70,9 +69,7 @@ async function upcoming(page: Page) {
 
 async function openToday(page: Page) {
   await page.goto('/');
-  await rail(page)
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openDestination(page, 'Today');
   await expect(today(page)).toBeVisible();
 }
 
@@ -309,6 +306,7 @@ test('shows the meeting under the assistant’s card and free time with a meetin
   expect(next.map((item) => item.title)).toEqual(['Standup', 'Customer call', 'Vendor sync']);
   await page.addInitScript(() => localStorage.setItem('spark-outpost.home-brief-open', '1'));
   await page.goto('/');
+  await openDestination(page, 'Home');
   const block = page.getByRole('region', { name: 'Free time today' });
   await expect(block).toContainText('From your calendar · on this Mac, not sent to a model', {
     timeout: 15_000,

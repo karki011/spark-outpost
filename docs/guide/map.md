@@ -10,7 +10,7 @@ You'll open a camp's Map, find a file and check what depends on it. About 2 minu
 
 ## Open the Map
 
-1. In the left bar, open **More**, then **Map**.
+1. Open **Search & commands**, then **Map**.
 2. In the camp menu, tick camps under **Map these camps**. Two show their links.
 3. Pick a view under **Show the map as**.
 

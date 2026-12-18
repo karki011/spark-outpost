@@ -3,7 +3,7 @@ import { resetTestDatabase } from './database.ts';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 import { toggleHeaderPane } from './header-menu.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });

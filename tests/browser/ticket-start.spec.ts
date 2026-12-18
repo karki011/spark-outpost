@@ -36,7 +36,7 @@ async function openStart(page: Page) {
 test('Add context takes a note, links, files and folders, and the chat gets a short brief', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1300, height: 900 });
   const response = await page.request.post('/api/projects', {
     data: { rootPath: path.join(base, 'web') },
   });

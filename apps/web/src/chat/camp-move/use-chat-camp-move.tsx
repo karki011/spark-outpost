@@ -21,10 +21,7 @@ export function useChatCampMove(): ChatCampMove {
   const toaster = useToast();
   const projects = useProjects().data ?? NO_PROJECTS;
   const move = useMoveChat({ toaster, projects });
-  const { adder, newCampFor } = useNewCampMove(
-    (chat, projectId) => void move(chat, projectId),
-    () => undefined,
-  );
+  const { adder, newCampFor } = useNewCampMove((chat, projectId) => void move(chat, projectId));
   const host = (
     <>
       <ToastHost toaster={toaster} />

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openModels } from './models-screen.ts';
 import { asPairedPhone } from './paired-phone.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openSettingsTab } from './command-menu.ts';
 
 const DAY_MS = 86_400_000;
 const retiresOn = new Date(Date.now() + 10 * DAY_MS).toISOString().slice(0, 10);

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { seedChats } from './sidebar-seed.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 
@@ -68,13 +69,14 @@ test('Shift+Enter adds a line and Stop cancels the run', async ({ page }) => {
 
 test('applies the saved theme before the app renders', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('spark-outpost.theme', 'apricot'));
+  await seedChats([{ title: 'Example conversation' }]);
   await openChats(page);
   expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('apricot');
-  await page.getByRole('button', { name: 'New chat' }).first().click();
-  await page.getByRole('button', { name: 'Theme' }).click();
+  await page.locator('.row-open').filter({ hasText: 'Example conversation' }).click();
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');
-  await page.getByRole('button', { name: 'Theme' }).click();
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await expect(page.getByRole('menuitemradio', { name: 'Fjord · Void' })).toHaveAttribute(
     'aria-checked',
     'true',
@@ -89,10 +91,11 @@ test('applies the saved theme before the app renders', async ({ page }) => {
 
 test('the theme menu sets the mode and a tint that follows the system', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
+  await seedChats([{ title: 'Example conversation' }]);
   await openChats(page);
   expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('light');
-  await page.getByRole('button', { name: 'New chat' }).first().click();
-  await page.getByRole('button', { name: 'Theme' }).click();
+  await page.locator('.row-open').filter({ hasText: 'Example conversation' }).click();
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await expect(page.getByRole('menu', { name: 'Theme' }).getByRole('menuitemradio')).toHaveText([
     'Automatic',
     'Light',
@@ -125,7 +128,7 @@ test('the theme menu sets the mode and a tint that follows the system', async ({
     );
   for (const { name, light, dark, darkPanel } of tints) {
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.getByRole('button', { name: 'Theme' }).click();
+    await page.getByRole('button', { name: 'Theme', exact: true }).click();
     await page.getByRole('menuitemradio', { name }).click();
     await expect(page.locator('html')).toHaveAttribute('data-skin', light);
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -134,7 +137,7 @@ test('the theme menu sets the mode and a tint that follows the system', async ({
   }
 
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.getByRole('button', { name: 'Theme' }).click();
+  await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('menuitemradio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'loam');
   await page.reload();
@@ -287,7 +290,7 @@ test('opening a chat reuses its hover request and keeps a draft while history lo
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
   await input.press('Enter');
   expect(requests).toBe(1);
-  await expect(page.locator('.thread-loading')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.thread-preview .skel')).toHaveCSS('opacity', '1');
   await page.screenshot({
     path: testInfo.outputPath('loading-context.png'),
     animations: 'disabled',

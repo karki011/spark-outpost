@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -39,6 +40,16 @@ test('terminal launch selection preserves chat and lets the user pick a native a
     .getByRole('textbox', { name: 'What would you like to work on?' })
     .fill('Inspect this project.');
   await expect(page.getByRole('button', { name: 'Start terminal', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Lookout', exact: true }).click();
+  await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
+  await openDestination(page, 'Camps');
+  await expect(composer.getByRole('button', { name: 'Session type: Terminal' })).toBeVisible();
+  await expect(
+    page.getByText('The real Codex interface, with Spark tools and your camp context.'),
+  ).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'What would you like to work on?' })).toHaveValue(
+    'Inspect this project.',
+  );
   await chooseSessionType(page, 'Chat');
   await expect(page.getByRole('button', { name: 'Start terminal', exact: true })).toHaveCount(0);
   await expect(page.locator('.composer textarea')).toBeVisible();
@@ -92,8 +103,15 @@ test('failed terminal creation unlocks session and agent choices @packaged', asy
   await page
     .getByRole('textbox', { name: 'What would you like to work on?' })
     .fill('Inspect the project.');
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let attempts = 0;
   await page.route('**/api/conversations', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
+    attempts++;
+    await gate;
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
@@ -101,6 +119,20 @@ test('failed terminal creation unlocks session and agent choices @packaged', asy
     });
   });
   await page.getByRole('button', { name: 'Start terminal', exact: true }).click();
+  try {
+    await expect.poll(() => attempts).toBe(1);
+    await page.getByRole('button', { name: 'Lookout', exact: true }).click();
+    await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
+    await openDestination(page, 'Camps');
+    await expect(page.getByRole('button', { name: 'Session type: Terminal' })).toBeDisabled();
+    await expect(
+      page.getByRole('textbox', { name: 'What would you like to work on?' }),
+    ).toBeDisabled();
+    await expect(page.getByRole('button', { name: /^Starting/ })).toBeDisabled();
+    expect(attempts).toBe(1);
+  } finally {
+    release();
+  }
   await expect(
     page.getByRole('alert').filter({ hasText: 'Creation temporarily unavailable.' }),
   ).toBeVisible();

@@ -115,6 +115,8 @@ test('a confirmed action says what Spark is doing, then fails plainly, then succ
   const card = page.getByRole('group', { name: /Create this ticket\?/ });
   await expect(card).toBeVisible({ timeout: 45_000 });
   const tasks = page.getByRole('complementary', { name: 'Work panel' });
+  const show = page.getByRole('button', { name: 'Show work panel' });
+  if (await show.isVisible()) await show.click();
   await card.getByRole('button', { name: 'Create ticket' }).click();
 
   await expect(card).toContainText('Confirmed. Creating the ticket…');

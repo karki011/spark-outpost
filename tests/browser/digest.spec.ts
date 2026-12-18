@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openBrief } from './home-kit.ts';
@@ -9,10 +10,7 @@ const brief = (page: Page) => today(page).locator('.hpanel.dg');
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openDestination(page, 'Home');
   await openBrief(page);
 }
 

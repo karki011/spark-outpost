@@ -12,6 +12,7 @@ import {
   TASK_LIMIT_MS,
   writeReport,
 } from './perf-probe.ts';
+import { openCommands, openDestination, seedPins } from './command-menu.ts';
 import { seedLongAudit, seedSparks, seedTourChats, serveBigInbox } from './tour-seed.ts';
 
 test.use({ trace: 'off' });
@@ -26,9 +27,9 @@ interface Step {
   idleBusyPercent: number;
 }
 
-const rail = (page: Page, name: string) =>
+const destination = (page: Page, name: string) =>
   page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: new RegExp(`^${name}`) });
 
 async function scrollAll(page: Page, selector: string) {
@@ -78,7 +79,7 @@ async function measure(
 
 async function realChat(page: Page): Promise<void> {
   await page.goto('/');
-  await rail(page, 'Chats').click();
+  await openDestination(page, 'Camps');
   await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Audit the date helpers #plan');
@@ -91,6 +92,7 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
   test.setTimeout(400_000);
   await resetTestDatabase({ onboarded: true });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await seedPins(page, 'home', 'tickets', 'map', 'analytics', 'docs');
   await realChat(page);
   await seedLongAudit();
   await seedTourChats();
@@ -105,19 +107,29 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
     localStorage.setItem('spark-outpost.map-view', '"sky"');
   }, projectId);
   await page.goto('/');
-  await expect(rail(page, 'Home')).toBeVisible();
+  await expect(destination(page, 'Home')).toBeVisible();
   await page.waitForTimeout(1_500);
   await startProbe(page);
   const steps: Record<string, Step> = {};
 
-  steps.home = await measure(page, rail(page, 'Home'), page.locator('main:visible').first(), () =>
-    scrollAll(page, 'main, main *'),
+  steps.home = await measure(
+    page,
+    destination(page, 'Home'),
+    page.locator('main:visible').first(),
+    () => scrollAll(page, 'main, main *'),
   );
   const sidebar = page.getByRole('navigation', { name: 'Camps' });
-  steps.chats = await measure(page, rail(page, 'Chats'), sidebar, async () => {
-    await scrollAll(page, 'nav[aria-label="Camps"] *');
-    await typeSlowly(sidebar.getByRole('searchbox', { name: 'Search chats' }), 'image');
-  });
+  steps.chats = await measure(
+    page,
+    (await openCommands(page)).getByRole('button', { name: 'Camps', exact: true }),
+    sidebar,
+    async () => {
+      await scrollAll(page, 'nav[aria-label="Camps"] *');
+      const palette = await openCommands(page);
+      await typeSlowly(palette.getByRole('textbox'), 'image');
+      await page.keyboard.press('Escape');
+    },
+  );
   const work = page.getByRole('complementary', { name: 'Work panel' });
   steps.openChat = await measure(
     page,
@@ -160,7 +172,7 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
 
   steps.tickets = await measure(
     page,
-    rail(page, 'Tickets'),
+    destination(page, 'Tickets'),
     page.getByText('TOUR-1', { exact: false }).first(),
     async () => {
       await scrollAll(page, 'main *');
@@ -169,19 +181,19 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
   );
   steps.map = await measure(
     page,
-    rail(page, 'Map'),
+    destination(page, 'Map'),
     page.getByRole('application', { name: /120 areas/ }),
     async () => undefined,
   );
   steps.analytics = await measure(
     page,
-    rail(page, 'Analytics'),
+    destination(page, 'Analytics'),
     page.locator('main:visible').first(),
     () => scrollAll(page, 'main, main *'),
   );
   steps.docs = await measure(
     page,
-    rail(page, 'Docs'),
+    destination(page, 'Docs'),
     page.locator('main:visible').first(),
     async () => {
       await scrollAll(page, 'main, main *');
@@ -190,8 +202,13 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
     },
   );
   const settings = page.getByRole('dialog').last();
-  steps.settings = await measure(page, page.getByRole('button', { name: /^More/ }), settings, () =>
-    scrollAll(page, '[role="dialog"] *'),
+  steps.settings = await measure(
+    page,
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: 'Settings', exact: true }),
+    settings,
+    () => scrollAll(page, '[role="dialog"] *'),
   );
   for (const tab of ['AI providers', 'Crew', 'Usage', 'General']) {
     const target = settings.getByRole('tab', { name: tab });

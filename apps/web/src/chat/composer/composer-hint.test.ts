@@ -39,6 +39,12 @@ describe('composer hint', () => {
 describe('composer placeholder', () => {
   const idle = { queueing: false, preferred: 'queue' as const };
 
+  it('keeps Spark mentions discoverable on a new chat', () => {
+    expect(
+      composerPlaceholder({ ...idle, welcome: true, hasRepos: false, hasSparks: true }),
+    ).toContain('@ for a Spark');
+  });
+
   it('names only what @ reaches in this chat', () => {
     expect(composerPlaceholder({ ...idle, hasRepos: true, hasSparks: false })).toBe(
       'Ask anything. @ for files, / for commands',

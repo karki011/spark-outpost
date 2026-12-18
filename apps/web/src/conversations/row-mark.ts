@@ -47,6 +47,12 @@ export function markOf(chat: ConversationSummary, open: boolean): RowMark {
   return rowMark(chat, rowState(chat, open));
 }
 
+export function keepInSummary(chat: ConversationSummary, openIds: readonly string[]): boolean {
+  if (openIds.includes(chat.id)) return true;
+  const mark = markOf(chat, false);
+  return mark === 'needs' || mark === 'working';
+}
+
 const ROLL_UP: readonly (readonly [RowMark, (count: number) => string])[] = [
   ['needs', (count) => (count === 1 ? '1 needs you' : `${count} need you`)],
   ['working', (count) => `${count} working`],

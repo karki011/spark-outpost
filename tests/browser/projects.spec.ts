@@ -57,8 +57,8 @@ async function addRecent(page: Page, name: string) {
   await repoMenu(page)
     .getByRole('button', { name: new RegExp(`^${name}`) })
     .click();
-  await expect(linkedRepos(page).getByText(name, { exact: true })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(repoMenu(page)).toBeHidden();
+  await expect(page.locator('.ctx-repo')).toHaveAccessibleName(new RegExp(name));
 }
 
 async function linkBoth(page: Page) {
@@ -71,9 +71,11 @@ async function linkBoth(page: Page) {
   return input;
 }
 
-test('picks a folder from the context bar and shows it in the bar and header', async ({ page }) => {
+test('picks a folder from the draft and shows it once in the context bar', async ({ page }) => {
   await newChat(page);
-  await expect(page.getByText('Choose a camp to let your AI read and change files.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose camp' })).toHaveAccessibleDescription(
+    'Pick a camp to work in your code.',
+  );
   await expect(page.getByRole('button', { name: 'Choose camp' })).toBeVisible();
 
   await openRepoMenu(page);
@@ -81,9 +83,9 @@ test('picks a folder from the context bar and shows it in the bar and header', a
   await expect
     .poll(async () => {
       const menu = (await repoMenu(page).boundingBox())!;
-      return menu.y + menu.height;
+      return menu.y;
     })
-    .toBeLessThanOrEqual(projectButton.y);
+    .toBeGreaterThanOrEqual(projectButton.y + projectButton.height);
   await repoMenu(page).getByRole('button', { name: ADD_FOLDER }).click();
   const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog).toBeVisible();
@@ -105,15 +107,15 @@ test('picks a folder from the context bar and shows it in the bar and header', a
   await bar.hover();
   await expect(page.getByRole('tooltip')).toHaveText(appRoot);
   await page.mouse.move(0, 0);
-  await expect(page.locator('.head .crumb')).toHaveText('app /');
-  await expect(page.getByText("can read this folder's files but won't change them")).toBeVisible();
+  await expect(page.locator('.head .crumb')).toHaveCount(0);
+  await expect(bar).toHaveText('app');
   await expect(page.locator('.ctx-branch')).toHaveCount(0);
 });
 
 test('links two repos, reorders them, removes one, and goes chat-only', async ({ page }) => {
   await linkBoth(page);
   await expect(page.locator('.ctxbar')).toContainText('app +1');
-  await expect(page.locator('.head .crumb')).toHaveText('app +1 /');
+  await expect(page.locator('.head .crumb')).toHaveCount(0);
   await expect(page.locator('.composer .chips .chip')).toHaveCount(0);
 
   await openRepoMenu(page);

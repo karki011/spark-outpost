@@ -18,9 +18,7 @@ test('a chat with no project shows the files its agent made with the turn @packa
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
-  await expect(
-    page.locator('.comp-foot').getByRole('button', { name: 'Choose camp' }),
-  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose camp' })).toBeVisible();
 
   await input.fill('Make me a CSV and a chart #files');
   await input.press('Enter');

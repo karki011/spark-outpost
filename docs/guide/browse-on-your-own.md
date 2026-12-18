@@ -3,14 +3,14 @@ title: Browse on your own
 section: Browser
 type: how-to
 order: 420
-summary: Keep your own tabs in the left bar, in a Personal profile no agent can reach or a Work profile that shares agents' sign-ins.
+summary: Keep your own tabs in Browser, in a Personal profile no agent can reach or a Work profile that shares agents' sign-ins.
 ---
 
 About 1 minute. Mac app only.
 
 ## Open a page
 
-1. Select **Browser** in the left bar.
+1. Open **Search & commands**, then **Browser**.
 2. Pick **Personal** or **Work**.
 3. Type an address at the top; press **Enter**. **⌃⌘S** hides the sidebar.
 

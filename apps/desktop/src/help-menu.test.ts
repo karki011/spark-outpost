@@ -10,6 +10,8 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     lockAvailable: false,
     locked: false,
     lockNow: () => undefined,
+    newChat: () => undefined,
+    selectCamp: () => undefined,
     toggleSidebar: () => undefined,
     switchChat: () => undefined,
     sendFeedback: () => undefined,
@@ -29,6 +31,25 @@ const names = (items: MenuItemConstructorOptions[]) =>
   items.map((item) => item.role ?? item.label ?? item.type);
 
 describe('appMenuTemplate', () => {
+  it('routes File commands for new chats and camp selection without duplicating renderer shortcuts', () => {
+    const calls: string[] = [];
+    const file = submenu(
+      appMenuTemplate(
+        actions({
+          newChat: () => calls.push('chat'),
+          selectCamp: () => calls.push('camp'),
+        }),
+      ),
+      'File',
+    );
+    for (const label of ['New Chat', 'Select Camp…']) {
+      const item = file.find((entry) => entry.label === label)!;
+      expect(item.registerAccelerator).toBe(false);
+      (item.click as () => void)();
+    }
+    expect(calls).toEqual(['chat', 'camp']);
+  });
+
   it('keeps the standard menus and adds feedback, diagnostics and logs to Help', () => {
     const calls: string[] = [];
     const template = appMenuTemplate(
@@ -100,6 +121,8 @@ describe('the menus while Spark Outpost is locked', () => {
   it('dims everything that acts on the app, and keeps Lock, Hide, Quit, Edit and Window', () => {
     expect(disabled({ locked: true, lockAvailable: true })).toEqual([
       'Settings…',
+      'New Chat',
+      'Select Camp…',
       'Print…',
       'Bold',
       'Italic',

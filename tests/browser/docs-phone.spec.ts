@@ -1,3 +1,4 @@
+import { animationsSettled } from './settle.ts';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -122,6 +123,8 @@ test('a narrow window gets the same bar, and the outline is one closed row', asy
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+  await animationsSettled(page);
   await expect(sheet(page)).toBeVisible();
   await expect(contents(page)).toBeHidden();
   await expect(toggle).toBeHidden();

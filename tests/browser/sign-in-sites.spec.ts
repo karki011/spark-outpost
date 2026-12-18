@@ -5,7 +5,7 @@ import { chatRepo, type ChatRepo, linkedChat, resetWithAgents, send } from './pr
 import { openTestDb } from './database.ts';
 import { withDesktopBrowser } from './desktop-browser.ts';
 import { SIGN_IN_FIXTURE } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const FAKE_HOST = process.env.SPARK_FAKE_BROWSER === '1';
 const { username: USERNAME, password: PASSWORD } = SIGN_IN_FIXTURE;

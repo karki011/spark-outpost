@@ -2,6 +2,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { seedPins } from './command-menu.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 import { useSystemTheme } from './docs-seed.ts';
@@ -12,18 +13,19 @@ import { FAKE_GH_STATE } from './stub-config.ts';
 const SHOTS = process.env.SPARK_TICKET_SHOTS;
 
 const main = (page: Page) => page.getByRole('main', { name: 'Tickets' });
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const section = (page: Page, name: string) => main(page).getByRole('region', { name, exact: true });
 const row = (page: Page, key: string) => main(page).locator(`li[data-ticket$=":${key}"]`);
 const views = (page: Page) => main(page).getByRole('navigation', { name: 'Ticket views' });
 const detailOf = (page: Page, key: string) =>
   page.getByRole('complementary', { name: `${key} details` });
 const ciBadge = (page: Page, key: string) => row(page, key).locator('.fchip.ci');
-const noticeDot = (page: Page) => rail(page).getByLabel(/ticket updates? to look at/);
+const noticeDot = (page: Page) => sidebar(page).getByLabel(/ticket updates? to look at/);
 
 test.describe.configure({ timeout: 90_000 });
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
+  await seedPins(page, 'tickets');
   await resetTestDatabase({ onboarded: true });
   await resetTicketFakes();
   await request.post(`${STUB_URL}/github-test/reset`);
@@ -52,7 +54,7 @@ test('failing checks stay in In review as a badge and are seen once the ticket i
   await expect(row(page, 'WEB-418').locator('.why-r')).toHaveText('PR #342Checks failing, new');
   await expect(ciBadge(page, 'WEB-418')).toHaveClass(/blocked/);
   await expect(row(page, 'WEB-418').locator('.sev.bad')).toHaveCount(0);
-  await expect(rail(page).getByLabel('2 tickets need attention')).toBeVisible();
+  await expect(sidebar(page).getByLabel('2 tickets need attention')).toBeVisible();
   await expect(noticeDot(page)).toHaveAccessibleName('1 ticket update to look at');
 
   await row(page, 'WEB-418').locator('.ir-main').click();
@@ -124,21 +126,23 @@ test('Dismiss clears a Needs you row by keyboard and Undo brings it back', async
   await expect(row(page, 'API-81').locator('.snz-tag')).toHaveCount(0);
   await expect(views(page).getByRole('button', { name: /^Snoozed/ })).toHaveCount(0);
   await expect(detail).not.toContainText('Why it needs attention');
-  await expect(rail(page).getByLabel('1 ticket needs attention')).toBeVisible();
+  await expect(sidebar(page).getByLabel('1 ticket needs attention')).toBeVisible();
   const toast = page.getByRole('status').filter({ hasText: 'Dismissed API-81' });
   await expect(toast).toContainText('It comes back if something changes.');
 
   await toast.getByRole('button', { name: 'Undo' }).click();
   await expect(section(page, 'Needs you')).toContainText('API-81');
-  await expect(rail(page).getByLabel('2 tickets need attention')).toBeVisible();
+  await expect(sidebar(page).getByLabel('2 tickets need attention')).toBeVisible();
 });
 
-test('Dismiss drops the rail count at once and leaves the other rows mounted', async ({ page }) => {
+test('Dismiss drops the sidebar count at once and leaves the other rows mounted', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await connectTickets(page);
   await openTickets(page);
   await expect(section(page, 'Needs you')).toContainText('API-81', { timeout: 15_000 });
-  await expect(rail(page).getByLabel('2 tickets need attention')).toBeVisible();
+  await expect(sidebar(page).getByLabel('2 tickets need attention')).toBeVisible();
 
   const others = section(page, 'Needs you').locator(
     'li[data-ticket]:not([data-ticket$=":API-81"])',
@@ -165,7 +169,7 @@ test('Dismiss drops the rail count at once and leaves the other rows mounted', a
   await dismiss.focus();
   await page.keyboard.press('Enter');
 
-  await expect(rail(page).getByLabel('1 ticket needs attention')).toBeVisible();
+  await expect(sidebar(page).getByLabel('1 ticket needs attention')).toBeVisible();
   await expect(section(page, 'Needs you')).not.toContainText('API-81');
   await expect(row(page, 'API-81').locator('.ir-main')).toBeFocused();
   expect(await sibling.evaluate((node) => node.isConnected)).toBe(true);
@@ -173,7 +177,7 @@ test('Dismiss drops the rail count at once and leaves the other rows mounted', a
   release();
   const toast = page.getByRole('status').filter({ hasText: 'Dismissed API-81' });
   await expect(toast).toBeVisible();
-  await expect(rail(page).getByLabel('1 ticket needs attention')).toBeVisible();
+  await expect(sidebar(page).getByLabel('1 ticket needs attention')).toBeVisible();
   expect(await sibling.evaluate((node) => (node as { kept?: boolean }).kept)).toBe(true);
   await expect(others.first()).toBeVisible();
 });
@@ -196,7 +200,7 @@ test('the notice states have no accessibility issues and can be captured in ligh
     await animationsSettled(page);
     const results = await new AxeBuilder({ page })
       .include('main.tk')
-      .include('nav.rail')
+      .include('nav[aria-label="Camps"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     found.push(...results.violations.map((violation) => `${label}: ${violation.id}`));

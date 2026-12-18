@@ -6,7 +6,7 @@ import { REJECTED_KEY_MARKER, X_API_KEY_MODEL } from './stub-config.ts';
 import { STUB_URL } from './ticket-seed.ts';
 import { openChats } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const KEY = 'gateway-test-key-0123456789.EndpointTail';
 const BASE_URL = `${STUB_URL}/custom`;

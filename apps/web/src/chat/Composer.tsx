@@ -10,6 +10,7 @@ import {
   type RepoDefinition,
 } from '@spark-outpost/contracts';
 import { useChatAgent } from './composer/use-chat-agent.ts';
+import { requestProjectMenu } from './project/project-menu-request.ts';
 import { usePopover } from '../ui/use-popover.ts';
 import { AttachmentChips } from './attachments/AttachmentChips.tsx';
 import { pasteContext } from './attachments/paste-context.ts';
@@ -63,7 +64,6 @@ import { sendLabel } from './quotes/quote-text.ts';
 import type { ComposerProps } from './composer/composer-props.ts';
 
 const NO_COMMANDS: readonly AgentCommand[] = [];
-const SEND_KEYS_TIP = 'Enter to send, Shift + Enter for a new line';
 const NO_SKILLS: readonly RepoDefinition[] = [];
 
 export function Composer({
@@ -94,6 +94,7 @@ export function Composer({
   agentName: givenAgentName,
   autoFocus = true,
   sessionChip = null,
+  welcome = false,
   noProject: noFolder = false,
   quotes,
 }: ComposerProps) {
@@ -118,10 +119,7 @@ export function Composer({
   const repoPopover = usePopover<HTMLButtonElement, HTMLDivElement>();
   const hasRepos = repos.length > 0;
   const addFromRepo = (file: RepoFile) => attachments.addFromRepo(file.projectId, file);
-  const openRepoMenu = () => {
-    repoPopover.setOpen(true);
-    repoPopover.anchorRef.current?.focus();
-  };
+
   const sparks = useMentionSparks(conversationId);
   useTypingTo(conversationId, voice.value, textareaRef);
   const { workflows, refresh: refreshWorkflows } = useMentionWorkflows();
@@ -308,6 +306,7 @@ export function Composer({
 
   return (
     <ComposerShell
+      welcome={welcome}
       error={error}
       warning={
         <SecretWarning
@@ -346,7 +345,7 @@ export function Composer({
             onAttach={attachments.add}
             onNotice={attachments.notify}
             onAddFromRepo={() => setRepoOpen(true)}
-            onAddRepo={openRepoMenu}
+            onAddRepo={() => requestProjectMenu(conversationId)}
             chatId={conversationId}
             onAddChat={attachments.addChat}
             onTools={() => setToolsOpen(true)}
@@ -383,7 +382,7 @@ export function Composer({
             busy={busy}
             stopping={stopping}
             label={sendName}
-            tip={SEND_KEYS_TIP}
+            tip="Enter to send, Shift + Enter for a new line"
             disabled={!canSend}
             onSend={() => submit()}
             onStop={onStop}
@@ -471,6 +470,7 @@ export function Composer({
         value={voice.value}
         rows={composerRows(voice.value)}
         placeholder={composerPlaceholder({
+          welcome,
           queueing,
           planWaiting: planReply.waiting,
           preferred: busyEnter,

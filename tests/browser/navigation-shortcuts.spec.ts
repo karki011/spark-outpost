@@ -1,0 +1,75 @@
+import { expect, test, type Page } from '@playwright/test';
+import { resetTestDatabase } from './database.ts';
+import { openChats } from './navigation.ts';
+import { openCommands, seedPins } from './command-menu.ts';
+
+test.beforeEach(async ({ page }) => {
+  await resetTestDatabase({ onboarded: true, connected: ['claude', 'codex'] });
+  await seedPins(page, 'tickets', 'home', 'analytics', 'map', 'docs', 'sparks');
+});
+
+const current = (page: Page) =>
+  page.getByRole('navigation', { name: 'Camps' }).locator('.destination[aria-current="page"]');
+
+async function positionOf(page: Page, label: string) {
+  const menu = await openCommands(page);
+  const keys = await menu
+    .getByRole('button', { name: label, exact: true })
+    .locator('small')
+    .innerText();
+  await page.keyboard.press('Escape');
+  return /(\d)$/.exec(keys)![1];
+}
+
+test('The platform shortcut jumps to the destination shown in search', async ({ page }) => {
+  await page.goto('/');
+  const tickets = await positionOf(page, 'Tickets');
+  const chats = await positionOf(page, 'Camps');
+  const home = await positionOf(page, 'Home');
+
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${tickets}`);
+  await expect(current(page)).toContainText('Tickets');
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${chats}`);
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${home}`);
+  await expect(current(page)).toContainText('Home');
+});
+
+test('shows the chord in pinned button titles', async ({ page }) => {
+  await page.goto('/');
+  const tickets = page
+    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('button', { name: /^Tickets/ });
+  const mac = await page.evaluate(() => navigator.platform.startsWith('Mac'));
+  await expect(tickets).toHaveAttribute(
+    'title',
+    mac ? /^Tickets · ⌥⌘\d$/ : /^Tickets · Ctrl Alt \d$/,
+  );
+  await expect(tickets).toHaveAttribute(
+    'aria-keyshortcuts',
+    mac ? /^Alt\+Meta\+\d$/ : /^Control\+Alt\+\d$/,
+  );
+});
+
+test('works from the composer without typing into it', async ({ page }) => {
+  await openChats(page);
+  const chats = await positionOf(page, 'Camps');
+  const tickets = await positionOf(page, 'Tickets');
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.click();
+  await input.pressSequentially('keep');
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${chats}`);
+  await expect(input).toHaveValue('keep');
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${tickets}`);
+  await expect(current(page)).toContainText('Tickets');
+});
+
+test('the remaining digits reach pinned secondary destinations', async ({ page }) => {
+  await page.goto('/');
+  for (const name of ['Sparks', 'Map', 'Analytics', 'Docs']) {
+    const digit = await positionOf(page, name);
+    await page.keyboard.press(`ControlOrMeta+Alt+Digit${digit}`);
+    await expect(current(page)).toContainText(name);
+  }
+});

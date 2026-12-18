@@ -1,5 +1,6 @@
+import './chat-loading.css';
 import { isConnectionLoss } from '../app/connection/connection-failure.ts';
-import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
+import { Skeleton } from '../ui/loading/Skeleton.tsx';
 
 interface ChatLoadingProps {
   fetching: boolean;
@@ -11,7 +12,9 @@ export function ChatLoading({ fetching, failed, onRetry }: ChatLoadingProps) {
   return (
     <div className="thread-wrap" aria-busy={fetching}>
       {fetching ? (
-        <LoadingBlob size="lg" className="thread-loading" line="Opening this chat…" />
+        <div className="thread thread-preview">
+          <Skeleton label="Opening this chat…" className="col" rows={9} />
+        </div>
       ) : failed ? (
         <div className="thread-loading" role="alert">
           <p>Couldn’t open this chat. Your draft is kept.</p>

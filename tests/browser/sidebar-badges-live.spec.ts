@@ -1,29 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
+import { seedPins } from './command-menu.ts';
 import { resetTestDatabase } from './database.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { connectTickets, resetTicketFakes } from './ticket-seed.ts';
 
-test.beforeEach(async () => {
+test.beforeEach(async ({ page }) => {
+  await seedPins(page, 'tickets');
   await resetTestDatabase({ onboarded: true });
   await resetTicketFakes();
 });
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 test('the Tickets badge updates live when tickets sync, without opening Tickets', async ({
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-  await expect(rail(page).getByLabel(/tickets? need/)).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
+  await expect(sidebar(page).getByLabel(/tickets? need/)).toHaveCount(0);
 
   await connectTickets(page);
   await page.request.get('/api/tickets/inbox');
 
-  await expect(rail(page).getByLabel('2 tickets need attention')).toBeVisible({
+  await expect(sidebar(page).getByLabel('2 tickets need attention')).toBeVisible({
     timeout: 15_000,
   });
-  await expect(rail(page).getByRole('button', { name: /^Home/ })).toHaveAttribute(
+  await expect(sidebar(page).getByRole('button', { name: /^Lookout/ })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -33,7 +35,7 @@ test('the Chats badge updates live when a chat needs approval, without opening C
   page,
 }) => {
   await page.goto('/');
-  await expect(rail(page).getByLabel(/chats? need/)).toHaveCount(0);
+  await expect(sidebar(page).getByLabel(/chats? need/)).toHaveCount(0);
 
   await seedChats([
     {
@@ -43,10 +45,10 @@ test('the Chats badge updates live when a chat needs approval, without opening C
     },
   ]);
 
-  await expect(rail(page).getByLabel('1 chat needs your input')).toBeVisible({
+  await expect(sidebar(page).getByLabel('1 chat needs your input')).toBeVisible({
     timeout: 15_000,
   });
-  await expect(rail(page).getByRole('button', { name: /^Home/ })).toHaveAttribute(
+  await expect(sidebar(page).getByRole('button', { name: /^Lookout/ })).toHaveAttribute(
     'aria-current',
     'page',
   );

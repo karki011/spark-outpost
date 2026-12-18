@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -40,10 +41,7 @@ const opened = (page: Page) =>
 
 async function openToday(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openDestination(page, 'Today');
   await expect(today(page).getByRole('grid')).toBeVisible();
 }
 
@@ -191,10 +189,10 @@ test('the day panel resizes by dragging and with the keyboard, and remembers it'
 
 test('Day fills the window and keeps titles readable beside a long block', async ({ page }) => {
   await openToday(page);
+  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
   await today(page).getByRole('radio', { name: 'Day' }).click();
   const main = today(page).getByRole('region', { name: 'Events' });
-  const box = await main.boundingBox();
-  expect(box!.width).toBeGreaterThan(900);
+  await expect.poll(async () => (await main.boundingBox())!.width).toBeGreaterThan(900);
   const short = today(page).getByRole('button', { name: /^Myra - Parent Teacher Conference, / });
   await expect(short).toHaveAccessibleName(/clashes with/);
   const title = short.locator('b');

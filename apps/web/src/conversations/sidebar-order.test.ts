@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   LOOSE,
+  PINNED,
   chatDrop,
   landing,
   listIn,
@@ -21,6 +22,12 @@ const layout: Layout = {
 };
 
 describe('landing', () => {
+  it('reorders global pins without changing their camps', () => {
+    const base = { ...layout, [PINNED]: ['a', 'b'] };
+    expect(landing(base, 'a', true, { kind: 'project', projectId: 'web', top: true })).toBeNull();
+    expect(landing(base, 'w1', false, { kind: 'chat', id: 'a', below: false })).toBeNull();
+    expect(chatDrop(base, sorted(base, 'a', 'b'), 'a')?.order).toEqual(['b', 'a']);
+  });
   it('lands an unpinned chat above or below the chat it hovers in another project', () => {
     expect(landing(layout, 'l1', false, { kind: 'chat', id: 'w2', below: false })).toEqual({
       container: listIn('web'),

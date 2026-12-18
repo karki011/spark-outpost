@@ -110,3 +110,51 @@ test('gives a lead and its threads the same status word and one mark each', asyn
   await expect(piece).toHaveAccessibleDescription(/^Done/);
   await expect(piece.locator('.status-mark')).toHaveCount(1);
 });
+
+test('pinning a lead or a child preserves the camp hierarchy after folding and reopening', async ({
+  page,
+}) => {
+  const pin = async (title: string) => {
+    const row = rows(page).filter({ hasText: title });
+    await row.hover();
+    await row.getByRole('button', { name: 'Pin ' + title, exact: true }).click();
+    await expect(row.getByRole('img', { name: 'Pinned' })).toBeAttached();
+  };
+  await pin('Add the failing spec');
+  const titles = rows(page).locator('.tt');
+  const expected = [
+    CAMP,
+    'Invert the lead column',
+    LEAD,
+    'Add the failing spec',
+    'Repro on a paired device',
+    'Read the release notes',
+  ];
+  await expect(titles).toHaveText(expected);
+  await pin(LEAD);
+  await project(page).locator('.proj-head').click();
+  await expect(project(page).locator('.pbody')).toHaveAttribute('inert', '');
+  await expect(project(page).locator('.pbody')).toHaveCSS('height', '0px');
+  await project(page).locator('.proj-head').click();
+  await expect(titles).toHaveText(expected);
+  await expect(rows(page).filter({ hasText: 'Add the failing spec' })).toHaveClass(/nested/);
+  await expect(sidebar(page).locator('.pinned-chats')).toHaveCount(0);
+});
+
+test('a selected child only shows a row background on hover', async ({ page }) => {
+  const child = rows(page).filter({ hasText: 'Add the failing spec' });
+  await child.locator('.row-open').click();
+  await expect(child).toHaveClass(/active/);
+  await page.mouse.move(0, 0);
+  const clear = 'rgba(0, 0, 0, 0)';
+  await expect(child).toHaveCSS('background-color', clear);
+  await expect(child).toHaveCSS('border-left-width', '0px');
+  await child.hover();
+  await expect(child).not.toHaveCSS('background-color', clear);
+  await sidebar(page).screenshot({
+    path: 'test-results/sidebar-cards/hover.png',
+    animations: 'disabled',
+  });
+  await page.mouse.move(0, 0);
+  await expect(child).toHaveCSS('background-color', clear);
+});

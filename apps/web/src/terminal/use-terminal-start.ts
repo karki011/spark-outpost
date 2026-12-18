@@ -5,22 +5,19 @@ import { api, forgetDraft, queryKeys, request } from '../api/client.ts';
 import { nativeTerminalApi } from './terminal-api.ts';
 import type { SessionChoice } from './SessionTypePicker.tsx';
 
-export interface TerminalStartEvents {
-  onStarting?: (() => void) | undefined;
-  onLaunched?: (() => void) | undefined;
-  onFailed?: ((created: boolean) => void) | undefined;
-}
-
 interface TerminalStartRequest {
   conversationId: string;
   choice: SessionChoice;
   projectIds: string[];
   agentMode: string | null;
   prompt: string;
+  onLaunched(): void;
+  onFailed(created: boolean): void;
 }
 
-export function useTerminalStart(events: TerminalStartEvents) {
+export function useTerminalStart() {
   const client = useQueryClient();
+  const [modes, setModes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const message = useRef<{ id: string; prompt: string } | null>(null);
@@ -30,11 +27,12 @@ export function useTerminalStart(events: TerminalStartEvents) {
     projectIds,
     agentMode,
     prompt,
+    onLaunched,
+    onFailed,
   }: TerminalStartRequest) => {
     if (message.current?.prompt !== prompt) message.current = { id: crypto.randomUUID(), prompt };
     const messageId = message.current.id;
     setBusy(true);
-    events.onStarting?.();
     setError(null);
     let created = false;
     try {
@@ -55,12 +53,13 @@ export function useTerminalStart(events: TerminalStartEvents) {
         client.invalidateQueries({ queryKey: queryKeys.conversation(conversationId) }),
         client.invalidateQueries({ queryKey: queryKeys.conversations }),
       ]);
-      events.onLaunched?.();
+      onLaunched();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'The terminal could not start.');
+      onFailed(created);
+    } finally {
       setBusy(false);
-      events.onFailed?.(created);
     }
   };
-  return { busy, error, start };
+  return { busy, error, start, modes, setModes };
 }

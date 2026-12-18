@@ -1,12 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings, openRailMenu } from './rail-menu.ts';
+import { clickSettings, openDestination } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const docs = (page: Page) => page.getByRole('main', { name: 'Docs' });
 const pageTitle = (page: Page) => docs(page).getByRole('heading', { level: 1 });
 const guideNav = (page: Page) => docs(page).getByRole('navigation', { name: 'Guide pages' });
@@ -15,8 +14,7 @@ const typeBadge = (page: Page) => article(page).locator('.docs-crumb .docs-type'
 
 async function openDocs(page: Page) {
   await page.goto('/');
-  await expect(rail(page).getByRole('button', { name: 'Home' })).toBeVisible();
-  await openRailMenu(page, 'Docs');
+  await openDestination(page, 'Docs');
   await expect(pageTitle(page)).toHaveText('What do you want to do?');
 }
 
@@ -26,9 +24,8 @@ test('Docs opens on a short list of tasks, and a task opens its how-to with a de
   await page.addInitScript(() => localStorage.setItem('spark-outpost.theme', 'system'));
   await page.emulateMedia({ colorScheme: 'light' });
   await openDocs(page);
-  await expect(rail(page).getByRole('button', { name: /^More/ })).toHaveAccessibleName(
-    'More, showing Docs',
-  );
+  await expect(docs(page)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Search & commands' })).toHaveCount(0);
   await expect(typeBadge(page)).toHaveText('Get started');
   await expect(
     article(page).getByRole('heading', { name: 'Work in a chat', level: 2 }),
@@ -53,8 +50,10 @@ test('Docs opens on a short list of tasks, and a task opens its how-to with a de
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(shot).toHaveAttribute('src', /approvals-command-dark/);
 
-  await docs(page)
-    .getByRole('navigation', { name: 'On this page' })
+  const toc = docs(page).getByRole('navigation', { name: 'On this page' });
+  const expand = toc.getByRole('button', { name: /On this page/ });
+  if (await expand.isVisible()) await expand.click();
+  await toc
     .getByRole('link', {
       name: 'Hold to confirm',
     })
@@ -76,7 +75,7 @@ test('Docs opens on a short list of tasks, and a task opens its how-to with a de
   await page.reload();
   await expect(pageTitle(page)).toHaveText('Answer an approval card');
 
-  await rail(page).getByRole('button', { name: /^Home/ }).click();
+  await openDestination(page, 'Home');
   await expect(page).not.toHaveURL(/#\/docs/);
   await page.goto('/#/docs/jev#what-it-costs');
   await expect(docs(page).getByRole('heading', { name: 'What it costs' })).toBeFocused();

@@ -11,6 +11,8 @@ export interface HelpActions {
   lockAvailable: boolean;
   locked: boolean;
   lockNow: () => void;
+  newChat: () => void;
+  selectCamp: () => void;
   toggleSidebar: () => void;
   switchChat: (by: 1 | -1) => void;
   sendFeedback: () => void;
@@ -43,6 +45,26 @@ export function paneFirst(
     if ((!actions.locked && actions.paneShortcut(shortcut)) || !window) return;
     fallback(window);
   };
+}
+
+export function newChatItems(actions: HelpActions): MenuItemConstructorOptions[] {
+  return [
+    {
+      label: 'New Chat',
+      accelerator: 'CommandOrControl+N',
+      enabled: !actions.locked,
+      registerAccelerator: false,
+      click: actions.newChat,
+    },
+    {
+      label: 'Select Camp…',
+      accelerator: 'Shift+CommandOrControl+N',
+      enabled: !actions.locked,
+      registerAccelerator: false,
+      click: actions.selectCamp,
+    },
+    { type: 'separator' },
+  ];
 }
 
 function appMenu(actions: HelpActions): MenuItemConstructorOptions {
@@ -129,6 +151,7 @@ export function appMenuTemplate(actions: HelpActions, mac = true): MenuItemConst
     {
       label: 'File',
       submenu: [
+        ...newChatItems(actions),
         {
           label: 'Close Window',
           accelerator: 'CommandOrControl+W',

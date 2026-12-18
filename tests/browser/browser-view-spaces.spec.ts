@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openBrowserView, pushView, viewCommands } from './browser-view-support.ts';
 import { calls } from './desktop-browser.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });

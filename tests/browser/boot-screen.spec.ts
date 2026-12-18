@@ -1,5 +1,7 @@
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { seedChats } from './sidebar-seed.ts';
 import { resetTestDatabase } from './database.ts';
 
 const SHOTS = 'test-results/boot-screen';
@@ -373,6 +375,7 @@ test.describe('first paint', () => {
     page,
   }) => {
     await resetTestDatabase({ onboarded: true });
+    await seedChats([{ title: 'Example conversation' }]);
     await page.addInitScript(() => {
       const calls: string[] = [];
       const none = () => () => undefined;
@@ -391,7 +394,7 @@ test.describe('first paint', () => {
     await page.goto('/');
     expect(await page.evaluate(() => document.documentElement.dataset.skin)).toBe('apricot');
     expect(await page.evaluate(() => localStorage.getItem('spark-outpost.theme'))).toBe('apricot');
-    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
     await expect(page.locator('#shell-skeleton')).toHaveCount(0);
     await expect
       .poll(() =>
@@ -399,12 +402,9 @@ test.describe('first paint', () => {
       )
       .toEqual(['rendered']);
 
-    await page
-      .getByRole('navigation', { name: 'Main' })
-      .getByRole('button', { name: /^Camps/ })
-      .click();
-    await page.getByRole('button', { name: 'New chat' }).first().click();
-    await page.getByRole('button', { name: 'Theme' }).click();
+    await openDestination(page, 'Camps');
+    await page.locator('.row-open').filter({ hasText: 'Example conversation' }).click();
+    await page.getByRole('button', { name: 'Theme', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-skin', 'fjord');
     expect(

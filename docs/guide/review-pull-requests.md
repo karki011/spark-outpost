@@ -3,14 +3,14 @@ title: Read a pull request review
 section: Camps and shipping
 type: how-to
 order: 790
-summary: Run your Spark or workflow reviewer on a pull request from the Reviews page, watch it work and read its findings by severity.
+summary: Run your Spark or workflow reviewer on a pull request from the GitHub page, watch it work and read its findings by severity.
 ---
 
 About 2 minutes. First pick a reviewer under [Review with a Spark or workflow](reviews-page.md#review-with-a-spark-or-workflow).
 
 ## Run a review
 
-1. On the **Reviews** page, select a pull request.
+1. On the **GitHub** page, select a pull request.
 2. Select **Review now**. The row shows **Queued**, then **Reviewing**.
 3. Watch each step, what it is doing, the time so far and **Findings so far**.
 4. Select **Stop** to end it early, or **Open run** for the whole run.

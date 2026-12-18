@@ -1,3 +1,4 @@
+import { openSidebarFilter } from './navigation.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { PROMPTS, ask, header, longChat, workPanel } from './chat-rail-kit.ts';
@@ -49,6 +50,7 @@ test('a chat squeezed by the work panel floats the sidebar over it and docks it 
   await expect(sidebar(page)).toBeHidden();
 
   await show.click();
+  await openSidebarFilter(page);
   const search = sidebar(page).getByRole('searchbox', { name: 'Search chats' });
   await search.fill('notes');
   const app = page.locator('.app');

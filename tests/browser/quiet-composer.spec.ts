@@ -27,27 +27,22 @@ test.beforeEach(async () => {
 
 test.afterEach(() => repo.remove());
 
-test('the footer under the box holds the project, the session type and the mode', async ({
+test('draft shows camp and mode in the composer and session type in the header', async ({
   page,
 }) => {
   await linkedChat(page, repo);
   const name = path.basename(repo.root);
-  await expect(foot(page).getByRole('button', { name: `Camp folders: ${name}` })).toBeVisible();
+  await expect(bar(page).getByRole('button', { name: `Camp folders: ${name}` })).toBeVisible();
   await expect(
-    foot(page).getByRole('button', { name: 'Where this chat works: New branch' }),
+    bar(page).getByRole('button', { name: 'Where this chat works: New branch' }),
   ).toBeVisible();
-  await expect(foot(page).getByRole('button', { name: 'Session type: Chat' })).toBeVisible();
-  await expect(foot(page).getByRole('button', { name: /^Permissions: / })).toBeVisible();
-  await expect(bar(page).getByRole('button', { name: /^Permissions: / })).toHaveCount(0);
-  await expect(bar(page).getByRole('button', { name: /^Camp folders/ })).toHaveCount(0);
-
-  const footBox = await foot(page).boundingBox();
-  const boxBox = await page.locator('.composer').boundingBox();
-  expect(footBox!.y).toBeGreaterThanOrEqual(boxBox!.y + boxBox!.height);
-  const chips = foot(page).locator(
-    ':is(.ctx-repo, .ctx-place, .ctx-details, .session-chip, .pchip)',
-  );
-  await expect(chips).toHaveCount(5);
+  await expect(
+    page.locator('.chat-head').getByRole('button', { name: 'Session type: Chat' }),
+  ).toBeVisible();
+  await expect(bar(page).getByRole('button', { name: /^Permissions: / })).toBeVisible();
+  await expect(foot(page)).toHaveCount(0);
+  const chips = bar(page).locator(':is(.ctx-repo, .ctx-place, .ctx-details, .pchip)');
+  await expect(chips).toHaveCount(4);
   for (const control of await chips.all()) {
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(28);
   }
@@ -56,7 +51,7 @@ test('the footer under the box holds the project, the session type and the mode'
   await expect(bar(page)).not.toContainText('Enter to send');
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveAttribute(
     'placeholder',
-    /^Ask anything\. @ for files/,
+    'Ask Spark anything…',
   );
   await page.getByRole('textbox', { name: 'Message' }).fill('Hello');
   await expect(bar(page).getByRole('button', { name: 'Send' })).toHaveAttribute(
@@ -67,9 +62,9 @@ test('the footer under the box holds the project, the session type and the mode'
   await shot(page, 'composer-new-chat');
 });
 
-test('the mode chip in the footer opens and closes the permissions picker', async ({ page }) => {
+test('the mode chip in the draft opens and closes the permissions picker', async ({ page }) => {
   await linkedChat(page, repo);
-  const chip = foot(page).getByRole('button', { name: /^Permissions: / });
+  const chip = bar(page).getByRole('button', { name: /^Permissions: / });
   await chip.click();
   const picker = page.getByRole('dialog', { name: 'Model, effort, and permissions' });
   await expect(picker).toBeVisible();
@@ -88,7 +83,7 @@ test('the mode chip in the footer opens and closes the permissions picker', asyn
 
 test('the session chip switches a new chat to a Terminal session and back', async ({ page }) => {
   await linkedChat(page, repo);
-  const chip = foot(page).getByRole('button', { name: 'Session type: Chat' });
+  const chip = page.locator('.chat-head').getByRole('button', { name: 'Session type: Chat' });
   await chip.click();
   const menu = page.getByRole('menu', { name: 'Session type' });
   await expect(menu.getByRole('menuitemradio', { name: /^Chat/ })).toBeFocused();
@@ -99,7 +94,9 @@ test('the session chip switches a new chat to a Terminal session and back', asyn
   await expect(terminalChip).toBeVisible();
   await terminalChip.click();
   await menu.getByRole('menuitemradio', { name: /^Chat/ }).click();
-  await expect(foot(page).getByRole('button', { name: 'Session type: Chat' })).toBeVisible();
+  await expect(
+    page.locator('.chat-head').getByRole('button', { name: 'Session type: Chat' }),
+  ).toBeVisible();
 });
 
 test('the context reading shows in the footer only past half the window', async ({ page }) => {
@@ -121,6 +118,6 @@ test('the context reading shows in the footer only past half the window', async 
 test('a chat with no project explains the empty project chip', async ({ page }) => {
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
-  const chip = foot(page).getByRole('button', { name: 'Choose camp' });
+  const chip = bar(page).getByRole('button', { name: 'Choose camp' });
   await expect(chip).toHaveAttribute('aria-description', 'Pick a camp to work in your code.');
 });

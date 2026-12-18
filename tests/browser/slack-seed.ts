@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { SLACK_BOT_TOKEN, SLACK_USER_TOKEN } from '../../apps/server/test/fake-slack.ts';
 import type { FakeSlackPost } from '../../apps/server/test/fake-slack.ts';
 import { STUB_PORT } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const STUB_URL = `http://127.0.0.1:${STUB_PORT}`;
 

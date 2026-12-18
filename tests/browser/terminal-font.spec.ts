@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { startFixtureTerminal, typeLine } from './native-terminal-fixture.ts';
@@ -23,10 +24,7 @@ async function blockFontHosts(page: Page): Promise<string[]> {
 
 async function openChatsBeforeFontsLoad(page: Page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openDestination(page, 'Camps');
 }
 
 async function reopenTerminal(page: Page) {

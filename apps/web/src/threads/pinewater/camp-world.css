@@ -230,7 +230,7 @@
 .app:has(> .view:not([hidden]) .pw-layout[data-immersive='true']) > .rail,
 .view:has(.pw-layout[data-immersive='true']) > .side,
 .all-threads:has(.pw-layout[data-immersive='true']) > .head,
-.at-body:has(.pw-layout[data-immersive='true']) > .at-filters {
+.lookout-body:has(.pw-layout[data-immersive='true']) > .at-filters {
   display: none;
 }
 .app .main.all-threads:has(.pw-layout[data-immersive='true']) {
@@ -238,7 +238,7 @@
   border: 0;
   border-radius: 0;
 }
-.at-body:has(.pw-layout[data-immersive='true']) {
+.lookout-body:has(.pw-layout[data-immersive='true']) {
   padding: 0;
 }
 .pw-layout[data-immersive='true'] .pinewater {

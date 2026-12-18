@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { apiNow, matchApiClock } from './api-clock.ts';
@@ -24,6 +25,7 @@ async function openHomeInMeeting(page: Page, minutes: number) {
   const response = await page.request.post('/api/calendar/connect', { data: {} });
   expect(response.ok()).toBe(true);
   await page.goto('/');
+  await openDestination(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 

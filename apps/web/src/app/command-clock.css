@@ -1,4 +1,4 @@
-.rail-clock {
+.command-clock {
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -21,28 +21,28 @@
   transition: background 0.2s;
 }
 
-button.rail-clock:hover {
+button.command-clock:hover {
   background: var(--raise);
 }
 
-.rail-clock-face {
+.command-clock-face {
   display: block;
   max-width: 60px;
 }
 
-.rail-clock-period {
+.command-clock-period {
   color: var(--muted);
 }
 
-.rail-clock-digits {
+.command-clock-digits {
   display: inline-block;
 }
 
-.rail-clock-digits.flip {
-  animation: rail-clock-flip 0.32s var(--out);
+.command-clock-digits.flip {
+  animation: command-clock-flip 0.32s var(--out);
 }
 
-@keyframes rail-clock-flip {
+@keyframes command-clock-flip {
   from {
     opacity: 0;
     transform: perspective(40px) rotateX(-70deg) translateY(-3px);
@@ -50,13 +50,13 @@ button.rail-clock:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rail-clock-digits.flip {
+  .command-clock-digits.flip {
     animation: none;
   }
 }
 
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .rail-clock {
+  .command-clock {
     display: none;
   }
 }

@@ -1,3 +1,4 @@
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { TeammateList, TeammateView } from '../../packages/contracts/src/index.ts';
@@ -152,14 +153,7 @@ test('at phone width the page is one column with who the Spark is first', async 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await addSpark(page, { name: 'Pip', role: 'Code reviewer' });
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'More' })
-    .click();
-  await page
-    .getByRole('group', { name: 'More destinations' })
-    .getByRole('button', { name: 'Sparks' })
-    .click();
+  await openDestination(page, 'Sparks');
   await card(page, 'Pip').click();
 
   const identity = await who(page, 'Pip').boundingBox();

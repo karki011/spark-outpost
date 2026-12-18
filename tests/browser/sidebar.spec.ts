@@ -6,7 +6,8 @@ import { openTestDb, resetTestDatabase } from './database.ts';
 import { useSystemTheme } from './docs-seed.ts';
 import { seedPrFollowUp } from './pr-follow-up-seed.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { openChats } from './navigation.ts';
+import { openDestination } from './command-menu.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 const REVIEW_SHOTS = process.env.REVIEW_SHOTS ?? '';
 
@@ -59,6 +60,7 @@ test('search filters chats by title and message text', async ({ page }) => {
     'Worktree cleanup',
   ]);
 
+  await openSidebarFilter(page);
   const search = page.getByRole('searchbox', { name: 'Search chats' });
   await search.fill('DIVIDER');
   await expect(rowTitles(sidebar(page))).toHaveText(['Fix the date divider']);
@@ -71,16 +73,18 @@ test('search filters chats by title and message text', async ({ page }) => {
 
   await page.getByRole('textbox', { name: 'Message' }).focus();
   await page.keyboard.press('ControlOrMeta+k');
-  await expect(search).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Search Spark' })).toBeFocused();
 });
 
-test('archives with undo and moves chats between the Active and History tabs', async ({ page }) => {
+test('archives with undo and moves chats between Active and History', async ({ page }) => {
   await seedChats([{ title: 'Release notes' }, { title: 'Old spike', archived: true }]);
   await openChats(page);
-  const tabs = sidebar(page).getByRole('tablist', { name: 'Chat lists' });
-  await expect(tabs.getByRole('tab', { name: /Active/ })).toHaveText('Active 1');
-  await expect(tabs.getByRole('tab', { name: /History/ })).toHaveText('History 1');
-
+  const history = sidebar(page).getByRole('button', { name: 'History', exact: true });
+  const active = sidebar(page).getByRole('button', { name: 'Back to active chats' });
+  await expect(rowTitles(sidebar(page))).toHaveText(['Release notes']);
+  await history.click();
+  await expect(rowTitles(sidebar(page))).toHaveText(['Old spike']);
+  await active.click();
   await (await openMenu(page, 'Release notes')).getByRole('menuitem', { name: 'Archive' }).click();
   await expect(toast(page, 'Archived Release notes')).toBeVisible();
   await expect(row(page, 'Release notes')).toHaveCount(0);
@@ -88,18 +92,19 @@ test('archives with undo and moves chats between the Active and History tabs', a
   await expect(row(page, 'Release notes')).toBeVisible();
 
   await (await openMenu(page, 'Release notes')).getByRole('menuitem', { name: 'Archive' }).click();
-  await expect(tabs.getByRole('tab', { name: /History/ })).toHaveText('History 2');
-  await tabs.getByRole('tab', { name: /History/ }).click();
-  await expect(tabs.getByRole('tab', { name: /History/ })).toHaveAttribute('aria-selected', 'true');
+  await history.click();
+  await expect(active).toHaveAttribute('aria-pressed', 'true');
+  await expect(rowTitles(sidebar(page))).toHaveCount(2);
   await expect(sidebar(page).getByRole('region', { name: 'Today' })).toContainText('Release notes');
   await row(page, 'Release notes').hover();
   await sidebar(page).getByRole('button', { name: 'Restore Release notes' }).click();
   await expect(toast(page, 'Restored Release notes to Active')).toBeVisible();
-  await tabs.getByRole('tab', { name: /Active/ }).click();
+  await active.click();
   await expect(row(page, 'Release notes')).toBeVisible();
 
   await page.reload();
-  await expect(tabs.getByRole('tab', { name: /History/ })).toHaveText('History 1');
+  await history.click();
+  await expect(rowTitles(sidebar(page))).toHaveText(['Old spike']);
 });
 
 test('renames inline, pins to the top, and deletes after a confirmation with undo @packaged', async ({
@@ -239,9 +244,8 @@ test('row states and the attention banner jump to the chat that needs input', as
     /Stopped: rate limit reached/,
   );
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByLabel('1 chat needs your input'),
-  ).toHaveText('1');
-
+    page.getByRole('navigation', { name: 'Camps' }).getByLabel('1 chat needs your input'),
+  ).toHaveText(/1\s*needs you/);
   const banner = sidebar(page).getByRole('button', {
     name: /^Deploy the site needs your input /,
   });
@@ -256,23 +260,34 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   await seedChats([{ title: 'First chat' }, { title: 'Second chat' }]);
   await openChats(page);
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
-  const main = page.getByRole('navigation', { name: 'Main' });
-  await main.getByRole('button', { name: 'Tickets' }).click();
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page
+    .getByRole('dialog', { name: 'Search & commands' })
+    .getByRole('button', { name: 'Tickets', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
-  await main.getByRole('button', { name: /^Camps/ }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
-  await main.getByRole('button', { name: /^Camps/ }).click();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page
+    .getByRole('dialog', { name: 'Search & commands' })
+    .getByRole('button', { name: 'Camps', exact: true })
+    .click();
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page
+    .getByRole('dialog', { name: 'Search & commands' })
+    .getByRole('button', { name: 'Camps', exact: true })
+    .click();
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
 
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeInViewport();
   await expect(sidebar(page)).not.toBeInViewport();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
   await expect(sidebar(page)).toBeInViewport();
@@ -282,15 +297,9 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   await expect(page.locator('.chat-title')).toHaveText('Second chat');
   await expect(sidebar(page)).not.toBeInViewport();
 
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'Tickets' })
-    .click();
+  await openDestination(page, 'Tickets');
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openDestination(page, 'Camps');
   await expect(page.locator('.chat-title')).toHaveText('Second chat');
 });
 
@@ -317,14 +326,17 @@ test('Command and a number open the chat at that place in the list, from any pag
   await expect(title).toHaveText(titles[2]!);
 
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
-  const main = page.getByRole('navigation', { name: 'Main' });
-  await main.getByRole('button', { name: 'Tickets' }).click();
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page
+    .getByRole('dialog', { name: 'Search & commands' })
+    .getByRole('button', { name: 'Tickets', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+Digit1');
   await expect(title).toHaveText(titles[0]!);
   await expect(title).toBeVisible();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
 });
 
 test('a chat whose pull request merged shows a merged icon beside its title', async ({ page }) => {

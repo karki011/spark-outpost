@@ -37,6 +37,7 @@ import { BLOB_LABELS, chatBlob } from './chat-blob.ts';
 import { useChatOnScreen } from './on-screen.ts';
 import { RowTitle, useMarquee } from './RowTitle.tsx';
 import { useSortableMotion } from './use-sortable-motion.ts';
+import { ChatFace } from '../brand/ChatFace.tsx';
 import { RowFace } from './RowFace.tsx';
 import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { spokenName } from './spoken-name.ts';
@@ -53,6 +54,7 @@ interface ChatRowProps {
   flash: boolean;
   index: number;
   nested?: boolean;
+  place?: string | undefined;
   parentShown?: boolean;
   campHome?: boolean;
   leader?: TeammateTag | null;
@@ -62,6 +64,7 @@ interface ChatRowProps {
   onMenu: (id: string, element: HTMLElement, point: { x: number; y: number } | null) => void;
   onRename: (chat: ConversationSummary, title: string | null) => void;
   onRestore: (chat: ConversationSummary) => void;
+  onPin?: (chat: ConversationSummary) => void;
   onDelete: (chat: ConversationSummary) => void;
 }
 
@@ -103,11 +106,14 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const mark = <StatusMark kind={markKind} />;
   const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
   const linked = leader ? null : chat.teammate;
-  const face = (linked ?? leader) && (
-    <span className="st">
-      <RowFace chat={chat} leader={leader} state={rowFaceState(chat, state.tone)} />
-    </span>
-  );
+  const face =
+    (linked ?? leader) ? (
+      <span className="st">
+        <RowFace chat={chat} leader={leader} state={rowFaceState(chat, state.tone)} />
+      </span>
+    ) : (
+      <ChatFace chatId={chat.id} size="row" />
+    );
   const classes = [
     'row',
     `st-${state.tone}`,
@@ -200,6 +206,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
         />
         {chat.pullRequest && <PullRequestMark state={chat.pullRequest} />}
       </span>
+      {props.place && <small className="session-place">{props.place}</small>}
       {parentShown && <ParentMark chat={chat} />}
       {chat.match && <MatchSnippet match={chat.match} />}
     </span>
@@ -277,6 +284,17 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
               <span className="rpin" role="img" aria-label="Pinned">
                 <PinIcon />
               </span>
+            )}
+            {props.onPin && (
+              <button
+                className="icon-btn quick-pin"
+                type="button"
+                title={chat.pinnedAt ? 'Unpin' : 'Pin to sidebar'}
+                aria-label={(chat.pinnedAt ? 'Unpin ' : 'Pin ') + title}
+                onClick={() => props.onPin?.(chat)}
+              >
+                <PinIcon />
+              </button>
             )}
             {draggable && (
               <button

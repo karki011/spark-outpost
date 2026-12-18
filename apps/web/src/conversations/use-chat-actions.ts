@@ -28,7 +28,7 @@ interface ChatActionsOptions {
   nextChatId: (excluding: string) => string | null;
   onSelect: (id: string) => void;
   onNew: () => string;
-  onLeave: (id: string) => boolean;
+  onLeave: (id: string) => boolean | string;
 }
 
 export function useChatActions({
@@ -123,7 +123,6 @@ export function useChatActions({
 
   const archive = async (chat: ConversationSummary, archived: boolean) => {
     const stamp = archived ? new Date().toISOString() : null;
-    const wasOpen = chat.id === shownId.current;
     if (!(await update(chat, { archived }, { archivedAt: stamp }))) return;
     if (!archived) {
       flash(chat.id);
@@ -131,7 +130,8 @@ export function useChatActions({
       return;
     }
     const left = onLeave(chat.id);
-    const newChatId = wasOpen && !left ? onNew() : null;
+    const newChatId =
+      typeof left === 'string' ? left : chat.id === shownId.current && !left ? onNew() : null;
     toaster.show({
       text: `Archived ${chat.title}`,
       undo: () => {

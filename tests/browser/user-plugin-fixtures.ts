@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { UserPlugin, UserPluginUpdate } from '../../packages/contracts/src/user-plugins.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 export function plugin(
   overrides: Partial<UserPlugin> & Pick<UserPlugin, 'key' | 'name'>,

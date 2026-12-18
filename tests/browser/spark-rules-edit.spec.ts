@@ -6,7 +6,7 @@ import { seedConversation, seedTurn } from '../../apps/server/test/outcome-seed.
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { SPARK_RULES_FILE } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const allowedPrefixes = async (page: Page): Promise<string[]> => {
   const rules = (await (await page.request.get('/api/spark-rules')).json()) as {

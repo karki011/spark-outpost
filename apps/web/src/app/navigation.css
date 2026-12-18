@@ -1,0 +1,207 @@
+.chat-surface:not([hidden]) {
+  display: contents;
+}
+.nav-profile,
+.nav-pin-row,
+.command-sheet header,
+.command-sheet footer,
+.workspace-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.nav-profile {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+  margin-top: var(--space-2);
+  flex-shrink: 0;
+}
+.nav-profile .icon-btn,
+.nav-profile .nav-control,
+.nav-pin-row .icon-btn {
+  flex-shrink: 0;
+}
+.nav-profile .nav-user,
+.nav-pin-row .destination {
+  min-width: 0;
+  justify-content: flex-start;
+  flex: 1;
+  padding-inline: var(--space-2);
+  font-size: 14px;
+  font-weight: 450;
+}
+.nav-profile .nav-user span,
+.nav-pin-row .destination span,
+.nav-pin-row small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-profile .nav-user:hover,
+.nav-pin-row:hover,
+.nav-pin-row.chosen {
+  background: var(--raise);
+}
+.nav-pin-row {
+  border-radius: var(--r-sm);
+  gap: 0;
+}
+.nav-pin-row .destination svg {
+  color: var(--muted);
+  width: 18px;
+}
+.nav-pin-row small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 44%;
+}
+.nav-pin-row .pin-active,
+.nav-pin-row [aria-current] {
+  color: var(--accent-text);
+}
+.nav-pin-row .pin-active svg {
+  fill: currentColor;
+}
+.pinned-destinations .section-label {
+  padding: var(--space-2);
+}
+.command-sheet {
+  color: var(--text);
+  background: var(--panel);
+  width: min(638px, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 68px color-mix(in srgb, var(--rail) 45%, transparent);
+  padding: 0;
+  overflow: hidden;
+  margin: 10dvh auto auto;
+}
+.command-sheet::backdrop {
+  background: color-mix(in srgb, var(--rail) 60%, transparent);
+  backdrop-filter: blur(3px);
+}
+.command-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: 78dvh;
+}
+.command-sheet header,
+.command-sheet footer {
+  padding: var(--space-3) var(--space-4);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.command-sheet header {
+  border-bottom: 1px solid var(--line);
+}
+.command-sheet footer {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  font-size: 12px;
+}
+.command-sheet input {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  outline-offset: 3px;
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+}
+.command-results {
+  overflow: auto;
+  height: min(548px, 60dvh);
+  padding: var(--space-2);
+  overscroll-behavior: contain;
+}
+.command-results h3,
+.command-results p {
+  margin: var(--space-3) var(--space-2) var(--space-1);
+}
+.command-sheet .destination {
+  gap: var(--space-3);
+}
+.workspace-tools {
+  flex-direction: column;
+  padding: var(--space-2);
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .app {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .view:has(> .workspace-tools) {
+    flex-direction: column;
+  }
+  .workspace-tools {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0 var(--space-3);
+    background: var(--panel);
+  }
+  .command-sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .command-inner {
+    max-height: min(88dvh, var(--viewport-h, 88dvh));
+  }
+  .command-results {
+    height: 70dvh;
+  }
+  .command-sheet footer,
+  .command-sheet small:not(.activity-hint) {
+    display: none;
+  }
+}
+.command-sheet header button span {
+  display: none;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .command-inner::before {
+    content: '';
+    width: 36px;
+    height: 4px;
+    background: var(--line);
+    border-radius: 4px;
+    margin: 8px auto 0;
+    flex: none;
+  }
+  .command-sheet header button svg {
+    display: none;
+  }
+  .command-sheet header button {
+    width: auto;
+    color: var(--accent-text);
+  }
+  .command-sheet header button span {
+    display: inline;
+  }
+}
+
+.page-preview.skel {
+  width: min(100%, 924px);
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+.command-results .skel {
+  padding: var(--space-3);
+}
+
+.command-sheet input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.command-cell {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}
+.workspace-action .activity-count {
+  margin-inline-start: auto;
+  color: var(--accent-text);
+  font-size: 12px;
+}

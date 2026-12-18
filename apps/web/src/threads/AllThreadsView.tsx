@@ -1,5 +1,10 @@
 import './all-threads.css';
-import '../ui/data-table.css';
+import { useNavigation } from '../app/Navigation.tsx';
+import { ChatFace } from '../brand/ChatFace.tsx';
+import { AgentMark } from '../brand/ProviderMark.tsx';
+import { providerName } from '../chat/provider-name.ts';
+import { ChevronIcon, GlobeIcon, SearchIcon, StrokeIcon } from '../ui/icons.tsx';
+import { LookoutWelcome } from './LookoutWelcome.tsx';
 import { lazy, Suspense, useId, useState } from 'react';
 import {
   THREAD_GROUP_ORDER,
@@ -26,7 +31,13 @@ import { defaultSky } from './pinewater/weather.ts';
 const WorldMap = lazy(() => import('./pinewater/WorldMap.tsx'));
 const CampWorld = lazy(() => import('./pinewater/CampWorld.tsx'));
 
-const COLUMNS = ['Chat', 'Camp', 'Branch', 'Pull request', 'Model'];
+const ACTION = {
+  needs_you: 'Respond',
+  ready_for_review: 'Review',
+  working: 'View',
+  held: 'Open',
+  done: 'Open',
+};
 
 function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> | null }) {
   const filter = useAllThreadsFilter();
@@ -63,7 +74,7 @@ function StatusFilters({ counts }: { counts: ReadonlyMap<string, number> | null 
 
 function PullRequestCell({ row }: { row: CampThreadRow }) {
   const pull = row.pullRequest;
-  if (!pull) return <span className="at-none">None yet</span>;
+  if (!pull) return null;
   return (
     <>
       <a
@@ -90,27 +101,68 @@ function ThreadRowCells({ row, leader, modelName, onOpenChat }: RowProps) {
   const title = shownChatTitle(row.title);
   const startedBy = threadStartedBy(row);
   return (
-    <tr data-thread={row.id}>
-      <td className="at-title">
-        <button type="button" className="at-open" onClick={() => onOpenChat(row.id)}>
-          {title}
-        </button>
-        {startedBy && <span className="at-faint at-started">{startedBy}</span>}
-      </td>
+    <tr
+      data-thread={row.id}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          !event.target.closest('button, a') &&
+          !window.getSelection()?.toString()
+        )
+          onOpenChat(row.id);
+      }}
+    >
       <td>
-        {row.camp.name}
-        {leader && (
-          <span className="at-faint at-lead">
-            <TeammateFace face={leader.face} size={14} />
-            {ledByText(leader.name)}
+        <div className="at-chat">
+          {leader ? (
+            <TeammateFace face={leader.face} size={28} />
+          ) : (
+            <ChatFace chatId={row.id} size="strip" />
+          )}
+          <div className="at-copy">
+            <button
+              type="button"
+              title={title}
+              className="at-open"
+              onClick={() => onOpenChat(row.id)}
+            >
+              {title}
+            </button>
+            <div
+              className="at-detail"
+              title={[row.camp.name, startedBy, row.branch].filter(Boolean).join(' · ')}
+            >
+              {row.pullRequest && (
+                <>
+                  <PullRequestCell row={row} /> ·{' '}
+                </>
+              )}
+              {row.camp.name}
+              {startedBy && <> · {startedBy}</>}
+              {leader && <> · {ledByText(leader.name)}</>}
+              {row.branch && (
+                <>
+                  {' '}
+                  · <code>{row.branch}</code>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td className="at-agent">
+        {row.provider && (
+          <span title={threadModelText(row, modelName)}>
+            <AgentMark provider={row.provider} size={16} />
+            {providerName(row.provider)}
           </span>
         )}
       </td>
-      <td>{row.branch ? <code>{row.branch}</code> : <span className="at-none">None</span>}</td>
-      <td>
-        <PullRequestCell row={row} />
+      <td className="at-action">
+        <span aria-hidden="true">
+          {ACTION[row.status]} <ChevronIcon />
+        </span>
       </td>
-      <td>{threadModelText(row, modelName)}</td>
     </tr>
   );
 }
@@ -125,21 +177,17 @@ function ThreadsTable({
   const modelName = useModelNamer(rows.flatMap((row) => (row.provider ? [row.provider] : [])));
   const leaders = useCampLeaders().byCamp;
   return (
-    <div className="dt-scroll at-scroll">
-      <table className="dt at-table">
-        <thead>
-          <tr>
-            {COLUMNS.map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
+    <div className="at-scroll">
+      <table className="at-table" aria-label="Chats by status">
+        <colgroup>
+          <col />
+          <col className="at-provider-col" />
+          <col className="at-action-col" />
+        </colgroup>
         {campThreadGroups(rows).map((group) => (
           <tbody key={group.status} data-group={group.status}>
-            <tr className="at-group">
-              <th scope="colgroup" colSpan={COLUMNS.length}>
+            <tr className="lookout-group">
+              <th scope="colgroup" colSpan={3}>
                 {group.label} <span className="at-faint">· {group.rows.length}</span>
               </th>
             </tr>
@@ -171,6 +219,9 @@ export function AllThreadsView({
   onWorldChat: (id: string | null) => void;
 }) {
   const [mode, setMode] = useState<'list' | 'atlas' | 'world'>('list');
+  const { search } = useNavigation();
+  const filter = useAllThreadsFilter();
+  const [filtersVisible, setFiltersVisible] = useState(filter.statuses.length > 0);
   const [sky, onSky] = useState(defaultSky);
   const [arrival, setArrival] = useState<string | null>(null);
   function enter(camp: string | null) {
@@ -178,7 +229,6 @@ export function AllThreadsView({
     setMode('world');
   }
   const titleId = useId();
-  const filter = useAllThreadsFilter();
   const threads = useAllThreads(filter.camp, filter.statuses);
   const all = useAllThreads(filter.camp, []);
   const counts = all.data ? countBy(all.data, (row) => row.status) : null;
@@ -186,7 +236,7 @@ export function AllThreadsView({
   const filtered = filter.camp !== null || filter.statuses.length > 0;
   const shown = filter.statuses.map((status) => THREAD_STATUS_WORDS[status]).join(', ');
   return (
-    <main className="main all-threads" aria-labelledby={titleId}>
+    <main className="main all-threads" data-list={mode === 'list'} aria-labelledby={titleId}>
       <header className="head chat-head">
         <SidebarToggle />
         <h1 id={titleId} className="chat-title">
@@ -204,29 +254,57 @@ export function AllThreadsView({
             className="btn xs ghost"
             aria-pressed={mode === 'list'}
             onClick={() => setMode('list')}
+            aria-label="List view"
+            title="List view"
           >
-            List view
+            <StrokeIcon path="M4 6h16M4 12h16M4 18h16" />
           </button>
           <button
             type="button"
-            className="btn xs ghost"
+            className="btn xs ghost at-map"
             aria-pressed={mode === 'atlas'}
             onClick={() => setMode('atlas')}
+            title="World map"
+            aria-label="World map"
           >
-            World map
+            <GlobeIcon />
           </button>
           <button
             type="button"
             className="btn xs ghost"
             aria-pressed={mode === 'world'}
             onClick={() => enter(null)}
+            title="Camp world"
+            aria-label="Camp world"
           >
-            Camp world
+            <StrokeIcon path="M2 20 12 4l10 16H2Zm6 0 4-7 4 7" />
           </button>
         </div>
+        <button
+          className={filtered ? 'btn xs soft' : 'btn xs ghost'}
+          type="button"
+          aria-label="Filter chats"
+          title="Filter chats"
+          aria-expanded={filtersVisible}
+          onClick={() => setFiltersVisible(!filtersVisible)}
+        >
+          <StrokeIcon path="M3 6h18M6 12h12M10 18h4" />
+        </button>
+        <button
+          className="btn xs ghost"
+          type="button"
+          aria-label="Search and commands"
+          title="Search and commands"
+          onClick={() => search()}
+        >
+          <SearchIcon />
+        </button>
       </header>
-      <div className="at-body">
-        <StatusFilters counts={counts} />
+      <div className="lookout-body" data-mode={mode}>
+        {filtersVisible && <StatusFilters counts={counts} />}
+        {mode === 'list' && (counts || all.isPending) && (
+          <LookoutWelcome counts={counts} onExplore={() => enter(null)} />
+        )}
         {threads.data ? (
           mode !== 'list' ? (
             <Suspense fallback={<Skeleton label="Opening map" shape="list" rows={6} />}>
@@ -254,11 +332,11 @@ export function AllThreadsView({
           ) : rows.length > 0 ? (
             <ThreadsTable rows={rows} onOpenChat={onOpenChat} />
           ) : (
-            <p className="at-empty">{emptyText(filtered)}</p>
+            <p className="lookout-empty">{emptyText(filtered)}</p>
           )
         ) : (
           <QueryWait query={threads} what="chats">
-            <Skeleton label="Loading chats" shape="list" rows={6} />
+            <Skeleton className="lookout-preview" label="Loading chats" shape="list" rows={6} />
           </QueryWait>
         )}
       </div>

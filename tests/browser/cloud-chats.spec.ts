@@ -261,7 +261,8 @@ test('the Runs on menu opens at its chip and stays inside the window', async ({ 
     const box = (await menu.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(16);
     expect(box.x + box.width).toBeLessThanOrEqual(width - 16);
-    expect(box.y + box.height).toBeLessThanOrEqual(chip.y);
+    expect(box.y).toBeGreaterThanOrEqual(chip.y + chip.height);
+    expect(box.y + box.height).toBeLessThanOrEqual(900);
     if (SHOTS) {
       await page.screenshot({
         path: `${SHOTS}/cloud-runs-on-menu${width === 1440 ? '' : '-narrow'}.png`,

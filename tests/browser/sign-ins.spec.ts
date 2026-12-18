@@ -6,7 +6,7 @@ import { chatRepo, type ChatRepo, linkedChat, resetWithAgents, send } from './pr
 import { openTestDb } from './database.ts';
 import { withDesktopBrowser } from './desktop-browser.ts';
 import { SERVER_LOG_DIR, SIGN_IN_FIXTURE } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
 const FAKE_HOST = process.env.SPARK_FAKE_BROWSER === '1';

@@ -1,7 +1,8 @@
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SIZES: Record<string, number[]> = {
   '.btn:not(.wrap, .sm, .xs)': [40],
@@ -84,11 +85,12 @@ test.beforeEach(async ({ page }) => {
 
 test('the message box and chat list use the shared control sizes', async ({ page }) => {
   await page.goto('/');
+  await openDestination(page, 'Home');
   await expect(page.locator('#home-title')).toBeVisible();
   await expectSizes(page, 'Home');
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
-  await expect(page.getByText('What should we work on?')).toBeVisible();
+  await expect(page.getByText('What would you like to work on?')).toBeVisible();
   await expectSizes(page, 'New chat');
 });
 

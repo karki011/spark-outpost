@@ -8,7 +8,7 @@ import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { headerPaneItem, openChatMenu } from './header-menu.ts';
 import { API_PORT, PACKAGED } from './stub-config.ts';
-import { clickSettings, openRailMenu } from './rail-menu.ts';
+import { clickSettings, openDestination } from './command-menu.ts';
 
 declare global {
   interface Window {
@@ -65,9 +65,9 @@ test('the app runs under its content security policy with no violations @package
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();
   await page.getByRole('button', { name: 'Close settings' }).click();
 
-  await openRailMenu(page, 'Docs');
+  await openDestination(page, 'Docs');
   await expect(page.getByRole('main', { name: 'Docs' })).toBeVisible();
-  await openRailMenu(page, 'Analytics');
+  await openDestination(page, 'Analytics');
   await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible();
   expect(await violations(page)).toEqual([]);
 

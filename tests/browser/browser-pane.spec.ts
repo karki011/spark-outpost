@@ -11,7 +11,8 @@ import {
   openChatMenu,
   toggleHeaderPane,
 } from './header-menu.ts';
-import { clickSettings } from './rail-menu.ts';
+import { animationsSettled } from './settle.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -206,6 +207,7 @@ test('a dialog over the pane swaps the page for its snapshot', async ({ page }) 
     );
   }, id);
   await expect(pane.getByRole('tab', { name: 'My app', exact: true })).toBeVisible();
+  await animationsSettled(page);
   await clickSettings(page);
   await expect(page.locator('[aria-modal="true"]')).toBeVisible();
   await expect
@@ -406,7 +408,7 @@ test('a chat starts with the pane closed and each chat remembers its own', async
 });
 
 test('closing the pane keeps it closed when the chat gets work', async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1300, height: 900 });
   await withDesktopBrowser(page);
   const pane = await openPane(page);
   await page.keyboard.press('ControlOrMeta+Shift+B');

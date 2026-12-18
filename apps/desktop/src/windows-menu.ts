@@ -2,6 +2,7 @@ import type { MenuItemConstructorOptions } from 'electron';
 import { formatMenu } from './format-menu.ts';
 import {
   appMenuTemplate,
+  newChatItems,
   developerItems,
   paneFirst,
   windowContents,
@@ -13,6 +14,7 @@ function fileMenu(actions: HelpActions): MenuItemConstructorOptions {
   return {
     label: '&File',
     submenu: [
+      ...newChatItems(actions),
       {
         label: '&Settings…',
         accelerator: 'Control+,',

@@ -41,6 +41,8 @@ function usableBottom(): number {
 export function keepInViewport(element: HTMLElement): void {
   element.style.translate = '';
   element.style.maxHeight = '';
+  if (element.offsetWidth === window.innerWidth && getComputedStyle(element).position === 'fixed')
+    return;
   const bottom = usableBottom();
   const room = bottom - VIEWPORT_MARGIN * 2;
   if (element.offsetHeight > room) element.style.maxHeight = `${room}px`;

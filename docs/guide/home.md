@@ -6,6 +6,8 @@ order: 220
 summary: Home is your assistant, your Sparks, the message box, what needs you and what is working now.
 ---
 
+Open **Search & commands** and choose **Home**. Spark remembers the last view you opened.
+
 Home is the conversation with your assistant, with your Sparks in a strip above it.
 
 On a wide window the assistant's card is on the left and the message box and lists are on the right. On a narrow window and on a phone it is one column, with **Needs you** first.

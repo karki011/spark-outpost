@@ -161,6 +161,8 @@ export function startHelp(options: HelpOptions): Help {
           lockAvailable: appLockGate.available(),
           locked: appLockGate.locked(),
           lockNow: appLockGate.lockNow,
+          newChat: () => toMainWindow(IPC.menuCommand, 'new-chat'),
+          selectCamp: () => toMainWindow(IPC.menuCommand, 'select-camp'),
           toggleSidebar: () => toMainWindow(IPC.menuCommand, TOGGLE_SIDEBAR_COMMAND),
           switchChat: (by) => toMainWindow(IPC.menuCommand, SWITCH_CHAT_COMMANDS[by]),
           sendFeedback: () =>

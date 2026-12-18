@@ -28,7 +28,7 @@ export function ChatRowMenu({
   onRename,
   onOpenBeside,
 }: ChatRowMenuProps) {
-  const pinned = chat.pinnedAt && !chat.archivedAt ? pinnedSiblings(chats, chat) : [];
+  const pinned = chat.pinnedAt && !chat.archivedAt ? pinnedSiblings(chats) : [];
   const siblings = pinned.includes(chat.id) ? pinned : [];
   const moveUp = movedOrder(siblings, chat.id, -1);
   const moveDown = movedOrder(siblings, chat.id, 1);

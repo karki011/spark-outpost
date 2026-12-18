@@ -60,11 +60,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const view = (page: Page) => page.getByRole('main', { name: 'Lookout' });
 const table = (page: Page) => view(page).getByRole('table');
 const titles = (page: Page) => table(page).locator('.at-open');
-const lookoutRow = (page: Page) => sidebar(page).getByRole('button', { name: 'Lookout' });
+const lookoutRow = (page: Page) => sidebar(page).getByRole('button', { name: /^Lookout/ });
 
 async function openAllThreads(page: Page): Promise<void> {
   await lookoutRow(page).click();
@@ -73,7 +72,7 @@ async function openAllThreads(page: Page): Promise<void> {
 
 test('the Lookout tab lists open chats in every camp, grouped by status', async ({ page }) => {
   await openAllThreads(page);
-  await expect(table(page).locator('.at-group th')).toHaveText([
+  await expect(table(page).locator('.lookout-group th')).toHaveText([
     /^Needs you · 1/,
     /^Ready for review · 1/,
     /^Working · 2/,
@@ -96,6 +95,7 @@ test('the Lookout tab lists open chats in every camp, grouped by status', async 
 
 test('the status filters narrow the table', async ({ page }) => {
   await openAllThreads(page);
+  await view(page).getByRole('button', { name: 'Filter chats' }).click();
   const working = view(page).getByRole('button', { name: /^Working/ });
   await expect(working).toHaveAccessibleName('Working 2');
   expect(await working.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
@@ -152,13 +152,15 @@ test('the Lookout row marks itself, and a camp chat goes back to the chats list'
 }) => {
   await openAllThreads(page);
   await expect(lookoutRow(page)).toHaveAttribute('aria-current', 'page');
-  await expect(rail(page).getByRole('button', { name: /^Lookout/ })).toHaveCount(0);
-  await lookoutRow(page).click();
+  await expect(
+    view(page).getByText('1 needs you · 2 working · 1 ready for review · 1 held'),
+  ).toBeVisible();
+  await sidebar(page)
+    .getByRole('button', { name: /Checkout rewrite/ })
+    .first()
+    .click();
   await expect(view(page)).toHaveCount(0);
-  await expect(sidebar(page).getByRole('tab', { name: /^Active/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
+  await expect(page.locator('header.chat-head h1')).toHaveText('Checkout rewrite');
 });
 
 test('the view passes an accessibility check in light and dark', async ({ page }) => {
@@ -179,11 +181,13 @@ test('the view passes an accessibility check in light and dark', async ({ page }
   }
 });
 
-test('on a phone the table scrolls inside its box', async ({ page }) => {
+test('on a phone Lookout fits the screen and can open Camp World', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('spark-outpost.view', 'threads'));
   await page.reload();
   await expect(table(page)).toBeVisible();
   await expectNoSidewaysScroll(page);
+  await view(page).getByRole('button', { name: 'Explore camp world' }).click();
+  await expect(view(page).getByLabel('Explore with arrow keys.', { exact: false })).toBeVisible();
 });

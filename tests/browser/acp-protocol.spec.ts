@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { resetTestDatabase, openTestDb } from './database.ts';
 import { openChats } from './navigation.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openSettingsTab } from './command-menu.ts';
 import { chatRepo, linkedChat, send } from './project-chat-kit.ts';
 
 for (const provider of ['claude', 'codex'] as const) {

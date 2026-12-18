@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { ensureLocalWorkspace } from '../../apps/server/src/persistence/conversations.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 const TURNS = 24;
 const FOUND_TURN = 2;
@@ -99,6 +99,7 @@ test('a sidebar search match shows its snippet and opens the chat at that messag
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openChats(page);
+  await openSidebarFilter(page);
   await page.getByRole('searchbox', { name: 'Search chats' }).fill('unicorn migr');
 
   const nav = page.getByRole('navigation', { name: 'Camps' });

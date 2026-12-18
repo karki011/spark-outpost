@@ -98,6 +98,7 @@ test('the detail pane resizes by keyboard and drag, remembers its width and fits
   page,
 }) => {
   await openInbox(page);
+  await page.setViewportSize({ width: 1660, height: 900 });
   await row(page, 'API-77').locator('.ir-main').click();
   await expect(detailOf(page, 'API-77')).toBeVisible();
   expect(await paneWidth(page, 'API-77')).toBe(500);

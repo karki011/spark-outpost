@@ -47,7 +47,7 @@ export function SwitcherButton({
       <button
         ref={button}
         type="button"
-        className="rail-btn rs-switch"
+        className="nav-control rs-switch"
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         aria-label={switcherName(name, total)}
@@ -57,7 +57,7 @@ export function SwitcherButton({
         <SparkIcon icon={icon} size={BUTTON_ICON_SIZE} name={customName} />
         <span className="rs-switch-name">{SWITCHER_LABEL}</span>
         {total > 0 && (
-          <i className="rbadge" aria-hidden="true">
+          <i className="nav-badge" aria-hidden="true">
             {total}
           </i>
         )}

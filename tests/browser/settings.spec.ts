@@ -4,7 +4,7 @@ import { expandSection } from './provider-screen.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -56,7 +56,7 @@ test('the name saves from Spark settings and Spark greets you by first name', as
   await spark.getByLabel('What should Spark call you?', { exact: true }).fill('Ada Moss');
   await expect(spark.locator('.spark-bubble')).toHaveText('Hi Ada');
   await expect(page.getByText('Changes save automatically.')).toBeVisible();
-  const profile = page.getByRole('navigation', { name: 'Main' }).getByRole('button', {
+  const profile = page.getByRole('navigation', { name: 'Camps' }).getByRole('button', {
     name: 'Your profile, Ada Moss',
   });
   await expect(profile).toBeVisible();

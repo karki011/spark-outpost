@@ -80,7 +80,7 @@ test('a Codex Terminal session shows its steps and tokens by turn, with no repor
   await page.screenshot({ path: path.resolve('.local/report/terminal-usage-codex.png') });
   await workspace.getByRole('button', { name: 'Focus terminal' }).click();
   await expect(panel).toBeHidden();
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Show|Open) sidebar/ })).toBeVisible();
   await workspace.getByRole('button', { name: 'Exit focus' }).click();
   await expect(panel.getByRole('list', { name: 'Usage by turn' })).toContainText('34K tokens');
 });
