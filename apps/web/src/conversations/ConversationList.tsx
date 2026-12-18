@@ -340,7 +340,11 @@ export const ConversationList = memo(function ConversationList({
   const menuProject = projectList.find((project) => project.id === projectMenu?.projectId);
 
   return (
-    <nav className="side" aria-label="Camps" inert={layout?.hidden}>
+    <nav
+      className={layout?.peek ? 'side peek' : 'side'}
+      aria-label="Camps"
+      inert={layout?.hidden && !layout.peek}
+    >
       <div className="side-in">
         <div className="side-top">
           <b>Camps</b>

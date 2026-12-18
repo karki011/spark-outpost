@@ -121,3 +121,63 @@ test('pinned chats reorder from the menu and by dragging the grip', async ({ pag
   await page.reload();
   await expect(titles(page)).toHaveText(['Gamma', 'Beta', 'Alpha']);
 });
+
+test('a hidden sidebar shows while the pointer is over it and hides when it leaves', async ({
+  page,
+}) => {
+  await seedChats([{ title: 'First chat' }, { title: 'Second chat' }]);
+  await openChats(page);
+  const side = page.locator('nav.side');
+  await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
+  await expect(side).toHaveAttribute('inert', '');
+
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await expect(side).toHaveClass(/peek/);
+  await expect(side).not.toHaveAttribute('inert', '');
+  await expect(sidebar(page).getByRole('button', { name: 'Keep sidebar open' })).toBeVisible();
+
+  await sidebar(page).getByText('First chat').click();
+  await expect(page.locator('.chat-title')).toHaveText('First chat');
+  await expect(side).toHaveClass(/peek/);
+
+  const main = await page.locator('.view .main').first().boundingBox();
+  await page.mouse.move(main!.x + main!.width - 40, main!.y + main!.height / 2);
+  await expect(side).not.toHaveClass(/peek/);
+  await expect(side).toHaveAttribute('inert', '');
+  await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
+
+  await page.mouse.move(2 + (await page.locator('.view').boundingBox())!.x, main!.y + 200);
+  await expect(side).toHaveClass(/peek/);
+  await page.keyboard.press('Escape');
+  await expect(side).not.toHaveClass(/peek/);
+
+  await page.mouse.move(main!.x + main!.width - 40, main!.y + main!.height / 2);
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await expect(side).toHaveClass(/peek/);
+  await sidebar(page)
+    .getByRole('searchbox')
+    .or(sidebar(page).getByRole('textbox'))
+    .first()
+    .fill('First');
+  await page.mouse.move(main!.x + main!.width - 40, main!.y + main!.height / 2);
+  await page.waitForTimeout(700);
+  await expect(side).toHaveClass(/peek/);
+  await page
+    .locator('body')
+    .click({ position: { x: main!.x + main!.width - 40, y: main!.y + 300 } });
+  await expect(side).not.toHaveClass(/peek/);
+
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await expect(side).toHaveClass(/peek/);
+  await page.setViewportSize({ width: 600, height: 800 });
+  await expect(side).not.toHaveClass(/peek/);
+  await page.mouse.move(500, 400);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForTimeout(400);
+  await expect(side).not.toHaveClass(/peek/);
+
+  await page.getByRole('button', { name: 'Show sidebar' }).hover();
+  await sidebar(page).getByRole('button', { name: 'Keep sidebar open' }).click();
+  await expect(side).not.toHaveClass(/peek/);
+  await expect(sidebar(page).getByRole('button', { name: 'Hide sidebar' })).toBeVisible();
+});

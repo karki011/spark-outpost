@@ -28,6 +28,7 @@ import { JUMP_TRIES, scrollToAnchor, scrollToChatApproval } from '../crew/scroll
 import { turnAnchor } from '../chat/outline/outline-model.ts';
 import { ConversationList } from '../conversations/ConversationList.tsx';
 import { attention, isRunning, rowState } from '../conversations/row-state.ts';
+import { SidebarEdges } from '../conversations/SidebarEdges.tsx';
 import { SidebarLayoutProvider, useSidebarLayoutState } from '../conversations/sidebar-layout.tsx';
 import { useSeenChats } from '../conversations/use-chat-viewed.ts';
 import { OnScreenChat, onScreenChatIds } from '../conversations/on-screen.ts';
@@ -306,7 +307,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onAllThreads={(open) => setView(open ? 'threads' : 'chats')}
               />
             </OnScreenChat.Provider>
-            <div className="scrim" aria-hidden="true" onClick={layout.closeDrawer} />
+            <SidebarEdges />
             {view === 'threads' ? (
               <Suspense fallback={<PageWait label="Lookout" />}>
                 <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
