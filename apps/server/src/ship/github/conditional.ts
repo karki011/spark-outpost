@@ -18,7 +18,8 @@ function keep(cache: ConditionalCache, path: string, kept: Kept): void {
 
 export function conditional(request: GitHubRequest, cache: ConditionalCache): GitHubRequest {
   return async (method, path, body, headers) => {
-    if (method !== 'GET') return request(method, path, body, headers);
+    if (method !== 'GET' || /\/pulls\/\d+\/files(?:\?|$)/.test(path))
+      return request(method, path, body, headers);
     const known = cache.get(path);
     const asked = known ? { ...headers, 'if-none-match': known.etag } : headers;
     const response = await request(method, path, body, asked);

@@ -40,9 +40,15 @@ interface ChangesPaneProps {
   taskId: string;
   conversationId: string;
   runs: readonly TaskRun[];
+  remote?: boolean;
 }
 
 export function ChangesPane(props: ChangesPaneProps) {
+  if (props.remote) return <LocalChanges {...props} />;
+  return <ChatChanges {...props} />;
+}
+
+function ChatChanges(props: ChangesPaneProps) {
   const [source, setSource] = useState('local');
   const query = useQuery(prWatchesQuery(props.conversationId));
   const watches = query.data?.watches ?? [];
@@ -95,6 +101,9 @@ function LocalChanges({ taskId, conversationId, runs }: ChangesPaneProps) {
   const names = new Map(runNames(runs).map((name, index) => [runs[index]!.id, name]));
   const data = summary.data;
   const groups = data?.runs ?? [];
+  const entries = groups.reduce((sum, run) => sum + (run.revertedAt ? 0 : run.files), 0);
+  const [paged, setPaged] = useState(false);
+  if (!paged && entries > (data?.top.length ?? 0)) setPaged(true);
   const elsewhere = useOutsidePaths(conversationId, runs);
   const settled = runs.length > 0 && runs.every((run) => isTerminalRunStatus(run.status));
   return (
@@ -126,13 +135,11 @@ function LocalChanges({ taskId, conversationId, runs }: ChangesPaneProps) {
           Open diff
         </button>
       )}
-      {data && data.files > data.top.length && (
-        <LocalFiles key={data.version} taskId={taskId} version={data.version} />
-      )}
-      {data && data.top.length > 0 && data.files === data.top.length && (
+      {data && paged && <LocalFiles taskId={taskId} version={data.version} />}
+      {data && data.top.length > 0 && !paged && (
         <section className="chg" aria-label="Most changed files">
           <h4>Most changed</h4>
-          <FileChangeList taskId={taskId} entries={data.top} />
+          <FileChangeList showRepo taskId={taskId} entries={data.top} />
         </section>
       )}
       {groups.length > 0 && (

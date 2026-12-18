@@ -84,6 +84,34 @@ describe('AgentCards', () => {
 });
 
 describe('AgentsSection', () => {
+  it('matches the status shown on a worker and consumes focus once', () => {
+    const board = createAgentBoard();
+    const team: SubagentRow[] = Array.from({ length: 6 }, (_, i) => ({
+      ...rows[0]!,
+      id: String(i),
+      name: 'Worker ' + i,
+      state: i === 0 ? 'cancelled' : i === 1 ? 'working' : 'done',
+    }));
+    board.show({ runId: 'r', order: '1', rows: team, live: false, leadModel: null });
+    const pane = (
+      <AgentBoardContext value={board}>
+        <AgentsSection />
+      </AgentBoardContext>
+    );
+    const view = render(pane);
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: 'Stopped' } });
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('Worker 0')).toBeTruthy();
+    fireEvent.change(input, { target: { value: 'Inactive' } });
+    expect(screen.getByText('Worker 1')).toBeTruthy();
+    act(() => board.open('r', '0'));
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    view.unmount();
+    render(pane);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the latest turn’s agents, or the turn whose View was chosen until a newer turn starts', () => {
     const board = createAgentBoard();
     render(

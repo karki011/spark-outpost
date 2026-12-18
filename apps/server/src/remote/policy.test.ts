@@ -26,6 +26,12 @@ const kindOf = (route: string, switches: RemoteSwitches) =>
   remoteDecision(...concrete(route), switches).kind;
 
 describe('remote policy', () => {
+  it('keeps tracked PR patches on the host even with every remote switch enabled', () => {
+    expect(kindOf('GET /api/conversations/:id/pull-requests/:watchId/files', ALL_ON)).toBe(
+      'refuse',
+    );
+  });
+
   it('refuses anything that has no rule', () => {
     expect(remoteDecision('GET', '/api/brand-new', ALL_ON).kind).toBe('refuse');
     expect(remoteDecision('POST', '/api/conversations/x/y/z', ALL_ON).kind).toBe('refuse');

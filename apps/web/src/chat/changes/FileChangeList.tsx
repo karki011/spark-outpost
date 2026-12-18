@@ -10,11 +10,12 @@ export function splitPath(path: string): [string, string] {
   return [path.slice(0, cut), path.slice(cut)];
 }
 
-function FilePath({ file }: { file: ChangeEntry }) {
+function FilePath({ file, showRepo }: { file: ChangeEntry; showRepo: boolean }) {
   const [dir, name] = splitPath(file.path);
   const title = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
   return (
     <code className="chf-p" title={title}>
+      {showRepo && file.repo && <span className="chf-dir">{file.repo} / </span>}
       {file.oldPath && (
         <>
           <span className="chf-dir">{file.oldPath}</span>
@@ -74,7 +75,15 @@ function Tag({ file, view }: { file: ChangeEntry; view: FileView }) {
   return tag ? <span className={`chf-tag ${file.oldPath ? '' : file.change}`}>{tag}</span> : null;
 }
 
-function FileRow({ taskId, file }: { taskId: string; file: ChangeEntry }) {
+function FileRow({
+  taskId,
+  file,
+  showRepo,
+}: {
+  taskId: string;
+  file: ChangeEntry;
+  showRepo: boolean;
+}) {
   const viewChanges = useViewChanges();
   const view = fileView(file);
   const binary = view === 'binary';
@@ -84,11 +93,11 @@ function FileRow({ taskId, file }: { taskId: string; file: ChangeEntry }) {
         <button
           type="button"
           className="chf-toggle"
-          aria-label={`Open the diff of ${file.path}`}
+          aria-label={`Open the diff of ${showRepo && file.repo ? file.repo + ' / ' : ''}${file.path}`}
           disabled={!viewChanges}
           onClick={() => viewChanges?.(taskId, file)}
         >
-          <FilePath file={file} />
+          <FilePath file={file} showRepo={showRepo} />
         </button>
         <Tag file={file} view={view} />
         {!binary && <Counts added={file.added} removed={file.removed} />}
@@ -101,14 +110,21 @@ function FileRow({ taskId, file }: { taskId: string; file: ChangeEntry }) {
 export function FileChangeList({
   taskId,
   entries,
+  showRepo = false,
 }: {
   taskId: string;
   entries: readonly ChangeEntry[];
+  showRepo?: boolean;
 }) {
   return (
     <ul className="chf-list">
       {entries.map((file) => (
-        <FileRow key={`${file.runId}:${file.path}`} taskId={taskId} file={file} />
+        <FileRow
+          showRepo={showRepo}
+          key={JSON.stringify([file.runId, file.repo, file.path])}
+          taskId={taskId}
+          file={file}
+        />
       ))}
     </ul>
   );

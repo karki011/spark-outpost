@@ -1,6 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { pullFilesSchema, type PrWatch, type PullFiles } from '@spark-outpost/contracts';
+import {
+  pullFilesSchema,
+  type ChangeFolder,
+  type PrWatch,
+  type PullFiles,
+} from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 import { Counts, FileChangeList, splitPath } from '../chat/changes/FileChangeList.tsx';
 import { diffApi, diffKeys, FILE_PAGE_SIZE } from '../diff/diff-api.ts';
@@ -15,7 +20,12 @@ function FileBrowser<T extends { path: string; repo?: string | undefined }>({
   search,
 }: {
   files: readonly T[];
-  search?: { loading: boolean; value: string; change: (value: string) => void };
+  search?: {
+    folders: readonly ChangeFolder[];
+    loading: boolean;
+    value: string;
+    change: (value: string) => void;
+  };
   render: (files: T[]) => ReactNode;
 }) {
   const [filter, setFilter] = useState('');
@@ -30,6 +40,13 @@ function FileBrowser<T extends { path: string; repo?: string | undefined }>({
     const group = folders.get(path);
     if (group) group.push(f);
     else folders.set(path, [f]);
+  }
+  const totals = new Map<string, number>();
+  for (const folder of search?.folders ?? []) {
+    const path = [folder.repo, folder.path ? folder.path + '/' : 'Root']
+      .filter(Boolean)
+      .join(' / ');
+    totals.set(path, (totals.get(path) ?? 0) + folder.count);
   }
   if (!search && !files.length) return <p className="wnote">No changed files.</p>;
   return (
@@ -54,7 +71,15 @@ function FileBrowser<T extends { path: string; repo?: string | undefined }>({
         render(matches)
       ) : (
         Array.from(folders, ([path, items]) => (
-          <Disclosure key={path} title={path} summary={items.length}>
+          <Disclosure
+            key={path}
+            title={path}
+            summary={
+              (totals.get(path) ?? 0) > items.length
+                ? `${items.length} of ${totals.get(path)} on this page`
+                : items.length
+            }
+          >
             {render(items)}
           </Disclosure>
         ))
@@ -71,8 +96,19 @@ export function LocalFiles({ taskId, version }: { taskId: string; version: strin
   const query = useQuery({
     queryKey: diffKeys.page(taskId, params),
     queryFn: () => diffApi.page(taskId, params),
+    meta: { filter: q },
+    placeholderData: (previous, old) =>
+      old &&
+      previous &&
+      previous.version !== version &&
+      previous.offset === page * FILE_PAGE_SIZE &&
+      old.meta?.filter === q
+        ? previous
+        : undefined,
   });
   const data = query.data;
+  if (data && !query.isPlaceholderData && page > 0 && data.total <= page * FILE_PAGE_SIZE)
+    setPage(0);
   return (
     <>
       <QueryWait query={query} what="changed files">
@@ -80,6 +116,7 @@ export function LocalFiles({ taskId, version }: { taskId: string; version: strin
       </QueryWait>
       <FileBrowser
         search={{
+          folders: data?.folders ?? [],
           loading: !data,
           value: filter,
           change: (value) => {
@@ -88,7 +125,7 @@ export function LocalFiles({ taskId, version }: { taskId: string; version: strin
           },
         }}
         files={data?.files ?? []}
-        render={(entries) => <FileChangeList taskId={taskId} entries={entries} />}
+        render={(entries) => <FileChangeList showRepo taskId={taskId} entries={entries} />}
       />
       {(page > 0 || (data?.total ?? 0) > FILE_PAGE_SIZE) && (
         <div className="chg-find">
@@ -100,7 +137,10 @@ export function LocalFiles({ taskId, version }: { taskId: string; version: strin
           >
             Previous
           </button>
-          <span>Page {page + 1}</span>
+          <span>
+            Page {page + 1}
+            {data ? ` of ${Math.ceil(data.total / FILE_PAGE_SIZE)}` : ''}
+          </span>
           <button
             className="btn ghost sm"
             type="button"
@@ -147,6 +187,7 @@ export function PullFilesPane({ watch }: { watch: PrWatch }) {
     <section className="wsec" aria-label="Pull request files" aria-busy={query.isPending}>
       <div className="wsec-h">
         <h3>Read only</h3>
+        {data?.headSha && <code title={data.headSha}>{data.headSha.slice(0, 7)}</code>}
         <a className="r" href={watch.url} target="_blank" rel="noopener noreferrer">
           Open on GitHub
         </a>

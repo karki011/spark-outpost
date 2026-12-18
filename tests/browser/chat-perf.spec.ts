@@ -125,7 +125,10 @@ test('a heavy chat resizes and switches panels without long main-thread work', a
   const clicks: Record<string, number> = {};
   for (const name of ['Plan', 'Agents', 'Resources', 'Cost', 'Overview']) {
     const button = name === 'Cost' || name === 'Plan';
-    const tab = work.getByRole(button ? 'button' : 'tab', { name, exact: true });
+    const tab = work.getByRole(button ? 'button' : 'tab', {
+      name: name === 'Cost' ? /^Cost(?: ·|$)/ : name,
+      exact: true,
+    });
     if ((await tab.count()) === 0) continue;
     clicks[name] = await clickLatency(tab);
     await expect(tab).toHaveAttribute(button ? 'aria-pressed' : 'aria-selected', 'true', {

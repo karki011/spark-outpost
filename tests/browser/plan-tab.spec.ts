@@ -221,7 +221,9 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await turnDone(page);
   await expect(planTab(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Show work panel' }).click();
-  await workPanel(page).getByRole('button', { name: 'Cost', exact: true }).click();
+  await workPanel(page)
+    .getByRole('button', { name: /^Cost(?: ·|$)/ })
+    .click();
 
   await send(page, 'Add CSV export #planmode #build');
   await expect(readyLine(page)).toContainText('Plan ready · Add CSV export', { timeout: 30_000 });
@@ -321,7 +323,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   const footer = panel.getByRole('button', { name: 'Audit this session' });
   const handle = page.getByRole('separator', { name: 'Resize work panel' });
   await page.getByRole('button', { name: 'Show work panel' }).click();
-  await panel.getByRole('button', { name: 'Cost', exact: true }).click();
+  await panel.getByRole('button', { name: /^Cost(?: ·|$)/ }).click();
   await handle.focus();
   await page.keyboard.press('Home');
   await expect.poll(() => panelWidth(page)).toBe(340);
@@ -338,6 +340,9 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await expect(chatBlock).toBeHidden();
   await expect(autonomy).toBeHidden();
   await expect(footer).toBeHidden();
+  await expect(panel.getByRole('button', { name: /^Cost(?: ·|$)/ })).toBeVisible();
+  await expect(panel.getByRole('tab', { selected: true })).toHaveCount(0);
+  await expect(panel.getByRole('group', { name: 'Plan', exact: true })).toBeVisible();
   await expect(panel.getByRole('list', { name: 'Waiting for you' })).toHaveCount(0);
   await expect(panel.getByRole('tab', { name: 'Resources' })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Hide work panel' })).toBeVisible();

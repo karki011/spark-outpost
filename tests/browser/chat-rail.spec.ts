@@ -115,9 +115,10 @@ test.describe('plain chats', () => {
     await page.keyboard.press('Escape');
 
     await rows.getByRole('button', { name: /tokens/ }).click();
-    await expect(
-      workPanel(page).getByRole('button', { name: 'Cost', exact: true }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(workPanel(page).getByRole('button', { name: /^Cost(?: ·|$)/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(rail(page)).toHaveCount(0);
     await header(page).getByRole('button', { name: 'Hide work panel' }).click();
     await expect(rail(page)).toBeVisible();

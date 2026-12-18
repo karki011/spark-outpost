@@ -198,6 +198,14 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
   const panel = page.locator('#work-panel');
   const heading = panel.getByRole('heading', { name: 'Agents · 2' });
   await expect(heading).toBeFocused();
+  const agentsTab = panel.getByRole('tab', { name: 'Agents' });
+  await agentsTab.press('ArrowRight');
+  await panel.getByRole('tab', { name: 'Changes' }).press('ArrowLeft');
+  await expect(heading).toBeVisible();
+  await agentsTab.press('ArrowLeft');
+  await expect(panel.getByRole('tab', { name: 'Overview' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(agentsTab).toBeFocused();
   const cards = cardsIn(panel);
   await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toHaveAttribute('data-state', 'working');
@@ -286,7 +294,7 @@ test('a finished turn keeps its sub-agents, nested ones under their parent, afte
   await expect(cards.nth(0)).toContainText('Ran pnpm test');
   await expect(cards.nth(0)).toContainText('Found 4 routes and moved them.');
   await shot(page, 'subagents-chat-finished.png');
-  await page.getByRole('button', { name: 'Cost', exact: true }).click();
+  await page.getByRole('button', { name: /^Cost(?: ·|$)/ }).click();
   await expect(page.locator('.cost-split')).toContainText('Sub-agents 3.4K');
   await expect(page.getByRole('list', { name: 'Usage by sub-agent' })).toContainText('Explore');
   await toggleHeaderPane(page, 'Agent TV');

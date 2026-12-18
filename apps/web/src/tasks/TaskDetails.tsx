@@ -169,9 +169,10 @@ export function TaskDetails({
 
   const shown = useShownAgents();
   const primary: readonly WorkTab[] = terminal ? tabs : ['todo', 'crew', 'changes', 'links'];
-  const selected = primary.includes(current) ? current : current === 'threads' ? 'crew' : 'todo';
+  const selected = primary.includes(current) ? current : null;
+  const anchor = selected ?? (current === 'threads' ? 'crew' : 'todo');
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const next = tabAfterKey(primary, selected, event.key);
+    const next = tabAfterKey(primary, anchor, event.key);
     if (!next) return;
     event.preventDefault();
     setTab(next);
@@ -189,7 +190,7 @@ export function TaskDetails({
             id={`wtab-${id}${idSuffix}`}
             aria-selected={selected === id}
             aria-controls={`wpane${idSuffix}`}
-            tabIndex={selected === id ? 0 : -1}
+            tabIndex={anchor === id ? 0 : -1}
             onClick={() => setTab(id)}
             onKeyDown={onTabKey}
           >
@@ -248,8 +249,9 @@ export function TaskDetails({
       <div
         className="wpane"
         id={`wpane${idSuffix}`}
-        role="tabpanel"
-        aria-labelledby={`wtab-${selected}${idSuffix}`}
+        role={selected ? 'tabpanel' : 'group'}
+        aria-labelledby={selected ? `wtab-${selected}${idSuffix}` : undefined}
+        aria-label={selected ? undefined : tabNames[current]}
       >
         {current === 'todo' && (
           <TodoPane
@@ -287,7 +289,7 @@ export function TaskDetails({
             )}
           </>
         )}
-        {current === 'crew' && orchestration && (
+        {current === 'crew' && orchestration && agents.length > 0 && (
           <CrewPane agents={agents} labels={pieceLabels(orchestration)} />
         )}
         {current === 'threads' && (
@@ -326,6 +328,7 @@ export function TaskDetails({
         )}
         {open && current === 'changes' && (
           <ChangesPane
+            remote={remote}
             key={task.id}
             taskId={task.id}
             conversationId={conversationId}

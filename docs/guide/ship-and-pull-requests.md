@@ -36,7 +36,7 @@ The push uses your shell's logins; tokens never reach the agent. Without `gh`, t
 
 Find PRs above the composer or in **Resources** (**Links** in terminals). Expand a card for details. **Refresh** checks GitHub.
 
-In **Changes**, switch between **This chat** and directly tracked PRs. PRs are read-only. Open GitHub for unavailable patches or files beyond 500.
+In **Changes**, switch between **This chat** and directly tracked PRs. PR diffs are read-only and host-only. Open GitHub for unavailable patches or files beyond 500.
 
 **Resources → Track here** tracks mentioned PRs without automatic follow-up. **Opened in** identifies the owning chat.
 

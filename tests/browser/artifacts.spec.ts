@@ -101,7 +101,8 @@ test('an agent publishes an artifact that opens beside the chat, sandboxed, with
   }
   const listed = page.getByRole('button', { name: 'Open artifact CPI dashboard' });
   await expect(listed).toContainText('HTML · version 2');
-  await listed.click();
+  await listed.press('Enter');
+  await expect(pane.locator('.art-title')).toBeFocused();
   await expect(pane).toBeVisible();
   await expect(versions).toHaveText('v2');
 
