@@ -78,6 +78,20 @@ function waitingOn(detail: ConversationDetail, run: Run): TurnFact['waitingOn'] 
   return { title: card ? titleText(cardTitle(card)) : null };
 }
 
+function hasShownWork(detail: ConversationDetail, runId: string): boolean {
+  const inTurn = new Set([
+    runId,
+    ...detail.runs.filter((run) => run.parentRunId === runId).map((run) => run.id),
+  ]);
+  return (
+    [...inTurn].some((id) => (detail.activity[id]?.length ?? 0) > 0) ||
+    detail.messages.some(
+      (message) =>
+        message.role === 'assistant' && message.runId !== null && inTurn.has(message.runId),
+    )
+  );
+}
+
 function startedAt(run: Run): number | null {
   const at = Date.parse(run.startedAt ?? run.createdAt);
   return Number.isFinite(at) ? at : null;
@@ -180,7 +194,7 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
         doing: turnDoing(leadLabel(leads, turnRun.id), work),
         since: startedAt(turnRun),
         quietSince: quietOf(leads, turnRun.id, work),
-        stepped: (detail.activity[turnRun.id]?.length ?? 0) > 0,
+        stepped: hasShownWork(detail, turnRun.id),
         waitingOn: waitingOn(detail, turnRun),
       }
     : null;

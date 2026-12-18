@@ -27,13 +27,25 @@ const delivered = (id: string, extra: Partial<MemberMessage> = {}) =>
 const detail = (status: Run['status']) =>
   ({ runs: [run(status)], messages: [], memberMessages: [] }) as unknown as ConversationDetail;
 
-const NOT_SEEN = { taken: false, answered: false };
-const TAKEN = { taken: true, answered: false };
-const ANSWERED = { taken: true, answered: true };
+const NOT_SEEN = { taken: false, answered: false, shown: true };
+const TAKEN = { taken: true, answered: false, shown: true };
+const ANSWERED = { taken: true, answered: true, shown: true };
 
 describe('a message sent to a running solo turn', () => {
   const live = detail('running');
   const running = run('running');
+
+  it('promises no next step while the turn has shown nothing yet', () => {
+    const nothing = { taken: false, answered: false, shown: false };
+    expect(steerStatus(steer('a'), live, running, false, nothing).text).toBe(
+      'Sent · Claude reads it once it starts responding',
+    );
+    const steers: TurnRowPart = { kind: 'steers', key: 's', ids: ['a'], wroteAfter: false };
+    const text: TurnRowPart = { kind: 'text', key: 't', text: 'On it.' };
+    expect(seenAfter([steers], 0).shown).toBe(false);
+    expect(seenAfter([steers], 0, true).shown).toBe(true);
+    expect(seenAfter([text, steers], 1)).toEqual({ taken: false, answered: false, shown: true });
+  });
 
   it('says it was sent until the agent takes a step after it arrived', () => {
     expect(steerStatus(steer('a'), live, running, false, NOT_SEEN)).toEqual({
@@ -143,8 +155,9 @@ describe('seenAfter', () => {
   const text: TurnRowPart = { kind: 'text', key: 't', text: 'On it.' };
 
   it('counts steps and text after the message, not other messages', () => {
-    expect(seenAfter([steers], 0)).toEqual(NOT_SEEN);
-    expect(seenAfter([steers, { ...steers, key: 's2' }], 0)).toEqual(NOT_SEEN);
+    const nothing = { ...NOT_SEEN, shown: false };
+    expect(seenAfter([steers], 0)).toEqual(nothing);
+    expect(seenAfter([steers, { ...steers, key: 's2' }], 0)).toEqual(nothing);
     expect(seenAfter([steers, rows], 0)).toEqual(TAKEN);
     expect(seenAfter([steers, rows, text], 0)).toEqual(ANSWERED);
   });

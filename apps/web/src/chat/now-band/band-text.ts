@@ -3,6 +3,9 @@ import type { LiveReport, Worker } from '../status/status-store.ts';
 import { quietText } from '../status/status-text.ts';
 import { STARTING } from '../turn/turn-mood.ts';
 import { QUIET_MS } from '../status/use-status-line.ts';
+import type { BandRow } from './band-model.ts';
+
+export const NO_RESPONSE = 'no response yet';
 
 const LEAD_DOING = 'choosing the next step';
 
@@ -32,4 +35,17 @@ export function quietNote(since: number | null, now: number): string | null {
   if (since === null) return null;
   const quiet = now - since;
   return quiet >= QUIET_MS ? quietText(quiet) : null;
+}
+
+function overdue(row: BandRow, now: number): boolean {
+  return (
+    row.kind === 'turn' &&
+    row.detail === STARTING &&
+    row.since !== null &&
+    now - row.since >= QUIET_MS
+  );
+}
+
+export function settledRows(rows: readonly BandRow[], now: number): BandRow[] {
+  return rows.map((row) => (overdue(row, now) ? { ...row, detail: NO_RESPONSE } : row));
 }

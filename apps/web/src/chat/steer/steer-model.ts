@@ -17,9 +17,10 @@ export type SteerTone = 'wait' | 'ok' | 'miss' | 'stopped';
 export interface SteerSeen {
   taken: boolean;
   answered: boolean;
+  shown: boolean;
 }
 
-const ASSUMED_SEEN: SteerSeen = { taken: true, answered: true };
+const ASSUMED_SEEN: SteerSeen = { taken: true, answered: true, shown: true };
 
 interface StateFacts {
   live: boolean;
@@ -28,13 +29,14 @@ interface StateFacts {
   seen: SteerSeen;
 }
 
-function sentState(name: string): SteerStatus {
-  return { text: `Sent · ${name} reads it at its next step`, tone: 'wait' };
+function sentState({ name, seen }: Pick<StateFacts, 'name' | 'seen'>): SteerStatus {
+  const when = seen.shown ? 'at its next step' : 'once it starts responding';
+  return { text: `Sent · ${name} reads it ${when}`, tone: 'wait' };
 }
 
 function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus {
   const { live, name, stopped, seen } = facts;
-  if (live && !seen.taken) return sentState(name);
+  if (live && !seen.taken) return sentState(facts);
   if (!live && stopped && !seen.answered) {
     return { text: `Stopped before ${name} answered this`, tone: 'stopped' };
   }
@@ -47,7 +49,7 @@ function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
   switch (message.status) {
     case 'queued':
       return live
-        ? sentState(name)
+        ? sentState(facts)
         : { text: `${name} finished before reading this`, tone: 'miss' };
     case 'delivered':
       return deliveredState(message, facts);
@@ -281,14 +283,18 @@ export function askMarks(asks: readonly ChatAsk[]): SteerMark[] {
   });
 }
 
-export function seenAfter(parts: readonly TurnRowPart[], index: number): SteerSeen {
+export function seenAfter(
+  parts: readonly TurnRowPart[],
+  index: number,
+  started = false,
+): SteerSeen {
   const own = parts[index];
   const wrote = own?.kind === 'steers' && own.wroteAfter;
-  const later = parts
-    .slice(index + 1)
-    .filter((part) => part.kind !== 'steers' && part.kind !== 'asks');
+  const fromAgent = (part: TurnRowPart) => part.kind !== 'steers' && part.kind !== 'asks';
+  const later = parts.slice(index + 1).filter(fromAgent);
   return {
     taken: wrote || later.length > 0,
     answered: wrote || later.some((part) => part.kind === 'text'),
+    shown: started || wrote || parts.some(fromAgent),
   };
 }

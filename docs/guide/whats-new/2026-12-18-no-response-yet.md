@@ -1,0 +1,2 @@
+change: The band above the message box no longer says a turn is **starting** for minutes. After a minute with nothing from the agent it says **no response yet**, and a turn that has already written a reply is never called starting. A message you send to such a turn says the agent **reads it once it starts responding**, instead of promising a next step.
+do: If a turn says no response yet for a while, select Stop turn and send your message again.

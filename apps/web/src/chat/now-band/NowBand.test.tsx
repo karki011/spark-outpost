@@ -37,12 +37,18 @@ function run(id: string, fields: Partial<Run> = {}): Run {
   } as Run;
 }
 
+function fresh(id: string): Run {
+  const now = new Date().toISOString();
+  return run(id, { createdAt: now, startedAt: now });
+}
+
 function chat(runs: Run[]): ConversationDetail {
   return {
     conversation: { id: CHAT },
     runs,
     orchestrations: {},
     activity: {},
+    messages: [],
     approvals: [],
     backgroundTasks: {},
   } as unknown as ConversationDetail;
@@ -99,8 +105,35 @@ describe('the band above the message box', () => {
     expect(screen.queryByRole('region', { name: 'Running in this chat' })).toBeNull();
   });
 
+  it('says no response yet, not starting, once a minute passes with nothing from the agent', () => {
+    show(chat([run(TURN)]));
+    expect(toggle().textContent).toContain('Turn · no response yet');
+    expect(toggle().textContent).not.toContain('starting');
+  });
+
+  it('does not call a turn starting once the agent has written a reply', () => {
+    const detail = chat([fresh(TURN)]);
+    detail.messages.push({
+      role: 'assistant',
+      runId: TURN,
+    } as ConversationDetail['messages'][number]);
+    show(detail);
+    expect(toggle().textContent).not.toContain('starting');
+  });
+
+  it("counts a reply saved on the turn's child run as started", () => {
+    const child = '00000000-0000-4000-8000-000000000009';
+    const detail = chat([run(TURN), run(child, { parentRunId: TURN })]);
+    detail.messages.push({
+      role: 'assistant',
+      runId: child,
+    } as ConversationDetail['messages'][number]);
+    show(detail);
+    expect(toggle().textContent).not.toContain('no response yet');
+  });
+
   it('names what the turn is doing and stops it with Esc', () => {
-    const view = show(chat([run(TURN)]));
+    const view = show(chat([fresh(TURN)]));
     expect(toggle().textContent).toContain('Turn · starting');
     act(() =>
       view.store.report({
@@ -256,7 +289,7 @@ describe('the band above the message box', () => {
 
   it('announces what runs politely, at most once every few seconds', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
-    const view = show(chat([run(TURN)]));
+    const view = show(chat([fresh(TURN)]));
     const said = () => screen.getByRole('status').textContent;
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(said()).toBe('Turn · starting');
