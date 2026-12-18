@@ -97,6 +97,17 @@ describe('slackcli status', () => {
     expect((await made.remove()).path).toBe(found.file);
   });
 
+  it('lets a download finish before removing, so a later install starts its own', async () => {
+    const { made, downloads } = service({ file: null });
+    const installing = made.install();
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    const removed = await made.remove();
+    await installing;
+    expect(removed.path).toBeNull();
+    expect((await made.install()).installedBySpark).toBe(true);
+    expect(downloads()).toBe(2);
+  });
+
   it('removes the copy Spark installed', async () => {
     const { made } = service({ file: null });
     await made.install();

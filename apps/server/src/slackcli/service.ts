@@ -135,6 +135,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       return status();
     },
     remove: async () => {
+      await installing?.catch(() => undefined);
       const ours = await installedCopy(deps.recordFile);
       if (ours) await rm(ours, { force: true });
       await rm(deps.recordFile, { force: true });
