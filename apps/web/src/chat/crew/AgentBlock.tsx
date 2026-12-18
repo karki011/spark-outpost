@@ -187,7 +187,10 @@ function AgentBody({
     steers: steers?.marks ?? [],
     cards: timeline.marks,
   });
-  const shown = steps.length > 0 || Boolean(text) || cards.pending.length > 0;
+  const shown =
+    steps.length > 0 ||
+    Boolean(text) ||
+    approvals.some((approval) => approval.runId === agent.id && approval.status === 'pending');
   const status = blockStatus(
     agent,
     { steps, waiting: cards.pending.length > 0, started: Boolean(text) },
