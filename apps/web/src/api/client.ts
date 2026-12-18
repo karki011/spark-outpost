@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createDraftDefaults } from './draft-defaults.ts';
 import {
   agentCommandsResponseSchema,
   annotationListSchema,
@@ -123,6 +124,12 @@ export function forgetDraft(conversationId: string): void {
   drafts.delete(conversationId);
 }
 
+export function isDraft(conversationId: string): boolean {
+  return drafts.has(conversationId);
+}
+
+export const draftDefaults = createDraftDefaults(() => api.getChatDefaults());
+
 function saved<T>(conversationId: string): (result: T) => T {
   return (result) => {
     drafts.delete(conversationId);
@@ -184,7 +191,10 @@ export const api = {
   deleteConversation: (id: string): Promise<null> =>
     request(z.null(), `/conversations/${id}`, { method: 'DELETE', keepalive: true }),
   getConversation: async (id: string): Promise<ConversationDetail> => {
-    if (drafts.has(id)) return draftConversation(id, await api.getChatDefaults());
+    if (drafts.has(id)) {
+      const settings = await draftDefaults.get();
+      if (drafts.has(id)) return draftConversation(id, settings);
+    }
     return fetchConversationDetail(id).catch(async (error: unknown) => {
       if (!(error instanceof ApiError) || error.status !== 404) throw error;
       return draftConversation(id, await api.getChatDefaults());

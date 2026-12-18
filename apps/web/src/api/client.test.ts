@@ -51,6 +51,44 @@ describe('draft conversations', () => {
     await api.getConversation(id);
     expect(calls).toContain(`GET /api/conversations/${id}`);
   });
+
+  it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
+    vi.resetModules();
+    const fresh = await import('./client.ts');
+    const calls: string[] = [];
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? 'GET'} ${url}`);
+        if (url.endsWith('/chat-settings/defaults')) await held;
+        return json(DEFAULTS);
+      }),
+    );
+    const id = fresh.newDraftId();
+    const opening = fresh.api.getConversation(id).catch(() => undefined);
+    fresh.forgetDraft(id);
+    answer();
+    await opening;
+    expect(calls).toContain(`GET /api/conversations/${id}`);
+  });
+
+  it("sends a new chat's first message and settings changes as they are", async () => {
+    serverWithoutChats();
+    const id = newDraftId();
+    await api.getConversation(id);
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') bodies.push(String(init.body));
+        return json(DEFAULTS);
+      }),
+    );
+    await api.updateChatSettings(id, { model: 'opus' });
+    expect(bodies).toEqual(['{"model":"opus"}']);
+  });
 });
 
 interface DetailServer {

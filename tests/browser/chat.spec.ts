@@ -344,3 +344,28 @@ test('a failed chat load offers retry without discarding the typed draft', async
   await expect(page.locator('.bubble', { hasText: 'Recover loading fixture' })).toBeVisible();
   await expect(input).toHaveValue('Keep the recovery draft');
 });
+
+test('a new chat opens at once while the server is slow to send its defaults', async ({ page }) => {
+  await page.goto('/');
+  await savedChat(page, 'Existing conversation');
+  await openChats(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let asked = 0;
+  await page.route('**/api/chat-settings/defaults', async (route) => {
+    asked += 1;
+    await held;
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'New chat', exact: true }).click();
+  await expect(page.locator('.chat-title')).toHaveText('New chat');
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.getByText('Opening this chat…')).toBeHidden();
+  await expect(page.getByText('You can type while this chat opens')).toBeHidden();
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Ready before the server answers');
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+  release();
+});
