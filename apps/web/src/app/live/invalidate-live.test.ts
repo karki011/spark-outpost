@@ -95,7 +95,7 @@ describe('invalidateLive', () => {
     expect(gate.started).toBe(3);
   });
 
-  it('replaces a reload that has not answered for a long time and follows it with one more', async () => {
+  it('replaces a reload that has not answered for a long time, with no reload after it when nothing else arrived', async () => {
     const client = new QueryClient();
     const gate = gatedList(client);
     gate.release();
@@ -104,6 +104,24 @@ describe('invalidateLive', () => {
     await pastGap();
     invalidateLive(client, { queryKey: KEY, exact: true });
     expect(gate.started).toBe(2);
+    await vi.advanceTimersByTimeAsync(LIVE_STALL_MS);
+    expect(gate.started).toBe(3);
+    gate.release();
+    gate.release();
+    await pastGap();
+    expect(gate.started).toBe(3);
+  });
+
+  it('follows a replaced reload with one more when an event arrived during the wait', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    await pastGap();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    await vi.advanceTimersByTimeAsync(1000);
+    invalidateLive(client, { queryKey: KEY, exact: true });
     await vi.advanceTimersByTimeAsync(LIVE_STALL_MS);
     expect(gate.started).toBe(3);
     gate.release();

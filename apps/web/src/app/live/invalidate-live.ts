@@ -11,6 +11,16 @@ export const LIVE_STALL_MS = 15_000;
 const trailing = new WeakMap<QueryClient, Set<string>>();
 const started = new WeakMap<QueryClient, Map<string, number>>();
 
+const unanswered = new WeakMap<QueryClient, Set<string>>();
+
+function missedOf(client: QueryClient): Set<string> {
+  const known = unanswered.get(client);
+  if (known) return known;
+  const created = new Set<string>();
+  unanswered.set(client, created);
+  return created;
+}
+
 function startedOf(client: QueryClient): Map<string, number> {
   const known = started.get(client);
   if (known) return known;
@@ -30,7 +40,11 @@ function trailingOf(client: QueryClient): Set<string> {
 export function invalidateLive(client: QueryClient, invalidation: LiveInvalidation): void {
   const waiting = trailingOf(client);
   const id = JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]);
-  if (waiting.has(id)) return;
+  const missed = missedOf(client);
+  if (waiting.has(id)) {
+    missed.add(id);
+    return;
+  }
   const again = () => {
     waiting.delete(id);
     invalidateLive(client, invalidation);
@@ -58,7 +72,10 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   last.set(id, Date.now());
   if (!inFlight) return;
   waiting.add(id);
+  missed.delete(id);
+  let replaced = false;
   const stalled = setTimeout(() => {
+    replaced = true;
     waiting.delete(id);
     last.set(id, Date.now());
     void client.invalidateQueries({
@@ -68,7 +85,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   }, LIVE_STALL_MS);
   const follow = () => {
     clearTimeout(stalled);
-    again();
+    if (!replaced || missed.delete(id)) again();
   };
   void settled.then(follow, follow);
 }
