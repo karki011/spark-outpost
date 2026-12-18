@@ -234,6 +234,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
   const welcome = session.welcome && (!detail.isError || !!detail.data) && showDraft;
   const tools = (
     <>
+      <DiffChip taskId={task?.id ?? null} open={diff.request !== null} onToggle={toggleDiff} />
       <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />
       <ChatHeadTools
         compact={welcome}
@@ -285,14 +286,7 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                 />
                 <ChatHeadStatus chat={detail.data?.conversation} />
                 <ChatTicketChips chat={tickets} />
-                <div className="head-r">
-                  <DiffChip
-                    taskId={task?.id ?? null}
-                    open={diff.request !== null}
-                    onToggle={toggleDiff}
-                  />
-                  {tools}
-                </div>
+                <div className="head-r">{tools}</div>
               </>
             )}
             {pane.closer}
