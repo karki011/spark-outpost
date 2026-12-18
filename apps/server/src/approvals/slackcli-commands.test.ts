@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { slackcliCommands, slackcliUse, slackcliUses } from './slackcli-commands.ts';
+
+const use = (line: string) => slackcliUse(line.split(' '));
+
+describe('slackcli command use', () => {
+  it.each([
+    'slackcli conversations unread --json',
+    'slackcli conversations read C123 --limit=50',
+    'slackcli conversations members list C123',
+    'slackcli search messages outage --in=incidents --json',
+    'slackcli --workspace acme canvas read F123',
+    'slackcli files download F123 --output ./report.pdf',
+    'slackcli messages list-drafts --json',
+    'slackcli auth whoami --json',
+    'slackcli auth list --check',
+    'slackcli update check',
+    'slackcli --help',
+    'slackcli messages --help',
+    'slackcli',
+  ])('reads with %s', (line) => {
+    expect(use(line)).toBe('read');
+  });
+
+  it.each([
+    'slackcli messages send --recipient-id=C123 --message=Hello',
+    'slackcli messages react --permalink=https://x.slack.com/archives/C1/p1 --emoji=eyes',
+    'slackcli messages delete --permalink=https://x.slack.com/archives/C1/p1 --yes',
+    'slackcli messages schedule --recipient-id=C123 --message=Later --in=2h',
+    'slackcli messages send-draft Dr123 --yes',
+    'slackcli conversations mark-read C123 --ts 1.2',
+    'slackcli conversations members add C123 U1',
+    'slackcli conversations join C123',
+    'slackcli saved add --permalink=https://x.slack.com/archives/C1/p1',
+    'slackcli canvas edit F123 --operation insert_at_end',
+    'slackcli emoji add party ./party.png',
+    'slackcli usergroups update S1 --name=Team',
+    'slackcli --workspace=acme messages send --recipient-id=C123 --message=Hi',
+    'slackcli somethingnew do',
+  ])('writes with %s', (line) => {
+    expect(use(line)).toBe('write');
+  });
+
+  it.each([
+    'slackcli auth login-auto',
+    'slackcli auth login --token=xoxb-1 --workspace-name=Team',
+    'slackcli auth logout',
+    'slackcli auth remove acme',
+    'slackcli auth set-default acme',
+    'slackcli update',
+  ])('changes the sign-in or the tool with %s', (line) => {
+    expect(use(line)).toBe('sign_in');
+  });
+});
+
+describe('slackcli commands in a command line', () => {
+  it('finds each slackcli call in a pipeline and a chain', () => {
+    const line =
+      'slackcli conversations unread --json | jq . && /opt/homebrew/bin/slackcli messages send --recipient-id=C1 --message=Done';
+    expect(slackcliUses(line)).toEqual(['read', 'write']);
+  });
+
+  it('finds a call inside a shell string', () => {
+    expect(
+      slackcliUses(`bash -c "slackcli messages send --recipient-id=C1 --message=Hi"`),
+    ).toContain('write');
+  });
+
+  it('finds a call fed through command substitution', () => {
+    const line = 'sent=$(slackcli messages send --recipient-id=C1 --message=Deploying --json)';
+    expect(slackcliUses(line)).toContain('write');
+  });
+
+  it('ignores other programs and the word in data', () => {
+    expect(slackcliCommands('echo slackcli-notes.md && ls')).toEqual([]);
+    expect(slackcliCommands('git commit -m "use slackcli later"')).toEqual([]);
+  });
+});

@@ -1,0 +1,72 @@
+import { argumentWords, commandTree } from './command-tree.ts';
+import { programName } from './commands.ts';
+import { withoutDataHeredocs } from './inline-code.ts';
+
+export const SLACKCLI = 'slackcli';
+
+export type SlackcliUse = 'read' | 'write' | 'sign_in';
+
+const VALUE_FLAGS: ReadonlySet<string> = new Set(['--workspace']);
+const ASKS_FOR_HELP = /^(?:-h|--help|-V|--version)$/;
+
+const READS: Readonly<Record<string, ReadonlySet<string>>> = {
+  auth: new Set(['whoami', 'list', 'extract-tokens']),
+  conversations: new Set(['list', 'read', 'get', 'unread', 'members list']),
+  search: new Set(['messages', 'channels', 'people']),
+  saved: new Set(['list']),
+  canvas: new Set(['list', 'read', 'comments', 'sections']),
+  files: new Set(['info', 'read', 'transcript', 'download']),
+  team: new Set(['info']),
+  usergroups: new Set(['list', 'read']),
+  emoji: new Set(['list', 'get']),
+  users: new Set(['info', 'list']),
+  messages: new Set(['list-drafts', 'list-scheduled']),
+  update: new Set(['check']),
+  logs: new Set(['show']),
+};
+const SIGN_IN_GROUPS: ReadonlySet<string> = new Set(['auth', 'update']);
+
+function subcommandWords(args: readonly string[]): string[] {
+  const words: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index]!;
+    if (VALUE_FLAGS.has(token)) index += 1;
+    else if (!token.startsWith('-')) words.push(token);
+  }
+  return words;
+}
+
+export function slackcliUse(program: readonly string[]): SlackcliUse {
+  const args = program.slice(1);
+  const [group = '', verb = '', third = ''] = subcommandWords(args).map((word) =>
+    word.toLowerCase(),
+  );
+  if (group === '') return 'read';
+  const reads = READS[group];
+  if (reads?.has(`${verb} ${third}`) || reads?.has(verb)) return 'read';
+  if (verb === '' && args.some((token) => ASKS_FOR_HELP.test(token))) return 'read';
+  return SIGN_IN_GROUPS.has(group) ? 'sign_in' : 'write';
+}
+
+const IN_TEXT = /(?:^|[^\w.-])slackcli((?:[ \t]+[^\s;|&()`$"'<>]+)*)/g;
+
+function opaqueCommands(command: string): string[][] {
+  return [...command.matchAll(IN_TEXT)].map((found) => [
+    SLACKCLI,
+    ...found[1]!.trim().split(/\s+/).filter(Boolean),
+  ]);
+}
+
+export function slackcliCommands(command: string): string[][] {
+  const text = withoutDataHeredocs(command);
+  const tree = commandTree(text);
+  const direct = tree.commands
+    .filter((program) => programName(program) === SLACKCLI)
+    .map((program) => argumentWords(tree, program));
+  const found = tree.opaque ? [...direct, ...opaqueCommands(text)] : direct;
+  return [...new Map(found.map((program) => [JSON.stringify(program), program])).values()];
+}
+
+export function slackcliUses(command: string): SlackcliUse[] {
+  return slackcliCommands(command).map(slackcliUse);
+}
