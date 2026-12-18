@@ -42,12 +42,18 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
     setTimeout(again, LIVE_GAP_MS - sinceLast);
     return;
   }
-  const inFlight =
-    client.isFetching({
-      ...invalidation,
-      type: 'active',
-      predicate: (query) => query.state.data !== undefined,
-    }) > 0;
+  const fetching = new Set(
+    client
+      .getQueryCache()
+      .findAll({
+        ...invalidation,
+        type: 'active',
+        fetchStatus: 'fetching',
+        predicate: (query) => query.state.data !== undefined,
+      })
+      .map((query) => query.queryHash),
+  );
+  const inFlight = fetching.size > 0;
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
   last.set(id, Date.now());
   if (!inFlight) return;
@@ -57,7 +63,10 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
     replaced = true;
     waiting.delete(id);
     last.set(id, Date.now());
-    void client.invalidateQueries(invalidation);
+    void client.invalidateQueries({
+      ...invalidation,
+      predicate: (query) => fetching.has(query.queryHash),
+    });
   }, LIVE_STALL_MS);
   const follow = () => {
     clearTimeout(stalled);
