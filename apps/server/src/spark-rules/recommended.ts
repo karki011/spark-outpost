@@ -20,6 +20,7 @@ export const RECOMMENDED_ASK: readonly FloorRuleId[] = [
   'GitConfig',
   'WriteOutside',
   'SecretSend',
+  'Slackcli(write)',
 ];
 
 export const RECOMMENDED_DENY: readonly FloorRuleId[] = [
@@ -32,6 +33,7 @@ export const RECOMMENDED_DENY: readonly FloorRuleId[] = [
   'GhAdmin',
   'Gh(auth)',
   'Gh(api write)',
+  'Slackcli(auth)',
 ];
 
 export const WORKFLOW_RULES: readonly string[] = WORKFLOW_PREFIXES.map(ghRuleId);

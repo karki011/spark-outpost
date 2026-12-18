@@ -27,6 +27,7 @@ import {
 import { modeAllows } from './mode-allows.ts';
 import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
+import { slackcliDecision } from './slackcli-rules.ts';
 import {
   adoptedForceReason,
   ruled,
@@ -336,6 +337,8 @@ function ruledDecide(
   const view = shellView(request, options.shell ?? null);
   const ghRefused = sparkRuleRefusal(request, options);
   if (ghRefused) return ghRefused;
+  const slack = slackcliDecision(request.command, rules);
+  if (slack?.verdict === 'reject') return slack;
   const published = publishing(posture, request, options);
   const stopped = refusal(request, options, forced, view, published);
   if (stopped?.kind === 'refuse') {
@@ -364,6 +367,7 @@ function ruledDecide(
     },
   );
   if (denied) return denied;
+  if (slack) return slack;
   if (ghAsked?.verdict === 'ask') {
     return found ? { ...ghAsked, reason: secretSendReason(found), secretSend: found } : ghAsked;
   }

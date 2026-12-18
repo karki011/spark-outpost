@@ -9,6 +9,8 @@ import {
 import { CALENDAR_PATH, ChevronIcon, ExternalLinkIcon, VideoIcon } from '../ui/icons.tsx';
 import { GitHubCard } from '../ship/GitHubCard.tsx';
 import { SLACK_DESCRIPTION, SlackCard } from '../slack/SlackCard.tsx';
+import { SlackcliCard } from '../slackcli/SlackcliCard.tsx';
+import { SLACKCLI_DESCRIPTION } from '../slackcli/slackcli-model.ts';
 import { ATLASSIAN_DESCRIPTION, AtlassianCard } from '../tickets/AtlassianCard.tsx';
 import { SERVICENOW_DESCRIPTION, ServiceNowCard } from '../tickets/ServiceNowCard.tsx';
 import { TicketSourceCard } from '../tickets/TicketSourceCard.tsx';
@@ -83,6 +85,17 @@ export const connectors: Connector[] = [
     icon: (
       <ToolIcon>
         <path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16" />
+      </ToolIcon>
+    ),
+  },
+  {
+    id: 'slackcli',
+    name: 'Slack (slackcli)',
+    description: SLACKCLI_DESCRIPTION,
+    icon: (
+      <ToolIcon>
+        <path d="m5 8 4 4-4 4" />
+        <path d="M12 16h7" />
       </ToolIcon>
     ),
   },
@@ -170,6 +183,16 @@ function ConnectorList({ listRef, paged, openId, toggle }: ConnectorListProps) {
         if (connector.id === 'servicenow') {
           return (
             <ServiceNowCard
+              key={connector.id}
+              icon={connector.icon}
+              open={openId === connector.id}
+              onToggle={() => toggle(connector.id)}
+            />
+          );
+        }
+        if (connector.id === 'slackcli') {
+          return (
+            <SlackcliCard
               key={connector.id}
               icon={connector.icon}
               open={openId === connector.id}

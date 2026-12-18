@@ -45,15 +45,15 @@ Rules live in Spark's data folder, in `settings.json`. A company's `managed-sett
 
 Rules go in `permissions.allow`, `ask` or `deny`; deny wins, then ask. Unlisted or allowed rules follow the mode, unflagged. A broken or unreadable file means recommended rules.
 
-| Rule                                                                              | Covers                                                                         | Recommended  |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------ |
-| `Push`, `PullRequest`                                                             | Pushing or a pull request when nothing [allows it](#when-an-agent-may-publish) | deny         |
-| `Push(other)`, `GitRemote`                                                        | Other branches; remotes, other hosting CLIs                                    | deny         |
-| `Gh(workflow run)`, `Gh(run rerun)`, `Gh(run cancel)`                             | **Run a workflow**                                                             | allow        |
-| `Gh(<group> <verb>)`, `Gh(*)`                                                     | Other `gh` commands, PR comments; named ones escape                            | deny `Gh(*)` |
-| `Gh(pr merge)`, `Gh(pr review)`, `GhAdmin`, `Gh(auth)`, `Gh(api write)`           | Merging, reviews, `--admin`, `gh auth`, `gh api` writes                        | deny         |
-| `SecretFile(edit)`, `SecretFile(read)`                                            | Secret files; `.sparkignore` reads                                             | ask          |
-| `Push(force)`, `InstructionFile(edit)`, `GitConfig`, `WriteOutside`, `SecretSend` | Their rows above                                                               | ask          |
+| Rule                                                                                                 | Covers                                                                         | Recommended  |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------ |
+| `Push`, `PullRequest`                                                                                | Pushing or a pull request when nothing [allows it](#when-an-agent-may-publish) | deny         |
+| `Push(other)`, `GitRemote`                                                                           | Other branches; remotes, other hosting CLIs                                    | deny         |
+| `Gh(workflow run)`, `Gh(run rerun)`, `Gh(run cancel)`                                                | **Run a workflow**                                                             | allow        |
+| `Gh(<group> <verb>)`, `Gh(*)`                                                                        | Other `gh` commands, PR comments; named ones escape                            | deny `Gh(*)` |
+| `Gh(pr merge)`, `Gh(pr review)`, `GhAdmin`, `Gh(auth)`, `Gh(api write)`, `Slackcli(auth)`            | Merging, reviews, `--admin`, `gh auth`, `gh api` writes, `slackcli auth`       | deny         |
+| `SecretFile(edit)`, `SecretFile(read)`                                                               | Secret files; `.sparkignore` reads                                             | ask          |
+| `Push(force)`, `InstructionFile(edit)`, `GitConfig`, `WriteOutside`, `SecretSend`, `Slackcli(write)` | Their rows; `slackcli` changes                                                 | ask          |
 
 Fixed: Spark's ports, the [always refused](#what-is-always-refused) list and the Mac control, Browser pane, Calendar and web address rules.
 

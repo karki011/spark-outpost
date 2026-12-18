@@ -37,7 +37,11 @@ export function floorRuling(set: SparkRuleSet, id: FloorRuleId): RuleRuling | nu
   return strongest(TIERS.map((tier) => tierRuling(set[tier], tier, id)));
 }
 
-const FLOOR_DEFAULTS: Partial<Record<FloorRuleId, RuleEffect>> = { WriteOutside: 'ask' };
+const FLOOR_DEFAULTS: Partial<Record<FloorRuleId, RuleEffect>> = {
+  WriteOutside: 'ask',
+  'Slackcli(write)': 'ask',
+  'Slackcli(auth)': 'ask',
+};
 
 export function floorDefault(id: FloorRuleId): RuleEffect | null {
   return FLOOR_DEFAULTS[id] ?? null;

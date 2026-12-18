@@ -25,6 +25,7 @@ import {
 import { campCheckRecipes } from './camp-check-recipe.ts';
 import type { RunInput } from './run-input.ts';
 import { savedSignIns } from './saved-sign-ins.ts';
+import { slackcliNote } from './chat-prompt-text.ts';
 import { sessionSpark } from './turn-facts.ts';
 
 async function projectFacts(db: Queryable, input: RunInput): Promise<ChatPromptProject | null> {
@@ -139,7 +140,7 @@ function learnedNoteFor(db: Db, input: RunInput): Promise<string> {
 }
 
 export async function withChatPrompt<
-  Deps extends Pick<TurnDeps, 'db' | 'providers' | 'browserPane'>,
+  Deps extends Pick<TurnDeps, 'db' | 'providers' | 'browserPane' | 'slackcli'>,
 >(
   deps: Deps,
   input: RunInput,
@@ -147,7 +148,7 @@ export async function withChatPrompt<
 ): Promise<Deps & Pick<TurnDeps, 'memoryDelivery'>> {
   const provider = deps.providers.get(input.provider);
   if (!provider || input.assistant) return deps;
-  const [facts, round, workflow, threads, learned, signIns, recipe] = await Promise.all([
+  const [facts, round, workflow, threads, learned, signIns, recipe, slackcli] = await Promise.all([
     chatPromptFacts(deps.db, input, prefs),
     roundRunning(deps.db, input),
     workflowRunning(deps.db, input),
@@ -155,6 +156,7 @@ export async function withChatPrompt<
     learnedNoteFor(deps.db, input),
     savedSignIns(deps.db, input, deps.browserPane === true).catch(() => []),
     campCheckRecipes(deps.db, input.identity.threadId).catch(() => []),
+    deps.slackcli?.() ?? null,
   ]);
   const camp = await campTurnNote(deps.db, input, learned);
   const block = chatPromptParts(facts);
@@ -165,7 +167,8 @@ export async function withChatPrompt<
     name: provider.name,
     run: (turn) => {
       const spark = turn.spark ? { ...turn.spark, chatPrompt: block.text } : turn.spark;
-      const turnPreamble = [note, learned, camp.text, turn.turnPreamble]
+      const slack = slackcli ? slackcliNote(slackcli) : null;
+      const turnPreamble = [note, slack, learned, camp.text, turn.turnPreamble]
         .filter(Boolean)
         .join('\n\n');
       delivery = memoryDelivery(

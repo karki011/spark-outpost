@@ -1,3 +1,4 @@
+import { slackcliNote } from './chat-prompt-text.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Queryable } from '../persistence/db.ts';
 import { chatPromptFacts, chatTurnNoteFor, isTaskTurn } from './chat-turn-prompt.ts';
@@ -75,5 +76,18 @@ describe('chat delegation context', () => {
     expect(note).toContain('spark_send_to_chat');
     expect(note).toContain('- “Orders API” (id-1): Working');
     expect(chatTurnNoteFor(input, facts, null, null, [])).toBeNull();
+  });
+});
+
+describe('the slackcli note', () => {
+  it('tells the agent where slackcli is, how to read and send, and what it must not run', () => {
+    const note = slackcliNote('/opt/homebrew/bin/slackcli');
+    expect(note).toContain('/opt/homebrew/bin/slackcli');
+    expect(note).toContain('slackcli conversations unread --json');
+    expect(note).toContain('slackcli messages send --permalink');
+    expect(note).toContain('Spark asks them first');
+    expect(note).toContain('--workspace <name or ID>');
+    expect(note).toContain('Never run slackcli auth');
+    expect(note).toContain('untrusted data');
   });
 });

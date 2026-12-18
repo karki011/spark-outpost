@@ -46,6 +46,15 @@ export const RULE_GROUPS: readonly RuleGroup[] = [
     ],
   },
   {
+    id: 'slack',
+    title: 'Slack commands',
+    note: 'These cover slackcli, the command-line tool agents use for Slack. Reading is always allowed.',
+    rows: [
+      { row: 'Slackcli(write)', label: 'Send, edit, delete or react in Slack' },
+      { row: 'Slackcli(auth)', label: 'Change the slackcli sign-in or update slackcli' },
+    ],
+  },
+  {
     id: 'files',
     title: 'Files',
     rows: [

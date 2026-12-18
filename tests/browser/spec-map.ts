@@ -194,7 +194,7 @@ export const SPEC_GROUPS = {
     'tickets-notice',
     'tickets-rows',
   ],
-  slack: ['slack-chat', 'slack-settings', 'slack-sign-in'],
+  slack: ['slack-chat', 'slack-settings', 'slack-sign-in', 'slackcli'],
   'crew-flows': [
     'crew-chat-turn',
     'crew-e2e',

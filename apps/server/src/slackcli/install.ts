@@ -1,0 +1,59 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
+import { chmod, mkdir, rename, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { slackcliAssetUrl, type SlackcliAsset } from './release.ts';
+
+const DOWNLOAD_MS = 5 * 60_000;
+
+export class SlackcliInstallError extends Error {}
+
+export function slackcliFileIn(binDir: string, platform: string = process.platform): string {
+  return path.join(binDir, platform === 'win32' ? 'slackcli.exe' : 'slackcli');
+}
+
+export interface InstallSlackcliDeps {
+  binDir: string;
+  asset: SlackcliAsset;
+  fetch: typeof fetch;
+}
+
+async function download(url: string, file: string, asset: SlackcliAsset, get: typeof fetch) {
+  const response = await get(url, { redirect: 'follow', signal: AbortSignal.timeout(DOWNLOAD_MS) });
+  if (!response.ok || !response.body) {
+    throw new SlackcliInstallError(`The download failed (HTTP ${response.status}).`);
+  }
+  const hash = createHash('sha256');
+  let bytes = 0;
+  const counted = Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);
+  counted.on('data', (chunk: Buffer) => {
+    bytes += chunk.length;
+    hash.update(chunk);
+    if (bytes > asset.bytes)
+      counted.destroy(new SlackcliInstallError('The download is too large.'));
+  });
+  await pipeline(counted, createWriteStream(file, { mode: 0o600 }));
+  if (bytes !== asset.bytes || hash.digest('hex') !== asset.sha256) {
+    throw new SlackcliInstallError(
+      'The downloaded file did not match the expected checksum, so Spark did not install it.',
+    );
+  }
+}
+
+export async function installSlackcli(deps: InstallSlackcliDeps): Promise<string> {
+  const target = slackcliFileIn(deps.binDir);
+  const partial = path.join(deps.binDir, `.slackcli-download-${randomUUID()}`);
+  await mkdir(deps.binDir, { recursive: true });
+  try {
+    await download(slackcliAssetUrl(deps.asset), partial, deps.asset, deps.fetch);
+    await chmod(partial, 0o755);
+    await rename(partial, target);
+    return target;
+  } catch (error) {
+    await rm(partial, { force: true });
+    if (error instanceof SlackcliInstallError) throw error;
+    throw new SlackcliInstallError('Spark could not download slackcli. Check your connection.');
+  }
+}

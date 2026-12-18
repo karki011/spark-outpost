@@ -64,6 +64,8 @@ export const SPARK_FLOOR_RULE_IDS = [
   'GhAdmin',
   'Gh(auth)',
   'Gh(api write)',
+  'Slackcli(write)',
+  'Slackcli(auth)',
 ] as const;
 export type SparkFloorRuleId = (typeof SPARK_FLOOR_RULE_IDS)[number];
 
