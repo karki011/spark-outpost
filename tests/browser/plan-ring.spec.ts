@@ -95,7 +95,7 @@ test('there is no plan ring without plan data or for an API-key sign-in', async 
 });
 
 test('the Work panel cost tab shows the plan limits of the chat provider', async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1300, height: 900 });
   await seedPlan();
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();

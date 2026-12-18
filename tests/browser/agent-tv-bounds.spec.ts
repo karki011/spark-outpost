@@ -30,6 +30,7 @@ async function wideSubagent(page: Page) {
   await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Pull the settings spec #build #subagentswide');
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
   await input.press('Enter');
   await expect(page.locator('.msg.ai .mood').last()).toHaveText('waiting on 1 sub-agent', {
     timeout: 30_000,

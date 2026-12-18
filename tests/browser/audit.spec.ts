@@ -14,6 +14,7 @@ async function sendPlannedTask(page: Page, tags = '') {
   await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill(`Fix the date divider #plan${tags}`);
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
   await input.press('Enter');
   await expect(page.locator('.mood', { hasText: 'done' })).toBeVisible({ timeout: 20_000 });
 }
@@ -61,7 +62,7 @@ async function themeShots(page: Page) {
 test('the audit view summarises, times, lists, and exports a session @packaged', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1300, height: 900 });
   await sendPlannedTask(page);
   const { runId } = await seedAuditLog();
   await page.reload();
@@ -136,7 +137,7 @@ test('the audit view summarises, times, lists, and exports a session @packaged',
 });
 
 test('the audit view opens from the cost ring and fills a phone screen', async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1300, height: 900 });
   await sendPlannedTask(page, ' #ctx62');
   await seedAuditLog();
   await page.setViewportSize({ width: 390, height: 844 });

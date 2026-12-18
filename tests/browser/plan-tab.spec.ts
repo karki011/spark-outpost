@@ -220,6 +220,7 @@ test('Keep planning from the Plan tab, then Review from the chat with the Work p
   await allowEdit(page);
   await turnDone(page);
   await expect(planTab(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show work panel' }).click();
   await workPanel(page).getByRole('tab', { name: 'Cost' }).click();
 
   await send(page, 'Add CSV export #planmode #build');
@@ -319,6 +320,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   const autonomy = panel.getByRole('button', { name: /^Spark autonomy/ });
   const footer = panel.getByRole('button', { name: 'Audit this session' });
   const handle = page.getByRole('separator', { name: 'Resize work panel' });
+  await page.getByRole('button', { name: 'Show work panel' }).click();
   await panel.getByRole('tab', { name: 'Cost' }).click();
   await handle.focus();
   await page.keyboard.press('Home');

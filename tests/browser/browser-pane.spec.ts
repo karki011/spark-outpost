@@ -406,7 +406,7 @@ test('a chat starts with the pane closed and each chat remembers its own', async
 });
 
 test('closing the pane keeps it closed when the chat gets work', async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.setViewportSize({ width: 1300, height: 900 });
   await withDesktopBrowser(page);
   const pane = await openPane(page);
   await page.keyboard.press('ControlOrMeta+Shift+B');

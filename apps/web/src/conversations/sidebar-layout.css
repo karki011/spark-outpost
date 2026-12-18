@@ -141,6 +141,10 @@
 }
 
 @media not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse))) {
+  .app.side-float .main {
+    margin-left: 8px;
+  }
+
   .app.side-float .view {
     position: relative;
   }

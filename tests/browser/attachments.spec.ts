@@ -28,7 +28,7 @@ async function dispatchFileDrag(page: Page, type: 'dragenter' | 'dragleave' | 'd
       const transfer = new DataTransfer();
       transfer.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
       transfer.items.add(new File(['zip'], 'archive.zip', { type: 'application/zip' }));
-      const target = document.querySelector('.thread-wrap') ?? document.body;
+      const target = document.querySelector('main.main')!;
       target.dispatchEvent(
         new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }),
       );
