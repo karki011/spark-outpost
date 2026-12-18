@@ -9,6 +9,7 @@ import type { Db } from '../persistence/db.ts';
 import { pruneSlackLog } from '../persistence/slack.ts';
 import { pruneRemoteAudit } from '../remote/store.ts';
 import { pruneHostedAudit } from '../hosted/providers.ts';
+import type { ActiveWork } from '../diagnostics/event-loop-lag.ts';
 
 const PRUNE_EVERY_MS = 60 * 60 * 1000;
 const LOG_RETENTION_DAYS = 90;
@@ -22,6 +23,7 @@ export interface StartupPrune {
   sparkFolders?: string;
   sweepShares?: () => Promise<void>;
   report?: (message: string, error: unknown) => void;
+  work?: ActiveWork;
 }
 
 export async function sweepAtStart(options: StartupPrune): Promise<void> {
@@ -64,29 +66,36 @@ export interface PruneSchedule {
   stop(): void;
 }
 
+export const FIRST_PRUNE_MS = 2 * 60_000;
+
 export function schedulePrune(
   options: StartupPrune,
   everyMs = PRUNE_EVERY_MS,
   prune: (options: StartupPrune) => Promise<void> = pruneOldRows,
+  firstMs = FIRST_PRUNE_MS,
 ): PruneSchedule {
   const report = options.report ?? ((message, error) => console.error(message, error));
   let running = false;
   const tick = async () => {
     if (running) return;
     running = true;
+    const done = options.work?.begin('hourly prune');
     try {
       await prune(options);
     } catch (error) {
       report('Could not prune old rows', error);
     } finally {
+      done?.();
       running = false;
     }
   };
-  void tick();
+  const first = setTimeout(() => void tick(), firstMs);
+  first.unref();
   const timer = setInterval(() => void tick(), everyMs);
   timer.unref();
   return {
     stop() {
+      clearTimeout(first);
       clearInterval(timer);
     },
   };

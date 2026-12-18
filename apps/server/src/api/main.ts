@@ -429,7 +429,7 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
     sweepShares: shares.sweepShares,
   };
   void sweepAtStart(pruning);
-  pruneSchedule = schedulePrune(pruning);
+  pruneSchedule = schedulePrune({ ...pruning, work: activeWork });
   void slackSocket.refresh();
   if (hosted) return startHostedSweeps(db, workspaceId, hosted.settings, secrets);
   reconcileRemote().catch((error: unknown) => {

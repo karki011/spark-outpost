@@ -12,14 +12,23 @@ interface SwitcherButtonProps {
   customName: string | null;
   icon: string | null;
   total: number;
+  onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }
 
-export function SwitcherButton({ name, customName, icon, total, children }: SwitcherButtonProps) {
+export function SwitcherButton({
+  name,
+  customName,
+  icon,
+  total,
+  onOpenChange,
+  children,
+}: SwitcherButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const closeMenu = () => {
     setAnchor(null);
+    onOpenChange?.(false);
     anchor?.focusBack?.focus();
   };
   const openMenu = () => {
@@ -31,6 +40,7 @@ export function SwitcherButton({ name, customName, icon, total, children }: Swit
       above: rect.bottom,
       focusBack: button.current,
     });
+    onOpenChange?.(true);
   };
   return (
     <>
