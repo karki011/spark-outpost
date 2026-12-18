@@ -12,6 +12,7 @@ import {
   lastOpenedLine,
   phaseLine,
   sparkListPollMs,
+  switcherPollMs,
 } from './remote-sparks-copy.ts';
 
 const LOCAL = { name: null, defaultName: 'Hazel’s MacBook', icon: null };
@@ -284,6 +285,31 @@ describe('sparkListPollMs', () => {
 
   it('stops while the page is hidden', () => {
     expect(sparkListPollMs(list('confirming'), true)).toBe(false);
+  });
+});
+
+describe('switcherPollMs', () => {
+  const list = (sparks: RemoteSpark[], available = true): RemoteSparkList => ({
+    available,
+    local: LOCAL,
+    sparks,
+  });
+
+  it('does not check while no computer is saved or the feature is unavailable', () => {
+    expect(switcherPollMs(undefined, false, false)).toBe(false);
+    expect(switcherPollMs(list([]), false, true)).toBe(false);
+    expect(switcherPollMs(list([STUDIO], false), false, true)).toBe(false);
+  });
+
+  it('checks once a minute with the menu closed and every 5 seconds while it is open', () => {
+    expect(switcherPollMs(list([STUDIO]), false, false)).toBe(60_000);
+    expect(switcherPollMs(list([STUDIO]), false, true)).toBe(5000);
+  });
+
+  it('checks often while a computer is connecting and never while the page is hidden', () => {
+    const connecting = list([{ ...ATTIC, status: 'confirming' }]);
+    expect(switcherPollMs(connecting, false, false)).toBe(1500);
+    expect(switcherPollMs(connecting, true, true)).toBe(false);
   });
 });
 

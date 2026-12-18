@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { MenuItem } from '../conversations/MenuShell.tsx';
 import { ToastHost } from '../conversations/Toast.tsx';
 import { useToast } from '../conversations/use-toast.ts';
@@ -11,7 +12,7 @@ import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
 import {
   ADD_SPARK_ITEM,
   MANAGE_SPARKS_ITEM,
-  sparkListPollMs,
+  switcherPollMs,
   THIS_COMPUTER,
   waitingTotal,
 } from './remote-sparks-copy.ts';
@@ -28,10 +29,11 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
   const toaster = useToast();
   const { show } = toaster;
   const local = session !== undefined && !remote;
+  const [menuOpen, setMenuOpen] = useState(false);
   const list = useQuery({
     queryKey: remoteSparkKeys.all,
     queryFn: remoteSparksApi.list,
-    refetchInterval: (query) => sparkListPollMs(query.state.data, hidden),
+    refetchInterval: (query) => switcherPollMs(query.state.data, hidden, menuOpen),
     enabled: local,
   });
   const open = useMutation({
@@ -51,6 +53,10 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
         customName={own.name}
         icon={own.icon}
         total={waitingTotal(sparks)}
+        onOpenChange={(next) => {
+          setMenuOpen(next);
+          if (next) void queryClient.invalidateQueries({ queryKey: remoteSparkKeys.all });
+        }}
       >
         {(closeMenu) => (
           <>

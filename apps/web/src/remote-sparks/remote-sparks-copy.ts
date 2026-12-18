@@ -72,6 +72,18 @@ export function sparkListPollMs(
   return connecting ? PHASE_POLL_MS : LIST_POLL_MS;
 }
 
+const SWITCHER_IDLE_POLL_MS = 60_000;
+
+export function switcherPollMs(
+  list: RemoteSparkList | undefined,
+  hidden: boolean,
+  menuOpen: boolean,
+): number | false {
+  if (hidden || !list?.available || list.sparks.length === 0) return false;
+  if (list.sparks.some((spark) => phaseLine(spark) !== null)) return PHASE_POLL_MS;
+  return menuOpen ? LIST_POLL_MS : SWITCHER_IDLE_POLL_MS;
+}
+
 const LINKS_POLL_MS = 30_000;
 
 export function computerLinksPollMs(hidden: boolean): number | false {
