@@ -12,7 +12,7 @@ import { refreshesChat } from './run-refresh.ts';
 import { RunStreamClient } from './run-stream-client.ts';
 import { initialRunProjection, type RunProjection } from './run-projection.ts';
 import { RunProjections } from './run-projections.ts';
-import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { invalidateLive } from '../app/live/invalidate-live.ts';
 
 const COALESCE_MS = 150;
 
@@ -25,8 +25,10 @@ const clients = new WeakMap<QueryClient, RunStreamClient>();
 const pendingRefreshes = new WeakMap<QueryClient, Map<string, PendingRefresh>>();
 
 function refreshNow(queryClient: QueryClient, conversationId: string, due: PendingRefresh): void {
-  if (due.detail) void invalidateChatDetail(queryClient, conversationId);
-  if (due.tasks) void queryClient.invalidateQueries({ queryKey: taskKeys.all });
+  if (due.detail) {
+    invalidateLive(queryClient, { queryKey: queryKeys.conversation(conversationId), exact: true });
+  }
+  if (due.tasks) invalidateLive(queryClient, { queryKey: taskKeys.all });
 }
 
 function takePending(queryClient: QueryClient, conversationId: string): PendingRefresh | null {
@@ -57,9 +59,10 @@ export function refreshAfter(
   conversationId: string,
   event: RunEvent,
 ): void {
-  const urgent = isApprovalEvent(event) || isTerminalRunEvent(event);
+  const ended = isTerminalRunEvent(event);
+  const urgent = isApprovalEvent(event) || ended;
   const wanted = {
-    detail: refreshesChat(event),
+    detail: refreshesChat(event) && !ended,
     tasks: isTaskActivity(event) || urgent,
   };
   if (urgent) {
@@ -68,12 +71,9 @@ export function refreshAfter(
   } else if (wanted.detail || wanted.tasks) {
     refreshSoon(queryClient, conversationId, wanted);
   }
-  if (isApprovalEvent(event)) {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.conversations, exact: true });
-  }
-  if (isTerminalRunEvent(event)) {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.conversation(conversationId) });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.conversations, exact: true });
+  if (urgent) invalidateLive(queryClient, { queryKey: queryKeys.conversations, exact: true });
+  if (ended) {
+    invalidateLive(queryClient, { queryKey: queryKeys.conversation(conversationId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allCapabilities });
   }
 }

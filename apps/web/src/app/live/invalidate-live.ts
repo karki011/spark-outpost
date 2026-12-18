@@ -5,7 +5,18 @@ export interface LiveInvalidation {
   exact?: boolean;
 }
 
+export const LIVE_GAP_MS = 400;
+
 const trailing = new WeakMap<QueryClient, Set<string>>();
+const started = new WeakMap<QueryClient, Map<string, number>>();
+
+function startedOf(client: QueryClient): Map<string, number> {
+  const known = started.get(client);
+  if (known) return known;
+  const created = new Map<string, number>();
+  started.set(client, created);
+  return created;
+}
 
 function trailingOf(client: QueryClient): Set<string> {
   const known = trailing.get(client);
@@ -19,6 +30,17 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   const waiting = trailingOf(client);
   const id = JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]);
   if (waiting.has(id)) return;
+  const again = () => {
+    waiting.delete(id);
+    invalidateLive(client, invalidation);
+  };
+  const last = startedOf(client);
+  const sinceLast = Date.now() - (last.get(id) ?? -Infinity);
+  if (sinceLast < LIVE_GAP_MS) {
+    waiting.add(id);
+    setTimeout(again, LIVE_GAP_MS - sinceLast);
+    return;
+  }
   const inFlight =
     client.isFetching({
       ...invalidation,
@@ -26,11 +48,10 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
       predicate: (query) => query.state.data !== undefined,
     }) > 0;
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
-  if (!inFlight) return;
+  if (!inFlight) {
+    last.set(id, Date.now());
+    return;
+  }
   waiting.add(id);
-  const again = () => {
-    waiting.delete(id);
-    invalidateLive(client, invalidation);
-  };
   void settled.then(again, again);
 }
