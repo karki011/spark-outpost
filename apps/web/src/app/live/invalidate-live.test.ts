@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
-import { LIVE_GAP_MS, invalidateLive } from './invalidate-live.ts';
+import { LIVE_GAP_MS, LIVE_STALL_MS, invalidateLive } from './invalidate-live.ts';
 
 const KEY = ['conversations'];
 
@@ -66,7 +66,7 @@ describe('invalidateLive', () => {
     await pastGap();
     expect(gate.started).toBe(2);
     gate.release();
-    await settle();
+    await pastGap();
     expect(gate.started).toBe(3);
     gate.release();
     await pastGap();
@@ -90,6 +90,23 @@ describe('invalidateLive', () => {
     expect(gate.started).toBe(2);
     await vi.advanceTimersByTimeAsync(1);
     expect(gate.started).toBe(3);
+    gate.release();
+    await pastGap();
+    expect(gate.started).toBe(3);
+  });
+
+  it('replaces a reload that has not answered for a long time, once', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    await pastGap();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    expect(gate.started).toBe(2);
+    await vi.advanceTimersByTimeAsync(LIVE_STALL_MS);
+    expect(gate.started).toBe(3);
+    gate.release();
     gate.release();
     await pastGap();
     expect(gate.started).toBe(3);

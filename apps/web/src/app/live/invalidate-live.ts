@@ -6,6 +6,7 @@ export interface LiveInvalidation {
 }
 
 export const LIVE_GAP_MS = 400;
+export const LIVE_STALL_MS = 15_000;
 
 const trailing = new WeakMap<QueryClient, Set<string>>();
 const started = new WeakMap<QueryClient, Map<string, number>>();
@@ -48,10 +49,19 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
       predicate: (query) => query.state.data !== undefined,
     }) > 0;
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
-  if (!inFlight) {
-    last.set(id, Date.now());
-    return;
-  }
+  last.set(id, Date.now());
+  if (!inFlight) return;
   waiting.add(id);
-  void settled.then(again, again);
+  let replaced = false;
+  const stalled = setTimeout(() => {
+    replaced = true;
+    waiting.delete(id);
+    last.set(id, Date.now());
+    void client.invalidateQueries(invalidation);
+  }, LIVE_STALL_MS);
+  const follow = () => {
+    clearTimeout(stalled);
+    if (!replaced) again();
+  };
+  void settled.then(follow, follow);
 }
