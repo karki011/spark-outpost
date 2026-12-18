@@ -58,9 +58,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   last.set(id, Date.now());
   if (!inFlight) return;
   waiting.add(id);
-  let replaced = false;
   const stalled = setTimeout(() => {
-    replaced = true;
     waiting.delete(id);
     last.set(id, Date.now());
     void client.invalidateQueries({
@@ -70,7 +68,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   }, LIVE_STALL_MS);
   const follow = () => {
     clearTimeout(stalled);
-    if (!replaced) again();
+    again();
   };
   void settled.then(follow, follow);
 }

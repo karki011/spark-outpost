@@ -95,7 +95,7 @@ describe('invalidateLive', () => {
     expect(gate.started).toBe(3);
   });
 
-  it('replaces a reload that has not answered for a long time, once', async () => {
+  it('replaces a reload that has not answered for a long time and follows it with one more', async () => {
     const client = new QueryClient();
     const gate = gatedList(client);
     gate.release();
@@ -109,7 +109,10 @@ describe('invalidateLive', () => {
     gate.release();
     gate.release();
     await pastGap();
-    expect(gate.started).toBe(3);
+    expect(gate.started).toBe(4);
+    gate.release();
+    await pastGap();
+    expect(gate.started).toBe(4);
   });
 
   it('leaves a newer reload under the same prefix alone when it replaces a stuck one', async () => {
