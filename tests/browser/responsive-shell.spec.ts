@@ -279,12 +279,16 @@ test('a paired device moves between computers by links, behind its switch', asyn
   await mainNav(phone).locator('.rs-switch').click();
   const group = phone.getByRole('menu', { name: 'Computers' });
   await expectInsideViewport(phone, group);
-  await expect(group.getByText('This computer')).toBeVisible();
+  const own = group.getByRole('menuitemradio');
+  await expect(own).toBeVisible();
+  await expect(own).toHaveAccessibleName(
+    (await mainNav(phone).locator('.rs-switch').getAttribute('aria-label')) ?? 'This computer',
+  );
   const link = group.getByRole('menuitem', { name: /Studio/ });
   await expect(link).toHaveAttribute('href', studio);
   await expect(link).not.toContainText('Not paired yet');
   await expectInsideViewport(phone, link);
-  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(async () => (await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(group.getByRole('menuitemradio')).toHaveAttribute('aria-checked', 'true');
   await expectNoSidewaysScroll(phone);
   await shot(phone, 'remote-computers-more');

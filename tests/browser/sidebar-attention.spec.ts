@@ -127,7 +127,7 @@ test('several waiting chats open into a list, and each one jumps to its chat', a
     { title: 'Pick a heading', run: { status: 'awaiting_approval' }, approval: question },
   ]);
   await openChats(page);
-  const summary = sidebar(page).getByRole('button', { name: '2 chats need you' });
+  const summary = sidebar(page).getByRole('button', { name: '2 chats need you', exact: true });
   await expect(summary).toHaveAttribute('aria-expanded', 'false');
   await summary.click();
   await expect(summary).toHaveAttribute('aria-expanded', 'true');
