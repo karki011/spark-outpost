@@ -80,15 +80,37 @@ describe('chat delegation context', () => {
 });
 
 describe('the slackcli note', () => {
-  it('tells the agent where slackcli is, how to read and send, and what it must not run', () => {
-    const note = slackcliNote('/opt/homebrew/bin/slackcli');
+  const note = slackcliNote('/opt/homebrew/bin/slackcli');
+
+  it('names the path and the reading commands', () => {
     expect(note).toContain('/opt/homebrew/bin/slackcli');
-    expect(note).toContain('slackcli conversations unread --json');
-    expect(note).toContain('slackcli messages send --permalink');
-    expect(note).toContain('Spark asks them first');
     expect(note).toContain('Run it by that full path');
+    expect(note).toContain('conversations unread');
+    expect(note).toContain('search messages');
+  });
+
+  it('covers posting, replying, reacting, editing, deleting and files', () => {
+    for (const command of [
+      'messages send --recipient-id',
+      'messages send --permalink',
+      'messages react|unreact',
+      'messages edit',
+      'messages delete',
+      '--file <path>',
+      'conversations mark-read',
+    ]) {
+      expect(note, command).toContain(command);
+    }
+  });
+
+  it('says what asks, what is refused and that Slack text is data', () => {
+    expect(note).toContain('Spark asks the user first');
     expect(note).toContain('--workspace <name or ID>');
     expect(note).toContain('Never run slackcli auth');
     expect(note).toContain('untrusted data');
+  });
+
+  it('stays small enough to send on every turn', () => {
+    expect(note.length).toBeLessThan(2_200);
   });
 });
