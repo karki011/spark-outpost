@@ -20,6 +20,7 @@ import { NAME_LABEL, PERSONALITY_LABEL } from '../spark/SparkSettings.tsx';
 import { LEVEL_LABEL } from './setting-labels.ts';
 import {
   BREAK_LABEL,
+  COLD_LABEL,
   COMPACT_LABEL,
   IDLE_COMPACT_LABEL,
   WARN_LABEL,
@@ -34,6 +35,7 @@ import { ACP_V2_LABEL } from './AcpV2Setting.tsx';
 import { CLAUDE_CONNECTORS_LABEL } from './ClaudeConnectorsSetting.tsx';
 import { ARCHIVE_INACTIVE_LABEL } from './ArchiveInactiveSetting.tsx';
 import { CODE_MODE_LABEL } from './CodeModeSetting.tsx';
+import { SUGGEST_LABEL } from './SuggestSetting.tsx';
 import { PLUGINS_LABEL } from './PluginsSettings.tsx';
 import { COLLAPSE_TURNS_LABEL } from './CollapseTurnsSetting.tsx';
 import { BUSY_ENTER_LABEL } from './BusyEnterSetting.tsx';
@@ -89,6 +91,7 @@ export interface SettingsClient {
 export interface SettingsPartEntry {
   id: SettingsSection;
   title: string;
+  help?: string;
   remoteSwitch?: RemoteSwitch | undefined;
   rows?: ((client: SettingsClient) => readonly string[]) | undefined;
   render: (props: SectionBodyProps) => ReactNode;
@@ -96,6 +99,7 @@ export interface SettingsPartEntry {
 
 export interface SettingsSectionEntry {
   id: SettingsPage;
+  help?: string;
   group: SettingsGroup;
   label: string;
   icon: ReactNode;
@@ -110,26 +114,21 @@ function ProvidersBody({ setup }: { setup: SetupState }) {
   const routedProvider = useRoutedProvider();
   const routedAgent = useRoutedAgent();
   return (
-    <>
-      <p className="lede">
-        Connect Claude, Codex or both. Open one to set it up, test it or change its defaults.
-      </p>
-      <ProviderSetupView
-        density="compact"
-        providers={setup.providers}
-        advisors={setup.advisors}
-        defaultProvider={setup.profile.defaultProvider}
-        openId={routedProvider}
-        onOpenChange={routeToProvider}
-        openAgentId={routedAgent}
-        onOpenAgent={routeToAgent}
-      />
-    </>
+    <ProviderSetupView
+      density="compact"
+      providers={setup.providers}
+      advisors={setup.advisors}
+      defaultProvider={setup.profile.defaultProvider}
+      openId={routedProvider}
+      onOpenChange={routeToProvider}
+      openAgentId={routedAgent}
+      onOpenAgent={routeToAgent}
+    />
   );
 }
 
 const CONNECTORS_LEDE =
-  'GitHub lets Ship open pull requests and Spark follow up on them. Jira and Linear bring your tickets into Spark. Slack notifies you, shares threads as context and takes updates.';
+  'Connect GitHub for pull requests, Jira or Linear for tickets, and Slack for messages and updates.';
 
 export const SETTINGS_SECTIONS = [
   {
@@ -149,14 +148,7 @@ export const SETTINGS_SECTIONS = [
         id: 'look',
         title: 'Appearance',
         rows: () => APPEARANCE_ROWS,
-        render: () => (
-          <>
-            <p className="lede">
-              Follows your system by default. Changes apply everywhere right away.
-            </p>
-            <AppearanceSettings />
-          </>
-        ),
+        render: () => <AppearanceSettings compact />,
       },
       {
         id: 'lock',
@@ -170,6 +162,7 @@ export const SETTINGS_SECTIONS = [
     id: 'assistant',
     group: 'general',
     label: 'Spark assistant',
+    help: 'Ask Spark answers questions about your chats from the island and, when you ask, acts on them.',
     icon: icons.ASSISTANT_ICON,
     remoteSwitch: 'settings',
     rows: () => ASSISTANT_ROWS,
@@ -239,6 +232,7 @@ export const SETTINGS_SECTIONS = [
     id: 'usage',
     group: 'agents',
     label: 'Usage',
+    help: "Tokens and cost for every reply, by provider. Claude reports its cost. Codex reports tokens only, so its cost is estimated from OpenAI's list prices and marked with ~.",
     icon: icons.USAGE_ICON,
     render: () => <UsageSection />,
   },
@@ -246,6 +240,7 @@ export const SETTINGS_SECTIONS = [
     id: 'projects',
     group: 'work',
     label: 'Camps',
+    help: 'Manage linked folders and work locations. To trust a folder, open Agent setup in one of its chats.',
     icon: icons.PROJECTS_ICON,
     remoteSwitch: 'settings',
     rows: () => [REPOS_FOLDERS_LABEL],
@@ -264,6 +259,8 @@ export const SETTINGS_SECTIONS = [
       COMPACT_LABEL,
       BREAK_LABEL,
       IDLE_COMPACT_LABEL,
+      COLD_LABEL,
+      SUGGEST_LABEL,
       BUSY_ENTER_LABEL,
       WIDE_WINDOW_LABEL,
       COLLAPSE_TURNS_LABEL,
@@ -281,6 +278,7 @@ export const SETTINGS_SECTIONS = [
     id: 'pulls',
     group: 'work',
     label: 'GitHub',
+    help: 'Choose who reviews incoming requests and how Spark follows up on your pull requests.',
     icon: icons.PULL_REQUESTS_ICON,
     remoteSwitch: 'settings',
     rows: githubRows,
@@ -290,6 +288,7 @@ export const SETTINGS_SECTIONS = [
     id: 'rules',
     group: 'work',
     label: 'Spark rules',
+    help: "Nothing set means the agent's mode decides, like any other tool. Set a rule to allow, ask or refuse it in every mode.",
     icon: icons.SPARK_RULES_ICON,
     rows: () => SPARK_RULES_ROWS,
     render: () => <SparkRulesSection />,
@@ -298,6 +297,7 @@ export const SETTINGS_SECTIONS = [
     id: 'tools',
     group: 'connections',
     label: 'Connectors',
+    help: CONNECTORS_LEDE,
     icon: icons.CONNECTORS_ICON,
     tabs: true,
     parts: [
@@ -307,7 +307,6 @@ export const SETTINGS_SECTIONS = [
         remoteSwitch: 'connections',
         render: () => (
           <>
-            <p className="lede">{CONNECTORS_LEDE}</p>
             <PreparedSetups targets={CONNECTOR_SETUPS} />
             <ConnectorGrid paged />
           </>
@@ -325,6 +324,7 @@ export const SETTINGS_SECTIONS = [
     id: 'hosted',
     group: 'connections',
     label: 'Hosted Spark',
+    help: 'A Spark your team runs on a server. Chats you run there work on a fresh clone of the repository and keep going when this Mac sleeps.',
     icon: icons.HOSTED_SPARK_ICON,
     rows: () => HOSTED_SPARK_ROWS,
     render: () => <HostedSparkSection />,
@@ -356,6 +356,7 @@ export const SETTINGS_SECTIONS = [
     id: 'health',
     group: 'app',
     label: 'Health',
+    help: 'Problems Spark found, and where to fix each one.',
     icon: icons.HEALTH_ICON,
     render: ({ onOpenChat }) => <HealthSection onOpenChat={onOpenChat} />,
   },
@@ -368,6 +369,7 @@ export const SETTINGS_SECTIONS = [
       {
         id: 'updates',
         title: 'Updates',
+        help: 'Spark Outpost gets updates in the background and installs them when you quit or restart. It never restarts while agents are working.',
         rows: () => UPDATE_ROWS,
         render: () => <UpdatesSection />,
       },

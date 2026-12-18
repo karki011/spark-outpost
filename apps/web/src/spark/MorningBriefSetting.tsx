@@ -31,6 +31,7 @@ export function MorningBriefSetting({ enabled, time }: MorningBriefSettingProps)
     <SwitchValueSetting
       label={MORNING_BRIEF_LABEL}
       info={INFO}
+      inline={Boolean(on.error || at.error)}
       hint={hint}
       on={on.value}
       onToggle={on.set}

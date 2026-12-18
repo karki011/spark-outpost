@@ -11,6 +11,7 @@ test('Code Mode starts on and keeps the user’s choice after reload', async ({ 
       .getByRole('dialog', { name: 'General' })
       .getByRole('tab', { name: 'Chats & autonomy' })
       .click();
+    await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
   };
   await openSettings();
   const toggle = page

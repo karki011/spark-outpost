@@ -116,6 +116,7 @@ function ShortcutSetting({
     <SettingRow
       label={label}
       doc={{ page: 'companion-quick-chat', heading: 'change-a-shortcut' }}
+      inline={Boolean(picker.error || failed || picker.recording)}
       hint={shown}
       hintId={hintId}
     >

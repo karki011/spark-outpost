@@ -154,9 +154,10 @@ describe('Settings → Memory', () => {
     expect(field.placeholder).toBe('I prefer short answers');
     expect(field.rows).toBe(8);
     expect(field.maxLength).toBe(4000);
-    expect(
-      screen.getByText('Say “remember …” or “I prefer …” in a chat, or type a line here.'),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More about About me' })).toBeTruthy();
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toContain(
+      'Short lines about how you work',
+    );
     expect(screen.getByText('0 of 1,500 characters')).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Revert' })).toBeNull();

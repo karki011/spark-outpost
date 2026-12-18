@@ -99,7 +99,7 @@ test('Archive inactive chats is After 2 days by default and saves a new choice',
   await expect(group).toHaveAccessibleDescription(
     'A chat with no message, turn or answered card for 2 days moves to History. Pinned, working and waiting chats stay.',
   );
-  await noAxeViolations(page, 'section[aria-labelledby="chats-list"]');
+  await noAxeViolations(page, 'section[aria-labelledby="chats-window"]');
 
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/api/profile') && response.ok(),

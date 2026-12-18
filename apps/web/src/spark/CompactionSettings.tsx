@@ -1,3 +1,4 @@
+import { SettingsGroup } from '../settings/SettingsGroup.tsx';
 import { useId, useState } from 'react';
 import { compactionThresholdError, reaskPercent, type Profile } from '@spark-outpost/contracts';
 import { ProfileSwitchSetting } from '../settings/ProfileSwitchSetting.tsx';
@@ -136,6 +137,7 @@ function WarnSetting({ profile }: { profile: Profile }) {
       label={WARN_LABEL}
       info={WARN_INFO}
       doc={{ page: 'compaction', heading: 'change-when-spark-compacts' }}
+      inline={Boolean(field.error || setting.error)}
       hint={hint}
       hintId={hintId}
     >
@@ -163,6 +165,7 @@ function CompactAtSetting({ profile }: { profile: Profile }) {
       label={COMPACT_LABEL}
       info={COMPACT_INFO}
       doc={{ page: 'compaction', heading: 'change-when-spark-compacts' }}
+      inline={Boolean(field.error || at.error || on.error)}
       hint={hint}
       on={on.value}
       onToggle={(value) => {
@@ -219,8 +222,7 @@ function BreakSetting({ profile }: { profile: Profile }) {
 
 export function CompactionSettings({ profile }: { profile: Profile }) {
   return (
-    <section className="spark-group" aria-labelledby="spark-compaction">
-      <h4 id="spark-compaction">Context compaction</h4>
+    <SettingsGroup title="Context compaction">
       <WarnSetting profile={profile} />
       <CompactAtSetting profile={profile} />
       <ProfileSwitchSetting
@@ -244,6 +246,6 @@ export function CompactionSettings({ profile }: { profile: Profile }) {
         hint={(on) => coldHint(on, profile)}
         toUpdate={(value) => ({ compactColdCache: value })}
       />
-    </section>
+    </SettingsGroup>
   );
 }

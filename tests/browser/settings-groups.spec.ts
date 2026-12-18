@@ -9,6 +9,7 @@ import {
   PHONE,
   smallTextInputs,
 } from './responsive-kit.ts';
+import { animationsSettled } from './settle.ts';
 import { clickSettings } from './command-menu.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -32,6 +33,7 @@ const sections = (page: Page) => page.getByRole('tablist', { name: 'Settings sec
 async function noViolations(page: Page, theme: string, screen: string) {
   await page.evaluate((skin) => (document.documentElement.dataset.skin = skin), theme);
   await page.evaluate(() => document.fonts.ready);
+  await animationsSettled(page);
   const found = await new AxeBuilder({ page }).include('.set-nav').withTags(WCAG_TAGS).analyze();
   expect(
     found.violations.map((violation) => `${theme} ${screen}: ${violation.id}`),
@@ -158,6 +160,7 @@ test('the search works from the keyboard', async ({ page }) => {
     /^Compact automatically at/,
     /^Compact at a natural break/,
     /^Compact idle conversations/,
+    /^Compact when the prompt cache has expired/,
   ]);
   await search(page).fill('github');
   await expect(options.first()).toHaveText(/^GitHub\s*Work$/);
@@ -229,3 +232,106 @@ for (const theme of ['light', 'graphite']) {
     await noViolations(page, theme, 'no results');
   });
 }
+
+test('search stays in view while scrolling sections and finds the color mode', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 580 });
+  await openSettingsDialog(page);
+  const field = search(page);
+  await animationsSettled(page);
+  const top = (await field.boundingBox())!.y;
+  const about = sections(page).getByRole('tab', { name: 'About' });
+  await about.scrollIntoViewIfNeeded();
+  await expect(about).toBeInViewport();
+  expect(await sections(page).evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(field).toBeInViewport();
+  expect((await field.boundingBox())!.y).toBeCloseTo(top, 0);
+  await field.fill('color mode');
+  await results(page)
+    .getByRole('option', { name: /^Color mode/ })
+    .click();
+  await expect(
+    page.getByRole('radiogroup', { name: 'Color mode' }).getByRole('radio', { checked: true }),
+  ).toBeFocused();
+});
+
+test('search reveals collapsed controls and leaves other groups closed', async ({ page }) => {
+  const dialog = await openSettingsDialog(page);
+  await dialog.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  const cold = page.getByRole('switch', { name: 'Compact when the prompt cache has expired' });
+  await expect(page.locator('.settings-group > summary')).toHaveCount(3);
+  await expect(cold).toBeHidden();
+  await search(page).fill('cache');
+  await results(page)
+    .getByRole('option', { name: /^Compact when/ })
+    .click();
+  await expect(cold).toBeFocused();
+  await expect(cold).toBeInViewport();
+  await expect(page.locator('.settings-group[open]')).toHaveCount(1);
+  await search(page).fill('Suggest as I type');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('switch', { name: 'Suggest as I type' })).toBeFocused();
+});
+
+test('switching pages at phone width resets the scroll position without horizontal overflow', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 620 });
+  const dialog = await openSettingsDialog(page);
+  await dialog.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  await page
+    .locator('.settings-content')
+    .evaluate((element) => (element.scrollTop = element.scrollHeight));
+  expect(
+    await page.locator('.settings-content').evaluate((element) => element.scrollTop),
+  ).toBeGreaterThan(0);
+  await sections(page).getByRole('tab', { name: 'GitHub' }).click();
+  await expect(page.getByRole('dialog', { name: 'GitHub' })).toBeVisible();
+  expect(await page.locator('.settings-content').evaluate((element) => element.scrollTop)).toBe(0);
+  await sections(page).getByRole('tab', { name: 'Usage' }).click();
+  await expect(page.getByText('No replies in this period yet.')).toBeVisible();
+  expect(
+    await page
+      .locator('.settings-content')
+      .evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBe(0);
+});
+
+test('setting help previews and pins without shifting controls or closing Settings', async ({
+  page,
+}) => {
+  const dialog = await openSettingsDialog(page);
+  const help = dialog.getByRole('button', { name: 'More about What should Spark call you?' });
+  const input = dialog.locator('.spark-name');
+  const tip = dialog.getByRole('tooltip');
+  await animationsSettled(page);
+  const before = await input.boundingBox();
+  await help.hover();
+  await expect(tip).toContainText('Changes save automatically.');
+  await help.click();
+  await page.mouse.move(0, 0);
+  await expect(tip).toBeVisible();
+  expect(await input.boundingBox()).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await input.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(help).toBeFocused();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(tip).toHaveCount(0);
+  await input.fill('');
+  await expect(dialog.getByText('Enter a name to save it.')).toBeVisible();
+});
+
+test('setting help fits on a phone and dismisses on outside tap', async ({ browser }) => {
+  const page = await openTouch(browser, PHONE, 'home');
+  await openSettings(page, true);
+  await page.getByRole('button', { name: 'More about What should Spark call you?' }).tap();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toBeVisible();
+  await expectInsideViewport(page, tip);
+  await page.locator('.set-head h3').tap();
+  await expect(tip).toHaveCount(0);
+  await page.context().close();
+});

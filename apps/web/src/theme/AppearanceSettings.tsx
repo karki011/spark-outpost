@@ -1,3 +1,4 @@
+import { RowHelp } from '../settings/RowHelp.tsx';
 import { useId, useSyncExternalStore } from 'react';
 import { SettingRow } from '../settings/SettingRow.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
@@ -16,7 +17,7 @@ import {
 } from './theme.ts';
 import './theme-cards.css';
 
-export const MODE_LABEL = 'Appearance';
+export const MODE_LABEL = 'Color mode';
 export const TINT_LABEL = 'Tint';
 export const CONTRAST_LABEL = 'Increase contrast';
 export const APPEARANCE_ROWS = [MODE_LABEL, TINT_LABEL, CONTRAST_LABEL] as const;
@@ -55,7 +56,7 @@ function isContrast(id: string): id is ContrastChoice {
 
 function modeHint(system: SystemLook): string {
   const now = system.dark ? 'dark' : 'light';
-  return `Automatic follows macOS, or your phone and browser. It's ${now} right now.`;
+  return `Automatic follows your system. It's ${now} right now.`;
 }
 
 function contrastHint(appearance: Appearance, system: SystemLook): string {
@@ -100,7 +101,8 @@ function TintPreview({ light, dark }: { light: SkinId; dark: SkinId }) {
   );
 }
 
-export function AppearanceSettings() {
+export function AppearanceSettings({ compact = false }: { compact?: boolean }) {
+  const modeLabel = compact ? MODE_LABEL : 'Appearance';
   const appearance = useAppearance();
   const system = useSystemLook();
   const modeHintId = useId();
@@ -112,10 +114,10 @@ export function AppearanceSettings() {
   };
 
   return (
-    <div className="appearance">
-      <SettingRow label={MODE_LABEL} hint={modeHint(system)} hintId={modeHintId}>
+    <div className="appearance" data-compact={compact || undefined}>
+      <SettingRow label={modeLabel} hint={modeHint(system)} hintId={modeHintId}>
         <Segmented
-          ariaLabel={MODE_LABEL}
+          ariaLabel={modeLabel}
           describedBy={modeHintId}
           options={MODE_OPTIONS}
           value={appearance.mode}
@@ -126,7 +128,12 @@ export function AppearanceSettings() {
       </SettingRow>
       <section className="tints" aria-labelledby={tintTitleId}>
         <h3 id={tintTitleId} className="tints-title">
-          {TINT_LABEL} <span>Each tint has a light and a dark side</span>
+          {TINT_LABEL}{' '}
+          {compact ? (
+            <RowHelp topic={TINT_LABEL} text="Each tint has a light and a dark side." />
+          ) : (
+            <span>Each tint has a light and a dark side</span>
+          )}
         </h3>
         <div className="themes-grid" role="radiogroup" aria-label={TINT_LABEL}>
           {tints.map((tint) => (
@@ -136,11 +143,19 @@ export function AppearanceSettings() {
               role="radio"
               aria-checked={tint.id === appearance.tint}
               className="tcard"
+              title={compact ? tint.description : undefined}
               onClick={() => choose({ tint: tint.id })}
             >
-              <TintPreview light={tint.light} dark={tint.dark} />
+              {compact ? (
+                <span className="tint-swatch" aria-hidden="true">
+                  <span data-skin={tint.light} />
+                  <span data-skin={tint.dark} />
+                </span>
+              ) : (
+                <TintPreview light={tint.light} dark={tint.dark} />
+              )}
               <b>{tint.label}</b>
-              <small>{tint.description}</small>
+              {!compact && <small>{tint.description}</small>}
             </button>
           ))}
         </div>

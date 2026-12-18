@@ -29,7 +29,9 @@ test('the gear opens the review settings beside the list and saves each change',
 
   const auto = panel.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();
-  await expect(panel.getByRole('button', { name: 'Review with' })).toContainText('Wren');
+  await expect(panel.getByRole('button', { name: 'Review with', exact: true })).toContainText(
+    'Wren',
+  );
   await expect(panel).toContainText('1 of 10 on');
   const camps = panel.getByRole('list', { name: 'Review repositories' });
   await expect(camps.getByRole('listitem')).toHaveCount(2);
@@ -123,7 +125,9 @@ test('Settings → GitHub shows the same three review settings', async ({ page }
   const dialog = page.getByRole('dialog', { name: 'GitHub' });
   const auto = dialog.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();
-  await expect(dialog.getByRole('button', { name: 'Review with' })).toContainText('Wren');
+  await expect(dialog.getByRole('button', { name: 'Review with', exact: true })).toContainText(
+    'Wren',
+  );
   await expect(dialog.getByRole('list', { name: 'Review repositories' })).toContainText('api');
   await auto.click();
   await expect.poll(() => last(server.saved)?.autoReview).toBe(false);

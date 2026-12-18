@@ -120,6 +120,7 @@ export function MacControlSection({ profile }: { profile: Profile }) {
   return (
     <div className="mac-control">
       <ProfileSwitchSetting
+        inline
         enabled={profile.macControl}
         label={MAC_CONTROL_LABEL}
         info={SWITCH_INFO}

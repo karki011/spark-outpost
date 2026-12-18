@@ -31,10 +31,6 @@ export function ProjectsSection() {
   const shown = filterable ? filterProjects(all, filter) : all;
   return (
     <>
-      <p className="lede">
-        Folders you linked, whether you trust their hooks, allow rules and MCP servers, and where
-        Spark works in them. To trust a folder, open Agent setup in a chat that uses it.
-      </p>
       <div className="set-projects-add" role="group" aria-label="Add a camp">
         {adder.actions.map((action) => (
           <button

@@ -202,6 +202,7 @@ export function ProjectPreview({ project }: { project: Project }) {
       <SettingRow
         label={LABEL}
         doc={{ page: 'use-the-browser', heading: 'let-spark-run-your-dev-server' }}
+        inline={Boolean(saved)}
         hint={saved ? summary(saved) : UNSET_HINT}
         hintId={hintId}
       >

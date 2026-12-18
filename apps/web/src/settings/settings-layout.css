@@ -1,0 +1,132 @@
+.settings-content {
+  container-type: inline-size;
+}
+.settings-content .lede {
+  line-height: 1.5;
+  font-size: 13px;
+}
+.settings-content :is(.spark-group, .set-part, .settings-group) {
+  scroll-margin-top: 12px;
+}
+.settings-content :is(.spark-group h4, .set-part-title, .advisors-title) {
+  margin: 8px 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.settings-content .set-row {
+  padding-block: 9px;
+}
+.settings-content .set-row-head {
+  overflow-wrap: anywhere;
+}
+.settings-content .set-row-hint {
+  color: var(--muted);
+}
+.settings-group {
+  border-top: 1px solid var(--line);
+}
+.settings-content .settings-group > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+.settings-group > summary::-webkit-details-marker {
+  display: none;
+}
+.settings-group > summary > svg {
+  color: var(--muted);
+}
+.settings-group[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.settings-group > summary:hover {
+  color: var(--accent-text);
+}
+.settings-group > section {
+  padding-bottom: 12px;
+}
+.settings-content .ptiles {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.settings-content .ptiles > li + li {
+  border-top: 1px solid var(--line);
+}
+.settings-content :is(.ptile, .agent-add) {
+  padding: 12px 8px;
+  box-shadow: none;
+  transform: none;
+  border-radius: var(--r-sm);
+}
+.settings-content :is(.ptile, .agent-add):hover {
+  background: var(--raise);
+}
+.settings-content :is(.ptile, .agent-add):focus-visible {
+  box-shadow: var(--focus-ring);
+}
+.settings-content .ptile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+.settings-content .ptile-top {
+  min-width: 0;
+}
+.settings-content .ptile-top > svg {
+  display: none;
+}
+.settings-content .ptile-name small {
+  display: none;
+}
+.settings-content .ptile-detail {
+  grid-column: 1;
+  padding-left: 46px;
+  margin-top: -4px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.settings-content .ptile .pchip {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  background: transparent;
+  white-space: normal;
+}
+.settings-content .ptiles-rest {
+  margin: 16px 0;
+}
+@container (max-width: 520px) {
+  .settings-content .ptile .pchip {
+    grid-column: 1;
+    grid-row: 2;
+    padding: 0 0 0 46px;
+  }
+  .settings-content .ptile-detail {
+    margin-top: 0;
+  }
+}
+
+.settings-content .ptiles > li > .row-help-btn {
+  align-self: center;
+  margin: 0;
+}
+.settings-content .row-help-btn {
+  vertical-align: middle;
+}
+@container (max-width: 520px) {
+  .settings-content .set-row-control .seg button {
+    min-height: var(--control-xs);
+    height: auto;
+    line-height: 1.3;
+    padding-block: 5px;
+    text-wrap: balance;
+  }
+}

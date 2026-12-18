@@ -15,6 +15,7 @@ for (const provider of ['claude', 'codex'] as const) {
     try {
       await page.goto('/');
       await openSettingsTab(page, 'Chats & autonomy');
+      await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
       const toggle = page.getByRole('switch', { name: 'ACP v2 preview', exact: true });
       const initial = process.env.SPARK_ACP_V2 === '1';
       await expect(toggle).toBeChecked({ checked: initial });
@@ -71,6 +72,7 @@ console.log('proof',require('node:crypto').createHash('sha256').update('${proof}
       repo.commit('ticket.txt', `Round discounts to nearest cent. Tracking ID ${marker}`);
       await page.goto('/');
       await openSettingsTab(page, 'Chats & autonomy');
+      await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
       const toggle = page.getByRole('switch', { name: 'ACP v2 preview', exact: true });
       await expect(toggle).not.toBeChecked();
       await toggle.click();
@@ -175,6 +177,7 @@ for (const provider of ['claude', 'codex'] as const) {
     try {
       await page.goto('/');
       await openSettingsTab(page, 'Chats & autonomy');
+      await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
       const toggle = page.getByRole('switch', { name: 'ACP v2 preview', exact: true });
       if (!(await toggle.isChecked())) await toggle.click();
       await expect

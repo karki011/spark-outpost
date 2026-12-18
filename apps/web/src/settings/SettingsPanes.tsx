@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { useCalendarStatus } from '../calendar/use-calendar.ts';
@@ -18,9 +18,11 @@ import {
   type SettingsClient,
   type SettingsSectionEntry,
 } from './settings-sections.tsx';
+import { CompactHelp, RowHelp } from './RowHelp.tsx';
 import { SettingsSearch } from './SettingsSearch.tsx';
 import './settings.css';
 import './settings-cards.css';
+import './settings-layout.css';
 
 interface SettingsPanesProps {
   section: SettingsSection;
@@ -135,17 +137,17 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
       <div className="set-main">
         <div className="set-head">
           <h3 id="set-title">{title}</h3>
+          {current?.help && <RowHelp key={page} topic={title} text={current.help} />}
           {closeButton}
         </div>
-        <div className="set-body" role="tabpanel" aria-labelledby="set-title">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={pageOf(section)}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ ...reveal, duration: 0.15 }}
-            >
+        <div
+          key={page}
+          className="set-body settings-content"
+          role="tabpanel"
+          aria-labelledby="set-title"
+        >
+          <div>
+            <CompactHelp value={true}>
               <SwitchWordsProvider value={true}>
                 {current && (
                   <SettingsPageBody
@@ -157,8 +159,8 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
                   />
                 )}
               </SwitchWordsProvider>
-            </motion.div>
-          </AnimatePresence>
+            </CompactHelp>
+          </div>
         </div>
       </div>
     </>

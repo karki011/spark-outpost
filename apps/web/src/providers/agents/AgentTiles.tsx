@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { CustomAgent } from '@spark-outpost/contracts';
 import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
 import { ChevronIcon, PlusIcon } from '../../ui/icons.tsx';
+import { SettingsGroup } from '../../settings/SettingsGroup.tsx';
 import { StatusChip } from '../StatusChip.tsx';
 import { agentStatus, modelName } from './agent-status.ts';
 import './agents.css';
@@ -60,7 +61,6 @@ interface AgentTilesProps {
 }
 
 export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
-  const id = useId();
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -71,10 +71,7 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
   }, [focusId]);
 
   return (
-    <section className="ptiles-rest" aria-labelledby={id}>
-      <h3 className="advisors-title" id={id}>
-        Agents
-      </h3>
+    <SettingsGroup title="Agents" expanded={agents.length > 0 || Boolean(focusId)}>
       <p className="advisors-note">
         Any agent that speaks ACP. Spark records what it does but can’t approve its steps first.
       </p>
@@ -99,6 +96,6 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
           </button>
         </li>
       </ul>
-    </section>
+    </SettingsGroup>
   );
 }

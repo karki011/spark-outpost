@@ -9,6 +9,7 @@ interface SwitchValueSettingProps {
   info: TipContent;
   doc?: DocTarget;
   hint: string;
+  inline?: boolean;
   on: boolean;
   onToggle: (on: boolean) => void;
   children: (hintId: string) => ReactNode;
@@ -19,6 +20,7 @@ export function SwitchValueSetting({
   info,
   doc,
   hint,
+  inline = false,
   on,
   onToggle,
   children,
@@ -31,6 +33,7 @@ export function SwitchValueSetting({
       controlId={switchId}
       info={info}
       doc={doc}
+      inline={inline}
       hint={hint}
       hintId={hintId}
     >

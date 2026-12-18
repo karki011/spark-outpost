@@ -33,6 +33,7 @@ export function ProjectCheckRecipe({ project }: { project: Project }) {
         label={CHECK_RECIPE_LABEL}
         controlId={fieldId}
         doc={{ page: 'proof', heading: 'say-how-to-check-work-in-a-camp' }}
+        inline={Boolean(save.error)}
         hint={save.error?.message ?? HINT}
         hintId={hintId}
       >
