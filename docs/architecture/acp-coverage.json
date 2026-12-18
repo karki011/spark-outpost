@@ -38,8 +38,8 @@
   },
   "agent-method:session/close": {
     "status": "supported",
-    "where": "apps/server/src/agents/acp/session-open.ts",
-    "note": "Sent when advertised at the end of every tracked turn (3 s cap), before the process is stopped, so the adapter shuts its session down cleanly. It can't close a session held by an earlier process: Claude's closeSession only knows in-memory sessions. Closing a stored session (settings or repos changed, Start fresh, archive, idle, eviction) is a database state in provider_sessions."
+    "where": "apps/server/src/agents/acp/session-open.ts, apps/server/src/agents/acp/live-connection.ts, apps/server/src/agents/acp/live-turn.ts, apps/server/src/agents/acp/live-connections.ts",
+    "note": "Sent when advertised (3 s cap) each time Spark closes a session, before the process is stopped, so the adapter shuts its session down cleanly. A chat's session stays live after `end_turn` or `max_tokens` and is closed after 30 idle minutes with nothing outstanding, when the next turn needs a different session or launch, when the chat is archived or deleted, and on quit (PROTOCOL_ALIGNMENT.md); a turn whose session is not kept closes it when the turn ends. Not sent after Stop or a failed turn, where the process is killed. It can't close a session held by an earlier process: Claude's closeSession only knows in-memory sessions. Closing a stored session (settings or repos changed, Start fresh, archive, idle, eviction) is a database state in provider_sessions."
   },
   "agent-method:session/set_mode": {
     "status": "supported",
@@ -53,8 +53,8 @@
   },
   "agent-method:session/prompt": {
     "status": "supported",
-    "where": "apps/server/src/agents/acp/acp-provider.ts, apps/server/src/agents/acp/conversation-prompt.ts",
-    "note": "One prompt per session. The history is resent as text within a 36 KB budget; a resumed session gets only the new message. PromptResponse.usage is saved on the run (prompt-usage.ts); that field is unstable in SDK 2.4.0 and absent from the stable v1 schema, so it is read only when present."
+    "where": "apps/server/src/agents/acp/acp-provider.ts, apps/server/src/agents/acp/turn-loop.ts, apps/server/src/agents/acp/conversation-prompt.ts",
+    "note": "Several prompts per session: a chat's live or resumed session gets one for each message, and a turn sends more for a follow-up or for a message delivered while it waits on background work (turn-loop.ts). A new session gets the history resent as text within a 36 KB budget; a live or resumed session gets only the new message. PromptResponse.usage is saved on the run (prompt-usage.ts); that field is unstable in SDK 2.4.0 and absent from the stable v1 schema, so it is read only when present."
   },
   "agent-method:_*": {
     "status": "not_applicable",
@@ -144,8 +144,8 @@
   },
   "session-update:agent_thought_chunk": {
     "status": "partial",
-    "where": "apps/server/src/agents/acp/session-updates.ts",
-    "note": "Shown as a Thinking step only. The thought text is dropped."
+    "where": "apps/server/src/agents/acp/session-updates.ts, apps/server/src/workflow/turn-events.ts",
+    "note": "Shown as a Thinking step. Thought text is stored as redacted `REASONING_*` events and shown collapsed under the step. Missing: thought content that is not text is ignored."
   },
   "session-update:tool_call": {
     "status": "partial",
@@ -433,34 +433,34 @@
   },
   "session-update:plan_update": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "Missing on a v1 connection: the v1 client has no case for it, so it is ignored. On a v2 connection the bridge translates it into the v1 `plan` update; see `session-update:plan_update` under Protocol v2 preview below."
   },
   "session-update:plan_removed": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "Missing on a v1 connection: the v1 client has no case for it, so it is ignored. On a v2 connection the bridge translates it into an empty v1 `plan` update; see `session-update:plan_removed` under Protocol v2 preview below."
   },
   "session-update:subagent_update": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "Missing on a v1 connection: the v1 client has no case for it, so it is ignored. On a v2 connection the bridge translates it into sub-agent rows; see `session-update:subagent_update` under Protocol v2 preview below."
   },
   "session-update:session_message": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "The v1 client does not implement this stable surface. It is not shown on a v2 connection either; see the same row under Protocol v2 preview below."
   },
   "session-update:session_message_chunk": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "The v1 client does not implement this stable surface. It is not shown on a v2 connection either; see the same row under Protocol v2 preview below."
   },
   "tool-call-content:session": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "The v1 client does not implement this stable surface. On a v2 connection the bridge passes the item through to the same v1 client."
   },
   "client-capability:subagents": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "The v1 client does not advertise this stable capability, and the v2 bridge does not send it at `initialize` either."
   },
   "client-capability:plan": {
     "status": "missing",
-    "note": "The v1 client does not implement this stable surface. The v2 preview is tracked separately."
+    "note": "The v1 client does not advertise this stable capability, and the v2 bridge does not send it at `initialize` either."
   }
 }
