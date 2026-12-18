@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { askBox, home, homeSection as section } from './home-kit.ts';
@@ -27,6 +28,7 @@ test('Home is the strip, the message box, what needs you, then what is working n
 }) => {
   await seedMix();
   await page.goto('/');
+  await openRailMenu(page, 'Home');
 
   await expect(home(page).getByRole('heading', { level: 1 })).toHaveText('Ask Spark');
   await expect(home(page).locator('.hside-line')).toHaveText('2 items need you; 1 job is running.');
@@ -53,6 +55,7 @@ test('Home is the strip, the message box, what needs you, then what is working n
 test('Needs you is left out when nothing waits', async ({ page }) => {
   await seedChats([{ title: 'Filter chips overflow', run: { status: 'running' } }]);
   await page.goto('/');
+  await openRailMenu(page, 'Home');
 
   await expect(section(page, /^Working now/)).toContainText('Filter chips overflow');
   await expect(section(page, /^Needs you/)).toHaveCount(0);
@@ -66,6 +69,7 @@ test('keyboard order runs from the strip to the message box, then what needs you
 }) => {
   await seedMix();
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   await expect(section(page, /^Needs you/)).toBeVisible();
   await home(page).getByRole('button', { name: 'New Spark' }).focus();
 
@@ -90,6 +94,7 @@ test('keyboard order runs from the strip to the message box, then what needs you
 test('the message box keeps its text and focus when a card starts waiting', async ({ page }) => {
   await seedChats([{ title: 'Overnight refactor', run: { status: 'running' } }]);
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   await expect(section(page, /^Needs you/)).toHaveCount(0);
 
   const input = askBox(page);
@@ -113,6 +118,7 @@ test('on a phone Needs you comes before the message box and nothing scrolls side
   await page.setViewportSize({ width: 390, height: 844 });
   await seedMix();
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   await expect(section(page, /^Needs you/)).toBeVisible();
 
   const tops = await home(page).evaluate((root) =>

@@ -169,7 +169,7 @@
   border-bottom: 1px solid var(--line);
 }
 .at-table tr[data-thread] {
-  position: relative;
+  cursor: pointer;
 }
 
 .at-table tr[data-thread]:is(:hover, :focus-within) {
@@ -202,15 +202,6 @@
   color: var(--text);
   font-weight: 500;
   cursor: pointer;
-}
-.at-open::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.at-detail a {
-  position: relative;
-  z-index: 1;
 }
 .at-detail,
 .at-agent,

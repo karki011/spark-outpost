@@ -101,7 +101,17 @@ function ThreadRowCells({ row, leader, modelName, onOpenChat }: RowProps) {
   const title = shownChatTitle(row.title);
   const startedBy = threadStartedBy(row);
   return (
-    <tr data-thread={row.id}>
+    <tr
+      data-thread={row.id}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          !event.target.closest('button, a') &&
+          !window.getSelection()?.toString()
+        )
+          onOpenChat(row.id);
+      }}
+    >
       <td>
         <div className="at-chat">
           {leader ? (

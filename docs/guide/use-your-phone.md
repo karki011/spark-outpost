@@ -9,7 +9,7 @@ summary: Pair a device over Tailscale and choose what it may do.
 
 Use Spark elsewhere; work stays on that computer. About 5 minutes. Needs Tailscale or [Cloudflare](reach-with-cloudflare.md).
 
-1. Open **Remote control** above **Settings**: Tailscale, HTTPS, turn on.
+1. **Search & commands → Remote control**. Enable Tailscale, HTTPS and remote control.
 2. On the **Devices** tab, select **Pair a device**; scan or type the code at the address.
 3. Check the codes match; **Confirm**.
 

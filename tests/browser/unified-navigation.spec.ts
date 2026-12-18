@@ -76,7 +76,7 @@ for (const width of [1440, 390, 320]) {
     expect(Math.abs(row!.y + row!.height / 2 - arrow!.y - arrow!.height / 2)).toBeLessThan(5);
     await capture(page, 'chat-' + width);
     await choose.click();
-    await expect(page.getByText('Without a project', { exact: true })).toBeVisible();
+    await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
     if (width < 640) {
       const panel = page.getByRole('dialog', { name: 'Camp folders' });
       await expect.poll(async () => (await panel.boundingBox())?.width).toBe(width);
@@ -85,7 +85,7 @@ for (const width of [1440, 390, 320]) {
       expect(bounds!.y + bounds!.height).toBeCloseTo(844, 0);
     }
     await capture(page, 'picker-' + width);
-    await page.getByText('Without a project', { exact: true }).click();
+    await page.getByText('Without a camp', { exact: true }).click();
     await drawer();
     await side.getByRole('button', { name: /Search & commands/ }).click();
     const palette = page.getByRole('dialog', { name: 'Search & commands' });
@@ -101,7 +101,7 @@ for (const width of [1440, 390, 320]) {
     await side.getByRole('button', { name: 'New chat', exact: true }).click();
     await expect(choose).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Shift+n');
-    await expect(page.getByText('Without a project', { exact: true })).toBeVisible();
+    await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
   });
 }
 
@@ -110,7 +110,7 @@ test('keyboard commands search, pin and open a session, then create a chat', asy
   await expect(page.locator('.at-open').first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+k');
   const palette = page.getByRole('dialog', { name: 'Search & commands' });
-  const input = palette.getByRole('textbox');
+  const input = palette.getByRole('combobox');
   await input.fill('AI Signals');
   await palette.getByTitle('Pin AI Signals reports', { exact: true }).click();
   await expect(palette.getByTitle('Unpin AI Signals reports', { exact: true })).toBeVisible();

@@ -5,6 +5,7 @@ import { apiNow, matchApiClock } from './api-clock.ts';
 import { resetTestDatabase } from './database.ts';
 import { fakeHomeDesktop, fakeState, island, openHome, openIsland } from './island-home-desktop.ts';
 import { openNotchIsland, settled } from './island-notch-desktop.ts';
+import { openRailMenu } from './rail-menu.ts';
 import { FAKE_CALENDAR_STATE } from './stub-config.ts';
 
 test.skip(process.env.SPARK_FAKE_CALENDAR !== '1', 'needs SPARK_FAKE_CALENDAR=1');
@@ -113,6 +114,7 @@ test('Join waits until ten minutes before and shows the start time until then', 
   await expect(meetings(page)).toContainText('Standup');
   await expect(meetings(page).getByRole('button', { name: /^Join/ })).toHaveCount(0);
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   const next = page.getByRole('button', { name: /^Next meeting: Standup at \d+:\d+ [AP]M$/ });
   await expect(next).toHaveText(/^Next: Standup · \d+:\d+ [AP]M$/);
   await expect(page.getByRole('button', { name: 'Join Standup' })).toHaveCount(0);

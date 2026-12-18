@@ -5,7 +5,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { openChats, openFromMore } from './navigation.ts';
+import { openChats, openFromMore, openSidebarFilter } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
   notifyChanged,
@@ -180,9 +180,7 @@ test('the working mark pulses, and holds still for reduced motion', async ({ pag
   expect(await still.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
 });
 
-test('only an indented thread draws a line, and hover colours the title without a fill', async ({
-  page,
-}) => {
+test('chat rows have no borders and highlight on hover', async ({ page }) => {
   const plain = threadRow(page, 'Fix flaky login spec');
   const drawn = (row: typeof plain, pseudo: string) =>
     row.evaluate((element, which) => getComputedStyle(element, which).borderLeftWidth, pseudo);
@@ -191,17 +189,13 @@ test('only an indented thread draws a line, and hover colours the title without 
   const ownBorder = (row: typeof plain) =>
     row.evaluate((element) => getComputedStyle(element).borderLeftWidth);
   expect(await ownBorder(plain)).toBe('0px');
-  expect(await ownBorder(threadRow(page, 'Checkout UI'))).toBe('1px');
+  expect(await ownBorder(threadRow(page, 'Checkout UI'))).toBe('0px');
   await expect(sidebar(page).locator('.chat-glyph')).toHaveCount(0);
-  const title = plain.locator('.tt');
-  const before = await title.evaluate((element) => getComputedStyle(element).color);
+  await page.mouse.move(0, 0);
+  const fill = () => plain.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
   await rowButton(page, 'Fix flaky login spec').hover();
-  await expect
-    .poll(() => title.evaluate((element) => getComputedStyle(element).color))
-    .not.toBe(before);
-  expect(await plain.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
-    'rgba(0, 0, 0, 0)',
-  );
+  await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)');
   for (const target of [rowButton(page, 'Fix flaky login spec'), rowButton(page, 'Checkout UI')]) {
     expect(await target.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
   }
@@ -212,7 +206,7 @@ test('only an indented thread draws a line, and hover colours the title without 
   ).toBe('pointer');
 });
 
-test('a thread row stays one line, with its mark before the title', async ({ page }) => {
+test('a thread row stays one line, with its mark after the title', async ({ page }) => {
   for (const title of ['Payments API v2', 'Checkout UI']) {
     const row = threadRow(page, title);
     await expect(row.locator('.status-mark')).toHaveCount(1);
@@ -222,7 +216,7 @@ test('a thread row stays one line, with its mark before the title', async ({ pag
       (await row.locator('.tt').boundingBox())!,
     ];
     expect(rowBox.height).toBeLessThanOrEqual(30);
-    expect(markBox.x + markBox.width).toBeLessThanOrEqual(titleBox.x);
+    expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(markBox.x + 1);
     expect(
       Math.abs(markBox.y + markBox.height / 2 - (titleBox.y + titleBox.height / 2)),
     ).toBeLessThan(2);
@@ -244,6 +238,7 @@ test('a thread opens from its camp and its header leads back to the parent', asy
 });
 
 test('search and History list threads flat, marked with their parent', async ({ page }) => {
+  await openSidebarFilter(page);
   await sidebar(page).getByRole('searchbox').fill('Payments API');
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
@@ -256,9 +251,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
   await expect(campRows(page)).toHaveCount(7);
   await expect(project(page).locator('.parent-mark')).toHaveCount(0);
 
-  await sidebar(page)
-    .getByRole('tab', { name: /^History/ })
-    .click();
+  await sidebar(page).getByRole('button', { name: 'History', exact: true }).click();
   const archived = sidebar(page).locator('.row', { hasText: 'Old payments spike' });
   await expect(archived.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
   await expect(archived.locator('.status-mark')).toHaveAttribute('data-mark', 'done');
@@ -266,6 +259,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
 });
 
 test('search says what a chat whose parent was deleted was part of', async ({ page }) => {
+  await openSidebarFilter(page);
   const search = sidebar(page).getByRole('searchbox');
   await search.fill('Search index');
   const orphan = sidebar(page).locator('.row', { hasText: 'Search index rebuild' });
@@ -330,7 +324,7 @@ test('a focused thread that turns done stays until focus leaves it, then tucks',
   await notifyChanged('conversation', paymentsId!);
   await expect(payments.getByRole('img', { name: 'Pull request merged' })).toBeVisible();
   await expect(payments).toBeFocused();
-  await sidebar(page).getByRole('searchbox').focus();
+  await sidebar(page).getByRole('button', { name: 'Group sessions' }).focus();
   await expect(fold).toHaveText(new RegExp(`^${tucked + 1} done`));
   await expect(payments).toHaveCount(0);
 });
@@ -368,7 +362,7 @@ test('New chat from Home or Sparks starts with no camp, even after a camp chat w
     await rowButton(page, 'Cart totals service').click();
     await expect(header(page).getByRole('heading', { level: 1 })).toHaveText('Cart totals service');
     await open();
-    await expect(sidebar(page)).toBeHidden();
+    await expect(sidebar(page)).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Shift+O');
     await expect(page.locator('.chat-title')).toHaveText('New chat');
     await page.waitForTimeout(1_000);

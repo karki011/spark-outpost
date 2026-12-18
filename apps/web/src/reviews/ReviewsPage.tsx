@@ -239,7 +239,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   return (
     <main className="page rv" aria-labelledby="rv-title" data-pane={pane} onKeyDown={onKeyDown}>
       <header className="rv-top">
-        <h1 id="rv-title">Reviews</h1>
+        <h1 id="rv-title">GitHub</h1>
         <div className="rv-top-end">
           {data?.connected && (
             <SearchField

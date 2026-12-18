@@ -19,6 +19,17 @@
   color: var(--muted);
 }
 
+.side .row.active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 25%;
+  width: 3px;
+  border-radius: var(--r-sm);
+  background: var(--accent-text);
+  pointer-events: none;
+}
+
 .side .row.active .tt {
   font-weight: 600;
 }

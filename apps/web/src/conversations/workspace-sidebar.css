@@ -37,7 +37,11 @@
   padding-inline: 0;
   min-width: auto;
 }
-.workspace-count {
+.workspace-attention {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
   font-size: 12px;
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 12%, transparent);

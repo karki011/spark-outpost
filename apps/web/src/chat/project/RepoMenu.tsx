@@ -238,7 +238,7 @@ export function RepoMenu({
             />
           </svg>
         </span>
-        <b>{linked.length ? 'No camp folder' : 'Without a project'}</b>
+        <b>{linked.length ? 'No camp folder' : 'Without a camp'}</b>
         <TickIcon />
       </button>
       {error && (

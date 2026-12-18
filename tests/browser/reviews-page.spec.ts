@@ -24,8 +24,8 @@ test('the GitHub command opens Reviews with its tabs and groups', async ({ page 
   await expect(item).toContainText('New activity');
   await item.click();
 
-  const main = page.getByRole('main', { name: 'Reviews' });
-  await expect(main.getByRole('heading', { level: 1, name: 'Reviews' })).toBeVisible();
+  const main = page.getByRole('main', { name: 'GitHub' });
+  await expect(main.getByRole('heading', { level: 1, name: 'GitHub' })).toBeVisible();
   await expect(main.getByText('Wren reviews automatically')).toBeVisible();
   const tabs = main.getByRole('tablist', { name: 'Pull requests' });
   await expect(tabs.getByRole('tab', { name: /^To review/ })).toHaveAttribute(

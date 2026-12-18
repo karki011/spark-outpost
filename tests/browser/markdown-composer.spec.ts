@@ -143,7 +143,7 @@ test('⌘B, ⌘I and ⌘⇧X wrap and unwrap the selection without touching the 
   await input.press('ControlOrMeta+z');
   await expect(input).toHaveValue('make this _bold_');
   await expect(sidebar).toHaveJSProperty('inert', false);
-  await expect(page.getByRole('searchbox')).not.toBeFocused();
+  await expect(input).toBeFocused();
 });
 
 test('the selection toolbar and the Aa bar format without taking the focus', async ({ page }) => {

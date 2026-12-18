@@ -306,6 +306,7 @@ test('shows the meeting under the assistant’s card and free time with a meetin
   expect(next.map((item) => item.title)).toEqual(['Standup', 'Customer call', 'Vendor sync']);
   await page.addInitScript(() => localStorage.setItem('spark-outpost.home-brief-open', '1'));
   await page.goto('/');
+  await openRailMenu(page, 'Home');
   const block = page.getByRole('region', { name: 'Free time today' });
   await expect(block).toContainText('From your calendar · on this Mac, not sent to a model', {
     timeout: 15_000,

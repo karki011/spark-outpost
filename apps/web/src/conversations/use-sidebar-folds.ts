@@ -46,3 +46,25 @@ export function useSidebarFolds() {
 }
 
 export type SidebarFolds = ReturnType<typeof useSidebarFolds>;
+
+const GROUP_KEY = 'spark-outpost.sidebar.group';
+
+export function useSessionGrouping() {
+  const [group, setGroup] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(GROUP_KEY);
+      return saved === 'recent' || saved === 'provider' ? saved : 'camp';
+    } catch {
+      return 'camp';
+    }
+  });
+  function select(value: string) {
+    setGroup(value);
+    try {
+      localStorage.setItem(GROUP_KEY, value);
+    } catch {
+      return;
+    }
+  }
+  return [group, select] as const;
+}

@@ -10,6 +10,13 @@ A thread is a piece a chat splits off, and it reports back to that chat. A chat 
 
 Any chat in a camp starts them: [ask it to split](split-into-threads.md). A chat with no camp can't: a thread needs its own worktree and branch. One level only: a piece can't split again.
 
+## Organize your sidebar
+
+- Open **Search & commands** to find a chat or tool. Pin a tool such as **Tickets** to keep it under **Pinned** on this device. Select its pin again to remove it.
+- **Group sessions** lists chats by **Camps**, **Recent** or **Providers**. Choose **Camps** to keep threads with their parent chat.
+- On a phone, open the sidebar and choose **Edit** for row actions.
+- Open **History** to find archived chats. Choose **Back to active chats** to return.
+
 ## Find a thread
 
 | Where                                              | What you see                                                                                                           |
@@ -30,13 +37,13 @@ Spark remembers **Show** for each camp.
 
 ## Explore your camps
 
-The **Lookout** summary counts all open work. Choose **Filter chats** to narrow the list or maps. Open a row to respond in its chat.
+**Lookout** brings your active chats together across camps. For a different session, choose **Search & commands → All sessions**. Choose **Filter chats** to narrow the list or maps. Open a row to respond in its chat.
 
 Both maps show only camps with open chats that match your filters. Chats in **History** and hidden workflow runs don’t count.
 
 In **Lookout**, choose **World map** to find a camp or chat. Use the arrow keys to pan and **Home** to fit all camps. Open a chat beside the map to reply without leaving it.
 
-Choose **Explore Camp World** to visit Pinewater Valley. Move with the arrow keys, press **M** to choose a camp or **E** to enter a nearby lodge. **List view** returns to the table.
+Choose **Explore camp world** to visit Pinewater Valley. Move with the arrow keys, press **M** to choose a camp or **E** to enter a nearby lodge. **List view** returns to the table.
 
 **Light and weather** uses your clock by default. If you choose a city or use your location, Spark sends your search or approximate coordinates to Open-Meteo.
 

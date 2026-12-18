@@ -27,7 +27,7 @@ test('commands keep destinations and actions on one line and wrap keyboard selec
     await expect(label).toBeVisible();
     expect(await label.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   }
-  const input = menu.getByRole('textbox');
+  const input = menu.getByRole('combobox');
   await expect(input).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(menu.locator('.chosen .destination')).toHaveAccessibleName('Send feedback');
@@ -63,7 +63,7 @@ test('Sparks and Map open using search and shortcut hints', async ({ page }) => 
   await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
   const menu = await openCommands(page);
-  await menu.getByRole('textbox').fill('Map');
+  await menu.getByRole('combobox').fill('Map');
   const keys = await menu
     .getByRole('button', { name: 'Map', exact: true })
     .locator('small')
@@ -79,7 +79,12 @@ test('Sparks and Map open using search and shortcut hints', async ({ page }) => 
 test('pausing from commands offers Resume until Spark resumes', async ({ page }) => {
   await openChats(page);
   await openRailMenu(page, 'Pause Spark');
-  await openRailMenu(page, 'Resume Spark');
+  const resume = (await openCommands(page)).getByRole('button', {
+    name: 'Resume Spark',
+    exact: true,
+  });
+  await expect(resume).toBeEnabled();
+  await resume.click();
   await expect(
     (await openCommands(page)).getByRole('button', { name: 'Pause Spark' }),
   ).toBeEnabled();

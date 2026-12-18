@@ -49,7 +49,7 @@ test('Analytics and Tickets show their outline until their code arrives @package
 
   await openRailMenu(page, 'Tickets');
   await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Loading tickets');
+  await expect(page.getByRole('main').getByRole('status')).toContainText('Loading tickets');
   await expect(page.getByRole('searchbox')).toHaveCount(0);
   releaseTickets();
   await expect(page.getByRole('button', { name: 'Connect Atlassian' })).toBeVisible();

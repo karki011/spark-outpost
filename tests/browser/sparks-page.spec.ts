@@ -304,7 +304,7 @@ test('the page works with the keyboard alone', async ({ page }) => {
     .focus();
   await page.keyboard.press('Enter');
   const commands = page.getByRole('dialog', { name: 'Search & commands' });
-  await expect(commands.getByRole('textbox')).toBeFocused();
+  await expect(commands.getByRole('combobox')).toBeFocused();
   await page.keyboard.type('Sparks');
   await expect(commands.getByRole('button', { name: 'Sparks', exact: true })).toBeVisible();
   await page.keyboard.press('Enter');

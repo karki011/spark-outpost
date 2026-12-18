@@ -23,6 +23,8 @@ const chats = [
 const props = {
   keep: [],
   searching: false,
+  search: '',
+  hasOtherRows: false,
   chats,
   projects: new Map(),
   folds: { isOpen: () => true, toggle: vi.fn(), open: vi.fn() },
@@ -40,4 +42,24 @@ it('keeps pinned shortcuts hidden until there are pins', () => {
   expect(screen.queryByRole('region')).toBeNull();
   rerender(<PinnedChats {...props} chats={chats.slice(0, 1)} />);
   expect(screen.getByRole('region', { name: 'Pinned chats' }).textContent).toContain('Older');
+});
+
+it('keeps a pending request visible beyond the two newest provider chats', () => {
+  const items = [
+    chat('one'),
+    chat('two'),
+    chat('three', { updatedAt: '2026-10-01', needsInput: true }),
+    chat('four', { updatedAt: '2026-09-01' }),
+  ];
+  render(<FlatSessions {...props} group="provider" chats={items} />);
+  expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  expect(screen.getByRole('button', { name: 'Show 1 more' })).toBeTruthy();
+});
+it('distinguishes no chats from an empty search and other available rows', () => {
+  const { rerender } = render(<FlatSessions {...props} group="provider" chats={[]} />);
+  expect(screen.getByText(/No active chats. Start/)).toBeTruthy();
+  rerender(<FlatSessions {...props} group="recent" chats={[]} searching search="bug" />);
+  expect(screen.getByText(/No active chats match “bug”/)).toBeTruthy();
+  rerender(<FlatSessions {...props} group="recent" chats={[]} hasOtherRows />);
+  expect(screen.queryByText(/No active chats/)).toBeNull();
 });

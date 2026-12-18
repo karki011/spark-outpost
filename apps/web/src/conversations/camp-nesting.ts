@@ -26,20 +26,22 @@ export function nestThreads(
   }
   const nested = new Set<string>();
   const out: ConversationSummary[] = [];
-  const take = (parentId: string) => {
-    for (const child of children.get(parentId) ?? []) {
-      nested.add(child.id);
-      out.push(child);
+  const seen = new Set<string>();
+  const take = (roots: ConversationSummary[], indent: boolean) => {
+    const stack = roots.toReversed();
+    while (stack.length) {
+      const row = stack.pop()!;
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      if (indent || (row.parent && present.has(row.parent.id))) nested.add(row.id);
+      out.push(row);
+      const subs = children.get(row.id);
+      if (subs) stack.push(...subs.toReversed());
     }
   };
-  if (campConversationId != null) take(campConversationId);
-  for (const row of tops) {
-    out.push(row);
-    take(row.id);
-  }
-  for (const row of rows) {
-    if (!out.some((shown) => shown.id === row.id)) out.push(row);
-  }
+  if (campConversationId != null) take(children.get(campConversationId) ?? [], true);
+  take(tops, false);
+  take([...rows], false);
   return { rows: out, nested };
 }
 
@@ -53,12 +55,27 @@ export function nestCamp(
   rest: readonly ConversationSummary[],
   campConversationId: string | null | undefined,
 ): CampLists {
-  const family = new Set(
-    pinned.flatMap((row) => (row.parent ? [row.id, row.parent.id] : [row.id])),
-  );
-  const follows = (row: ConversationSummary) =>
-    family.has(row.id) ||
-    (row.parent != null && (row.parent.id === campConversationId || family.has(row.parent.id)));
+  const family = new Set<string>();
+  const links = new Map<string, string[]>();
+  const connect = (a: string, b: string) => {
+    const group = links.get(a);
+    if (group) group.push(b);
+    else links.set(a, [b]);
+  };
+  for (const row of [...pinned, ...rest]) {
+    if (!row.parent) continue;
+    connect(row.id, row.parent.id);
+    connect(row.parent.id, row.id);
+  }
+  const pending = pinned.map((row) => row.id);
+  if (campConversationId) pending.push(campConversationId);
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (family.has(id)) continue;
+    family.add(id);
+    for (const related of links.get(id) ?? []) pending.push(related);
+  }
+  const follows = (row: ConversationSummary) => family.has(row.id);
   return {
     pinned: nestThreads([...pinned, ...rest.filter(follows)], campConversationId),
     rest: nestThreads(

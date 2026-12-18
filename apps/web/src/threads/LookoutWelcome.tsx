@@ -20,7 +20,7 @@ export function LookoutWelcome({ counts, onExplore }: WelcomeProps) {
         <h2>{greeting(voice, new Date().getHours())}</h2>
         <p>{counts ? lookoutSummary(counts) : <span className="skel-bar" aria-hidden="true" />}</p>
         <button className="btn sm ghost line" type="button" onClick={onExplore}>
-          <GlobeIcon /> Explore Camp World
+          <GlobeIcon /> Explore camp world
         </button>
       </div>
     </div>

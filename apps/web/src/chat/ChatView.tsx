@@ -100,11 +100,9 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),
   });
-
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const sparkPaused = useSparkPause().paused;
   const connected = setup.data?.providers.filter((provider) => provider.connection) ?? [];
-
   const refresh = () =>
     Promise.all([
       invalidateChatDetail(queryClient, conversationId),
@@ -232,19 +230,22 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     repos,
     terminalSession,
   );
-  const welcome =
-    session.welcome && !pane.intro && !pane.crewChat && !pane.docked && !sends.pending.length;
+  const showDraft = !pane.intro && !pane.crewChat && !pane.docked && !sends.pending.length;
+  const welcome = session.welcome && !detail.isError && showDraft;
   const tools = (
-    <ChatHeadTools
-      compact={welcome}
-      conversationId={conversationId}
-      agents={tvCrew(detail.data)}
-      browser={hasBrowser ? { open: browsing, onToggle: toggleBrowser } : null}
-      onAudit={openAudit}
-      onStartFresh={() => startFresh.mutate()}
-      canStartFresh={!terminalSession}
-      terminalDock={!terminalSession && !terminalDraft}
-    />
+    <>
+      <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />
+      <ChatHeadTools
+        compact={welcome}
+        conversationId={conversationId}
+        agents={tvCrew(detail.data)}
+        browser={hasBrowser ? { open: browsing, onToggle: toggleBrowser } : null}
+        onAudit={openAudit}
+        onStartFresh={() => startFresh.mutate()}
+        canStartFresh={!terminalSession}
+        terminalDock={!terminalSession && !terminalDraft}
+      />
+    </>
   );
   const Landmark = pane.landmark;
   return (
@@ -290,7 +291,6 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                     open={diff.request !== null}
                     onToggle={toggleDiff}
                   />
-                  <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />
                   {tools}
                 </div>
               </>

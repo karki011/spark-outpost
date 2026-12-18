@@ -11,6 +11,8 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     lockAvailable: true,
     locked: false,
     lockNow: () => undefined,
+    newChat: () => undefined,
+    selectCamp: () => undefined,
     toggleSidebar: () => undefined,
     switchChat: () => undefined,
     sendFeedback: () => undefined,
@@ -48,7 +50,17 @@ const MAC_MENU = [
       'quit',
     ],
   ],
-  ['File', ['Close Window CommandOrControl+W', 'separator', 'Print… CommandOrControl+P']],
+  [
+    'File',
+    [
+      'New Chat CommandOrControl+N',
+      'Select Camp… Shift+CommandOrControl+N',
+      'separator',
+      'Close Window CommandOrControl+W',
+      'separator',
+      'Print… CommandOrControl+P',
+    ],
+  ],
   'editMenu',
   [
     'Format',
@@ -114,6 +126,9 @@ describe('menuTemplateFor', () => {
       [
         '&File',
         [
+          'New Chat CommandOrControl+N',
+          'Select Camp… Shift+CommandOrControl+N',
+          'separator',
           '&Settings… Control+,',
           '&Lock Spark Outpost Control+Shift+L',
           'separator',
@@ -143,7 +158,9 @@ describe('menuTemplateFor', () => {
   it('opens Settings from the File menu', () => {
     const calls: string[] = [];
     const [file] = windowsMenuTemplate(actions({ openSettings: () => calls.push('settings') }));
-    const settings = (file!.submenu as MenuItemConstructorOptions[])[0]!;
+    const settings = (file!.submenu as MenuItemConstructorOptions[]).find(
+      (item) => item.label === '&Settings…',
+    )!;
     (settings.click as () => void)();
     expect(calls).toEqual(['settings']);
   });

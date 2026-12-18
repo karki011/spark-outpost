@@ -4,6 +4,7 @@ import { openTestDb, resetTestDatabase } from './database.ts';
 import { editedChat } from './edited-chat.ts';
 import { pickPermission } from './permissions-kit.ts';
 import { chatRepo, type ChatRepo } from './project-chat-kit.ts';
+import { openSidebar } from './rail-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 import {
   DESKTOP,
@@ -222,15 +223,15 @@ test('a chat with no project and a new chat fit at 320px with no Details chip', 
 }) => {
   await seedChats([{ title: 'Plain question' }]);
   const page = await openTouch(browser, { width: 320, height: 700 }, 'chats');
-  await page.getByRole('button', { name: 'Plain question', exact: true }).dispatchEvent('click');
+  await (await openSidebar(page)).locator('.row-open').filter({ hasText: 'Plain question' }).tap();
   await expect(bar(page).getByRole('button', { name: 'Choose camp' })).toBeVisible();
   await expect(detailsChip(page)).toHaveCount(0);
   expect(await crowdedChips(page, '.ctxbar, .comp-bar, .comp-foot')).toEqual([]);
   await expectNoSidewaysScroll(page);
 
-  await page.getByRole('button', { name: 'New chat', exact: true }).first().dispatchEvent('click');
+  await (await openSidebar(page)).getByRole('button', { name: 'New chat', exact: true }).tap();
   await expect(
-    page.locator('.comp-foot').getByRole('button', { name: 'Session type: Chat' }),
+    page.locator('.chat-head').getByRole('button', { name: 'Session type: Chat' }),
   ).toBeVisible();
   expect(await crowdedChips(page, '.ctxbar, .comp-bar, .comp-foot')).toEqual([]);
   await expectNoSidewaysScroll(page);

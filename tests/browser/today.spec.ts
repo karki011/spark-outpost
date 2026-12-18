@@ -5,6 +5,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { decorateLatestRun } from './home-seed.ts';
+import { asPairedPhone } from './paired-phone.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 
@@ -150,4 +151,43 @@ test('shows only the three most recent chats on a phone', async ({ page }) => {
   await within(page, recent(page), page.locator('body'));
   await within(page, composer(page), page.locator('body'));
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'today-phone.png') });
+});
+
+test('a titled empty chat keeps its heading, greeting, today totals and project kit', async ({
+  page,
+}) => {
+  await seedDay();
+  const response = await page.request.post('/api/projects', { data: { rootPath: root } });
+  expect(response.ok()).toBe(true);
+  const project = await response.json();
+  const title = 'PR #9: Login fix';
+  const [id] = await seedChats([{ title, projectIds: [project.id] }]);
+  const db = openTestDb();
+  try {
+    await db.query('DELETE FROM messages WHERE conversation_id = $1', [id]);
+  } finally {
+    await db.end();
+  }
+  await asPairedPhone(page);
+  await page.goto(`/?chat=${id}`);
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /^(Good (morning|afternoon|evening)|Working late), Test$/ }),
+  ).toBeVisible();
+  await expect(page.getByText('What should we work on?')).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: /gives the agents$/ })
+      .getByRole('button')
+      .first(),
+  ).toBeVisible();
+  const today = page.getByRole('region', { name: 'Today so far' });
+  await expect(today.getByRole('list', { name: 'Today in numbers' })).toHaveText(
+    /2 chats\s*1 change kept\s*1 PR\s*\$0\.50 spent/,
+  );
+  const chats = today.getByRole('list', { name: 'Chats from today' });
+  await expect(chats.getByRole('button')).toHaveCount(2);
+  await expect(chats.getByRole('button', { name: /Fix the login bug/ })).toContainText(
+    '1 kept · 1 PR',
+  );
 });

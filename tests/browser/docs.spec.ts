@@ -6,7 +6,6 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const docs = (page: Page) => page.getByRole('main', { name: 'Docs' });
 const pageTitle = (page: Page) => docs(page).getByRole('heading', { level: 1 });
 const guideNav = (page: Page) => docs(page).getByRole('navigation', { name: 'Guide pages' });
@@ -15,7 +14,6 @@ const typeBadge = (page: Page) => article(page).locator('.docs-crumb .docs-type'
 
 async function openDocs(page: Page) {
   await page.goto('/');
-  await expect(rail(page).getByRole('button', { name: /^Search & commands/ })).toBeVisible();
   await openRailMenu(page, 'Docs');
   await expect(pageTitle(page)).toHaveText('What do you want to do?');
 }
@@ -52,8 +50,10 @@ test('Docs opens on a short list of tasks, and a task opens its how-to with a de
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(shot).toHaveAttribute('src', /approvals-command-dark/);
 
-  await docs(page)
-    .getByRole('navigation', { name: 'On this page' })
+  const toc = docs(page).getByRole('navigation', { name: 'On this page' });
+  const expand = toc.getByRole('button', { name: /On this page/ });
+  if (await expand.isVisible()) await expand.click();
+  await toc
     .getByRole('link', {
       name: 'Hold to confirm',
     })

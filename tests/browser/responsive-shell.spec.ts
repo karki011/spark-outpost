@@ -104,6 +104,12 @@ for (const size of TOUCH_SIZES) {
         await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
       else await expect(page.getByRole('main', { name: PAGE_NAME[name] ?? name })).toBeVisible();
       await shot(page, name.toLowerCase());
+      const reopened = await openCommands(page);
+      const current = reopened.getByRole('button', { name, exact: true }).last();
+      await expect(current).toHaveAttribute('aria-current', 'page');
+      await current.scrollIntoViewIfNeeded();
+      await expectInsideViewport(page, current);
+      await page.keyboard.press('Escape');
     }
     await expectNoSidewaysScroll(page);
     await shot(page, 'phone-page');

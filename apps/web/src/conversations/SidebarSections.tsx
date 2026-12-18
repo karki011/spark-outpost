@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { ConversationSummary, Project } from '@spark-outpost/contracts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { paletteEntry } from '../sessions/palette-model.ts';
+import { keepInSummary } from './row-mark.ts';
 import { PINNED } from './sidebar-order.ts';
 import { ChatRows } from './ChatRows.tsx';
 import { FoldSection } from './FoldSection.tsx';
@@ -54,6 +55,8 @@ interface FlatProps {
   group: string;
   keep: readonly string[];
   searching: boolean;
+  search: string;
+  hasOtherRows: boolean;
   projects: ReadonlyMap<string, Project>;
   folds: SidebarFolds;
   renderRow: (chat: ConversationSummary, sortable: boolean, index: number) => ReactNode;
@@ -66,11 +69,22 @@ export function FlatSessions({
   renderRow,
   keep,
   searching,
+  search,
+  hasOtherRows,
 }: FlatProps) {
   const names = new Map(Array.from(projects, ([id, project]) => [id, project.name]));
   const ordered = chats
     .filter((chat) => !chat.archivedAt)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (!ordered.length && !hasOtherRows) {
+    return (
+      <p className="pempty wide">
+        {searching
+          ? `No active chats match “${search.trim()}”.`
+          : 'No active chats. Start one with New chat.'}
+      </p>
+    );
+  }
   const sections = new Map<string, ConversationSummary[]>();
   for (const chat of ordered) {
     const label =
@@ -84,7 +98,7 @@ export function FlatSessions({
     const expanded = !folds.isOpen('expand:' + id);
     const shown =
       group === 'provider' && !expanded && !searching
-        ? rows.filter((row, index) => index < 2 || keep.includes(row.id))
+        ? rows.filter((row, index) => index < 2 || keepInSummary(row, keep))
         : rows;
     const list = (
       <ChatRows

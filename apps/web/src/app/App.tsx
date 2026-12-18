@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSummary, SetupState } from '@spark-outpost/contracts';
 import { AnalyticsSkeleton } from '../analytics/AnalyticsSkeleton.tsx';
+import { retainProjectMenuRequest } from '../chat/project/project-menu-request.ts';
 import { api, newDraftId, queryKeys } from '../api/client.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { ChatPanes } from '../chat/split/ChatPanes.tsx';
@@ -231,6 +232,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     settingsOpen: settings !== null,
     shownIds,
   });
+  useEffect(() => retainProjectMenuRequest(onScreenIds), [onScreenIds]);
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
   const [worldChat, setWorldChat] = useState<string | null>(null);

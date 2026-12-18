@@ -1,3 +1,5 @@
+import { useNavigation } from '../app/Navigation.tsx';
+import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { SidebarCollapseButton } from './sidebar-layout.tsx';
 import { LookoutRow } from './LookoutRow.tsx';
@@ -46,7 +48,9 @@ function NewThreadButton({ onNew }: { onNew: () => void }) {
       type="button"
       className="btn workspace-action side-new"
       aria-label="New chat"
-      aria-keyshortcuts={MAC ? 'Meta+N' : 'Control+N'}
+      aria-keyshortcuts={
+        sparkDesktop() ? (MAC ? 'Meta+N' : 'Control+N') : MAC ? 'Meta+Shift+O' : 'Control+Shift+O'
+      }
       title={`New chat (${NEW_CHAT_HINT})`}
       onClick={onNew}
     >
@@ -58,6 +62,13 @@ function NewThreadButton({ onNew }: { onNew: () => void }) {
 }
 
 function SessionsButton({ onSearch }: { onSearch: () => void }) {
+  const { ticketsWaiting, ticketNotices, githubUpdates, pins, destinations } = useNavigation();
+  const tickets = !pins.includes('tickets') ? ticketsWaiting + ticketNotices : 0;
+  const github =
+    githubUpdates && !pins.includes('github') && destinations.some((d) => d.id === 'github');
+  const updates = [tickets && tickets + ' ticket updates', github && 'New pull request activity']
+    .filter(Boolean)
+    .join(', ');
   return (
     <button
       type="button"
@@ -68,7 +79,13 @@ function SessionsButton({ onSearch }: { onSearch: () => void }) {
     >
       <SearchIcon />
       <span>Search &amp; commands</span>
-      <Keys keys={SEARCH_KEYS} className="key-hint" />
+      {updates ? (
+        <span className="activity-count" title={updates} aria-label={updates}>
+          {[tickets && 'Tickets ' + tickets, github && 'PR'].filter(Boolean).join(' · ')}
+        </span>
+      ) : (
+        <Keys keys={SEARCH_KEYS} className="key-hint" />
+      )}
     </button>
   );
 }
@@ -132,7 +149,6 @@ interface NavigationProps {
   count: number;
   onLookout: () => void;
   showFilters: boolean;
-  filters: boolean;
   search: string;
   searchRef: RefObject<HTMLInputElement | null>;
   setSearch: (query: string) => void;
@@ -146,7 +162,6 @@ export function SidebarNavigation({
   count,
   onLookout,
   showFilters,
-  filters,
   search,
   searchRef,
   setSearch,
@@ -155,7 +170,6 @@ export function SidebarNavigation({
 }: NavigationProps) {
   return (
     <>
-      {' '}
       <div className="side-top">
         <img src="/favicon.svg" alt="" width="27" height="27" />
         <b>Spark Outpost</b>
@@ -170,7 +184,7 @@ export function SidebarNavigation({
           <TeammateFilter search={search} onSearch={setSearch} />
         </>
       )}
-      {filters && <AttentionCard waiting={waiting} onJump={onJump} />}
+      <AttentionCard waiting={waiting} onJump={onJump} />
     </>
   );
 }

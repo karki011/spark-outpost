@@ -3,7 +3,7 @@ title: Update the app
 section: Mac app
 type: how-to
 order: 1000
-summary: Install an update from the blob above Settings, pick Stable or Beta, and see what happens to your data and running work.
+summary: Install an update from the blob in the sidebar, pick Stable or Beta, and see what happens to your data and running work.
 ---
 
 You'll install an update when it suits you. About 1 minute.
@@ -12,10 +12,10 @@ The Mac app checks at start and every hour, never installing while agents work.
 
 ## Install an update
 
-1. Select the gray **Update** blob above **Settings**; it fills while downloading.
+1. Select the gray **Update** blob beside your profile; it fills while downloading.
 2. Select **Restart** when the blob shows it.
 
-![The Update blob above More in the rail](images/updates-rail-blob-light.png)
+![The Update blob in the sidebar](images/updates-rail-blob-light.png)
 
 A ready update installs when you next quit. While a chat runs or waits, the blob says **Waiting**; a failed restart returns it to **Restart**, saying why.
 

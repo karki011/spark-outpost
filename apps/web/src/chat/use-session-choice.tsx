@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { api } from '../api/client.ts';
-import type { ConversationDetail } from '@spark-outpost/contracts';
+import { api, isDraft } from '../api/client.ts';
+import { UNTITLED_CONVERSATION, type ConversationDetail } from '@spark-outpost/contracts';
 import { sessionView } from './session-view.ts';
 import { SessionTypeChip } from '../terminal/SessionTypeChip.tsx';
 import type { SessionChoice } from '../terminal/SessionTypePicker.tsx';
@@ -19,7 +19,7 @@ export function useSessionChoice(
   const view = sessionView(data, terminalLaunching);
   const terminalSession = view === 'terminal';
   const assistantChat = data?.conversation.assistant === true;
-  const newSession = view === 'draft';
+  const newSession = view === 'draft' || (!data && isDraft(conversationId));
   const chooseSession = (choice: SessionChoice) => {
     setSessionChoice(choice);
     if (choice.sessionType === 'chat' && data?.conversation.sessionType === 'terminal')
@@ -30,7 +30,12 @@ export function useSessionChoice(
     <SessionTypeChip value={sessionChoice} onChange={chooseSession} disabled={terminalLaunching} />
   ) : null;
   return {
-    welcome: newSession && !terminalDraft && !assistantChat && !data?.conversation.parent,
+    welcome:
+      newSession &&
+      !terminalDraft &&
+      !assistantChat &&
+      !data?.conversation.parent &&
+      (!data || data.conversation.title === UNTITLED_CONVERSATION),
     terminalSession,
     assistantChat,
     newSession,

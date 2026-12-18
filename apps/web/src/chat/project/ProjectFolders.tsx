@@ -111,7 +111,7 @@ export function ProjectFolders({
         }}
       >
         <FolderIcon />
-        <span className="ctx-name">{primary ? repoSummary(names) : 'Select camp'}</span>
+        <span className="ctx-name">{primary ? repoSummary(names) : 'Choose camp'}</span>
         <ChevronIcon />
       </button>
       {projectTip.tooltip}

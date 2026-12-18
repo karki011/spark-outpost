@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { OnScreenChat } from './on-screen.ts';
+import { useContext } from 'react';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project, TeammateView } from '@spark-outpost/contracts';
 import type { Camp } from './camp-groups.ts';
@@ -6,7 +7,7 @@ import { nestCamp } from './camp-nesting.ts';
 import { CampDoneFold } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
-import { busyChats, rollUp } from './row-mark.ts';
+import { busyChats, keepInSummary, rollUp } from './row-mark.ts';
 import { NO_PROJECT, listIn, pinnedIn, LOOSE } from './sidebar-order.ts';
 import type { SidebarDnd } from './use-sidebar-dnd.ts';
 import type { SidebarFolds } from './use-sidebar-folds.ts';
@@ -57,7 +58,8 @@ export function ActiveChats({
   onProjectMenu,
   onProjectRename,
 }: ActiveChatsProps) {
-  const [expanded, setExpanded] = useState(false);
+  const onScreen = useContext(OnScreenChat);
+  const expanded = !folds.isOpen('expand:camps');
   const over = dnd.overGroup;
   const blocks = dnd.projectIds.flatMap((id) => {
     const project = projectById.get(id);
@@ -85,7 +87,7 @@ export function ActiveChats({
       : shownBlocks.filter(
           (block, i) =>
             i < limit ||
-            block.chats.some((chat) => openIds.includes(chat.id)) ||
+            block.chats.some((chat) => keepInSummary(chat, openIds)) ||
             block.project.id === renamingProjectId,
         );
   const remaining = shownBlocks.length - visibleBlocks.length;
@@ -108,8 +110,8 @@ export function ActiveChats({
               project={project}
               count={count}
               leader={leaders.get(project.id) ?? null}
-              rollUp={rollUp(camp.threads, openIds)}
-              busy={open ? [] : busyChats(chats, openIds)}
+              rollUp={rollUp(camp.threads, onScreen)}
+              busy={open ? [] : busyChats(chats, onScreen)}
               open={open}
               over={over === project.id}
               landed={dnd.landed?.group === project.id}
@@ -151,7 +153,7 @@ export function ActiveChats({
         <button
           type="button"
           className="btn sm ghost"
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => folds.toggle('expand:camps')}
           aria-expanded={expanded}
         >
           {expanded

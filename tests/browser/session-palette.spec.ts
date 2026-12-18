@@ -116,7 +116,7 @@ test('arrow keys and Enter open a session, and Esc returns focus to where it was
   await seedSessions();
   await page.setViewportSize({ width: 1280, height: 800 });
   await openChats(page);
-  const search = page.getByRole('textbox', { name: 'Search Spark' });
+  const search = page.getByRole('combobox', { name: 'Search Spark' });
   await page.keyboard.press('ControlOrMeta+K');
   await expect(search).toBeFocused();
   await expect(palette(page)).toHaveCount(0);

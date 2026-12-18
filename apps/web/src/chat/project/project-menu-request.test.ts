@@ -1,5 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { onProjectMenuRequest, requestProjectMenu } from './project-menu-request.ts';
+import {
+  onProjectMenuRequest,
+  requestProjectMenu,
+  retainProjectMenuRequest,
+} from './project-menu-request.ts';
 
 it('delivers a shortcut to the requested chat after the composer mounts, only once', () => {
   const open = vi.fn();
@@ -15,4 +19,13 @@ it('delivers a shortcut to the requested chat after the composer mounts, only on
   expect(open).toHaveBeenCalledTimes(2);
   again();
   other();
+});
+
+it('forgets a pending shortcut on leaving the chat before mount', () => {
+  const open = vi.fn();
+  requestProjectMenu('first');
+  retainProjectMenuRequest(['second']);
+  const stop = onProjectMenuRequest('first', open);
+  expect(open).not.toHaveBeenCalled();
+  stop();
 });

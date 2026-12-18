@@ -22,7 +22,7 @@ test('pauses Spark from Search & commands with the keyboard and resumes it from 
   const search = mainNav(page).getByRole('button', { name: /^Search & commands/ });
   await search.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('textbox', { name: 'Search Spark' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Search Spark' })).toBeFocused();
   await page.keyboard.type('Pause Spark');
   await page.keyboard.press('Enter');
   await expect(banner(page)).toContainText('Automatic work is held.');

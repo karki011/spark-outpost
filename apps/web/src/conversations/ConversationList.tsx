@@ -53,7 +53,7 @@ import { useProjectActions } from './use-project-actions.ts';
 import { useFocusedChat } from './use-focused-chat.ts';
 import { useRowFocus } from './use-row-focus.ts';
 import { useSidebarDnd, type Point } from './use-sidebar-dnd.ts';
-import { useSidebarFolds } from './use-sidebar-folds.ts';
+import { useSidebarFolds, useSessionGrouping } from './use-sidebar-folds.ts';
 import { useSidebarShortcuts } from './use-sidebar-shortcuts.ts';
 import { leavingDeletedParents } from './thread-tree.ts';
 import { asCampThread } from './row-mark.ts';
@@ -97,7 +97,7 @@ export const ConversationList = memo(function ConversationList({
 }: ConversationListProps) {
   const { search: openCommands, waiting: count } = useNavigation();
   const selectedIds = useContext(OnScreenChat);
-  const [group, setGroup] = useState('camp');
+  const [group, setGroup] = useSessionGrouping();
   const [filters, setFilters] = useState(false);
   const layout = useSidebarLayout();
   const conversations = useQuery({
@@ -179,8 +179,7 @@ export const ConversationList = memo(function ConversationList({
   );
   const projectById = new Map(projectList.map((project) => [project.id, project]));
   const allProjectIds = projectList.map((project) => project.id);
-  const inCamps = chats.filter((chat) => !globalPin(chat));
-  const withChats = projectsWithChats(activeGroups(inCamps, projectList).groups);
+  const withChats = projectsWithChats(activeGroups(chats, projectList).groups);
   const dnd = useSidebarDnd({
     layout: { ...chatLayout(grouped), [PINNED]: pinned.map((chat) => chat.id) },
     projectIds: allProjectIds.filter((id) => withChats.has(id)),
@@ -342,7 +341,6 @@ export const ConversationList = memo(function ConversationList({
             closeDrawer?.();
           }}
           showFilters={filters || listing === 'history'}
-          filters={filters}
           search={search}
           searchRef={searchRef}
           setSearch={setSearch}
@@ -398,6 +396,10 @@ export const ConversationList = memo(function ConversationList({
                       group={group}
                       projects={projectById}
                       chats={remaining}
+                      search={search}
+                      hasOtherRows={
+                        pinned.length > 0 || (searching ? hasCloudMatches : hasCloudChats)
+                      }
                       folds={folds}
                       renderRow={renderRow}
                     />

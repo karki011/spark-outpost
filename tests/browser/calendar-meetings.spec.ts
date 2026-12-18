@@ -64,6 +64,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
   await expect(transcript).toContainText('apply it in January', { timeout: 15_000 });
 
   const size = page.viewportSize()!;
+  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
   await page.setViewportSize({ width: 920, height: 560 });
   await expect
     .poll(() =>
@@ -78,6 +79,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
   expect(open!.x).toBeGreaterThanOrEqual(side!.x + side!.width - 1);
   expect(open!.width).toBeGreaterThan(side!.width);
   await page.setViewportSize(size);
+  await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
 
   const status = await (await page.request.get('/api/meetings/status')).json();
   const id = (status as { recordingId: string }).recordingId;

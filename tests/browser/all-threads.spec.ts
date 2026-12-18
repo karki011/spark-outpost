@@ -188,6 +188,6 @@ test('on a phone Lookout fits the screen and can open Camp World', async ({ page
   await page.reload();
   await expect(table(page)).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await view(page).getByRole('button', { name: 'Explore Camp World' }).click();
+  await view(page).getByRole('button', { name: 'Explore camp world' }).click();
   await expect(view(page).getByLabel('Explore with arrow keys.', { exact: false })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   guideLink,
@@ -24,6 +24,8 @@ import { focusOpenedSession } from '../sessions/focus-session.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { requestTicket } from '../tickets/ticket-request.ts';
 import { ChatPlusIcon, FolderPlusIcon, PinIcon, SearchIcon, XIcon } from '../ui/icons.tsx';
+import { keysText, NEW_CHAT_KEYS } from '../ui/Keys.tsx';
+import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { shortcutText } from '../ui/shortcuts.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { useSparkPause } from './pause/use-spark-pause.ts';
@@ -81,16 +83,18 @@ function useCommands(text: string) {
   });
   const commands: Command[] = [];
   const match = (label: string) => label.toLowerCase().includes(query);
-  const names = new Map(projects.data?.map((p) => [p.id, p.name]));
-  const entries = paletteEntries(
-    (conversations.data ?? []).filter(inChatLists),
-    query === delayed ? (hits.data ?? []).filter(inChatLists) : [],
-    names,
-    query,
-  );
-  const recent = query
-    ? entries.slice(0, 24)
-    : entries.toSorted((a, b) => b.chat.updatedAt.localeCompare(a.chat.updatedAt)).slice(0, 3);
+  const recent = useMemo(() => {
+    const names = new Map(projects.data?.map((p) => [p.id, p.name]));
+    const entries = paletteEntries(
+      (conversations.data ?? []).filter(inChatLists),
+      query === delayed ? (hits.data ?? []).filter(inChatLists) : [],
+      names,
+      query,
+    );
+    return query
+      ? entries.slice(0, 24)
+      : entries.toSorted((a, b) => b.chat.updatedAt.localeCompare(a.chat.updatedAt)).slice(0, 3);
+  }, [projects.data, conversations.data, hits.data, query, delayed]);
   for (const { chat, place, agent } of recent) {
     commands.push({
       group: query ? 'Sessions' : 'Recent',
@@ -101,12 +105,19 @@ function useCommands(text: string) {
       run: () => {
         const terminal = chat.sessionType === 'terminal';
         if (chat.match && !terminal) requestMessageJump(chat.id, chat.match);
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
         nav.onOpenChat(chat.id);
         focusOpenedSession(terminal);
       },
       ...(!chat.archivedAt ? { pin: () => pin.mutate(chat), pinned: !!chat.pinnedAt } : {}),
     });
   }
+  const ticketHint = [
+    nav.ticketsWaiting && nav.ticketsWaiting + ' need you',
+    nav.ticketNotices && nav.ticketNotices + ' new',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const destination = (id: string) => nav.destinations.find((item) => item.id === id);
   const tickets = destination('tickets');
   if (query && tickets) {
@@ -151,8 +162,8 @@ function useCommands(text: string) {
     if (!match(label + ' ' + alias)) continue;
     const index = nav.shortcuts.indexOf(id) + 1;
     const hint =
-      id === 'tickets' && nav.ticketsWaiting
-        ? nav.ticketsWaiting + ' need you'
+      id === 'tickets' && ticketHint
+        ? ticketHint
         : id === 'github' && nav.githubUpdates
           ? 'New activity'
           : index
@@ -175,14 +186,14 @@ function useCommands(text: string) {
       id: 'new',
       label: 'New chat',
       icon: <ChatPlusIcon />,
-      hint: shortcutText(['mod', 'N']),
+      hint: keysText(NEW_CHAT_KEYS),
       run: nav.onNew,
     },
     {
       id: 'camp',
       label: 'Select camp',
       icon: <FolderPlusIcon />,
-      hint: shortcutText(['mod', 'shift', 'N']),
+      hint: sparkDesktop() ? shortcutText(['mod', 'shift', 'N']) : undefined,
       run: nav.pickCamp,
     },
     { id: 'sessions', label: 'All sessions', icon: THREADS_ICON, run: requestSessionPalette },
@@ -216,6 +227,7 @@ function useCommands(text: string) {
     commands,
     pin,
     pinFailed,
+    ticketHint,
     loading: conversations.isPending || (!!query && (delayed !== query || hits.isPending)),
     failed: !!query && query === delayed && hits.isError,
   };
@@ -226,8 +238,8 @@ export function CommandPalette({ close }: { close: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [active, setActive] = useState('');
-  const { commands, loading, failed, pin, pinFailed } = useCommands(text);
-  const { onView, destinations } = useNavigation();
+  const { commands, loading, failed, pin, pinFailed, ticketHint } = useCommands(text);
+  const { view, onView, destinations, githubUpdates } = useNavigation();
   const current = Math.max(
     0,
     commands.findIndex((c) => c.id === active),
@@ -252,8 +264,11 @@ export function CommandPalette({ close }: { close: () => void }) {
       aria-modal="true"
       aria-label="Search & commands"
       onCancel={close}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+      onPointerDown={(e) => {
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+          close();
+        }
       }}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing) return;
@@ -283,7 +298,12 @@ export function CommandPalette({ close }: { close: () => void }) {
               setText(e.target.value);
               setActive('');
             }}
-            aria-describedby={commands.length ? 'command-' + current : undefined}
+            role="combobox"
+            aria-haspopup="grid"
+            aria-expanded="true"
+            aria-controls="command-grid"
+            aria-autocomplete="list"
+            aria-activedescendant={commands.length ? 'command-' + current : undefined}
           />
           <button type="button" className="icon-btn" aria-label="Close" onClick={close}>
             <XIcon />
@@ -291,40 +311,64 @@ export function CommandPalette({ close }: { close: () => void }) {
           </button>
         </header>
         <div className="command-results">
-          {commands.map((c, i) => (
-            <div key={c.id}>
-              {commands[i - 1]?.group !== c.group && <h3 className="section-label">{c.group}</h3>}
-              <div
-                className={'nav-pin-row' + (i === current ? ' chosen' : '')}
-                onPointerMove={() => setActive(c.id)}
-              >
-                <button
-                  className="btn destination"
-                  type="button"
-                  id={'command-' + i}
-                  disabled={!!c.disabled}
-                  aria-label={c.label}
-                  onClick={() => pick(c)}
-                >
-                  {c.icon}
-                  <span>{c.label}</span>
-                  {c.hint && <small>{c.hint}</small>}
-                </button>
-                {c.pin && (
-                  <button
-                    type="button"
-                    className={'icon-btn' + (c.pinned ? ' pin-active' : '')}
-                    title={(c.pinned ? 'Unpin ' : 'Pin ') + c.label}
-                    aria-pressed={!!c.pinned}
-                    disabled={pin.isPending}
-                    onClick={c.pin}
-                  >
-                    <PinIcon />
-                  </button>
+          <div role="grid" aria-label="Commands" id="command-grid">
+            {commands.map((c, i) => (
+              <div key={c.id} role="presentation">
+                {commands[i - 1]?.group !== c.group && (
+                  <h3 aria-hidden="true" className="section-label">
+                    {c.group}
+                  </h3>
                 )}
+                <div
+                  className={'nav-pin-row' + (i === current ? ' chosen' : '')}
+                  role="row"
+                  aria-selected={i === current}
+                  id={'command-' + i}
+                  onPointerMove={() => setActive(c.id)}
+                >
+                  <div role="gridcell" className="command-cell">
+                    <button
+                      className="btn destination"
+                      type="button"
+                      disabled={!!c.disabled}
+                      aria-label={c.label}
+                      aria-current={c.group === 'Navigate' && c.id === view ? 'page' : undefined}
+                      onClick={() => pick(c)}
+                    >
+                      {c.icon}
+                      <span>{c.label}</span>
+                      {c.hint && (
+                        <small
+                          className={
+                            (c.id === 'tickets' && ticketHint) ||
+                            (c.id === 'github' && githubUpdates)
+                              ? 'activity-hint'
+                              : undefined
+                          }
+                        >
+                          {c.hint}
+                        </small>
+                      )}
+                    </button>
+                  </div>
+                  {c.pin && (
+                    <div role="gridcell">
+                      <button
+                        type="button"
+                        className={'icon-btn' + (c.pinned ? ' pin-active' : '')}
+                        title={(c.pinned ? 'Unpin ' : 'Pin ') + c.label}
+                        aria-pressed={!!c.pinned}
+                        disabled={pin.isPending}
+                        onClick={c.pin}
+                      >
+                        <PinIcon />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
           {pinFailed && <p role="alert">Couldn’t save pins on this device.</p>}
           {pin.isError && <p role="alert">Couldn’t update this pin. Try again.</p>}
           {loading && <Skeleton label="Searching…" shape="list" rows={3} />}

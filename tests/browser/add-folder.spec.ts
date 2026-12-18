@@ -77,7 +77,7 @@ async function openHomeComposer(page: Page) {
   return composer;
 }
 
-test('the composer menu offers Add folder, Clone and Without a project, keeps the draft and returns focus', async ({
+test('the composer menu offers Add folder, Clone and Without a camp, keeps the draft and returns focus', async ({
   page,
 }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -91,7 +91,7 @@ test('the composer menu offers Add folder, Clone and Without a project, keeps th
   const rows = menu.locator('button.mopt');
   await expect(rows.nth(-3)).toHaveAccessibleName(ADD_FOLDER);
   await expect(rows.nth(-2)).toHaveAccessibleName(CLONE_REPO);
-  await expect(rows.last()).toHaveAccessibleName('Without a project');
+  await expect(rows.last()).toHaveAccessibleName('Without a camp');
   await expect(rows.nth(-3)).toContainText('Pick or make a folder on this Mac');
 
   await rows.nth(-3).focus();

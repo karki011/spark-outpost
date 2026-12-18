@@ -41,6 +41,7 @@ test('shows the time in the command footer without widening the dialog', async (
   const bar = await rail(page).boundingBox();
   expect(face!.y).toBeGreaterThanOrEqual(settings!.y + settings!.height);
 
+  expect(bar!.x + bar!.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
   expect(face!.x).toBeGreaterThanOrEqual(bar!.x);
   expect(face!.x + face!.width).toBeLessThanOrEqual(bar!.x + bar!.width);
   expect(face!.height).toBeGreaterThanOrEqual(24);
@@ -77,12 +78,14 @@ for (const height of [600, 700]) {
   test(`stays in view in a ${height}px tall window`, async ({ page }) => {
     await seedPlanRing();
     await page.setViewportSize({ width: 1000, height });
-    await openAt(page);
-    await expect(
-      page.getByRole('button', { name: 'Claude plan limits', includeHidden: true }),
-    ).toBeVisible();
+    await page.clock.install({ time: AFTERNOON });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Claude plan limits' })).toBeInViewport({
+      ratio: 1,
+    });
+    await openCommands(page);
     await expect(clock(page)).toBeInViewport({ ratio: 1 });
-    expect(await width(page, '.command-sheet')).toBeLessThanOrEqual(638);
+    expect(await width(page, '.command-sheet')).toBe(638);
 
     await clock(page).focus();
     await page.keyboard.press('Shift+Tab');
@@ -261,7 +264,7 @@ for (const locale of ['as-IN', 'el-GR', 'am-ET']) {
       expect(box!.x + box!.width).toBeLessThanOrEqual(bar!.x + bar!.width);
       const fits = await face.evaluate((element) => element.scrollWidth <= element.clientWidth);
       expect(fits).toBe(true);
-      expect(await width(page, '.command-sheet')).toBeLessThanOrEqual(638);
+      expect(await width(page, '.command-sheet')).toBe(638);
     });
   });
 }

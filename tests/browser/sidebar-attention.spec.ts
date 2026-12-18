@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { seedChats, type SeedApproval } from './sidebar-seed.ts';
-import { openChats, openSidebarFilter } from './navigation.ts';
+import { openChats } from './navigation.ts';
 
 const SHOTS = process.env.WAIT_SHOTS ?? '';
 
@@ -56,7 +56,6 @@ test('rows say whether a chat wants permission, input, or a review', async ({ pa
     })),
   ]);
   await openChats(page);
-  await openSidebarFilter(page);
   await expect(page.locator('.chat-title')).toHaveText('Current chat');
 
   await expect(row(page, 'Run the suite')).toHaveClass(/st-permission/);
@@ -107,7 +106,6 @@ test('the attention card jumps to the waiting card in that chat', async ({ page 
     },
   ]);
   await openChats(page);
-  await openSidebarFilter(page);
   await expect(page.locator('.chat-title')).toHaveText('Current chat');
   await expect(page).toHaveTitle('(1) Spark Outpost');
 
@@ -129,7 +127,6 @@ test('several waiting chats open into a list, and each one jumps to its chat', a
     { title: 'Pick a heading', run: { status: 'awaiting_approval' }, approval: question },
   ]);
   await openChats(page);
-  await openSidebarFilter(page);
   const summary = sidebar(page).getByRole('button', { name: '2 chats need you' });
   await expect(summary).toHaveAttribute('aria-expanded', 'false');
   await summary.click();

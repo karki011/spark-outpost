@@ -265,7 +265,11 @@ test("the Full Disk Access prompt's Remind me later lasts two hours and Don't as
   await expect(prompt).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(prompt).toHaveCount(0);
 
   await page.evaluate(() =>
@@ -277,7 +281,11 @@ test("the Full Disk Access prompt's Remind me later lasts two hours and Don't as
   await expect(prompt).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(prompt).toHaveCount(0);
 });
 

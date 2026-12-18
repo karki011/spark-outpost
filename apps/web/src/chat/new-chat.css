@@ -91,10 +91,13 @@
 .main[data-welcome] .ctxbar > .ctx-repo svg:first-child {
   color: var(--accent-text);
 }
+.main[data-welcome] .comp-bar :is(.pchip, .ctx-details) {
+  min-height: 28px;
+}
 .main[data-welcome] .comp-foot-end {
   margin-left: 0;
 }
-.main[data-welcome] :is(.hint:not(.shown), .mbtn .meffort, .pchip:not(.risk-full)) {
+.main[data-welcome] .hint:not(.shown) {
   display: none;
 }
 .main[data-welcome] .mpop {
@@ -102,6 +105,9 @@
   bottom: auto;
   max-height: min(46dvh, 510px);
   transform-origin: top left;
+}
+.main[data-welcome] .mpop.picker {
+  max-height: clamp(220px, 84dvh - 360px, 510px);
 }
 .main[data-welcome] .mpop.repopop {
   left: var(--space-12);
@@ -137,6 +143,7 @@
   color: var(--accent-text);
 }
 .main[data-welcome] .repopop .repo-search {
+  height: var(--control-sm);
   min-width: 0;
   flex: 1;
   padding-inline: var(--space-1);

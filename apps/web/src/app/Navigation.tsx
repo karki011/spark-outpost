@@ -1,7 +1,8 @@
+import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { preloadSettings, preloadView } from './lazy-views.tsx';
 import { LockButton } from '../app-lock/LockButton.tsx';
 import { RAIL_LOCK_ICON } from './RailLock.tsx';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { setupApi, setupKey } from '../api/setup.ts';
 import type { ScoutMood } from '../brand/BlobScout.tsx';
@@ -89,32 +90,41 @@ export function Navigation({ children, ...props }: NavigationProps & { children:
   const layout = useSidebarLayout();
   const phone = layout?.narrow ?? false;
   const { remote } = useRemoteClient();
-  const destinations = ORDERED_VIEWS.filter(
-    ({ id }) => !isHiddenView(id, { phone, remote, browser: browserViewAvailable() }),
-  );
-  const keys: AppView[] = phone
-    ? ['home', 'chats', 'analytics', 'tickets', 'docs']
-    : [
-        'home',
-        'chats',
-        'browser',
-        'today',
-        'tickets',
-        'github',
-        'sparks',
-        'map',
-        'analytics',
-        'docs',
-        'phone',
-        'spark-run',
-      ];
-  const shortcuts = keys.filter((key) => destinations.some((d) => d.id === key));
+  const browser = browserViewAvailable();
+  const { destinations, shortcuts } = useMemo(() => {
+    const destinations = ORDERED_VIEWS.filter(
+      ({ id }) => !isHiddenView(id, { phone, remote, browser }),
+    );
+    const keys: AppView[] = phone
+      ? ['home', 'chats', 'analytics', 'tickets', 'docs']
+      : [
+          'home',
+          'chats',
+          'browser',
+          'today',
+          'tickets',
+          'github',
+          'sparks',
+          'map',
+          'analytics',
+          'docs',
+          'phone',
+          'spark-run',
+        ];
+    const shortcuts = keys.filter((key) => destinations.some((d) => d.id === key));
+    return { destinations, shortcuts };
+  }, [phone, remote, browser]);
   useRailShortcuts(shortcuts, props.onView);
   const search = useStableCallback(() => {
     layout?.closeDrawer();
     setOpen(true);
   });
   const pickCamp = useStableCallback(() => requestProjectMenu(props.onNew()));
+  useMenuCommand((command) => {
+    if (document.querySelector('[aria-modal="true"]')) return;
+    if (command === 'new-chat') props.onNew();
+    if (command === 'select-camp') pickCamp();
+  });
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (
@@ -133,7 +143,7 @@ export function Navigation({ children, ...props }: NavigationProps & { children:
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
   }, [pickCamp]);
-  function pin(id: AppView) {
+  const pin = useStableCallback((id: AppView) => {
     const next = pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id];
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
@@ -142,9 +152,62 @@ export function Navigation({ children, ...props }: NavigationProps & { children:
     } catch {
       return false;
     }
-  }
+  });
+  const {
+    view,
+    waiting,
+    ticketsWaiting,
+    ticketNotices,
+    githubUpdates,
+    mood,
+    onView,
+    onNew,
+    onOpenChat,
+    onSettings,
+  } = props;
+  const openPull = useStableCallback(props.openPull);
+  const value = useMemo(
+    () => ({
+      view,
+      waiting,
+      ticketsWaiting,
+      ticketNotices,
+      githubUpdates,
+      mood,
+      onView,
+      onNew,
+      onOpenChat,
+      onSettings,
+      openPull,
+      search,
+      pickCamp,
+      destinations,
+      shortcuts,
+      pins,
+      pin,
+    }),
+    [
+      view,
+      waiting,
+      ticketsWaiting,
+      ticketNotices,
+      githubUpdates,
+      mood,
+      onView,
+      onNew,
+      onOpenChat,
+      onSettings,
+      openPull,
+      search,
+      pickCamp,
+      destinations,
+      shortcuts,
+      pins,
+      pin,
+    ],
+  );
   return (
-    <Context.Provider value={{ ...props, search, pickCamp, destinations, shortcuts, pins, pin }}>
+    <Context.Provider value={value}>
       {children}
       {open && <CommandPalette close={() => setOpen(false)} />}
     </Context.Provider>

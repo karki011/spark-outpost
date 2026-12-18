@@ -18,7 +18,7 @@ Google sign-ins expire weekly until verified: **Sign in again**. Microsoft needs
 
 ## Use it
 
-- **Today**, or the clock below **Settings**, opens **Month** and **Scheduled**, or **Week**; Enter opens **Day**.
+- **Search & commands → Today** or its desktop clock opens **Month** and **Scheduled**, or **Week**; Enter opens **Day**.
 - Select an event: **Join**, **Start a chat for this**, **Remind me 5 min before**, **Hold alerts during this**.
 - Events show your reply. [Reply or create events](calendar-events.md). **Day** marks free time.
 - **Take notes** records: [Meeting notes (alpha)](meetings.md).

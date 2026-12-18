@@ -104,7 +104,7 @@
   background: transparent;
   color: var(--text);
   border: 0;
-  outline: none;
+  outline-offset: 3px;
   min-width: 0;
   flex: 1;
   font-size: 16px;
@@ -153,7 +153,7 @@
     height: 70dvh;
   }
   .command-sheet footer,
-  .command-sheet small {
+  .command-sheet small:not(.activity-hint) {
     display: none;
   }
 }
@@ -189,4 +189,18 @@
 }
 .command-results .skel {
   padding: var(--space-3);
+}
+
+.command-sheet input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.command-cell {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+}
+.workspace-action .activity-count {
+  margin-inline-start: auto;
+  color: var(--accent-text);
+  font-size: 12px;
 }

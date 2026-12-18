@@ -25,8 +25,7 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) =>
-  page.getByRole('navigation', { name: 'Camps', includeHidden: true });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const row = (page: Page, title: string) =>
   sidebar(page).getByRole('listitem').filter({ hasText: title });
 const rowTitles = (scope: Locator) => scope.locator('.row .tt');
@@ -74,7 +73,7 @@ test('search filters chats by title and message text', async ({ page }) => {
 
   await page.getByRole('textbox', { name: 'Message' }).focus();
   await page.keyboard.press('ControlOrMeta+k');
-  await expect(page.getByRole('textbox', { name: 'Search Spark' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Search Spark' })).toBeFocused();
 });
 
 test('archives with undo and moves chats between Active and History', async ({ page }) => {
@@ -246,9 +245,7 @@ test('row states and the attention banner jump to the chat that needs input', as
   );
   await expect(
     page.getByRole('navigation', { name: 'Camps' }).getByLabel('1 chat needs your input'),
-  ).toHaveText('1');
-
-  await openSidebarFilter(page);
+  ).toHaveText(/1\s*needs you/);
   const banner = sidebar(page).getByRole('button', {
     name: /^Deploy the site needs your input /,
   });
@@ -263,7 +260,7 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   await seedChats([{ title: 'First chat' }, { title: 'Second chat' }]);
   await openChats(page);
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
   await page.keyboard.press('ControlOrMeta+k');
   await page
     .getByRole('dialog', { name: 'Search & commands' })
@@ -275,7 +272,7 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
     .getByRole('dialog', { name: 'Search & commands' })
     .getByRole('button', { name: 'Camps', exact: true })
     .click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
   await page.keyboard.press('ControlOrMeta+k');
   await page
     .getByRole('dialog', { name: 'Search & commands' })
@@ -283,7 +280,7 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
     .click();
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
   await page.getByRole('button', { name: 'Show sidebar' }).click();
@@ -329,7 +326,7 @@ test('Command and a number open the chat at that place in the list, from any pag
   await expect(title).toHaveText(titles[2]!);
 
   await sidebar(page).getByRole('button', { name: 'Hide sidebar' }).click();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
   await page.keyboard.press('ControlOrMeta+k');
   await page
     .getByRole('dialog', { name: 'Search & commands' })
@@ -339,7 +336,7 @@ test('Command and a number open the chat at that place in the list, from any pag
   await page.keyboard.press('ControlOrMeta+Digit1');
   await expect(title).toHaveText(titles[0]!);
   await expect(title).toBeVisible();
-  await expect(sidebar(page)).toHaveJSProperty('inert', true);
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', true);
 });
 
 test('a chat whose pull request merged shows a merged icon beside its title', async ({ page }) => {

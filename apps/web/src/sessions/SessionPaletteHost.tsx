@@ -30,7 +30,7 @@ export function SessionPaletteHost({ onOpenChat }: { onOpenChat: (chatId: string
       event.preventDefault();
       event.stopPropagation();
       if (open) close();
-      else show();
+      else if (!document.querySelector('[aria-modal="true"]')) show();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
