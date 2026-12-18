@@ -183,6 +183,7 @@ export const prWatchSchema = z.object({
   newComments: z.number().int().nonnegative(),
   approvalId: z.uuid().nullable(),
   roundRunId: z.uuid().nullable(),
+  headSha: z.string().nullish(),
   lastPolledAt: z.string().nullable(),
   nextPollAt: z.string().nullable(),
   pollProblem: prPollProblemSchema.nullable(),
@@ -223,3 +224,16 @@ export const feedbackTriageLabels: Record<FeedbackTriage, string> = {
   addressed: 'Already addressed',
   info: 'Information',
 };
+
+export const pullFilesSchema = z.object({
+  files: z.array(
+    z.object({
+      path: z.string(),
+      added: z.number().int().nonnegative().nullable(),
+      removed: z.number().int().nonnegative().nullable(),
+      patch: z.string().nullable(),
+    }),
+  ),
+  more: z.boolean(),
+});
+export type PullFiles = z.infer<typeof pullFilesSchema>;

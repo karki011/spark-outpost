@@ -64,8 +64,8 @@ test("the agent's plan is approved in the Plan tab, and once approved one quiet 
   await expect(agreed).toContainText('approved');
   await expect(agreed).toContainText('Claude plan mode');
   await expect(agreed.getByRole('heading', { name: 'Add CSV export' })).toBeVisible();
-  await expect(workPanel(page).getByRole('tab', { name: 'Plan' })).toHaveAttribute(
-    'aria-selected',
+  await expect(workPanel(page).getByRole('button', { name: 'Plan', exact: true })).toHaveAttribute(
+    'aria-pressed',
     'true',
   );
 

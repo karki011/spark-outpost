@@ -115,10 +115,9 @@ test.describe('plain chats', () => {
     await page.keyboard.press('Escape');
 
     await rows.getByRole('button', { name: /tokens/ }).click();
-    await expect(workPanel(page).getByRole('tab', { name: 'Cost' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await expect(
+      workPanel(page).getByRole('button', { name: 'Cost', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
     await expect(rail(page)).toHaveCount(0);
     await header(page).getByRole('button', { name: 'Hide work panel' }).click();
     await expect(rail(page)).toBeVisible();
@@ -246,17 +245,16 @@ test.describe('plain chats', () => {
 
     await header(page).getByRole('button', { name: 'Show work panel' }).click();
     await expect(workPanel(page)).toBeVisible();
-    await show.click();
-    await expect(rail(page)).toBeVisible();
-    await expect(workPanel(page)).toBeVisible();
-    await shoot(page, 'overlay-1280-work-panel');
-
-    await mcp.click();
-    await expect(rail(page)).toBeVisible();
-    await expect(mcp).toHaveAttribute('aria-expanded', 'true');
-    await expect(tools.getByText('Changes apply to the next message.')).toBeVisible();
-    await mcp.click();
-    await expect(mcp).toHaveAttribute('aria-expanded', 'false');
+    await expect(show).toHaveCount(0);
+    await workPanel(page).getByRole('tab', { name: 'Resources' }).click();
+    const panelTools = workPanel(page).getByRole('region', { name: 'Tools' });
+    const panelMcp = panelTools.getByRole('button', { name: /^MCP servers/ });
+    await shoot(page, 'resources-1280-work-panel');
+    await panelMcp.click();
+    await expect(panelMcp).toHaveAttribute('aria-expanded', 'true');
+    await expect(panelTools.getByText('Changes apply to the next message.')).toBeVisible();
+    await panelMcp.click();
+    await expect(panelMcp).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('dialog', { name: 'Tools in this chat' })).toHaveCount(0);
   });
 

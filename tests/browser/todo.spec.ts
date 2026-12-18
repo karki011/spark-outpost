@@ -138,7 +138,12 @@ test('the work panel shows the to-do with its history, and links stay under Link
 
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).getByRole('heading', { name: 'To-do', level: 2 })).toBeVisible();
-  await expect(panel(page).getByRole('tab')).toHaveText(['To-do', 'Links', 'Changes', 'Cost']);
+  await expect(panel(page).getByRole('tab')).toHaveText([
+    'Overview',
+    'Agents',
+    'Changes',
+    'Resources',
+  ]);
   const list = panel(page).getByRole('list', { name: 'To-do items' });
   await expect(list.getByRole('listitem')).toHaveText([
     'Read the request',
@@ -151,13 +156,13 @@ test('the work panel shows the to-do with its history, and links stay under Link
   await panel(page).getByRole('button', { name: 'Copy as Markdown' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('# Plan v1');
 
-  await panel(page).getByRole('tab', { name: 'Links' }).click();
+  await panel(page).getByRole('tab', { name: 'Resources' }).click();
   const pr = panel(page).getByRole('link', { name: new RegExp(PR_TITLE) });
   await expect(pr).toHaveAttribute('href', 'https://github.com/spark-outpost/demo/pull/42');
 
   await send(page, 'Thanks, and one more thing');
   await finished(page, 2);
-  await panel(page).getByRole('tab', { name: 'To-do' }).click();
+  await panel(page).getByRole('tab', { name: 'Overview' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(panel(page)).not.toContainText('Follow-up');
 });
@@ -197,7 +202,7 @@ test('a chat with approvals but no list shows them as Recorded, not as a to-do',
     const show = page.getByRole('button', { name: 'Show work panel' }).first();
     if (await show.isVisible()) await show.click();
     await expect(panel(page).getByRole('tab', { name: 'To-do' })).toHaveCount(0);
-    await panel(page).getByRole('tab', { name: 'Recorded' }).click();
+    await panel(page).getByRole('tab', { name: 'Overview' }).click();
     await expect(panel(page).getByRole('heading', { name: 'Recorded by Spark' })).toBeVisible();
     await expect(panel(page).getByRole('list', { name: 'To-do items' })).toHaveCount(0);
   } finally {

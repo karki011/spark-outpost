@@ -117,6 +117,7 @@ test.describe('waiting for you', () => {
 
   test('a plan says there is a plan to review', async ({ page }) => {
     await openWaitingChat(page, [plan]);
+    await expect(card(page, /Approve the plan\?/)).toBeInViewport();
     await scrollAway(page);
     await expect(waiting(page)).toContainText('Waiting for you · plan to review');
     await expect(card(page, /Approve the plan\?/)).toBeVisible();
@@ -125,6 +126,7 @@ test.describe('waiting for you', () => {
 
   test('several waiting things collapse to a count with a short list', async ({ page }) => {
     await openWaitingChat(page, [grep, edit]);
+    await expect(card(page, /^Edit .+\?$/)).toBeInViewport();
     await scrollAway(page);
     await expect(waiting(page)).toContainText('Waiting for you · 2 things');
     await expect(waiting(page)).toHaveAttribute('aria-expanded', 'false');
@@ -145,14 +147,16 @@ test.describe('waiting for you', () => {
   test('with reduced motion the line holds still and still jumps', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openWaitingChat(page, [grep]);
+    const approval = card(page, /^Run .+\?$/);
+    await expect(approval).toBeInViewport();
     await scrollAway(page);
+    await expect(approval).not.toBeInViewport();
     await expect(waiting(page)).toBeVisible();
     const animation = await line(page)
       .locator('.cs-blob .mark-tile')
       .evaluate((element) => getComputedStyle(element).animationName);
     expect(animation).toBe('none');
     await waiting(page).click();
-    const approval = card(page, /^Run .+\?$/);
     await expect(approval).toBeInViewport();
     await expect(approval.locator('.appr-h')).toBeFocused();
   });

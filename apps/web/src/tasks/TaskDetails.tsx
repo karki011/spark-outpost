@@ -1,3 +1,4 @@
+import { SessionContext, type ChatRailProps } from '../chat/rail/ChatRail.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { useContext, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import {
@@ -9,6 +10,10 @@ import {
 } from '@spark-outpost/contracts';
 import type { CrewAgent } from '../crew/crew-model.ts';
 import { pieceLabels } from '../crew/piece-labels.ts';
+import { openAgentTv } from '../crew/agent-tv-store.ts';
+import { AgentsSection } from '../chat/subagents/AgentsSection.tsx';
+import { useShownAgents } from '../chat/subagents/agent-board.ts';
+import { AdoptPullSection } from './AdoptPullSection.tsx';
 import { ChangesPane } from './ChangesPane.tsx';
 import { CostPane } from './CostPane.tsx';
 import { CrewPane } from './CrewPane.tsx';
@@ -54,6 +59,8 @@ const tabNames: Record<WorkTab, string> = {
   cost: 'Cost',
 };
 
+const sessionNames = { ...tabNames, todo: 'Overview', crew: 'Agents', links: 'Resources' };
+
 const TAB_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
 function tabAfterKey(tabs: readonly WorkTab[], current: WorkTab, key: string): WorkTab | null {
@@ -88,6 +95,7 @@ function orchestrationPill(
 const NO_PLANS: AgreedPlans = { documents: [], staleFiles: [] };
 
 interface TaskDetailsProps {
+  sessionContext?: ChatRailProps | null | undefined;
   conversationId: string;
   task: TaskOverview;
   open: boolean;
@@ -109,6 +117,7 @@ interface TaskDetailsProps {
 }
 
 export function TaskDetails({
+  sessionContext,
   conversationId,
   task,
   open,
@@ -158,8 +167,11 @@ export function TaskDetails({
       : undefined;
   const pill = orchestration ? orchestrationPill(orchestration, task) : statusPill(task);
 
+  const shown = useShownAgents();
+  const primary: readonly WorkTab[] = terminal ? tabs : ['todo', 'crew', 'changes', 'links'];
+  const selected = primary.includes(current) ? current : current === 'threads' ? 'crew' : 'todo';
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const next = tabAfterKey(tabs, current, event.key);
+    const next = tabAfterKey(primary, selected, event.key);
     if (!next) return;
     event.preventDefault();
     setTab(next);
@@ -168,56 +180,76 @@ export function TaskDetails({
 
   return (
     <>
+      <div className="wtabs" role="tablist" aria-label="Task details">
+        {primary.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`wtab-${id}${idSuffix}`}
+            aria-selected={selected === id}
+            aria-controls={`wpane${idSuffix}`}
+            tabIndex={selected === id ? 0 : -1}
+            onClick={() => setTab(id)}
+            onKeyDown={onTabKey}
+          >
+            {terminal ? tabNames[id] : sessionNames[id]}
+          </button>
+        ))}
+      </div>
       <WaitingItems
         items={task.recorded}
         roots={roots}
         plan={planWaits}
         {...(wide ? {} : { onReview: onClose })}
       />
-      <section className="wtask">
-        <div className="wt-h">
-          <h2 ref={heading} tabIndex={-1}>
-            {listed ? 'To-do' : 'This chat'}
-          </h2>
-          {(listed || orchestration) && <span className={pill.className}>{pill.label}</span>}
-        </div>
-        {task.summary.text && <p className="wprog">{task.summary.text}</p>}
-        {listed && (
-          <div
-            className="wbar"
-            role="progressbar"
-            aria-label="To-do progress"
-            aria-valuemin={0}
-            aria-valuemax={task.summary.total}
-            aria-valuenow={task.summary.done}
-          >
-            <i style={{ transform: `scaleX(${todoPercent(task) / 100})` }} />
+      {(terminal || ['todo', 'links', 'cost'].includes(current)) && (
+        <section className="wtask">
+          <div className="wt-h">
+            <h2 ref={heading} tabIndex={-1}>
+              {listed ? 'To-do' : 'This chat'}
+            </h2>
+            {(listed || orchestration) && <span className={pill.className}>{pill.label}</span>}
           </div>
-        )}
-      </section>
+          {task.summary.text && <p className="wprog">{task.summary.text}</p>}
+          {listed && (
+            <div
+              className="wbar"
+              role="progressbar"
+              aria-label="To-do progress"
+              aria-valuemin={0}
+              aria-valuemax={task.summary.total}
+              aria-valuenow={task.summary.done}
+            >
+              <i style={{ transform: `scaleX(${todoPercent(task) / 100})` }} />
+            </div>
+          )}
+        </section>
+      )}
       {autonomy}
-      <div className="wtabs" role="tablist" aria-label="Task details">
-        {tabs.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`wtab-${id}${idSuffix}`}
-            aria-selected={current === id}
-            aria-controls={`wpane${idSuffix}`}
-            tabIndex={current === id ? 0 : -1}
-            onClick={() => setTab(id)}
-            onKeyDown={onTabKey}
-          >
-            {id === 'todo' && !listed ? 'Recorded' : tabNames[id]}
-          </button>
-        ))}
-      </div>
+      {!terminal && (
+        <div className="session-actions">
+          {tabs
+            .filter((id) => !primary.includes(id) && id !== 'cost')
+            .reverse()
+            .map((id) => (
+              <button
+                type="button"
+                key={id}
+                className="btn ghost xs"
+                aria-pressed={current === id}
+                onClick={() => setTab(id)}
+              >
+                {tabNames[id]}
+              </button>
+            ))}
+        </div>
+      )}
       <div
         className="wpane"
         id={`wpane${idSuffix}`}
         role="tabpanel"
-        aria-labelledby={`wtab-${current}${idSuffix}`}
+        aria-labelledby={`wtab-${selected}${idSuffix}`}
       >
         {current === 'todo' && (
           <TodoPane
@@ -227,6 +259,33 @@ export function TaskDetails({
             detail={detail.data}
             roots={roots}
           />
+        )}
+        {current === 'todo' && Boolean(shown?.rows.length || agents.length) && (
+          <div className="wsec">
+            <button className="btn ghost sm" type="button" onClick={() => setTab('crew')}>
+              View agents · {(shown?.rows.length ?? 0) + agents.length}
+            </button>
+          </div>
+        )}
+        {open && current === 'todo' && sessionContext && (
+          <SessionContext context={sessionContext} section="summary" />
+        )}
+        {current === 'crew' && (
+          <>
+            {shown?.rows.length || agents.length ? (
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={() => openAgentTv(conversationId)}
+              >
+                Agent TV
+              </button>
+            ) : null}
+            <AgentsSection />
+            {!shown?.rows.length && !agents.length && (
+              <p className="wsec">No subagents in this chat.</p>
+            )}
+          </>
         )}
         {current === 'crew' && orchestration && (
           <CrewPane agents={agents} labels={pieceLabels(orchestration)} />
@@ -259,8 +318,15 @@ export function TaskDetails({
             onOpenChat={onOpenChat}
           />
         )}
-        {current === 'changes' && (
+        {open && current === 'links' && !terminal && (
+          <>
+            <AdoptPullSection conversationId={conversationId} />
+            {sessionContext && <SessionContext context={sessionContext} section="resources" />}
+          </>
+        )}
+        {open && current === 'changes' && (
           <ChangesPane
+            key={task.id}
             taskId={task.id}
             conversationId={conversationId}
             runs={detail.data?.runs ?? []}

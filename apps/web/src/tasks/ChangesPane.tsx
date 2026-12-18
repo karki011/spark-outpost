@@ -1,4 +1,9 @@
 import './changes-pane.css';
+import { useState } from 'react';
+import { ChoicePicker } from '../ui/ChoicePicker.tsx';
+import { QueryWait } from '../ui/loading/QueryWait.tsx';
+import { prWatchesQuery } from '../chat/pull-request/pr-follow-up-api.ts';
+import { LocalFiles, PullFilesPane } from './ChangeFiles.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { isTerminalRunStatus, type ChangeRunSummary, type TaskRun } from '@spark-outpost/contracts';
 import { filesLabel } from '../chat/changes/change-rules.ts';
@@ -37,7 +42,51 @@ interface ChangesPaneProps {
   runs: readonly TaskRun[];
 }
 
-export function ChangesPane({ taskId, conversationId, runs }: ChangesPaneProps) {
+export function ChangesPane(props: ChangesPaneProps) {
+  const [source, setSource] = useState('local');
+  const query = useQuery(prWatchesQuery(props.conversationId));
+  const watches = query.data?.watches ?? [];
+  const selected = watches.find((w) => w.id === source);
+  return (
+    <>
+      <div className="chg-source">
+        <QueryWait query={query} what="pull requests">
+          <Skeleton shape="lines" rows={1} label="Loading change sources" />
+        </QueryWait>
+        {(watches.length > 0 || source !== 'local') && (
+          <ChoicePicker
+            label="Change source"
+            value={source}
+            placeholder="Pull request unavailable"
+            showNote={false}
+            onChange={setSource}
+            choices={[
+              { id: 'local', label: 'This chat', description: 'Local changes by run' },
+              ...watches.map((w) => ({
+                id: w.id,
+                label: `#${w.number} · ${w.repo}`,
+                description: w.title ?? w.branch,
+              })),
+            ]}
+          />
+        )}
+      </div>
+      {source === 'local' ? (
+        <LocalChanges {...props} />
+      ) : selected ? (
+        <PullFilesPane key={selected.id} watch={selected} />
+      ) : (
+        !query.isPending && (
+          <p className="wsec">
+            This pull request is unavailable. Choose This chat to see local files.
+          </p>
+        )
+      )}
+    </>
+  );
+}
+
+function LocalChanges({ taskId, conversationId, runs }: ChangesPaneProps) {
   const viewChanges = useViewChanges();
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId),
@@ -77,7 +126,10 @@ export function ChangesPane({ taskId, conversationId, runs }: ChangesPaneProps) 
           Open diff
         </button>
       )}
-      {data && data.top.length > 0 && (
+      {data && data.files > data.top.length && (
+        <LocalFiles key={data.version} taskId={taskId} version={data.version} />
+      )}
+      {data && data.top.length > 0 && data.files === data.top.length && (
         <section className="chg" aria-label="Most changed files">
           <h4>Most changed</h4>
           <FileChangeList taskId={taskId} entries={data.top} />

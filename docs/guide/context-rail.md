@@ -7,24 +7,29 @@ order: 270
 summary: The Context rail shows a chat's camp, agent, cost, ports, tools and connectors, and switches them.
 ---
 
-See what a chat's agent works with in the **Context** rail, and switch its tools. About 1 minute.
+Inspect a chat’s context and switch tools. About 1 minute.
 
 ## Open the rail
 
-1. Open a chat with at least one turn.
-2. On a wide window the rail sits beside the thread; **Hide context rail** tucks it away.
-3. In a narrow chat, or beside the Work panel, select **Show context rail** to float it over the thread.
-4. **Esc** or a click outside closes the floating rail.
+1. Open a chat with a turn.
+2. Use **Show context rail** or **Hide context rail**. On narrow screens, **Esc** closes the floating rail.
 
-**On wide windows** in [Settings](settings.md) picks the rail, the Work panel or nothing.
+Choose the default wide layout in [Settings](settings.md).
 
-## Read the rows
+## Open the session panel
 
-Each row is one line: camp and branch, model and mode, files followed, autonomy, changes, pull request and checks, and cost. Hover a row for the full line.
+Select **Show work panel** on a task chat.
+
+- **Overview** shows questions, to-dos and context.
+- **Agents** lists workers. Search above five workers.
+- **Changes** shows local files or a [tracked pull request](ship-and-pull-requests.md).
+- **Resources** groups links, artifacts, ports and tools.
+
+**Cost** shows usage. **Plan** and **Threads** appear when available. Terminals keep their own tabs.
 
 ## Switch tools
 
-**Tools** shows each group on one line with how many are on; select one to open it in place. **More about** shows details; a dot marks chat settings. **+** → **Tools…**, or `/mcp`, opens the same list.
+Expand a **Tools** group or use `/mcp`. A dot marks chat settings.
 
 | Group                                                                | Applies to        | Switch                                                                          |
 | -------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------- |

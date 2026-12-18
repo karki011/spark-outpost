@@ -34,13 +34,13 @@ In threads: [stacks](stacked-pull-requests.md).
 
 The push uses your shell's logins; tokens never reach the agent. Without `gh`, the PR opens through your GitHub sign-in.
 
-Chat and terminal pull requests appear above the composer and under **Links**; **Refresh** re-reads GitHub.
+Find PRs above the composer or in **Resources** (**Links** in terminals). Expand a card for details. **Refresh** checks GitHub.
 
-Each card folds to state and checks; the chevron opens the rest, remembered per chat.
+In **Changes**, switch between **This chat** and directly tracked PRs. PRs are read-only. Open GitHub for unavailable patches or files beyond 500.
 
-**Links** offers **Track here** for a pull request the agent only mentioned in the chat's repositories: tracked, not followed up. Another chat's shows **Opened in** that chat.
+**Resources → Track here** tracks mentioned PRs without automatic follow-up. **Opened in** identifies the owning chat.
 
-**PR is clean · ready to merge** under the row means checks pass, no review thread or follow-up item open. You merge; **See all ready** opens [the list](ready-to-merge.md).
+**PR is clean · ready to merge** means checks pass and no review threads or follow-ups remain. [See all ready](ready-to-merge.md).
 
 ## Ready for review or draft
 

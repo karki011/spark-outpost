@@ -17,10 +17,6 @@ export interface ChatAgents {
   ): void;
 }
 
-function tabShowingAgents(tab: WorkTab): WorkTab {
-  return tab === 'plan' ? 'links' : tab;
-}
-
 export function useChatAgents(): ChatAgents {
   const [board] = useState(createAgentBoard);
   const shown = useSyncExternalStore(board.subscribe, board.shown);
@@ -28,7 +24,7 @@ export function useChatAgents(): ChatAgents {
     board,
     has: (shown?.rows.length ?? 0) > 0,
     open(panel, setTab, runId, workerId) {
-      setTab(tabShowingAgents);
+      setTab('crew');
       panel.setView('work');
       board.open(runId, workerId);
     },

@@ -139,12 +139,15 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
   );
   const show = page.getByRole('button', { name: 'Show work panel' });
   if (await show.isVisible()) await show.click();
-  for (const tab of ['Plan', 'Crew', 'Cost', 'To-do']) {
-    const target = work.getByRole('tab', { name: tab });
+  for (const tab of ['Plan', 'Agents', 'Cost', 'Overview']) {
+    const target = work.getByRole(tab === 'Plan' || tab === 'Cost' ? 'button' : 'tab', {
+      name: tab,
+      exact: true,
+    });
     if ((await target.count()) === 0) continue;
     steps[`work ${tab}`] = await measure(page, target, target, async () => undefined);
   }
-  await work.getByRole('tab', { name: 'Cost' }).click();
+  await work.getByRole('button', { name: 'Cost', exact: true }).click();
   const audit = page.getByRole('dialog', { name: 'Audit this chat' });
   steps.audit = await measure(
     page,

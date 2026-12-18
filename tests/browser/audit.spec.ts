@@ -69,7 +69,7 @@ test('the audit view summarises, times, lists, and exports a session @packaged',
 
   await expect(page.locator('.run-usage')).toContainText('~$0.004');
   const panel = page.getByRole('complementary', { name: 'Work panel' });
-  await panel.getByRole('tab', { name: 'Cost' }).click();
+  await panel.getByRole('button', { name: 'Cost', exact: true }).click();
   await expect(panel.locator('.cost-est')).toHaveText('estimated');
   await shot(page, 'cost');
 

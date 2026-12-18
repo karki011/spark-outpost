@@ -198,7 +198,7 @@ test.describe('a finished change', () => {
     await expect(aside.locator('.skel, .loadretry')).toHaveCount(0);
 
     await header.getByRole('button', { name: 'Show work panel' }).click();
-    await expect(aside.getByRole('tab', { name: 'Links' })).toBeVisible();
+    await expect(aside.getByRole('tab', { name: 'Resources' })).toBeVisible();
     await expect(aside.locator('.skel, .loadretry')).toHaveCount(0);
   });
 
@@ -219,7 +219,7 @@ test.describe('a finished change', () => {
     await expect(drawer).toHaveCount(0);
 
     const work = panel(page);
-    await work.getByRole('tab', { name: 'Cost' }).click();
+    await work.getByRole('button', { name: 'Cost', exact: true }).click();
     const rows = work.getByRole('list', { name: 'Cost by agent' }).getByRole('listitem');
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText('Claude');
@@ -231,7 +231,7 @@ test.describe('a finished change', () => {
 
     await addEstimatedTurns(page);
     await page.reload();
-    await work.getByRole('tab', { name: 'Cost' }).click();
+    await work.getByRole('button', { name: 'Cost', exact: true }).click();
     await expect(rows.nth(0).locator('.cost-usd')).toContainText('~$1234');
     await expect(rows.locator('.cost-note')).toHaveCount(0);
     await expect(rows.nth(0).locator('.cost-text')).toHaveAttribute('title', /^Includes estimated/);

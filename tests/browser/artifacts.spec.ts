@@ -93,10 +93,13 @@ test('an agent publishes an artifact that opens beside the chat, sandboxed, with
   await expect(pane).toHaveCount(0);
 
   const rail = page.getByRole('region', { name: 'Chat context' });
-  if (!(await rail.isVisible())) {
+  const resources = page.getByRole('tab', { name: 'Resources' });
+  if (await resources.isVisible()) {
+    await resources.click();
+  } else if (!(await rail.isVisible())) {
     await page.getByRole('button', { name: 'Show context rail' }).click();
   }
-  const listed = rail.getByRole('button', { name: 'Open artifact CPI dashboard' });
+  const listed = page.getByRole('button', { name: 'Open artifact CPI dashboard' });
   await expect(listed).toContainText('HTML · version 2');
   await listed.click();
   await expect(pane).toBeVisible();

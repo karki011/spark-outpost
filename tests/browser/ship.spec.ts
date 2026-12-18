@@ -125,7 +125,7 @@ test('Ship from the Changes tab commits the task file and opens a PR', async ({ 
   await page.reload();
   const reopened = await changesTab(page);
   await expect(reopened.locator('.ship-btn')).toHaveText('Update PR');
-  await reopened.getByRole('tab', { name: 'Links' }).click();
+  await reopened.getByRole('tab', { name: 'Resources' }).click();
   await expect(reopened.getByRole('list', { name: 'Pull requests in acme/widgets' })).toContainText(
     '#1',
   );

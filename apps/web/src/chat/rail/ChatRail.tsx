@@ -47,7 +47,7 @@ import { latestFollowing, railCrew, railRows, type RailAction } from './rail-mod
 import { useRailBounds } from './use-rail-layout.ts';
 import { usePaneFocused, usePaneId } from '../split/chat-pane.ts';
 
-interface ChatRailProps {
+export interface ChatRailProps {
   detail: ConversationDetail;
   repos: readonly Project[];
   taskId: string | null;
@@ -163,7 +163,18 @@ function useFloatingClose(
   }, [active, focused, rail]);
 }
 
+export function SessionContext({
+  context,
+  section,
+}: {
+  context: ChatRailProps;
+  section: 'summary' | 'resources';
+}) {
+  return <OpenRail {...context} overlay={false} embedded={section} onClose={context.onCollapse} />;
+}
+
 function OpenRail({
+  embedded,
   detail,
   repos,
   taskId,
@@ -174,7 +185,7 @@ function OpenRail({
   onTab,
   onAutonomy,
   onChanges,
-}: ChatRailProps & { onClose(returnFocus: boolean): void }) {
+}: ChatRailProps & { embedded?: 'summary' | 'resources'; onClose(returnFocus: boolean): void }) {
   const conversationId = detail.conversation.id;
   const railRef = useRef<HTMLElement>(null);
   const railId = usePaneId(RAIL_ID);
@@ -235,6 +246,31 @@ function OpenRail({
     openArtifact(conversationId, page.id, { focus: overlay });
   };
 
+  const resources = (
+    <>
+      {artifacts.length > 0 && <RailArtifacts pages={artifacts} onOpen={showArtifact} />}
+      <RailTools conversationId={conversationId} repos={repos} provider={settings.provider} />
+    </>
+  );
+  if (embedded === 'resources')
+    return (
+      <div className="session-resources">
+        {desktopBrowser() !== null && !remote && <RailPorts chatId={conversationId} />}
+        {resources}
+      </div>
+    );
+  if (embedded === 'summary')
+    return (
+      <div className="session-summary">
+        <RailSummary
+          rows={rows.filter(
+            (row) => row.id !== 'autonomy' && row.id !== 'pr' && row.id !== 'usage',
+          )}
+          provider={provider}
+          onAction={act}
+        />
+      </div>
+    );
   return (
     <section
       ref={railRef}
@@ -253,8 +289,7 @@ function OpenRail({
       </div>
       {task && <RailTodo task={task} onOpen={openTodo} />}
       {crew.length > 0 && <RailCrew conversationId={conversationId} agents={crew} mode={mode} />}
-      {artifacts.length > 0 && <RailArtifacts pages={artifacts} onOpen={showArtifact} />}
-      <RailTools conversationId={conversationId} repos={repos} provider={settings.provider} />
+      {resources}
     </section>
   );
 }
