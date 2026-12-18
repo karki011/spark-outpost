@@ -155,6 +155,21 @@ describe('invalidateLive', () => {
     expect(newer).toBe(1);
   });
 
+  it('still runs the held reload when the clock does not move', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    await pastGap();
+    expect(gate.started).toBe(3);
+    now.mockRestore();
+  });
+
   it('does not repeat a first load that an event arrived during', async () => {
     const client = new QueryClient();
     const gate = gatedList(client);

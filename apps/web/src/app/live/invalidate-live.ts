@@ -8,54 +8,52 @@ export interface LiveInvalidation {
 export const LIVE_GAP_MS = 400;
 export const LIVE_STALL_MS = 15_000;
 
-const trailing = new WeakMap<QueryClient, Set<string>>();
-const started = new WeakMap<QueryClient, Map<string, number>>();
+interface LiveState {
+  waiting: Set<string>;
+  missed: Set<string>;
+  cooling: Set<string>;
+  queued: Set<string>;
+}
 
-const unanswered = new WeakMap<QueryClient, Set<string>>();
+const states = new WeakMap<QueryClient, LiveState>();
 
-function missedOf(client: QueryClient): Set<string> {
-  const known = unanswered.get(client);
+function stateOf(client: QueryClient): LiveState {
+  const known = states.get(client);
   if (known) return known;
-  const created = new Set<string>();
-  unanswered.set(client, created);
+  const created = {
+    waiting: new Set<string>(),
+    missed: new Set<string>(),
+    cooling: new Set<string>(),
+    queued: new Set<string>(),
+  };
+  states.set(client, created);
   return created;
 }
 
-function startedOf(client: QueryClient): Map<string, number> {
-  const known = started.get(client);
-  if (known) return known;
-  const created = new Map<string, number>();
-  started.set(client, created);
-  return created;
-}
-
-function trailingOf(client: QueryClient): Set<string> {
-  const known = trailing.get(client);
-  if (known) return known;
-  const created = new Set<string>();
-  trailing.set(client, created);
-  return created;
+function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: string): void {
+  const { cooling, queued } = stateOf(client);
+  cooling.add(id);
+  setTimeout(() => {
+    cooling.delete(id);
+    if (queued.delete(id)) invalidateLive(client, invalidation);
+  }, LIVE_GAP_MS);
 }
 
 export function invalidateLive(client: QueryClient, invalidation: LiveInvalidation): void {
-  const waiting = trailingOf(client);
+  const { waiting, missed, cooling, queued } = stateOf(client);
   const id = JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]);
-  const missed = missedOf(client);
   if (waiting.has(id)) {
     missed.add(id);
+    return;
+  }
+  if (cooling.has(id)) {
+    queued.add(id);
     return;
   }
   const again = () => {
     waiting.delete(id);
     invalidateLive(client, invalidation);
   };
-  const last = startedOf(client);
-  const sinceLast = Date.now() - (last.get(id) ?? -Infinity);
-  if (sinceLast < LIVE_GAP_MS) {
-    waiting.add(id);
-    setTimeout(again, LIVE_GAP_MS - sinceLast);
-    return;
-  }
   const fetching = new Set(
     client
       .getQueryCache()
@@ -69,7 +67,7 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   );
   const inFlight = fetching.size > 0;
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
-  last.set(id, Date.now());
+  coolDown(client, invalidation, id);
   if (!inFlight) return;
   waiting.add(id);
   missed.delete(id);
@@ -77,11 +75,11 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   const stalled = setTimeout(() => {
     replaced = true;
     waiting.delete(id);
-    last.set(id, Date.now());
     void client.invalidateQueries({
       ...invalidation,
       predicate: (query) => fetching.has(query.queryHash),
     });
+    coolDown(client, invalidation, id);
   }, LIVE_STALL_MS);
   const follow = () => {
     clearTimeout(stalled);
