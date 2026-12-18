@@ -1,7 +1,10 @@
 import './mcp-form.css';
 import { useId, useState, type FormEvent } from 'react';
 import {
+  MCP_CALLBACK_PORT_MAX,
+  MCP_CALLBACK_PORT_MIN,
   MCP_NAME_PATTERN,
+  mcpCallbackAddress,
   type McpTransport,
   type SaveUserMcpRequest,
   type UserMcpServer,
@@ -27,7 +30,8 @@ const TRANSPORTS: { id: McpTransport; label: string }[] = [
   { id: 'sse', label: 'SSE' },
 ];
 
-type Field = 'name' | 'command' | 'url';
+type Field = 'name' | 'command' | 'url' | 'port';
+const ALL_FIELDS: Field[] = ['name', 'command', 'url', 'port'];
 
 function initialPairs(server: UserMcpServer | null): Pair[] {
   if (!server) return [];
@@ -50,6 +54,17 @@ function urlProblem(url: string): string | null {
   return parsed && /^https?:$/.test(parsed.protocol) ? null : 'Enter an http:// or https:// URL.';
 }
 
+function portOf(text: string): number | null {
+  const port = Number(text.trim());
+  const whole = /^\d+$/.test(text.trim()) && Number.isInteger(port);
+  return whole && port >= MCP_CALLBACK_PORT_MIN && port <= MCP_CALLBACK_PORT_MAX ? port : null;
+}
+
+function portProblem(text: string): string | null {
+  if (!text.trim() || portOf(text) !== null) return null;
+  return `Enter a port from ${MCP_CALLBACK_PORT_MIN} to ${MCP_CALLBACK_PORT_MAX}, or leave it empty.`;
+}
+
 export function McpServerForm({ server, busy, error, onSave, onCancel }: McpServerFormProps) {
   const ids = useId();
   const [name, setName] = useState(server?.name ?? '');
@@ -59,6 +74,11 @@ export function McpServerForm({ server, busy, error, onSave, onCancel }: McpServ
   );
   const [url, setUrl] = useState(server?.url ?? '');
   const [pairs, setPairs] = useState<Pair[]>(() => initialPairs(server));
+  const [clientId, setClientId] = useState(server?.oauthClient?.clientId ?? '');
+  const [clientSecret, setClientSecret] = useState('');
+  const [portText, setPortText] = useState(
+    server?.oauthClient?.callbackPort ? String(server.oauthClient.callbackPort) : '',
+  );
   const [touched, setTouched] = useState<ReadonlySet<Field>>(new Set());
   const stdio = transport === 'stdio';
   const split = splitCommandLine(commandLine);
@@ -67,7 +87,11 @@ export function McpServerForm({ server, busy, error, onSave, onCancel }: McpServ
     name: nameProblem(name),
     command: stdio ? commandProblem(split) : null,
     url: stdio ? null : urlProblem(url),
+    port: stdio || !clientId.trim() ? null : portProblem(portText),
   };
+  const port = portOf(portText);
+  const secretKept =
+    server?.oauthClient?.secretSaved && server.oauthClient.clientId === clientId.trim();
   const valid = Object.values(problems).every((problem) => problem === null);
   const touch = (field: Field) => setTouched((current) => new Set(current).add(field));
   const shown = (field: Field) => (touched.has(field) ? problems[field] : null);
@@ -79,12 +103,12 @@ export function McpServerForm({ server, busy, error, onSave, onCancel }: McpServ
     setCommandLine(pasted.commandLine);
     setUrl(pasted.url);
     setPairs(pasted.values.map((entry) => newPair(entry.name, entry.value)));
-    setTouched(new Set(['name', 'command', 'url']));
+    setTouched(new Set(ALL_FIELDS));
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setTouched(new Set(['name', 'command', 'url']));
+    setTouched(new Set(ALL_FIELDS));
     if (!valid) return;
     const values = Object.fromEntries(
       pairs.filter((pair) => pair.name.trim() !== '').map((pair) => [pair.name.trim(), pair.value]),
@@ -97,6 +121,10 @@ export function McpServerForm({ server, busy, error, onSave, onCancel }: McpServ
       url: stdio ? null : url.trim(),
       env: stdio ? values : {},
       headers: stdio ? {} : values,
+      oauthClient:
+        stdio || !clientId.trim()
+          ? null
+          : { clientId: clientId.trim(), clientSecret, callbackPort: port },
     });
   };
 
@@ -193,6 +221,63 @@ export function McpServerForm({ server, busy, error, onSave, onCancel }: McpServ
         pairs={pairs}
         onChange={setPairs}
       />
+      {!stdio && (
+        <fieldset className="mcp-oauth">
+          <legend>Sign-in app (optional)</legend>
+          <p className="mcp-oauth-hint" id={`${ids}-oauth-hint`}>
+            Only for a server that asks you to register an app first, such as Slack. Leave empty and
+            Spark registers itself.
+          </p>
+          <div className="mcp-form-row">
+            <div className="field">
+              <label htmlFor={`${ids}-client-id`}>Client ID</label>
+              <input
+                id={`${ids}-client-id`}
+                className="inp mono"
+                value={clientId}
+                spellCheck={false}
+                autoComplete="off"
+                aria-describedby={`${ids}-oauth-hint`}
+                onChange={(event) => setClientId(event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`${ids}-port-input`}>Callback port</label>
+              <input
+                id={`${ids}-port-input`}
+                className="inp mono"
+                inputMode="numeric"
+                value={portText}
+                placeholder="Any"
+                disabled={!clientId.trim()}
+                aria-invalid={Boolean(shown('port'))}
+                aria-describedby={describedBy('port')}
+                onBlur={() => touch('port')}
+                onChange={(event) => setPortText(event.target.value)}
+              />
+              {fieldError('port')}
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor={`${ids}-client-secret`}>Client secret</label>
+            <input
+              id={`${ids}-client-secret`}
+              className="inp mono"
+              type="password"
+              value={clientSecret}
+              placeholder={secretKept ? 'Saved in your keychain' : 'Only if the app has one'}
+              autoComplete="off"
+              disabled={!clientId.trim()}
+              onChange={(event) => setClientSecret(event.target.value)}
+            />
+          </div>
+          {clientId.trim() && port !== null && (
+            <p className="mcp-oauth-hint" aria-live="polite">
+              Add this redirect address to the app: <code>{mcpCallbackAddress(port)}</code>
+            </p>
+          )}
+        </fieldset>
+      )}
       {error && (
         <p className="mcp-error" role="alert">
           {error}

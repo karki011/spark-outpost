@@ -4,14 +4,16 @@ import type {
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
 import type { McpSignInState } from '@spark-outpost/contracts';
-import type { Queryable } from '../persistence/db.ts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { mcpOAuthSecret, type SecretStore } from '../setup/secrets.ts';
+import { readMcpSecrets } from './secrets.ts';
 
 export interface SavedSignIn {
   url: string;
   client?: OAuthClientInformationMixed;
   tokens?: OAuthTokens;
   discovery?: OAuthDiscoveryState;
+  attempt?: string;
   expiresAt: number | null;
 }
 
@@ -44,7 +46,71 @@ export async function writeSignIn(
   await secrets.set(mcpOAuthSecret(serverId), JSON.stringify(saved));
 }
 
-export async function deleteSignIn(secrets: SecretStore, serverId: string): Promise<void> {
+export function withSignInLock<T>(db: Db, serverId: string, run: () => Promise<T>): Promise<T> {
+  return withTransaction(db, async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`mcp-oauth:${serverId}`]);
+    return run();
+  });
+}
+
+export function forgetSignIn(
+  db: Db,
+  secrets: SecretStore,
+  serverId: string,
+  afterwards?: () => Promise<void>,
+): Promise<void> {
+  return withSignInLock(db, serverId, async () => {
+    await removeSignIn(secrets, serverId);
+    await markSignIn(db, serverId, 'none');
+    await afterwards?.();
+  });
+}
+
+export interface SignInSettings {
+  id: string;
+  url: string;
+  client?: { clientId: string; clientSecret: string | null; callbackPort: number | null } | null;
+}
+
+interface SavedSettings {
+  url: string | null;
+  client_id: string | null;
+  callback_port: number | null;
+}
+
+export async function signInSettingsSaved(
+  db: Queryable,
+  secrets: Pick<SecretStore, 'fresh'>,
+  asked: SignInSettings,
+): Promise<boolean> {
+  const { rows } = await db.query<SavedSettings>(
+    `SELECT config->>'url' AS url,
+            config->'oauthClient'->>'clientId' AS client_id,
+            (config->'oauthClient'->>'callbackPort')::int AS callback_port
+       FROM mcp_servers WHERE id = $1`,
+    [asked.id],
+  );
+  const saved = rows[0];
+  if (!saved || saved.url !== asked.url) return false;
+  const client = asked.client ?? null;
+  if (saved.client_id !== (client?.clientId ?? null)) return false;
+  if (!client) return true;
+  if (saved.callback_port !== client.callbackPort) return false;
+  const kept = await readMcpSecrets({ get: (id) => secrets.fresh(id) }, asked.id, {
+    strict: true,
+  });
+  return (kept.oauthClientSecret ?? null) === (client.clientSecret ?? null);
+}
+
+export const MCP_SIGN_IN_KEPT = 'The saved sign-in could not be removed. Try again.';
+
+export async function removeSignIn(secrets: SecretStore, serverId: string): Promise<void> {
+  await deleteSignIn(secrets, serverId);
+  const left = await secrets.fresh(mcpOAuthSecret(serverId)).catch(() => undefined);
+  if (left !== null) throw new Error(MCP_SIGN_IN_KEPT);
+}
+
+async function deleteSignIn(secrets: SecretStore, serverId: string): Promise<void> {
   await secrets.delete(mcpOAuthSecret(serverId)).catch(() => undefined);
 }
 

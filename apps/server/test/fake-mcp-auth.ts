@@ -10,6 +10,7 @@ export interface FakeMcpAuth {
   tokenRequests: URLSearchParams[];
   expiresIn: number;
   rotate: boolean;
+  clientSecret: string | null;
   refuseRefresh(): void;
   goOffline(): void;
   accepts(bearer: string | undefined): boolean;
@@ -40,6 +41,7 @@ export async function fakeMcpAuth(): Promise<FakeMcpAuth> {
     tokenRequests: [],
     expiresIn: 3600,
     rotate: true,
+    clientSecret: null,
     refuseRefresh: () => {
       refusing = true;
     },
@@ -74,6 +76,9 @@ export async function fakeMcpAuth(): Promise<FakeMcpAuth> {
 
   const token = (form: URLSearchParams): [number, unknown] => {
     fake.tokenRequests.push(form);
+    if (fake.clientSecret !== null && form.get('client_secret') !== fake.clientSecret) {
+      return [401, { error: 'invalid_client' }];
+    }
     if (form.get('grant_type') === 'authorization_code') {
       const code = codes.get(form.get('code') ?? '');
       const verifier = form.get('code_verifier') ?? '';
@@ -107,7 +112,9 @@ export async function fakeMcpAuth(): Promise<FakeMcpAuth> {
         response_types_supported: ['code'],
         grant_types_supported: ['authorization_code', 'refresh_token'],
         code_challenge_methods_supported: ['S256'],
-        token_endpoint_auth_methods_supported: ['none'],
+        token_endpoint_auth_methods_supported: [
+          fake.clientSecret === null ? 'none' : 'client_secret_post',
+        ],
       });
     }
     if (url.pathname === '/register') {

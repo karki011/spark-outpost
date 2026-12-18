@@ -39,6 +39,25 @@ export const mcpSignInFlowSchema = z.object({
 });
 export type McpSignInFlow = z.infer<typeof mcpSignInFlowSchema>;
 
+export const MCP_CALLBACK_PORT_MIN = 1024;
+export const MCP_CALLBACK_PORT_MAX = 65535;
+export const mcpCallbackPortSchema = z
+  .number()
+  .int()
+  .min(MCP_CALLBACK_PORT_MIN)
+  .max(MCP_CALLBACK_PORT_MAX);
+
+export function mcpCallbackAddress(port: number): string {
+  return `http://localhost:${port}/callback`;
+}
+
+export const mcpOAuthClientViewSchema = z.object({
+  clientId: z.string(),
+  callbackPort: mcpCallbackPortSchema.nullable(),
+  secretSaved: z.boolean(),
+});
+export type McpOAuthClientView = z.infer<typeof mcpOAuthClientViewSchema>;
+
 export const userMcpServerSchema = z.object({
   id: z.uuid(),
   source: mcpServerSourceSchema,
@@ -55,6 +74,7 @@ export const userMcpServerSchema = z.object({
   projects: z.array(mcpEnablementSchema.extend({ projectId: z.uuid() })),
   check: mcpCheckSchema.nullable(),
   signIn: mcpSignInStateSchema,
+  oauthClient: mcpOAuthClientViewSchema.nullable(),
 });
 export type UserMcpServer = z.infer<typeof userMcpServerSchema>;
 
@@ -68,6 +88,13 @@ const secretMap = <T extends z.ZodType<string>>(key: T) =>
     message: 'Up to 64 values per server.',
   });
 
+export const mcpOAuthClientRequestSchema = z.object({
+  clientId: z.string().trim().min(1).max(512),
+  clientSecret: z.string().max(4096),
+  callbackPort: mcpCallbackPortSchema.nullable(),
+});
+export type McpOAuthClientRequest = z.infer<typeof mcpOAuthClientRequestSchema>;
+
 export const saveUserMcpRequestSchema = z
   .object({
     name: z.string().regex(MCP_NAME_PATTERN, 'Use letters, numbers, - and _ (up to 64).'),
@@ -80,6 +107,7 @@ export const saveUserMcpRequestSchema = z
       .nullable(),
     env: secretMap(variableName),
     headers: secretMap(headerName),
+    oauthClient: mcpOAuthClientRequestSchema.nullable().optional(),
   })
   .refine((body) => (body.transport === 'stdio' ? !!body.command : !!body.url), {
     message: 'A stdio server needs a command; HTTP and SSE servers need a URL.',

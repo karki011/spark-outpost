@@ -12,7 +12,7 @@ import { launchOf, resolveUserServer } from '../mcp/launch.ts';
 import { probeMcpServer, type ProbeResult } from '../mcp/probe.ts';
 import { createMcpOAuth, type McpOAuth } from '../mcp/oauth.ts';
 import { markSignIn } from '../mcp/oauth-store.ts';
-import { deleteMcpSecrets } from '../mcp/secrets.ts';
+import { deleteMcpSecrets, readMcpSecrets } from '../mcp/secrets.ts';
 import {
   GLOBAL_KEY,
   deleteUserMcp,
@@ -116,9 +116,8 @@ export function mcpRoutes({
       );
     }
     const body = parseBody(saveUserMcpRequestSchema, req);
-    await saveManualServer({ db, workspaceId, secrets }, server, body);
-    const url = body.transport === 'stdio' ? null : body.url;
-    if (url !== server.config.url) await mcpOAuth.signOut(server.id);
+    const cancelSignIn = (serverId: string) => void mcpOAuth.cancel(serverId);
+    await saveManualServer({ db, workspaceId, secrets, cancelSignIn }, server, body);
     res.json(await list());
   });
 
@@ -168,7 +167,18 @@ export function mcpRoutes({
     const server = await serverOf(req);
     const url = remoteUrl(server);
     if (!url) throw new BadRequestError('Only servers reached by URL have a sign-in.');
-    return { id: server.id, url };
+    const registered = server.config.oauthClient;
+    if (!registered) return { id: server.id, url };
+    const { oauthClientSecret } = await readMcpSecrets(secrets, server.id);
+    return {
+      id: server.id,
+      url,
+      client: {
+        clientId: registered.clientId,
+        clientSecret: oauthClientSecret ?? null,
+        callbackPort: registered.callbackPort,
+      },
+    };
   };
 
   router.get('/mcp/servers/:id/sign-in', async (req, res) => {

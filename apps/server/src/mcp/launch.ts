@@ -15,6 +15,7 @@ export interface UserMcpLaunch {
   envNames: string[];
   headerNames: string[];
   fingerprint: string;
+  clientId?: string;
 }
 
 export function launchOf(server: UserMcpRow): UserMcpLaunch {
@@ -28,6 +29,7 @@ export function launchOf(server: UserMcpRow): UserMcpLaunch {
     envNames: server.config.envNames,
     headerNames: server.config.headerNames,
     fingerprint: server.fingerprint,
+    ...(server.config.oauthClient ? { clientId: server.config.oauthClient.clientId } : {}),
   };
 }
 
@@ -50,7 +52,7 @@ export async function loadUserMcp(
 }
 
 export type McpBearer = (
-  server: { id: string; url: string },
+  server: { id: string; url: string; clientId?: string | null },
   options?: { renew?: boolean },
 ) => Promise<string | null>;
 
@@ -61,7 +63,10 @@ async function signedHeaders(
   renew: boolean,
 ): Promise<Record<string, string>> {
   if (!bearer || !server.url || server.transport === 'stdio') return headers;
-  const token = await bearer({ id: server.id, url: server.url }, { renew }).catch(() => null);
+  const token = await bearer(
+    { id: server.id, url: server.url, clientId: server.clientId ?? null },
+    { renew },
+  ).catch(() => null);
   if (!token) return headers;
   const others = Object.entries(headers).filter(([name]) => name.toLowerCase() !== 'authorization');
   return { ...Object.fromEntries(others), Authorization: `Bearer ${token}` };

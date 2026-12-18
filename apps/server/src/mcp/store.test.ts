@@ -36,6 +36,7 @@ describe('listUserMcp', () => {
       envNames: ['TOKEN'],
       headerNames: [],
       secretNames: [],
+      oauthClient: null,
     });
     expect(server?.check).toEqual(check);
   });
@@ -52,6 +53,7 @@ describe('listUserMcp', () => {
       envNames: [],
       headerNames: [],
       secretNames: [],
+      oauthClient: null,
     });
     expect(server?.check).toBeNull();
     const [empty] = await listUserMcp(returning(null, null), 'w');

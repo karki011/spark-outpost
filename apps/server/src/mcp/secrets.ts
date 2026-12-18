@@ -4,6 +4,7 @@ import type { SecretStore } from '../setup/secrets.ts';
 export interface McpSecretValues {
   env: Record<string, string>;
   headers: Record<string, string>;
+  oauthClientSecret?: string;
 }
 
 const EMPTY_SECRETS: McpSecretValues = { env: {}, headers: {} };
@@ -13,12 +14,19 @@ const secretId = (serverId: string) => `mcp:${serverId}` as const;
 export async function readMcpSecrets(
   store: Pick<SecretStore, 'get'> | undefined,
   serverId: string,
+  options: { strict?: boolean } = {},
 ): Promise<McpSecretValues> {
-  const raw = await store?.get(secretId(serverId)).catch(() => null);
+  const reading = store?.get(secretId(serverId));
+  const raw = await (options.strict ? reading : reading?.catch(() => null));
   if (!raw) return EMPTY_SECRETS;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return { env: stringMap(parsed.env), headers: stringMap(parsed.headers) };
+    const secret = parsed.oauthClientSecret;
+    return {
+      env: stringMap(parsed.env),
+      headers: stringMap(parsed.headers),
+      ...(typeof secret === 'string' && secret ? { oauthClientSecret: secret } : {}),
+    };
   } catch {
     return EMPTY_SECRETS;
   }
@@ -33,7 +41,7 @@ export async function writeMcpSecrets(
   serverId: string,
   values: McpSecretValues,
 ): Promise<void> {
-  if (secretNames(values).length === 0) {
+  if (secretNames(values).length === 0 && !values.oauthClientSecret) {
     await deleteMcpSecrets(store, serverId);
     return;
   }

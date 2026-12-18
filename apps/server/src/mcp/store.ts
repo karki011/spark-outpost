@@ -4,6 +4,7 @@ import {
   mcpCheckSchema,
   userMcpServerSchema,
   type McpCheck,
+  type McpOAuthClientView,
   type McpSignInState,
   type McpScope,
   type McpTransport,
@@ -19,6 +20,7 @@ export interface StoredUserConfig {
   envNames: string[];
   headerNames: string[];
   secretNames: string[];
+  oauthClient: McpOAuthClientView | null;
 }
 
 export interface UserMcpRow {
@@ -61,6 +63,7 @@ const configFieldsSchema = z.object({
   envNames: serverShape.envNames.catch([]),
   headerNames: serverShape.headerNames.catch([]),
   secretNames: serverShape.secretNames.catch([]),
+  oauthClient: serverShape.oauthClient.catch(null),
 });
 const storedConfigSchema = configFieldsSchema.catch(() => configFieldsSchema.parse({}));
 const storedCheckSchema = mcpCheckSchema.nullable().catch(null);
@@ -87,8 +90,9 @@ export function userFingerprint(server: Omit<McpServerConfig, 'fingerprint'>): s
 export function storedUserConfig(
   server: Omit<McpServerConfig, 'fingerprint'>,
   secretNames: string[],
+  oauthClient: McpOAuthClientView | null = null,
 ): StoredUserConfig {
-  return { ...storedMcpConfig(server), secretNames };
+  return { ...storedMcpConfig(server), secretNames, oauthClient };
 }
 
 const SERVER_COLUMNS = 'id, source, name, transport, config, fingerprint, last_check, sign_in';

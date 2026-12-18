@@ -50,5 +50,6 @@ export function userServerView(server: UserMcpRow, rows: readonly EnablementRow[
       .map((row) => ({ projectId: row.scopeKey, ...enablementOf(server, row) })),
     check: server.check,
     signIn: server.signIn,
+    oauthClient: server.config.oauthClient,
   };
 }
