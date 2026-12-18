@@ -26,15 +26,17 @@ interface StateFacts {
   name: string;
   stopped: boolean;
   seen: SteerSeen;
+  started: boolean;
 }
 
-function sentState(name: string): SteerStatus {
-  return { text: `Sent · ${name} reads it at its next step`, tone: 'wait' };
+function sentState({ name, started }: Pick<StateFacts, 'name' | 'started'>): SteerStatus {
+  const when = started ? 'at its next step' : 'once it starts responding';
+  return { text: `Sent · ${name} reads it ${when}`, tone: 'wait' };
 }
 
 function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus {
   const { live, name, stopped, seen } = facts;
-  if (live && !seen.taken) return sentState(name);
+  if (live && !seen.taken) return sentState(facts);
   if (!live && stopped && !seen.answered) {
     return { text: `Stopped before ${name} answered this`, tone: 'stopped' };
   }
@@ -47,7 +49,7 @@ function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
   switch (message.status) {
     case 'queued':
       return live
-        ? sentState(name)
+        ? sentState(facts)
         : { text: `${name} finished before reading this`, tone: 'miss' };
     case 'delivered':
       return deliveredState(message, facts);
@@ -159,6 +161,17 @@ function readerName(
   return member?.name ?? providerName(run.provider);
 }
 
+function hasStarted(detail: ConversationDetail, runId: string): boolean {
+  const inTurn = detail.runs
+    .filter((run) => run.id === runId || run.parentRunId === runId)
+    .map((run) => run.id);
+  return inTurn.some(
+    (id) =>
+      (detail.activity[id]?.length ?? 0) > 0 ||
+      detail.messages.some((message) => message.role === 'assistant' && message.runId === id),
+  );
+}
+
 function targetIsLive(message: MemberMessage, detail: ConversationDetail, run: Run): boolean {
   const member = detail.orchestrations?.[run.id]?.crew.find(
     (entry) => entry.runId === message.runId,
@@ -180,7 +193,13 @@ export function steerStatus(
     return { text: 'Sending this as your next message', tone: 'wait' };
   }
   const name = readerName(message, detail, run, crew);
-  return messageState(message, { live, name, stopped: run.status === 'cancelled', seen });
+  return messageState(message, {
+    live,
+    name,
+    stopped: run.status === 'cancelled',
+    seen,
+    started: message.runId !== run.id || hasStarted(detail, run.id),
+  });
 }
 
 export function canResend(message: MemberMessage): boolean {

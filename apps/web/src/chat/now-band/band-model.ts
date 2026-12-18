@@ -1,4 +1,5 @@
 import type { WorkflowRun } from '@spark-outpost/contracts';
+import { STARTING } from '../turn/turn-mood.ts';
 
 export type BandKind = 'turn' | 'round' | 'spark' | 'workflow' | 'task';
 
@@ -83,7 +84,7 @@ export const WAITING_LABEL = 'Waiting for you';
 
 function turnDetail(turn: TurnFact): string | null {
   if (turn.waitingOn) return turn.waitingOn.title;
-  return turn.doing ?? (turn.stepped ? null : 'starting');
+  return turn.doing ?? (turn.stepped ? null : STARTING);
 }
 
 function turnRow(turn: TurnFact): BandRow {

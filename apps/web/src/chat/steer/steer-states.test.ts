@@ -24,8 +24,13 @@ const steer = (id: string, extra: Partial<MemberMessage> = {}): MemberMessage =>
 const delivered = (id: string, extra: Partial<MemberMessage> = {}) =>
   steer(id, { status: 'delivered', deliveredAt: DELIVERED_AT, ...extra });
 
-const detail = (status: Run['status']) =>
-  ({ runs: [run(status)], messages: [], memberMessages: [] }) as unknown as ConversationDetail;
+const detail = (status: Run['status'], stepped = true) =>
+  ({
+    runs: [run(status)],
+    messages: [],
+    activity: stepped ? { [TOP]: [{ name: 'Read `a.ts`', done: true }] } : {},
+    memberMessages: [],
+  }) as unknown as ConversationDetail;
 
 const NOT_SEEN = { taken: false, answered: false };
 const TAKEN = { taken: true, answered: false };
@@ -34,6 +39,20 @@ const ANSWERED = { taken: true, answered: true };
 describe('a message sent to a running solo turn', () => {
   const live = detail('running');
   const running = run('running');
+
+  it('promises no next step while the agent has shown nothing yet', () => {
+    const silent = detail('running', false);
+    expect(steerStatus(steer('a'), silent, running, false, NOT_SEEN).text).toBe(
+      'Sent · Claude reads it once it starts responding',
+    );
+    const replied = {
+      ...silent,
+      messages: [{ role: 'assistant', runId: TOP }],
+    } as unknown as ConversationDetail;
+    expect(steerStatus(steer('a'), replied, running, false, NOT_SEEN).text).toBe(
+      'Sent · Claude reads it at its next step',
+    );
+  });
 
   it('says it was sent until the agent takes a step after it arrived', () => {
     expect(steerStatus(steer('a'), live, running, false, NOT_SEEN)).toEqual({

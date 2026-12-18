@@ -20,6 +20,7 @@ const detail = (crew: CrewMember[]) =>
   ({
     runs: [run('running')],
     messages: [],
+    activity: { [TOP]: [{ name: 'Read `a.ts`', done: true }] },
     memberMessages: [],
     orchestrations: { [TOP]: { runId: TOP, crew } },
   }) as unknown as ConversationDetail;

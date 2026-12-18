@@ -25,7 +25,7 @@ import {
   type BandStop,
   type WorkflowFact,
 } from './band-model.ts';
-import { quietNote } from './band-text.ts';
+import { quietNote, settledRows } from './band-text.ts';
 import { useBandInput } from './use-band-input.ts';
 import { useBandStops, type BandStops } from './use-band-stops.ts';
 
@@ -118,15 +118,17 @@ interface NowBandProps {
 
 export function NowBand({ detail, store, stop }: NowBandProps) {
   const { input, inThread } = useBandInput(detail, store);
-  const rows = bandRows(outOfThread(input, inThread));
+  const unsettled = bandRows(outOfThread(input, inThread));
   const stops = useBandStops(detail, stop);
   const [open, setOpen] = useState(false);
   const openBand = useCallback(() => setOpen(true), []);
   useOpenForWorkflow(input.workflows, openBand);
   const toggle = useRef<HTMLButtonElement>(null);
   const listId = usePaneId(`nb-${useId()}`);
-  const everything = bandRows(input);
-  const now = useNow(everything.length > 0);
+  const everythingUnsettled = bandRows(input);
+  const now = useNow(everythingUnsettled.length > 0);
+  const rows = settledRows(unsettled, now);
+  const everything = settledRows(everythingUnsettled, now);
   const quiet = everything.some((row) => quietNote(row.quietSince, now) !== null);
   const said = useThrottled(
     announcement(everything, quiet),

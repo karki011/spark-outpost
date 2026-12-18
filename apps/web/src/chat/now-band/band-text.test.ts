@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveReport } from '../status/status-store.ts';
-import { quietNote, quietSince, workDoing } from './band-text.ts';
+import type { BandRow } from './band-model.ts';
+import { NO_RESPONSE, quietNote, quietSince, settledRows, workDoing } from './band-text.ts';
 
 const claude: LiveReport = {
   id: 'r',
@@ -54,6 +55,24 @@ describe('when the turn row says the agent is quiet', () => {
     expect(quietSince({ ...claude, step: '`pnpm test`' })).toBeNull();
     expect(quietSince({ ...claude, doing: 'sleeping until 14:05' })).toBeNull();
     expect(quietSince(null)).toBeNull();
+  });
+
+  it('stops calling a turn starting after a minute with nothing from the agent', () => {
+    const row: BandRow = {
+      kind: 'turn',
+      id: 'turn:a',
+      label: 'Turn',
+      detail: 'starting',
+      since: 1_000,
+      quietSince: null,
+      stop: null,
+    };
+    expect(settledRows([row], 60_000)).toEqual([row]);
+    expect(settledRows([row], 61_000)).toEqual([{ ...row, detail: NO_RESPONSE }]);
+    const reading = { ...row, detail: 'Reading a.ts' };
+    expect(settledRows([reading], 10 * 60_000)).toEqual([reading]);
+    const spark: BandRow = { ...row, kind: 'spark' };
+    expect(settledRows([spark], 10 * 60_000)).toEqual([spark]);
   });
 
   it('says so only after a minute without output', () => {

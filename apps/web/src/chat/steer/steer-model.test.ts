@@ -49,6 +49,7 @@ function detail(facts: Facts = {}): ConversationDetail {
   return {
     runs: facts.runs ?? [run(TOP, 'running'), run(BOLT, 'running', TOP)],
     messages: facts.messages ?? [],
+    activity: { [TOP]: [{ name: 'Read `a.ts`', done: true }] },
     orchestrations: { [TOP]: { runId: TOP, crew } },
     memberMessages: facts.memberMessages ?? [],
   } as unknown as ConversationDetail;
