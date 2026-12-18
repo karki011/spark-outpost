@@ -42,7 +42,9 @@ export function SparkSwitcher({ onManage }: { onManage: () => void }) {
     onError: (error: Error) => show({ text: error.message }),
   });
   const sparks = list.data?.sparks ?? [];
-  if (!local || !list.data?.available || sparks.length === 0) return null;
+  const shown = local && list.data?.available === true && sparks.length > 0;
+  if (!shown && menuOpen) setMenuOpen(false);
+  if (!shown || !list.data) return null;
 
   const own = list.data.local;
   const name = own.name ?? THIS_COMPUTER;

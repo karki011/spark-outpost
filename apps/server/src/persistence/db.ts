@@ -108,10 +108,12 @@ class RetryingPool extends pg.Pool {
   async #connectTimed(): Promise<pg.PoolClient> {
     const asked = performance.now();
     const counts = this.#counts();
-    const client = await super.connect();
-    const warning = slowConnectWarning(performance.now() - asked, counts);
-    if (warning) console.warn(warning);
-    return client;
+    try {
+      return await super.connect();
+    } finally {
+      const warning = slowConnectWarning(performance.now() - asked, counts);
+      if (warning) console.warn(warning);
+    }
   }
 
   async #connectWithRetry(): Promise<pg.PoolClient> {

@@ -304,9 +304,9 @@ describe('switcherPollMs', () => {
     expect(switcherPollMs(undefined, true, false)).toBe(false);
   });
 
-  it('checks once a minute while other computers are unavailable', () => {
-    expect(switcherPollMs(list([], false), false, false)).toBe(60_000);
-    expect(switcherPollMs(list([STUDIO], false), false, true)).toBe(60_000);
+  it('does not check once it knows other computers are unavailable', () => {
+    expect(switcherPollMs(list([], false), false, false)).toBe(false);
+    expect(switcherPollMs(list([STUDIO], false), false, true)).toBe(false);
   });
 
   it('checks once a minute with the menu closed and every 5 seconds while it is open', () => {
