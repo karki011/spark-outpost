@@ -1,3 +1,4 @@
+import { useTerminalStart } from '../terminal/use-terminal-start.ts';
 import { useState } from 'react';
 import { api, isDraft } from '../api/client.ts';
 import { UNTITLED_CONVERSATION, type ConversationDetail } from '@spark-outpost/contracts';
@@ -10,8 +11,8 @@ export function useSessionDraft() {
     sessionType: 'chat',
     terminalProvider: 'claude',
   });
-  const [terminalLaunching, setTerminalLaunching] = useState(false);
-  return { sessionChoice, setSessionChoice, terminalLaunching, setTerminalLaunching };
+  const launch = useTerminalStart();
+  return { sessionChoice, setSessionChoice, launch };
 }
 
 export function useSessionChoice(
@@ -21,8 +22,8 @@ export function useSessionChoice(
   remote: boolean,
   refresh: () => Promise<unknown>,
 ) {
-  const { sessionChoice, setSessionChoice, terminalLaunching, setTerminalLaunching } = draft;
-  const view = sessionView(data, terminalLaunching);
+  const { sessionChoice, setSessionChoice, launch } = draft;
+  const view = sessionView(data, launch.busy);
   const terminalSession = view === 'terminal';
   const assistantChat = data?.conversation.assistant === true;
   const newSession = view === 'draft' || (!data && isDraft(conversationId));
@@ -33,7 +34,7 @@ export function useSessionChoice(
   };
   const terminalDraft = newSession && sessionChoice.sessionType === 'terminal' && !remote;
   const sessionPicker = newSession ? (
-    <SessionTypeChip value={sessionChoice} onChange={chooseSession} disabled={terminalLaunching} />
+    <SessionTypeChip value={sessionChoice} onChange={chooseSession} disabled={launch.busy} />
   ) : null;
   return {
     welcome:
@@ -50,6 +51,5 @@ export function useSessionChoice(
     sessionPicker,
     sessionChoice,
     chooseSession,
-    setTerminalLaunching,
   };
 }

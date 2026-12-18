@@ -314,10 +314,8 @@ export function ChatContent({
                 (provider) => provider.id === session.sessionChoice.terminalProvider,
               )}
               projectIds={detail.data?.conversation.projectIds ?? []}
-              onStarting={() => session.setTerminalLaunching(true)}
-              onLaunched={() => session.setTerminalLaunching(false)}
+              launch={draft.launch}
               onFailed={(created) => {
-                session.setTerminalLaunching(false);
                 if (created) void refresh();
               }}
             />

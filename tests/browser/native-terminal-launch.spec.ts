@@ -103,8 +103,15 @@ test('failed terminal creation unlocks session and agent choices @packaged', asy
   await page
     .getByRole('textbox', { name: 'What would you like to work on?' })
     .fill('Inspect the project.');
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let attempts = 0;
   await page.route('**/api/conversations', async (route) => {
     if (route.request().method() !== 'POST') return route.continue();
+    attempts++;
+    await gate;
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
@@ -112,6 +119,20 @@ test('failed terminal creation unlocks session and agent choices @packaged', asy
     });
   });
   await page.getByRole('button', { name: 'Start terminal', exact: true }).click();
+  try {
+    await expect.poll(() => attempts).toBe(1);
+    await page.getByRole('button', { name: 'Lookout', exact: true }).click();
+    await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
+    await openDestination(page, 'Camps');
+    await expect(page.getByRole('button', { name: 'Session type: Terminal' })).toBeDisabled();
+    await expect(
+      page.getByRole('textbox', { name: 'What would you like to work on?' }),
+    ).toBeDisabled();
+    await expect(page.getByRole('button', { name: /^Starting/ })).toBeDisabled();
+    expect(attempts).toBe(1);
+  } finally {
+    release();
+  }
   await expect(
     page.getByRole('alert').filter({ hasText: 'Creation temporarily unavailable.' }),
   ).toBeVisible();
