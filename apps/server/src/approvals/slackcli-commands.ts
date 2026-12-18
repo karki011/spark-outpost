@@ -83,12 +83,12 @@ function opaqueCommands(command: string): string[][] {
   ]);
 }
 
-const SUBSTITUTION = /\$\(([^()]*)\)|`([^`]*)`/g;
+const RUNS_A_COMMAND = /\$\(|`/;
 
 function runInHeredocs(command: string): string[][] {
-  return unquotedHeredocBodies(command).flatMap((body) =>
-    [...body.matchAll(SUBSTITUTION)].flatMap((found) => opaqueCommands(found[1] ?? found[2]!)),
-  );
+  return unquotedHeredocBodies(command)
+    .filter((body) => RUNS_A_COMMAND.test(body))
+    .flatMap(opaqueCommands);
 }
 
 export function isSlackcli(program: readonly string[]): boolean {
