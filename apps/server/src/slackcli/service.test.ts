@@ -97,15 +97,40 @@ describe('slackcli status', () => {
     expect((await made.remove()).path).toBe(found.file);
   });
 
-  it('lets a download finish before removing, so a later install starts its own', async () => {
+  it('runs install, update and uninstall one at a time, each to its end', async () => {
     const { made, downloads } = service({ file: null });
-    const installing = made.install();
-    await new Promise((resolve) => setTimeout(resolve, 1));
-    const removed = await made.remove();
-    await installing;
+    const [installed, removed, again] = await Promise.all([
+      made.install(),
+      made.remove(),
+      made.install(),
+    ]);
+    expect(installed.installedBySpark).toBe(true);
     expect(removed.path).toBeNull();
-    expect((await made.install()).installedBySpark).toBe(true);
+    expect(again.installedBySpark).toBe(true);
     expect(downloads()).toBe(2);
+  });
+
+  it('carries on after a failed download', async () => {
+    const found = { file: null as string | null };
+    let fail = true;
+    const made = slackcliService({
+      recordFile: join(dir, 'record', 'installed-by-spark'),
+      find: async () => found.file,
+      account: async () => null,
+      installedVersion: async () => '0.21.0',
+      workspaces: async () => [],
+      signIn: async () => true,
+      download: async () => {
+        if (fail) throw new Error('offline');
+        found.file = join(dir, 'slackcli');
+        await writeFile(found.file, 'stand-in');
+        return found.file;
+      },
+      installable: true,
+    });
+    await expect(made.install()).rejects.toThrow('offline');
+    fail = false;
+    expect((await made.install()).installedBySpark).toBe(true);
   });
 
   it('removes the copy Spark installed', async () => {

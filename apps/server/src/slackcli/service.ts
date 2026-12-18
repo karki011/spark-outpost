@@ -61,7 +61,12 @@ async function installedCopy(recordFile: string): Promise<string | null> {
 }
 
 export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
-  let installing: Promise<void> | null = null;
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const mine = turn.then(work, work);
+    turn = mine.catch(() => undefined);
+    return mine;
+  };
   let signingIn = false;
   let signInFailed = false;
   const now = deps.now ?? Date.now;
@@ -90,34 +95,33 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       workspaces,
     };
   };
-  const downloadOnce = async (mayReplace: MayReplace) => {
-    installing ??= download(mayReplace).finally(() => {
-      installing = null;
-      asked = null;
-    });
-    await installing;
-  };
   const download = async (mayReplace: MayReplace) => {
-    const file = await deps.download(mayReplace);
-    await mkdir(path.dirname(deps.recordFile), { recursive: true });
-    await writeFile(deps.recordFile, `${file}\n${await fileMark(file)}\n`);
+    try {
+      const file = await deps.download(mayReplace);
+      await mkdir(path.dirname(deps.recordFile), { recursive: true });
+      await writeFile(deps.recordFile, `${file}\n${await fileMark(file)}\n`);
+    } finally {
+      asked = null;
+    }
   };
   return {
     status,
-    install: async () => {
-      if (!deps.installable) {
-        throw new SlackcliInstallError('Spark has no slackcli download for this computer.');
-      }
-      if ((await deps.find()) === null) await downloadOnce(null);
-      return status();
-    },
-    update: async () => {
-      const current = await status();
-      if (current.installedBySpark && current.updateAvailable && deps.installable) {
-        await downloadOnce(async () => (await installedCopy(deps.recordFile)) !== null);
-      }
-      return status();
-    },
+    install: () =>
+      inTurn(async () => {
+        if (!deps.installable) {
+          throw new SlackcliInstallError('Spark has no slackcli download for this computer.');
+        }
+        if ((await deps.find()) === null) await download(null);
+        return status();
+      }),
+    update: () =>
+      inTurn(async () => {
+        const current = await status();
+        if (current.installedBySpark && current.updateAvailable && deps.installable) {
+          await download(async () => (await installedCopy(deps.recordFile)) !== null);
+        }
+        return status();
+      }),
     signIn: async () => {
       const file = await deps.find();
       if (file && !signingIn) {
@@ -134,15 +138,16 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       }
       return status();
     },
-    remove: async () => {
-      await installing?.catch(() => undefined);
-      const ours = await installedCopy(deps.recordFile);
-      if (ours) await rm(ours, { force: true });
-      await rm(deps.recordFile, { force: true });
-      signInFailed = false;
-      asked = null;
-      return status();
-    },
+    remove: () =>
+      inTurn(async () => {
+        await asked?.answer.catch(() => undefined);
+        const ours = await installedCopy(deps.recordFile);
+        if (ours) await rm(ours, { force: true });
+        await rm(deps.recordFile, { force: true });
+        signInFailed = false;
+        asked = null;
+        return status();
+      }),
   };
 }
 
