@@ -81,7 +81,7 @@ Spark's rules (none by default) apply at all levels.`,
     id: 'read-then-send',
     title: 'Read, then send',
     keywords: ['exfiltration', 'curl', 'sensitive', 'network', 'egress', 'secret', 'send data'],
-    text: `Once a turn has seen sensitive data (a secret file read directly or by a script, secret values in tool output such as env or config dumps, a web page, or private work data from spark_tickets, spark_slack, spark_pr and similar tools), a send off this computer gets a note, never a card of its own: when the mode would run it, it runs with an audit entry and a non-blocking flag ("sent data … after reading …"); when the mode asks, its card carries the note. The note names what was read (never values) and where the data went, and ends with the turn. Sends include curl, wget, ssh, git push, gh, cloud CLIs, publishing, user MCP tools and web fetches; localhost and the chat's own repo and PR don't count. With the recommended rules, a push or upload holding a secret file's value asks with hold to confirm.`,
+    text: `Once a turn has seen sensitive data (a secret file read directly or by a script, secret values in tool output such as env or config dumps, a web page, or private work data from spark_tickets, spark_pr and similar tools), a send off this computer gets a note, never a card of its own: when the mode would run it, it runs with an audit entry and a non-blocking flag ("sent data … after reading …"); when the mode asks, its card carries the note. The note names what was read (never values) and where the data went, and ends with the turn. Sends include curl, wget, ssh, git push, gh, cloud CLIs, publishing, user MCP tools and web fetches; localhost and the chat's own repo and PR don't count. With the recommended rules, a push or upload holding a secret file's value asks with hold to confirm.`,
   },
   {
     id: 'safety-floor',
@@ -184,7 +184,7 @@ Hooks and a repo's permissions.allow rules are off until you trust the folder (o
     id: 'spark-own-tools',
     title: "Spark's own tools (the spark MCP server)",
     keywords: ['spark_', 'tools', 'mcp server', 'spark tools', 'self-service', 'action card'],
-    text: `Each session gets the "spark" MCP server: ticket, Slack, PR tools need their connector; PR tools, spark_map and spark_find need a camp. Ask Spark gets the same tools behind the same switches (any camp counts), except spark_push, spark_pull_request, spark_pr_follow_up, spark_pr_follow_up_round, spark_terminal_run, spark_threads, spark_browser_sign_in, spark_rules_edit, spark_plugins_edit, spark_crew_edit, spark_workflow, spark_link_repo, GitHub repo tools; its tools that ask follow When Ask Spark acts. A missing tool's note names its setting.
+    text: `Each session gets the "spark" MCP server: ticket, PR tools need their connector; PR tools, spark_map and spark_find need a camp. Ask Spark gets the same tools behind the same switches (any camp counts), except spark_push, spark_pull_request, spark_pr_follow_up, spark_pr_follow_up_round, spark_terminal_run, spark_threads, spark_browser_sign_in, spark_rules_edit, spark_plugins_edit, spark_crew_edit, spark_workflow, spark_link_repo, GitHub repo tools; its tools that ask follow When Ask Spark acts. A missing tool's note names its setting.
 
 Action tools: ticket create, comment, move, assign; spark_pr_follow_up_round, spark_*_mcp_server, spark_calendar_edit, spark_jira_edit, spark_confluence_edit, spark_servicenow_edit, spark_*_spark, spark_crew_edit, spark_workflow: at once in Auto, Bypass or Full access, else a card; spark_rules_edit, spark_plugins_edit, spark_link_repo, spark_clone_repo: always. Audited; agents open PRs themselves.`,
   },
@@ -193,7 +193,7 @@ Action tools: ticket create, comment, move, assign; spark_pr_follow_up_round, sp
     title: 'Which Spark tool answers which question',
     keywords: ['which tool', 'spark_', 'tools', 'ask spark', 'question', 'answer', 'index'],
     text: `Attention: spark_attention. Run, task: spark_run, spark_task. Chats: spark_chats, spark_chat, spark_chat_history. Steps: spark_audit. Recent: spark_activity, spark_brief.
-Spend, models: spark_spend, spark_analytics, spark_models. 3+ calls: spark_execute. Agents: spark_providers. Setup: spark_connectors, spark_mcp_servers, spark_settings. Slack: spark_slack. Repos: spark_projects, spark_find_repo, spark_github_repos, spark_research_repo. Code: spark_map, spark_find, spark_terminals. Tickets: spark_tickets. PRs: spark_pull_requests, spark_pr, spark_pr_follow_up. Sparks: spark_sparks, spark_crew. Guide: spark_guide, spark_docs. Browser: spark_browser_tabs, spark_browser_open, spark_browser_read, spark_browser_screenshot, spark_browser_logs, spark_browser_preview, spark_browser_signins. Mac: spark_mac_apps, spark_mac_read. Calendar, Atlassian, ServiceNow: spark_calendar, spark_jira, spark_confluence, spark_servicenow. Threads: spark_threads, spark_send_to_chat, spark_stop_chat.`,
+Spend, models: spark_spend, spark_analytics, spark_models. 3+ calls: spark_execute. Agents: spark_providers. Setup: spark_connectors, spark_mcp_servers, spark_settings. Repos: spark_projects, spark_find_repo, spark_github_repos, spark_research_repo. Code: spark_map, spark_find, spark_terminals. Tickets: spark_tickets. PRs: spark_pull_requests, spark_pr, spark_pr_follow_up. Sparks: spark_sparks, spark_crew. Guide: spark_guide, spark_docs. Browser: spark_browser_tabs, spark_browser_open, spark_browser_read, spark_browser_screenshot, spark_browser_logs, spark_browser_preview, spark_browser_signins. Mac: spark_mac_apps, spark_mac_read. Calendar, Atlassian, ServiceNow: spark_calendar, spark_jira, spark_confluence, spark_servicenow. Threads: spark_threads, spark_send_to_chat, spark_stop_chat.`,
   },
   {
     id: 'compaction',
@@ -232,7 +232,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
       'projects',
       'connectors',
     ],
-    text: `Settings has these sections: Spark (see settings-spark); AI providers (a tile and screen each for Claude, Codex, Z.ai, Custom endpoint and Jev); Models (cost, benchmark and when Spark uses each model); Usage (tokens and cost per provider and category, last 30 days or all time); Camps (linked folders, trust and Where Spark works); Connectors (GitHub, Jira, Linear, Slack); MCP servers; Appearance (themes); Reset (hold to reset, then 10 seconds to Undo; optionally Keep my API keys).
+    text: `Settings has these sections: Spark (see settings-spark); AI providers (a tile and screen each for Claude, Codex, Z.ai, Custom endpoint and Jev); Models (cost, benchmark and when Spark uses each model); Usage (tokens and cost per provider and category, last 30 days or all time); Camps (linked folders, trust and Where Spark works); Connectors (GitHub, Jira, Linear, Slack through slackcli); MCP servers; Appearance (themes); Reset (hold to reset, then 10 seconds to Undo; optionally Keep my API keys).
 
 spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each camp's Where Spark works.`,
   },

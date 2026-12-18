@@ -13,7 +13,6 @@ export interface RunTurnRecords {
   recordOtherRootEnds(workspaceId: string, runId: string): Promise<void>;
   recordKeptChanges(workspaceId: string, runId: string, known?: RunChanges): Promise<void>;
   keepChatFiles(base: string | undefined, input: RunInput, lease: Lease): Promise<void>;
-  hasSlackContext(conversationId: string): Promise<boolean>;
   artifactActivity(
     conversationId: string,
     link: { conversationId: string; artifactId: string },

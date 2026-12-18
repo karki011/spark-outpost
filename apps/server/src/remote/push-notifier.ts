@@ -6,9 +6,8 @@ import {
 } from '@spark-outpost/contracts';
 import { listAttentionItems, readAttentionKeys } from '../persistence/attention-items.ts';
 import type { Db } from '../persistence/db.ts';
-import type { ClientFocus } from '../slack/client-focus.ts';
-import { chatOf } from '../slack/notifier.ts';
-import { NotifyBatcher } from '../slack/notify-plan.ts';
+import type { ClientFocus } from './client-focus.ts';
+import { NotifyBatcher } from './notify-batcher.ts';
 import type { PushKeys, VapidKeys } from './push-keys.ts';
 import {
   closePush,
@@ -23,7 +22,13 @@ import {
 } from './push-plan.ts';
 import { pushSubject } from './push-contact.ts';
 import type { PushResult, PushSend } from './push-send.ts';
-import { forgetPushSubscription, pushContact, pushTargets, type PushTarget } from './push-store.ts';
+import {
+  forgetPushSubscription,
+  pushChat,
+  pushContact,
+  pushTargets,
+  type PushTarget,
+} from './push-store.ts';
 import { recordRemoteAudit, remoteAccess } from './store.ts';
 
 export const PUSH_BATCH_MS = 8000;
@@ -229,7 +234,7 @@ export function startPushNotifier(
     if (live.length === 0) return;
     const ready = await sender();
     if (!ready) return;
-    const chat = await chatOf({ db, workspaceId }, conversationId);
+    const chat = await pushChat(db, workspaceId, conversationId);
     if (!chat) return;
     const payload = JSON.stringify(pushMessage(chat, live));
     await Promise.all(ready.targets.map((target) => sendTo(target, payload, ready.sender)));

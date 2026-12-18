@@ -6,7 +6,6 @@ import { requestSettings } from '../../settings/settings-request.ts';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { shipKeys } from '../../ship/ship-api.ts';
-import { slackKeys } from '../../slack/slack-api.ts';
 import { ToolRow } from './ToolRow.tsx';
 import { ToolsGroupFrame } from './ToolsGroupFrame.tsx';
 
@@ -14,8 +13,6 @@ interface ConnectorFacts {
   name: string;
   gives: string;
   switchOff?: string;
-  flag?: string;
-  action?: string;
 }
 
 const CONNECTORS: Record<AgentConnectorId, ConnectorFacts> = {
@@ -36,13 +33,6 @@ const CONNECTORS: Record<AgentConnectorId, ConnectorFacts> = {
     gives: 'Incidents, requests and changes',
     switchOff: 'No record types turned on',
   },
-  slack: {
-    name: 'Slack',
-    gives: 'Read and post messages',
-    switchOff: 'Sign-in expired',
-    flag: 'Expired',
-    action: 'Sign in',
-  },
   calendar: {
     name: 'Calendar',
     gives: 'Read your calendar',
@@ -52,7 +42,7 @@ const CONNECTORS: Record<AgentConnectorId, ConnectorFacts> = {
 
 const openConnectors = () => requestSettings('tools');
 
-const CONNECTION_KEYS: readonly QueryKey[] = [slackKeys.status, shipKeys.github];
+const CONNECTION_KEYS: readonly QueryKey[] = [shipKeys.github];
 
 function sameKey(a: QueryKey, b: QueryKey): boolean {
   return a.length === b.length && a.every((part, index) => part === b[index]);
@@ -76,25 +66,17 @@ function ConnectorRow({ connector }: { connector: AgentConnector }) {
   const on = connector.state === 'on';
   const note = on ? facts.gives : (facts.switchOff ?? 'Off');
   return (
-    <ToolRow
-      name={facts.name}
-      note={note}
-      flag={!on && facts.flag ? { tone: 'warn', word: facts.flag } : null}
-      status={!on}
-      state={connector.state}
-    >
+    <ToolRow name={facts.name} note={note} status={!on} state={connector.state}>
       {on ? (
         <span className="tools-state on">On</span>
       ) : (
         <button
           type="button"
           className="tools-link"
-          aria-label={
-            facts.action ? `${facts.action} to ${facts.name}` : `Turn on ${facts.name} for agents`
-          }
+          aria-label={`Turn on ${facts.name} for agents`}
           onClick={openConnectors}
         >
-          {facts.action ?? 'Turn on'}
+          Turn on
         </button>
       )}
     </ToolRow>

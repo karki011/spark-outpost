@@ -23,7 +23,6 @@ summary: What agents can look up about Spark, the confirm card they show before 
 | The Browser pane                                         | `spark_browser_tabs`, `spark_browser_read`, `spark_browser_screenshot`, `spark_browser_logs`, `spark_browser_preview` |
 | Saved sign-ins, without values                           | `spark_browser_signins`                                                                                               |
 | Tickets, one in full, a search of all                    | `spark_tickets`                                                                                                       |
-| A Slack thread by link, or search what you allowed       | `spark_slack`                                                                                                         |
 | Sparks, [their files](crew-files.md), `@` mention jobs   | `spark_sparks`, `spark_crew`, `spark_chat`                                                                            |
 | The audit, including what ran without review             | `spark_audit`                                                                                                         |
 | How Spark works, this guide                              | `spark_guide`, `spark_docs`                                                                                           |
@@ -41,7 +40,6 @@ summary: What agents can look up about Spark, the confirm card they show before 
 | Action                                                                                                  | Tool                                                                                                    |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Create, comment on, move or assign a ticket                                                             | `spark_create_ticket`, `spark_comment_ticket`, `spark_transition_ticket`, `spark_assign_ticket`         |
-| Post to an allowed Slack channel or thread                                                              | `spark_slack_post`                                                                                      |
 | Start, stop or message a PR round; post a review                                                        | `spark_pr_follow_up_round`, `spark_github_review_post`                                                  |
 | Push the chat's branch, open its PR                                                                     | `spark_push`, `spark_pull_request` (no card)                                                            |
 | Change a Spark, its files or a workflow; run one, or hand a Spark a job                                 | `spark_create_spark`, `spark_update_spark`, `spark_crew_edit`, `spark_workflow`                         |

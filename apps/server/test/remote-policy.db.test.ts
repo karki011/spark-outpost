@@ -40,7 +40,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   t = await createTestDb();
-  app = createTestApp(t);
+  app = createTestApp(t, { slackcli: { dataDir: root, fake: true } });
   await turnRemoteOn(app);
   device = await pairDevice(app);
   phone = remoteClient(app, device.cookie);
@@ -302,7 +302,6 @@ describe('switches', () => {
     await phone.send('post', '/api/mcp/servers', {}).expect(403);
     await phone.get('/api/mcp/servers').expect(403);
     await phone.get('/api/github/app/sign-in').expect(403);
-    await phone.get('/api/slack/sign-in').expect(403);
     await phone.get(`/api/conversations/${crypto.randomUUID()}/mcp`).expect(200);
   });
 

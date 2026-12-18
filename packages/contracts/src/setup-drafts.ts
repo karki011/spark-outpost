@@ -68,7 +68,12 @@ export const setupTargets: Record<SetupTarget, SetupTargetFacts> = {
   },
   linear: { name: 'Linear', fields: [], ...CONNECTORS, finish: 'Type your Linear API key.' },
   github: { name: 'GitHub', fields: [], ...CONNECTORS, finish: 'Connect GitHub yourself.' },
-  slack: { name: 'Slack', fields: [], ...CONNECTORS, finish: 'Connect Slack yourself.' },
+  slack: {
+    name: 'Slack',
+    fields: [],
+    ...CONNECTORS,
+    finish: 'Install slackcli and sign in on the Slack card yourself.',
+  },
   google_calendar: {
     name: 'Google Calendar',
     fields: [],

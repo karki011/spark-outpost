@@ -26,7 +26,7 @@ The card names your assistant and says in one line how many things need you and 
 
 **Name and settings** opens [Settings](settings.md) on the Mac. A paired device shows **Manage on your Mac** instead.
 
-On the Mac with a calendar connected, your next meeting shows under the card. Slack @mentions and the **Daily brief** follow it. The brief is collapsed until you open it, and Home remembers your choice.
+On the Mac with a calendar connected, your next meeting shows under the card. The **Daily brief** follows it. The brief is collapsed until you open it, and Home remembers your choice.
 
 ## The message box
 

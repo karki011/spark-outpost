@@ -73,7 +73,14 @@ describe('fileSecretStore', () => {
   });
 
   it('keeps every concurrent set made through separate stores', async () => {
-    const ids = ['claude', 'codex', 'github', 'slack:bot', 'slack:user', 'slack:app'] as const;
+    const ids = [
+      'claude',
+      'codex',
+      'github',
+      'ticket:linear',
+      'ticket:jira',
+      'github-app',
+    ] as const;
     await Promise.all(ids.map((id) => fileSecretStore(file, key).set(id, `value-${id}`)));
     const reader = fileSecretStore(file, key);
     for (const id of ids) expect(await reader.get(id)).toBe(`value-${id}`);
@@ -100,7 +107,14 @@ describe('fileSecretStore', () => {
   it('keeps every set when several stores find the same dead lock', async () => {
     writeFileSync(`${file}.lock`, '');
     utimesSync(`${file}.lock`, new Date(0), new Date(0));
-    const ids = ['claude', 'codex', 'github', 'slack:bot', 'slack:user', 'slack:app'] as const;
+    const ids = [
+      'claude',
+      'codex',
+      'github',
+      'ticket:linear',
+      'ticket:jira',
+      'github-app',
+    ] as const;
     await Promise.all(ids.map((id) => fileSecretStore(file, key).set(id, `value-${id}`)));
     const reader = fileSecretStore(file, key);
     for (const id of ids) expect(await reader.get(id)).toBe(`value-${id}`);

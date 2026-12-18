@@ -155,3 +155,21 @@ export async function lastPushFailures(db: Queryable, workspaceId: string): Prom
     reason: typeof row.detail.reason === 'string' ? row.detail.reason : null,
   }));
 }
+
+export interface PushChat {
+  conversationId: string;
+  title: string;
+}
+
+export async function pushChat(
+  db: Queryable,
+  workspaceId: string,
+  conversationId: string,
+): Promise<PushChat | null> {
+  const { rows } = await db.query<{ title: string }>(
+    `SELECT c.title FROM conversations c
+     WHERE c.id = $1 AND c.workspace_id = $2 AND c.kind NOT IN ('digest', 'crew')`,
+    [conversationId, workspaceId],
+  );
+  return rows[0] ? { conversationId, title: rows[0].title } : null;
+}

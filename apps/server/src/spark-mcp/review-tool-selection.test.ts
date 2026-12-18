@@ -14,7 +14,6 @@ describe('Spark tools in a pull request review run', () => {
     const sending = offered.filter((tool) => heldInTestRun(tool)).map((tool) => tool.name);
     expect(sending).toEqual([POST]);
     for (const tool of [
-      'spark_slack_post',
       'spark_browser_open',
       'spark_browser_act',
       'spark_jira_edit',
@@ -35,7 +34,7 @@ describe('Spark tools in a pull request review run', () => {
 
   it('keeps the read tools', () => {
     const offered = names({ reviewRun: true });
-    for (const tool of ['spark_docs', 'spark_guide', 'spark_pr', 'spark_slack', 'spark_jira']) {
+    for (const tool of ['spark_docs', 'spark_guide', 'spark_pr', 'spark_jira']) {
       expect(offered).toContain(tool);
     }
   });

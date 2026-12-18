@@ -51,7 +51,6 @@ import { RuntimeServices } from './runtime-services.ts';
 import { createQuitPolicy } from './quit-policy.ts';
 import { createShutdown } from './shutdown.ts';
 import { bakedServerEnv } from './baked-env.ts';
-import { deliverSlackCallback, isSlackCallback } from './slack-sign-in.ts';
 import { adoptLoginShellPath } from './shell-path.ts';
 import { startupMigrationEffects } from './startup-migration.ts';
 import {
@@ -101,7 +100,6 @@ let spark: SparkWindow | null = null;
 let origin: string | null = null;
 let savedTheme: string | null = null;
 let companionHost: CompanionHost | null = null;
-let localApi: { origin: string; token: string } | null = null;
 let failureHelp: string | null = null;
 let updater: Updater | null = null;
 let help: Help | null = null;
@@ -349,7 +347,6 @@ async function launch(): Promise<void> {
   );
 
   attachApiToken(apiUrl, token);
-  localApi = { origin: apiUrl, token };
   guardDownloads(session.defaultSession, {
     focus: () => spark?.focus(),
     log: log('downloads'),
@@ -457,10 +454,6 @@ const launchRouting = createLaunchRouting({
   scheme: config.linkScheme,
   argv: process.argv,
   showSpark,
-  isSlackCallback: (url) => isSlackCallback(url, config.linkScheme),
-  slackCallback: (url) => {
-    if (localApi) void deliverSlackCallback(localApi, url);
-  },
 });
 
 function showSpark(): void {

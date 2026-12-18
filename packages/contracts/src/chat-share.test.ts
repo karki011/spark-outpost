@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chatIdFromLink, chatShareState, parseChatReference } from './chat-share.ts';
-import { sparkChatLink } from './slack.ts';
+import { sparkChatLink } from './chat-link.ts';
 
 const CHAT = '0f0e0d0c-1a2b-4c3d-8e9f-001122334455';
 

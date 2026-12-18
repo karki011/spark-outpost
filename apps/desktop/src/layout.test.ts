@@ -40,7 +40,6 @@ describe('appLayout', () => {
           zoomClientFile: '/repo/.local/zoom-oauth-client.json',
           cloudflareClientFile: '/repo/.local/cloudflare-oauth-client.json',
           shareWorkerFile: '/repo/apps/desktop/dist/share-worker.mjs',
-          slackClientIdFile: '/repo/.local/slack-client-id',
         },
         path.resolve,
       ),
@@ -90,7 +89,6 @@ describe('appLayout', () => {
         cloudflareClientFile: null,
         shareWorkerFile:
           '/Applications/Spark Outpost.app/Contents/Resources/app/dist/share-worker.mjs',
-        slackClientIdFile: null,
       }),
     );
   });

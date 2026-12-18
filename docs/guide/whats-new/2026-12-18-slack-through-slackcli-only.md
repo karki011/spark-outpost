@@ -1,0 +1,2 @@
+change: The built-in Slack connection is gone: its sign-in and own-app tokens, Slack notifications, the Slack mentions list on Home, starting work from Slack, pasted Slack links in the message box and the post-to-Slack card. Slack now works through slackcli on the Slack card in Settings → Connectors, where agents read and write Slack as you and a send asks first.
+do: Open Settings → Connectors → Slack, select Install slackcli, then Sign in to Slack. Spark removes the Slack tokens it had saved from your keychain.

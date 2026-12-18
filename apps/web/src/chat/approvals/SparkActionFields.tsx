@@ -41,7 +41,6 @@ const PRIORITY_CHOICES = [
 
 const TEXT_LABELS: Partial<Record<SparkAction['action'], string>> = {
   comment_ticket: 'Comment',
-  post_slack: 'Slack message',
 };
 
 export function draftOf(action: SparkAction): Draft {

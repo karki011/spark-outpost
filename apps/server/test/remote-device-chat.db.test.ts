@@ -196,24 +196,22 @@ describe('a paired phone on a chat started on the Mac', () => {
 describe('focus reported per client', () => {
   it('names the Mac window and the phone apart, whatever id the phone sends', async () => {
     const focused: Record<string, boolean> = {};
-    const slackNotifier = {
-      setFocused(next: boolean, clientId?: string) {
-        focused[clientId ?? 'none'] = next;
+    const focus = {
+      set(clientId: string, next: boolean) {
+        focused[clientId] = next;
       },
     };
-    app = createTestApp(t, { slackNotifier });
+    app = createTestApp(t, { focus });
     const device = await pairDevice(app);
     const phone = remoteClient(app, device.cookie);
     const mac = localClient(app);
 
-    await mac.send('post', '/api/slack/presence', { focused: true, clientId: 'tab-1' }).expect(204);
+    await mac.send('post', '/api/presence', { focused: true, clientId: 'tab-1' }).expect(204);
     await phone
-      .send('post', '/api/slack/presence', { focused: true, clientId: 'local:tab-1' })
+      .send('post', '/api/presence', { focused: true, clientId: 'local:tab-1' })
       .expect(204);
-    await mac
-      .send('post', '/api/slack/presence', { focused: false, clientId: 'tab-1' })
-      .expect(204);
-    await mac.send('post', '/api/slack/presence', { focused: true }).expect(204);
+    await mac.send('post', '/api/presence', { focused: false, clientId: 'tab-1' }).expect(204);
+    await mac.send('post', '/api/presence', { focused: true }).expect(204);
 
     expect(focused).toEqual({
       'local:tab-1': false,

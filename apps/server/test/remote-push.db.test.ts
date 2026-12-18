@@ -192,9 +192,9 @@ describe('ending a device', () => {
 describe('focus from a paired device', () => {
   it('is reported without filling the remote activity', async () => {
     for (const focused of [true, false, true, true, false]) {
-      await phone.send('post', '/api/slack/presence', { focused }).expect(204);
+      await phone.send('post', '/api/presence', { focused }).expect(204);
     }
-    await phone.send('post', '/api/slack/presence/', { focused: true }).expect(204);
+    await phone.send('post', '/api/presence/', { focused: true }).expect(204);
     const { rows } = await t.db.query("SELECT 1 FROM remote_audit WHERE action = 'request'");
     expect(rows).toEqual([]);
   });

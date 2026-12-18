@@ -58,7 +58,7 @@ const RETRY_ON_MAC = 'Try this again on your Mac.';
 const PAIR_AGAIN = 'This device needs to pair again.';
 const PAIRING_PAGE_AUDIT_EVERY_SECONDS = 60;
 const ASSET_PATH = /\.[a-z0-9]+$/i;
-const UNAUDITED_WRITES = new Set(['POST /api/slack/presence']);
+const UNAUDITED_WRITES = new Set(['POST /api/presence']);
 
 const uuid = z.uuid();
 

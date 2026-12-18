@@ -6,7 +6,6 @@ import { SPARK_TOOLS, sparkMcpServer } from '../src/spark-mcp/server.ts';
 
 const NOTHING_AVAILABLE: SparkAvailability = {
   tickets: false,
-  slack: false,
   pull_requests: false,
   github: false,
   project: false,

@@ -53,3 +53,8 @@ export const pushContactStateSchema = z.object({
   failures: z.array(pushFailureSchema),
 });
 export type PushContactState = z.infer<typeof pushContactStateSchema>;
+
+export const presenceRequestSchema = z.object({
+  focused: z.boolean(),
+  clientId: z.string().min(1).max(64).optional(),
+});

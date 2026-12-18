@@ -43,7 +43,7 @@ beforeAll(async () => {
   );
   await writeFile(
     join(root, '.claude', 'settings.local.json'),
-    JSON.stringify({ permissions: { deny: ['mcp__spark__spark_slack_post'] } }),
+    JSON.stringify({ permissions: { deny: ['mcp__spark__spark_comment_ticket'] } }),
   );
 });
 
@@ -82,7 +82,7 @@ describe("the user's and project's Claude deny and ask rules", { timeout: 20_000
       expect.arrayContaining([
         'WebSearch',
         `Read(/${toGatePath(root)}/private/**)`,
-        'mcp__spark__spark_slack_post',
+        'mcp__spark__spark_comment_ticket',
         'Edit(**/.env)',
         'WebFetch(domain:localhost)',
       ]),
@@ -100,6 +100,6 @@ describe("the user's and project's Claude deny and ask rules", { timeout: 20_000
     const options = await received(claude, []);
     expect(options.tools).toEqual(['AskUserQuestion']);
     expect(options.disallowedTools).toContain('WebSearch');
-    expect(options.disallowedTools).not.toContain('mcp__spark__spark_slack_post');
+    expect(options.disallowedTools).not.toContain('mcp__spark__spark_comment_ticket');
   });
 });

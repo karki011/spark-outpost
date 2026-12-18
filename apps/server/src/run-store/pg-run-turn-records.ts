@@ -4,7 +4,6 @@ import { noteEndedTurn } from '../crew-flows/trigger-events.ts';
 import { recordKeptChanges } from '../outcomes/record.ts';
 import type { Db } from '../persistence/db.ts';
 import { sparkPreferences } from '../persistence/setup.ts';
-import { conversationHasSlackContext } from '../persistence/slack.ts';
 import { linkTicketForReply } from '../tickets/chat-link.ts';
 import { runChanges } from '../projects/run-changes.ts';
 import { keepChatFiles } from '../workflow/chat-folder.ts';
@@ -21,7 +20,6 @@ export function pgRunTurnRecords(db: Db): RunTurnRecords {
     recordKeptChanges: (workspaceId, runId, known) =>
       recordKeptChanges(db, workspaceId, runId, known),
     keepChatFiles: (base, input, lease) => keepChatFiles(db, base, input, lease),
-    hasSlackContext: (conversationId) => conversationHasSlackContext(db, conversationId),
     artifactActivity: (conversationId, link) => linkedArtifactActivity(db, conversationId, link),
     noteEndedTurn: (turn, changed) => noteEndedTurn(db, turn, changed),
     linkTicketForReply: (turn) => linkTicketForReply(db, turn),

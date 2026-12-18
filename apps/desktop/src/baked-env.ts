@@ -13,11 +13,6 @@ import {
 } from './microsoft-client.ts';
 import { shareEnvFromManifest } from './share-url.ts';
 import { readDevZoomClient, zoomClientEnv, zoomClientFromManifest } from './zoom-client.ts';
-import {
-  readDevSlackClientId,
-  SLACK_CLIENT_ID_ENV,
-  slackClientIdFromManifest,
-} from './slack-sign-in.ts';
 
 interface DevSignInFiles {
   googleClientFile: string | null;
@@ -25,16 +20,13 @@ interface DevSignInFiles {
   zoomClientFile?: string | null;
   cloudflareClientFile?: string | null;
   shareWorkerFile?: string | null;
-  slackClientIdFile: string | null;
 }
 
 export async function bakedServerEnv(
   appPath: string,
-  devFiles: DevSignInFiles = { googleClientFile: null, slackClientIdFile: null },
+  devFiles: DevSignInFiles = { googleClientFile: null },
 ): Promise<Record<string, string>> {
   const manifest = await readBakedManifest(appPath);
-  const slack =
-    slackClientIdFromManifest(manifest) ?? (await readDevSlackClientId(devFiles.slackClientIdFile));
   const google =
     googleClientFromManifest(manifest) ?? (await readDevGoogleClient(devFiles.googleClientFile));
   const microsoft =
@@ -47,7 +39,6 @@ export async function bakedServerEnv(
     (await readDevCloudflareClient(devFiles.cloudflareClientFile ?? null));
   return {
     ...gitHubAppEnv(gitHubAppFromManifest(manifest)),
-    ...(slack ? { [SLACK_CLIENT_ID_ENV]: slack } : {}),
     ...googleClientEnv(google),
     ...microsoftClientEnv(microsoft),
     ...zoomClientEnv(zoom),

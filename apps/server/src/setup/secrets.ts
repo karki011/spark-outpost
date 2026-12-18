@@ -4,9 +4,13 @@ import { keychainCache, nativeKeyring, type Keyring, type KeychainTiming } from 
 import { fileSecretStore, secretFileKey } from './secret-file.ts';
 
 export type TicketSecretId = `ticket:${TicketSourceId}`;
-export type SlackSecretId = 'slack:bot' | 'slack:user' | 'slack:app';
-export const SLACK_SECRET_IDS: readonly SlackSecretId[] = ['slack:bot', 'slack:user', 'slack:app'];
-export const SLACK_SIGN_IN_SECRET = 'slack:sign-in';
+export const REMOVED_SLACK_SECRETS = [
+  'slack:bot',
+  'slack:user',
+  'slack:app',
+  'slack:sign-in',
+] as const;
+export type RemovedSlackSecretId = (typeof REMOVED_SLACK_SECRETS)[number];
 export const PUSH_KEYS_SECRET = 'remote:push';
 export type GoogleCalendarSecretId = `calendar:google:${string}`;
 export type MicrosoftCalendarSecretId = `calendar:microsoft:${string}`;
@@ -45,8 +49,7 @@ export type SecretId =
   | 'github'
   | 'github-app'
   | TicketSecretId
-  | SlackSecretId
-  | typeof SLACK_SIGN_IN_SECRET
+  | RemovedSlackSecretId
   | typeof PUSH_KEYS_SECRET
   | `mcp:${string}`
   | McpOAuthSecretId
@@ -137,4 +140,10 @@ export function configuredSecretStore(
   if (config.SECRET_STORE === 'memory') return memorySecretStore(config.MEMORY_SECRETS);
   if (config.SECRET_STORE === 'file') return configuredFileStore(config);
   return keychainSecretStore(config.KEYCHAIN_SERVICE);
+}
+
+export async function forgetRemovedSlackSecrets(secrets: SecretStore): Promise<void> {
+  for (const id of REMOVED_SLACK_SECRETS) {
+    await secrets.delete(id).catch(() => undefined);
+  }
 }

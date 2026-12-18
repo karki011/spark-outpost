@@ -15,7 +15,10 @@ const CONNECTORS = [
     text: 'Agents search and read pages, and update them following your mode.',
   },
   { name: 'Linear', text: 'Tickets in the inbox, kept in step with your pull requests.' },
-  { name: 'Slack', text: 'Pick the channels Spark may use. Signed in as you, posts always ask.' },
+  {
+    name: 'Slack',
+    text: 'Through slackcli, a command-line tool signed in as you. Agents read; a send always asks.',
+  },
   {
     name: 'MCP servers',
     text: 'Add a server in Spark and its tools go through the approval gate.',

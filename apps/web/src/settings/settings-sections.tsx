@@ -129,7 +129,7 @@ function ProvidersBody({ setup }: { setup: SetupState }) {
 }
 
 const CONNECTORS_LEDE =
-  'GitHub lets Ship open pull requests and Spark follow up on them. Jira and Linear bring your tickets into Spark. Slack notifies you, shares threads as context and takes updates.';
+  'GitHub lets Ship open pull requests and Spark follow up on them. Jira and Linear bring your tickets into Spark. Slack works through slackcli, a command-line tool agents run as you.';
 
 export const SETTINGS_SECTIONS = [
   {

@@ -14,7 +14,7 @@ import { workflowOriginLine } from './workflow-origin.ts';
 
 export const WORKFLOW_STEP_HEADER = '# A workflow step handed to you by Spark Outpost';
 export const TEST_RUN_NOTE =
-  'This is a test run on a throw-away copy of the camp, which is deleted afterwards. Anything that would leave this computer is held: pushes, pull requests, ticket, Confluence, Slack and calendar changes, other Spark actions that write, and commands that send. A held action is refused and listed for the user as "would have been sent". Do not retry it or look for another way; do the rest of the step and say in your reply exactly what you would have sent.';
+  'This is a test run on a throw-away copy of the camp, which is deleted afterwards. Anything that would leave this computer is held: pushes, pull requests, ticket, Confluence and calendar changes, other Spark actions that write, and commands that send. A held action is refused and listed for the user as "would have been sent". Do not retry it or look for another way; do the rest of the step and say in your reply exactly what you would have sent.';
 export const WORKFLOW_NOTE_HEADER = '# Workflow note from Spark Outpost';
 
 export interface StepNote {

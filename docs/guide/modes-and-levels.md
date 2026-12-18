@@ -62,7 +62,7 @@ The level doesn't choose [where the chat works](where-spark-works.md).
 | Started by an agent                                                   | The agent's chat's, copied to the run's chat  |
 | **Run** into a new chat, a schedule's first run, a review, a test run | Yours; the step says **(your default)**       |
 
-A step in a Bypass permissions chat runs reads and other commands without asking. Spark tools that act or send, like posting to Slack or changing a ticket, don't take the chat's mode.
+A step in a Bypass permissions chat runs reads and other commands without asking. Spark tools that act or send, like changing a ticket or a calendar event, don't take the chat's mode.
 
 Edits, commits, pushes, pull requests and installs stay refused in every mode, and [Spark rules](protected-paths.md) still apply. [Triggered and scheduled runs may change files](workflow-triggers.md#let-runs-change-files) allows edits.
 

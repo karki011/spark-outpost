@@ -11,7 +11,6 @@ import {
 } from '../src/github-app.ts';
 import { SHARE_URL_ENV, shareServiceOrigin } from '@spark-outpost/contracts';
 import { HEARTBEAT_URL_ENV, heartbeatUrl } from '../src/heartbeat.ts';
-import { SLACK_CLIENT_ID_ENV, slackClientId } from '../src/slack-sign-in.ts';
 import { googleClientFromDownload, type GoogleClient } from '../src/google-client.ts';
 import { microsoftClientFromFile } from '../src/microsoft-client.ts';
 import { cloudflareClientFromFile } from '../src/cloudflare-client.ts';
@@ -30,7 +29,6 @@ const SHARE_URL = '';
 const GITHUB_APP_CLIENT_ID = 'Iv23li7XhI8fUF6WSltL';
 const GITHUB_APP_SLUG = 'spark-outpost';
 export const DEFAULT_PACKAGE_NAME = 'spark-outpost';
-const SLACK_CLIENT_ID = '12090759669655.12602512337571';
 
 export type MacArch = 'x64' | 'arm64';
 export type BuildPlatform = 'mac' | 'win';
@@ -151,18 +149,6 @@ export function packagedCloudflareClient(
   return clientId;
 }
 
-export function packagedSlackClientId(env: Env): string | null {
-  const wanted = (env[SLACK_CLIENT_ID_ENV] ?? SLACK_CLIENT_ID).trim();
-  if (wanted === '') return null;
-  const clientId = slackClientId(wanted);
-  if (!clientId) {
-    throw new Error(
-      `${SLACK_CLIENT_ID_ENV} must be the Slack app's client ID (digits, a dot, digits). Never a client secret, signing secret or token.`,
-    );
-  }
-  return clientId;
-}
-
 export const RELEASE_ARCHS: MacArch[] = ['x64', 'arm64'];
 
 export function releaseProblems(env: Env, archs: MacArch[]): string[] {
@@ -185,11 +171,6 @@ export function releaseProblems(env: Env, archs: MacArch[]): string[] {
   if ((env[GOOGLE_CLIENT_FILE_ENV] ?? '').trim() === '') {
     problems.push(
       `Google Calendar sign-in is missing. Put the Desktop OAuth client JSON at .local/google-oauth-client.json, or set ${GOOGLE_CLIENT_FILE_ENV} to its path.`,
-    );
-  }
-  if (!packagedSlackClientId(env)) {
-    problems.push(
-      `Slack sign-in is missing. Set ${SLACK_CLIENT_ID_ENV} (or SLACK_CLIENT_ID in apps/desktop/scripts/builder-config.ts) to the Slack app's client ID.`,
     );
   }
   const shareUrl = packagedShareUrl(env);
@@ -305,7 +286,6 @@ export function builderConfig(options: BuilderOptions): Configuration {
   const heartbeat = packagedHeartbeatUrl(options.env);
   const share = packagedShareUrl(options.env);
   const githubApp = packagedGitHubApp(options.env);
-  const slackApp = packagedSlackClientId(options.env);
   const google = packagedGoogleClient(options.env);
   const microsoft = packagedMicrosoftClient(options.env);
   const zoom = packagedZoomClient(options.env);
@@ -320,7 +300,6 @@ export function builderConfig(options: BuilderOptions): Configuration {
       ...(heartbeat ? { heartbeatUrl: heartbeat } : {}),
       ...(share ? { shareUrl: share } : {}),
       ...(githubApp ? { githubApp } : {}),
-      ...(slackApp ? { slackApp: { clientId: slackApp } } : {}),
       ...(google
         ? {
             googleApp: {

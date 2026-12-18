@@ -1,6 +1,6 @@
 import type { Db } from '../persistence/db.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import type { ClientFocus } from '../slack/client-focus.ts';
+import type { ClientFocus } from './client-focus.ts';
 import { connectMacPresence } from './mac-presence.ts';
 import { pushKeys, type PushKeys } from './push-keys.ts';
 import { startPushNotifier, type PushNotifier } from './push-notifier.ts';

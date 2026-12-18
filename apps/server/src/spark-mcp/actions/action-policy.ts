@@ -95,10 +95,6 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
     'apps?|calculator|notes|textedit|mail|buttons?|menus?|mac|windows?',
   ),
   mac_press: null,
-  post_slack: asked(
-    'post|send|share|reply|tell|message|notify|announce|update',
-    'slack|channel|thread',
-  ),
   publish_artifact: asked(
     'make|build|create|draw|show|publish|update|change|render|chart|plot|design',
     'artifacts?|pages?|dashboards?|charts?|diagrams?|reports?|graphs?|visuali[sz]ations?|apps?|slides?|mockups?',

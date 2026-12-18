@@ -53,7 +53,6 @@ describe('the Google OAuth client', () => {
     expect(
       await bakedServerEnv(appPath, {
         googleClientFile: path.join(appPath, 'google-oauth-client.json'),
-        slackClientIdFile: null,
       }),
     ).toEqual({
       SPARK_GOOGLE_CLIENT_ID: CLIENT_ID,
@@ -63,7 +62,6 @@ describe('the Google OAuth client', () => {
     expect(
       await bakedServerEnv(appPath, {
         googleClientFile: path.join(appPath, 'missing.json'),
-        slackClientIdFile: null,
       }),
     ).toEqual({});
 
@@ -73,9 +71,7 @@ describe('the Google OAuth client', () => {
         googleApp: { client_id: CLIENT_ID, client_secret: 'GOCSPX-baked', verified: true },
       }),
     );
-    expect(
-      await bakedServerEnv(appPath, { googleClientFile: null, slackClientIdFile: null }),
-    ).toMatchObject({
+    expect(await bakedServerEnv(appPath, { googleClientFile: null })).toMatchObject({
       SPARK_GOOGLE_CLIENT_SECRET: 'GOCSPX-baked',
       SPARK_GOOGLE_VERIFIED: 'true',
     });

@@ -19,7 +19,6 @@ import {
 } from './spark-mcp-actions.ts';
 import { saveMapNoteActionSchema } from './map-notes.ts';
 import { prepareSetupActionSchema } from './setup-drafts.ts';
-import { SLACK_POST_TEXT_MAX, slackChannelIdSchema } from './slack.ts';
 import { rulesEditActionSchema, rulesEditLabels, rulesEditQuestion } from './spark-rules-edit.ts';
 import { crewEditActionSchema, crewEditLabels, crewEditQuestion } from './crew-edit.ts';
 import {
@@ -219,14 +218,6 @@ const MAC_ACTIONS: ReadonlySet<string> = new Set(['mac_use_app', 'mac_act', 'mac
 export function isMacAction(action: string): action is MacAction['action'] {
   return MAC_ACTIONS.has(action);
 }
-export const postSlackActionSchema = z.object({
-  action: z.literal('post_slack'),
-  asYou: z.boolean().optional(),
-  channel: z.object({ id: slackChannelIdSchema, name: z.string() }),
-  threadTs: z.string().nullable(),
-  permalink: z.string().nullable(),
-  body: z.string().trim().min(1).max(SLACK_POST_TEXT_MAX),
-});
 
 export const sparkActionSchema = z.discriminatedUnion('action', [
   createTicketActionSchema,
@@ -250,7 +241,6 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   macUseAppActionSchema,
   macActActionSchema,
   macPressActionSchema,
-  postSlackActionSchema,
   calendarReadActionSchema,
   calendarEditActionSchema,
   ...atlassianActionSchemas,
@@ -312,7 +302,6 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   mac_use_app: [],
   mac_act: [],
   mac_press: [],
-  post_slack: ['body'],
   calendar_read: [],
   calendar_edit: [],
   atlassian_read: [],
@@ -437,11 +426,6 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
     confirm: 'Press it',
     doing: 'Allowing the press…',
   },
-  post_slack: {
-    question: 'Post this to Slack?',
-    confirm: 'Post to Slack',
-    doing: 'Posting to Slack…',
-  },
   calendar_read: {
     question: 'Let the agent read your calendar?',
     confirm: 'Allow for this chat',
@@ -467,12 +451,9 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
   ...githubRepoLabels,
 };
 
-const SLACK_POST_AS_YOU_QUESTION = 'Post this to Slack as you?';
-
 export function sparkActionQuestion(action: SparkAction): string {
   const browser = browserQuestion(action);
   if (browser) return browser;
-  if (action.action === 'post_slack' && action.asYou) return SLACK_POST_AS_YOU_QUESTION;
   if (action.action === 'mac_use_app') return `Let the agent use ${action.app} in this chat?`;
   if (action.action === 'mac_act') return `Let the agent press buttons and menus in ${action.app}?`;
   if (action.action === 'mac_press') return `Press ${action.what} in ${action.app}?`;

@@ -11,7 +11,6 @@ const STARTING_SOURCES: ReadonlySet<string | null> = new Set([
   'voice',
   'pages',
   'ticket',
-  'slack',
   'assistant',
 ]);
 

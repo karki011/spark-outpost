@@ -1,10 +1,8 @@
 import './attachments.css';
-import { slackPlaceLabel } from '@spark-outpost/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatBytes } from '../../api/attachments.ts';
 import { api, queryKeys } from '../../api/client.ts';
-import { allowSlackPlaceLabel } from '../../slack/slack-api.ts';
 import { XIcon } from '../../ui/icons.tsx';
 import { reveal } from '../../ui/transitions.tsx';
 import { FileIcon, ProgressRing, RetryIcon } from './attachment-icons.tsx';
@@ -17,7 +15,6 @@ interface AttachmentChipsProps {
   items: PendingAttachment[];
   onRemove: (key: string) => void;
   onRetry: (key: string) => void;
-  onAllowSlackChannel?: (key: string) => void;
 }
 
 const chipMotion = {
@@ -55,28 +52,6 @@ function ImageTile({ item, onRemove }: { item: PendingAttachment; onRemove: () =
   );
 }
 
-function slackPlace(channel: Parameters<typeof slackPlaceLabel>[0]): string {
-  const label = slackPlaceLabel(channel);
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function slackTitle(item: PendingAttachment): string | undefined {
-  const { slack } = item;
-  if (!slack) return undefined;
-  const when = slack.postedAt ? ` · ${new Date(slack.postedAt).toLocaleString()}` : '';
-  return `${slackPlace(slack.channel)} · ${slack.author}${when}\n${slack.firstLine}`;
-}
-
-function SlackDetail({ item }: { item: PendingAttachment }) {
-  const { slack } = item;
-  if (!slack) return <small>Reading the thread…</small>;
-  return (
-    <small className="att-slack">
-      {slackPlace(slack.channel)} · {slack.author} · {slack.firstLine}
-    </small>
-  );
-}
-
 function ChatChip({ item, onRemove }: { item: PendingAttachment; onRemove: () => void }) {
   const chats = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const view = item.chat ? sharedChatView(item.chat, chats.data) : null;
@@ -90,7 +65,7 @@ function ChatChip({ item, onRemove }: { item: PendingAttachment; onRemove: () =>
       {view ? <FileIcon /> : <ProgressRing progress={0} label="Reading the chat" />}
       <span className="att-name">{view?.title ?? item.name}</span>
       {view ? (
-        <small className="att-slack">
+        <small className="att-detail">
           {view.project} · <b className="att-state">{view.state}</b>
         </small>
       ) : (
@@ -105,12 +80,10 @@ function FileChip({
   item,
   onRemove,
   onRetry,
-  onAllow,
 }: {
   item: PendingAttachment;
   onRemove: () => void;
   onRetry: () => void;
-  onAllow?: (() => void) | undefined;
 }) {
   const failed = item.status === 'error';
   const uploading = item.status === 'uploading';
@@ -118,8 +91,7 @@ function FileChip({
     <div
       className={failed ? 'chip att-chip failed' : 'chip att-chip'}
       aria-busy={uploading}
-      title={item.source.type === 'repo' ? item.source.path : slackTitle(item)}
-      data-slack={item.source.type === 'slack' || undefined}
+      title={item.source.type === 'repo' ? item.source.path : undefined}
     >
       {uploading ? (
         <ProgressRing progress={item.progress} label={`Uploading ${item.name}`} />
@@ -127,16 +99,7 @@ function FileChip({
         <FileIcon />
       )}
       <span className="att-name">{item.name}</span>
-      {item.source.type === 'slack' && !failed ? (
-        <SlackDetail item={item} />
-      ) : (
-        <small>{failed ? item.error : formatBytes(item.size)}</small>
-      )}
-      {failed && item.blockedChannel && onAllow && (
-        <button type="button" className="btn line sm" onClick={onAllow}>
-          {allowSlackPlaceLabel(item.blockedChannel)}
-        </button>
-      )}
+      <small>{failed ? item.error : formatBytes(item.size)}</small>
       {failed && item.retryable && (
         <button
           type="button"
@@ -187,12 +150,7 @@ function PendingPick({ slot, onRemove }: { slot: ChipSlot; onRemove: (key: strin
   );
 }
 
-export function AttachmentChips({
-  items,
-  onRemove,
-  onRetry,
-  onAllowSlackChannel,
-}: AttachmentChipsProps) {
+export function AttachmentChips({ items, onRemove, onRetry }: AttachmentChipsProps) {
   return (
     <div className="chips" aria-label="Attachments" role="group">
       <AnimatePresence initial={false}>
@@ -212,7 +170,6 @@ export function AttachmentChips({
                     item={item}
                     onRemove={() => onRemove(item.key)}
                     onRetry={() => onRetry(item.key)}
-                    onAllow={onAllowSlackChannel ? () => onAllowSlackChannel(item.key) : undefined}
                   />
                 ),
               )

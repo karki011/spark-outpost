@@ -13,8 +13,6 @@ export interface LaunchRoutingOptions {
   argv: readonly string[];
   platform?: NodeJS.Platform;
   showSpark: () => void;
-  slackCallback: (url: string) => void;
-  isSlackCallback: (url: string) => boolean;
 }
 
 export interface LaunchRouting {
@@ -38,7 +36,6 @@ export function createLaunchRouting(options: LaunchRoutingOptions): LaunchRoutin
   };
 
   const openLink = (url: string | null) => {
-    if (url && options.isSlackCallback(url)) options.slackCallback(url);
     const chatId = url ? parseSparkChatLink(url, options.scheme) : null;
     if (!chatId) {
       options.showSpark();

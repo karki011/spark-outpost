@@ -9,8 +9,6 @@ const none: ConnectorFacts = {
   linear: false,
   servicenowConnected: false,
   servicenow: false,
-  slackConnected: false,
-  slack: false,
   calendarConnected: false,
   calendarAgentsRead: true,
 };
@@ -26,17 +24,15 @@ describe('connectorSummary', () => {
       'confluence',
       'linear',
       'servicenow',
-      'slack',
       'calendar',
     ]);
     expect(new Set(Object.values(stateOf(none)))).toEqual(new Set(['not_connected']));
   });
 
   it('marks what the agent gets as on', () => {
-    const states = stateOf({ ...none, github: true, slack: true, linear: true });
+    const states = stateOf({ ...none, github: true, linear: true });
     expect(states).toMatchObject({
       github: 'on',
-      slack: 'on',
       linear: 'on',
       jira: 'not_connected',
     });
@@ -52,11 +48,10 @@ describe('connectorSummary', () => {
     expect(stateOf({ ...atlassian, confluence: true })).toMatchObject({ confluence: 'on' });
   });
 
-  it('keeps a saved ServiceNow or Slack connection out of Not connected when it is unusable', () => {
+  it('keeps a saved ServiceNow connection out of Not connected when it is unusable', () => {
     expect(stateOf({ ...none, servicenowConnected: true })).toMatchObject({
       servicenow: 'switch_off',
     });
-    expect(stateOf({ ...none, slackConnected: true })).toMatchObject({ slack: 'switch_off' });
   });
 
   it('says a switch is off when a calendar is connected but agents may not read it', () => {

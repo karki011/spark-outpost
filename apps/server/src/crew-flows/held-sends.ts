@@ -65,7 +65,6 @@ const TOOL_KINDS: readonly [RegExp, HeldSendKind][] = [
   [/^spark_pull_request$|^spark_pr/, 'pull_request'],
   [/ticket|jira|servicenow/, 'ticket'],
   [/confluence/, 'confluence'],
-  [/slack/, 'slack'],
   [/calendar/, 'calendar'],
   [/^spark_browser/, 'browser'],
   [/^spark_mac/, 'mac'],

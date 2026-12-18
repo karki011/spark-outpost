@@ -28,7 +28,6 @@ interface ItemRow {
   schedule_name: string | null;
   runs_today: number | null;
   failed_today: number | null;
-  url: string | null;
 }
 
 const SCHEDULED_TODAY = `w.workspace_id = ws.workspace_id AND w.workflow_id = ws.workflow_id
@@ -42,8 +41,6 @@ export const QUIET_CLEAN_TICK = `runs.status = 'succeeded' AND COALESCE(runs.rou
       AND qt.workflow_id = qw.workflow_id AND qt.quiet_when_clean
     WHERE qw.run_id = runs.id AND qw.report_message_id IS NULL
   )`;
-
-const MENTION_DAYS = 7;
 
 const ITEMS = `
   WITH chats AS (
@@ -112,18 +109,11 @@ const ITEMS = `
     JOIN workflow_runs w ON ${SCHEDULED_TODAY} AND w.status = 'failed'
     JOIN runs r ON r.id = w.run_id
     WHERE r.id IS DISTINCT FROM l.run_id AND r.finished_at IS NOT NULL
-    UNION ALL
-    SELECT 'slack-mention:' || sm.id, 'slack-mention', false, NULL::uuid,
-      sm.author_name || ' mentioned you in ' || sm.place, sm.mentioned_at, NULL::timestamptz
-    FROM slack_mentions sm
-    WHERE sm.workspace_id = $1 AND $2::uuid IS NULL
-      AND sm.mentioned_at >= now() - interval '${MENTION_DAYS} days'
   ), marked AS (
     SELECT i.key, i.kind, i.blocking, i.conversation_id, i.detail, i.at,
       COALESCE(m.read_at, CASE WHEN i.seen_at >= i.at THEN i.seen_at END) AS read_at,
       m.set_aside_at, m.dismissed_at,
-      s.workflow_id AS schedule_workflow_id, s.name AS schedule_name, s.runs_today, s.failed_today,
-      sm.permalink AS url
+      s.workflow_id AS schedule_workflow_id, s.name AS schedule_name, s.runs_today, s.failed_today
     FROM items i
     LEFT JOIN attention_marks m ON m.workspace_id = $1 AND m.key = i.key
     LEFT JOIN latest ll ON ll.id = i.conversation_id
@@ -134,7 +124,6 @@ const ITEMS = `
         WHERE sw.run_id = ll.run_id AND sw.workflow_id = s.workflow_id
           AND sw.source IN ('schedule', 'catch_up')
       )
-    LEFT JOIN slack_mentions sm ON i.kind = 'slack-mention' AND i.key = 'slack-mention:' || sm.id
   )
   SELECT * FROM marked
   WHERE blocking OR (read_at IS NULL AND dismissed_at IS NULL)
@@ -170,7 +159,6 @@ function toItem(row: ItemRow): AttentionItem {
     setAsideAt: iso(row.set_aside_at),
     dismissedAt: iso(row.dismissed_at),
     schedule: scheduleOf(row),
-    url: row.url,
   });
 }
 
@@ -199,8 +187,6 @@ const OWNERS: Record<ParsedAttentionKey['kind'], string> = {
     JOIN conversations c ON c.id = t.conversation_id WHERE t.id = $1 AND c.workspace_id = $2`,
   'pr-clean': `SELECT w.conversation_id FROM pr_watches w
     JOIN conversations c ON c.id = w.conversation_id WHERE w.id = $1 AND c.workspace_id = $2`,
-  'slack-mention': `SELECT NULL::uuid AS conversation_id FROM slack_mentions
-    WHERE id = $1 AND workspace_id = $2`,
 };
 
 async function ownerOf(db: Queryable, workspaceId: string, key: string): Promise<string | null> {

@@ -32,7 +32,6 @@ export class SparkBlocks {
 
 export type SparkToolNeed =
   | 'tickets'
-  | 'slack'
   | 'pull_requests'
   | 'github'
   | 'project'

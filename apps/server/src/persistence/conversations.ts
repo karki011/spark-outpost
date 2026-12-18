@@ -342,7 +342,6 @@ export type SendMessageInput = Omit<
     | 'ticket'
     | 'pr_follow_up'
     | 'queue'
-    | 'slack'
     | 'spark_rule'
     | 'voice'
     | 'assistant'

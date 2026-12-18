@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  approvalLine,
   isPushEndpoint,
   closePush,
   pushMessage,
@@ -85,6 +86,16 @@ describe('pushMessage', () => {
       title: 'Untitled chat',
       body: 'Has a plan for you to review',
     });
+  });
+});
+
+describe('approvalLine', () => {
+  it('maps approval kinds to approval, plan, review and question', () => {
+    expect(approvalLine('execute')).toBe('Needs your approval');
+    expect(approvalLine('spark_action')).toBe('Needs your approval');
+    expect(approvalLine('pieces')).toBe('Has a plan for you to review');
+    expect(approvalLine('accept')).toBe('Has changes for you to review');
+    expect(approvalLine('retry')).toBe('Has a question for you');
   });
 });
 

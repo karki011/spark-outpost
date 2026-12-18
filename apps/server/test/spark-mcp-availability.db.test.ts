@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
-import { saveSlackConnection } from '../src/persistence/slack.ts';
 import { saveTicketConnection } from '../src/persistence/ticket-connections.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { sparkAvailability } from '../src/spark-mcp/availability.ts';
@@ -46,18 +45,6 @@ async function saveLinearRow() {
   });
 }
 
-async function saveSlackRow() {
-  await saveSlackConnection(t.db, t.workspaceId, {
-    teamId: 'T1',
-    teamName: 'Acme',
-    teamUrl: 'https://acme.slack.test/',
-    botUserId: 'B1',
-    botName: 'spark',
-    member: null,
-    userScopes: null,
-  });
-}
-
 async function saveGitHubTokenRow() {
   await saveGitHubToken(t.db, t.workspaceId, {
     host: 'github.com',
@@ -92,7 +79,6 @@ describe('what a Spark tools session can use', () => {
     const chat = await startChat(t, 'Hello');
     expect(await sparkAvailability(deps(), scopeOf(chat.conversationId))).toEqual({
       tickets: false,
-      slack: false,
       pull_requests: false,
       github: false,
       project: false,
@@ -251,13 +237,6 @@ describe('what a Spark tools session can use', () => {
       ticket_create: true,
       servicenow: false,
     });
-  });
-
-  it('counts Slack only when its bot token is saved too', async () => {
-    await saveSlackRow();
-    expect((await sparkAvailability(deps(), scopeOf(null))).slack).toBe(false);
-    await secrets.set('slack:bot', 'xoxb-test');
-    expect((await sparkAvailability(deps(), scopeOf(null))).slack).toBe(true);
   });
 
   it('counts a project only for a chat that has one linked', async () => {

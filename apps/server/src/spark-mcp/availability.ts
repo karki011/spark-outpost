@@ -8,16 +8,9 @@ import { postGrant } from '../github-inbox/review/post.ts';
 import { listProjects } from '../projects/projects.ts';
 import { chatMessagesNeed, threadNeeds } from '../threads/availability.ts';
 import { gitHubReachability } from '../ship/github/access.ts';
-import { openSlack } from '../slack/connection.ts';
 import { productLive } from '../atlassian/session.ts';
 import { connectedSources } from '../tickets/connections.ts';
-import {
-  gitHubDepsFor,
-  slackDepsFor,
-  ticketDepsFor,
-  type SparkScope,
-  type SparkToolDeps,
-} from './deps.ts';
+import { gitHubDepsFor, ticketDepsFor, type SparkScope, type SparkToolDeps } from './deps.ts';
 import type { SparkToolNeed } from './tool.ts';
 
 export interface SparkAvailability extends Readonly<Record<SparkToolNeed, boolean>> {
@@ -26,7 +19,6 @@ export interface SparkAvailability extends Readonly<Record<SparkToolNeed, boolea
 
 export const EVERYTHING_AVAILABLE: SparkAvailability = {
   tickets: true,
-  slack: true,
   pull_requests: true,
   github: true,
   project: true,
@@ -120,7 +112,6 @@ export async function sparkAvailability(
   const tickets = ticketDepsFor(deps, scope);
   const [
     sources,
-    slack,
     project,
     macRefused,
     calendar,
@@ -138,7 +129,6 @@ export async function sparkAvailability(
     gitHub,
   ] = await Promise.all([
     connectedSources(tickets),
-    openSlack(slackDepsFor(deps, scope)),
     scope.assistant ? anyProject(deps, scope) : chatHasProject(deps, scope),
     macRunRefusal(deps.db, scope),
     calendarOffer(deps, scope),
@@ -165,7 +155,6 @@ export async function sparkAvailability(
     tickets: sources.length > 0,
     ticket_create: sources.some((open) => open.connection.source !== 'servicenow'),
     servicenow: sources.some((open) => open.connection.source === 'servicenow'),
-    slack: slack !== null,
     pull_requests: scope.reviewRun
       ? reviewPost?.review.workspaceId === scope.workspaceId && !!reviewPost.review.host
       : project && gitHub.connected,
@@ -230,7 +219,6 @@ const HOW_TO_GET: Record<
   tickets: 'ticket tools (connect Atlassian, Linear or ServiceNow in Settings → Connectors)',
   confluence:
     'spark_confluence and spark_confluence_edit (connect Atlassian in Settings → Connectors and turn on its Confluence switch)',
-  slack: 'Slack tools (connect Slack in Settings → Connectors)',
   pull_requests:
     'pull request and GitHub repo tools (connect GitHub in Settings → Connectors; PRs also need a camp)',
   project: 'spark_map and spark_find (link a camp to the chat)',

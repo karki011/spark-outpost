@@ -53,7 +53,6 @@ const SENDS_TO: Partial<Record<SparkAction['action'], string>> = {
   comment_ticket: 'to your ticket tracker',
   transition_ticket: 'to your ticket tracker',
   assign_ticket: 'to your ticket tracker',
-  post_slack: 'to Slack',
   share_artifact: 'to a public link',
   jira_edit: 'to Jira',
   confluence_edit: 'to Confluence',
@@ -134,7 +133,6 @@ function cardTitle(action: SparkAction): string {
   }
   if (action.action === 'open_pr') return `${question} ${action.title}`;
   if (action.action === 'save_map_note') return `${question} ${action.area}`;
-  if (action.action === 'post_slack') return `${question} #${action.channel.name}`;
   if ('name' in action) return `${question} ${action.name}`;
   if (
     action.action === 'read_page' ||

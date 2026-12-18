@@ -34,7 +34,6 @@ describe('the Cloudflare sign-in client ID', () => {
     const appPath = await folder({ 'client.json': FILE, 'share-worker.mjs': 'export default {}' });
     const files = {
       googleClientFile: null,
-      slackClientIdFile: null,
       cloudflareClientFile: path.join(appPath, 'client.json'),
     };
     const workerFile = path.join(appPath, 'share-worker.mjs');

@@ -12,8 +12,6 @@ import type { SparkCommandScope } from '../workflow/command-gate.ts';
 import type { PublishScope } from '../ship/agent-push.ts';
 import type { GitHubDeps } from '../ship/github/access.ts';
 import type { SecretStore } from '../setup/secrets.ts';
-import type { SlackDeps } from '../slack/connection.ts';
-import type { SlackSignInConfig } from '../slack/sign-in-config.ts';
 import type { TicketDeps } from '../tickets/connections.ts';
 import type { InboxDeps } from '../tickets/inbox.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
@@ -23,8 +21,6 @@ export interface SparkToolDeps {
   secrets: SecretStore;
   fetch: typeof fetch;
   linearApiUrl?: string | undefined;
-  slackApiUrl?: string | undefined;
-  slackSignIn?: SlackSignInConfig | null | undefined;
   github: Omit<GitHubDeps, 'db' | 'workspaceId' | 'secrets' | 'fetch'>;
   codeScan?: Pick<CodeScanner, 'scan'>;
   branchPrefix?: string;
@@ -84,17 +80,6 @@ export function ticketDepsFor(deps: SparkToolDeps, scope: SparkScope): TicketDep
     secrets: deps.secrets,
     fetch: deps.fetch,
     linearApiUrl: deps.linearApiUrl,
-  };
-}
-
-export function slackDepsFor(deps: SparkToolDeps, scope: SparkScope): SlackDeps {
-  return {
-    db: deps.db,
-    workspaceId: scope.workspaceId,
-    secrets: deps.secrets,
-    fetch: deps.fetch,
-    slackApiUrl: deps.slackApiUrl,
-    signIn: deps.slackSignIn,
   };
 }
 

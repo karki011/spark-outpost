@@ -163,32 +163,6 @@ function Facts({ action }: { action: SparkAction }) {
     case 'servicenow_read':
     case 'servicenow_edit':
       return <ServiceNowFacts action={action} />;
-    case 'post_slack':
-      return (
-        <dl className="sac-facts">
-          <Fact label="Channel">#{action.channel.name}</Fact>
-          {action.asYou && <Fact label="Posts as">You, under your own name</Fact>}
-          <Fact label="Where">
-            {action.threadTs ? (
-              action.permalink ? (
-                <a href={action.permalink} target="_blank" rel="noreferrer">
-                  A reply in this thread
-                </a>
-              ) : (
-                'A reply in the thread this chat started from'
-              )
-            ) : (
-              'A new message in the channel'
-            )}
-          </Fact>
-        </dl>
-      );
-    case 'stop_thread':
-      return (
-        <dl className="sac-facts">
-          <Fact label="Thread">{action.thread.title}</Fact>
-        </dl>
-      );
     case 'send_to_chat':
       return (
         <dl className="sac-facts">

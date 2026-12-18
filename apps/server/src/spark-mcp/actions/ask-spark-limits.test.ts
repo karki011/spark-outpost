@@ -157,7 +157,6 @@ describe('the tools Ask Spark is offered', () => {
       expect.arrayContaining([
         'spark_calendar',
         'spark_calendar_edit',
-        'spark_slack_post',
         'spark_create_ticket',
         'spark_jira_edit',
         'spark_servicenow_edit',

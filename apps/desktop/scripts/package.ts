@@ -12,7 +12,6 @@ import {
   DEFAULT_PACKAGE_NAME,
   packagedHeartbeatUrl,
   packagedShareUrl,
-  packagedSlackClientId,
   releaseProblems,
   RELEASE_ARCHS,
   type BuildPlatform,
@@ -101,7 +100,6 @@ console.log(
 console.log(
   `Cloudflare sign-in: ${process.env[CLOUDFLARE_CLIENT_FILE_ENV] ? 'on' : `off (set ${CLOUDFLARE_CLIENT_FILE_ENV})`}`,
 );
-console.log(`Slack: ${packagedSlackClientId(process.env) ? 'on' : 'off'}`);
 const heartbeat = packagedHeartbeatUrl(process.env);
 console.log(
   heartbeat ? `Heartbeat: ${heartbeat}` : 'Heartbeat: off (set SPARK_HEARTBEAT_URL to turn it on).',
