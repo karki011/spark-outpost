@@ -34,6 +34,13 @@ function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean
         >
           {status.signingIn ? 'Waiting for the browser…' : 'Sign in to Slack'}
         </button>
+        <button
+          type="button"
+          className="btn line sm"
+          onClick={() => queryClient.invalidateQueries({ queryKey: slackcliKeys.status })}
+        >
+          Check again
+        </button>
         <InfoTip topic="signing in to Slack" text={ABOUT_SIGN_IN} />
       </div>
       {status.signInFailed && (
@@ -49,13 +56,6 @@ function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean
               onClick={() => copy(SLACKCLI_SIGN_IN_COMMAND)}
             >
               {copyButtonText(state)} command
-            </button>
-            <button
-              type="button"
-              className="btn line sm"
-              onClick={() => queryClient.invalidateQueries({ queryKey: slackcliKeys.status })}
-            >
-              Check again
             </button>
           </div>
         </>

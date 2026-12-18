@@ -25,6 +25,7 @@ test('Settings installs slackcli, signs in and removes it again', async ({ page 
 
   await card.getByRole('button', { name: 'Install slackcli' }).click();
   await expect(connectorStatus(card)).toHaveText('Installed. Sign in to Slack to finish.');
+  await expect(card.getByRole('button', { name: 'Check again' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Uninstall slackcli' })).toBeVisible();
 
   await card.getByRole('button', { name: 'Sign in to Slack', exact: true }).click();

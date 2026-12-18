@@ -36,7 +36,7 @@ describe.skipIf(process.platform === 'win32')('installing slackcli', () => {
   it('downloads the pinned release into the folder and makes it runnable', async () => {
     const file = await installSlackcli({
       binDir,
-      replace: false,
+      mayReplace: null,
       asset: ASSET,
       fetch: serving(BODY),
     });
@@ -57,23 +57,43 @@ describe.skipIf(process.platform === 'win32')('installing slackcli', () => {
     ['a longer file', Buffer.concat([BODY, BODY])],
   ])('refuses %s and leaves nothing behind', async (_, body) => {
     await expect(
-      installSlackcli({ binDir, replace: false, asset: ASSET, fetch: serving(body) }),
+      installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: serving(body) }),
     ).rejects.toThrow(/checksum|too large/);
     expect(await readdir(binDir)).toEqual([]);
   });
 
   it('keeps the working copy when an update download is refused', async () => {
-    await installSlackcli({ binDir, replace: false, asset: ASSET, fetch: serving(BODY) });
+    await installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: serving(BODY) });
     await expect(
-      installSlackcli({ binDir, replace: true, asset: ASSET, fetch: serving(Buffer.from('bad')) }),
+      installSlackcli({
+        binDir,
+        mayReplace: async () => true,
+        asset: ASSET,
+        fetch: serving(Buffer.from('bad')),
+      }),
     ).rejects.toThrow();
     expect(await readFile(slackcliFileIn(binDir))).toEqual(BODY);
+  });
+
+  it('leaves the file alone when it stopped being Spark’s during an update download', async () => {
+    await installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: serving(BODY) });
+    await writeFile(slackcliFileIn(binDir), 'the user’s own build');
+    await expect(
+      installSlackcli({
+        binDir,
+        mayReplace: async () => false,
+        asset: ASSET,
+        fetch: serving(BODY),
+      }),
+    ).rejects.toThrow('changed during the download');
+    expect(await readFile(slackcliFileIn(binDir), 'utf8')).toBe('the user’s own build');
+    expect(await readdir(binDir)).toEqual(['slackcli']);
   });
 
   it('refuses to replace a file it did not install, runnable or not', async () => {
     await writeFile(slackcliFileIn(binDir), 'notes, not a program');
     await expect(
-      installSlackcli({ binDir, replace: false, asset: ASSET, fetch: serving(BODY) }),
+      installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: serving(BODY) }),
     ).rejects.toThrow('will not replace');
     expect(asked).toEqual([]);
     expect(await readFile(slackcliFileIn(binDir), 'utf8')).toBe('notes, not a program');
@@ -81,13 +101,13 @@ describe.skipIf(process.platform === 'win32')('installing slackcli', () => {
 
   it('reports a failed download and a dropped connection in plain words', async () => {
     await expect(
-      installSlackcli({ binDir, replace: false, asset: ASSET, fetch: serving(BODY, 404) }),
+      installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: serving(BODY, 404) }),
     ).rejects.toThrow('HTTP 404');
     const offline: typeof fetch = async () => {
       throw new TypeError('fetch failed');
     };
     await expect(
-      installSlackcli({ binDir, replace: false, asset: ASSET, fetch: offline }),
+      installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: offline }),
     ).rejects.toThrow('Check your connection');
   });
 });

@@ -79,7 +79,8 @@ describe('slackcli commands in a command line', () => {
   it.each([
     'slackcli conversations --message read mark-read C1',
     'slackcli conversations --json mark-read read',
-    'slackcli --json messages send --recipient-id=C1 --message=Hi',
+    'slackcli conversations --limit read mark-read C1',
+    'slackcli --fields messages send --recipient-id=C1 --message=Hi',
     'slackcli --message conversations read messages send',
     'slackcli messages --message --help send --recipient-id=C1',
   ])('asks when a flag comes before the command words: %s', (command) => {
@@ -93,6 +94,8 @@ describe('slackcli commands in a command line', () => {
     expect(slackcliUses('slackcli --workspace=acme search messages "outage" --json')).toEqual([
       'read',
     ]);
+    expect(slackcliUses('slackcli --json conversations read C1')).toEqual(['read']);
+    expect(slackcliUses('slackcli --json messages send --recipient-id=C1')).toEqual(['write']);
     expect(slackcliUses('slackcli conversations --help')).toEqual(['read']);
     expect(slackcliUses('slackcli --version')).toEqual(['read']);
   });

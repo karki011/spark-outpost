@@ -6,7 +6,7 @@ order: 820
 summary: Sign in with Slack or your own Slack app, pick the channels Spark may use, and see what it reads and sends.
 ---
 
-Sign in, or use your own app. About 5 minutes.
+About 5 minutes.
 
 ## Connect
 
@@ -14,12 +14,13 @@ Sign in, or use your own app. About 5 minutes.
 2. Approve Spark in your browser.
 3. Under **Allowed channels**, tick each channel Spark may use.
 
-| Method                     | Spark acts as                                         |
-| -------------------------- | ----------------------------------------------------- |
-| **Sign in with Slack**     | You. Posts always ask. No starting work inside Slack. |
-| **Use your own Slack app** | A bot named Spark, with the tokens below.             |
+| Method                     | Spark acts as                                                  |
+| -------------------------- | -------------------------------------------------------------- |
+| **Sign in with Slack**     | You. Posts always ask. No starting work inside Slack.          |
+| **Use your own Slack app** | A bot named Spark, with the tokens below.                      |
+| **Slack (slackcli)** card  | You, no Slack app: **Install slackcli**, **Sign in to Slack**. |
 
-For your own app: **Copy manifest**, create the app, paste its tokens, then `/invite @Spark` in each channel.
+Own app: **Copy manifest**, create it, paste its tokens, `/invite @Spark` in each channel.
 
 | Token                       | Adds                                                |
 | --------------------------- | --------------------------------------------------- |
@@ -27,7 +28,7 @@ For your own app: **Copy manifest**, create the app, paste its tokens, then `/in
 | **User token** `xoxp-`      | Search, unjoined channels, direct messages you pick |
 | **App-level token** `xapp-` | **Start work in Spark** shortcut and @mentions      |
 
-Paste tokens only in Settings. Switching methods asks first.
+Paste tokens only in Settings.
 
 ## Use it
 

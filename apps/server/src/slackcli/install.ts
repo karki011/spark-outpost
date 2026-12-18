@@ -16,7 +16,7 @@ export function slackcliFileIn(binDir: string, platform: string = process.platfo
 
 export interface InstallSlackcliDeps {
   binDir: string;
-  replace: boolean;
+  mayReplace: (() => Promise<boolean>) | null;
   asset: SlackcliAsset;
   fetch: typeof fetch;
 }
@@ -56,7 +56,7 @@ export async function installSlackcli(deps: InstallSlackcliDeps): Promise<string
   const target = slackcliFileIn(deps.binDir);
   const partial = path.join(deps.binDir, `.slackcli-download-${randomUUID()}`);
   await mkdir(deps.binDir, { recursive: true });
-  if (!deps.replace && (await exists(target))) {
+  if (!deps.mayReplace && (await exists(target))) {
     throw new SlackcliInstallError(
       `A file is already at ${target}, and Spark will not replace a file it did not install. Move it, then try again.`,
     );
@@ -64,6 +64,11 @@ export async function installSlackcli(deps: InstallSlackcliDeps): Promise<string
   try {
     await download(slackcliAssetUrl(deps.asset), partial, deps.asset, deps.fetch);
     await chmod(partial, 0o755);
+    if (deps.mayReplace && !(await deps.mayReplace())) {
+      throw new SlackcliInstallError(
+        `The file at ${target} changed during the download, so Spark left it alone.`,
+      );
+    }
     await rename(partial, target);
     return target;
   } catch (error) {

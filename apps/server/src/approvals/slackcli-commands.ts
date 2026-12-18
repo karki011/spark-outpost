@@ -35,7 +35,7 @@ function leadingWords(args: readonly string[]): { words: string[]; rest: string[
   while (index < args.length) {
     const token = args[index]!;
     if (VALUE_FLAGS.has(token)) index += 2;
-    else if (WORKSPACE_WITH_VALUE.test(token)) index += 1;
+    else if (WORKSPACE_WITH_VALUE.test(token) || token === '--json') index += 1;
     else if (token.startsWith('-')) break;
     else {
       words.push(token);

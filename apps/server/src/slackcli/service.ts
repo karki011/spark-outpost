@@ -21,6 +21,8 @@ export interface SlackcliService {
   remove: () => Promise<SlackcliStatus>;
 }
 
+type MayReplace = (() => Promise<boolean>) | null;
+
 export interface SlackcliServiceDeps {
   recordFile: string;
   find: () => Promise<string | null>;
@@ -28,7 +30,7 @@ export interface SlackcliServiceDeps {
   installedVersion: (file: string) => Promise<string | null>;
   workspaces: (file: string) => ReturnType<typeof slackcliWorkspaces>;
   signIn: (file: string) => Promise<boolean>;
-  download: (replace: boolean) => Promise<string>;
+  download: (mayReplace: MayReplace) => Promise<string>;
   installable: boolean;
   now?: () => number;
 }
@@ -88,15 +90,15 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       workspaces,
     };
   };
-  const downloadOnce = async (replace: boolean) => {
-    installing ??= download(replace).finally(() => {
+  const downloadOnce = async (mayReplace: MayReplace) => {
+    installing ??= download(mayReplace).finally(() => {
       installing = null;
       asked = null;
     });
     await installing;
   };
-  const download = async (replace: boolean) => {
-    const file = await deps.download(replace);
+  const download = async (mayReplace: MayReplace) => {
+    const file = await deps.download(mayReplace);
     await mkdir(path.dirname(deps.recordFile), { recursive: true });
     await writeFile(deps.recordFile, `${file}\n${await fileMark(file)}\n`);
   };
@@ -106,13 +108,13 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
       if (!deps.installable) {
         throw new SlackcliInstallError('Spark has no slackcli download for this computer.');
       }
-      if ((await deps.find()) === null) await downloadOnce(false);
+      if ((await deps.find()) === null) await downloadOnce(null);
       return status();
     },
     update: async () => {
       const current = await status();
       if (current.installedBySpark && current.updateAvailable && deps.installable) {
-        await downloadOnce(true);
+        await downloadOnce(async () => (await installedCopy(deps.recordFile)) !== null);
       }
       return status();
     },
@@ -157,9 +159,9 @@ export function realSlackcliService(dataDir: string): SlackcliService {
     installedVersion: (file) => slackcliVersion(file),
     workspaces: (file) => slackcliWorkspaces(file),
     signIn: signInWithBrowser,
-    download: async (replace) => {
+    download: async (mayReplace) => {
       if (!asset) throw new SlackcliInstallError('No download for this computer.');
-      return installSlackcli({ binDir, replace, asset, fetch });
+      return installSlackcli({ binDir, mayReplace, asset, fetch });
     },
     installable: asset !== null,
   });
