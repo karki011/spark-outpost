@@ -15,7 +15,7 @@ export function useActiveChat(
   const fallback = chats ? firstListedChat(chats) : null;
   const latch = split.restored && split.primary === null ? fallback : null;
   useEffect(() => {
-    if (latch !== null) split.show(latch);
+    if (latch !== null) split.showIfEmpty(latch);
   }, [latch, split]);
   return split.primary ?? fallback ?? (chats ? draftId : null);
 }
