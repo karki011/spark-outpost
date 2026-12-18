@@ -83,7 +83,8 @@ function opaqueCommands(command: string): string[][] {
   ]);
 }
 
-const HARD_TO_BALANCE = /['"\\#`]|\b(?:case|esac)\b/;
+const EASY_TO_BALANCE = /^[\w\s./:=,@%+|;&()$-]*$/;
+const CASE_ARM = /\b(?:case|esac)\b/;
 
 function closing(text: string, from: number): number {
   let depth = 1;
@@ -94,7 +95,12 @@ function closing(text: string, from: number): number {
   return -1;
 }
 
-function substitutions(text: string): string[] | null {
+function balanced(inside: string, paren: boolean): boolean {
+  if (!paren) return !inside.includes('\\');
+  return EASY_TO_BALANCE.test(inside) && !CASE_ARM.test(inside);
+}
+
+function substitutions(text: string): string[] {
   const found: string[] = [];
   let at = 0;
   while (at < text.length) {
@@ -104,19 +110,18 @@ function substitutions(text: string): string[] | null {
     const paren = tick === -1 || (dollar !== -1 && dollar < tick);
     const start = paren ? dollar + 2 : tick + 1;
     const end = paren ? closing(text, start) : text.indexOf('`', start);
-    if (end === -1) return null;
-    const inside = text.slice(start, end);
-    if (paren ? HARD_TO_BALANCE.test(inside) : inside.includes('\\')) return null;
-    found.push(inside);
+    if (end === -1 || !balanced(text.slice(start, end), paren)) {
+      found.push(text.slice(start));
+      break;
+    }
+    found.push(text.slice(start, end));
     at = end + 1;
   }
   return found;
 }
 
 function runInHeredocs(command: string): string[][] {
-  return unquotedHeredocBodies(command).flatMap((body) =>
-    (substitutions(body) ?? [body]).flatMap(opaqueCommands),
-  );
+  return unquotedHeredocBodies(command).flatMap(substitutions).flatMap(opaqueCommands);
 }
 
 export function isSlackcli(program: readonly string[]): boolean {
