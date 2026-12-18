@@ -50,7 +50,7 @@ describe('watched PR files', () => {
         },
         '/pulls/7',
       ),
-    ).rejects.toThrow('changed while loading');
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('withholds patches for secret paths, including renamed secrets', async () => {

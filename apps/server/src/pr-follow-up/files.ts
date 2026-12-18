@@ -7,6 +7,15 @@ import { GitHubApiError, repoPath, type GitHubConnection } from '../ship/github/
 import { hostPace } from '../ship/github/guard.ts';
 import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
 
+export class PullFilesError extends Error {
+  constructor(
+    readonly status: 409 | 429,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 const count = z.number().int().nonnegative().nullish();
 const pageSchema = z.array(
   z.object({
@@ -50,7 +59,7 @@ export async function readFilePages(
     );
     for (const file of batch) {
       if (paths.has(file.filename))
-        throw new Error('Pull request changed while loading. Refresh to try again.');
+        throw new PullFilesError(409, 'Pull request changed while loading. Try again.');
       paths.add(file.filename);
       const secret =
         isSecretPath(file.filename) ||
@@ -91,7 +100,7 @@ export async function readSnapshot(connection: Pick<GitHubConnection, 'get'>, pa
     (after.changed_files != null &&
       result.files.length !== Math.min(after.changed_files, MAX_PAGES * GITHUB_PAGE_SIZE))
   ) {
-    throw new GitHubApiError(409, 'Pull request changed while loading. Try again.');
+    throw new PullFilesError(409, 'Pull request changed while loading. Try again.');
   }
   return { ...result, headSha: after.head.sha, baseSha: after.base.sha };
 }
@@ -109,7 +118,7 @@ export async function watchedFiles(deps: GitHubDeps, conversationId: string, wat
           const now = (deps.now ?? Date.now)();
           const pace = hostPace(deps.workspaceId, repo.host, now);
           if (pace.low || pace.until > now)
-            throw new GitHubApiError(429, 'GitHub requests are limited. Try again later.');
+            throw new PullFilesError(429, 'GitHub requests are limited. Try again later.');
           return connection.get(path, schema, action);
         },
       };

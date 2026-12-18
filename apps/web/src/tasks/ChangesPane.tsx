@@ -102,7 +102,8 @@ function LocalChanges({ taskId, conversationId, runs }: ChangesPaneProps) {
   const data = summary.data;
   const groups = data?.runs ?? [];
   const entries = groups.reduce((sum, run) => sum + (run.revertedAt ? 0 : run.files), 0);
-  const paged = entries > (data?.top.length ?? 0);
+  const [paged, setPaged] = useState(false);
+  if (!paged && entries > (data?.top.length ?? 0)) setPaged(true);
   const elsewhere = useOutsidePaths(conversationId, runs);
   const settled = runs.length > 0 && runs.every((run) => isTerminalRunStatus(run.status));
   return (

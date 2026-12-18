@@ -68,7 +68,7 @@ it('keeps folder state and search focus through revisions and distinguishes iden
   search.focus();
   fireEvent.change(search, { target: { value: 'app' } });
   await screen.findByRole('button', { name: 'Open the diff of api / src/app.ts' });
-  client.setQueryData(diffKeys.summary('task'), summary('three', 101));
+  client.setQueryData(diffKeys.summary('task'), summary('three', 1));
   await waitFor(() =>
     expect(load.mock.calls.at(-1)?.[1]).toMatchObject({ version: 'three', q: 'app' }),
   );

@@ -253,6 +253,8 @@ export function WorkPanel({
     ]
       .filter(Boolean)
       .join(' · ') || 'Cost';
+  const showCost = task && !terminal;
+  const showAudit = onAudit && !planFills;
   const views = tabs.length > 1 && onView && <ViewSwitch tabs={tabs} view={view} onView={onView} />;
   const close = (
     <>
@@ -365,9 +367,9 @@ export function WorkPanel({
               </>
             )}
           </div>
-          {(onAudit || (task && !terminal)) && !wideView && (
+          {(showAudit || showCost) && !wideView && (
             <div className="wp-foot">
-              {task && !terminal && (
+              {showCost && (
                 <button
                   type="button"
                   className="btn ghost sm"
@@ -378,7 +380,7 @@ export function WorkPanel({
                   {costLabel}
                 </button>
               )}
-              {onAudit && !planFills && (
+              {showAudit && (
                 <button type="button" className="btn ghost sm" onClick={onAudit}>
                   <ShieldIcon />
                   Audit this session

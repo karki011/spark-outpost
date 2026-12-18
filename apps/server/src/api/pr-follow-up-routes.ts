@@ -1,4 +1,4 @@
-import { watchedFiles } from '../pr-follow-up/files.ts';
+import { PullFilesError, watchedFiles } from '../pr-follow-up/files.ts';
 import { Router } from 'express';
 import { trackPullRequestSchema } from '@spark-outpost/contracts';
 import { chatPullList } from '../pr-follow-up/view.ts';
@@ -30,7 +30,14 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
       );
       pendingFiles.set(key, pending);
     }
-    const result = await pending;
+    const result = await pending.catch((error: unknown) => {
+      if (error instanceof PullFilesError) return error;
+      throw error;
+    });
+    if (result instanceof PullFilesError) {
+      res.status(result.status).json({ error: result.message });
+      return;
+    }
     if (result === null) res.status(404).json({ error: 'That pull request is not in this chat.' });
     else if (!result)
       res.status(409).json({ error: 'Connect GitHub to read files in this repository.' });
