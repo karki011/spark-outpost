@@ -107,7 +107,7 @@ export interface Heredoc {
   body: string;
   quoted: boolean;
   runs: boolean;
-  inSubstitution: boolean;
+  prefix: string;
 }
 
 export function heredocs(command: string): Heredoc[] {
@@ -119,7 +119,7 @@ export function heredocs(command: string): Heredoc[] {
       body: match[4]!,
       quoted: Boolean(match[1]),
       runs: RUNS_HERE_TEXT.test(before),
-      inSubstitution: /\$\(|`/.test(command.slice(0, match.index)),
+      prefix: command.slice(0, match.index),
     };
   });
 }

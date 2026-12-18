@@ -188,6 +188,24 @@ describe('slackcli commands in a command line', () => {
       'sign_in',
     ]);
     expect(slackcliUses('bash <<EOF\nslackcli conversations list\nEOF')).toEqual(['read']);
+    expect(
+      slackcliUses(
+        'sh -c true && python3 - <<EOF\nimport os\nos.system("slackcli auth logout")\nEOF',
+      ),
+    ).toEqual(['sign_in']);
+    expect(
+      slackcliUses('echo "$(date)"; cat <<EOF\nrun slackcli auth logout yourself\nEOF'),
+    ).toEqual([]);
+    expect(
+      slackcliUses('git commit -m "$(\ncat <<\'EOF\'\nExplain slackcli auth logout\nEOF\n)"'),
+    ).toEqual([]);
+    expect(
+      slackcliUses('(cat <<EOF\nrun slackcli auth logout yourself\nEOF\n) > notes.md'),
+    ).toEqual([]);
+    expect(slackcliUses('mystery "$(echo ")"; cat <<EOF\nslackcli auth logout\nEOF\n)"')).toEqual([
+      'sign_in',
+    ]);
+    expect(slackcliUses('mystery <(cat <<EOF\nslackcli auth logout\nEOF\n)')).toEqual(['sign_in']);
     expect(slackcliUses('cat <<EOF\n$(echo ")"; slackcli auth logout)\nEOF')).toEqual(['sign_in']);
     expect(slackcliUses('cat <<EOF\n$(case x in a) slackcli auth logout;; esac)\nEOF')).toEqual([
       'sign_in',

@@ -100,7 +100,12 @@ function balanced(inside: string, paren: boolean): boolean {
   return EASY_TO_BALANCE.test(inside) && !CASE_ARM.test(inside);
 }
 
-function substitutions(text: string): string[] {
+interface Substitutions {
+  found: string[];
+  openAt: number | null;
+}
+
+function substitutionsIn(text: string): Substitutions {
   const found: string[] = [];
   let at = 0;
   while (at < text.length) {
@@ -112,26 +117,39 @@ function substitutions(text: string): string[] {
     const end = paren ? closing(text, start) : text.indexOf('`', start);
     if (end === -1 || !balanced(text.slice(start, end), paren)) {
       found.push(text.slice(start));
-      break;
+      return { found, openAt: paren ? dollar : tick };
     }
     found.push(text.slice(start, end));
     at = end + 1;
   }
-  return found;
+  return { found, openAt: null };
 }
 
 const ONLY_READS_ITS_INPUT = /^(?:cat|tee|git|gh)\b/;
 const TAKES_TEXT = /^(?:git|gh)\b/;
 const SHELL_READS_IT = /(?:^|[\s;&|(])(?:sh|bash|zsh|dash|ksh|fish)\b/;
 
+function lastCommand(text: string): string {
+  return text
+    .split(/[|;&\n]/)
+    .at(-1)!
+    .trim()
+    .replace(/^\(+\s*/, '');
+}
+
 function plainlyData(heredoc: Heredoc): boolean {
-  const feeds = heredoc.before.split(/[|;&]/).at(-1)!.trim();
-  const reader = heredoc.inSubstitution ? TAKES_TEXT : ONLY_READS_ITS_INPUT;
-  return reader.test(feeds) && !heredoc.after.includes('|');
+  if (heredoc.after.includes('|')) return false;
+  const { openAt } = substitutionsIn(heredoc.prefix);
+  if (openAt === null) return ONLY_READS_ITS_INPUT.test(lastCommand(heredoc.before));
+  if (heredoc.prefix[openAt] !== '$') return false;
+  return (
+    TAKES_TEXT.test(lastCommand(heredoc.prefix.slice(0, openAt))) &&
+    ONLY_READS_ITS_INPUT.test(lastCommand(heredoc.prefix.slice(openAt + 2)))
+  );
 }
 
 function parsedAsShell(heredoc: Heredoc, runnerNamed: boolean): boolean {
-  if (heredoc.runs) return SHELL_READS_IT.test(heredoc.before);
+  if (heredoc.runs) return SHELL_READS_IT.test(heredoc.before.split(/[|;&]/).at(-1)!);
   return !runnerNamed && plainlyData(heredoc);
 }
 
@@ -139,7 +157,7 @@ function runInHeredocs(command: string): string[][] {
   const runnerNamed = namesARunner(command);
   return heredocs(command).flatMap((heredoc) => {
     if (!parsedAsShell(heredoc, runnerNamed)) return opaqueCommands(heredoc.body);
-    return heredoc.quoted ? [] : substitutions(heredoc.body).flatMap(opaqueCommands);
+    return heredoc.quoted ? [] : substitutionsIn(heredoc.body).found.flatMap(opaqueCommands);
   });
 }
 
