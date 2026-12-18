@@ -249,7 +249,7 @@ export function TaskDetails({
       <div
         className="wpane"
         id={`wpane${idSuffix}`}
-        role={selected ? 'tabpanel' : 'region'}
+        role={selected ? 'tabpanel' : 'group'}
         aria-labelledby={selected ? `wtab-${selected}${idSuffix}` : undefined}
         aria-label={selected ? undefined : tabNames[current]}
       >

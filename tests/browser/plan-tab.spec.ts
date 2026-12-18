@@ -342,7 +342,7 @@ test('the plan fills the Work panel on the Plan tab, wider, with its bar pinned'
   await expect(footer).toBeHidden();
   await expect(panel.getByRole('button', { name: /^Cost(?: ·|$)/ })).toBeVisible();
   await expect(panel.getByRole('tab', { selected: true })).toHaveCount(0);
-  await expect(panel.getByRole('region', { name: 'Plan', exact: true })).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Plan', exact: true })).toBeVisible();
   await expect(panel.getByRole('list', { name: 'Waiting for you' })).toHaveCount(0);
   await expect(panel.getByRole('tab', { name: 'Resources' })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Hide work panel' })).toBeVisible();
