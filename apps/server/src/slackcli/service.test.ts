@@ -98,16 +98,18 @@ describe('slackcli status', () => {
   });
 
   it('runs install, update and uninstall one at a time, each to its end', async () => {
-    const { made, downloads } = service({ file: null });
-    const [installed, removed, again] = await Promise.all([
+    const { made, downloads } = service({ file: null }, true, '0.20.0');
+    const [installed, updated, removed, again] = await Promise.all([
       made.install(),
+      made.update(),
       made.remove(),
       made.install(),
     ]);
     expect(installed.installedBySpark).toBe(true);
+    expect(updated.installedBySpark).toBe(true);
     expect(removed.path).toBeNull();
     expect(again.installedBySpark).toBe(true);
-    expect(downloads()).toBe(2);
+    expect(downloads()).toBe(3);
   });
 
   it('carries on after a failed download', async () => {
