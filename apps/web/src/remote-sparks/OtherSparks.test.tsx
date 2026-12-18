@@ -295,10 +295,18 @@ describe('switcherPollMs', () => {
     sparks,
   });
 
-  it('does not check while no computer is saved or the feature is unavailable', () => {
-    expect(switcherPollMs(undefined, false, false)).toBe(false);
+  it('does not check once it knows no computer is saved', () => {
     expect(switcherPollMs(list([]), false, true)).toBe(false);
-    expect(switcherPollMs(list([STUDIO], false), false, true)).toBe(false);
+  });
+
+  it('keeps asking every 5 seconds until the list has loaded', () => {
+    expect(switcherPollMs(undefined, false, false)).toBe(5000);
+    expect(switcherPollMs(undefined, true, false)).toBe(false);
+  });
+
+  it('checks once a minute while other computers are unavailable', () => {
+    expect(switcherPollMs(list([], false), false, false)).toBe(60_000);
+    expect(switcherPollMs(list([STUDIO], false), false, true)).toBe(60_000);
   });
 
   it('checks once a minute with the menu closed and every 5 seconds while it is open', () => {

@@ -79,7 +79,10 @@ export function switcherPollMs(
   hidden: boolean,
   menuOpen: boolean,
 ): number | false {
-  if (hidden || !list?.available || list.sparks.length === 0) return false;
+  if (hidden) return false;
+  if (!list) return LIST_POLL_MS;
+  if (!list.available) return SWITCHER_IDLE_POLL_MS;
+  if (list.sparks.length === 0) return false;
   if (list.sparks.some((spark) => phaseLine(spark) !== null)) return PHASE_POLL_MS;
   return menuOpen ? LIST_POLL_MS : SWITCHER_IDLE_POLL_MS;
 }
