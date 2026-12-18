@@ -133,7 +133,7 @@ Google and Mac calendars beside your chats in a Month and Day view, with your re
 
 ### Connect your tools
 
-Connect GitHub, Jira and Confluence, ServiceNow, Linear, Slack and your calendars, or add your own MCP server. Start a chat from a ticket, let agents read and update your tools, and keep tickets in step with pull requests.
+Connect GitHub, Jira and Confluence, ServiceNow, Linear and your calendars, let agents use Slack as you through slackcli, or add your own MCP server. Start a chat from a ticket, let agents read and update your tools, and keep tickets in step with pull requests.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/guide/images/tickets-start-dark.png">
@@ -192,13 +192,13 @@ Chats, settings and code stay on your Mac, keys live in the keychain, and voice 
 </tr>
 </table>
 
-**Works with** Claude Code · Codex · Ollama and other local models · Gemini CLI, OpenCode and Amp in Terminal sessions · GitHub · Jira · Confluence · ServiceNow · Linear · Slack · Google Calendar · Mac Calendar · Tailscale
+**Works with** Claude Code · Codex · Ollama and other local models · Gemini CLI, OpenCode and Amp in Terminal sessions · GitHub · Jira · Confluence · ServiceNow · Linear · Slack (through slackcli) · Google Calendar · Mac Calendar · Tailscale
 
 ## Getting started
 
 1. Download the dmg for your Mac above (the links always fetch the newest build), open it and drag **Spark Outpost** to **Applications**. The first start sets up a local database and takes up to a minute.
 2. Connect a provider: the Claude Code CLI, the Codex CLI, an Anthropic, OpenAI or Z.ai API key, or a custom endpoint for a local model. Git is needed for code work.
-3. Optionally connect GitHub, Atlassian, ServiceNow, Linear, Slack or a calendar.
+3. Optionally connect GitHub, Atlassian, ServiceNow, Linear or a calendar, or set up Slack through slackcli.
 4. Start a chat. Ask a question about a project, or link a repo and ask for a small change.
 
 Requires macOS 13 or later (Mac control needs macOS 14) and about 2 GB of disk space. The app updates itself on the **Stable** or **Beta** channel, and never while an agent is working.

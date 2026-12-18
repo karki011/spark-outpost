@@ -27,7 +27,7 @@ Spark copies the camp's last commit into a worktree and runs the steps there. Ch
 | **Allow once**, **Deny** | A step's command is waiting for your OK, as its agent's mode asks.      |
 | The line in the banner   | Steps done, time, tokens and cost.                                      |
 
-Held back: pushes, pull requests, ticket, Slack and calendar changes, other Spark tools that write, opening a Browser pane page and commands that send. Reads still work, as do the agent's own web tools.
+Held back: pushes, pull requests, ticket and calendar changes, other Spark tools that write, opening a Browser pane page and commands that send. Reads still work, as do the agent's own web tools.
 
 ## Finish
 

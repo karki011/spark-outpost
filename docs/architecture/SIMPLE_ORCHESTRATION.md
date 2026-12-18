@@ -530,7 +530,7 @@ Fifteen db tests of kept subjects that still import the old support (`spark-hand
 
 1. **A push with no reason to publish, in a mode that asks.** Today a Builder is refused and a run without a role gets a card. Recommended: refuse, as for a Builder, so no outcome changes. The other choice is the agent mode's ordinary card; the own-branch rule would still refuse any other branch.
 2. **Spark stops running the project's checks.** Then "a draft when checks still fail" cannot be decided by Spark. Recommended: strip, and open a draft only when Settings says so. The other choice keeps one check run before publishing, with no fix turn, which keeps the sentence and about 1,200 lines.
-3. **`/plan` and Plan-mode chats.** Recommended: keep both. `/plan` starts one turn in the agent's own plan mode; in a Plan-mode chat every message does. Tickets' and Slack's "Plan first" keep sending `/plan`.
+3. **`/plan` and Plan-mode chats.** Recommended: keep both. `/plan` starts one turn in the agent's own plan mode; in a Plan-mode chat every message does. Tickets' "Plan first" keeps sending `/plan`.
 4. **The "Plan saved" line.** Recommended: only for a plan the user approved.
 5. **Jev.** Recommended: no Jev call in any turn; keep it for the Map, pull request feedback sorting and the companion; remove "Check changes with Jev". "Ask Jev about this change" as a button is new work and is not built here.
 6. **Auto in the model picker.** Recommended: keep the entry, meaning the agent's default model.

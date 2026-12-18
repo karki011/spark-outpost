@@ -21,6 +21,4 @@ Spark stays paused after a restart.
 | The morning brief and [Map](map.md) builds                                              | Terminal sessions                                    |
 | [Scheduled workflows](workflow-schedules.md)                                            |                                                      |
 
-Work started from inside Slack is skipped while paused; start it again after.
-
 **Next:** [Answer an approval card](answer-approvals.md)

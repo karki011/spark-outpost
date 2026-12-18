@@ -187,7 +187,6 @@ How the verdicts were reached. Every server test file (`apps/server/src/**/*.tes
 | `tests/browser/ship.spec.ts`               | 260   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |
 | `tests/browser/shot-order.spec.ts`         | 288   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |
 | `tests/browser/sign-ins.spec.ts`           | 270   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |
-| `tests/browser/slack-chat.spec.ts`         | 130   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |
 | `tests/browser/spark-actions.spec.ts`      | 151   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |
 | `tests/browser/ticket-chat.spec.ts`        | 254   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |
 | `tests/browser/work-panel.spec.ts`         | 241   | uses the crew engine or the Jev stub only to get a reply; runs on the fake agent instead (not run here) |

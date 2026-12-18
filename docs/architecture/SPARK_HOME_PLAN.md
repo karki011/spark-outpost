@@ -164,7 +164,7 @@ Each phase is one pull request and ships on its own.
 ### 4. New Home
 
 - `apps/web/src/home/` is replaced: strip, selected page, message box with target, Needs you with today's card actions (H15), Working now, Checks, collapsed daily brief.
-- Carried over: the meeting line, provider notice, Slack mentions.
+- Carried over: the meeting line, provider notice.
 - Removed: Scout's headline sentence, Working set, the recap card. `docs/guide/home.md` is rewritten.
 - Phone: one column, Needs you first.
 

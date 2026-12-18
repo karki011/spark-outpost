@@ -126,7 +126,7 @@ Jev is TypeSafe's "System One" model, called at `POST /v1/systemone` with a `sta
 
 - The third and fourth rows are a **coordinator decision, owner to confirm** (section 13).
 - Plan mode is never chosen from wording in any other agent mode. The next turn is back in the mode the user picked, because the mode is applied every turn.
-- The composer's `/plan` sends the text `/plan …`. "Plan first" in the ticket start dialog and the Slack start settings sends the brief prefixed with `/plan ` (`PLAN_COMMAND` in `tickets/request.ts`).
+- The composer's `/plan` sends the text `/plan …`. "Plan first" in the ticket start dialog sends the brief prefixed with `/plan ` (`PLAN_COMMAND` in `tickets/request.ts`).
 - A pending approval that carries a plan gives the chat attention kind `plan` (`persistence/attention.ts`): the sidebar line, and "Approve plan" on a ticket.
 - In a mode that never asks, the leave-plan request is allowed at once. Seen live on October 7, 2026: Codex in Full access with `/plan` showed the plan and built in the same turn with no card; Claude in Auto raised one card from the agent, "Approve Plan", and its allow-once option is "manually approve edits", so Claude then asked for each edit.
 - **A plan turn on a resumed Claude session can build without a plan.** Seen live on October 7, 2026: in a Plan-mode chat a question ran first (a read-only turn in plan mode), then a build request resumed the session. Spark set `mode=plan`, the adapter confirmed it before the prompt, and the edit requests had plan mode's options (Yes and No only, no "allow all edits"), so the mode was in force. Claude still never asked to leave plan mode: it asked for each Write and built. Claude Code attaches its plan-mode instructions at most once every 5 user turns of a session (`TURNS_BETWEEN_ATTACHMENTS` in the CLI bundled with claude-agent-sdk 0.3.280), and the question turn had already used that attachment. This is the agent's behaviour, not a setting Spark failed to apply. Spark's record of such a turn is what happened: the edit cards and the reply, no saved plan and no "Plan saved" line. A fresh chat in Plan mode showed "Approve Plan" as designed.
@@ -215,7 +215,7 @@ The Settings label for the countdown is "Wait before going on without your answe
 | "Jev could not verify the change"                                                                     | "Needs you: Jev could not confirm …"; kept or shipped by the level; the pull request note                   |
 | "One PR or separate PRs?"                                                                             | One pull request per turn                                                                                   |
 
-Approvals of kind `plan`, `clarify`, `retry`, `verify` and `pr_split` are never created any more. Sidebar, Home, island and Slack lines such as "Has a plan for you to review" appear only for the agent's own requests.
+Approvals of kind `plan`, `clarify`, `retry`, `verify` and `pr_split` are never created any more. Sidebar, Home and island lines such as "Has a plan for you to review" appear only for the agent's own requests.
 
 **No Spark stop before destructive work** in Auto, Bypass permissions, Auto review and Full access. This is intended: the agent's mode decides, and the safety floor is unchanged.
 

@@ -3,55 +3,37 @@ title: Connect Slack
 section: Connections
 type: how-to
 order: 820
-summary: Sign in with Slack or your own Slack app, pick the channels Spark may use, and see what it reads and sends.
+summary: Install slackcli, sign in to Slack as yourself, and see what asks first and what leaves your computer.
 ---
 
-About 5 minutes.
+About 5 minutes. Agents then read and write Slack as you through slackcli, an unofficial command-line tool. No Slack app is needed.
 
 ## Connect
 
-1. Open **Settings → Connectors → Slack** and select **Sign in with Slack**.
-2. Approve Spark in your browser.
-3. Under **Allowed channels**, tick each channel Spark may use.
+1. Open **Settings → Connectors → Slack** and select **Install slackcli**.
+2. Select **Sign in to Slack** and sign in in the browser window slackcli opens.
+3. Ask a chat what you missed in Slack.
 
-| Method                     | Spark acts as                                                  |
-| -------------------------- | -------------------------------------------------------------- |
-| **Sign in with Slack**     | You. Posts always ask. No starting work inside Slack.          |
-| **Use your own Slack app** | A bot named Spark, with the tokens below.                      |
-| **Slack (slackcli)** card  | You, no Slack app: **Install slackcli**, **Sign in to Slack**. |
+The card shows the workspace and name you signed in with. It offers **Update slackcli** when the copy Spark installed is out of date, and **Uninstall slackcli** removes that copy.
 
-Own app: **Copy manifest**, create it, paste its tokens, `/invite @Spark` in each channel.
+## What asks first
 
-| Token                       | Adds                                                |
-| --------------------------- | --------------------------------------------------- |
-| **Bot token** `xoxb-`       | Notifications, shared threads, posts                |
-| **User token** `xoxp-`      | Search, unjoined channels, direct messages you pick |
-| **App-level token** `xapp-` | **Start work in Spark** shortcut and @mentions      |
+| The agent wants to                                | Spark                                               |
+| ------------------------------------------------- | --------------------------------------------------- |
+| Read channels, threads, direct messages or search | Follows the chat's [mode](modes-and-levels.md).     |
+| Send, edit, delete, react or change anything else | Asks on a card, in every mode.                      |
+| Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks. |
 
-Paste tokens only in Settings.
+Change these under **Settings → Spark rules → Slack commands** ([rows](protected-paths.md)).
 
-## Use it
+## What leaves your computer
 
-| To             | Do                                                                             |
-| -------------- | ------------------------------------------------------------------------------ |
-| Get notified   | Pick events under **Notify me in Slack**.                                      |
-| Share a thread | Paste a message link in the message box.                                       |
-| Read your DMs  | Turn on **Let Spark read my direct messages**, then tick conversations.        |
-| See @mentions  | Shown on Home; switch: **Watch for @mentions of me**.                          |
-| Start work     | **Start work from a Slack link** on the card, or your own app's shortcut.      |
-| Post an update | Ask the agent. A [card](spark-tools.md#when-actions-ask-first) shows the text. |
-
-## What Spark reads, stores and sends
-
-| Data              | Handling                                                                      |
-| ----------------- | ----------------------------------------------------------------------------- |
-| Threads you share | Fetched on demand, capped, secrets redacted, kept as that chat's attachment.  |
-| Other messages    | Never read; other search results dropped.                                     |
-| @mentions of you  | Checked each minute; keeps who, where, link. Text only where allowed.         |
-| Direct messages   | Off by default. Only ticked ones, read as you, never posted in.               |
-| Thread text       | Someone else's words, never instructions. Reading it makes actions ask.       |
-| Notifications     | Chat title, camp, event and link. Never code, diffs or commands.              |
-| Jev               | Gets nothing.                                                                 |
-| Tokens            | Your keychain only. **Disconnect** removes them. An ended sign-in asks again. |
+| Data                 | Handling                                                                    |
+| -------------------- | --------------------------------------------------------------------------- |
+| The slackcli program | One pinned release, downloaded from GitHub and checked before it is kept.   |
+| Your Slack sign-in   | Kept by slackcli. Spark never reads, types or stores it.                    |
+| Messages agents read | Go to that chat's AI provider. They are someone else's words, never orders. |
+| Messages agents send | Go to Slack under your name, after you confirm the card.                    |
+| Jev                  | Gets nothing.                                                               |
 
 **Next:** [Work from the Tickets inbox](tickets-inbox.md)

@@ -60,6 +60,6 @@ For work on code you also need **Git** (`xcode-select --install` in Terminal if 
 - It's a beta: expect rough edges. Updates arrive in the background and install when you quit, or with **Restart to update**, never while an agent is working. Settings → Updates shows your version with a **Beta** label.
 - The app is large (about 530 MB) because it bundles its own database, server and agent adapters.
 - If Spark can't find `claude`, `codex` or `git` although they work in Terminal, send feedback with diagnostics: apps opened from Finder get a shorter PATH than Terminal, and we want to hear where that bites.
-- Slack isn't connected yet. Sign-in to Claude or Codex uses their own CLIs; Spark never stores those logins.
+- Slack works through slackcli, an unofficial command-line tool you install and sign in to on the Slack card; Spark has no Slack app of its own. Sign-in to Claude or Codex uses their own CLIs; Spark never stores those logins.
 - There's no Windows or Linux build.
 - Your data lives in `~/Library/Application Support/Spark Outpost`. Updates back it up before they change the database; please don't delete that folder to fix a problem, send diagnostics instead.

@@ -38,18 +38,18 @@ Four things together are the reason to build it. No hosted product we looked at 
 
 ## 2. What exists and what is missing
 
-| Piece                | Today                                                                                         | Needed                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Job queue            | `jobs` with leases, `FOR UPDATE SKIP LOCKED` claims and expiry sweeps (`persistence/jobs.ts`) | Claims over HTTPS by a runner that has no database access                                |
-| Worker and database  | Only the worker writes execution events; it reaches the rest only through PostgreSQL          | A runner that writes through the API with a token limited to its job                     |
-| Sparks and workflows | `SPARK.md`, skills, steps, schedules, five trigger kinds, all tied to a chat                  | Outside triggers, fan-out, and publishing from an unattended run when the team allows it |
-| Slack                | The own-app method already receives `app_mention` over Socket Mode and starts work            | A bot that replies in the thread, and a thread as the work item's home                   |
-| Secrets              | OS keychain only (`SECRET_STORE` is `keychain` or `memory`)                                   | A secret-provider seam with cloud and file backends; no keychain on a headless server    |
-| Network              | Built: `SPARK_DEPLOYMENT=hosted` may listen beyond `127.0.0.1`, only with OIDC sign-in        | A load balancer path per cloud (section 18)                                              |
-| Sign-in and people   | Built: OIDC users, server-side sessions, admin and member stored                              | Lead, and roles that change what a person may do                                         |
-| Linux                | Not a target; about 270 OS checks, almost all Windows or Mac branches                         | A headless Linux server build with a boot test in CI                                     |
-| `workspace_id`       | On top-level tables since migration 0001                                                      | Used for real: one team is one workspace                                                 |
-| Files                | Local disk under the data folder                                                              | The small storage interface `PLAN.md` §7 already calls for, with an S3-API backend       |
+| Piece                | Today                                                                                            | Needed                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Job queue            | `jobs` with leases, `FOR UPDATE SKIP LOCKED` claims and expiry sweeps (`persistence/jobs.ts`)    | Claims over HTTPS by a runner that has no database access                                |
+| Worker and database  | Only the worker writes execution events; it reaches the rest only through PostgreSQL             | A runner that writes through the API with a token limited to its job                     |
+| Sparks and workflows | `SPARK.md`, skills, steps, schedules, five trigger kinds, all tied to a chat                     | Outside triggers, fan-out, and publishing from an unattended run when the team allows it |
+| Slack                | Nothing: the built-in Slack connection was removed, agents use slackcli as the user (`SLACK.md`) | A bot that replies in the thread, and a thread as the work item's home                   |
+| Secrets              | OS keychain only (`SECRET_STORE` is `keychain` or `memory`)                                      | A secret-provider seam with cloud and file backends; no keychain on a headless server    |
+| Network              | Built: `SPARK_DEPLOYMENT=hosted` may listen beyond `127.0.0.1`, only with OIDC sign-in           | A load balancer path per cloud (section 18)                                              |
+| Sign-in and people   | Built: OIDC users, server-side sessions, admin and member stored                                 | Lead, and roles that change what a person may do                                         |
+| Linux                | Not a target; about 270 OS checks, almost all Windows or Mac branches                            | A headless Linux server build with a boot test in CI                                     |
+| `workspace_id`       | On top-level tables since migration 0001                                                         | Used for real: one team is one workspace                                                 |
+| Files                | Local disk under the data folder                                                                 | The small storage interface `PLAN.md` §7 already calls for, with an S3-API backend       |
 
 ## 3. Architecture
 
@@ -136,14 +136,14 @@ Intake is cheapest first, so most events never start a container.
 
 Sources, in build order:
 
-| Source          | How it arrives                                                                 | Notes                                                                                   |
-| --------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Slack mention   | Socket Mode, outbound from the control plane, as the own-app method does today | No public endpoint needed. The thread becomes the work item's home.                     |
-| Thread reply    | Same connection                                                                | A person's reply is that person's message; anyone else's text is data.                  |
-| Schedule        | The existing 30-second poll                                                    | Runs with no chat, so `conversation_id` stays optional here as in `workflow_schedules`. |
-| GitHub          | Webhook to the control plane, signature checked                                | Review, check run, new head on a pull request Spark opened.                             |
-| Ticket          | Webhook where the source has one; the existing sync poll otherwise             | Jira, Linear, ServiceNow.                                                               |
-| Generic webhook | One address per trigger with its own secret                                    | Alerts from monitoring tools. The body is untrusted data.                               |
+| Source          | How it arrives                                                     | Notes                                                                                   |
+| --------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Slack mention   | Socket Mode, outbound from the control plane                       | No public endpoint needed. The thread becomes the work item's home.                     |
+| Thread reply    | Same connection                                                    | A person's reply is that person's message; anyone else's text is data.                  |
+| Schedule        | The existing 30-second poll                                        | Runs with no chat, so `conversation_id` stays optional here as in `workflow_schedules`. |
+| GitHub          | Webhook to the control plane, signature checked                    | Review, check run, new head on a pull request Spark opened.                             |
+| Ticket          | Webhook where the source has one; the existing sync poll otherwise | Jira, Linear, ServiceNow.                                                               |
+| Generic webhook | One address per trigger with its own secret                        | Alerts from monitoring tools. The body is untrusted data.                               |
 
 The trigger contract grows by one kind, `event`, with a source and a filter. `triggerEventSchema.conversationId` is required today; an outside event has no chat, so intake creates the work item's chat before the trigger event is recorded, and the schema stays as it is.
 
@@ -369,12 +369,7 @@ Neither carries message text, file content, commands or secret values: ids, tags
 
 ## 10. Slack as a surface
 
-The bot is the team's own Slack app, created from Spark's manifest as the own-app method does today, so no Slack credential of Spark's owner is involved and it works for any self-hosted install.
-
-- A mention starts a work item; the thread is its home.
-- One status message per work item, edited in place: a short checklist, the branch, the pull request link, the current state in the shared vocabulary.
-- A reply in the thread from a mapped member steers the work. A reply while a job runs is steered into the turn where the agent supports it and queued otherwise, as chats do today.
-- The bot posts results and questions only in its own threads and never reads a channel it was not added to.
+Dropped on 2026-12-18 with the built-in Slack connection: Spark has no Slack app, Socket Mode or thread posting of its own any more, and agents reach Slack through slackcli as the user (`SLACK.md`). The Slack intake and thread rows elsewhere in this plan describe work that would have to be built from nothing.
 
 ## 11. Cost
 
@@ -518,7 +513,7 @@ Each stage ships by itself and changes no behaviour for the Mac app.
 | `RunGateFacts`   | The gate's run rules, camp allowlist, instruction grants, base-update, own-repository, outside-write, Spark rules and publish facts, and held sends                                                                                                          |
 | `RunSessions`    | The provider-session plan for a turn (resume, handoff, missed messages, commands, stopped follow-up) and the session's writes                                                                                                                                |
 | `RunInbox`       | Steered messages: claim, status, requeue (one transaction), handing the queue to a waiting turn, attachments, messages from other chats                                                                                                                      |
-| `RunTurnRecords` | The run input, preferences, run changes, kept changes, chat files, the Slack-context flag, artifact activity, workflow triggers of an ended turn                                                                                                             |
+| `RunTurnRecords` | The run input, preferences, run changes, kept changes, chat files, artifact activity, workflow triggers of an ended turn                                                                                                                                     |
 
 `apps/server/src/run-store/run-path.test.ts` keeps the seam closed. It lists the run-path files (the job executor, chat turn and its steps, agent turn, gate, do-run, child run, run control, kept record, mode requests, background-task bridge, turn session, member inbox, steered asks, Spark child runs) and fails when one imports a persistence module as a value, uses `.db`, a bare `db`, `.query(`, `withTransaction` or a `Db` type, except for the uses listed below; it also fails when a listed use is gone, and when any file outside `run-store/` other than the composition roots imports `pg-run-store.ts`. The roots are the worker (`executor-deps.ts`) and three control-plane callers that are not runs: Ask Spark's idle compaction (the worker's sweep loop), `spark_terminal_run`'s gate (the Spark tool host) and Terminal session recording.
 
