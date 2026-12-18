@@ -160,10 +160,24 @@ describe('slackcli commands in a command line', () => {
     ]);
     expect(slackcliUses('/usr/bin/env bash <<EOF\nslackcli auth logout\nEOF')).toEqual(['sign_in']);
     expect(slackcliUses('true && /bin/sh <<EOF\nslackcli auth logout\nEOF')).toEqual(['sign_in']);
-    expect(slackcliUses('cat > config/env <<EOF\nrun slackcli auth logout yourself\nEOF')).toEqual(
-      [],
-    );
-    expect(slackcliUses('tee ./bash <<EOF\nrun slackcli auth logout yourself\nEOF')).toEqual([]);
+    for (const runner of [
+      'exec /bin/sh',
+      '  /bin/sh',
+      'nohup /opt/x/zsh',
+      'X=1 ./mysh',
+      'mystery',
+    ]) {
+      expect(slackcliUses(`${runner} <<EOF\nslackcli auth logout\nEOF`)).toEqual(['sign_in']);
+    }
+    expect(slackcliUses("/bin/sh <<'EOF'\nslackcli auth logout\nEOF")).toEqual(['sign_in']);
+    expect(slackcliUses('cat <<EOF | mystery\nslackcli auth logout\nEOF')).toEqual(['sign_in']);
+    expect(slackcliUses('/bin/bash -c "$(cat <<EOF\nslackcli auth logout\nEOF\n)"')).toEqual([
+      'sign_in',
+    ]);
+    expect(
+      slackcliUses('git commit -m "$(cat <<\'EOF\'\nExplain slackcli auth logout\nEOF\n)"'),
+    ).toEqual([]);
+    expect(slackcliUses('tee notes.md <<EOF\nrun slackcli auth logout yourself\nEOF')).toEqual([]);
     expect(slackcliUses('cat <<EOF\n$(echo ")"; slackcli auth logout)\nEOF')).toEqual(['sign_in']);
     expect(slackcliUses('cat <<EOF\n$(case x in a) slackcli auth logout;; esac)\nEOF')).toEqual([
       'sign_in',

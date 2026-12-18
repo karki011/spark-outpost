@@ -1,6 +1,6 @@
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
-import { unquotedHeredocBodies, withoutDataHeredocs } from './inline-code.ts';
+import { heredocs, namesARunner, withoutDataHeredocs, type Heredoc } from './inline-code.ts';
 
 export const SLACKCLI = 'slackcli';
 
@@ -120,8 +120,23 @@ function substitutions(text: string): string[] {
   return found;
 }
 
+const ONLY_READS_ITS_INPUT = /^(?:cat|tee|git|gh)\b/;
+
+function plainlyData(heredoc: Heredoc): boolean {
+  const feeds = heredoc.before
+    .split(/[|;&(]/)
+    .at(-1)!
+    .trim();
+  return ONLY_READS_ITS_INPUT.test(feeds) && !heredoc.after.includes('|');
+}
+
 function runInHeredocs(command: string): string[][] {
-  return unquotedHeredocBodies(command).flatMap(substitutions).flatMap(opaqueCommands);
+  const runnerNamed = namesARunner(command);
+  return heredocs(command).flatMap((heredoc) => {
+    if (!heredoc.runs && (runnerNamed || !plainlyData(heredoc)))
+      return opaqueCommands(heredoc.body);
+    return heredoc.quoted ? [] : substitutions(heredoc.body).flatMap(opaqueCommands);
+  });
 }
 
 export function isSlackcli(program: readonly string[]): boolean {
