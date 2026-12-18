@@ -115,7 +115,7 @@ describe('a message sent now while a Spark step runs', () => {
     });
     await expect.poll(async () => (await getMemberMessage(t.db, id))?.status).toBe('delivered');
     expect((await getMemberMessage(t.db, id))?.deliveredRunId).toBe(runId);
-    expect(delivered).toHaveLength(1);
+    await expect.poll(() => delivered).toHaveLength(1);
     expect(await stopAsked(runId)).toBeNull();
   });
 
