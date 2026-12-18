@@ -94,7 +94,15 @@ const storedPrompts = (sessionId: string) =>
     .prompts;
 
 describe('resuming ACP sessions against the fake agent', { timeout: 30_000 }, () => {
-  it("names a new session with the chat's title and leaves a resumed one alone", async () => {
+  it('sets no title on a session when the user chose none', async () => {
+    const provider = providerWith({ resume: {}, title: {} });
+    const entries: ProtocolEntry[] = [];
+    const first = await turn(provider, 'Remember PELICAN', fresh, entries);
+    expect(entries.map((entry) => entry.method)).not.toContain('session/set_title');
+    expect(first.opened).not.toHaveProperty('title');
+  });
+
+  it("names a new session with the user's title and leaves a resumed one alone", async () => {
     const provider = providerWith({ resume: {}, title: {} });
     const firstEntries: ProtocolEntry[] = [];
     const first = await turn(provider, 'Remember PELICAN', fresh, firstEntries, 'Pelican notes');

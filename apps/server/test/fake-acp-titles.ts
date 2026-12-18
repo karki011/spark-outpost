@@ -5,6 +5,8 @@ type Say = (chunk: string, messageId?: string) => Promise<void>;
 
 const LEAD_TITLES = /#agenttitle (\[.*\])/;
 const CHILD_TITLE = /#childtitle (".*")/;
+const LINGER = '#linger';
+const LINGER_MS = 3000;
 
 export function isTitleTrigger(text: string): boolean {
   return ['#heldtitle', '#agenttitle ', '#childtitle '].some((trigger) => text.includes(trigger));
@@ -24,6 +26,7 @@ export async function titleTurn(
     for (const title of JSON.parse(leadTitles) as unknown[]) {
       await send(sessionId, { sessionUpdate: 'session_info_update', title });
     }
+    if (text.includes(LINGER)) await new Promise((resolve) => setTimeout(resolve, LINGER_MS));
     await say('Done.');
     return 'end_turn';
   }

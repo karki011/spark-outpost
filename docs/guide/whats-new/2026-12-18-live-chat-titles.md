@@ -1,0 +1,2 @@
+change: A chat takes the title its agent gives the session as soon as the agent reports it, while the turn is still running, and a later title from the agent replaces it. A name you set is never changed, and neither is a chat with a linked ticket. Spark now sends only a name you chose to the agent's own session list, so Claude and Codex go back to writing their own titles for new chats.
+do: Start a chat and watch its title in the chat list change while the agent works; rename it to keep your own.

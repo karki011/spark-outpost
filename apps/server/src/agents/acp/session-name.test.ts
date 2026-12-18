@@ -1,6 +1,6 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SESSION_NAME, nameSession, sessionName } from './session-name.ts';
+import { nameSession, sessionName } from './session-name.ts';
 
 const initWith = (title: object | null | undefined): acp.InitializeResponse => ({
   protocolVersion: 1,
@@ -25,7 +25,7 @@ const failing = () => {
 };
 
 describe('naming an agent session', () => {
-  it("sets the chat's title when the agent lets clients set titles", async () => {
+  it('sets the title the user chose when the agent lets clients set titles', async () => {
     const { calls, ctx } = recorder((title) => ({ title }));
     const name = await nameSession(ctx, initWith({}), 's1', 'Fix the date divider', null);
     expect(calls).toEqual([
@@ -79,9 +79,18 @@ describe('naming an agent session', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('falls back to a fixed name and bounds a long one', () => {
-    expect(sessionName(undefined)).toBe(DEFAULT_SESSION_NAME);
-    expect(sessionName('   ')).toBe(DEFAULT_SESSION_NAME);
+  it('sends nothing, not even a default name, when the user chose no title', async () => {
+    const { calls, ctx } = recorder((title) => ({ title }));
+    expect(await nameSession(ctx, initWith({}), 's1', undefined, null)).toBeNull();
+    expect(await nameSession(ctx, initWith({}), 's1', '   ', null)).toBeNull();
+    const known = { requested: 'Old name', stored: 'Old name' };
+    expect(await nameSession(ctx, initWith({}), 's1', undefined, known)).toBe(known);
+    expect(calls).toEqual([]);
+  });
+
+  it('has no name without a user title and bounds a long one', () => {
+    expect(sessionName(undefined)).toBeNull();
+    expect(sessionName('   ')).toBeNull();
     expect(sessionName('x'.repeat(500))).toHaveLength(200);
   });
 });

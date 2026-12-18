@@ -62,3 +62,18 @@ export function decideAutoTitle(state: TitleState, turn: TurnTitle): AutoTitle |
   if (!title || title === state.title) return null;
   return { title, origin: turn.suggested ? 'agent' : 'fallback', category: turn.category };
 }
+
+interface LiveTitleState {
+  title: string;
+  source: TitleSource;
+  hasLinkedTicket: boolean;
+  namesSparkSent: readonly string[];
+}
+
+export type LiveTitle = 'echo' | 'keep' | 'show';
+
+export function decideLiveTitle(state: LiveTitleState, reported: string): LiveTitle {
+  if (state.namesSparkSent.includes(reported)) return 'echo';
+  if (state.source === 'user' || state.hasLinkedTicket) return 'keep';
+  return reported === '' || reported === state.title ? 'keep' : 'show';
+}

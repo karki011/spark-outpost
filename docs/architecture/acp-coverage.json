@@ -180,7 +180,7 @@
   "session-update:session_info_update": {
     "status": "partial",
     "where": "apps/server/src/agents/acp/session-updates.ts, apps/server/src/agents/acp/errors.ts",
-    "note": "The jetbrains.air.sessionFailure extension in _meta is read; an error fails the run, anything else is a warning step. The lead session's title becomes the turn's suggested chat title (titles/session-title.ts: whitespace and control characters flattened, secret values redacted, capped at the rename limit, the last one wins, ignored when it echoes the name Spark gave the session; the Title line the agent was asked for wins over it; a user-named chat is never renamed). A sub-agent's title is dropped by subagent-stream.ts. updatedAt is ignored."
+    "note": "The jetbrains.air.sessionFailure extension in _meta is read; an error fails the run, anything else is a warning step. The lead session's title becomes the chat's title as soon as it arrives, mid-turn (titles/session-title.ts and persistence/auto-title.ts applyReportedTitle: whitespace and control characters flattened, secret values redacted, capped at the rename limit, a later one replaces an earlier one, a title equal to the chat's is not written, and one that echoes a name Spark gave one of the chat's sessions is ignored; a user-named chat and a chat with a linked ticket are never renamed; the page hears of it through a conversation change event). It also wins over the Title line the agent was asked for, which stays the end-of-turn fallback for an agent that reports no title. A null title is ignored. A sub-agent's title is dropped by subagent-stream.ts. updatedAt is ignored."
   },
   "session-update:usage_update": {
     "status": "partial",
@@ -419,7 +419,7 @@
   "agent-method:session/set_title": {
     "status": "supported",
     "where": "apps/server/src/agents/acp/session-name.ts, apps/server/src/agents/acp/turn-converse.ts",
-    "note": "Called only when sessionCapabilities.title is advertised: before a new session's first prompt and again on the next turn after the user renames the chat. The title in the response is kept as the session's agent title (provider_sessions.agent_title) and stops a repeat call for the same name on that live connection. After resume, a normalized title can trigger another call. A refusal is ignored."
+    "note": "Called only when sessionCapabilities.title is advertised and only with a title the user chose (title_source 'user'), never the first-message or an automatic title and never a default name, because an agent that was given a title stops generating its own: before a new session's first prompt when the chat is already named by the user, and on the next turn after the user renames the chat (also on a live session; there is no call in the middle of a turn). The title in the response is kept as the session's agent title (provider_sessions.agent_title) and stops a repeat call for the same name on that live connection. After resume, a normalized title can trigger another call. A refusal is ignored."
   },
   "agent-method:auth/status": {
     "status": "supported",
