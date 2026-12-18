@@ -6,14 +6,12 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DEFAULT_ASSISTANT_IDENTITY, type ConversationSummary } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
-import { useAttentionItems, useMarkAttention } from '../attention/use-attention.ts';
+import { useAttentionItems } from '../attention/use-attention.ts';
 import { useUpcoming } from '../calendar/use-upcoming.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { ReadyLine } from '../reviews/ReadyLine.tsx';
 import { requestSettings } from '../settings/settings-request.ts';
-import { SlackMentions } from '../slack/SlackMentions.tsx';
-import { slackMentionRows } from '../slack/slack-mentions-model.ts';
 import { openSparksPage } from '../sparks-page/sparks-route.ts';
 import { openTeammateSheet } from '../teammates/teammate-store.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
@@ -67,7 +65,6 @@ export function Home(props: HomeProps) {
   const crew = useTeammates();
   const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const attention = useAttentionItems();
-  const markAttention = useMarkAttention();
   const day = useUpcoming(now);
   const meeting = useMeetingLead(day, now);
 
@@ -108,12 +105,6 @@ export function Home(props: HomeProps) {
               onManage={remote.remote ? null : () => requestSettings('assistant')}
             />
             <MeetingLine day={day} meeting={meeting} now={now} />
-            <SlackMentions
-              rows={slackMentionRows(attention.items)}
-              now={now}
-              onRead={(key) => markAttention([key], 'read')}
-              onDismiss={(key) => markAttention([key], 'dismiss')}
-            />
             <HomeBrief
               chats={chats}
               flagged={blocked.length}

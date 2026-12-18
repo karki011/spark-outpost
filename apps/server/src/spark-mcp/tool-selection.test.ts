@@ -10,7 +10,6 @@ import { CALENDAR_HOW_TO } from './tools/calendar/offered.ts';
 
 const NOTHING: SparkAvailability = {
   tickets: false,
-  slack: false,
   pull_requests: false,
   github: false,
   project: false,
@@ -41,7 +40,6 @@ const GROUPS: [keyof SparkAvailability, string[]][] = [
     'tickets',
     ['spark_tickets', 'spark_comment_ticket', 'spark_transition_ticket', 'spark_assign_ticket'],
   ],
-  ['slack', ['spark_slack', 'spark_slack_post']],
   [
     'pull_requests',
     ['spark_pull_requests', 'spark_pr', 'spark_pr_follow_up', 'spark_pr_follow_up_round'],
@@ -228,7 +226,6 @@ describe('what a session is told about tools it was not offered', () => {
   it('says how to get each missing group and when it arrives', () => {
     const note = unavailableNote(NOTHING);
     expect(note).toContain('connect Atlassian, Linear or ServiceNow in Settings → Connectors');
-    expect(note).toContain('connect Slack in Settings → Connectors');
     expect(note).toContain('GitHub repo tools (connect GitHub in Settings → Connectors');
     expect(note).toContain('spark_map and spark_find (link a camp to the chat)');
     expect(note).toContain('next message');
@@ -238,7 +235,7 @@ describe('what a session is told about tools it was not offered', () => {
   it('names only the groups that are missing, and nothing when all are offered', () => {
     const note = unavailableNote({ ...EVERYTHING_AVAILABLE, tickets: false, browser: false });
     expect(note).toContain('ticket tools');
-    expect(note).not.toContain('Slack');
+    expect(note).not.toContain('GitHub');
     expect(note).not.toContain('Browser');
     expect(unavailableNote(EVERYTHING_AVAILABLE)).toBe('');
   });

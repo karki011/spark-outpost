@@ -19,7 +19,6 @@ import {
   performCreateTicket,
   performTransitionTicket,
 } from './ticket-actions.ts';
-import { performPostSlack } from './slack-actions.ts';
 import { performCalendarEdit } from './calendar-actions.ts';
 import {
   performAtlassianRead,
@@ -119,8 +118,6 @@ export function performSparkAction(
       });
     case 'mac_press':
       return Promise.resolve({ message: `Allowed once in ${action.app}.`, url: null });
-    case 'post_slack':
-      return performPostSlack(context, action);
     case 'calendar_read':
       return Promise.resolve({
         message: 'The agent can read your calendar in this chat.',

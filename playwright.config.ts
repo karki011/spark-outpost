@@ -3,14 +3,12 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { APP_CLIENT_ID, APP_SLUG } from './apps/server/test/fake-github-app.ts';
-import { SLACK_CLIENT_ID } from './apps/server/test/fake-slack-oauth.ts';
 import {
   FAKE_GOOGLE_CLIENT_ID,
   FAKE_GOOGLE_CLIENT_SECRET,
 } from './apps/server/test/fake-google-calendar.ts';
 import { FAKE_ZOOM_CLIENT_ID } from './apps/server/test/fake-zoom.ts';
 import { LINEAR_KEY } from './apps/server/test/fake-linear.ts';
-import { SLACK_BOT_TOKEN, SLACK_USER_TOKEN } from './apps/server/test/fake-slack.ts';
 import { API_TOKEN_ENV, API_TOKEN_HEADER } from './packages/contracts/src/api-token.ts';
 import {
   API_PORT,
@@ -79,8 +77,6 @@ const serverEnv = {
     jev: 'browser-test-jev-key',
     zai: 'browser-test-zai-key',
     'ticket:linear': LINEAR_KEY,
-    'slack:bot': SLACK_BOT_TOKEN,
-    'slack:user': SLACK_USER_TOKEN,
     [`signin:${SIGN_IN_FIXTURE.id}`]: JSON.stringify({
       username: SIGN_IN_FIXTURE.username,
       password: SIGN_IN_FIXTURE.password,
@@ -96,10 +92,8 @@ const serverEnv = {
   CLONE_TEST_ROOT,
   PAIRING_TEST_ATTEMPTS_PER_MINUTE: '1000',
   LINEAR_API_URL: `${STUB_URL}/linear/graphql`,
-  SLACK_API_URL: `${STUB_URL}/slack/api`,
   ACP_REGISTRY_URL: `${STUB_URL}/acp-registry/registry.json`,
   SPARK_SHARE_URL: STUB_URL,
-  SPARK_SLACK_CLIENT_ID: SLACK_CLIENT_ID,
   SPARK_GOOGLE_CLIENT_ID: FAKE_GOOGLE_CLIENT_ID,
   SPARK_GOOGLE_CLIENT_SECRET: FAKE_GOOGLE_CLIENT_SECRET,
   GOOGLE_ACCOUNTS_URL: `${STUB_URL}/google`,

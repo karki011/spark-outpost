@@ -190,7 +190,7 @@ describe('where a step’s inherited settings come from', () => {
   it('still asks before a step in a Bypass chat uses a Spark tool that acts or sends', async () => {
     const runId = await readOnlyStepIn('bypassPermissions');
 
-    for (const action of ['jira_edit', 'post_slack', 'servicenow_edit', 'act_page'] as const) {
+    for (const action of ['jira_edit', 'servicenow_edit', 'act_page'] as const) {
       expect(actionPath(await actionFacts(t.db, runId, action))).toBe('confirm');
     }
   });

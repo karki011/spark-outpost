@@ -36,7 +36,6 @@ describe('the Microsoft app client ID', () => {
     const files = {
       googleClientFile: null,
       microsoftClientFile: path.join(appPath, 'microsoft-oauth-client.json'),
-      slackClientIdFile: null,
     };
     expect(await bakedServerEnv(appPath, files)).toEqual({ SPARK_MICROSOFT_CLIENT_ID: CLIENT_ID });
     expect(

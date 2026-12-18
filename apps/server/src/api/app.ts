@@ -78,7 +78,6 @@ import { teammateRoutes } from './teammate-routes.ts';
 import { workflowRoutes } from '../crew-flows/routes.ts';
 import { scheduleRoutes } from '../crew-flows/schedule-routes.ts';
 import { triggerRoutes } from '../crew-flows/trigger-routes.ts';
-import { slackRoutes, type SlackRouteDeps } from './slack-routes.ts';
 import { presenceRoutes, type PresenceRouteDeps } from '../remote/presence-routes.ts';
 import { ticketRoutes, type TicketRouteDeps } from './ticket-routes.ts';
 import { webApp } from './web-app.ts';
@@ -119,7 +118,6 @@ export interface AppOptions
     SetupDeps,
     ShipRouteDeps,
     TicketRouteDeps,
-    Pick<SlackRouteDeps, 'slackApiUrl' | 'slackSignIn' | 'slackSocket'>,
     PresenceRouteDeps,
     ChatSettingsDeps,
     Pick<ChatWorkspaceDeps, 'openFolder'>,
@@ -298,7 +296,6 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', prFollowUpRoutes(options));
   app.use('/api', ticketRoutes(options));
   app.use('/api', chatTicketRoutes(options));
-  app.use('/api', slackRoutes(options));
   app.use('/api', presenceRoutes(options));
   app.use('/api', approvalRoutes(options));
   app.use('/api', attentionRoutes(options));

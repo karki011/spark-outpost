@@ -9,7 +9,6 @@ import {
   AUDIO_CAPTURE_USAGE,
   MICROPHONE_USAGE,
   packagedGitHubApp,
-  packagedSlackClientId,
   packagedHeartbeatUrl,
   packagedShareUrl,
   releaseProblems,
@@ -254,26 +253,6 @@ describe('builderConfig', () => {
       githubApp: { clientId: 'Iv23li7XhI8fUF6WSltL', slug: 'spark-outpost' },
     });
   });
-
-  it('bakes the environment Slack client ID, else Spark own Slack app', () => {
-    const env = { SPARK_SLACK_CLIENT_ID: ' 1234567890.9876543210 ' };
-    expect(packagedSlackClientId(env)).toBe('1234567890.9876543210');
-    expect(builderConfig({ ...base, archs: ['x64'], env }).extraMetadata).toMatchObject({
-      slackApp: { clientId: '1234567890.9876543210' },
-    });
-    expect(packagedSlackClientId({})).toBe('12090759669655.12602512337571');
-    expect(builderConfig({ ...base, archs: ['x64'], env: {} }).extraMetadata).toMatchObject({
-      slackApp: { clientId: '12090759669655.12602512337571' },
-    });
-  });
-
-  it('refuses a Slack value that is not a client ID, such as a secret or a token', () => {
-    for (const value of ['0123456789abcdef0123456789abcdef', 'xoxp-1234567890-abcdefgh']) {
-      expect(() => packagedSlackClientId({ SPARK_SLACK_CLIENT_ID: value })).toThrow(
-        /Never a client secret/,
-      );
-    }
-  });
 });
 
 describe('packagedGitHubApp', () => {
@@ -339,14 +318,10 @@ describe('releaseProblems', () => {
     }
   });
 
-  it('refuses a release without Google Calendar or Slack sign-in', () => {
-    const problems = releaseProblems(
-      { ...ready, SPARK_GOOGLE_CLIENT_FILE: ' ', SPARK_SLACK_CLIENT_ID: '' },
-      ['x64', 'arm64'],
-    );
+  it('refuses a release without Google Calendar sign-in', () => {
+    const problems = releaseProblems({ ...ready, SPARK_GOOGLE_CLIENT_FILE: ' ' }, ['x64', 'arm64']);
     expect(problems.map((problem) => problem.split('.')[0])).toEqual([
       'Google Calendar sign-in is missing',
-      'Slack sign-in is missing',
     ]);
   });
 });

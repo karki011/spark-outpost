@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AgentConnector } from '@spark-outpost/contracts';
+import { shipKeys } from '../../ship/ship-api.ts';
 
 const opened = vi.hoisted(() => ({ sections: [] as string[] }));
 vi.mock('../../settings/settings-request.ts', () => ({
@@ -48,7 +49,6 @@ describe('connectors in the Tools panel', () => {
       { id: 'confluence', state: 'switch_off' },
       { id: 'linear', state: 'not_connected' },
       { id: 'servicenow', state: 'not_connected' },
-      { id: 'slack', state: 'not_connected' },
       { id: 'calendar', state: 'on' },
     ]);
     show();
@@ -58,27 +58,19 @@ describe('connectors in the Tools panel', () => {
     expect(screen.getByText('Pull requests and repos')).toBeTruthy();
     expect(screen.getAllByText('On')).toHaveLength(3);
     expect(screen.getByText('Off on the Atlassian card')).toBeTruthy();
-    expect(screen.getByText(/Not connected: Linear, ServiceNow, Slack\./)).toBeTruthy();
+    expect(screen.getByText(/Not connected: Linear, ServiceNow\./)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Turn on Confluence for agents' }));
     fireEvent.click(screen.getByRole('button', { name: 'Connect…' }));
     expect(opened.sections).toEqual(['tools', 'tools']);
   });
 
-  it('asks to sign in again when a saved Slack sign-in no longer works', async () => {
-    serve([{ id: 'slack', state: 'switch_off' }]);
-    show();
-    expect(await screen.findByText('Sign-in expired')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in to Slack' }));
-    expect(opened.sections).toEqual(['tools']);
-  });
-
-  it('asks again after Slack or GitHub changes in Settings', async () => {
-    serve([{ id: 'slack', state: 'not_connected' }]);
+  it('asks again after GitHub changes in Settings', async () => {
+    serve([{ id: 'github', state: 'not_connected' }]);
     const client = show();
-    await screen.findByText(/Not connected: Slack\./);
-    serve([{ id: 'slack', state: 'on' }]);
-    client.setQueryData(['slack', 'status'], { connected: true });
-    expect(await screen.findByText('Read and post messages')).toBeTruthy();
+    await screen.findByText(/Not connected: GitHub\./);
+    serve([{ id: 'github', state: 'on' }]);
+    client.setQueryData(shipKeys.github, { connected: true });
+    expect(await screen.findByText('Pull requests and repos')).toBeTruthy();
   });
 });

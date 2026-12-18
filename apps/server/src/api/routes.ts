@@ -59,7 +59,6 @@ import { meetingErrorStatus } from '../meetings/service.ts';
 import { shipErrorStatus } from './ship-routes.ts';
 import { cloneErrorStatus } from './project-clone-routes.ts';
 import { ticketErrorStatus } from './ticket-routes.ts';
-import { slackErrorStatus } from './slack-routes.ts';
 import { teammateErrorStatus } from './teammate-routes.ts';
 import { workflowErrorStatus } from '../crew-flows/routes.ts';
 import { githubReviewErrorStatus } from './github-review-routes.ts';
@@ -245,7 +244,6 @@ export function statusForError(error: unknown): { status: number; message: strin
     shipErrorStatus(error) ??
     githubReviewErrorStatus(error) ??
     ticketErrorStatus(error) ??
-    slackErrorStatus(error) ??
     teammateErrorStatus(error) ??
     workflowErrorStatus(error) ??
     queueErrorStatus(error) ??

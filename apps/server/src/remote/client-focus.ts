@@ -1,4 +1,3 @@
-export const DEFAULT_FOCUS_CLIENT = 'local:window';
 export const FOCUS_TTL_MS = 45_000;
 const CLIENT_LIMIT = 64;
 

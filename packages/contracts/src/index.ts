@@ -13,7 +13,6 @@ export * from './chat-ports.ts';
 export * from './agent-modes.ts';
 export * from './approvals.ts';
 export * from './chat-link.ts';
-export * from './slack.ts';
 export * from './slackcli.ts';
 export * from './chat-share.ts';
 export * from './chat-files.ts';

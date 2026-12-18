@@ -8,8 +8,6 @@ export interface ConnectorFacts {
   linear: boolean;
   servicenowConnected: boolean;
   servicenow: boolean;
-  slackConnected: boolean;
-  slack: boolean;
   calendarConnected: boolean;
   calendarAgentsRead: boolean;
 }
@@ -26,7 +24,6 @@ export function connectorSummary(facts: ConnectorFacts): AgentConnector[] {
     { id: 'confluence', state: state(facts.confluence, facts.atlassianConnected) },
     { id: 'linear', state: state(facts.linear) },
     { id: 'servicenow', state: state(facts.servicenow, facts.servicenowConnected) },
-    { id: 'slack', state: state(facts.slack, facts.slackConnected) },
     {
       id: 'calendar',
       state: state(facts.calendarConnected && facts.calendarAgentsRead, facts.calendarConnected),

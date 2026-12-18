@@ -6,7 +6,6 @@ import { pruneUnlinkedAttachments } from '../persistence/attachments.ts';
 import { pruneProtocolLog } from '../persistence/audit-log.ts';
 import { pruneEmptyConversations } from '../persistence/conversations.ts';
 import type { Db } from '../persistence/db.ts';
-import { pruneSlackLog } from '../persistence/slack.ts';
 import { pruneRemoteAudit } from '../remote/store.ts';
 import { pruneHostedAudit } from '../hosted/providers.ts';
 import type { ActiveWork } from '../diagnostics/event-loop-lag.ts';
@@ -41,7 +40,6 @@ export async function pruneOldRows(options: StartupPrune): Promise<void> {
     ['unlinked attachments', () => pruneUnlinkedAttachments(db, workspaceId)],
     ['old audit entries', () => pruneProtocolLog(db, options.auditRetentionDays)],
     ['old hosted audit entries', () => pruneHostedAudit(db, options.auditRetentionDays)],
-    ['old Slack log rows', () => pruneSlackLog(db, LOG_RETENTION_DAYS)],
     ['old remote control entries', () => pruneRemoteAudit(db, LOG_RETENTION_DAYS)],
   ];
   const { chatFolders, researchCopies } = options;

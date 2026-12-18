@@ -73,7 +73,6 @@ describe('Spark tools held in a test run', () => {
     expect(kinds('spark_jira_edit')).toBe('ticket');
     expect(kinds('spark_servicenow_edit')).toBe('ticket');
     expect(kinds('spark_confluence_edit')).toBe('confluence');
-    expect(kinds('spark_slack_post')).toBe('slack');
     expect(kinds('spark_calendar_edit')).toBe('calendar');
     expect(kinds('spark_browser_act')).toBe('browser');
     expect(kinds('spark_mac_act')).toBe('mac');
@@ -92,8 +91,8 @@ describe('Spark tools held in a test run', () => {
       kind: 'ticket',
       summary: 'spark_transition_ticket: key SPARK-412, to In review',
     });
-    const leaked = heldTool('spark_slack_post', {
-      channel: '#eng',
+    const leaked = heldTool('spark_comment_ticket', {
+      key: 'SPARK-412',
       text: `token xoxb-${'1'.repeat(12)}-${'2'.repeat(12)}-${'a'.repeat(24)}\nsecond line`,
     }).summary;
     expect(leaked).not.toContain('xoxb-');

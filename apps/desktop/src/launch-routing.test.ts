@@ -8,17 +8,14 @@ const LINK = `spark-outpost://chat/${CHAT}`;
 
 function setup(argv: readonly string[] = [EXE], platform: NodeJS.Platform = 'win32') {
   const showSpark = vi.fn();
-  const slackCallback = vi.fn();
   const routing = createLaunchRouting({
     scheme: 'spark-outpost',
     argv,
     platform,
     showSpark,
-    slackCallback,
-    isSlackCallback: (url) => url.startsWith('spark-outpost://slack'),
   });
   const targets = { openChat: vi.fn(), runJumpTask: vi.fn() };
-  return { routing, targets, showSpark, slackCallback };
+  return { routing, targets, showSpark };
 }
 
 describe('launch routing', () => {
@@ -84,14 +81,14 @@ describe('launch routing', () => {
     expect(targets.openChat).toHaveBeenCalledWith(CHAT);
   });
 
-  it('shows Spark for a second launch with no link and hands Slack callbacks on', () => {
-    const { routing, targets, showSpark, slackCallback } = setup();
+  it('shows Spark for a second launch with no link and for a link that names no chat', () => {
+    const { routing, targets, showSpark } = setup();
     routing.ready(targets);
     routing.secondInstance([EXE]);
     expect(showSpark).toHaveBeenCalledTimes(1);
-    routing.openLink('spark-outpost://slack/callback?code=x');
-    expect(slackCallback).toHaveBeenCalledWith('spark-outpost://slack/callback?code=x');
+    routing.openLink('spark-outpost://elsewhere/page');
     expect(showSpark).toHaveBeenCalledTimes(2);
+    expect(targets.openChat).not.toHaveBeenCalled();
   });
 });
 

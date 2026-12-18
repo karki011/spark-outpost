@@ -398,7 +398,6 @@ export function Composer({
         items={attachments.items}
         onRemove={attachments.remove}
         onRetry={attachments.retry}
-        onAllowSlackChannel={attachments.allowSlackChannel}
       />
       <ComposerNotices live={attachments.notice} more={[notice, slash.open ? null : typedNote]} />
       <MemoryCommandNote

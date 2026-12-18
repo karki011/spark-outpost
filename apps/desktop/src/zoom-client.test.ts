@@ -35,7 +35,6 @@ describe('the Zoom app client ID', () => {
     const appPath = await folder({ 'zoom-oauth-client.json': FILE });
     const files = {
       googleClientFile: null,
-      slackClientIdFile: null,
       zoomClientFile: path.join(appPath, 'zoom-oauth-client.json'),
     };
     expect(await bakedServerEnv(appPath, files)).toEqual({ SPARK_ZOOM_CLIENT_ID: CLIENT_ID });

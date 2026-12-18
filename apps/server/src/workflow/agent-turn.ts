@@ -59,7 +59,6 @@ import { ASSISTANT_PREAMBLE } from '../companion/assistant.ts';
 import { startAssistantTurn, type AssistantTurn } from '../companion/assistant-turn.ts';
 import type { AssistantIdleCompaction } from '../companion/assistant-idle.ts';
 import { createRunObservations } from '../observations/run-observations.ts';
-import { SLACK_CONTEXT_OBSERVATION } from '../slack/thread.ts';
 import { createObservedEdits } from './observed-edits.ts';
 import { observeSession } from './session-audit.ts';
 import { watchedSends } from '../observations/send-watch.ts';
@@ -160,9 +159,6 @@ export async function runAgentTurn(
     runId: lease.runId,
     audit,
   });
-  if (await store.hasSlackContext(input.identity.threadId).catch(() => false)) {
-    observations.record({ source: 'private_data', label: SLACK_CONTEXT_OBSERVATION });
-  }
   const edits =
     input.mode === 'do' && !input.chatFolder
       ? createObservedEdits({

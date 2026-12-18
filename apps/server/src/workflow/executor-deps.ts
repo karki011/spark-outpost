@@ -9,7 +9,6 @@ import type { Db } from '../persistence/db.ts';
 import { runCommand } from '../setup/command.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import type { GitHubAppConfig } from '../ship/github/app-config.ts';
-import { slackSignInConfig } from '../slack/sign-in-config.ts';
 import { locateCli } from '../setup/verify.ts';
 import type { ApprovalWaiters } from './approval-waiters.ts';
 import { createProviders } from './providers.ts';
@@ -72,8 +71,6 @@ export function sparkToolDeps(context: SparkToolContext): {
     secrets,
     fetch,
     linearApiUrl: config.LINEAR_API_URL,
-    slackApiUrl: config.SLACK_API_URL,
-    slackSignIn: slackSignInConfig(config),
     github: sparkGitHub,
     branchPrefix: config.BRANCH_PREFIX,
     linkScheme: config.SPARK_LINK_SCHEME,

@@ -8,7 +8,6 @@ import {
 } from '../connectors/connector-open.ts';
 import { CALENDAR_PATH, ChevronIcon, ExternalLinkIcon, VideoIcon } from '../ui/icons.tsx';
 import { GitHubCard } from '../ship/GitHubCard.tsx';
-import { SLACK_DESCRIPTION, SlackCard } from '../slack/SlackCard.tsx';
 import { SlackcliCard } from '../slackcli/SlackcliCard.tsx';
 import { SLACKCLI_DESCRIPTION } from '../slackcli/slackcli-model.ts';
 import { ATLASSIAN_DESCRIPTION, AtlassianCard } from '../tickets/AtlassianCard.tsx';
@@ -79,18 +78,8 @@ export const connectors: Connector[] = [
     ),
   },
   {
-    id: 'slack',
-    name: 'Slack',
-    description: SLACK_DESCRIPTION,
-    icon: (
-      <ToolIcon>
-        <path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16" />
-      </ToolIcon>
-    ),
-  },
-  {
     id: 'slackcli',
-    name: 'Slack (slackcli)',
+    name: 'Slack',
     description: SLACKCLI_DESCRIPTION,
     icon: (
       <ToolIcon>
@@ -200,22 +189,12 @@ function ConnectorList({ listRef, paged, openId, toggle }: ConnectorListProps) {
             />
           );
         }
-        if (connector.id === 'linear') {
-          return (
-            <TicketSourceCard
-              key={connector.id}
-              source={connector.id}
-              icon={connector.icon}
-              description={connector.description}
-              open={openId === connector.id}
-              onToggle={() => toggle(connector.id)}
-            />
-          );
-        }
         return (
-          <SlackCard
+          <TicketSourceCard
             key={connector.id}
+            source="linear"
             icon={connector.icon}
+            description={connector.description}
             open={openId === connector.id}
             onToggle={() => toggle(connector.id)}
           />

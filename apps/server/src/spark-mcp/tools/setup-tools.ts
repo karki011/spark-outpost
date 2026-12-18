@@ -2,11 +2,9 @@ import {
   AUTONOMY_LEVELS,
   autonomyLabel,
   reaskPercent,
-  slackPlaceLabel,
   ticketSourceIdSchema,
   ticketSourceNames,
   type ProviderSetup,
-  type SlackConnection,
 } from '@spark-outpost/contracts';
 import { conversationProjectIds } from '../../agent-config/store.ts';
 import { loadUserPlugins } from '../../agent-config/user-plugins/choice.ts';
@@ -24,8 +22,7 @@ import { fullDiskAccessStatus } from '../../setup/full-disk-access.ts';
 import { gitHubStatus } from '../../ship/github/access.ts';
 import { GITHUB_VIA } from '../../ship/github/connection.ts';
 import { ticketConnections } from '../../tickets/connections.ts';
-import { slackStatus } from '../../slack/connection.ts';
-import { gitHubDepsFor, slackDepsFor, ticketDepsFor } from '../deps.ts';
+import { gitHubDepsFor, ticketDepsFor } from '../deps.ts';
 import { sparkTool, type SparkToolContext } from '../tool.ts';
 import { reportedModel } from '../../providers/reported-model.ts';
 
@@ -92,36 +89,12 @@ async function mcpServers({ deps, scope }: SparkToolContext) {
   }));
 }
 
-function slackFacts(connection: SlackConnection | null) {
-  if (!connection) return { connected: false };
-  return {
-    connected: true,
-    workspace: connection.team,
-    method: connection.method,
-    state: connection.state,
-    bot: connection.method === 'sign_in' ? null : connection.botName,
-    notifies: connection.member?.name ?? null,
-    tokens: connection.tokens,
-    capabilities: connection.capabilities,
-    allowedChannels: connection.allowedChannels.map((channel) => `#${channel.name}`),
-    allowedDirectMessages: connection.settings.allDirectMessages
-      ? 'all'
-      : connection.directMessages.allowed.map((dm) => slackPlaceLabel(dm)),
-    notify: connection.settings.notify,
-    quietWhenFocused: connection.settings.quietWhenFocused,
-    postUpdatesToThread: connection.settings.postUpdatesToThread,
-    checkedAt: connection.validatedAt,
-    ...(connection.lastProblem ? { lastProblem: connection.lastProblem } : {}),
-  };
-}
-
 async function connectors(context: SparkToolContext) {
   const { deps, scope } = context;
-  const [tickets, github, mcp, slack] = await Promise.all([
+  const [tickets, github, mcp] = await Promise.all([
     ticketConnections(ticketDepsFor(deps, scope)),
     gitHubStatus(gitHubDepsFor(deps, scope)),
     mcpServers(context),
-    slackStatus(slackDepsFor(deps, scope)),
   ]);
   const ticketSources = ticketSourceIdSchema.options.map((source) => {
     const connection = tickets.connections.find((entry) => entry.source === source);
@@ -170,8 +143,7 @@ async function connectors(context: SparkToolContext) {
     },
     tickets: ticketSources,
     mcpServers: mcp,
-    slack: slackFacts(slack.connection),
-    note: 'Spark connects GitHub, Jira, Linear and Slack itself; other services only as MCP servers.',
+    note: 'Spark connects GitHub, Jira and Linear itself, and Slack through slackcli (the Slack card; read it with the slackcli command); other services only as MCP servers.',
   };
 }
 
@@ -270,7 +242,7 @@ export const setupTools = [
     name: 'spark_connectors',
     title: 'Connectors',
     description:
-      "Whether GitHub, Jira, Linear and Slack are connected (account, site, last check; for Slack the workspace, which token types are saved, what each allows, allowed channels and notification choices) and the user's MCP servers (on or off, last connection test). Never returns tokens. Ticket, Slack and pull request tools come only while their connector is connected (Settings → Connectors), from the next message after connecting.",
+      "Whether GitHub, Jira and Linear are connected (account, site, last check) and the user's MCP servers (on or off, last connection test). Never returns tokens. Ticket and pull request tools come only while their connector is connected (Settings → Connectors), from the next message after connecting.",
     input: {},
     run: (_args, context) => connectors(context),
   }),

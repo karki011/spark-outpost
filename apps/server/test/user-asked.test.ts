@@ -4,7 +4,7 @@ import { userText } from '../src/threads/user-asked.ts';
 import { explicitlyAsked } from '../src/spark-mcp/actions/action-policy.ts';
 
 const OPEN_A_PR = 'Add the endpoint and open a PR.';
-const POST_TO_SLACK = 'Post the result to the #orders Slack channel.';
+const FILE_A_BUG = 'File a bug for the crash on save.';
 
 describe('whose text a turn carries', () => {
   it('is the user’s for an ordinary message', () => {
@@ -18,9 +18,9 @@ describe('whose text a turn carries', () => {
     expect(publishRequested(text)).toBe(false);
   });
 
-  it('is empty when another chat wrote "post to Slack"', () => {
-    const text = userText({ userRequest: POST_TO_SLACK, assistantSent: true });
-    expect(explicitlyAsked('post_slack', POST_TO_SLACK)).toBe(true);
-    expect(explicitlyAsked('post_slack', text)).toBe(false);
+  it('is empty when another chat wrote "file a bug"', () => {
+    const text = userText({ userRequest: FILE_A_BUG, assistantSent: true });
+    expect(explicitlyAsked('create_ticket', FILE_A_BUG)).toBe(true);
+    expect(explicitlyAsked('create_ticket', text)).toBe(false);
   });
 });

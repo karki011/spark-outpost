@@ -111,17 +111,19 @@ it('runs an offered action through the dispatcher and refuses unknown names and 
   const run = vi.fn(async () => ({ status: 'waiting_for_user' }));
   const nested = vi.fn(async () => ({}));
   const { bridge, audit } = fixture([
-    readTool(run, { name: 'spark_slack_post', acts: true, privateData: false }),
+    readTool(run, { name: 'spark_comment_ticket', acts: true, privateData: false }),
     readTool(nested, { name: 'spark_execute' }),
   ]);
-  expect(await bridge.invoke('spark_slack_post', { query: 'hello' }, bridge.signal)).toMatchObject({
+  expect(
+    await bridge.invoke('spark_comment_ticket', { query: 'hello' }, bridge.signal),
+  ).toMatchObject({
     isError: false,
     data: { status: 'waiting_for_user' },
   });
   expect(run).toHaveBeenCalledTimes(1);
   expect(audit.mock.calls.map((call) => call[1].params)).toEqual([
-    expect.objectContaining({ name: 'spark_slack_post', outcome: 'started' }),
-    expect.objectContaining({ name: 'spark_slack_post', outcome: 'completed' }),
+    expect.objectContaining({ name: 'spark_comment_ticket', outcome: 'started' }),
+    expect.objectContaining({ name: 'spark_comment_ticket', outcome: 'completed' }),
   ]);
   for (const name of ['spark_execute', 'spark_tickets', 'constructor']) {
     await expect(bridge.invoke(name, {}, bridge.signal)).rejects.toThrow('not available');

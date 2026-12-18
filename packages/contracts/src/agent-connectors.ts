@@ -6,7 +6,6 @@ export const agentConnectorIdSchema = z.enum([
   'confluence',
   'linear',
   'servicenow',
-  'slack',
   'calendar',
 ]);
 export type AgentConnectorId = z.infer<typeof agentConnectorIdSchema>;

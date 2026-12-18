@@ -30,7 +30,7 @@ test('Settings connects Atlassian after a visible check and collapses into a sum
   await openConnectors(page);
   const cards = page.locator('.cgrid > li');
   await expect(cards.nth(1)).toHaveAttribute('data-connector', 'atlassian');
-  await expect(cards.nth(3)).toHaveAttribute('data-connector', 'slack');
+  await expect(cards.nth(3)).toHaveAttribute('data-connector', 'slackcli');
   const jira = connectorCard(page, 'atlassian');
   await expect(connectorHead(jira)).toHaveAttribute('aria-expanded', 'false');
   await expect(connectorHead(connectorCard(page, 'linear'))).toHaveAttribute(

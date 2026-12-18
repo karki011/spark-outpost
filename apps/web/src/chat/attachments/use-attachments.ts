@@ -4,22 +4,15 @@ import {
   type Attachment,
   type AttachmentKind,
 } from '@spark-outpost/contracts';
-import type {
-  ChatSharePreview,
-  ProjectFile,
-  SlackNotAllowed,
-  SlackThreadPreview,
-} from '@spark-outpost/contracts';
+import type { ChatSharePreview, ProjectFile } from '@spark-outpost/contracts';
 import { attachmentUrl, classifyFile, uploadAttachment } from '../../api/attachments.ts';
 import { chatShareApi } from '../../api/chat-share.ts';
 import { ApiError } from '../../api/client.ts';
 import { projectsApi } from '../../api/projects.ts';
-import { allowSlackPlace, slackApi, slackNotAllowed } from '../../slack/slack-api.ts';
 
 export type AttachmentSource =
   | { type: 'upload'; file: File }
   | { type: 'repo'; projectId: string; path: string }
-  | { type: 'slack'; url: string }
   | { type: 'chat'; chatId: string };
 
 export interface PendingAttachment {
@@ -35,9 +28,7 @@ export interface PendingAttachment {
   error: string | null;
   retryable: boolean;
   attachment: Attachment | null;
-  slack?: SlackThreadPreview;
   chat?: ChatSharePreview;
-  blockedChannel?: SlackNotAllowed['channel'];
   pick?: PagePick;
 }
 
@@ -55,9 +46,7 @@ export interface AttachmentsState {
   add: (files: File[]) => void;
   addPick: (text: string, files: File[]) => void;
   addFromRepo: (projectId: string, file: ProjectFile) => void;
-  addSlack: (url: string) => void;
   addChat: (chatId: string) => void;
-  allowSlackChannel: (key: string) => void;
   remove: (key: string) => void;
   retry: (key: string) => void;
   clear: () => void;
@@ -113,7 +102,7 @@ function createRepoItem(projectId: string, file: ProjectFile): PendingAttachment
   };
 }
 
-type LinkedSource = Extract<AttachmentSource, { type: 'slack' | 'chat' }>;
+type LinkedSource = Extract<AttachmentSource, { type: 'chat' }>;
 
 function createLinkedItem(name: string, source: LinkedSource): PendingAttachment {
   return {
@@ -134,7 +123,6 @@ function createLinkedItem(name: string, source: LinkedSource): PendingAttachment
 
 interface Transferred {
   attachment: Attachment;
-  slack?: SlackThreadPreview;
   chat?: ChatSharePreview;
 }
 
@@ -143,10 +131,6 @@ async function transfer(
   signal: AbortSignal,
   onProgress: (progress: number) => void,
 ): Promise<Transferred> {
-  if (item.source.type === 'slack') {
-    const { attachment, preview } = await slackApi.context(item.source.url, signal);
-    return { attachment, slack: preview };
-  }
   if (item.source.type === 'chat') {
     const { attachment, preview } = await chatShareApi.context(item.source.chatId, signal);
     return { attachment, chat: preview };
@@ -172,13 +156,12 @@ function transferFile(
 
 function completed(
   item: PendingAttachment,
-  { attachment, slack, chat }: Transferred,
+  { attachment, chat }: Transferred,
 ): Partial<PendingAttachment> {
   const changes = { status: 'done', progress: 1, attachment } as const;
   if (item.source.type === 'upload') {
     return { ...changes, kind: attachment.kind, mediaType: attachment.mediaType };
   }
-  if (slack) return { ...changes, slack, name: attachment.name, size: attachment.size };
   if (chat) return { ...changes, chat, name: chat.title, size: attachment.size };
   return {
     ...changes,
@@ -230,9 +213,6 @@ export function useAttachments(): AttachmentsState {
               status: 'error',
               error: error instanceof Error ? error.message : 'Upload failed.',
               retryable: isRetryable(error, item.source),
-              ...(slackNotAllowed(error)
-                ? { blockedChannel: slackNotAllowed(error)!.channel }
-                : {}),
             });
           },
         )
@@ -281,16 +261,6 @@ export function useAttachments(): AttachmentsState {
     [append],
   );
 
-  const addSlack = useCallback(
-    (url: string) => {
-      const duplicate = itemsRef.current.some(
-        (item) => item.source.type === 'slack' && item.source.url === url,
-      );
-      if (!duplicate) append([createLinkedItem('Slack thread', { type: 'slack', url })]);
-    },
-    [append],
-  );
-
   const addChat = useCallback(
     (chatId: string) => {
       const duplicate = itemsRef.current.some(
@@ -299,21 +269,6 @@ export function useAttachments(): AttachmentsState {
       if (!duplicate) append([createLinkedItem('Spark chat', { type: 'chat', chatId })]);
     },
     [append],
-  );
-
-  const allowSlackChannel = useCallback(
-    (key: string) => {
-      const item = itemsRef.current.find((candidate) => candidate.key === key);
-      if (!item?.blockedChannel) return;
-      const restarted = { ...item, status: 'uploading', progress: 0, error: null } as const;
-      patch(key, restarted);
-      allowSlackPlace(item.blockedChannel).then(
-        () => start(restarted),
-        (error: unknown) =>
-          patch(key, { status: 'error', error: (error as Error).message, retryable: false }),
-      );
-    },
-    [patch, start],
   );
 
   const remove = useCallback(
@@ -362,9 +317,7 @@ export function useAttachments(): AttachmentsState {
     add,
     addPick,
     addFromRepo,
-    addSlack,
     addChat,
-    allowSlackChannel,
     remove,
     retry,
     clear,

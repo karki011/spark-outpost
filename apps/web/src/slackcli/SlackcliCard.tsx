@@ -198,7 +198,7 @@ export function SlackcliCard({
   return (
     <ConnectorCard
       connectorId="slackcli"
-      name="Slack (slackcli)"
+      name="Slack"
       icon={icon}
       status={status.data ? slackcliLine(status.data) : SLACKCLI_DESCRIPTION}
       badge={status.isPending ? 'checking' : ready ? 'connected' : null}

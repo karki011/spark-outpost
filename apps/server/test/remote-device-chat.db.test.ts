@@ -210,9 +210,7 @@ describe('focus reported per client', () => {
     await phone
       .send('post', '/api/presence', { focused: true, clientId: 'local:tab-1' })
       .expect(204);
-    await mac
-      .send('post', '/api/presence', { focused: false, clientId: 'tab-1' })
-      .expect(204);
+    await mac.send('post', '/api/presence', { focused: false, clientId: 'tab-1' }).expect(204);
     await mac.send('post', '/api/presence', { focused: true }).expect(204);
 
     expect(focused).toEqual({

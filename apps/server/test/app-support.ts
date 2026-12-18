@@ -34,8 +34,6 @@ export interface TestAppOptions {
   githubApp?: AppOptions['githubApp'];
   githubSignInSleep?: AppOptions['githubSignInSleep'];
   linearApiUrl?: string;
-  slackApiUrl?: string;
-  slackSignIn?: AppOptions['slackSignIn'];
   focus?: AppOptions['focus'];
   locateGh?: () => Promise<string | null>;
   openFolder?: AppOptions['openFolder'];
@@ -109,8 +107,6 @@ export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOpti
     githubApp: options.githubApp,
     ...(options.githubSignInSleep ? { githubSignInSleep: options.githubSignInSleep } : {}),
     linearApiUrl: options.linearApiUrl,
-    slackApiUrl: options.slackApiUrl,
-    slackSignIn: options.slackSignIn,
     ...(options.focus ? { focus: options.focus } : {}),
     locateGh: options.locateGh ?? (async () => null),
     ...(options.deleteSettleMs === undefined ? {} : { deleteSettleMs: options.deleteSettleMs }),

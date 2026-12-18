@@ -20,7 +20,7 @@ const memorySecretsSchema = z.partialRecord(
   z.union([
     connectableIdSchema,
     z.literal('github'),
-    z.enum(['ticket:linear', 'ticket:jira', 'slack:bot', 'slack:user', 'slack:app']),
+    z.enum(['ticket:linear', 'ticket:jira']),
     z.templateLiteral(['signin:', z.uuid()]),
   ]),
   z.string().min(1),
@@ -98,12 +98,6 @@ const configSchema = z.object({
     .default(''),
   LINEAR_API_URL: providerUrl.optional(),
   ACP_REGISTRY_URL: providerUrl.optional(),
-  SLACK_API_URL: providerUrl.optional(),
-  SPARK_SLACK_CLIENT_ID: z
-    .string()
-    .trim()
-    .regex(/^(?:\d{1,20}\.\d{1,20})?$/)
-    .default(''),
   SPARK_GOOGLE_CLIENT_ID: z
     .string()
     .trim()

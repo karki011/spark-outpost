@@ -11,7 +11,6 @@ import {
   STUB_PORT,
   X_API_KEY_MODEL,
 } from './stub-config.ts';
-import { SLACK_LEGACY_USER_SCOPES, fakeSlack } from '../../apps/server/test/fake-slack.ts';
 import { ticketFakes } from './ticket-stub.ts';
 import { handleGoogle, handlesGoogle } from './google-stub.ts';
 import { handleZoom, handlesZoom } from './zoom-stub.ts';
@@ -139,8 +138,6 @@ async function serviceNowFaults(req: IncomingMessage, res: ServerResponse) {
   tickets.serviceNowFaults(JSON.parse(text) as { denied?: string[]; limited?: number });
   send(res, 200, { ok: true });
 }
-let slack = fakeSlack();
-
 const ACP_REGISTRY = {
   version: '1.0.0',
   agents: [
@@ -174,30 +171,6 @@ const server = createServer((req, res) => {
   if (path && handlesGoogle(path)) return void handleGoogle(req, res, path);
   if (path && handlesZoom(path)) return void handleZoom(req, res, path);
   if (path && handlesHostedSpark(path)) return void handleHostedSpark(req, res, path);
-  if (path === '/slack-test/reset') {
-    slack = fakeSlack();
-    return send(res, 200, { ok: true });
-  }
-  if (path === '/slack-test/legacy-scopes') {
-    slack.userScopes = SLACK_LEGACY_USER_SCOPES;
-    return send(res, 200, { ok: true });
-  }
-  if (path === '/slack-test/posted') return send(res, 200, slack.posted);
-  if (path === '/slack-test/authorize') {
-    const wanted = new URL(req.url ?? '', 'http://stub').searchParams;
-    slack.oauth.deny = wanted.get('deny');
-    return send(res, 200, { redirect: slack.oauth.authorize(wanted.get('url') ?? '') });
-  }
-  if (path === '/slack-test/oauth') {
-    const { access, refresh, requests, revoked } = slack.oauth;
-    return send(res, 200, { access, refresh, requests, revoked });
-  }
-  if (path === '/slack-test/end-sign-in') {
-    slack.oauth.access = null;
-    slack.oauth.failRefresh = 'invalid_refresh_token';
-    return send(res, 200, { ok: true });
-  }
-  if (path?.startsWith('/slack/api/')) return void slack.handle(req, res);
   if (path === '/tickets-test/reset') {
     tickets.reset();
     return send(res, 200, { ok: true });

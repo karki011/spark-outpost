@@ -23,10 +23,9 @@ const CONNECTORS = [
   { id: 'github', state: 'on' },
   { id: 'jira', state: 'on' },
   { id: 'confluence', state: 'on' },
-  { id: 'slack', state: 'switch_off' },
   { id: 'calendar', state: 'on' },
   { id: 'linear', state: 'not_connected' },
-  { id: 'servicenow', state: 'not_connected' },
+  { id: 'servicenow', state: 'switch_off' },
 ];
 
 function plugin(name: string, extra: Record<string, unknown>) {

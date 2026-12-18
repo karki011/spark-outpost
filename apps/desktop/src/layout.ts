@@ -3,7 +3,6 @@ import { GOOGLE_CLIENT_FILE_NAME } from './google-client.ts';
 import { MICROSOFT_CLIENT_FILE_NAME } from './microsoft-client.ts';
 import { CLOUDFLARE_CLIENT_FILE_NAME, SHARE_WORKER_FILE } from './cloudflare-client.ts';
 import { ZOOM_CLIENT_FILE_NAME } from './zoom-client.ts';
-import { SLACK_CLIENT_ID_FILE_NAME } from './slack-sign-in.ts';
 import { WIN_HELPER_EXE } from './win-helper/protocol.ts';
 import { cloudflaredFile, cloudflaredFolder } from './cloudflared.ts';
 
@@ -24,7 +23,6 @@ export interface AppLayout {
   zoomClientFile: string | null;
   cloudflareClientFile: string | null;
   shareWorkerFile: string;
-  slackClientIdFile: string | null;
 }
 
 export interface LayoutSource {
@@ -57,7 +55,6 @@ export function appLayout(source: LayoutSource): AppLayout {
       zoomClientFile: null,
       cloudflareClientFile: null,
       shareWorkerFile: path.join(appPath, SHARE_WORKER_FILE),
-      slackClientIdFile: null,
     };
   }
   const repoRoot = path.resolve(appPath, '../..');
@@ -83,6 +80,5 @@ export function appLayout(source: LayoutSource): AppLayout {
     zoomClientFile: path.join(repoRoot, '.local', ZOOM_CLIENT_FILE_NAME),
     cloudflareClientFile: path.join(repoRoot, '.local', CLOUDFLARE_CLIENT_FILE_NAME),
     shareWorkerFile: path.join(appPath, SHARE_WORKER_FILE),
-    slackClientIdFile: path.join(repoRoot, '.local', SLACK_CLIENT_ID_FILE_NAME),
   };
 }

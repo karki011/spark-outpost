@@ -26,7 +26,7 @@ import { configuredBackup } from '../persistence/startup-backup.ts';
 import { migrateOrExit } from '../persistence/migrate-startup.ts';
 import { listen } from '../persistence/notifications.ts';
 import { runCommand } from '../setup/command.ts';
-import { configuredSecretStore } from '../setup/secrets.ts';
+import { configuredSecretStore, forgetRemovedSlackSecrets } from '../setup/secrets.ts';
 import { processKillsSent } from '../terminal/process-group.ts';
 import { loginShellSpawner } from '../terminal/pty.ts';
 import { savedPort, savePort } from '../terminal/tmux/stable-port.ts';
@@ -59,7 +59,6 @@ import { resetAtStartup } from './startup-reset.ts';
 import { systemPortProbe } from '../terminal/chat-port-probe.ts';
 import { chatPortWatcher, type ChatPortWatcher } from '../terminal/chat-port-watcher.ts';
 import { postgresPort } from '../terminal/chat-ports.ts';
-import { resolveRunTarget } from './run-target.ts';
 import { startPushServices } from '../remote/push-services.ts';
 import { connectRemoteSparkPort } from '../remote-sparks/bridge.ts';
 import { connectDesktopCalendar } from '../calendar/host-client.ts';
@@ -74,8 +73,6 @@ import { createTunnelRunner } from '../cloudflare/tunnel-runner.ts';
 import { startCloudCalendars } from '../calendar/cloud-sources.ts';
 import { microsoftClientConfig } from '../calendar/microsoft/config.ts';
 import { CALENDAR_WRITTEN_CHANNEL, agentCalendarHosts } from '../calendar/agent/access.ts';
-import { startSlackSocket } from '../slack/socket.ts';
-import { startSlackServices } from './slack-services.ts';
 import { ClientFocus, FOCUS_TTL_MS } from '../remote/client-focus.ts';
 import { armShutdownWatchdog, runShutdownSteps } from './shutdown-steps.ts';
 import { createPolisher } from '../composer-polish/polisher.ts';
@@ -120,11 +117,6 @@ const [listener, clouds] = await Promise.all([
   resetAtStartup({ db, workspaceId, agentTerminals }),
 ]);
 const focus = new ClientFocus(Date.now, FOCUS_TTL_MS);
-const { slackSignIn, slackDeps, slackNotifier, slackMentions } = startSlackServices(
-  config,
-  { db, workspaceId, secrets },
-  focus,
-);
 const googleCalendar = clouds?.google ?? null;
 const microsoftCalendar = clouds?.microsoft ?? null;
 let calendarTicker: CalendarTicker | null = null;
@@ -146,10 +138,6 @@ calendarTicker = desktopCalendar
       push: pushNotifier,
     })
   : null;
-const slackSocket = startSlackSocket({
-  ...slackDeps,
-  runTarget: (conversationId) => resolveRunTarget({ db, workspaceId }, conversationId),
-});
 const endpoints = {
   anthropicBaseUrl: config.ANTHROPIC_BASE_URL,
   openaiBaseUrl: config.OPENAI_BASE_URL,
@@ -167,7 +155,6 @@ const ship = shipDepsOf({
 });
 const chatAsks = askDelivery(db, undefined, { ship });
 const appEvents = new AppEventFeed(undefined, (event) => {
-  slackNotifier.changed(event);
   pushNotifier.changed(event);
   chatAsks.changed(event);
   if (event.kind === 'pull_request') pullRequestChanged(db, workspaceId);
@@ -254,8 +241,6 @@ const startingNativeMcp = startSparkMcpHost(
     secrets,
     fetch,
     linearApiUrl: config.LINEAR_API_URL,
-    slackApiUrl: config.SLACK_API_URL,
-    slackSignIn,
     github: {
       runCommand,
       apiUrl: config.GITHUB_API_URL,
@@ -367,10 +352,7 @@ const { app, reconcileRemote } = createAppParts({
   githubApiUrl: config.GITHUB_API_URL,
   githubApp,
   linearApiUrl: config.LINEAR_API_URL,
-  slackApiUrl: config.SLACK_API_URL,
-  slackSignIn,
   focus,
-  slackSocket,
   acpRegistry: acpRegistry(config.ACP_REGISTRY_URL ? { url: config.ACP_REGISTRY_URL } : {}),
   pushKeys: remotePushKeys,
   pushTest: (deviceId) => pushNotifier.test(deviceId),
@@ -432,7 +414,7 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
   };
   void sweepAtStart(pruning);
   pruneSchedule = schedulePrune({ ...pruning, work: activeWork });
-  void slackSocket.refresh();
+  void forgetRemovedSlackSecrets(secrets);
   if (hosted) return startHostedSweeps(db, workspaceId, hosted.settings, secrets);
   reconcileRemote().catch((error: unknown) => {
     console.error('Could not check Tailscale Serve', (error as Error).message);
@@ -478,9 +460,6 @@ const shutdown = async (keepTerminals = false) => {
     ['weekly writers', () => weeklyWriters.stop()],
     ['workflow schedules', () => workflowScheduler?.stop()],
     ['pull request reviews', () => reviewRunner?.stop()],
-    ['Slack socket', () => slackSocket.stop()],
-    ['Slack notifier', () => slackNotifier.stop()],
-    ['Slack mentions', () => slackMentions.stop()],
     ['calendar ticker', () => calendarTicker?.stop()],
     ['Google Calendar', () => googleCalendar?.stop()],
     ['Microsoft Calendar', () => microsoftCalendar?.stop()],
