@@ -145,14 +145,16 @@ test.describe('waiting for you', () => {
   test('with reduced motion the line holds still and still jumps', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openWaitingChat(page, [grep]);
+    const approval = card(page, /^Run .+\?$/);
+    await expect(approval).toBeInViewport();
     await scrollAway(page);
+    await expect(approval).not.toBeInViewport();
     await expect(waiting(page)).toBeVisible();
     const animation = await line(page)
       .locator('.cs-blob .mark-tile')
       .evaluate((element) => getComputedStyle(element).animationName);
     expect(animation).toBe('none');
     await waiting(page).click();
-    const approval = card(page, /^Run .+\?$/);
     await expect(approval).toBeInViewport();
     await expect(approval.locator('.appr-h')).toBeFocused();
   });

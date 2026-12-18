@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { redactText, type PullFiles } from '@spark-outpost/contracts';
 import { trackedPullsOf } from '../persistence/tracked-pulls.ts';
+import { isSecretPath } from '../projects/path-policy.ts';
 import { connectionsFor, type GitHubDeps } from '../ship/github/access.ts';
 import { repoPath, type GitHubConnection } from '../ship/github/connection.ts';
 import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
@@ -9,6 +10,7 @@ const count = z.number().int().nonnegative().nullish();
 const pageSchema = z.array(
   z.object({
     filename: z.string().min(1),
+    previous_filename: z.string().nullish(),
     additions: count,
     deletions: count,
     patch: z.string().nullish(),
@@ -35,10 +37,13 @@ export async function readFilePages(
       if (paths.has(file.filename))
         throw new Error('Pull request changed while loading. Refresh to try again.');
       paths.add(file.filename);
-      const patch =
-        file.patch && file.patch.length <= Math.min(remaining, MAX_PATCH)
-          ? redactText(file.patch)
-          : null;
+      const secret =
+        isSecretPath(file.filename) ||
+        (file.previous_filename && isSecretPath(file.previous_filename));
+      const limit = Math.min(remaining, MAX_PATCH);
+      const redacted =
+        !secret && file.patch && file.patch.length <= limit ? redactText(file.patch) : null;
+      const patch = redacted && redacted.length <= limit ? redacted : null;
       remaining -= patch?.length ?? 0;
       files.push({
         path: file.filename,
@@ -49,7 +54,12 @@ export async function readFilePages(
     }
     if (batch.length < GITHUB_PAGE_SIZE) return { files, more: false };
   }
-  return { files, more: true };
+  const next = await connection.get(
+    `${path}/files?per_page=1&page=${files.length + 1}`,
+    pageSchema,
+    'checking for more changed files',
+  );
+  return { files, more: next.length > 0 };
 }
 
 export async function watchedFiles(deps: GitHubDeps, conversationId: string, watchId: string) {
