@@ -283,7 +283,11 @@ export function askMarks(asks: readonly ChatAsk[]): SteerMark[] {
   });
 }
 
-export function seenAfter(parts: readonly TurnRowPart[], index: number): SteerSeen {
+export function seenAfter(
+  parts: readonly TurnRowPart[],
+  index: number,
+  started = false,
+): SteerSeen {
   const own = parts[index];
   const wrote = own?.kind === 'steers' && own.wroteAfter;
   const fromAgent = (part: TurnRowPart) => part.kind !== 'steers' && part.kind !== 'asks';
@@ -291,6 +295,6 @@ export function seenAfter(parts: readonly TurnRowPart[], index: number): SteerSe
   return {
     taken: wrote || later.length > 0,
     answered: wrote || later.some((part) => part.kind === 'text'),
-    shown: wrote || parts.some(fromAgent),
+    shown: started || wrote || parts.some(fromAgent),
   };
 }

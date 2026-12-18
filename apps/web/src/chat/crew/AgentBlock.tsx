@@ -187,6 +187,7 @@ function AgentBody({
     steers: steers?.marks ?? [],
     cards: timeline.marks,
   });
+  const shown = steps.length > 0 || Boolean(text) || cards.pending.length > 0;
   const status = blockStatus(
     agent,
     { steps, waiting: cards.pending.length > 0, started: Boolean(text) },
@@ -206,7 +207,7 @@ function AgentBody({
             todo: null,
             answers: NO_ANSWERS,
           }}
-          steers={(ids, index) => steers?.view(ids, seenAfter(parts, index))}
+          steers={(ids, index) => steers?.view(ids, seenAfter(parts, index, shown))}
           cards={(ids) =>
             ids.flatMap((id) => {
               const card = timeline.byId.get(id);

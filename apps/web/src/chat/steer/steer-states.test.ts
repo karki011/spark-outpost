@@ -43,6 +43,7 @@ describe('a message sent to a running solo turn', () => {
     const steers: TurnRowPart = { kind: 'steers', key: 's', ids: ['a'], wroteAfter: false };
     const text: TurnRowPart = { kind: 'text', key: 't', text: 'On it.' };
     expect(seenAfter([steers], 0).shown).toBe(false);
+    expect(seenAfter([steers], 0, true).shown).toBe(true);
     expect(seenAfter([text, steers], 1)).toEqual({ taken: false, answered: false, shown: true });
   });
 

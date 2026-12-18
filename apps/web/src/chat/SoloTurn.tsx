@@ -320,7 +320,7 @@ export function SoloTurn({
       detail={detail}
       run={run}
       crew={false}
-      seen={seenAfter(parts, index)}
+      seen={seenAfter(parts, index, !unstarted || cards.pending.length > 0)}
     />
   );
   const mood = turnMood({
