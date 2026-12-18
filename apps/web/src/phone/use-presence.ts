@@ -1,16 +1,19 @@
 import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { slackApi, slackKeys } from './slack-api.ts';
+import { z } from 'zod';
+import { request } from '../api/client.ts';
 
 const HEARTBEAT_MS = 30_000;
 const CLIENT_ID = crypto.randomUUID();
 
 const focusedNow = () => document.visibilityState === 'visible' && document.hasFocus();
 
-export function useSlackPresence(remote: boolean): void {
-  const status = useQuery({ queryKey: slackKeys.status, queryFn: slackApi.status });
-  const wanted = remote || status.data?.connection?.settings.quietWhenFocused === true;
+const reportPresence = (focused: boolean): Promise<null> =>
+  request(z.null(), '/presence', {
+    method: 'POST',
+    body: JSON.stringify({ focused, clientId: CLIENT_ID }),
+  });
 
+export function usePresence(wanted: boolean): void {
   useEffect(() => {
     if (!wanted) return;
     let last: boolean | null = null;
@@ -18,7 +21,7 @@ export function useSlackPresence(remote: boolean): void {
       const focused = focusedNow();
       if (!force && focused === last) return;
       last = focused;
-      void slackApi.presence(focused, CLIENT_ID).catch(() => undefined);
+      void reportPresence(focused).catch(() => undefined);
     };
     const changed = () => report(false);
     const beat = setInterval(() => {

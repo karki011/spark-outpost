@@ -71,7 +71,7 @@ function SlackDetail({ item }: { item: PendingAttachment }) {
   const { slack } = item;
   if (!slack) return <small>Reading the thread…</small>;
   return (
-    <small className="att-slack">
+    <small className="att-detail">
       {slackPlace(slack.channel)} · {slack.author} · {slack.firstLine}
     </small>
   );
@@ -90,7 +90,7 @@ function ChatChip({ item, onRemove }: { item: PendingAttachment; onRemove: () =>
       {view ? <FileIcon /> : <ProgressRing progress={0} label="Reading the chat" />}
       <span className="att-name">{view?.title ?? item.name}</span>
       {view ? (
-        <small className="att-slack">
+        <small className="att-detail">
           {view.project} · <b className="att-state">{view.state}</b>
         </small>
       ) : (

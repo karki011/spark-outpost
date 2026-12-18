@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { attachmentSchema } from './attachments.ts';
 import type { ConversationSummary } from './conversations.ts';
-import { SPARK_URL_SCHEME } from './slack.ts';
+import { SPARK_URL_SCHEME } from './chat-link.ts';
 
 export const CHAT_SHARE_STATES = ['working', 'needs_you', 'failed', 'done', 'idle'] as const;
 export const chatShareStateSchema = z.enum(CHAT_SHARE_STATES);

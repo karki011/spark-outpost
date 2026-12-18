@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { attachmentSchema } from './attachments.ts';
+import { SPARK_URL_SCHEME } from './chat-link.ts';
 import { ticketStartModeSchema } from './tickets.ts';
 
 export const SLACK_START_CALLBACK = 'spark_start_work';
@@ -319,11 +320,6 @@ export type SlackStatus = z.infer<typeof slackStatusSchema>;
 
 export const slackTestResponseSchema = z.object({ sentTo: z.string() });
 
-export const slackPresenceRequestSchema = z.object({
-  focused: z.boolean(),
-  clientId: z.string().min(1).max(64).optional(),
-});
-
 export const slackLinkRequestSchema = z.object({ url: z.string().trim().min(1).max(2000) });
 
 export const slackThreadPreviewSchema = z.object({
@@ -401,19 +397,6 @@ export const isSlackMessageUrl = (raw: string): boolean => parseSlackMessageUrl(
 
 export function escapeSlackText(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
-export const SPARK_URL_SCHEME = 'spark-outpost';
-
-export function sparkChatLink(conversationId: string, scheme: string = SPARK_URL_SCHEME): string {
-  return `${scheme}://chat/${conversationId}`;
-}
-
-const CHAT_ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-
-export function parseSparkChatLink(raw: string, scheme: string = SPARK_URL_SCHEME): string | null {
-  if (!/^[a-z][a-z0-9-]*$/.test(scheme)) return null;
-  return new RegExp(`^${scheme}://chat/(${CHAT_ID})$`).exec(raw)?.[1] ?? null;
 }
 
 export interface SlackCallback {

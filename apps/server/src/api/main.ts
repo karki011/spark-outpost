@@ -76,6 +76,7 @@ import { microsoftClientConfig } from '../calendar/microsoft/config.ts';
 import { CALENDAR_WRITTEN_CHANNEL, agentCalendarHosts } from '../calendar/agent/access.ts';
 import { startSlackSocket } from '../slack/socket.ts';
 import { startSlackServices } from './slack-services.ts';
+import { ClientFocus, FOCUS_TTL_MS } from '../remote/client-focus.ts';
 import { armShutdownWatchdog, runShutdownSteps } from './shutdown-steps.ts';
 import { createPolisher } from '../composer-polish/polisher.ts';
 import { schedulePrune, sweepAtStart, type PruneSchedule } from './startup-prune.ts';
@@ -118,11 +119,12 @@ const [listener, clouds] = await Promise.all([
   desktopCalendar ? startCloudCalendars(config, { db, workspaceId, secrets, fetch }) : null,
   resetAtStartup({ db, workspaceId, agentTerminals }),
 ]);
-const { slackSignIn, slackDeps, focus, slackNotifier, slackMentions } = startSlackServices(config, {
-  db,
-  workspaceId,
-  secrets,
-});
+const focus = new ClientFocus(Date.now, FOCUS_TTL_MS);
+const { slackSignIn, slackDeps, slackNotifier, slackMentions } = startSlackServices(
+  config,
+  { db, workspaceId, secrets },
+  focus,
+);
 const googleCalendar = clouds?.google ?? null;
 const microsoftCalendar = clouds?.microsoft ?? null;
 let calendarTicker: CalendarTicker | null = null;
@@ -367,7 +369,7 @@ const { app, reconcileRemote } = createAppParts({
   linearApiUrl: config.LINEAR_API_URL,
   slackApiUrl: config.SLACK_API_URL,
   slackSignIn,
-  slackNotifier,
+  focus,
   slackSocket,
   acpRegistry: acpRegistry(config.ACP_REGISTRY_URL ? { url: config.ACP_REGISTRY_URL } : {}),
   pushKeys: remotePushKeys,

@@ -85,7 +85,7 @@ import { useAttentionTitle } from './use-attention-title.ts';
 import { useAlertingChats } from '../attention/use-attention.ts';
 import { useAttentionReport } from '../desktop/use-attention-report.ts';
 import { useChatRequests } from './chat-request.ts';
-import { useSlackPresence } from '../slack/use-slack-presence.ts';
+import { usePresence } from '../phone/use-presence.ts';
 import { focusCardFromNotification } from '../chat/status/focus-pending.ts';
 import { useNotificationChats } from '../phone/use-notification-chats.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
@@ -204,7 +204,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     [setSettings, setView],
   );
   useViewOpeners(showView);
-  useSlackPresence(remote);
+  usePresence(remote);
   const openChatAndFocusCard = useStableCallback((chatId: string, cardId: string | null) => {
     setSettings(null);
     openChat(chatId);

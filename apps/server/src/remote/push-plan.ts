@@ -1,6 +1,5 @@
 import { terminalLabel, type NativeTerminalSession } from '@spark-outpost/contracts';
 import { redactText } from '../audit/redact.ts';
-import { notifyLine } from '../slack/notify-plan.ts';
 
 export interface PushCandidate {
   key: string;
@@ -61,6 +60,26 @@ const TERMINAL_WAITING = new Set<NativeTerminalSession['state']>([
   'waiting_for_input',
 ]);
 
+const PLAN_KINDS = new Set(['plan', 'pieces']);
+const QUESTION_KINDS = new Set([
+  'clarify',
+  'retry',
+  'budget',
+  'merge_conflict',
+  'stuck',
+  'verify',
+  'ownership',
+  'pr_split',
+  'compact',
+]);
+
+export function approvalLine(detail: string | null): string {
+  if (detail && PLAN_KINDS.has(detail)) return 'Has a plan for you to review';
+  if (detail === 'accept') return 'Has changes for you to review';
+  if (detail && QUESTION_KINDS.has(detail)) return 'Has a question for you';
+  return 'Needs your approval';
+}
+
 function candidateLine(candidate: PushCandidate): string {
   if (candidate.kind === 'run-done') return 'Finished';
   if (candidate.kind === 'run-failed') return 'Failed';
@@ -70,12 +89,7 @@ function candidateLine(candidate: PushCandidate): string {
       ? `${terminalLabel(state)} in the terminal`
       : 'Needs you in the terminal';
   }
-  return notifyLine({
-    key: candidate.key,
-    event: 'needs_you',
-    detail: candidate.detail,
-    url: null,
-  });
+  return approvalLine(candidate.detail);
 }
 
 function counted(lines: readonly string[]): string[] {

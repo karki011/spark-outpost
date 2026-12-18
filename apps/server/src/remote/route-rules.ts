@@ -152,7 +152,7 @@ GET /api/slack
 GET /api/slack/channels
 GET /api/slack/direct-messages
 POST /api/slack/context
-POST /api/slack/presence
+POST /api/presence
 POST /api/slack/start
 GET /api/tasks/:id
 GET /api/tasks/:id/artifacts/:file

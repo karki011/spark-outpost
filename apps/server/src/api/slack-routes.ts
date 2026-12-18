@@ -7,7 +7,6 @@ import {
   slackChannelIdSchema,
   slackConversationIdSchema,
   slackLinkRequestSchema,
-  slackPresenceRequestSchema,
   slackSignInCallbackRequestSchema,
   slackSignInFlowSchema,
   startSlackRequestSchema,
@@ -30,7 +29,6 @@ import {
 } from '../slack/connection.ts';
 import { slackContextFromLink } from '../slack/context.ts';
 import { allowOneSlackDm, allowSlackDms, listSlackDms } from '../slack/direct.ts';
-import type { SlackNotifier } from '../slack/notifier.ts';
 import { createSlackSignIn } from '../slack/sign-in.ts';
 import type { SlackSignInConfig } from '../slack/sign-in-config.ts';
 import { sendTestNotification } from '../slack/test-message.ts';
@@ -42,7 +40,6 @@ import {
   SlackChannelNotAllowedError,
   SlackNotConnectedError,
 } from '../slack/web-api.ts';
-import { presenceClientOf } from '../remote/principal.ts';
 import { resolveRunTarget } from './run-target.ts';
 import { BadRequestError, parseBody } from './validation.ts';
 
@@ -54,7 +51,6 @@ export interface SlackRouteDeps {
   fixedRunProvider?: string;
   slackApiUrl?: string | undefined;
   slackSignIn?: SlackSignInConfig | null | undefined;
-  slackNotifier?: Pick<SlackNotifier, 'setFocused'>;
   slackSocket?: Pick<SlackSocket, 'state' | 'refresh'>;
 }
 
@@ -211,12 +207,6 @@ export function slackRoutes(routeDeps: SlackRouteDeps): Router {
 
   router.post('/slack/test', async (_req, res) => {
     res.json(await sendTestNotification(deps));
-  });
-
-  router.post('/slack/presence', (req, res) => {
-    const { focused, clientId } = parseBody(slackPresenceRequestSchema, req);
-    routeDeps.slackNotifier?.setFocused(focused, presenceClientOf(res, clientId));
-    res.status(204).end();
   });
 
   router.post('/slack/context', async (req, res) => {

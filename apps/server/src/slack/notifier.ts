@@ -8,19 +8,18 @@ import {
   slackChatThread,
 } from '../persistence/slack.ts';
 import { openSlack, slackNotifyTarget, type SlackDeps } from './connection.ts';
+import { NotifyBatcher } from '../remote/notify-batcher.ts';
 import {
-  NotifyBatcher,
   notificationText,
   notifyDecision,
   threadUpdateText,
   type NotifyCandidate,
   type NotifyChat,
 } from './notify-plan.ts';
-import { ClientFocus, DEFAULT_FOCUS_CLIENT } from './client-focus.ts';
+import { ClientFocus, DEFAULT_FOCUS_CLIENT, FOCUS_TTL_MS } from '../remote/client-focus.ts';
 import { sendSlackMessage } from './post.ts';
 
 export const NOTIFY_BATCH_MS = 20_000;
-export const FOCUS_TTL_MS = 45_000;
 export const DIRECT_CHAT_TITLE = 'A chat that read your Slack direct messages';
 const WATCHED_KINDS = new Set(['approval', 'run', 'conversation', 'pull_request', 'task']);
 
@@ -73,7 +72,7 @@ async function candidates(
   return rows;
 }
 
-export async function chatOf(
+async function chatOf(
   deps: Pick<SlackDeps, 'db' | 'workspaceId'>,
   conversationId: string,
 ): Promise<NotifyChat | null> {

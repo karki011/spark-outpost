@@ -36,7 +36,7 @@ export interface TestAppOptions {
   linearApiUrl?: string;
   slackApiUrl?: string;
   slackSignIn?: AppOptions['slackSignIn'];
-  slackNotifier?: AppOptions['slackNotifier'];
+  focus?: AppOptions['focus'];
   locateGh?: () => Promise<string | null>;
   openFolder?: AppOptions['openFolder'];
   terminals?: TerminalSessions;
@@ -111,7 +111,7 @@ export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOpti
     linearApiUrl: options.linearApiUrl,
     slackApiUrl: options.slackApiUrl,
     slackSignIn: options.slackSignIn,
-    ...(options.slackNotifier ? { slackNotifier: options.slackNotifier } : {}),
+    ...(options.focus ? { focus: options.focus } : {}),
     locateGh: options.locateGh ?? (async () => null),
     ...(options.deleteSettleMs === undefined ? {} : { deleteSettleMs: options.deleteSettleMs }),
     ...(options.openFolder ? { openFolder: options.openFolder } : {}),
