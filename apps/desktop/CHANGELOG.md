@@ -6,7 +6,7 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
 ## 0.1.6-beta.3
 
-- **Use Slack through slackcli.** Open **Settings → Connectors → Slack (slackcli)**, select **Install slackcli**, then **Sign in to Slack**. Agents can then read, search, post, reply, react and send files as you, in every signed-in workspace. Spark asks before an agent sends or changes anything unless your Spark rules say otherwise.
+- **Use Slack through slackcli.** Open **Settings → Connectors → Slack (slackcli)**, select **Install slackcli**, then **Sign in to Slack**. Agents can then read, search, post, reply, react and send files as you, in every signed-in workspace. In Claude chats Spark asks before an agent sends or changes anything, unless your Spark rules say otherwise. Codex modes that run commands without asking are not checked.
 - **One sidebar for Lookout, chats and camps.** New users start on Lookout, and Spark keeps your saved view. A hidden sidebar slides out when the pointer reaches the left edge.
 - **A new chat opens at once** instead of waiting on the server, and Spark reloads less when a turn finishes, so the app stays responsive while several chats work.
 - **Use your claude.ai connectors in Claude chats.** Turn on **Use my claude.ai connectors** in **Settings → Chats & autonomy → Agent sessions**. Every connector call follows the chat's agent mode.
