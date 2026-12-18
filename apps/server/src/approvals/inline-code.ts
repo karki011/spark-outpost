@@ -97,8 +97,10 @@ export function withoutHereText(command: string): string {
     .replace(HERESTRING, ' ');
 }
 
-const RUNS_HERE_TEXT =
-  /(?:^|[\s;&|(/])(?:sh|bash|zsh|dash|ksh|fish|python[\d.]*|node|ruby|perl|php|ssh|eval|xargs|sudo|env)\b/;
+const RUNNER = 'sh|bash|zsh|dash|ksh|fish|python[\\d.]*|node|ruby|perl|php|ssh|eval|xargs|sudo|env';
+const RUNS_HERE_TEXT = new RegExp(
+  `(?:^|[\\s;&|(])(?:${RUNNER})\\b|(?:^|[;&|(])\\s*(?:[\\w.~-]*/)+(?:${RUNNER})\\b`,
+);
 
 export function withoutDataHeredocs(command: string): string {
   return command.replace(HEREDOC, (match: string, ...groups: unknown[]) => {

@@ -39,8 +39,6 @@ export interface SlackcliServiceDeps {
 
 const DETAILS_FRESH_MS = 10_000;
 
-const STATUS_REREADS = 2;
-
 async function recorded(recordFile: string): Promise<string | null> {
   try {
     return (await readFile(recordFile, 'utf8')).trim() || null;
@@ -75,6 +73,11 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
   let signInFailed = false;
   const now = deps.now ?? Date.now;
   let asked: { file: string; at: number; answer: ReturnType<typeof ask> } | null = null;
+  let changes = 0;
+  const forget = () => {
+    asked = null;
+    changes += 1;
+  };
   const ask = (file: string) =>
     Promise.all([deps.account(file), deps.installedVersion(file), deps.workspaces(file)]);
   const details = (file: string) => {
@@ -83,13 +86,11 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
     return asked.answer;
   };
   const current = async (file: string) => {
-    let found = await details(file);
-    for (let again = 0; again < STATUS_REREADS; again += 1) {
-      const answer = details(file);
-      found = await answer;
-      if (asked?.answer === answer) break;
+    for (;;) {
+      const before = changes;
+      const found = await details(file);
+      if (changes === before) return found;
     }
-    return found;
   };
   const status = async (): Promise<SlackcliStatus> => {
     const [file, ours] = await Promise.all([deps.find(), installedCopy(deps.recordFile)]);
@@ -125,7 +126,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
         });
       throw error;
     } finally {
-      asked = null;
+      forget();
     }
   };
   return {
@@ -157,7 +158,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
           .then((worked) => {
             signInFailed = !worked;
             signingIn = false;
-            asked = null;
+            forget();
           });
       }
       return status();
@@ -168,7 +169,7 @@ export function slackcliService(deps: SlackcliServiceDeps): SlackcliService {
         await removeOwnCopy(deps.recordFile);
         await rm(deps.recordFile, { force: true });
         signInFailed = false;
-        asked = null;
+        forget();
         return status();
       }),
   };
