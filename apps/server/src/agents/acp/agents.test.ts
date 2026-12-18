@@ -139,12 +139,7 @@ describe('Claude session options', () => {
       'ExitPlanMode',
       'AskUserQuestion',
     ]);
-    expect(asking.settings.permissions.ask).toEqual([
-      'WebFetch',
-      'Monitor',
-      GIT_CONFIG_ASK_RULE,
-      SLACKCLI_ASK_RULE,
-    ]);
+    expect(bashAsks(asking)).toEqual([GIT_CONFIG_ASK_RULE, SLACKCLI_ASK_RULE]);
     expect(project.settings.permissions).not.toHaveProperty('ask');
     expect(project.tools).not.toContain('WebFetch');
     expect(chat.settings.permissions).not.toHaveProperty('ask');
