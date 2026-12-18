@@ -10,10 +10,10 @@ export async function shot(page: Page, name: string): Promise<void> {
 
 export async function railShot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
-  const rail = await page.getByRole('navigation', { name: 'Camps' }).boundingBox();
+  const sidebar = await page.getByRole('navigation', { name: 'Camps' }).boundingBox();
   const viewport = page.viewportSize();
-  if (!rail || !viewport) return;
-  const top = Math.max(0, rail.y + rail.height - 220);
+  if (!sidebar || !viewport) return;
+  const top = Math.max(0, sidebar.y + sidebar.height - 220);
   await page.screenshot({
     path: path.join(SHOTS, `update-${name}.png`),
     clip: { x: 0, y: top, width: 300, height: viewport.height - top },

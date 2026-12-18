@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { addSpark, openSparkEditor } from './crew-files-kit.ts';
@@ -265,7 +265,7 @@ test('the assistant’s name saves to About me', async ({ page }) => {
 
 test('Home’s assistant box saves a command without asking the assistant', async ({ page }) => {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const box = page.getByRole('textbox', { name: 'Ask Spark' });
   await box.fill('Juniper, remember we ship on Thursdays');
   await expect(page.locator('.hbox-note')).toHaveText(

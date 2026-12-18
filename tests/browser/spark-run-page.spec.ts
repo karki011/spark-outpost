@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { asPairedPhone } from './paired-phone.ts';
-import { openCommands, openRailMenu } from './rail-menu.ts';
+import { openCommands, openDestination } from './command-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 
 test.beforeEach(async () => {
@@ -10,7 +10,7 @@ test.beforeEach(async () => {
 
 async function openSparkRun(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Spark Run');
+  await openDestination(page, 'Spark Run');
   return page.getByRole('main', { name: 'Spark Run' });
 }
 

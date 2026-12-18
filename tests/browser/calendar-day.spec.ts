@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -27,7 +27,7 @@ test.afterAll(() => {
 
 async function openDay(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Today');
+  await openDestination(page, 'Today');
   await today(page).getByRole('radio', { name: 'Day' }).click();
 }
 

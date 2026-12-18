@@ -11,13 +11,14 @@
   gap: var(--space-2);
 }
 .nav-profile {
+  flex-wrap: wrap;
   border-top: 1px solid var(--line);
   padding-top: var(--space-2);
   margin-top: var(--space-2);
   flex-shrink: 0;
 }
 .nav-profile .icon-btn,
-.nav-profile .rail-btn,
+.nav-profile .nav-control,
 .nav-pin-row .icon-btn {
   flex-shrink: 0;
 }

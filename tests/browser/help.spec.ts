@@ -2,7 +2,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { FEEDBACK_SETTINGS_FOCUS } from '../../packages/contracts/src/desktop-help.ts';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SAVED = '/Users/tester/Downloads/spark-outpost-diagnostics-2026-10-01-120000.zip';
 const LOGS = '/Users/tester/Library/Application Support/Spark Outpost/logs';

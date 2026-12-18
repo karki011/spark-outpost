@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { emitVoice, installFakeVoice, press, voiceCalls } from './fake-voice.ts';
 import { continueButton, dialog, fakeFullDiskAccess } from './onboarding-flow.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 async function openVoiceSettings(page: Page) {
   await page.goto('/');

@@ -10,7 +10,7 @@ import {
 } from './ticket-seed.ts';
 import { LINEAR_KEY } from '../../apps/server/test/fake-linear.ts';
 import { withDesktopBrowser } from './desktop-browser.ts';
-import { seedPins, openRailMenu, clickSettings } from './rail-menu.ts';
+import { seedPins, openDestination, clickSettings } from './command-menu.ts';
 
 const main = (page: Page) => page.getByRole('main', { name: 'Tickets' });
 const section = (page: Page, name: string) => main(page).getByRole('region', { name, exact: true });
@@ -238,7 +238,7 @@ test('the Tickets strip shows the Home brief, and each side links to the other',
   await openTickets(page);
   await expect(section(page, 'Needs you').locator('li')).toHaveCount(3, { timeout: 15_000 });
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const pickup = page.getByRole('region', { name: 'Brief', exact: true });
   const items = pickup.getByRole('list', { name: 'Pick up where you left off' });
   await expect(items.getByRole('listitem')).toHaveCount(3, { timeout: 15_000 });
@@ -325,7 +325,7 @@ for (const failure of [false, true]) {
       await synced;
       await expect(refresh).toBeEnabled();
     }
-    await openRailMenu(page, 'Home');
+    await openDestination(page, 'Home');
     await expect(main(page)).toHaveCount(0);
   });
 }
@@ -382,7 +382,7 @@ test('sync completion leaves ticket menus and Start work dismissible', async ({ 
     await row(page, 'API-81').getByRole('button').first().click();
     await expect(main(page).getByRole('complementary', { name: 'API-81 details' })).toBeVisible();
   }
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(main(page)).toHaveCount(0);
 });
 
@@ -410,12 +410,12 @@ test('loading and closing Sessions leaves Tickets interactive', async ({ page })
   await expect(page.getByRole('searchbox')).toHaveValue('API-77');
   await home.click();
   await expect(main(page)).toHaveCount(0);
-  await openRailMenu(page, 'Tickets');
+  await openDestination(page, 'Tickets');
   await main(page).getByRole('radio', { name: 'Compact', exact: true }).click();
   await expect(main(page)).toHaveClass(/compact/);
 });
 
-test('preloading Browser from its rail button does not cover Tickets', async ({ page }) => {
+test('preloading Browser from its pinned destination does not cover Tickets', async ({ page }) => {
   await withDesktopBrowser(page);
   await connectTickets(page, ['jira']);
   await openTickets(page);
@@ -439,6 +439,6 @@ test('preloading Browser from its rail button does not cover Tickets', async ({ 
   await expect(main(page)).toHaveClass(/compact/);
   await page.getByRole('searchbox').fill('API-77');
   await expect(page.getByRole('searchbox')).toHaveValue('API-77');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(main(page)).toHaveCount(0);
 });

@@ -8,7 +8,7 @@ import { browseTo } from './add-folder-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { CLONE_TEST_ROOT } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 let base = '';
 

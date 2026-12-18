@@ -15,7 +15,7 @@ import { BUSY_MACHINE, frameWork, PRODUCTION, writeReport, type FrameWork } from
 import { openPhone, resetPhone, setFakeTailscale, startPairing, turnOn } from './phone-support.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { toggleHeaderPane } from './header-menu.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.use({ trace: 'off' });
 

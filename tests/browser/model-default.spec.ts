@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { asPairedPhone } from './paired-phone.ts';
@@ -7,7 +7,7 @@ import { pickerPanel } from './permissions-kit.ts';
 import { resetWithAgents } from './project-chat-kit.ts';
 import { expandSection } from './provider-screen.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 import { newChatBox } from './home-kit.ts';
 
 const SHOTS = process.env.SPARK_NO_AUTO_SHOTS ?? '';
@@ -102,7 +102,7 @@ test('the Settings default is the model new chats start on', async ({ page }) =>
 
 test('the next Home draft after a send keeps following the Settings default', async ({ page }) => {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await pickSettingsDefault(page, 'Opus 5.5');
   const composer = await newChatBox(page);
   const picker = composer.getByRole('button', { name: /^Model and effort/ });

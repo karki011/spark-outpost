@@ -8,7 +8,7 @@ import { archiveInactive } from '../../apps/server/src/workflow/archive-inactive
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 let base = '';
 

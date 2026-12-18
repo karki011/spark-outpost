@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addSpark } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
@@ -15,7 +15,7 @@ const box = (page: Page) => home(page).getByRole('textbox', { name: 'Ask Spark' 
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
@@ -38,11 +38,11 @@ test('the strip loads in one request and opens a Spark’s page', async ({ page 
   await expect(strip(page).getByRole('button', { name: /^Wren: Idle/ })).toBeVisible();
   expect([...new Set(requests)]).toEqual(['/api/teammates']);
 
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   requests.length = 0;
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(strip(page).getByRole('button', { name: /^Wren: Idle/ })).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(requests.length).toBeLessThanOrEqual(1);
@@ -66,7 +66,7 @@ test('Home keeps the draft, the caret, the focus and the scroll across a visit t
   await box(page).evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(6, 6));
   await strip(page).getByRole('button', { name: /^Pip:/ }).click();
   await expect(page.locator('main.sparks')).toBeVisible();
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
 
   await expect(box(page)).toHaveValue('half a thought about retries');
   await expect(box(page)).toBeFocused();
@@ -81,9 +81,9 @@ test('Home keeps the draft, the caret, the focus and the scroll across a visit t
   await expect
     .poll(() => page.evaluate(() => document.querySelector('.home')?.scrollTop))
     .toBe(kept);
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBe(kept);
 });
 

@@ -23,7 +23,7 @@ import {
 } from './responsive-kit.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { closeChatMenu, headerPaneItem, openChatMenu } from './header-menu.ts';
-import { openSidebar, openCommands, openRailMenu } from './rail-menu.ts';
+import { openSidebar, openCommands, openDestination } from './command-menu.ts';
 import { newChatBox } from './home-kit.ts';
 
 test.describe.configure({ timeout: 120_000 });
@@ -161,7 +161,7 @@ for (const size of TOUCH_SIZES) {
     await shot(page, 'home-talk-to-menu');
     await page.keyboard.press('Escape');
 
-    await openRailMenu(page, 'Analytics');
+    await openDestination(page, 'Analytics');
     await page.getByText('Custom', { exact: true }).click();
     const calendar = page.getByRole('dialog', { name: 'Choose a custom date range' });
     await expectInsideViewport(page, calendar);
@@ -169,7 +169,7 @@ for (const size of TOUCH_SIZES) {
     await shot(page, 'analytics-custom-range');
     await page.keyboard.press('Escape');
 
-    await openRailMenu(page, 'Camps');
+    await openDestination(page, 'Camps');
     if (phone) {
       await page.getByRole('button', { name: 'Chat actions' }).click();
       const menu = page.locator('.head-menu-pop');
@@ -228,7 +228,7 @@ test('a paired phone hides what only works on the Mac', async ({ browser }) => {
   await shot(phone, 'remote-settings-reset-off');
   await phone.keyboard.press('Escape');
 
-  await openRailMenu(phone, 'Remote control');
+  await openDestination(phone, 'Remote control');
   await expect(phone.getByRole('heading', { name: 'Connected to your Mac' })).toBeVisible();
   await expect(phone.getByText('Maya’s iPhone')).toBeVisible();
   await expect(phone.getByText('https://mac.tail.test')).toBeVisible();
@@ -243,7 +243,7 @@ test('a phone paired to a Windows PC names the PC', async ({ browser }) => {
   const phone = await openTouch(browser, PHONE, 'chats', (opened) =>
     asRemote(opened, {}, 'windows'),
   );
-  await openRailMenu(phone, 'Remote control');
+  await openDestination(phone, 'Remote control');
   await expect(phone.getByRole('heading', { name: 'Connected to your PC' })).toBeVisible();
   await expect(phone.getByText(/Change these on your PC/)).toBeVisible();
   await expect(phone.getByText(/your Mac/)).toHaveCount(0);
@@ -351,7 +351,7 @@ test('the desktop sidebar prioritizes starting, searching and monitoring chats',
     /^Lookout/,
     /^History/,
   ]);
-  await shot(page, 'rail');
+  await shot(page, 'sidebar');
 });
 
 test('the web app manifest and phone icons are served', async ({ page }) => {

@@ -6,7 +6,7 @@ import { resetTestDatabase } from './database.ts';
 import { editedChat } from './edited-chat.ts';
 import { FITS, menuFit } from './menu-fit-kit.ts';
 import { openChats } from './navigation.ts';
-import { openSidebar } from './rail-menu.ts';
+import { openSidebar } from './command-menu.ts';
 import { chatRepo, type ChatRepo } from './project-chat-kit.ts';
 import { openTouch, PHONE, shot, smallTapTargets } from './responsive-kit.ts';
 import { seedChats } from './sidebar-seed.ts';

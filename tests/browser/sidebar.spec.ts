@@ -6,7 +6,7 @@ import { openTestDb, resetTestDatabase } from './database.ts';
 import { useSystemTheme } from './docs-seed.ts';
 import { seedPrFollowUp } from './pr-follow-up-seed.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { openChats, openSidebarFilter } from './navigation.ts';
 
 const REVIEW_SHOTS = process.env.REVIEW_SHOTS ?? '';
@@ -297,9 +297,9 @@ test('collapses the sidebar, remembers it, and opens a drawer on small screens',
   await expect(page.locator('.chat-title')).toHaveText('Second chat');
   await expect(sidebar(page)).not.toBeInViewport();
 
-  await openRailMenu(page, 'Tickets');
+  await openDestination(page, 'Tickets');
   await expect(page.getByRole('heading', { name: 'See your tickets here' })).toBeVisible();
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(page.locator('.chat-title')).toHaveText('Second chat');
 });
 

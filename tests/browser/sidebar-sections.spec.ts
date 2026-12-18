@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -204,7 +204,7 @@ test('⌃⌘S, the sidebar button and the Camps command collapse and reopen', as
   );
   await hide.click();
   await expect(show).toBeFocused();
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
   await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(300);
 });

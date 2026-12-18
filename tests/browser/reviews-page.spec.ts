@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openCommands } from './rail-menu.ts';
+import { openCommands } from './command-menu.ts';
 import { resetTestDatabase } from './database.ts';
 import {
   ago,

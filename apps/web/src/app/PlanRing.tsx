@@ -50,7 +50,7 @@ export function PlanRing() {
     <>
       <button
         type="button"
-        className="rail-btn plan-ring"
+        className="nav-control plan-ring"
         aria-label={`${providerName(plan.provider)} plan limits`}
         {...triggerProps}
         aria-describedby={textId}

@@ -5,7 +5,7 @@ import { resetTestDatabase } from './database.ts';
 import { REJECTED_KEY_MARKER } from './stub-config.ts';
 import { openChats } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const ZAI_KEY = 'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6.GlmTestTail';
 const NOTE =

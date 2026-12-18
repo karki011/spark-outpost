@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 export async function openChats(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
 }
 
 export async function openFromMore(page: Page, place: 'Sparks' | 'Map'): Promise<void> {
-  await openRailMenu(page, place);
+  await openDestination(page, place);
 }
 
 export async function chooseSessionType(page: Page, type: 'Chat' | 'Terminal'): Promise<void> {

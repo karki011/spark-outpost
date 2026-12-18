@@ -6,7 +6,7 @@ import {
 } from '../../packages/contracts/src/index.ts';
 import { calendarCard } from './calendar-card.ts';
 import { resetTestDatabase } from './database.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openSettingsTab } from './command-menu.ts';
 
 const card = calendarCard;
 const ACCOUNT = '2f0b8c1e-6a4d-4e7b-9c3f-5a1d2e3f4b6c';

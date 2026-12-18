@@ -4,7 +4,7 @@ import { openTestDb, resetTestDatabase } from './database.ts';
 import { editedChat } from './edited-chat.ts';
 import { pickPermission } from './permissions-kit.ts';
 import { chatRepo, type ChatRepo } from './project-chat-kit.ts';
-import { openSidebar } from './rail-menu.ts';
+import { openSidebar } from './command-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 import {
   DESKTOP,

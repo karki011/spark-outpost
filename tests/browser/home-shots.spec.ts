@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -25,7 +25,7 @@ async function shoot(page: Page, name: string) {
 }
 
 async function goHome(page: Page) {
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
 }
 
 async function seedBusyChats() {
@@ -70,7 +70,7 @@ test('Home screenshots', async ({ page }) => {
   await expect(page.getByRole('region', { name: /^Working now/ })).toBeVisible();
   await shoot(page, 'busy');
 
-  await openRailMenu(page, 'Tickets');
+  await openDestination(page, 'Tickets');
   await expect(page.locator('.tk .brief li').first()).toBeVisible({ timeout: 15_000 });
   for (const theme of THEMES) {
     await useTheme(page, theme);

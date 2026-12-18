@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test('a camp lesson requires approval and pauses when the script changes', async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });

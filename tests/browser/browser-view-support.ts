@@ -1,11 +1,11 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, type Page } from '@playwright/test';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 
 export async function openBrowserView(page: Page) {
   await withDesktopBrowser(page);
   await page.goto('/');
-  await openRailMenu(page, 'Browser');
+  await openDestination(page, 'Browser');
   const side = page.getByRole('navigation', { name: 'Browser' });
   await expect(side).toBeVisible();
   return side;

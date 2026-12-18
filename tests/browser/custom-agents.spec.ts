@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { formatArgs } from '../../apps/web/src/providers/agents/command-line.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const FIXTURE = join(import.meta.dirname, '../../apps/server/test/fake-custom-agent.ts');

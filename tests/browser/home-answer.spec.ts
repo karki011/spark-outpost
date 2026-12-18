@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { home, newChatBox } from './home-kit.ts';
@@ -32,7 +32,7 @@ test('an ordinary command card is allowed from its Home row and the run continue
   });
   expect(response.ok()).toBe(true);
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const composer = (await newChatBox(page)).getByRole('textbox', { name: 'Message' });
   await composer.fill('Run the tests #approve');
   await composer.press('Enter');
@@ -70,7 +70,7 @@ test('an ordinary card answered from Needs you leaves and moves focus to the nex
     { title: 'Deploy the docs', run: { status: 'awaiting_approval' }, approval: command },
   ]);
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const first = needs(page)
     .getByRole('button', { name: /^Allow once: / })
     .first();
@@ -102,7 +102,7 @@ test('a held, instruction or question card shows no Allow or Deny, only Open cha
     },
   ]);
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(needs(page).getByRole('button', { name: /^Answer: / })).toHaveCount(3);
   await expect(home(page).getByRole('button', { name: /^(Allow once|Deny): / })).toHaveCount(0);
 });
@@ -115,7 +115,7 @@ test('a refused answer puts the row back with the reason', async ({ page }) => {
     route.fulfill({ status: 409, json: { error: 'This card was already answered.' } }),
   );
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await home(page).getByRole('button', { name: 'Allow once: Deploy the site' }).click();
   await expect(home(page).getByRole('alert')).toContainText('Could not answer');
   await expect(

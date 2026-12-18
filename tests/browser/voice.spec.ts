@@ -7,7 +7,7 @@ import { emitVoice, installFakeVoice, press, say, voiceCalls } from './fake-voic
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { connectTickets, resetTicketFakes } from './ticket-seed.ts';
-import { clickSettings, openSettingsTab } from './rail-menu.ts';
+import { clickSettings, openSettingsTab } from './command-menu.ts';
 
 let base = '';
 

@@ -20,7 +20,7 @@ import {
   turnOn,
   WIDE,
 } from './phone-support.ts';
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 const STUDIO = 'studio.tail1234.ts.net';
 const ONE_PIXEL_PNG =
@@ -185,8 +185,8 @@ test('saved Sparks show their status, what waits there, and open from their row'
   await page.getByRole('menuitem', { name: 'Open in new window' }).click();
   await expect.poll(() => opened).toHaveLength(2);
 
-  const rail = page.getByRole('navigation', { name: 'Camps' });
-  const switcher = rail.getByRole('button', {
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
+  const switcher = sidebar.getByRole('button', {
     name: 'This computer. 2 requests waiting on other computers',
   });
   await expect(switcher).toBeInViewport();
@@ -252,7 +252,7 @@ test('a pairing request shows on any screen, and not twice on the Devices tab', 
   const main = await openPhone(page);
   await turnOn(page);
   const code = await startPairing(page);
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const prompt = page.getByRole('complementary', { name: 'Pairing request' });
   await expect(prompt).toHaveCount(0);
 
@@ -280,7 +280,7 @@ test('a pairing request shows on any screen, and not twice on the Devices tab', 
   await expect(prompt).toHaveCount(0);
   await expect(main.locator('.ph-found').getByText('Laptop computer')).toBeVisible();
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await prompt.getByRole('button', { name: 'Confirm' }).focus();
   await page.keyboard.press('Enter');
   await expect(prompt).toHaveCount(0);
@@ -304,8 +304,8 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
   await dialog.getByLabel('Name').fill('Studio Mac');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  const rail = page.getByRole('navigation', { name: 'Camps' });
-  await expect(rail.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
+  const sidebar = page.getByRole('navigation', { name: 'Camps' });
+  await expect(sidebar.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
 
   const ownActions = own.getByRole('button', { name: 'Actions for This computer' });
   await ownActions.click();
@@ -314,7 +314,7 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
   await page.keyboard.press('Enter');
   await expect(own.getByText('Office', { exact: true })).toBeVisible();
   await expect(ownActions).toBeFocused();
-  const switcher = rail.getByRole('button', { name: 'Office', exact: true });
+  const switcher = sidebar.getByRole('button', { name: 'Office', exact: true });
   await expect(switcher).toBeVisible();
 
   const studio = card.getByRole('listitem').filter({ hasText: 'Studio Mac' });
@@ -351,7 +351,7 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
 
   await ownActions.click();
   await page.getByRole('menuitem', { name: 'Use computer name' }).click();
-  await expect(rail.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
 });
 
 test('outside the app the card only says where other Sparks open', async ({ page }) => {

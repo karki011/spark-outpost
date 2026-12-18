@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings, openRailMenu } from './rail-menu.ts';
+import { clickSettings, openDestination } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -14,7 +14,7 @@ const typeBadge = (page: Page) => article(page).locator('.docs-crumb .docs-type'
 
 async function openDocs(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Docs');
+  await openDestination(page, 'Docs');
   await expect(pageTitle(page)).toHaveText('What do you want to do?');
 }
 
@@ -75,7 +75,7 @@ test('Docs opens on a short list of tasks, and a task opens its how-to with a de
   await page.reload();
   await expect(pageTitle(page)).toHaveText('Answer an approval card');
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(page).not.toHaveURL(/#\/docs/);
   await page.goto('/#/docs/jev#what-it-costs');
   await expect(docs(page).getByRole('heading', { name: 'What it costs' })).toBeFocused();

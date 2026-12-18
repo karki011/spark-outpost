@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { CALENDAR_PATH } from '../ui/icons.tsx';
-import { ICON, SPARKS_ICON, REMOTE_ICON, THREADS_ICON } from './rail-icons.tsx';
-import './rail.css';
+import { ICON, SPARKS_ICON, REMOTE_ICON, THREADS_ICON } from './navigation-icons.tsx';
+import './navigation-controls.css';
 
 export type AppView =
   | 'home'

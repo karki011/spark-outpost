@@ -10,7 +10,7 @@ import {
   resetWithAgents,
   send,
 } from './project-chat-kit.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SEND_OR_QUEUE_SHOTS ?? '';
 

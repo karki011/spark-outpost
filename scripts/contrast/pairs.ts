@@ -17,7 +17,7 @@ import { ISLAND_PAIRS } from './island-pairs.ts';
 import { MAP } from './map-pairs.ts';
 import { PHONE } from './phone-pairs.ts';
 import { PULL_REQUESTS } from './pull-request-pairs.ts';
-import { RAIL_CLOCK } from './rail-clock-pairs.ts';
+import { COMMAND_CLOCK } from './command-clock-pairs.ts';
 import { SIDEBAR_CARDS } from './sidebar-card-pairs.ts';
 import { CACHE_BADGE, CACHE_BADGE_HUES } from './cache-badge-pairs.ts';
 import { CALENDAR_SELECTION } from './calendar-selection-pairs.ts';
@@ -69,7 +69,7 @@ export const PAIRS: Pair[] = [
   ...PHONE,
   ...PULL_REQUESTS,
   ...COMMANDS,
-  ...RAIL_CLOCK,
+  ...COMMAND_CLOCK,
   ...CALENDAR_SELECTION,
   ...CACHE_BADGE,
 ];

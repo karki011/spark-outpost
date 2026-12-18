@@ -1,4 +1,4 @@
-import { openCommands } from './rail-menu.ts';
+import { openCommands } from './command-menu.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

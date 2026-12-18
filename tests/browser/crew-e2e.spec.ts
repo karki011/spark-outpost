@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { crewFileSchema, sparkFolderSchema } from '../../packages/contracts/src/crew-files.ts';
 import { workflowRunSchema } from '../../packages/contracts/src/crew-run.ts';
@@ -131,7 +131,7 @@ test('a Spark with a skill and a two-step workflow are built on the page and run
   };
   expect(stored.triggers.commit).toBe(true);
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(open).toHaveCount(0);
   await openFromMore(page, 'Sparks');
   await expect(open.getByRole('tab', { name: /^When it runs/ })).toHaveAttribute(

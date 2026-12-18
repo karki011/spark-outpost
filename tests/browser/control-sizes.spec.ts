@@ -1,8 +1,8 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SIZES: Record<string, number[]> = {
   '.btn:not(.wrap, .sm, .xs)': [40],
@@ -85,7 +85,7 @@ test.beforeEach(async ({ page }) => {
 
 test('the message box and chat list use the shared control sizes', async ({ page }) => {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(page.locator('#home-title')).toBeVisible();
   await expectSizes(page, 'Home');
   await openChats(page);

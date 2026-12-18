@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
@@ -47,7 +47,7 @@ test('the model picker lists the legacy model last with its tag and lets you pic
   page,
 }) => {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await newChatBox(page);
   await page.getByRole('button', { name: /^Model and effort/ }).click();
   const panel = page.getByRole('dialog', { name: 'Model, effort, and permissions' });

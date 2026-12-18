@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { openCommands, seedPins } from './rail-menu.ts';
+import { openCommands, seedPins } from './command-menu.ts';
 
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude', 'codex'] });

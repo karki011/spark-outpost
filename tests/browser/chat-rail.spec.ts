@@ -33,7 +33,7 @@ import {
   turns,
   workPanel,
 } from './chat-rail-kit.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 async function setWideWindows(page: Page, choice: string) {
   await clickSettings(page);

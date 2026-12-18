@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.ISLAND_SHOTS ?? '';
 const island = (page: Page) => page.getByRole('region', { name: 'Spark Island' });

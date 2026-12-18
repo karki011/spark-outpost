@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
@@ -44,7 +44,7 @@ test('Fast mode is one switch beside model and effort, kept per chat and hidden 
   page,
 }) => {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await newChatBox(page);
   const panel = await openPicker(page);
   const fast = panel.getByRole('switch', { name: 'Fast mode' });

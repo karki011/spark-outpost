@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { seedChats } from './sidebar-seed.ts';
@@ -47,7 +47,7 @@ async function openHomeWithRunningChat(page: Page, title: string): Promise<strin
     (response) => response.url().endsWith('/api/events') && response.status() === 200,
   );
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(section(page, /^Working/)).toContainText(title);
   await connected;
   return chatId!;

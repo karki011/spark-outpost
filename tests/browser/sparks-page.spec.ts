@@ -11,7 +11,7 @@ import {
 } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
-import { openRailMenu, clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 import { openFromMore } from './navigation.ts';
 
 const SHOTS = 'test-results/sparks-page';
@@ -284,7 +284,7 @@ test('unsaved edits survive opening another file and leaving the page', async ({
   await editor(page).fill('Instructions, edited.');
   await tree(page).getByRole('treeitem', { name: 'notes.txt' }).click();
   await expect(editor(page)).toHaveValue('Notes.');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await openFromMore(page, 'Sparks');
   await openSpark(page, 'Security');
   await openFiles(page);
@@ -389,7 +389,7 @@ test('Settings has no Sparks section; the left bar opens the page', async ({ pag
   await expect(settings.getByRole('tab', { name: 'Sparks' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(page.locator('#home-title')).toBeVisible();
   await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
@@ -413,7 +413,7 @@ async function asPairedDevice(page: Page, settings: boolean) {
     });
   });
   await page.reload();
-  await openRailMenu(page, 'Sparks');
+  await openDestination(page, 'Sparks');
 }
 
 test('a phone reads the page; a paired device edits behind Change settings', async ({ page }) => {
@@ -421,7 +421,7 @@ test('a phone reads the page; a paired device edits behind Change settings', asy
   files.put(id, 'SPARK.md', 'Instructions.');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await openRailMenu(page, 'Sparks');
+  await openDestination(page, 'Sparks');
   await openSpark(page, 'Security');
   await openFiles(page);
   await expect(editor(page)).toHaveValue('Instructions.');

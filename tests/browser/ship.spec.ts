@@ -9,7 +9,7 @@ import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { FAKE_GH_STATE, STUB_PORT } from './stub-config.ts';
 import { turnDone } from './project-chat-kit.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const GITHUB_DESCRIPTION =
   'Ship commits and pushes with your own Git. Opening a pull request needs GitHub.';

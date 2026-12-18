@@ -1,46 +1,24 @@
-.rail-btn {
+.nav-control {
   position: relative;
-  z-index: 1;
-  width: 56px;
-  padding: 8px 0 6px;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  justify-content: center;
   align-items: center;
-  gap: 4px;
-  border-radius: 13px;
+  gap: var(--space-1);
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
-  transition: color 0.2s;
 }
 
-.rail-btn svg {
-  transition:
-    transform 0.2s var(--out),
-    color 0.2s;
-}
-
-.rail-btn:hover {
+.nav-control:hover {
+  background: var(--raise);
   color: var(--text);
 }
 
-.rail-btn:hover svg {
-  transform: translateY(-2px);
-}
-
-.rail-btn:active svg {
-  transform: scale(0.88);
-}
-
-.rail-btn[aria-current='page'] {
-  color: var(--text);
-}
-
-.rail-btn[aria-current='page'] svg {
-  color: var(--accent-text);
-}
-
-.rbadge {
+.nav-badge {
   position: absolute;
   top: 3px;
   right: 9px;

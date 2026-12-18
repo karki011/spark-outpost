@@ -2,7 +2,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { apiNow, matchApiClock } from './api-clock.ts';
 import { resetTestDatabase } from './database.ts';
-import { openRailMenu, openSettingsTab } from './rail-menu.ts';
+import { openDestination, openSettingsTab } from './command-menu.ts';
 import { FAKE_CALENDAR_STATE } from './stub-config.ts';
 
 test.skip(
@@ -29,7 +29,7 @@ test.afterAll(() => {
 
 async function openMeetings(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Today');
+  await openDestination(page, 'Today');
   await today(page).getByRole('tab', { name: 'Transcripts' }).click();
 }
 
@@ -126,7 +126,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
   const response = await page.request.post('/api/calendar/disconnect', { data: {} });
   expect(response.ok()).toBe(true);
   await page.goto('/');
-  await openRailMenu(page, 'Today');
+  await openDestination(page, 'Today');
   const main = today(page);
   await expect(main.getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
     'aria-selected',
@@ -140,7 +140,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
   await main.getByRole('button', { name: 'New meeting' }).click();
   await expect(main.getByText('Recording').first()).toBeVisible();
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await page
     .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ })
@@ -157,7 +157,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
 
 test('a calendar meeting offers Take notes and shows it is recording', async ({ page }) => {
   await page.goto('/');
-  await openRailMenu(page, 'Today');
+  await openDestination(page, 'Today');
   const main = today(page);
   await main.getByRole('radio', { name: 'Day' }).click();
   await main

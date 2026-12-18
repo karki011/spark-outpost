@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { fakeHomeDesktop, island } from './island-home-desktop.ts';
-import { openRailMenu, clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const CODE = '246810';
@@ -338,7 +338,7 @@ test('the privacy command opens the privacy screen settings until a code is set'
 }) => {
   await fakeDesktop(page, { enabled: false, hasCode: false });
   await page.goto('/');
-  await openRailMenu(page, 'Set up the privacy screen');
+  await openDestination(page, 'Set up the privacy screen');
   const settings = page.getByRole('dialog', { name: 'General' });
   await expect(settings.getByRole('heading', { name: 'Privacy screen' })).toBeVisible();
   await expect(overlay(page)).toHaveCount(0);
@@ -426,7 +426,7 @@ test('the lock is also in the command palette, the Settings window and the islan
   await fakeDesktop(page);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
-  await openRailMenu(page, /^Lock Spark Outpost/);
+  await openDestination(page, /^Lock Spark Outpost/);
   await expect(overlay(page)).toBeVisible();
   expect(await lockCalls(page)).toEqual([['lockNow']]);
 

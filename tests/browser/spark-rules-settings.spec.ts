@@ -7,7 +7,7 @@ import {
 } from '../../apps/server/src/spark-rules/accepted.ts';
 import { resetTestDatabase } from './database.ts';
 import { SPARK_MANAGED_RULES_FILE, SPARK_RULES_DIR, SPARK_RULES_FILE } from './stub-config.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 async function openSparkRules(page: Page) {
   await clickSettings(page);

@@ -14,7 +14,7 @@ import {
   setServiceNowFaults,
   STUB_URL,
 } from './ticket-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.SERVICENOW_SHOTS ?? '';
 const HOST = new URL(STUB_URL).host;

@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,13 +47,13 @@ async function briefSettled(page: Page) {
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
 async function backHome(page: Page) {
-  await openRailMenu(page, 'Camps');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Camps');
+  await openDestination(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
@@ -79,7 +79,7 @@ test('the app opens on Lookout and remembers the view the user chose', async ({ 
     'aria-current',
     'page',
   );
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
@@ -238,7 +238,7 @@ test('Home marks its sections busy while chats load', async ({ page }) => {
     await route.fallback();
   });
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const sections = home(page).locator('.home-sections');
   await expect(sections).toHaveAttribute('aria-busy', 'true');
   release();

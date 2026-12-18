@@ -14,7 +14,7 @@ import { resetTestDatabase } from './database.ts';
 import { CLONE_TEST_ROOT } from './stub-config.ts';
 import { openChats, openFromMore } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { openRailMenu, clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 import { newChatBox } from './home-kit.ts';
 
 let base = '';
@@ -72,7 +72,7 @@ async function actAsPhone(page: Page, projects: boolean) {
 
 async function openHomeComposer(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const composer = await newChatBox(page);
   return composer;
 }

@@ -1,4 +1,4 @@
-import { openCommands, openRailMenu } from './rail-menu.ts';
+import { openCommands, openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { RemoteSession } from '../../packages/contracts/src/remote.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -14,8 +14,8 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const rail = (page: Page) => page.getByRole('dialog', { name: 'Search & commands' });
-const clock = (page: Page) => rail(page).locator('.rail-clock');
+const palette = (page: Page) => page.getByRole('dialog', { name: 'Search & commands' });
+const clock = (page: Page) => palette(page).locator('.command-clock');
 const today = (page: Page) => page.getByRole('main', { name: 'Today' });
 
 async function openAt(page: Page, time = AFTERNOON) {
@@ -31,14 +31,14 @@ async function width(page: Page, selector: string) {
 
 test('shows the time in the command footer without widening the dialog', async ({ page }) => {
   await openAt(page);
-  const button = rail(page).getByRole('button', { name: '4:30 PM. Open Today', exact: true });
+  const button = palette(page).getByRole('button', { name: '4:30 PM. Open Today', exact: true });
   await expect(button).toHaveText('04:30 PM');
-  await expect(rail(page).locator('[aria-live]')).toHaveCount(0);
-  await expect(clock(page).locator('.rail-clock-period')).toHaveText('PM');
+  await expect(palette(page).locator('[aria-live]')).toHaveCount(0);
+  await expect(clock(page).locator('.command-clock-period')).toHaveText('PM');
 
-  const settings = await rail(page).locator('.command-results').boundingBox();
+  const settings = await palette(page).locator('.command-results').boundingBox();
   const face = await clock(page).boundingBox();
-  const bar = await rail(page).boundingBox();
+  const bar = await palette(page).boundingBox();
   expect(face!.y).toBeGreaterThanOrEqual(settings!.y + settings!.height);
 
   expect(bar!.x + bar!.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0);
@@ -89,7 +89,7 @@ for (const height of [600, 700]) {
 
     await clock(page).focus();
     await page.keyboard.press('Shift+Tab');
-    const settings = rail(page).getByRole('button', { name: 'Send feedback' });
+    const settings = palette(page).getByRole('button', { name: 'Send feedback' });
     await expect(settings).toBeFocused();
     await expect(settings).toBeInViewport({ ratio: 0.99 });
     const above = await clock(page).boundingBox();
@@ -109,7 +109,7 @@ test('names the full date in its tooltip and opens Today on click', async ({ pag
 
 test('opens Today from the keyboard with a visible focus ring', async ({ page }) => {
   await openAt(page);
-  await rail(page).getByRole('button', { name: 'Send feedback' }).focus();
+  await palette(page).getByRole('button', { name: 'Send feedback' }).focus();
   await page.keyboard.press('Tab');
   await expect(clock(page)).toBeFocused();
   const outline = await clock(page).evaluate((element) => getComputedStyle(element).outlineStyle);
@@ -117,7 +117,7 @@ test('opens Today from the keyboard with a visible focus ring', async ({ page })
   await page.keyboard.press('Enter');
   await expect(today(page)).toBeVisible();
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await openCommands(page);
   await clock(page).focus();
   await page.keyboard.press('Space');
@@ -136,7 +136,7 @@ test('flips the minute when it changes and the hour only when the hour changes',
   const name = await clock(page)
     .locator('.flip')
     .evaluate((element) => getComputedStyle(element).animationName);
-  expect(name).toBe('rail-clock-flip');
+  expect(name).toBe('command-clock-flip');
 
   await page.clock.runFor(60_000);
   await expect(clock(page)).toHaveText('05:00 PM');
@@ -170,7 +170,7 @@ test('hides with the footer on a phone-width window', async ({ page }) => {
   await page.clock.install({ time: AFTERNOON });
   await page.goto('/');
   await openCommands(page);
-  await expect(rail(page).getByRole('button', { name: 'Home', exact: true })).toBeVisible();
+  await expect(palette(page).getByRole('button', { name: 'Home', exact: true })).toBeVisible();
   await expect(clock(page)).toBeHidden();
 });
 
@@ -182,7 +182,7 @@ test('shows the time without a Today button on a paired device', async ({ page }
   });
   await openAt(page);
   await expect(clock(page)).toHaveText('04:30 PM');
-  await expect(rail(page).getByRole('button', { name: /Open Today/ })).toHaveCount(0);
+  await expect(palette(page).getByRole('button', { name: /Open Today/ })).toHaveCount(0);
 });
 
 test.describe('in a 24-hour locale', () => {
@@ -190,9 +190,9 @@ test.describe('in a 24-hour locale', () => {
 
   test('shows the 24-hour time with no day period', async ({ page }) => {
     await openAt(page);
-    const button = rail(page).getByRole('button', { name: '16:30. Open Today', exact: true });
+    const button = palette(page).getByRole('button', { name: '16:30. Open Today', exact: true });
     await expect(button).toHaveText('16:30');
-    await expect(clock(page).locator('.rail-clock-period')).toHaveCount(0);
+    await expect(clock(page).locator('.command-clock-period')).toHaveCount(0);
   });
 });
 
@@ -204,11 +204,11 @@ test.describe('in the am-ET locale, whose day period needs a smaller size', () =
     await page.clock.install({ time: new Date('2026-10-17T16:30:05-04:00') });
     await page.goto('/');
     await openCommands(page);
-    await expect(rail(page).locator('.destination').first()).toBeVisible();
+    await expect(palette(page).locator('.destination').first()).toBeVisible();
     await expect(clock(page)).toBeHidden();
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    const face = clock(page).locator('.rail-clock-face');
+    const face = clock(page).locator('.command-clock-face');
     await expect(face).toBeVisible();
     await expect
       .poll(() => face.evaluate((element) => element.scrollWidth <= element.clientWidth), {
@@ -217,16 +217,16 @@ test.describe('in the am-ET locale, whose day period needs a smaller size', () =
       .toBe(true);
     const size = await face.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
     expect(size).toBeLessThan(12);
-    const bar = await rail(page).boundingBox();
+    const bar = await palette(page).boundingBox();
     const box = await face.boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(bar!.x + bar!.width);
   });
 
-  test('fits the clock once a rail that mounted hidden is shown', async ({ page }) => {
+  test('fits the clock once a palette that mounted hidden is shown', async ({ page }) => {
     await page.addInitScript(() => {
       document.addEventListener('DOMContentLoaded', () => {
         const style = document.createElement('style');
-        style.id = 'hide-rail';
+        style.id = 'hide-palette';
         style.textContent = ' .command-sheet footer { display: none !important; }';
         document.head.append(style);
       });
@@ -234,11 +234,11 @@ test.describe('in the am-ET locale, whose day period needs a smaller size', () =
     await page.clock.install({ time: new Date('2026-10-17T16:30:05-04:00') });
     await page.goto('/');
     await openCommands(page);
-    await expect(page.locator('.rail-clock')).toBeAttached();
-    await expect(page.locator('.rail-clock')).toBeHidden();
+    await expect(page.locator('.command-clock')).toBeAttached();
+    await expect(page.locator('.command-clock')).toBeHidden();
 
-    await page.evaluate(() => document.getElementById('hide-rail')?.remove());
-    const face = clock(page).locator('.rail-clock-face');
+    await page.evaluate(() => document.getElementById('hide-palette')?.remove());
+    const face = clock(page).locator('.command-clock-face');
     await expect(face).toBeVisible();
     await expect
       .poll(() => face.evaluate((element) => element.scrollWidth <= element.clientWidth), {
@@ -256,9 +256,9 @@ for (const locale of ['as-IN', 'el-GR', 'am-ET']) {
 
     test('shrinks a long day period to fit inside the palette', async ({ page }) => {
       await openAt(page);
-      await expect(clock(page).locator('.rail-clock-period')).toHaveCount(1);
-      const bar = await rail(page).boundingBox();
-      const face = clock(page).locator('.rail-clock-face');
+      await expect(clock(page).locator('.command-clock-period')).toHaveCount(1);
+      const bar = await palette(page).boundingBox();
+      const face = clock(page).locator('.command-clock-face');
       const box = await face.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(bar!.x);
       expect(box!.x + box!.width).toBeLessThanOrEqual(bar!.x + bar!.width);

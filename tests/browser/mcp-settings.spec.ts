@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fakeMcpAuth } from '../../apps/server/test/fake-mcp-auth.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const ECHO = path.resolve('apps/server/test/echo-mcp-server.mjs');
 const TOKEN = 'echo-secret-value';

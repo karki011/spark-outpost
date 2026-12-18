@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { openCommands, openRailMenu } from './rail-menu.ts';
+import { openCommands, openDestination } from './command-menu.ts';
 import { mainNav, openTouch, PHONE } from './responsive-kit.ts';
 
 test.beforeEach(async () => {
@@ -49,7 +49,7 @@ test('the banner takes the place of the new default notice until Spark is resume
   await page.goto('/');
   await expect(notice).toBeVisible();
 
-  await openRailMenu(page, 'Pause Spark');
+  await openDestination(page, 'Pause Spark');
   await expect(banner(page)).toBeVisible();
   await expect(notice).toHaveCount(0);
   await banner(page).getByRole('button', { name: 'Resume' }).click();
@@ -66,7 +66,7 @@ test('a phone pauses Spark from Search & commands and the Mac shows it at once',
   await mainNav(page).waitFor();
   const phone = await openTouch(browser, PHONE, 'home');
 
-  await openRailMenu(phone, 'Pause Spark');
+  await openDestination(phone, 'Pause Spark');
   await expect(banner(phone)).toBeVisible();
   await expect(banner(page)).toBeVisible();
 
@@ -82,7 +82,7 @@ test('a phone pauses Spark from Search & commands and the Mac shows it at once',
 test('the banner and its button keep their contrast in light and dark skins', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await openRailMenu(page, 'Pause Spark');
+  await openDestination(page, 'Pause Spark');
   await expect(banner(page)).toBeVisible();
   for (const skin of SKINS) {
     await page.evaluate((name) => (document.documentElement.dataset.skin = name), skin);

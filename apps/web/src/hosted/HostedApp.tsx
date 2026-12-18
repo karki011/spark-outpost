@@ -13,7 +13,7 @@ import { ManageNav, type ManageSection } from './ManageNav.tsx';
 import { NewRunPanel, type StartedRun } from './NewRunPanel.tsx';
 import { ProvidersPage } from './ProvidersPage.tsx';
 import { useWindowFocused } from './use-window-focused.ts';
-import '../app/rail.css';
+import '../app/navigation-controls.css';
 import './hosted.css';
 import './hosted-manage.css';
 

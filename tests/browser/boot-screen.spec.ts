@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { seedChats } from './sidebar-seed.ts';
@@ -402,7 +402,7 @@ test.describe('first paint', () => {
       )
       .toEqual(['rendered']);
 
-    await openRailMenu(page, 'Camps');
+    await openDestination(page, 'Camps');
     await page.locator('.row-open').filter({ hasText: 'Example conversation' }).click();
     await page.getByRole('button', { name: 'Theme', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Fjord · Void' }).click();

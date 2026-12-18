@@ -1,6 +1,6 @@
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { lazy } from 'react';
-import type { AppView } from './Rail.tsx';
+import type { AppView } from './Destinations.tsx';
 
 const loadAnalytics = () =>
   import('../analytics/Analytics.tsx').then((module) => ({ default: module.Analytics }));

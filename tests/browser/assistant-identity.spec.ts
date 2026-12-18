@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const IDENTITY = '/api/spark-assistant/identity';
 const island = (page: Page) => page.getByRole('region', { name: 'Spark Island' });

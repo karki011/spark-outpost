@@ -22,7 +22,7 @@ export async function openCommands(page: Page) {
   return dialog;
 }
 
-export async function openRailMenu(page: Page, item: string | RegExp): Promise<void> {
+export async function openDestination(page: Page, item: string | RegExp): Promise<void> {
   const dialog = await openCommands(page);
   await dialog.getByRole('button', { name: item, exact: true }).last().click();
 }

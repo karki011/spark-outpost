@@ -5,7 +5,7 @@ import { decorateLatestRun } from './home-seed.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { seedTerminal } from './terminal-seed.ts';
-import { openRailMenu, clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.PALETTE_SHOTS ?? '';
 const companion = (page: Page) => page.getByRole('button', { name: /^Status: / });
@@ -13,7 +13,7 @@ const panel = (page: Page) => page.getByRole('dialog', { name: 'Status' });
 const root = (page: Page) => page.locator('.cmp');
 
 async function goHome(page: Page) {
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(page.locator('#home-title')).toBeVisible();
 }
 
@@ -65,7 +65,7 @@ test('the companion hides in an open chat and shows status on Home', async ({ pa
   expect(box.x + box.width).toBeGreaterThan(viewport.width - 80);
   expect(box.y + box.height).toBeGreaterThan(viewport.height - 80);
 
-  await openRailMenu(page, 'Tickets');
+  await openDestination(page, 'Tickets');
   await expect(companion(page)).toBeVisible();
 });
 
@@ -285,7 +285,7 @@ test('many things at once: the most urgent mood, a count badge and capped lists'
     { title: 'Mock fetch', run: { status: 'failed', error: 'Rate limit reached.' } },
   ]);
   await page.goto('/');
-  await openRailMenu(page, 'Tickets');
+  await openDestination(page, 'Tickets');
 
   await expect(companion(page)).toHaveAccessibleName('Status: 2 need you, 5 running, 1 failed');
   await expect(root(page)).toHaveAttribute('data-mood', 'alert');

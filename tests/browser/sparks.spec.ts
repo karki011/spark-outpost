@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -28,7 +28,7 @@ const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
@@ -126,7 +126,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await expect(sparkCard(page, 'Ada')).toContainText('Release manager');
   await page.screenshot({ path: `${SHOTS}/sparks-roster.png` });
 
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await sidebar(page).getByRole('button', { name: 'New chat' }).click();
   await page.getByRole('button', { name: 'Talk to…' }).click();
   await page
@@ -158,7 +158,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await expect(page.getByRole('searchbox', { name: 'Search chats' })).toHaveValue('with:ada');
 
   await openHome(page);
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await sidebar(page)
     .getByRole('button', { name: / with Ada$/ })
     .click();

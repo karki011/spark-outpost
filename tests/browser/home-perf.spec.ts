@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test } from '@playwright/test';
 import type { TeammateList, TeammateView } from '../../packages/contracts/src/index.ts';
 import { addSpark } from './crew-files-kit.ts';
@@ -56,7 +56,7 @@ test('Home with 50 Sparks and 10 running jobs has no task over 50 ms', async ({ 
     const seed = list.teammates.find((spark) => spark.id === seedId)!;
     await route.fulfill({ response, json: { ...list, teammates: crowd(seed) } });
   });
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   await page.evaluate(() => {
     const scope = window as unknown as { longTasks: number[] };
@@ -66,7 +66,7 @@ test('Home with 50 Sparks and 10 running jobs has no task over 50 ms', async ({ 
     }).observe({ type: 'longtask' });
   });
 
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   await expect(home(page).getByRole('button', { name: /^Spark 01: Working/ })).toBeVisible();
   await expect(
     home(page).getByRole('list', { name: 'Working now' }).getByRole('listitem'),

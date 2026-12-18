@@ -9,7 +9,7 @@ import {
   send,
   turnDone,
 } from './project-chat-kit.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 let repo: ChatRepo;
 

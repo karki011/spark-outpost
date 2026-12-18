@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -17,7 +17,7 @@ const days = (page: Page) => week(page).locator('.wk-day');
 
 async function openWeek(page: Page) {
   await page.goto('/');
-  await openRailMenu(page, 'Today');
+  await openDestination(page, 'Today');
   await today(page).getByRole('radio', { name: 'Week' }).click();
   await expect(week(page)).toBeVisible();
 }

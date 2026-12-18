@@ -29,9 +29,9 @@ import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { shortcutText } from '../ui/shortcuts.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { useSparkPause } from './pause/use-spark-pause.ts';
-import { RAIL_LOCK_ICON } from './RailLock.tsx';
+import { SIDEBAR_LOCK_ICON } from './SidebarLock.tsx';
 import { preloadView } from './lazy-views.tsx';
-import { RailClock } from './RailClock.tsx';
+import { CommandClock } from './CommandClock.tsx';
 import { useNavigation } from './Navigation.tsx';
 import {
   FEEDBACK_ICON,
@@ -40,8 +40,8 @@ import {
   RESUME_ICON,
   SETTINGS_ICON,
   THREADS_ICON,
-} from './rail-icons.tsx';
-import { railHint } from './rail-shortcut.ts';
+} from './navigation-icons.tsx';
+import { navigationHint } from './navigation-shortcut.ts';
 
 interface Command {
   group: string;
@@ -167,7 +167,7 @@ function useCommands(text: string) {
         : id === 'github' && nav.githubUpdates
           ? 'New activity'
           : index
-            ? railHint(index)
+            ? navigationHint(index)
             : undefined;
     commands.push({
       id,
@@ -216,7 +216,7 @@ function useCommands(text: string) {
     { id: 'feedback', label: 'Send feedback', icon: FEEDBACK_ICON, run: requestFeedback },
   ];
   if (lock && !remote)
-    actions.push({ id: 'lock', label: lock.title, icon: RAIL_LOCK_ICON, run: lock.run });
+    actions.push({ id: 'lock', label: lock.title, icon: SIDEBAR_LOCK_ICON, run: lock.run });
   for (const action of actions)
     if (
       match(action.label) ||
@@ -380,7 +380,7 @@ export function CommandPalette({ close }: { close: () => void }) {
         </div>
         <footer>
           ↑ ↓ Navigate · Enter to open{' '}
-          <RailClock
+          <CommandClock
             onOpen={
               today
                 ? () => {

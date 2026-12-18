@@ -4,7 +4,7 @@ import { emitVoice, installFakeVoice, voiceCalls, voiceRouting } from './fake-vo
 import { askBox } from './home-kit.ts';
 import { openChats } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { openRailMenu, clickSettings } from './rail-menu.ts';
+import { openDestination, clickSettings } from './command-menu.ts';
 
 async function userMessages(): Promise<number> {
   const db = openTestDb();
@@ -74,7 +74,7 @@ test('a press on Home dictates into its message box', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page);
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const input = askBox(page);
   await expect(input).toBeVisible();
   await emitVoice(page, { kind: 'press' });

@@ -72,7 +72,7 @@ import {
 } from './lazy-views.tsx';
 import { JoinShortcut } from '../calendar/JoinShortcut.tsx';
 import { useGithubUpdates } from '../reviews/use-github-inbox.ts';
-import type { AppView } from './Rail.tsx';
+import type { AppView } from './Destinations.tsx';
 import { Navigation, ViewToolbar } from './Navigation.tsx';
 import { readSavedView, saveView, useShownView } from './saved-view.ts';
 import { readHomeDraftId, saveHomeDraftId } from '../home/home-draft.ts';
@@ -248,7 +248,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   });
 
   const chatsShown = view === 'chats' || view === 'threads';
-  const onRailView = useStableCallback((next: AppView) => {
+  const onNavigate = useStableCallback((next: AppView) => {
     layout.closeDrawer();
     setView(next);
     if (next === view && view === 'chats' && !layout.floating) layout.reveal();
@@ -282,7 +282,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           ticketNotices={ticketNotices}
           githubUpdates={githubUpdates}
           mood={mood}
-          onView={onRailView}
+          onView={onNavigate}
           onSettings={openSparkSettings}
         >
           <div className="view">
@@ -296,7 +296,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
                 allThreads={view === 'threads'}
-                onAllThreads={(open) => onRailView(open ? 'threads' : 'chats')}
+                onAllThreads={(open) => onNavigate(open ? 'threads' : 'chats')}
               />
             </OnScreenChat.Provider>
             <SidebarEdges />

@@ -1,7 +1,7 @@
 import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { preloadSettings, preloadView } from './lazy-views.tsx';
 import { LockButton } from '../app-lock/LockButton.tsx';
-import { RAIL_LOCK_ICON } from './RailLock.tsx';
+import { SIDEBAR_LOCK_ICON } from './SidebarLock.tsx';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { setupApi, setupKey } from '../api/setup.ts';
@@ -17,12 +17,16 @@ import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { PinIcon, SearchIcon } from '../ui/icons.tsx';
 import { SparkSwitcher } from '../remote-sparks/SparkSwitcher.tsx';
 import { ComputerLinksMenu } from '../remote-sparks/ComputerLinks.tsx';
-import { RailRecording } from './RailRecording.tsx';
+import { SidebarRecording } from './SidebarRecording.tsx';
 import { UpdateBlob } from './UpdateBlob.tsx';
 import { PlanRing } from './PlanRing.tsx';
-import { VIEWS, type AppView } from './Rail.tsx';
-import { useRailShortcuts, railTitle, railAriaKeys } from './rail-shortcut.ts';
-import { SETTINGS_ICON } from './rail-icons.tsx';
+import { VIEWS, type AppView } from './Destinations.tsx';
+import {
+  useNavigationShortcuts,
+  navigationTitle,
+  navigationAriaKeys,
+} from './navigation-shortcut.ts';
+import { SETTINGS_ICON } from './navigation-icons.tsx';
 import { isHiddenView } from './saved-view.ts';
 import { CommandPalette } from './CommandPalette.tsx';
 import './navigation.css';
@@ -114,7 +118,7 @@ export function Navigation({ children, ...props }: NavigationProps & { children:
     const shortcuts = keys.filter((key) => destinations.some((d) => d.id === key));
     return { destinations, shortcuts };
   }, [phone, remote, browser]);
-  useRailShortcuts(shortcuts, props.onView);
+  useNavigationShortcuts(shortcuts, props.onView);
   const search = useStableCallback(() => {
     layout?.closeDrawer();
     setOpen(true);
@@ -241,8 +245,8 @@ export function PinnedDestinations() {
               className="btn destination"
               data-view={id}
               aria-current={view === id ? 'page' : undefined}
-              aria-keyshortcuts={index ? railAriaKeys(index) : undefined}
-              title={index ? railTitle(label, index) : label}
+              aria-keyshortcuts={index ? navigationAriaKeys(index) : undefined}
+              title={index ? navigationTitle(label, index) : label}
               onPointerEnter={() => preloadView(id)}
               onClick={() => onView(id)}
             >
@@ -317,11 +321,11 @@ export function SidebarProfile() {
       </button>
       {!remote && (
         <LockButton className="icon-btn" onlyWhenReady>
-          {RAIL_LOCK_ICON}
+          {SIDEBAR_LOCK_ICON}
         </LockButton>
       )}
       {!remote && <UpdateBlob />}
-      {!remote && recording && <RailRecording id={recording} />}
+      {!remote && recording && <SidebarRecording id={recording} />}
       {!layout?.narrow && <PlanRing />}
       {remote ? <ComputerLinksMenu /> : <SparkSwitcher onManage={() => onView('phone')} />}
       <button

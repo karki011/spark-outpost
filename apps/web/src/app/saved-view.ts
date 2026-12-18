@@ -1,6 +1,6 @@
 import { browserViewAvailable } from '../browser-view/view-store.ts';
 import { usePhone } from '../ui/breakpoints.ts';
-import type { AppView } from './Rail.tsx';
+import type { AppView } from './Destinations.tsx';
 
 const VIEW_KEY = 'spark-outpost.view';
 const VIEWS: readonly AppView[] = [

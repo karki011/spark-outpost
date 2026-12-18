@@ -8,7 +8,7 @@ import {
 } from '../../apps/server/src/spark-rules/accepted.ts';
 import { resetTestDatabase } from './database.ts';
 import { SPARK_RULES_DIR, SPARK_RULES_FILE } from './stub-config.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openSettingsTab } from './command-menu.ts';
 
 function writeBrokenRules() {
   const text = '{ broken';

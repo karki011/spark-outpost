@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats, openFromMore } from './navigation.ts';
-import { openCommands, openRailMenu } from './rail-menu.ts';
+import { openCommands, openDestination } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -58,7 +58,7 @@ test('Docs can be pinned, survives reload and unpins from the sidebar', async ({
   await expect(docs).toHaveAttribute('aria-current', 'page');
   await sidebar.getByRole('button', { name: 'Unpin Docs' }).click();
   await expect(docs).toHaveCount(0);
-  await openRailMenu(page, 'Settings');
+  await openDestination(page, 'Settings');
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();
 });
 
@@ -82,7 +82,7 @@ test('Sparks and Map open using search and shortcut hints', async ({ page }) => 
 
 test('pausing from commands offers Resume until Spark resumes', async ({ page }) => {
   await openChats(page);
-  await openRailMenu(page, 'Pause Spark');
+  await openDestination(page, 'Pause Spark');
   const resume = (await openCommands(page)).getByRole('button', {
     name: 'Resume Spark',
     exact: true,

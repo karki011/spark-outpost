@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -90,7 +90,7 @@ test('ordinary code and prose send without a warning', async ({ page }) => {
 test('Home warns before starting a chat with a key in it', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await page.goto('/');
-  await openRailMenu(page, 'Home');
+  await openDestination(page, 'Home');
   const input = (await newChatBox(page)).getByRole('textbox', { name: 'Message' });
   await input.fill(MESSAGE);
   await input.press('Enter');

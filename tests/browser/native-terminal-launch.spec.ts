@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -42,7 +42,7 @@ test('terminal launch selection preserves chat and lets the user pick a native a
   await expect(page.getByRole('button', { name: 'Start terminal', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Lookout', exact: true }).click();
   await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await expect(composer.getByRole('button', { name: 'Session type: Terminal' })).toBeVisible();
   await expect(
     page.getByText('The real Codex interface, with Spark tools and your camp context.'),

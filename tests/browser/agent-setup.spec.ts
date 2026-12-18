@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { FIXTURE_RULE, makeConfiguredRepo } from '../../apps/server/test/repo-config-fixture.ts';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 let base = '';
 let appRoot = '';

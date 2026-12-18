@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -221,7 +221,7 @@ test('Lookout preserves unsent files only in their original chat', async ({ page
     await page.getByRole('button', { name: 'Lookout', exact: true }).click();
     await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
     await expect(page.locator('.cpane .composer')).toHaveCount(0);
-    await openRailMenu(page, 'Camps');
+    await openDestination(page, 'Camps');
     await expect(input).toHaveValue('Keep this draft');
     await expect(chips(page).getByRole('img', { name: 'dropped.png' })).toBeVisible();
     await expect(chips(page)).toContainText('archive.zip');

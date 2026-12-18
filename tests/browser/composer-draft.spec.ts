@@ -1,4 +1,4 @@
-import { openRailMenu } from './rail-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -24,7 +24,7 @@ async function openChat(page: Page, title: string): Promise<void> {
 
 async function reopen(page: Page, title: string): Promise<void> {
   await page.reload();
-  await openRailMenu(page, 'Camps');
+  await openDestination(page, 'Camps');
   await openChat(page, title);
 }
 

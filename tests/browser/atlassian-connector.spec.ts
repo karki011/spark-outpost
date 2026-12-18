@@ -17,7 +17,7 @@ import { openChats } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { connectTickets, resetTicketFakes, STUB_URL } from './ticket-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 const SHOTS = process.env.ATLASSIAN_SHOTS ?? '';
 

@@ -1,6 +1,6 @@
 import { LOCK_PATH } from '../ui/icons.tsx';
 
-export const RAIL_LOCK_ICON = (
+export const SIDEBAR_LOCK_ICON = (
   <svg
     width={20}
     height={20}
