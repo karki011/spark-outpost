@@ -121,6 +121,17 @@ describe('the band above the message box', () => {
     expect(toggle().textContent).not.toContain('starting');
   });
 
+  it("counts a reply saved on the turn's child run as started", () => {
+    const child = '00000000-0000-4000-8000-000000000009';
+    const detail = chat([run(TURN), run(child, { parentRunId: TURN })]);
+    detail.messages.push({
+      role: 'assistant',
+      runId: child,
+    } as ConversationDetail['messages'][number]);
+    show(detail);
+    expect(toggle().textContent).not.toContain('no response yet');
+  });
+
   it('names what the turn is doing and stops it with Esc', () => {
     const view = show(chat([fresh(TURN)]));
     expect(toggle().textContent).toContain('Turn · starting');

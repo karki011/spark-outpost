@@ -78,10 +78,17 @@ function waitingOn(detail: ConversationDetail, run: Run): TurnFact['waitingOn'] 
   return { title: card ? titleText(cardTitle(card)) : null };
 }
 
-export function hasShownWork(detail: ConversationDetail, runId: string): boolean {
+function hasShownWork(detail: ConversationDetail, runId: string): boolean {
+  const inTurn = new Set([
+    runId,
+    ...detail.runs.filter((run) => run.parentRunId === runId).map((run) => run.id),
+  ]);
   return (
-    (detail.activity[runId]?.length ?? 0) > 0 ||
-    detail.messages.some((message) => message.role === 'assistant' && message.runId === runId)
+    [...inTurn].some((id) => (detail.activity[id]?.length ?? 0) > 0) ||
+    detail.messages.some(
+      (message) =>
+        message.role === 'assistant' && message.runId !== null && inTurn.has(message.runId),
+    )
   );
 }
 

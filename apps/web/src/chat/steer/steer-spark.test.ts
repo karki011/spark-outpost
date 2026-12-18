@@ -5,8 +5,8 @@ import { steerStatus } from './steer-model.ts';
 const TOP = 'top';
 const SLOW = 'slow';
 const ADA = 'ada';
-const NOT_SEEN = { taken: false, answered: false };
-const TAKEN = { taken: true, answered: false };
+const NOT_SEEN = { taken: false, answered: false, shown: true };
+const TAKEN = { taken: true, answered: false, shown: true };
 
 const run = (status: Run['status']) =>
   ({ id: TOP, status, parentRunId: null, provider: 'claude' }) as Run;
@@ -20,7 +20,6 @@ const detail = (crew: CrewMember[]) =>
   ({
     runs: [run('running')],
     messages: [],
-    activity: { [TOP]: [{ name: 'Read `a.ts`', done: true }] },
     memberMessages: [],
     orchestrations: { [TOP]: { runId: TOP, crew } },
   }) as unknown as ConversationDetail;

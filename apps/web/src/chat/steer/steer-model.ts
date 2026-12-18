@@ -17,20 +17,20 @@ export type SteerTone = 'wait' | 'ok' | 'miss' | 'stopped';
 export interface SteerSeen {
   taken: boolean;
   answered: boolean;
+  shown: boolean;
 }
 
-const ASSUMED_SEEN: SteerSeen = { taken: true, answered: true };
+const ASSUMED_SEEN: SteerSeen = { taken: true, answered: true, shown: true };
 
 interface StateFacts {
   live: boolean;
   name: string;
   stopped: boolean;
   seen: SteerSeen;
-  started: boolean;
 }
 
-function sentState({ name, started }: Pick<StateFacts, 'name' | 'started'>): SteerStatus {
-  const when = started ? 'at its next step' : 'once it starts responding';
+function sentState({ name, seen }: Pick<StateFacts, 'name' | 'seen'>): SteerStatus {
+  const when = seen.shown ? 'at its next step' : 'once it starts responding';
   return { text: `Sent · ${name} reads it ${when}`, tone: 'wait' };
 }
 
@@ -161,17 +161,6 @@ function readerName(
   return member?.name ?? providerName(run.provider);
 }
 
-function hasStarted(detail: ConversationDetail, runId: string): boolean {
-  const inTurn = detail.runs
-    .filter((run) => run.id === runId || run.parentRunId === runId)
-    .map((run) => run.id);
-  return inTurn.some(
-    (id) =>
-      (detail.activity[id]?.length ?? 0) > 0 ||
-      detail.messages.some((message) => message.role === 'assistant' && message.runId === id),
-  );
-}
-
 function targetIsLive(message: MemberMessage, detail: ConversationDetail, run: Run): boolean {
   const member = detail.orchestrations?.[run.id]?.crew.find(
     (entry) => entry.runId === message.runId,
@@ -193,13 +182,7 @@ export function steerStatus(
     return { text: 'Sending this as your next message', tone: 'wait' };
   }
   const name = readerName(message, detail, run, crew);
-  return messageState(message, {
-    live,
-    name,
-    stopped: run.status === 'cancelled',
-    seen,
-    started: message.runId !== run.id || hasStarted(detail, run.id),
-  });
+  return messageState(message, { live, name, stopped: run.status === 'cancelled', seen });
 }
 
 export function canResend(message: MemberMessage): boolean {
@@ -303,11 +286,11 @@ export function askMarks(asks: readonly ChatAsk[]): SteerMark[] {
 export function seenAfter(parts: readonly TurnRowPart[], index: number): SteerSeen {
   const own = parts[index];
   const wrote = own?.kind === 'steers' && own.wroteAfter;
-  const later = parts
-    .slice(index + 1)
-    .filter((part) => part.kind !== 'steers' && part.kind !== 'asks');
+  const fromAgent = (part: TurnRowPart) => part.kind !== 'steers' && part.kind !== 'asks';
+  const later = parts.slice(index + 1).filter(fromAgent);
   return {
     taken: wrote || later.length > 0,
     answered: wrote || later.some((part) => part.kind === 'text'),
+    shown: wrote || parts.some(fromAgent),
   };
 }
