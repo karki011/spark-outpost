@@ -176,6 +176,6 @@ describe('a message sent now to the agent itself', () => {
     inbox(conversationId, runId, runId).cannotSteer();
     const id = await sentNow(conversationId);
     await expect.poll(async () => (await getMemberMessage(t.db, id))?.status).toBe('interrupting');
-    expect(await stopAsked(runId)).not.toBeNull();
+    await expect.poll(() => stopAsked(runId)).not.toBeNull();
   });
 });
