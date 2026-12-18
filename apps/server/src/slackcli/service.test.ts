@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { olderVersion, parseVersion, parseWhoami, parseWorkspaces } from './account.ts';
 import { slackcliService } from './service.ts';
 
@@ -227,6 +227,70 @@ describe('slackcli sign-in', () => {
     await made.status();
     await made.status();
     expect(asks()).toBe(1);
+  });
+
+  it('keeps its copy when an update fails after the record was written', async () => {
+    const found = { file: null as string | null };
+    let failing = false;
+    const made = slackcliService({
+      recordFile: join(dir, 'record', 'installed-by-spark'),
+      find: async () => found.file,
+      account: async () => null,
+      installedVersion: async () => '0.20.0',
+      workspaces: async () => [],
+      signIn: async () => true,
+      download: async (_mayReplace, record) => {
+        const file = join(dir, 'slackcli');
+        if (failing) {
+          await record(join(dir, 'staged'), file);
+          throw new Error('disk full');
+        }
+        await writeFile(file, 'stand-in');
+        await record(file, file);
+        found.file = file;
+        return file;
+      },
+      installable: true,
+    });
+    await made.install();
+    failing = true;
+    await expect(made.update()).rejects.toThrow('disk full');
+    failing = false;
+    expect((await made.status()).installedBySpark).toBe(true);
+    expect((await made.update()).installedBySpark).toBe(true);
+  });
+
+  it('answers with the account read after the sign-in, not one read before it', async () => {
+    const file = await own();
+    const answers: ((account: { status: 'ok'; workspace: string; user: string } | null) => void)[] =
+      [];
+    let finish: (worked: boolean) => void = () => undefined;
+    let signInStarted = false;
+    const made = slackcliService({
+      recordFile: join(dir, 'record', 'installed-by-spark'),
+      find: async () => file,
+      account: () => new Promise((resolve) => answers.push(resolve)),
+      installedVersion: async () => '0.21.0',
+      workspaces: async () => [],
+      signIn: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+          signInStarted = true;
+        }),
+      download: async () => file,
+      installable: true,
+      now: () => 0,
+    });
+    const waiting = made.status();
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    void made.signIn();
+    await vi.waitFor(() => expect(signInStarted).toBe(true));
+    finish(true);
+    void made.status();
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers[0]!(null);
+    answers[1]!({ status: 'ok', workspace: 'Acme', user: 'alice' });
+    expect(await waiting).toMatchObject({ signingIn: false, account: { user: 'alice' } });
   });
 
   it('does nothing when slackcli is not installed', async () => {

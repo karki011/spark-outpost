@@ -67,6 +67,8 @@ describe('slackcli under the recommended rules, through the whole gate', () => {
   it('refuses a sign-in change run from a heredoc', () => {
     for (const posture of ['asks', 'auto', 'full_access'] as const) {
       expect(verdict(`cat <<EOF\n$(${CLI} auth logout)\nEOF`, posture), posture).toBe('reject');
+      const nested = `cat <<EOF\n$(${CLI} auth logout$(printf ''))\nEOF`;
+      expect(verdict(nested, posture), posture).toBe('reject');
     }
   });
 

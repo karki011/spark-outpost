@@ -46,6 +46,9 @@ describe('the slackcli card', () => {
       expect(signInCommand("/Users/o'neil/bin/slackcli")).toBe(
         "'/Users/o'\\''neil/bin/slackcli' auth login-auto",
       );
+      expect(signInCommand('/Users/me/$&/slackcli')).toBe(
+        "'/Users/me/$&/slackcli' auth login-auto",
+      );
       expect(signInCommand(null)).toBe('slackcli auth login-auto');
     });
   });

@@ -27,5 +27,5 @@ export function slackcliLine(status: SlackcliStatus): string {
 export function signInCommand(file: string | null): string {
   if (!file) return SLACKCLI_SIGN_IN_COMMAND;
   const quoted = `'${file.replace(/'/g, `'\\''`)}'`;
-  return SLACKCLI_SIGN_IN_COMMAND.replace(/^slackcli/, quoted);
+  return SLACKCLI_SIGN_IN_COMMAND.replace(/^slackcli/, () => quoted);
 }

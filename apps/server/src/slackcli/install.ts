@@ -56,7 +56,10 @@ async function exists(file: string): Promise<boolean> {
 async function publishNew(partial: string, target: string): Promise<void> {
   try {
     await link(partial, target);
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+      throw new SlackcliInstallError(`Spark could not put slackcli at ${target}.`);
+    }
     throw new SlackcliInstallError(
       `A file appeared at ${target} during the download, so Spark left it alone. Move it, then try again.`,
     );

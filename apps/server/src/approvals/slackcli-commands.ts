@@ -1,6 +1,6 @@
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
-import { unquotedHeredocBodies, withoutDataHeredocs } from './inline-code.ts';
+import { heredocs, namesARunner, withoutDataHeredocs, type Heredoc } from './inline-code.ts';
 
 export const SLACKCLI = 'slackcli';
 
@@ -83,12 +83,82 @@ function opaqueCommands(command: string): string[][] {
   ]);
 }
 
-const SUBSTITUTION = /\$\(([^()]*)\)|`([^`]*)`/g;
+const EASY_TO_BALANCE = /^[\w\s./:=,@%+|;&()$-]*$/;
+const CASE_ARM = /\b(?:case|esac)\b/;
+
+function closing(text: string, from: number): number {
+  let depth = 1;
+  for (let at = from; at < text.length; at += 1) {
+    if (text[at] === '(') depth += 1;
+    else if (text[at] === ')' && (depth -= 1) === 0) return at;
+  }
+  return -1;
+}
+
+function balanced(inside: string, paren: boolean): boolean {
+  if (!paren) return !inside.includes('\\');
+  return EASY_TO_BALANCE.test(inside) && !CASE_ARM.test(inside);
+}
+
+interface Substitutions {
+  found: string[];
+  openAt: number | null;
+}
+
+function substitutionsIn(text: string): Substitutions {
+  const found: string[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const dollar = text.indexOf('$(', at);
+    const tick = text.indexOf('`', at);
+    if (dollar === -1 && tick === -1) break;
+    const paren = tick === -1 || (dollar !== -1 && dollar < tick);
+    const start = paren ? dollar + 2 : tick + 1;
+    const end = paren ? closing(text, start) : text.indexOf('`', start);
+    if (end === -1 || !balanced(text.slice(start, end), paren)) {
+      found.push(text.slice(start));
+      return { found, openAt: paren ? dollar : tick };
+    }
+    found.push(text.slice(start, end));
+    at = end + 1;
+  }
+  return { found, openAt: null };
+}
+
+const ONLY_READS_ITS_INPUT = /^(?:cat|tee|git|gh)\b/;
+const TAKES_TEXT = /^(?:git|gh)\b/;
+const SHELL_READS_IT = /(?:^|[\s;&|(])(?:sh|bash|zsh|dash|ksh|fish)\b/;
+
+function lastCommand(text: string): string {
+  return text
+    .split(/[|;&\n]/)
+    .at(-1)!
+    .trim()
+    .replace(/^\(+\s*/, '');
+}
+
+function plainlyData(heredoc: Heredoc): boolean {
+  if (heredoc.after.includes('|')) return false;
+  const { openAt } = substitutionsIn(heredoc.prefix);
+  if (openAt === null) return ONLY_READS_ITS_INPUT.test(lastCommand(heredoc.before));
+  if (heredoc.prefix[openAt] !== '$') return false;
+  return (
+    TAKES_TEXT.test(lastCommand(heredoc.prefix.slice(0, openAt))) &&
+    ONLY_READS_ITS_INPUT.test(lastCommand(heredoc.prefix.slice(openAt + 2)))
+  );
+}
+
+function parsedAsShell(heredoc: Heredoc, runnerNamed: boolean): boolean {
+  if (heredoc.runs) return SHELL_READS_IT.test(heredoc.before.split(/[|;&]/).at(-1)!);
+  return !runnerNamed && plainlyData(heredoc);
+}
 
 function runInHeredocs(command: string): string[][] {
-  return unquotedHeredocBodies(command).flatMap((body) =>
-    [...body.matchAll(SUBSTITUTION)].flatMap((found) => opaqueCommands(found[1] ?? found[2]!)),
-  );
+  const runnerNamed = namesARunner(command);
+  return heredocs(command).flatMap((heredoc) => {
+    if (!parsedAsShell(heredoc, runnerNamed)) return opaqueCommands(heredoc.body);
+    return heredoc.quoted ? [] : substitutionsIn(heredoc.body).found.flatMap(opaqueCommands);
+  });
 }
 
 export function isSlackcli(program: readonly string[]): boolean {
