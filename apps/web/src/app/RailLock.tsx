@@ -1,4 +1,3 @@
-import { LockButton } from '../app-lock/LockButton.tsx';
 import { LOCK_PATH } from '../ui/icons.tsx';
 
 export const RAIL_LOCK_ICON = (
@@ -16,7 +15,3 @@ export const RAIL_LOCK_ICON = (
     <path d={LOCK_PATH} />
   </svg>
 );
-
-export function RailLock() {
-  return <LockButton className="rail-btn rail-lock">{RAIL_LOCK_ICON}</LockButton>;
-}

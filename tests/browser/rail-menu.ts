@@ -1,19 +1,36 @@
 import type { Page } from '@playwright/test';
 
-export async function openRailMenu(page: Page, item: string | RegExp): Promise<void> {
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  const more = nav.getByRole('button', { name: /^More/ });
-  await more.waitFor();
-  const direct = nav.getByRole('button', { name: item, exact: true });
-  if (await direct.isVisible()) {
-    await direct.click();
-    return;
-  }
-  await more.click();
-  await page.getByRole('menu', { name: 'More' }).getByRole('menuitem', { name: item }).click();
+export async function seedPins(page: Page, ...views: string[]) {
+  await page.addInitScript(
+    (ids) => localStorage.setItem('spark-outpost.navigation.pins', JSON.stringify(ids)),
+    views,
+  );
 }
 
-export const clickSettings = (page: Page) => openRailMenu(page, 'Settings…');
+export async function openSidebar(page: Page) {
+  const sidebar = page.locator('nav.side:not([inert])');
+  const reveal = page.getByRole('button', { name: /^(Show|Open) sidebar/ });
+  await sidebar.or(reveal).first().waitFor();
+  if (!(await sidebar.isVisible())) await reveal.first().click();
+  return sidebar;
+}
+export async function openCommands(page: Page) {
+  const sidebar = await openSidebar(page);
+  await sidebar.getByRole('button', { name: /^Search & commands/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Search & commands' });
+  await dialog.waitFor();
+  return dialog;
+}
+
+export async function openRailMenu(page: Page, item: string | RegExp): Promise<void> {
+  const dialog = await openCommands(page);
+  await dialog.getByRole('button', { name: item, exact: true }).last().click();
+}
+
+export async function clickSettings(page: Page) {
+  const sidebar = await openSidebar(page);
+  await sidebar.getByRole('button', { name: 'Settings', exact: true }).click();
+}
 
 export async function openSettingsTab(page: Page, tab: string): Promise<void> {
   await clickSettings(page);

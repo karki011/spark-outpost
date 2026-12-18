@@ -1,0 +1,226 @@
+.main[data-welcome] {
+  --chat-col: 710px;
+  --chat-gutter: var(--space-5);
+  overflow-y: auto;
+}
+.main[data-welcome] > .head {
+  flex: none;
+  position: sticky;
+  top: 0;
+}
+.main[data-welcome] > .head .head-r {
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+.draft-heading {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin: clamp(var(--space-8), 16dvh, 180px) var(--space-4) var(--space-6);
+}
+.draft-heading h2 {
+  text-align: center;
+  font-size: 29px;
+  letter-spacing: -0.035em;
+  font-weight: 550;
+  margin: 0;
+}
+.draft-recent {
+  width: min(710px, 100% - 2 * var(--chat-gutter));
+  margin: var(--space-6) auto;
+}
+.draft-recent h3 {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 var(--space-2) var(--space-2);
+  font-weight: 500;
+}
+.draft-recent .btn {
+  width: 100%;
+  justify-content: start;
+  padding-inline: var(--space-2);
+  font-weight: 400;
+}
+.draft-recent .btn:hover {
+  background: var(--raise);
+}
+.draft-recent button > span:nth-child(2),
+.draft-recent small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.draft-recent small {
+  color: var(--muted);
+  margin-left: auto;
+  max-width: 38%;
+  font-size: 12px;
+}
+.draft-recent .chev {
+  flex: none;
+  color: var(--muted);
+}
+.main[data-welcome] .polish-btn:disabled {
+  display: none;
+}
+.main[data-welcome] .send {
+  border-radius: 50%;
+  corner-shape: round;
+}
+.main[data-welcome] .composer {
+  corner-shape: round;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--raise) 66%, var(--panel));
+}
+.main[data-welcome] .composer textarea {
+  min-height: 80px;
+}
+.main[data-welcome] .comp-bar {
+  padding: var(--space-3);
+  gap: var(--space-1);
+}
+.main[data-welcome] .plus-wrap {
+  order: -1;
+}
+.main[data-welcome] .ctxbar > .ctx-repo {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text);
+}
+.main[data-welcome] .ctxbar > .ctx-repo svg:first-child {
+  color: var(--accent-text);
+}
+.main[data-welcome] .comp-foot-end {
+  margin-left: 0;
+}
+.main[data-welcome] :is(.hint:not(.shown), .mbtn .meffort, .pchip:not(.risk-full)) {
+  display: none;
+}
+.main[data-welcome] .mpop {
+  top: calc(100% + var(--space-2));
+  bottom: auto;
+  max-height: min(46dvh, 510px);
+  transform-origin: top left;
+}
+.main[data-welcome] .mpop.repopop {
+  left: var(--space-12);
+  width: 340px;
+}
+.main[data-welcome] .repopop .mopt .mi {
+  background: transparent;
+}
+.main[data-welcome] .repopop .mopt:not([data-disambiguate], :disabled) .repo-text small,
+.main[data-welcome] .repo-note {
+  display: none;
+}
+.main[data-welcome] .repopop .mopt {
+  gap: var(--space-1);
+}
+.main[data-welcome] .repopop .mopt b {
+  font-weight: 500;
+}
+.repo-find > :is(svg, button) {
+  display: none;
+}
+.main[data-welcome] .repo-find {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--space-3);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.main[data-welcome] .repo-find > :is(svg, button) {
+  display: flex;
+}
+.main[data-welcome] .repo-find > button {
+  color: var(--accent-text);
+}
+.main[data-welcome] .repopop .repo-search {
+  min-width: 0;
+  flex: 1;
+  padding-inline: var(--space-1);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.main[data-welcome]:has(.mpop.open) .draft-recent {
+  visibility: hidden;
+}
+@container main (max-width:640px) {
+  .draft-heading {
+    margin-top: 10dvh;
+    gap: var(--space-3);
+  }
+  .draft-heading h2 {
+    font-size: clamp(19px, 5.8cqi, 23px);
+  }
+  .main[data-welcome] .comp-bar {
+    gap: 0;
+    padding: var(--space-2);
+  }
+  .main[data-welcome] .ctxbar > .ctx-repo {
+    border: none;
+    padding-inline: var(--space-1);
+  }
+  .main[data-welcome] .ctxbar > .ctx-repo .ctx-name {
+    display: block;
+    max-width: 23cqi;
+  }
+  .draft-recent {
+    margin-top: var(--space-2);
+  }
+  .draft-recent small {
+    visibility: hidden;
+    width: 0;
+  }
+  .main[data-welcome] .mpop.repopop {
+    left: 0;
+  }
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .main[data-welcome] {
+    --chat-gutter: var(--space-3);
+  }
+  .main[data-welcome] .mpop.repopop {
+    position: fixed;
+    corner-shape: round;
+    border-radius: 20px 20px 0 0;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    max-width: none;
+    max-height: 72dvh;
+    padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    box-shadow: 0 0 0 110vmax color-mix(in srgb, var(--bg) 65%, transparent);
+  }
+  .main[data-welcome] .composer:focus-within {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  .main[data-welcome] .mpop.repopop::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    margin: var(--space-1) auto;
+  }
+  .main[data-welcome] .mpop.repopop .repo-search {
+    font-size: 16px;
+  }
+}
+@container composer (max-width: 350px) {
+  .main[data-welcome] .ctxbar > .ctx-repo.unset .ctx-name {
+    max-width: 88px;
+  }
+  .main[data-welcome] .mbtn .mname {
+    display: none;
+  }
+  .main[data-welcome] .mbtn {
+    gap: 2px;
+    padding-inline: var(--space-1);
+  }
+}

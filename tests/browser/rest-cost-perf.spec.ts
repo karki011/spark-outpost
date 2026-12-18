@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { fetchFresh } from './fresh-fetch.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
@@ -60,11 +61,6 @@ async function growTranscripts(page: Page, titles: readonly string[]): Promise<v
   });
 }
 
-const mainNav = (page: Page, name: string) =>
-  page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: new RegExp(`^${name}`) });
-
 test('the app and Spark Island stay quiet at rest and while hidden', async ({ page, context }) => {
   test.setTimeout(300_000);
   await resetTestDatabase({ onboarded: true });
@@ -72,7 +68,7 @@ test('the app and Spark Island stay quiet at rest and while hidden', async ({ pa
   await countCallbacks(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await expect(mainNav(page, 'Home')).toBeVisible();
+  await openRailMenu(page, 'Home');
   await page.mouse.move(700, 450);
 
   const islandPage = await context.newPage();
@@ -146,7 +142,7 @@ test('opening and leaving 20 chats keeps the heap near where it started', async 
   await growTranscripts(page, titles);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await mainNav(page, 'Chats').click();
+  await openRailMenu(page, 'Camps');
   const chats = page.getByRole('navigation', { name: 'Camps' });
   await expect(chats.getByText(titles[0]!, { exact: true })).toBeVisible();
   await page.waitForTimeout(1_000);
@@ -158,7 +154,7 @@ test('opening and leaving 20 chats keeps the heap near where it started', async 
       timeout: 30_000,
     });
   }
-  await mainNav(page, 'Home').click();
+  await openRailMenu(page, 'Home');
   await page.waitForTimeout(2_000);
   const after = await settledMetrics(page);
 
@@ -179,7 +175,7 @@ test('opening and leaving 20 chats keeps the heap near where it started', async 
       transcriptRequests.push(request.url());
     }
   });
-  await mainNav(page, 'Chats').click();
+  await openRailMenu(page, 'Camps');
   await chats.getByText(titles[CHATS - 2]!, { exact: true }).click();
   await expect(page.locator('.thread section[aria-label="Turn"]')).toHaveCount(TURNS);
   await chats.getByText(titles[0]!, { exact: true }).click();

@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { apiNow, matchApiClock } from './api-clock.ts';
@@ -47,10 +48,7 @@ async function shoot(page: Page, name: string) {
 
 async function openToday(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
 }
 
 async function meeting(page: Page, id: string) {

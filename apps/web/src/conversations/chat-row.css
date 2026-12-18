@@ -19,21 +19,8 @@
   color: var(--muted);
 }
 
-.row.active {
-  background: var(--row-bg);
-  color: var(--text);
-}
-
-.row.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-  animation: grow 0.2s var(--out);
+.side .row.active .tt {
+  font-weight: 600;
 }
 
 .row.flash {
@@ -256,8 +243,12 @@
   --row-bg: var(--row-base);
 }
 
-.row.active {
-  --row-bg: color-mix(in srgb, var(--accent) 12%, var(--row-base));
+@media (hover: hover) {
+  .side .row:hover,
+  .side .pbusy-row:hover {
+    --row-bg: var(--raise);
+    background: var(--row-bg);
+  }
 }
 
 @media (hover: none) {

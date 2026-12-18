@@ -1,22 +1,17 @@
-import { useRef } from 'react';
+import { newDraftId } from '../api/client.ts';
 import type { ChatSplitControl } from '../chat/split/use-chat-split.ts';
 import { closeCloudChat } from '../cloud-chats/cloud-selection.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 
-export function useChatSelection(split: ChatSplitControl, cloudChatId: string | null) {
-  const behindCloud = useRef(false);
+export function useChatSelection(split: ChatSplitControl, visible: boolean) {
   const selectChat = useStableCallback((id: string) => {
-    if (!behindCloud.current) closeCloudChat();
-    behindCloud.current = false;
+    closeCloudChat();
     split.show(id);
   });
   const leaveChat = useStableCallback((id: string) => {
-    const left = split.leave(id);
-    behindCloud.current = !left && cloudChatId !== null;
-    queueMicrotask(() => {
-      behindCloud.current = false;
-    });
-    return left;
+    if (split.leave(id)) return true;
+    if (!visible && split.primary === id) split.show(newDraftId());
+    return false;
   });
   return { selectChat, leaveChat };
 }

@@ -74,7 +74,7 @@ test('another computer’s Spark is added, listed, renamed and removed', async (
   const card = main.getByRole('region', { name: 'Other computers' });
   await expect(card.getByText('No other computer is saved yet.')).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^This computer/ }),
+    page.getByRole('navigation', { name: 'Camps' }).getByRole('button', { name: /^This computer/ }),
   ).toHaveCount(0);
 
   const add = card.getByRole('button', { name: 'Add a computer' });
@@ -185,7 +185,7 @@ test('saved Sparks show their status, what waits there, and open from their row'
   await page.getByRole('menuitem', { name: 'Open in new window' }).click();
   await expect.poll(() => opened).toHaveLength(2);
 
-  const rail = page.getByRole('navigation', { name: 'Main' });
+  const rail = page.getByRole('navigation', { name: 'Camps' });
   const switcher = rail.getByRole('button', {
     name: 'This computer. 2 requests waiting on other computers',
   });
@@ -304,7 +304,7 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
   await dialog.getByLabel('Name').fill('Studio Mac');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  const rail = page.getByRole('navigation', { name: 'Main' });
+  const rail = page.getByRole('navigation', { name: 'Camps' });
   await expect(rail.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
 
   const ownActions = own.getByRole('button', { name: 'Actions for This computer' });

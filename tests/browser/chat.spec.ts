@@ -287,7 +287,7 @@ test('opening a chat reuses its hover request and keeps a draft while history lo
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
   await input.press('Enter');
   expect(requests).toBe(1);
-  await expect(page.locator('.thread-loading')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.thread-preview .skel')).toHaveCSS('opacity', '1');
   await page.screenshot({
     path: testInfo.outputPath('loading-context.png'),
     animations: 'disabled',

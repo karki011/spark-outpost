@@ -1,3 +1,4 @@
+import { openCommands } from './rail-menu.ts';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -248,20 +249,16 @@ test('two projects show separate skies joined by labelled bridges and a likely p
   );
 });
 
-test('on a phone a saved Map view opens Home and the Map is not offered', async ({ page }) => {
+test('on a phone a saved Map view opens Lookout and the Map is not offered', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const projectId = await addProject(page, REPO_ROOT);
   await serveMap(page, monoFixture(projectId));
   await page.addInitScript(() => localStorage.setItem('spark-outpost.view', 'map'));
   await page.goto('/');
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('#home-title')).toBeVisible();
-  await expect(nav.getByRole('button', { name: 'Map' })).toHaveCount(0);
-  await nav.getByRole('button', { name: 'More' }).click();
-  const more = page.getByRole('group', { name: 'More destinations' });
+  await expect(page.getByRole('main', { name: 'Lookout' })).toBeVisible();
+  const more = await openCommands(page);
   await expect(more.getByRole('button', { name: 'Remote control' })).toBeVisible();
-  await expect(more.getByRole('button', { name: 'Map' })).toHaveCount(0);
+  await expect(more.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0);
   await expect(page.locator('.map-stage')).toHaveCount(0);
   await expect(outline(page)).toHaveCount(0);
   const overflow = await page.evaluate(

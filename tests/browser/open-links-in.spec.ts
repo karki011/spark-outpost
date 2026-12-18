@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { rail } from './browser-view-support.ts';
 import { resetTestDatabase } from './database.ts';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openRailMenu, clickSettings } from './rail-menu.ts';
 
 const SITE = 'https://example.com/';
 
@@ -43,10 +42,10 @@ test('a link the Mac app hands to Spark opens a tab in the profile last shown', 
 }) => {
   await withDesktopBrowser(page);
   await page.goto('/');
-  await rail(page).getByRole('button', { name: 'Browser' }).click();
+  await openRailMenu(page, 'Browser');
   const side = page.getByRole('navigation', { name: 'Browser' });
   await side.getByRole('radiogroup', { name: 'Browser profile' }).getByText('Work').click();
-  await rail(page).getByRole('button', { name: 'Camps' }).click();
+  await openRailMenu(page, 'Camps');
   await expect(side).toBeHidden();
 
   await handLink(page, SITE);

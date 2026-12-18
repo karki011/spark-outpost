@@ -88,7 +88,7 @@ test('the message box and chat list use the shared control sizes', async ({ page
   await expectSizes(page, 'Home');
   await openChats(page);
   await page.getByRole('button', { name: 'New chat' }).first().click();
-  await expect(page.getByText('What should we work on?')).toBeVisible();
+  await expect(page.getByText('What would you like to work on?')).toBeVisible();
   await expectSizes(page, 'New chat');
 });
 

@@ -167,6 +167,7 @@ export const SPEC_GROUPS = {
     'sidebar-sections',
     'sidebar-seen-blobs',
     'sidebar-tidy',
+    'unified-navigation',
   ],
   tasks: ['todo'],
   github: [

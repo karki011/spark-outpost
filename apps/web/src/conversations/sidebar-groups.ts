@@ -31,14 +31,9 @@ export function pinnedFirst(chats: readonly ConversationSummary[]): Conversation
   return chats.toSorted(comparePinned);
 }
 
-export function pinnedSiblings(
-  chats: readonly ConversationSummary[],
-  chat: ConversationSummary,
-): string[] {
-  const home = chat.projectIds[0] ?? null;
+export function pinnedSiblings(chats: readonly ConversationSummary[]): string[] {
   return pinnedFirst(chats)
     .filter((other) => other.pinnedAt && !other.archivedAt)
-    .filter((other) => (other.projectIds[0] ?? null) === home)
     .map((other) => other.id);
 }
 

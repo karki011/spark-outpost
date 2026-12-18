@@ -3,9 +3,8 @@ import { MAC } from './shortcuts.ts';
 
 export type ShortcutKeys = readonly string[];
 
-export const NEW_CHAT_KEYS: ShortcutKeys = MAC ? ['⌘', '⇧', 'O'] : ['Ctrl', 'Shift', 'O'];
+export const NEW_CHAT_KEYS: ShortcutKeys = MAC ? ['⌘', 'N'] : ['Ctrl', 'N'];
 export const SEARCH_KEYS: ShortcutKeys = MAC ? ['⌘', 'K'] : ['Ctrl', 'K'];
-export const PALETTE_KEYS: ShortcutKeys = MAC ? ['⌘', '⇧', 'K'] : ['Ctrl', 'Shift', 'K'];
 export const SIDEBAR_KEYS: ShortcutKeys = MAC ? ['⌃', '⌘', 'S'] : ['Ctrl', 'Alt', 'S'];
 export const DIFF_KEYS: ShortcutKeys = MAC ? ['⌘', 'D'] : ['Ctrl', 'D'];
 export const BROWSER_KEYS: ShortcutKeys = MAC ? ['⌘', '⇧', 'B'] : ['Ctrl', 'Shift', 'B'];

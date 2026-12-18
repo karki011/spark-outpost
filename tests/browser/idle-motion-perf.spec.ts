@@ -3,7 +3,7 @@ import { resetTestDatabase } from './database.ts';
 import { fakeHomeDesktop, island, openIsland } from './island-home-desktop.ts';
 import { BUSY_MACHINE, idleBusyPercent, PRODUCTION, writeReport } from './perf-probe.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openRailMenu, clickSettings } from './rail-menu.ts';
 
 test.use({ trace: 'off' });
 
@@ -31,10 +31,7 @@ async function openScreen(page: Page, name: string) {
     await page.getByRole('radio', { name: 'Models' }).click();
     return;
   }
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: new RegExp(`^${name}`) })
-    .click();
+  await openRailMenu(page, name);
 }
 
 async function blurWindow(page: Page, focused: boolean) {

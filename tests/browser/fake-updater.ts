@@ -10,7 +10,7 @@ export async function shot(page: Page, name: string): Promise<void> {
 
 export async function railShot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
-  const rail = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
+  const rail = await page.getByRole('navigation', { name: 'Camps' }).boundingBox();
   const viewport = page.viewportSize();
   if (!rail || !viewport) return;
   const top = Math.max(0, rail.y + rail.height - 220);

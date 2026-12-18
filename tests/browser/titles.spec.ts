@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 const FAKE_TITLE = 'Tidy the fake reply';
 
@@ -130,6 +130,7 @@ test('filters the sidebar by the category stored on older chats with is:', async
   await page.reload();
   await expect(rowTitles(page)).toHaveCount(2);
 
+  await openSidebarFilter(page);
   const search = page.getByRole('searchbox', { name: 'Search chats' });
   await search.fill('is:research');
   await expect(rowTitles(page)).toHaveText([/divider jumps/]);

@@ -2,7 +2,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { apiNow, matchApiClock } from './api-clock.ts';
 import { resetTestDatabase } from './database.ts';
-import { openSettingsTab } from './rail-menu.ts';
+import { openRailMenu, openSettingsTab } from './rail-menu.ts';
 import { FAKE_CALENDAR_STATE } from './stub-config.ts';
 
 test.skip(
@@ -29,10 +29,7 @@ test.afterAll(() => {
 
 async function openMeetings(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await today(page).getByRole('tab', { name: 'Transcripts' }).click();
 }
 
@@ -51,7 +48,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
 
   await expect(main.getByText('Recording').first()).toBeVisible();
   const railRecording = page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ });
   await expect(railRecording).toContainText('Rec');
   const list = main.getByRole('list', { name: 'Meetings' });
@@ -125,10 +122,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
   const response = await page.request.post('/api/calendar/disconnect', { data: {} });
   expect(response.ok()).toBe(true);
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   const main = today(page);
   await expect(main.getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
     'aria-selected',
@@ -142,12 +136,9 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
   await main.getByRole('button', { name: 'New meeting' }).click();
   await expect(main.getByText('Recording').first()).toBeVisible();
 
+  await openRailMenu(page, 'Home');
   await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ })
     .click();
   await expect(main.getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
@@ -162,10 +153,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
 
 test('a calendar meeting offers Take notes and shows it is recording', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   const main = today(page);
   await main.getByRole('radio', { name: 'Day' }).click();
   await main

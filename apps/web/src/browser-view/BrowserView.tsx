@@ -79,7 +79,7 @@ function useChatKey(toggle: () => void) {
   });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !isNewChatShortcut(event)) return;
+      if (event.defaultPrevented || !event.shiftKey || !isNewChatShortcut(event)) return;
       event.preventDefault();
       event.stopPropagation();
       latest.current();

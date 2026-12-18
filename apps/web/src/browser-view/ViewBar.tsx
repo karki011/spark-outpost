@@ -14,7 +14,6 @@ import { PageTools, ZoomBadge } from '../browser/PageTools.tsx';
 import { ToolButton } from '../browser/ToolButton.tsx';
 import { PanelLeftIcon, SIDEBAR_TOOL_KEYS } from '../conversations/sidebar-layout.tsx';
 import { CommentIcon, ExternalLinkIcon } from '../ui/icons.tsx';
-import { keysText, NEW_CHAT_KEYS } from '../ui/Keys.tsx';
 import { MAC, shortcutText } from '../ui/shortcuts.ts';
 import { ProfileBadge } from './ProfileSwitch.tsx';
 import { SplitButton } from './SplitButton.tsx';
@@ -123,7 +122,7 @@ export function ViewBar({
         className="btn bv-chat-btn"
         aria-pressed={chatOpen}
         aria-keyshortcuts={CHAT_ARIA}
-        title={`Chat about this tab (${keysText(NEW_CHAT_KEYS)})`}
+        title={`Chat about this tab (${shortcutText(['mod', 'shift', 'O'])})`}
         onClick={onToggleChat}
       >
         <CommentIcon />

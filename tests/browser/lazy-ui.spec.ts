@@ -20,7 +20,7 @@ async function hold(page: Page, part: LazyPart): Promise<() => void> {
   return release;
 }
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -47,9 +47,7 @@ test('Analytics and Tickets show their outline until their code arrives @package
   );
   await expect(page.getByRole('main')).not.toHaveAttribute('aria-busy', 'true');
 
-  await rail(page)
-    .getByRole('button', { name: /^Tickets/ })
-    .click();
+  await openRailMenu(page, 'Tickets');
   await expect(page.getByRole('heading', { name: 'Tickets' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Loading tickets');
   await expect(page.getByRole('searchbox')).toHaveCount(0);
@@ -75,11 +73,10 @@ test('Settings loads only when opened, then takes focus and closes with Escape @
   expect(asked).toEqual([]);
 
   const release = await hold(page, 'SettingsPanes');
-  const settings = rail(page).getByRole('button', { name: /^More/ });
+  const settings = rail(page).getByRole('button', { name: 'Settings' });
   await settings.hover();
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   await settings.click();
-  await page.getByRole('menuitem', { name: 'Settings…' }).click();
   await expect(rail(page)).toBeVisible();
   release();
   const dialog = page.getByRole('dialog').last();

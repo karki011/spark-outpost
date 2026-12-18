@@ -11,8 +11,9 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { XIcon, StrokeIcon } from '../ui/icons.tsx';
 import { usePhone } from '../ui/breakpoints.ts';
-import { keysText, SIDEBAR_KEYS as SIDEBAR_SHORTCUT } from '../ui/Keys.tsx';
+import { SIDEBAR_KEYS as SIDEBAR_SHORTCUT } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { useTooltip } from '../ui/Tooltip.tsx';
@@ -25,7 +26,6 @@ const WIDTH_KEY = 'spark-outpost.sidebar.width';
 export const SIDEBAR_MIN_WIDTH = 240;
 export const SIDEBAR_MAX_WIDTH = 420;
 export const SIDEBAR_DEFAULT_WIDTH = 300;
-export const SIDEBAR_HINT = keysText(SIDEBAR_SHORTCUT);
 const SIDEBAR_ARIA_KEYS = MAC ? 'Control+Meta+S' : 'Control+Alt+S';
 export const SIDEBAR_TOOL_KEYS = { shown: SIDEBAR_SHORTCUT, aria: SIDEBAR_ARIA_KEYS };
 const TOGGLE_SIDEBAR_COMMAND = 'toggle-sidebar';
@@ -353,7 +353,7 @@ export function SidebarToggle() {
         }}
         onClick={layout.toggle}
       >
-        <PanelLeftIcon />
+        {layout.narrow ? <StrokeIcon path="M3 7H21M3 16H16" /> : <PanelLeftIcon />}
       </button>
       {tip.tooltip}
     </>
@@ -386,7 +386,7 @@ export function SidebarCollapseButton() {
         {...tip.triggerProps}
         onClick={layout.toggle}
       >
-        <PanelLeftIcon />
+        {layout.narrow ? <XIcon /> : <PanelLeftIcon />}
       </button>
       {tip.tooltip}
     </>

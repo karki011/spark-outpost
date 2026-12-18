@@ -13,7 +13,7 @@ First [connect a tracker](tickets-and-github.md#connect-a-ticket-tracker).
 
 ## Find your tickets
 
-1. Select **Tickets** in the rail. See [Ticket groups](statuses-and-limits.md#ticket-groups).
+1. Open **Search & commands**, then **Tickets**. See [Ticket groups](statuses-and-limits.md#ticket-groups).
 2. Select a view in the side column, such as **Needs you** or **Created by me** (open ones you reported).
 3. Narrow by **Projects** or **Sources** there, or search.
 

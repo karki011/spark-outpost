@@ -168,11 +168,12 @@ test('moves focus into Agent setup once a slow setup loads', async ({ page }) =>
   await expect(setup(page).locator(':focus')).toHaveCount(1);
 });
 
-test('opens repo files in a preview from the empty chat and from Agent setup', async ({ page }) => {
+test('opens skills and instructions in a preview from draft Agent setup', async ({ page }) => {
   await chatWithRepo(page);
-  const kit = page.getByRole('region', { name: 'What app gives the agents' });
-  await kit.getByRole('button', { name: /Skills/ }).click();
-  await kit.getByRole('button', { name: /^zebra/ }).click();
+  await openSetup(page);
+  await card(page, 'Skills')
+    .getByRole('button', { name: /^zebra/ })
+    .click();
   const sheet = page.getByRole('dialog', { name: 'SKILL.md preview' });
   await expect(sheet).toContainText('Draws zebras when asked about stripes');
   await expect(sheet).toContainText('Draw a zebra.');

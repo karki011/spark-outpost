@@ -30,11 +30,13 @@ Spark remembers **Show** for each camp.
 
 ## Explore your camps
 
+The **Lookout** summary counts all open work. Choose **Filter chats** to narrow the list or maps. Open a row to respond in its chat.
+
 Both maps show only camps with open chats that match your filters. Chats in **History** and hidden workflow runs don’t count.
 
 In **Lookout**, choose **World map** to find a camp or chat. Use the arrow keys to pan and **Home** to fit all camps. Open a chat beside the map to reply without leaving it.
 
-Choose **Camp world** to explore Pinewater Valley. Move with the arrow keys, press **M** to choose a camp or **E** to enter a nearby lodge. **List view** returns to the table.
+Choose **Explore Camp World** to visit Pinewater Valley. Move with the arrow keys, press **M** to choose a camp or **E** to enter a nearby lodge. **List view** returns to the table.
 
 **Light and weather** uses your clock by default. If you choose a city or use your location, Spark sends your search or approximate coordinates to Open-Meteo.
 

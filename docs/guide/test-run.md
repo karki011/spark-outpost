@@ -10,7 +10,7 @@ See what a workflow or one Spark would do before it can send anything. About 2 m
 
 ## Start one
 
-1. In the left bar, open **More**, then **Sparks**.
+1. Open **Search & commands**, then **Sparks**.
 2. For a workflow, open it on **Workflows** and select **Test run**. Save your changes first.
 3. For one Spark, open its card and select **···**, then **Try it**.
 4. Pick the **Camp to copy**, or **No camp**, and say what the run is about.

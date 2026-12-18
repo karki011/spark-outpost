@@ -11,7 +11,7 @@ import {
 } from './crew-files-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openRailMenu, clickSettings } from './rail-menu.ts';
 import { openFromMore } from './navigation.ts';
 
 const SHOTS = 'test-results/sparks-page';
@@ -284,10 +284,7 @@ test('unsaved edits survive opening another file and leaving the page', async ({
   await editor(page).fill('Instructions, edited.');
   await tree(page).getByRole('treeitem', { name: 'notes.txt' }).click();
   await expect(editor(page)).toHaveValue('Notes.');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openRailMenu(page, 'Home');
   await openFromMore(page, 'Sparks');
   await openSpark(page, 'Security');
   await openFiles(page);
@@ -302,15 +299,14 @@ test('the page works with the keyboard alone', async ({ page }) => {
   files.put(id, 'skills/dependency-audit/scripts/audit.sh', 'npm audit\n');
   await page.goto('/');
   await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^More/ })
+    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('button', { name: /^Search & commands/ })
     .focus();
   await page.keyboard.press('Enter');
-  const sparksItem = page
-    .getByRole('menu', { name: 'More' })
-    .getByRole('menuitem', { name: /^Sparks/ });
-  await page.keyboard.press('ArrowDown');
-  await expect(sparksItem).toBeFocused();
+  const commands = page.getByRole('dialog', { name: 'Search & commands' });
+  await expect(commands.getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('Sparks');
+  await expect(commands.getByRole('button', { name: 'Sparks', exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
 
@@ -393,8 +389,7 @@ test('Settings has no Sparks section; the left bar opens the page', async ({ pag
   await expect(settings.getByRole('tab', { name: 'Sparks' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  const main = page.getByRole('navigation', { name: 'Main' });
-  await main.getByRole('button', { name: /^Home/ }).click();
+  await openRailMenu(page, 'Home');
   await expect(page.locator('#home-title')).toBeVisible();
   await openFromMore(page, 'Sparks');
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
@@ -418,14 +413,7 @@ async function asPairedDevice(page: Page, settings: boolean) {
     });
   });
   await page.reload();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'More' })
-    .click();
-  await page
-    .getByRole('group', { name: 'More destinations' })
-    .getByRole('button', { name: 'Sparks' })
-    .click();
+  await openRailMenu(page, 'Sparks');
 }
 
 test('a phone reads the page; a paired device edits behind Change settings', async ({ page }) => {
@@ -433,14 +421,7 @@ test('a phone reads the page; a paired device edits behind Change settings', asy
   files.put(id, 'SPARK.md', 'Instructions.');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'More' })
-    .click();
-  await page
-    .getByRole('group', { name: 'More destinations' })
-    .getByRole('button', { name: 'Sparks' })
-    .click();
+  await openRailMenu(page, 'Sparks');
   await openSpark(page, 'Security');
   await openFiles(page);
   await expect(editor(page)).toHaveValue('Instructions.');

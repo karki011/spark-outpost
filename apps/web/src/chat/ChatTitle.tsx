@@ -11,9 +11,10 @@ interface ChatTitleProps {
   chat: ConversationSummary | undefined;
   heading: string;
   draft: boolean;
+  camp?: string | undefined;
 }
 
-export function ChatTitle({ chat, heading, draft }: ChatTitleProps) {
+export function ChatTitle({ chat, heading, draft, camp }: ChatTitleProps) {
   const client = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
   const renamable = chat !== undefined && !draft && chat.archivedAt === null;
@@ -42,12 +43,15 @@ export function ChatTitle({ chat, heading, draft }: ChatTitleProps) {
     renamable ? RENAME_HINT : null,
   ].filter(Boolean);
   return (
-    <h1
-      className="chat-title"
-      title={hints.join(' · ') || undefined}
-      onDoubleClick={renamable ? () => setEditingId(chat.id) : undefined}
-    >
-      {heading}
-    </h1>
+    <div className="chat-heading">
+      <h1
+        className="chat-title"
+        title={hints.join(' · ') || undefined}
+        onDoubleClick={renamable ? () => setEditingId(chat.id) : undefined}
+      >
+        {heading}
+      </h1>
+      {camp && <small className="chat-phone-camp">{camp}</small>}
+    </div>
   );
 }

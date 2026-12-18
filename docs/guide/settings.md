@@ -6,7 +6,7 @@ order: 1210
 summary: Every Settings section by group, its rows and defaults, and the page that explains each one.
 ---
 
-**Settings…**: left bar → **More**, **⌘,**. **Search settings** finds rows.
+**Settings…**: sidebar or **⌘,**. **Search settings** finds rows.
 
 ## General
 

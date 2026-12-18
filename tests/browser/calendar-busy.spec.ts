@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -40,10 +41,7 @@ const opened = (page: Page) =>
 
 async function openToday(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await expect(today(page).getByRole('grid')).toBeVisible();
 }
 

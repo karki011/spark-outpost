@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,17 +47,13 @@ async function briefSettled(page: Page) {
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openRailMenu(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
 async function backHome(page: Page) {
-  const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Camps/ }).click();
-  await rail.getByRole('button', { name: /^Home/ }).click();
+  await openRailMenu(page, 'Camps');
+  await openRailMenu(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
@@ -72,27 +69,24 @@ async function setRun(conversationId: string, status: string) {
   }
 }
 
-test('the app opens on Home and remembers the view the user chose', async ({ page }) => {
+test('the app opens on Lookout and remembers the view the user chose', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await seedChats([{ title: 'Explain the checklist', run: { status: 'succeeded' } }]);
-  const rail = page.getByRole('navigation', { name: 'Main' });
   await page.goto('/');
-  await expect(home(page)).toBeVisible();
-  await expect(rail.getByRole('button', { name: /^Home/ })).toHaveAttribute('aria-current', 'page');
-
-  await rail.getByRole('button', { name: /^Camps/ }).click();
-  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
-  await expect(rail.getByRole('button', { name: /^Camps/ })).toHaveAttribute(
+  const lookout = page.getByRole('main', { name: 'Lookout' });
+  await expect(lookout).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lookout/ })).toHaveAttribute(
     'aria-current',
     'page',
   );
-  await expect(home(page)).toHaveCount(0);
-
+  await openRailMenu(page, 'Camps');
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await expect(lookout).toHaveCount(0);
   await page.evaluate(() => localStorage.setItem('spark-outpost.view', 'nowhere'));
   await page.reload();
-  await expect(home(page)).toBeVisible();
+  await expect(lookout).toBeVisible();
 });
 
 test('the quiet Home greets by name, says nothing needs you and links to all chats', async ({

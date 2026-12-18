@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
-import { openRailMenu } from './rail-menu.ts';
-import { mainNav, navButton, openTouch, PHONE } from './responsive-kit.ts';
+import { openCommands, openRailMenu } from './rail-menu.ts';
+import { mainNav, openTouch, PHONE } from './responsive-kit.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -12,28 +12,28 @@ const banner = (page: Page) => page.getByRole('status').filter({ hasText: 'Spark
 
 const SKINS = ['light', 'dark', 'graphite', 'contrast', 'void', 'apricot'];
 
-test('pauses Spark from More with the keyboard and resumes it from the banner', async ({
+test('pauses Spark from Search & commands with the keyboard and resumes it from the banner', async ({
   page,
 }) => {
   await page.goto('/');
   await mainNav(page).waitFor();
   await expect(banner(page)).toHaveCount(0);
 
-  const more = mainNav(page).getByRole('button', { name: /^More/ });
-  await more.focus();
+  const search = mainNav(page).getByRole('button', { name: /^Search & commands/ });
+  await search.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('menuitem', { name: 'Pause Spark' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Search Spark' })).toBeFocused();
+  await page.keyboard.type('Pause Spark');
   await page.keyboard.press('Enter');
-
   await expect(banner(page)).toContainText('Automatic work is held.');
-  await expect(more).toHaveAccessibleName('More, Spark is paused');
-
   await page.reload();
   await expect(banner(page)).toBeVisible();
 
   await banner(page).getByRole('button', { name: 'Resume' }).click();
   await expect(banner(page)).toHaveCount(0);
-  await expect(more).toHaveAccessibleName('More');
+  await expect(
+    (await openCommands(page)).getByRole('button', { name: 'Pause Spark' }),
+  ).toBeVisible();
 });
 
 test('the banner takes the place of the new default notice until Spark is resumed', async ({
@@ -58,21 +58,24 @@ test('the banner takes the place of the new default notice until Spark is resume
   await expect(notice).toBeVisible();
 });
 
-test('a phone pauses Spark from More and the Mac shows it at once', async ({ page, browser }) => {
+test('a phone pauses Spark from Search & commands and the Mac shows it at once', async ({
+  page,
+  browser,
+}) => {
   await page.goto('/');
   await mainNav(page).waitFor();
   const phone = await openTouch(browser, PHONE, 'home');
 
-  await navButton(phone, 'More').click();
-  await navButton(phone, 'Pause Spark').click();
+  await openRailMenu(phone, 'Pause Spark');
   await expect(banner(phone)).toBeVisible();
   await expect(banner(page)).toBeVisible();
 
   await banner(page).getByRole('button', { name: 'Resume' }).click();
   await expect(banner(page)).toHaveCount(0);
   await expect(banner(phone)).toHaveCount(0);
-  await navButton(phone, 'More').click();
-  await expect(navButton(phone, 'Pause Spark')).toBeVisible();
+  await expect(
+    (await openCommands(phone)).getByRole('button', { name: 'Pause Spark' }),
+  ).toBeVisible();
   await phone.close();
 });
 

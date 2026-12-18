@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -359,8 +360,7 @@ test('New chat from Home or Sparks starts with no camp, even after a camp chat w
     if (request.method() !== 'GET' && body.includes(projectId)) campSet.push(request.url());
   });
   const pages: Record<string, () => Promise<void>> = {
-    Home: () =>
-      page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^Home/ }).click(),
+    Home: () => openRailMenu(page, 'Home'),
     Sparks: () => openFromMore(page, 'Sparks'),
   };
   for (const [name, open] of Object.entries(pages)) {

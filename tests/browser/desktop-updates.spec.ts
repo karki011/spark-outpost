@@ -11,7 +11,7 @@ import {
 } from './fake-updater.ts';
 import { clickSettings } from './rail-menu.ts';
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 test('Settings shows the version, channel, automatic downloads and Check now', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
@@ -76,7 +76,7 @@ test('the update blob goes from available through downloading to ready and insta
   await resetTestDatabase({ onboarded: true });
   await fakeUpdater(page, { autoDownload: false });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeVisible();
   await expect(rail(page).locator('.upd-blob')).toHaveCount(0);
 
   await pushUpdate(page, { phase: 'available', availableVersion: '0.3.0' });
@@ -276,7 +276,7 @@ async function startPreview(page: Page, runs = 0) {
   await fakeUpdater(page, PREVIEW);
   await page.goto('/');
   await setRuns(page, runs);
-  await expect(rail(page).getByRole('button', { name: /^More/ })).toBeVisible();
+  await expect(rail(page).getByRole('button', { name: 'Settings' })).toBeVisible();
   await pushUpdate(page, { phase: 'available', availableVersion: '0.1.0-beta.2' });
   await expect(blob(page)).toHaveAttribute('data-fill', '0');
 }
@@ -345,7 +345,7 @@ test.describe('update preview flow', () => {
     await page.keyboard.press('Escape');
 
     await page.reload();
-    await expect(rail(page).getByRole('button', { name: /^More/ })).toBeVisible();
+    await expect(rail(page).getByRole('button', { name: 'Settings' })).toBeVisible();
     await expect(toasts(page)).toHaveCount(0);
     await expect(blob(page)).toHaveCount(0);
     expect(await desktopCalls(page)).toEqual([]);
@@ -409,12 +409,12 @@ test.describe('update preview flow', () => {
       devBuild: true,
     });
     await page.goto('/');
-    const settings = rail(page).getByRole('button', { name: /^More/ });
+    const settings = rail(page).getByRole('button', { name: 'Settings' });
     await expect(settings).toBeVisible();
     await expect(rail(page)).not.toContainText('0.1.0-beta.1');
     await expect(rail(page)).not.toContainText('dev');
     await expect(rail(page).getByRole('button', { name: /^App version/ })).toHaveCount(0);
-    await expect(rail(page).locator('.rail-btn').last()).toHaveAccessibleName('More');
+    await expect(rail(page).locator('.nav-profile button').last()).toHaveAccessibleName('Settings');
     await railShot(page, 'rail-no-version');
 
     await clickSettings(page);

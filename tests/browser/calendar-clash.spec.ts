@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -31,7 +32,6 @@ async function recordOpens(page: Page) {
 
 const opened = (page: Page) =>
   page.evaluate(() => (window as unknown as { opened: string[] }).opened);
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
@@ -120,9 +120,7 @@ test('⌘J opens Choose when several meetings are open to join, and joins nothin
 
 test('Today tags clashing meetings on the timeline and in the event panel', async ({ page }) => {
   await page.goto('/');
-  await rail(page)
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   const today = page.getByRole('main', { name: 'Today' });
   await today.getByRole('radio', { name: 'Day' }).click();
   const customer = today.getByRole('button', { name: /^Customer call, / });

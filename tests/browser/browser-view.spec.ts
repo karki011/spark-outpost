@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { openBrowserView, pushView, rail, viewCommands } from './browser-view-support.ts';
+import { openBrowserView, pushView, viewCommands } from './browser-view-support.ts';
+import { openCommands, openRailMenu } from './rail-menu.ts';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 import { toggleHeaderPane } from './header-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
@@ -13,8 +14,9 @@ test.beforeEach(async () => {
 
 test('the web app and paired devices have no Browser view', async ({ page }) => {
   await page.goto('/');
-  await expect(rail(page).getByRole('button', { name: 'Camps' })).toBeVisible();
-  await expect(rail(page).getByRole('button', { name: 'Browser' })).toHaveCount(0);
+  const menu = await openCommands(page);
+  await expect(menu.getByRole('button', { name: 'Camps' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Browser' })).toHaveCount(0);
 });
 
 test('the Browser view opens in Personal, which agents cannot reach', async ({ page }) => {
@@ -168,9 +170,7 @@ test('a chat’s page tab opens in the Browser view’s Work profile', async ({ 
   const [chatId] = await seedChats([{ title: 'Status check' }]);
   await withDesktopBrowser(page);
   await page.goto('/');
-  await rail(page)
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openRailMenu(page, 'Camps');
   await page
     .getByRole('button', { name: /Status check/ })
     .first()

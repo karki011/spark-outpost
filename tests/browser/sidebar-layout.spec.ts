@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
-const titles = (page: Page) => sidebar(page).locator('.cblock .row .tt');
+const titles = (page: Page) => sidebar(page).locator('.pinned-chats .row .tt, .cblock .row .tt');
 
 async function openMenu(page: Page, title: string) {
   const row = sidebar(page).getByRole('listitem').filter({ hasText: title });
@@ -43,20 +43,20 @@ test('scrolling the sidebar reaches a chat past the first 500', async ({ page })
     .toBeGreaterThan(500);
 });
 
-test('New chat sits at the bottom of the sidebar and has a shortcut', async ({ page }) => {
+test('New chat sits above the chat list and has a shortcut', async ({ page }) => {
   await seedChats([{ title: 'Old chat' }]);
   await openChats(page);
   await expect(page.locator('.chat-title')).toHaveText('Old chat');
   const button = sidebar(page).getByRole('button', { name: 'New chat', exact: true });
   const list = await sidebar(page).locator('.list').boundingBox();
   const box = await button.boundingBox();
-  expect(box!.y).toBeGreaterThan(list!.y + list!.height - 1);
-  await expect(button).toHaveAttribute('title', /New chat \((⌘⇧O|Ctrl Shift O)\)/);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(list!.y);
+  await expect(button).toHaveAttribute('title', /New chat \((⌘N|Ctrl N)\)/);
 
-  await expect(button.locator('kbd')).toHaveText([/⌘|Ctrl/, /⇧|Shift/, 'O']);
+  await expect(button.locator('kbd')).toHaveText([/⌘|Ctrl/, 'N']);
 
   await page.getByRole('textbox', { name: 'Message' }).focus();
-  await page.keyboard.press('ControlOrMeta+Shift+O');
+  await page.keyboard.press('ControlOrMeta+n');
   await expect(page.locator('.chat-title')).toHaveText('New chat');
 });
 
@@ -154,6 +154,7 @@ test('a hidden sidebar shows while the pointer is over it and hides when it leav
   await page.mouse.move(main!.x + main!.width - 40, main!.y + main!.height / 2);
   await page.getByRole('button', { name: 'Show sidebar' }).hover();
   await expect(side).toHaveClass(/peek/);
+  await openSidebarFilter(page);
   await sidebar(page)
     .getByRole('searchbox')
     .or(sidebar(page).getByRole('textbox'))

@@ -11,7 +11,7 @@ About 1 minute.
 
 ## Start a chat
 
-1. Select **Camps** in the rail, then **New chat** (**⌘⇧O**), in the open chat's camp if any.
+1. Select **New chat** (**⌘N**) or **+** beside a camp to start there.
 2. Leave **Chat** selected, type, then press **Enter**.
 
 ![A new chat with camp and branch under the message box](images/chats-and-modes-new-chat-light.png)
@@ -26,7 +26,7 @@ Drafts stay editable while loading.
 
 Without one, the agent works in a private folder.
 
-1. Under the box, select **Choose camp**.
+1. Choose **Select camp** or start with **⇧⌘N**.
 2. Pick a **Recent** folder, **Add folder…** or **Clone a repository…**.
 
 Plain folders offer **Make it a git repository**.

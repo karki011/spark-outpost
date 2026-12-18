@@ -1,71 +1,75 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
+import { openCommands, seedPins } from './rail-menu.ts';
 
-test.beforeEach(async () => {
+test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude', 'codex'] });
+  await seedPins(page, 'tickets', 'home', 'analytics', 'map', 'docs', 'sparks');
 });
 
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
-const current = (page: Page) => rail(page).locator('[aria-current="page"]');
+const current = (page: Page) =>
+  page.getByRole('navigation', { name: 'Camps' }).locator('.destination[aria-current="page"]');
 
-async function positionOf(page: Page, label: string): Promise<number> {
-  await expect(rail(page).getByRole('button', { name: new RegExp(`^${label}`) })).toBeVisible();
-  const labels = await rail(page).locator('.rail-btn[data-view]').allInnerTexts();
-  const index = labels.findIndex((text) => text.startsWith(label));
-  expect(index).toBeGreaterThanOrEqual(0);
-  return index + 1;
+async function positionOf(page: Page, label: string) {
+  const menu = await openCommands(page);
+  const keys = await menu
+    .getByRole('button', { name: label, exact: true })
+    .locator('small')
+    .innerText();
+  await page.keyboard.press('Escape');
+  return /(\d)$/.exec(keys)![1];
 }
 
-test('Ctrl+Alt+digit jumps to the matching left bar item', async ({ page }) => {
+test('The platform shortcut jumps to the destination shown in search', async ({ page }) => {
   await page.goto('/');
   const tickets = await positionOf(page, 'Tickets');
   const chats = await positionOf(page, 'Camps');
   const home = await positionOf(page, 'Home');
 
-  await page.keyboard.press(`Control+Alt+Digit${tickets}`);
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${tickets}`);
   await expect(current(page)).toContainText('Tickets');
-  await page.keyboard.press(`Control+Alt+Digit${chats}`);
-  await expect(current(page)).toContainText('Camps');
-  await page.keyboard.press(`Control+Alt+Digit${home}`);
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${chats}`);
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${home}`);
   await expect(current(page)).toContainText('Home');
 });
 
-test('shows the chord in each button title', async ({ page }) => {
+test('shows the chord in pinned button titles', async ({ page }) => {
   await page.goto('/');
-  const chats = rail(page).getByRole('button', { name: /^Camps/ });
-  await expect(chats).toHaveAttribute('title', /^Camps · Ctrl Alt \d$/);
-  await expect(chats).toHaveAttribute('aria-keyshortcuts', /^Control\+Alt\+\d$/);
+  const tickets = page
+    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('button', { name: /^Tickets/ });
+  const mac = await page.evaluate(() => navigator.platform.startsWith('Mac'));
+  await expect(tickets).toHaveAttribute(
+    'title',
+    mac ? /^Tickets · ⌥⌘\d$/ : /^Tickets · Ctrl Alt \d$/,
+  );
+  await expect(tickets).toHaveAttribute(
+    'aria-keyshortcuts',
+    mac ? /^Alt\+Meta\+\d$/ : /^Control\+Alt\+\d$/,
+  );
 });
 
 test('works from the composer without typing into it', async ({ page }) => {
   await openChats(page);
+  const chats = await positionOf(page, 'Camps');
+  const tickets = await positionOf(page, 'Tickets');
   await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.click();
   await input.pressSequentially('keep');
-  const chats = await positionOf(page, 'Camps');
-  const tickets = await positionOf(page, 'Tickets');
-
-  await page.keyboard.press(`Control+Alt+Digit${chats}`);
-  await expect(current(page)).toContainText('Camps');
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${chats}`);
   await expect(input).toHaveValue('keep');
-
-  await page.keyboard.press(`Control+Alt+Digit${tickets}`);
+  await page.keyboard.press(`ControlOrMeta+Alt+Digit${tickets}`);
   await expect(current(page)).toContainText('Tickets');
 });
 
-test('the digits after the left bar items reach the places in More', async ({ page }) => {
+test('the remaining digits reach pinned secondary destinations', async ({ page }) => {
   await page.goto('/');
-  await positionOf(page, 'Home');
-  const labels = await rail(page).locator('.rail-btn[data-view]').allInnerTexts();
-  const places = ['Sparks', 'Map', 'Analytics', 'Docs'].slice(0, 9 - labels.length);
-  expect(places.length).toBeGreaterThan(0);
-  await page.keyboard.press(`Control+Alt+Digit${labels.length}`);
-  await expect(current(page)).toHaveText(labels.at(-1)!);
-  const more = rail(page).getByRole('button', { name: /^More/ });
-  for (const [index, place] of places.entries()) {
-    await page.keyboard.press(`Control+Alt+Digit${labels.length + index + 1}`);
-    await expect(more).toHaveAccessibleName(`More, showing ${place}`);
+  for (const name of ['Sparks', 'Map', 'Analytics', 'Docs']) {
+    const digit = await positionOf(page, name);
+    await page.keyboard.press(`ControlOrMeta+Alt+Digit${digit}`);
+    await expect(current(page)).toContainText(name);
   }
 });

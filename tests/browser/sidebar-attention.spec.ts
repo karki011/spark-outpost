@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { seedChats, type SeedApproval } from './sidebar-seed.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 const SHOTS = process.env.WAIT_SHOTS ?? '';
 
@@ -56,6 +56,7 @@ test('rows say whether a chat wants permission, input, or a review', async ({ pa
     })),
   ]);
   await openChats(page);
+  await openSidebarFilter(page);
   await expect(page.locator('.chat-title')).toHaveText('Current chat');
 
   await expect(row(page, 'Run the suite')).toHaveClass(/st-permission/);
@@ -82,7 +83,10 @@ test('rows say whether a chat wants permission, input, or a review', async ({ pa
   await expect(sidebar(page).locator('.sub')).toHaveCount(0);
 
   await expect(
-    page.getByRole('navigation', { name: 'Main' }).getByLabel('3 chats need your input'),
+    page
+      .getByRole('navigation', { name: 'Camps' })
+      .getByRole('button', { name: /^Lookout/ })
+      .locator('.workspace-count'),
   ).toHaveText('3');
   await expect(page).toHaveTitle('(3) Spark Outpost');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon-waiting.svg');
@@ -103,6 +107,7 @@ test('the attention card jumps to the waiting card in that chat', async ({ page 
     },
   ]);
   await openChats(page);
+  await openSidebarFilter(page);
   await expect(page.locator('.chat-title')).toHaveText('Current chat');
   await expect(page).toHaveTitle('(1) Spark Outpost');
 
@@ -124,6 +129,7 @@ test('several waiting chats open into a list, and each one jumps to its chat', a
     { title: 'Pick a heading', run: { status: 'awaiting_approval' }, approval: question },
   ]);
   await openChats(page);
+  await openSidebarFilter(page);
   const summary = sidebar(page).getByRole('button', { name: '2 chats need you' });
   await expect(summary).toHaveAttribute('aria-expanded', 'false');
   await summary.click();
@@ -150,7 +156,8 @@ test('each chat row shows a mark for its state, the same after a reload', async 
   ]);
   await openChats(page);
   const mark = (title: string) => row(page, title).locator('.row-open > .status-mark');
-  await expect(mark('Quiet chat')).toBeVisible();
+  await expect(mark('Quiet chat')).toBeHidden();
+  await expect(row(page, 'Quiet chat').locator('.chat-face')).toBeVisible();
   await expect(mark('Quiet chat')).toHaveAttribute('data-mark', 'quiet');
   await expect(mark('Run the suite')).toHaveAttribute('data-mark', 'needs');
   await expect(row(page, 'Run the suite').locator('.row-open')).toHaveAccessibleDescription(

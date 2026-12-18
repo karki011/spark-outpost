@@ -14,7 +14,7 @@ import { resetTestDatabase } from './database.ts';
 import { CLONE_TEST_ROOT } from './stub-config.ts';
 import { openChats, openFromMore } from './navigation.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openRailMenu, clickSettings } from './rail-menu.ts';
 import { newChatBox } from './home-kit.ts';
 
 let base = '';
@@ -72,15 +72,12 @@ async function actAsPhone(page: Page, projects: boolean) {
 
 async function openHomeComposer(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openRailMenu(page, 'Home');
   const composer = await newChatBox(page);
   return composer;
 }
 
-test('the composer menu ends with Add folder and Clone, keeps the draft and returns focus', async ({
+test('the composer menu offers Add folder, Clone and Without a project, keeps the draft and returns focus', async ({
   page,
 }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -92,11 +89,12 @@ test('the composer menu ends with Add folder and Clone, keeps the draft and retu
   await chip.click();
   const menu = page.getByRole('dialog', { name: 'Camp folders' });
   const rows = menu.locator('button.mopt');
-  await expect(rows.nth(-2)).toHaveAccessibleName(ADD_FOLDER);
-  await expect(rows.nth(-1)).toHaveAccessibleName(CLONE_REPO);
-  await expect(rows.nth(-2)).toContainText('Pick or make a folder on this Mac');
+  await expect(rows.nth(-3)).toHaveAccessibleName(ADD_FOLDER);
+  await expect(rows.nth(-2)).toHaveAccessibleName(CLONE_REPO);
+  await expect(rows.last()).toHaveAccessibleName('Without a project');
+  await expect(rows.nth(-3)).toContainText('Pick or make a folder on this Mac');
 
-  await rows.nth(-2).focus();
+  await rows.nth(-3).focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Choose a camp folder' });
   await expect(dialog).toBeFocused();

@@ -87,7 +87,7 @@ test('a Spark at a custom domain needs the trust tick and carries its tag', asyn
   await expect(row.getByText(`${DOMAIN} · Not checked by Spark`)).toBeVisible();
 
   await page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: /^This computer/ })
     .click();
   const item = page

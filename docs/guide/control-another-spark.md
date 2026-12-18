@@ -24,7 +24,7 @@ On the other computer:
 
 6. On any screen, check the codes match, then **Confirm**.
 
-**Computers** tops the left bar: each Spark's status and waiting requests; choose one. A paired phone gets links: [**See your other computers**](use-your-phone.md).
+**Computers** shows: each Spark's status and waiting requests; choose one. A paired phone gets links: [**See your other computers**](use-your-phone.md).
 
 | Fact                    | Detail                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------- |

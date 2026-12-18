@@ -17,7 +17,7 @@ Use Spark elsewhere; work stays on that computer. About 5 minutes. Needs Tailsca
 
 A device's **Actions**: **Rename**, **Send a test notification**, **Remove passkeys** and **Revoke**; **Remove old entry** clears a duplicate.
 
-**Permissions** groups switches by risk. A phone's **More** has Remote control, Settings.
+**Permissions** groups switches by risk. **Search & commands** has Remote control, Settings.
 
 **Set up** has the address and QR; **Devices**, **Hold to disconnect all**.
 

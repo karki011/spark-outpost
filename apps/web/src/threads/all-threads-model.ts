@@ -42,3 +42,17 @@ export function threadModelText(
   if (row.model !== null && row.model !== AGENT_DEFAULT) return modelName(row.provider, row.model);
   return onAgentDefaultName(row.ranModel ? modelName(row.provider, row.ranModel) : null);
 }
+
+export function lookoutSummary(counts: ReadonlyMap<string, number>): string {
+  const needs = counts.get('needs_you') ?? 0;
+  const working = counts.get('working') ?? 0;
+  const review = counts.get('ready_for_review') ?? 0;
+  const held = counts.get('held') ?? 0;
+  const facts = [
+    needs && `${needs} ${needs === 1 ? 'needs' : 'need'} you`,
+    working && `${working} working`,
+    review && `${review} ready for review`,
+    held && `${held} held`,
+  ];
+  return facts.filter(Boolean).join(' · ') || 'All quiet.';
+}

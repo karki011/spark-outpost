@@ -1,9 +1,10 @@
+import { openRailMenu } from './rail-menu.ts';
 import { mkdirSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openSparksPage } from './crew-files-kit.ts';
-import { openChats, openFromMore } from './navigation.ts';
+import { openChats, openFromMore, openSidebarFilter } from './navigation.ts';
 import { animationsSettled } from './settle.ts';
 import { newChatBox } from './home-kit.ts';
 
@@ -27,10 +28,7 @@ const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openRailMenu(page, 'Home');
   await expect(home(page)).toBeVisible();
 }
 
@@ -128,10 +126,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await expect(sparkCard(page, 'Ada')).toContainText('Release manager');
   await page.screenshot({ path: `${SHOTS}/sparks-roster.png` });
 
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openRailMenu(page, 'Camps');
   await sidebar(page).getByRole('button', { name: 'New chat' }).click();
   await page.getByRole('button', { name: 'Talk to…' }).click();
   await page
@@ -155,6 +150,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await expect(sidebar(page).locator('.rface')).toHaveCount(1);
   await expect(sidebar(page).locator('.row:has(.rface) .st > *')).toHaveCount(1);
   await expect(sidebar(page).locator('.row:has(.rface) .chat-glyph')).toHaveCount(0);
+  await openSidebarFilter(page);
   await sidebar(page)
     .getByRole('group', { name: 'Filter chats by Spark' })
     .getByRole('button', { name: 'Ada' })
@@ -162,10 +158,7 @@ test('create a Spark on the Sparks page, talk to it and see its face in the chat
   await expect(page.getByRole('searchbox', { name: 'Search chats' })).toHaveValue('with:ada');
 
   await openHome(page);
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Camps/ })
-    .click();
+  await openRailMenu(page, 'Camps');
   await sidebar(page)
     .getByRole('button', { name: / with Ada$/ })
     .click();

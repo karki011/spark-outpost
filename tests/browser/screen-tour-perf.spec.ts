@@ -12,6 +12,7 @@ import {
   TASK_LIMIT_MS,
   writeReport,
 } from './perf-probe.ts';
+import { openCommands, openRailMenu, seedPins } from './rail-menu.ts';
 import { seedLongAudit, seedSparks, seedTourChats, serveBigInbox } from './tour-seed.ts';
 
 test.use({ trace: 'off' });
@@ -28,7 +29,7 @@ interface Step {
 
 const rail = (page: Page, name: string) =>
   page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: new RegExp(`^${name}`) });
 
 async function scrollAll(page: Page, selector: string) {
@@ -78,7 +79,7 @@ async function measure(
 
 async function realChat(page: Page): Promise<void> {
   await page.goto('/');
-  await rail(page, 'Chats').click();
+  await openRailMenu(page, 'Camps');
   await page.getByRole('button', { name: 'New chat' }).first().click();
   const input = page.getByRole('textbox', { name: 'Message' });
   await input.fill('Audit the date helpers #plan');
@@ -91,6 +92,7 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
   test.setTimeout(400_000);
   await resetTestDatabase({ onboarded: true });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await seedPins(page, 'home', 'tickets', 'map', 'analytics', 'docs');
   await realChat(page);
   await seedLongAudit();
   await seedTourChats();
@@ -114,10 +116,17 @@ test('every screen opens and stays smooth with heavy data', async ({ page }) => 
     scrollAll(page, 'main, main *'),
   );
   const sidebar = page.getByRole('navigation', { name: 'Camps' });
-  steps.chats = await measure(page, rail(page, 'Chats'), sidebar, async () => {
-    await scrollAll(page, 'nav[aria-label="Camps"] *');
-    await typeSlowly(sidebar.getByRole('searchbox', { name: 'Search chats' }), 'image');
-  });
+  steps.chats = await measure(
+    page,
+    (await openCommands(page)).getByRole('button', { name: 'Camps', exact: true }),
+    sidebar,
+    async () => {
+      await scrollAll(page, 'nav[aria-label="Camps"] *');
+      const palette = await openCommands(page);
+      await typeSlowly(palette.getByRole('textbox'), 'image');
+      await page.keyboard.press('Escape');
+    },
+  );
   const work = page.getByRole('complementary', { name: 'Work panel' });
   steps.openChat = await measure(
     page,

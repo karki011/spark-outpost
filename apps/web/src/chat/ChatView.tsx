@@ -1,4 +1,6 @@
 import './chat-surface.css';
+import { useSessionChoice } from './use-session-choice.tsx';
+import { DraftHeader, DraftHeading, RecentChats } from './NewChat.tsx';
 import {
   DEFAULT_INVOLVEMENT_LEVEL,
   DEFAULT_BUSY_ENTER,
@@ -75,11 +77,8 @@ import { useEscapeStop } from './use-escape-stop.ts';
 import { FileSheetProvider } from './project/file-sheet/FileSheet.tsx';
 import { ChatLoading, ChatRefreshError } from './ChatLoading.tsx';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
-import { sessionView } from './session-view.ts';
 import { NativeTerminalWorkspace } from '../terminal/NativeTerminalWorkspace.tsx';
 import { TerminalComposer } from '../terminal/TerminalComposer.tsx';
-import { SessionTypeChip } from '../terminal/SessionTypeChip.tsx';
-import type { SessionChoice } from '../terminal/SessionTypePicker.tsx';
 import { ChatTeammate } from '../teammates/ChatTeammate.tsx';
 import { AssistantReadOnly } from '../settings/assistant/AssistantReadOnly.tsx';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
@@ -97,11 +96,6 @@ interface ChatViewProps {
 
 export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
   const queryClient = useQueryClient();
-  const [sessionChoice, setSessionChoice] = useState<SessionChoice>({
-    sessionType: 'chat',
-    terminalProvider: 'claude',
-  });
-  const [terminalLaunching, setTerminalLaunching] = useState(false);
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),
@@ -229,25 +223,28 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
     if (browsing) panel.closeBrowser();
     else panel.setView('browser');
   });
-  const view = sessionView(detail.data, terminalLaunching);
-  const terminalSession = view === 'terminal';
-  const assistantChat = detail.data?.conversation.assistant === true;
+  const session = useSessionChoice(conversationId, detail.data, remote, refresh);
+  const { terminalSession, assistantChat, newSession, terminalDraft, sessionPicker } = session;
   useBrowserInput(conversationId, terminalSession, attachments.addPick, quotes.requestFocus);
-  const newSession = view === 'draft';
-  const chooseSession = (choice: SessionChoice) => {
-    setSessionChoice(choice);
-    if (choice.sessionType === 'chat' && detail.data?.conversation.sessionType === 'terminal')
-      void api.resetSessionDraft(conversationId).then(refresh, () => null);
-  };
-  const terminalDraft = newSession && sessionChoice.sessionType === 'terminal' && !remote;
-  const sessionPicker = newSession ? (
-    <SessionTypeChip value={sessionChoice} onChange={chooseSession} disabled={terminalLaunching} />
-  ) : null;
   const { roots: panelRoots, home: browserHome } = useChatBrowserHome(
     conversationId,
     chatBranch,
     repos,
     terminalSession,
+  );
+  const welcome =
+    session.welcome && !pane.intro && !pane.crewChat && !pane.docked && !sends.pending.length;
+  const tools = (
+    <ChatHeadTools
+      compact={welcome}
+      conversationId={conversationId}
+      agents={tvCrew(detail.data)}
+      browser={hasBrowser ? { open: browsing, onToggle: toggleBrowser } : null}
+      onAudit={openAudit}
+      onStartFresh={() => startFresh.mutate()}
+      canStartFresh={!terminalSession}
+      terminalDock={!terminalSession && !terminalDraft}
+    />
   );
   const Landmark = pane.landmark;
   return (
@@ -267,38 +264,38 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
           ref={mainRef}
           aria-label={paneLabel(pane, title)}
           className={rail.className}
+          data-welcome={welcome || undefined}
           data-chat-links={conversationId + pane.idSuffix}
           {...(terminalSession || terminalDraft ? {} : drop.handlers)}
         >
           <header className="head chat-head">
             {!pane.docked && <SidebarToggle />}
-            <ChatCrumb chat={detail.data?.conversation} repos={repos} onOpenChat={onOpenChat} />
-            {detail.data && <ChatTeammate chat={detail.data.conversation} />}
-            <ChatTitle
-              chat={detail.data?.conversation}
-              heading={chatHeading(title, terminalSession || terminalDraft)}
-              draft={newSession}
-            />
-            <ChatHeadStatus chat={detail.data?.conversation} />
-            <ChatTicketChips chat={tickets} />
-            <div className="head-r">
-              <DiffChip
-                taskId={task?.id ?? null}
-                open={diff.request !== null}
-                onToggle={toggleDiff}
-              />
-              <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />
-              <ChatHeadTools
-                conversationId={conversationId}
-                agents={tvCrew(detail.data)}
-                browser={hasBrowser ? { open: browsing, onToggle: toggleBrowser } : null}
-                onAudit={openAudit}
-                onStartFresh={() => startFresh.mutate()}
-                canStartFresh={!terminalSession}
-                terminalDock={!terminalSession && !terminalDraft}
-              />
-              {pane.closer}
-            </div>
+            {welcome ? (
+              <DraftHeader session={sessionPicker} tools={tools} />
+            ) : (
+              <>
+                <ChatCrumb chat={detail.data?.conversation} repos={repos} onOpenChat={onOpenChat} />
+                {detail.data && <ChatTeammate chat={detail.data.conversation} />}
+                <ChatTitle
+                  chat={detail.data?.conversation}
+                  heading={chatHeading(title, terminalSession || terminalDraft)}
+                  draft={newSession}
+                  camp={repos[0]?.name}
+                />
+                <ChatHeadStatus chat={detail.data?.conversation} />
+                <ChatTicketChips chat={tickets} />
+                <div className="head-r">
+                  <DiffChip
+                    taskId={task?.id ?? null}
+                    open={diff.request !== null}
+                    onToggle={toggleDiff}
+                  />
+                  <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />
+                  {tools}
+                </div>
+              </>
+            )}
+            {pane.closer}
           </header>
           <ChatTicketBar chat={tickets} />
           <ChatRefreshError error={detail.data && detail.isError ? detail.error : null} />
@@ -312,21 +309,23 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
           ) : terminalDraft ? (
             <TerminalComposer
               conversationId={conversationId}
-              choice={sessionChoice}
-              onChoice={chooseSession}
+              choice={session.sessionChoice}
+              onChoice={session.chooseSession}
               sessionPicker={sessionPicker}
               settings={settings}
               connected={connected.some(
-                (provider) => provider.id === sessionChoice.terminalProvider,
+                (provider) => provider.id === session.sessionChoice.terminalProvider,
               )}
               projectIds={detail.data?.conversation.projectIds ?? []}
-              onStarting={() => setTerminalLaunching(true)}
-              onLaunched={() => setTerminalLaunching(false)}
+              onStarting={() => session.setTerminalLaunching(true)}
+              onLaunched={() => session.setTerminalLaunching(false)}
               onFailed={(created) => {
-                setTerminalLaunching(false);
+                session.setTerminalLaunching(false);
                 if (created) void refresh();
               }}
             />
+          ) : welcome ? (
+            <DraftHeading />
           ) : detail.data ? (
             <PanelOpenContext value={panel.open}>
               <FollowContext value={followRequests}>
@@ -416,10 +415,12 @@ export function ChatView({ conversationId, onOpenChat }: ChatViewProps) {
                 agentName={providerName(
                   commands.data?.provider ?? detail.data?.settings.provider ?? '',
                 )}
-                sessionChip={sessionPicker}
+                welcome={welcome}
+                sessionChip={welcome ? null : sessionPicker}
               />
             </>
           )}
+          {welcome && <RecentChats onOpenChat={onOpenChat} />}
           {detail.data && rail.state !== 'hidden' && !terminalSession && !terminalDraft && (
             <ChatRail
               detail={detail.data}

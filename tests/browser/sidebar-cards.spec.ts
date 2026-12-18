@@ -18,7 +18,7 @@ import {
   sidebar,
   threadRows,
 } from './sidebar-cards-kit.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import {
   seedCampConversation,
@@ -120,14 +120,14 @@ test.beforeEach(async ({ page }) => {
   await seedSidebar(page);
 });
 
-test('a camp is a filled card with a roll-up of what its threads are doing', async ({ page }) => {
+test('a camp is a flat group with a roll-up of what its threads are doing', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.proj-roll')).toHaveText(
     '2 need you · 3 working · 2 held · 1 ready for review',
   );
   await expect(card(page, 'docs-site').locator('.proj-roll')).toHaveText('1 working · 1 held');
   await expect(storefront.locator('.proj-head .c')).toHaveText('11');
-  await expect(storefront.locator('.proj-head svg')).toHaveCount(1);
+  await expect(storefront.locator('.proj-head svg')).toHaveCount(2);
   const look = await storefront.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -137,7 +137,7 @@ test('a camp is a filled card with a roll-up of what its threads are doing', asy
       radius: parseFloat(style.borderTopLeftRadius),
     };
   });
-  expect(look.fill).not.toBe('rgba(0, 0, 0, 0)');
+  expect(look.fill).toBe('rgba(0, 0, 0, 0)');
   expect(look.border).toBe('0px');
   expect(look.outline).toBe('none');
   expect(look.radius).toBeGreaterThan(6);
@@ -168,7 +168,7 @@ test('a camp is a filled card with a roll-up of what its threads are doing', asy
       count: size('.proj-head .c'),
     };
   });
-  expect(sizes).toEqual({ name: 14.5, title: 13, roll: 12, count: 12 });
+  expect(sizes).toEqual({ name: 13, title: 13.5, roll: 12, count: 12 });
   await inBothThemes(page, 'cards', true);
 });
 
@@ -232,7 +232,7 @@ test('a folded project still lists its busy chats, and one opens from there', as
   await infra.locator('.proj-head').click();
   await expect(infra.locator('.proj-head')).toHaveAttribute('aria-expanded', 'false');
   const busy = infra.getByRole('list', { name: 'Busy threads in infra' });
-  await expect(infra).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(infra).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expectInsideCard(infra, [infra.locator('.proj-head'), busy]);
   await expect(busy.getByRole('button')).toHaveText([
     'Rotate deploy keys, Needs you',
@@ -288,6 +288,7 @@ test('done threads tuck into one fold per camp, and Show is remembered', async (
   await done.click();
   await expect(threadRows(page, 'storefront')).toHaveCount(8);
 
+  await openSidebarFilter(page);
   await sidebar(page).getByRole('searchbox').fill('Tax tables');
   await expect(sidebar(page).locator('.parent-mark')).toContainText([LEAD]);
   await sidebar(page).locator('.row', { hasText: 'Tax tables' }).locator('.row-open').click();
@@ -476,5 +477,24 @@ test('the cards in the default and warm skins', async ({ page }) => {
       await page.waitForTimeout(400);
       await sidebar(page).screenshot({ path: `${out}/sidebar-built-${name}${suffix}.png` });
     }
+  }
+});
+
+test('only completed camp chats have monochrome blobs', async ({ page }) => {
+  const camp = card(page, 'storefront');
+  await camp.locator('.camp-done').click();
+  const done = camp.locator('.row-open:has([data-mark="done"]) .chat-face').first();
+  for (const state of ['working', 'needs', 'review', 'held']) {
+    await expect(
+      camp.locator(`.row-open:has([data-mark="${state}"]) .chat-face`).first(),
+    ).toHaveCSS('filter', 'none');
+  }
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await expect(done).toHaveCSS('filter', 'grayscale(1)');
+    await sidebar(page).screenshot({
+      path: SHOTS + '/completed-' + colorScheme + '.png',
+      animations: 'disabled',
+    });
   }
 });

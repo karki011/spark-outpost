@@ -123,7 +123,6 @@ export function useChatActions({
 
   const archive = async (chat: ConversationSummary, archived: boolean) => {
     const stamp = archived ? new Date().toISOString() : null;
-    const wasOpen = chat.id === shownId.current;
     if (!(await update(chat, { archived }, { archivedAt: stamp }))) return;
     if (!archived) {
       flash(chat.id);
@@ -131,7 +130,7 @@ export function useChatActions({
       return;
     }
     const left = onLeave(chat.id);
-    const newChatId = wasOpen && !left ? onNew() : null;
+    const newChatId = chat.id === shownId.current && !left ? onNew() : null;
     toaster.show({
       text: `Archived ${chat.title}`,
       undo: () => {

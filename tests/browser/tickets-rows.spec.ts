@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
@@ -69,9 +70,8 @@ test.beforeEach(async ({ page, request }) => {
 
 test('every view in the side column is one line: icon, label, count', async ({ page }) => {
   await openVolume(page);
-  const rail = page.getByRole('navigation', { name: 'Main' });
-  await rail.getByRole('button', { name: /^Camps/ }).click();
-  await rail.getByRole('button', { name: /^Tickets/ }).click();
+  await openRailMenu(page, 'Camps');
+  await openRailMenu(page, 'Tickets');
   await expect(views(page).locator(':scope > .ib-item')).toHaveCount(8);
   const created = views(page).getByRole('button', { name: 'Created by me', exact: true });
   await expect(created.locator('.n')).toHaveCount(0);

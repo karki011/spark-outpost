@@ -35,6 +35,8 @@ const TAB_LABEL: Record<ReviewsTab, string> = {
 };
 
 interface ReviewsPageProps {
+  pull?: { id: string; mine: boolean } | null;
+  onOpened?: () => void;
   onOpenChat: (conversationId: string) => void;
 }
 
@@ -104,7 +106,7 @@ function focusBackWhenListHides() {
   });
 }
 
-export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
+export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   const { inbox, seen } = useGithubInbox();
   const linked = useLinkedPulls();
   const { settings } = useReviewSettings();
@@ -142,6 +144,18 @@ export function ReviewsPage({ onOpenChat }: ReviewsPageProps) {
     filter,
     toggleDensity,
   } = useReviewQueue(data?.items, linked.data, tab, query, openId);
+  const [lastPull, setLastPull] = useState<ReviewsPageProps['pull']>(null);
+  if (pull && pull !== lastPull) {
+    setLastPull(pull);
+    setTab(pull.mine ? 'mine' : 'review');
+    setFilter('all');
+    setQuery('');
+    setOpenId(pull.id);
+    setSettingsOpen(false);
+  }
+  useEffect(() => {
+    if (pull) onOpened?.();
+  }, [pull, onOpened]);
   const waiting = linked.data === undefined && (searching || tab !== 'mine');
   const detail = useRef<HTMLDivElement>(null);
   const selectTab = (next: ReviewsTab) => {

@@ -2,6 +2,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { seedPins } from './rail-menu.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
 import { useSystemTheme } from './docs-seed.ts';
@@ -12,7 +13,7 @@ import { FAKE_GH_STATE } from './stub-config.ts';
 const SHOTS = process.env.SPARK_TICKET_SHOTS;
 
 const main = (page: Page) => page.getByRole('main', { name: 'Tickets' });
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Main' });
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
 const section = (page: Page, name: string) => main(page).getByRole('region', { name, exact: true });
 const row = (page: Page, key: string) => main(page).locator(`li[data-ticket$=":${key}"]`);
 const views = (page: Page) => main(page).getByRole('navigation', { name: 'Ticket views' });
@@ -23,7 +24,8 @@ const noticeDot = (page: Page) => rail(page).getByLabel(/ticket updates? to look
 
 test.describe.configure({ timeout: 90_000 });
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
+  await seedPins(page, 'tickets');
   await resetTestDatabase({ onboarded: true });
   await resetTicketFakes();
   await request.post(`${STUB_URL}/github-test/reset`);
@@ -196,7 +198,7 @@ test('the notice states have no accessibility issues and can be captured in ligh
     await animationsSettled(page);
     const results = await new AxeBuilder({ page })
       .include('main.tk')
-      .include('nav.rail')
+      .include('nav[aria-label="Camps"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     found.push(...results.violations.map((violation) => `${label}: ${violation.id}`));

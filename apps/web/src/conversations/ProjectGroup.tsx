@@ -4,7 +4,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { shownChatTitle, type Project, type TeammateTag } from '@spark-outpost/contracts';
 import { ledByText } from '../projects/camp-leaders.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
-import { ChevronIcon, DotsIcon, GripIcon, PlusIcon } from '../ui/icons.tsx';
+import { ChevronIcon, FolderIcon, DotsIcon, GripIcon, PlusIcon } from '../ui/icons.tsx';
 import { Keys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { StatusMark } from '../ui/status-marks.tsx';
@@ -96,6 +96,7 @@ export function ProjectGroup({
         {renaming ? (
           <div className="proj-head">
             <ChevronIcon />
+            <FolderIcon />
             <span className="nm">
               <RenameInput title={project.name} label="Camp name" onDone={onRename} />
             </span>
@@ -113,6 +114,7 @@ export function ProjectGroup({
             {...pointerListeners}
           >
             <ChevronIcon />
+            <FolderIcon />
             <span className="proj-text">
               <span className="nm">{project.name}</span>
               {facts.length > 0 && (

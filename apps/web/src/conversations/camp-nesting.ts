@@ -53,9 +53,10 @@ export function nestCamp(
   rest: readonly ConversationSummary[],
   campConversationId: string | null | undefined,
 ): CampLists {
-  const pinnedIds = new Set(pinned.map((row) => row.id));
+  const family = new Set(pinned.map((row) => row.parent?.id ?? row.id));
   const follows = (row: ConversationSummary) =>
-    row.parent != null && (row.parent.id === campConversationId || pinnedIds.has(row.parent.id));
+    family.has(row.id) ||
+    (row.parent != null && (row.parent.id === campConversationId || family.has(row.parent.id)));
   return {
     pinned: nestThreads([...pinned, ...rest.filter(follows)], campConversationId),
     rest: nestThreads(

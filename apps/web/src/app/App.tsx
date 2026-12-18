@@ -1,12 +1,4 @@
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSummary, SetupState } from '@spark-outpost/contracts';
@@ -71,8 +63,6 @@ import {
   Onboarding,
   PageWait,
   Phone,
-  preloadSettings,
-  preloadView,
   SettingsDialog,
   SparksPage,
   SparkRunPage,
@@ -81,7 +71,8 @@ import {
 } from './lazy-views.tsx';
 import { JoinShortcut } from '../calendar/JoinShortcut.tsx';
 import { useGithubUpdates } from '../reviews/use-github-inbox.ts';
-import { Rail, type AppView } from './Rail.tsx';
+import type { AppView } from './Rail.tsx';
+import { Navigation, ViewToolbar } from './Navigation.tsx';
 import { readSavedView, saveView, useShownView } from './saved-view.ts';
 import { readHomeDraftId, saveHomeDraftId } from '../home/home-draft.ts';
 import { TeammateHost } from '../teammates/TeammateHost.tsx';
@@ -114,7 +105,6 @@ function ChatShell({ entering }: { entering: boolean }) {
   });
   const split = useChatSplit(conversations.data);
   const cloudChatId = useOpenCloudChatId();
-  const { selectChat, leaveChat } = useChatSelection(split, cloudChatId);
   const [draftId, setDraftId] = useState(newDraftId);
   const [settings, setSettings] = useSettingsState();
   const [storedView, setViewState] = useState<AppView>(() =>
@@ -134,6 +124,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     saveHomeDraftId(next);
     setHomeDraftId(next);
   }, []);
+  const [pull, setPull] = useState<{ id: string; mine: boolean } | null>(null);
   const [ticketFocus, setTicketFocus] = useState<string | null>(null);
   const openTicket = useCallback(
     (itemId: string) => {
@@ -155,16 +146,21 @@ function ChatShell({ entering }: { entering: boolean }) {
   const { remote } = useRemoteClient();
   const githubUpdates = useGithubUpdates();
   const view = useShownView(storedView, remote);
-  const layout = useSidebarLayoutState(waiting > 0, view === 'browser');
+  const layout = useSidebarLayoutState(waiting > 0, false);
   useAttentionTitle(waiting);
   useAttentionReport(conversations.data);
-  useAppMenu({ sidebarShown: view === 'browser' ? !layout.browserHidden : !layout.hidden });
+  useAppMenu({ sidebarShown: !layout.hidden });
   const finished = chats.some((chat) => rowState(chat, false).tone === 'done');
   const mood =
     waiting > 0 ? 'alert' : chats.some(isRunning) ? 'working' : finished ? 'happy' : null;
 
+  const { selectChat, leaveChat } = useChatSelection(
+    split,
+    view === 'chats' && !cloudChatId && !settings,
+  );
   const startDraft = useStableCallback(() => {
     const next = newDraftId();
+    layout.closeDrawer();
     setDraftId(next);
     selectChat(next);
     setView('chats');
@@ -173,7 +169,6 @@ function ChatShell({ entering }: { entering: boolean }) {
 
   const startDraftInProject = useStableCallback((projectId: string) => {
     const next = startDraft();
-    layout.closeDrawer();
     void api
       .updateChatSettings(next, { projectIds: [projectId] })
       .then(() => queryClient.invalidateQueries({ queryKey: queryKeys.conversation(next) }));
@@ -190,17 +185,13 @@ function ChatShell({ entering }: { entering: boolean }) {
     layout.closeDrawer();
   });
 
-  const openFromDesktop = useRef(openChat);
-  useEffect(() => {
-    openFromDesktop.current = openChat;
-  });
   useEffect(
     () =>
       sparkDesktop()?.onOpenChat((id, runId) => {
-        openFromDesktop.current(id);
+        openChat(id);
         if (runId) scrollToAnchor(turnAnchor(runId), JUMP_TRIES);
       }),
-    [],
+    [openChat],
   );
   useChatRequests(openChat);
   const startDraftChat = useStableCallback((text: string) => queueDraft(startDraft(), text));
@@ -240,9 +231,6 @@ function ChatShell({ entering }: { entering: boolean }) {
     settingsOpen: settings !== null,
     shownIds,
   });
-  const startThread = useStableCallback((campId: string | null) =>
-    campId && onScreenIds.length > 0 ? startDraftInProject(campId) : startDraft(),
-  );
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
   const [worldChat, setWorldChat] = useState<string | null>(null);
@@ -259,6 +247,7 @@ function ChatShell({ entering }: { entering: boolean }) {
 
   const chatsShown = view === 'chats' || view === 'threads';
   const onRailView = useStableCallback((next: AppView) => {
+    layout.closeDrawer();
     setView(next);
     if (next === view && view === 'chats' && !layout.floating) layout.reveal();
   });
@@ -278,143 +267,149 @@ function ChatShell({ entering }: { entering: boolean }) {
         className={classes.join(' ')}
         style={layout.width ? ({ '--side-w': `${layout.width}px` } as CSSProperties) : undefined}
       >
-        <Rail
+        <Navigation
+          onNew={startDraft}
+          onOpenChat={openChat}
+          openPull={(id, mine) => {
+            setPull({ id, mine });
+            setView('github');
+          }}
           view={view}
           waiting={waiting}
           ticketsWaiting={ticketsWaiting}
           ticketNotices={ticketNotices}
           githubUpdates={githubUpdates}
           mood={mood}
-          onIntent={preloadView}
-          onSettingsIntent={preloadSettings}
           onView={onRailView}
           onSettings={openSparkSettings}
-          onProfile={openSparkSettings}
-        />
-        <div className="view" hidden={!chatsShown}>
-          <FreezeWhileHidden hidden={!chatsShown}>
+        >
+          <div className="view">
             <OnScreenChat.Provider value={onScreenIds}>
               <ConversationList
-                selectedIds={shownIds}
-                onSelect={selectChat}
+                selectedIds={onScreenIds}
+                onSelect={openChat}
                 onOpenByNumber={openChat}
                 onOpenBeside={split.canSplit ? openBeside : null}
                 onLeave={leaveChat}
                 onNew={startDraft}
                 onNewInProject={startDraftInProject}
-                onNewThread={startThread}
                 allThreads={view === 'threads'}
-                onAllThreads={(open) => setView(open ? 'threads' : 'chats')}
+                onAllThreads={(open) => onRailView(open ? 'threads' : 'chats')}
               />
             </OnScreenChat.Provider>
             <SidebarEdges />
-            {view === 'threads' ? (
-              <Suspense fallback={<PageWait label="Lookout" />}>
-                <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
-              </Suspense>
-            ) : cloudChatId ? (
-              <CloudChatView key={cloudChatId} id={cloudChatId} />
-            ) : activeId ? (
-              <ChatPanes primary={activeId} control={split} onOpenChat={openChat} />
-            ) : (
-              <main className="main" aria-busy="true" />
+            {!chatsShown && <ViewToolbar />}
+            <div className="chat-surface" hidden={!chatsShown}>
+              <FreezeWhileHidden hidden={!chatsShown}>
+                {view === 'threads' ? (
+                  <Suspense fallback={<PageWait label="Lookout" />}>
+                    <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
+                  </Suspense>
+                ) : cloudChatId ? (
+                  <CloudChatView key={cloudChatId} id={cloudChatId} />
+                ) : activeId ? (
+                  <ChatPanes primary={activeId} control={split} onOpenChat={openChat} />
+                ) : (
+                  <main className="main" aria-busy="true" />
+                )}
+              </FreezeWhileHidden>
+            </div>
+            {view === 'home' && (
+              <Home
+                chats={chats}
+                loading={conversations.isPending}
+                draftId={homeDraftId}
+                onOpenChat={openAtCard}
+                onRotateDraft={rotateHomeDraft}
+                onOpenId={openChat}
+                onChats={() => setView('chats')}
+                onTickets={(itemId) => {
+                  setTicketFocus(itemId);
+                  setView('tickets');
+                }}
+                onProviders={() => setSettings('ai')}
+              />
             )}
-          </FreezeWhileHidden>
-        </div>
-        {view === 'home' && (
-          <Home
-            chats={chats}
-            loading={conversations.isPending}
-            draftId={homeDraftId}
-            onOpenChat={openAtCard}
-            onRotateDraft={rotateHomeDraft}
-            onOpenId={openChat}
-            onChats={() => setView('chats')}
-            onTickets={(itemId) => {
-              setTicketFocus(itemId);
-              setView('tickets');
-            }}
-            onProviders={() => setSettings('ai')}
-          />
-        )}
-        {view === 'browser' && (
-          <Suspense fallback={<PageWait label="Browser" />}>
-            <BrowserView onOpenChat={openChat} />
-          </Suspense>
-        )}
-        {view === 'today' && (
-          <Suspense fallback={<PageWait label="Today" />}>
-            <Today chats={chats} onStartChat={startDraftChat} onOpenChat={openChat} />
-          </Suspense>
-        )}
-        {view === 'analytics' && (
-          <Suspense fallback={<AnalyticsSkeleton />}>
-            <Analytics onStartChat={startDraftChat} />
-          </Suspense>
-        )}
-        {view === 'tickets' && (
-          <Suspense fallback={<TicketsViewSkeleton />}>
-            <Tickets
-              focusId={ticketFocus}
-              onOpenChat={openChat}
-              onHome={() => {
-                setTicketFocus(null);
-                setView('home');
-              }}
+            {view === 'browser' && (
+              <Suspense fallback={<PageWait label="Browser" />}>
+                <BrowserView onOpenChat={openChat} />
+              </Suspense>
+            )}
+            {view === 'today' && (
+              <Suspense fallback={<PageWait label="Today" />}>
+                <Today chats={chats} onStartChat={startDraftChat} onOpenChat={openChat} />
+              </Suspense>
+            )}
+            {view === 'analytics' && (
+              <Suspense fallback={<AnalyticsSkeleton />}>
+                <Analytics onStartChat={startDraftChat} />
+              </Suspense>
+            )}
+            {view === 'tickets' && (
+              <Suspense fallback={<TicketsViewSkeleton />}>
+                <Tickets
+                  focusId={ticketFocus}
+                  onOpenChat={openChat}
+                  onHome={() => {
+                    setTicketFocus(null);
+                    setView('home');
+                  }}
+                />
+              </Suspense>
+            )}
+            {view === 'github' && (
+              <Suspense fallback={<PageWait label="Reviews" />}>
+                <ReviewsPage onOpenChat={openChat} pull={pull} onOpened={() => setPull(null)} />
+              </Suspense>
+            )}
+            {view === 'sparks' && (
+              <Suspense fallback={<main className="main" aria-label="Sparks" aria-busy="true" />}>
+                <SparksPage />
+              </Suspense>
+            )}
+            {view === 'spark-run' && (
+              <Suspense fallback={<PageWait label="Spark Run" />}>
+                <SparkRunPage onOpenChat={openChat} />
+              </Suspense>
+            )}
+            {view === 'map' && (
+              <Suspense fallback={<PageWait label="Camp map" />}>
+                <MapPage onOpenInChat={chatAboutFile} onOpenChat={openChat} />
+              </Suspense>
+            )}
+            {view === 'docs' && (
+              <Suspense fallback={<DocsSkeleton />}>
+                <DocsPage />
+              </Suspense>
+            )}
+            {view === 'phone' && (
+              <Suspense fallback={<PageWait label="Remote control" />}>
+                <Phone />
+              </Suspense>
+            )}
+            {view === 'chats' && (
+              <AgentTvHost
+                activeId={activeId}
+                onGoTo={(id) => {
+                  selectChat(id);
+                  layout.closeDrawer();
+                }}
+              />
+            )}
+            <StatusCompanion
+              chats={chats}
+              visible={
+                !layout.narrow &&
+                view !== 'map' &&
+                view !== 'browser' &&
+                (view !== 'chats' || activeId === null)
+              }
+              onOpenChat={openAtCard}
+              onHome={() => setView('home')}
+              onBuild={openBuilderChat}
             />
-          </Suspense>
-        )}
-        {view === 'github' && (
-          <Suspense fallback={<PageWait label="Reviews" />}>
-            <ReviewsPage onOpenChat={openChat} />
-          </Suspense>
-        )}
-        {view === 'sparks' && (
-          <Suspense fallback={<main className="main" aria-label="Sparks" aria-busy="true" />}>
-            <SparksPage />
-          </Suspense>
-        )}
-        {view === 'spark-run' && (
-          <Suspense fallback={<PageWait label="Spark Run" />}>
-            <SparkRunPage onOpenChat={openChat} />
-          </Suspense>
-        )}
-        {view === 'map' && (
-          <Suspense fallback={<PageWait label="Camp map" />}>
-            <MapPage onOpenInChat={chatAboutFile} onOpenChat={openChat} />
-          </Suspense>
-        )}
-        {view === 'docs' && (
-          <Suspense fallback={<DocsSkeleton />}>
-            <DocsPage />
-          </Suspense>
-        )}
-        {view === 'phone' && (
-          <Suspense fallback={<PageWait label="Remote control" />}>
-            <Phone />
-          </Suspense>
-        )}
-        {view === 'chats' && (
-          <AgentTvHost
-            activeId={activeId}
-            onGoTo={(id) => {
-              selectChat(id);
-              layout.closeDrawer();
-            }}
-          />
-        )}
-        <StatusCompanion
-          chats={chats}
-          visible={
-            !layout.narrow &&
-            view !== 'map' &&
-            view !== 'browser' &&
-            (view !== 'chats' || activeId === null)
-          }
-          onOpenChat={openAtCard}
-          onHome={() => setView('home')}
-          onBuild={openBuilderChat}
-        />
+          </div>
+        </Navigation>
         {live.paused && !connection.lost && <LivePausedHint />}
         <DefaultLevelNotice
           onSettings={() => {
@@ -458,7 +453,7 @@ export function App() {
   useFirstContent(setup.data !== undefined || setup.isError);
 
   function handleOnboardingFinished() {
-    saveView('home');
+    saveView('threads');
     setEntering(true);
     setTimeout(() => setEntering(false), 250);
   }

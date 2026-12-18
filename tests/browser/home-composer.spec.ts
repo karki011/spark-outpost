@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import path from 'node:path';
 import { expect, test, type Page, type Response } from '@playwright/test';
 import { newChatBox } from './home-kit.ts';
@@ -22,10 +23,7 @@ const composer = (page: Page) =>
 
 async function openHome(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Home/ })
-    .click();
+  await openRailMenu(page, 'Home');
   await newChatBox(page);
 }
 

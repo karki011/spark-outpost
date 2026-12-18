@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { fakeHomeDesktop, island } from './island-home-desktop.ts';
-import { clickSettings } from './rail-menu.ts';
+import { openRailMenu, clickSettings } from './rail-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const CODE = '246810';
@@ -150,7 +150,7 @@ const overlay = (page: Page) => page.getByRole('dialog', { name: 'Spark Outpost 
 
 const railLock = (page: Page) =>
   page
-    .getByRole('navigation', { name: 'Main' })
+    .getByRole('navigation', { name: 'Camps' })
     .getByRole('button', { name: 'Lock Spark Outpost' });
 
 const focusInOverlay = (page: Page) =>
@@ -164,8 +164,8 @@ test('a locked app is hidden, out of reach, and opens with the right code', asyn
   await fakeDesktop(page);
   await page.goto('/');
   const more = page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^More/ });
+    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('button', { name: 'Settings' });
   await more.focus();
   await expect(more).toBeFocused();
 
@@ -174,7 +174,7 @@ test('a locked app is hidden, out of reach, and opens with the right code', asyn
   await expect(overlay(page)).toContainText('Your chats keep running.');
   await expect(page.locator('#root')).toHaveAttribute('inert', '');
   await expect(page.locator('#root')).toBeHidden();
-  await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Unlock with Touch ID' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Forgot code?' })).toHaveCount(0);
 
@@ -236,7 +236,7 @@ test('Touch ID asks once by itself, then from its button, with the code one step
   await page.evaluate(() => (window as unknown as LockWindow).lockFake.acceptTouch());
   await touch.click();
   await expect(overlay(page)).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
   expect(await lockCalls(page)).toEqual([['touch'], ['touch']]);
 });
 
@@ -333,13 +333,12 @@ test('the left bar locks at once, and the blob follows what you type', async ({ 
   await expect(railLock(page)).toBeFocused();
 });
 
-test('the left bar lock opens the privacy screen settings until a code is set', async ({
+test('the privacy command opens the privacy screen settings until a code is set', async ({
   page,
 }) => {
   await fakeDesktop(page, { enabled: false, hasCode: false });
   await page.goto('/');
-  await expect(railLock(page)).toHaveAttribute('title', 'Set up the privacy screen');
-  await railLock(page).click();
+  await openRailMenu(page, 'Set up the privacy screen');
   const settings = page.getByRole('dialog', { name: 'General' });
   await expect(settings.getByRole('heading', { name: 'Privacy screen' })).toBeVisible();
   await expect(overlay(page)).toHaveCount(0);
@@ -420,21 +419,14 @@ test('Change code offers Forgot code? and then asks only for a new one', async (
   expect((await lockCalls(page)).at(-1)).toEqual(['setCode', { next: '135790', enable: true }]);
 });
 
-test('the lock is also in the More sheet, the Settings window and the island', async ({
+test('the lock is also in the command palette, the Settings window and the island', async ({
   page,
   context,
 }) => {
   await fakeDesktop(page);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^More/ })
-    .click();
-  await page
-    .getByRole('group', { name: 'More destinations' })
-    .getByRole('button', { name: 'Lock Spark Outpost' })
-    .click();
+  await openRailMenu(page, /^Lock Spark Outpost/);
   await expect(overlay(page)).toBeVisible();
   expect(await lockCalls(page)).toEqual([['lockNow']]);
 

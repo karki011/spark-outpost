@@ -1,3 +1,4 @@
+import { openRailMenu } from './rail-menu.ts';
 import { rmSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -46,10 +47,7 @@ const iso = (minutes: number) => new Date(anchor + minutes * MINUTE).toISOString
 
 async function openCard(page: Page) {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await today(page).getByRole('button', { name: 'Connect calendar' }).click();
   await expect(card(page)).toBeVisible();
 }
@@ -124,10 +122,7 @@ test('adds a Google account in the default browser and shows its events on Today
 
   await page.keyboard.press('Escape');
   await expect(card(page)).toBeHidden();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   const review = today(page).getByRole('button', { name: /^Design review, / });
   await expect(review).toBeVisible();
   await review.click();
@@ -225,10 +220,7 @@ test('cuts long macOS and Google calendar names to one line, with the full name 
   await expect(card(page).getByRole('checkbox', { name: `Include ${LONG_GOOGLE}` })).toBeChecked();
 
   await page.keyboard.press('Escape');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await today(page).getByRole('radio', { name: 'Day' }).click();
   const filters = today(page).getByRole('group', { name: 'Show calendars' });
   await expectClipped(LONG_MAC, filters);
@@ -343,10 +335,7 @@ test('a Google invitation is answered from its popover after allowing replies', 
   await openCard(page);
   await addGoogle(page);
   await page.keyboard.press('Escape');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await today(page).getByRole('radio', { name: 'Week' }).click();
   await today(page).getByRole('checkbox', { name: 'Show weekends' }).check();
   await today(page)
@@ -375,10 +364,7 @@ test('New event creates a Google event with a guest after allowing changes', asy
   await openCard(page);
   await addGoogle(page);
   await page.keyboard.press('Escape');
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await today(page).getByRole('radio', { name: 'Week' }).click();
   await today(page).getByRole('checkbox', { name: 'Show weekends' }).check();
   await today(page).getByRole('button', { name: 'New event' }).click();
@@ -428,10 +414,7 @@ test('connects Zoom once and adds its link to a new event', async ({ page }) => 
   expect(scan.violations).toEqual([]);
   if (SHOTS) await zoom.screenshot({ path: `${SHOTS}/zoom-card.png` });
   await page.reload();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: /^Today/ })
-    .click();
+  await openRailMenu(page, 'Today');
   await today(page).getByRole('button', { name: 'New event' }).click();
   const dialog = page.getByRole('dialog', { name: 'New event' });
   const allowed = page.waitForEvent('popup');

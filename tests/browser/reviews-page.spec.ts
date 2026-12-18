@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { rail } from './browser-view-support.ts';
+import { openCommands } from './rail-menu.ts';
 import { resetTestDatabase } from './database.ts';
 import {
   ago,
@@ -17,11 +17,11 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-test('the left bar opens Reviews with its tabs and groups', async ({ page }) => {
+test('the GitHub command opens Reviews with its tabs and groups', async ({ page }) => {
   await stubReviewsPage(page);
   await page.goto('/');
-  const item = rail(page).getByRole('button', { name: /^Reviews/ });
-  await expect(item.getByLabel('New pull request activity')).toBeVisible();
+  const item = (await openCommands(page)).getByRole('button', { name: 'GitHub', exact: true });
+  await expect(item).toContainText('New activity');
   await item.click();
 
   const main = page.getByRole('main', { name: 'Reviews' });

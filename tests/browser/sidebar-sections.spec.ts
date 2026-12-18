@@ -1,10 +1,11 @@
+import { openRailMenu } from './rail-menu.ts';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { minutesAgoToday, seedChats } from './sidebar-seed.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 
 let base = '';
 
@@ -20,7 +21,8 @@ test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
+const sidebar = (page: Page) =>
+  page.getByRole('navigation', { name: 'Camps', includeHidden: true });
 const chatsBlock = (page: Page) => sidebar(page).locator('.cblock');
 const buckets = (page: Page) => chatsBlock(page).locator('.fold.bucket');
 const row = (page: Page, title: string) =>
@@ -108,6 +110,7 @@ test('date buckets collapse, remember it, and open while searching', async ({ pa
   await header(page, 'Today').press('Enter');
   await expect(row(page, 'Fresh idea')).toBeHidden();
 
+  await openSidebarFilter(page);
   await page.getByRole('searchbox', { name: 'Search chats' }).fill('chat');
   await expect(row(page, 'Yesterday chat')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search chats' }).fill('');
@@ -143,6 +146,8 @@ test('long titles scroll on hover and keyboard focus, short ones stay still', as
 
   await row(page, 'Short one').locator('.row-open').focus();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Pin Short one' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Move Short one' })).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
@@ -163,7 +168,7 @@ test('reduced motion keeps long titles still', async ({ page }) => {
   await expect(long).not.toHaveAttribute('data-marquee');
 });
 
-test('⌃⌘S, the sidebar button and the Chats rail button collapse and reopen', async ({ page }) => {
+test('⌃⌘S, the sidebar button and the Camps command collapse and reopen', async ({ page }) => {
   const sidebarKeys = process.platform === 'darwin' ? 'Control+Meta+s' : 'Control+Alt+s';
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedChats([{ title: 'First chat' }]);
@@ -199,10 +204,7 @@ test('⌃⌘S, the sidebar button and the Chats rail button collapse and reopen'
   );
   await hide.click();
   await expect(show).toBeFocused();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('button', { name: 'Camps' })
-    .click();
+  await openRailMenu(page, 'Camps');
   await expect(sidebar(page)).toHaveJSProperty('inert', false);
   await expect.poll(async () => (await sidebar(page).boundingBox())?.width).toBe(300);
 });
