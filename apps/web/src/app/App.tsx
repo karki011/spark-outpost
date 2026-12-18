@@ -286,7 +286,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           <div className="view">
             <OnScreenChat.Provider value={onScreenIds}>
               <ConversationList
-                selectedIds={onScreenIds}
+                openIds={shownIds}
                 onSelect={openChat}
                 onOpenByNumber={openChat}
                 onOpenBeside={split.canSplit ? openBeside : null}

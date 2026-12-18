@@ -55,6 +55,7 @@ interface Command {
 function useCommands(text: string) {
   const client = useQueryClient();
   const nav = useNavigation();
+  const [pinFailed, setPinFailed] = useState(false);
   const { remote } = useRemoteClient();
   const pause = useSparkPause();
   const lock = useLockAction();
@@ -165,7 +166,7 @@ function useCommands(text: string) {
       hint,
       run: () => nav.onView(id),
       ...(!['chats', 'threads'].includes(id)
-        ? { pin: () => nav.pin(id), pinned: nav.pins.includes(id) }
+        ? { pin: () => setPinFailed(!nav.pin(id)), pinned: nav.pins.includes(id) }
         : {}),
     });
   }
@@ -214,6 +215,7 @@ function useCommands(text: string) {
   return {
     commands,
     pin,
+    pinFailed,
     loading: conversations.isPending || (!!query && (delayed !== query || hits.isPending)),
     failed: !!query && query === delayed && hits.isError,
   };
@@ -224,7 +226,7 @@ export function CommandPalette({ close }: { close: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [active, setActive] = useState('');
-  const { commands, loading, failed, pin } = useCommands(text);
+  const { commands, loading, failed, pin, pinFailed } = useCommands(text);
   const { onView, destinations } = useNavigation();
   const current = Math.max(
     0,
@@ -323,6 +325,7 @@ export function CommandPalette({ close }: { close: () => void }) {
               </div>
             </div>
           ))}
+          {pinFailed && <p role="alert">Couldn’t save pins on this device.</p>}
           {pin.isError && <p role="alert">Couldn’t update this pin. Try again.</p>}
           {loading && <Skeleton label="Searching…" shape="list" rows={3} />}
           {!commands.length && !loading && !failed && <p role="status">No matches</p>}

@@ -46,7 +46,7 @@ interface NavigationState extends NavigationProps {
   destinations: typeof VIEWS;
   shortcuts: AppView[];
   pins: AppView[];
-  pin: (id: AppView) => void;
+  pin: (id: AppView) => boolean;
 }
 const order: AppView[] = [
   'github',
@@ -135,11 +135,12 @@ export function Navigation({ children, ...props }: NavigationProps & { children:
   }, [pickCamp]);
   function pin(id: AppView) {
     const next = pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id];
-    setPins(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
+      setPins(next);
+      return true;
     } catch {
-      return;
+      return false;
     }
   }
   return (
@@ -162,6 +163,7 @@ export function PinnedDestinations() {
     ticketNotices,
     githubUpdates,
   } = useNavigation();
+  const [failed, setFailed] = useState(false);
   const visible = pins.flatMap((id) => destinations.filter((d) => d.id === id));
   if (!visible.length) return null;
   return (
@@ -216,13 +218,14 @@ export function PinnedDestinations() {
               type="button"
               className="icon-btn pin-active"
               aria-label={'Unpin ' + label}
-              onClick={() => pin(id)}
+              onClick={() => setFailed(!pin(id))}
             >
               <PinIcon />
             </button>
           </div>
         );
       })}
+      {failed && <small role="alert">Couldn’t save pins on this device.</small>}
     </div>
   );
 }

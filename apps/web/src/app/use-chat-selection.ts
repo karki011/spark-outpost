@@ -10,7 +10,11 @@ export function useChatSelection(split: ChatSplitControl, visible: boolean) {
   });
   const leaveChat = useStableCallback((id: string) => {
     if (split.leave(id)) return true;
-    if (!visible && split.primary === id) split.show(newDraftId());
+    if (!visible && split.primary === id) {
+      const draft = newDraftId();
+      split.show(draft);
+      return draft;
+    }
     return false;
   });
   return { selectChat, leaveChat };

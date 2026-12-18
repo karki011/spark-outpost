@@ -281,3 +281,37 @@ test('unpinning to a folded provider returns focus to its toggle', async ({ page
   await expect(side.locator('.pinned-chats')).toHaveCount(0);
   await expect(fold).toBeFocused();
 });
+
+test('a failed pin write leaves the saved state intact', async ({ page }) => {
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: /Search & commands/ })
+    .first()
+    .click();
+  const palette = page.getByRole('dialog', { name: 'Search & commands' });
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'spark-outpost.navigation.pins') throw new DOMException('Quota exceeded');
+      write.call(this, key, value);
+    };
+  });
+  const pin = palette.getByTitle('Pin Tickets', { exact: true });
+  await pin.click();
+  await expect(palette.getByRole('alert')).toHaveText('Couldn’t save pins on this device.');
+  await expect(pin).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('undo restores the hidden chat after archiving it from Lookout', async ({ page }) => {
+  await page.goto('/');
+  const side = page.getByRole('navigation', { name: 'Camps' });
+  const row = side.locator('li.row').filter({ hasText: 'Update role scopes' });
+  await row.locator('.row-open').click();
+  await expect(row).toHaveClass(/active/);
+  await side.locator('.lookout-row').click();
+  await row.hover();
+  await row.locator('.rmenu').click();
+  await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(row).toHaveClass(/active/);
+});

@@ -53,7 +53,9 @@ export function nestCamp(
   rest: readonly ConversationSummary[],
   campConversationId: string | null | undefined,
 ): CampLists {
-  const family = new Set(pinned.map((row) => row.parent?.id ?? row.id));
+  const family = new Set(
+    pinned.flatMap((row) => (row.parent ? [row.id, row.parent.id] : [row.id])),
+  );
   const follows = (row: ConversationSummary) =>
     family.has(row.id) ||
     (row.parent != null && (row.parent.id === campConversationId || family.has(row.parent.id)));

@@ -9,7 +9,8 @@ import './sidebar-layout.css';
 import './workspace-sidebar.css';
 import { PinnedDestinations, SidebarProfile, useNavigation } from '../app/Navigation.tsx';
 import { FlatSessions, GroupSessions, PinnedChats } from './SidebarSections.tsx';
-import { memo, useEffect, useRef, useState } from 'react';
+import { OnScreenChat } from './on-screen.ts';
+import { memo, useContext, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { usePrepareChat } from './use-prepare-chat.ts';
@@ -72,11 +73,11 @@ const PANEL_LABELS: Record<'active' | 'history', string> = {
 };
 
 interface ConversationListProps {
-  selectedIds: readonly string[];
+  openIds: readonly string[];
   onSelect: (id: string) => void;
   onOpenByNumber: (id: string) => void;
   onOpenBeside: ((id: string) => void) | null;
-  onLeave: (id: string) => boolean;
+  onLeave: (id: string) => boolean | string;
   onNew: () => string;
   onNewInProject: (projectId: string) => void;
   allThreads: boolean;
@@ -84,7 +85,7 @@ interface ConversationListProps {
 }
 
 export const ConversationList = memo(function ConversationList({
-  selectedIds,
+  openIds,
   onSelect,
   onOpenByNumber,
   onOpenBeside,
@@ -95,9 +96,9 @@ export const ConversationList = memo(function ConversationList({
   onAllThreads,
 }: ConversationListProps) {
   const { search: openCommands, waiting: count } = useNavigation();
+  const selectedIds = useContext(OnScreenChat);
   const [group, setGroup] = useState('camp');
   const [filters, setFilters] = useState(false);
-  const selectedId = selectedIds[0] ?? null;
   const layout = useSidebarLayout();
   const conversations = useQuery({
     queryKey: queryKeys.conversations,
@@ -125,7 +126,7 @@ export const ConversationList = memo(function ConversationList({
   const actions = useChatActions({
     toaster,
     projects: projectList,
-    selectedId,
+    selectedId: openIds[0] ?? null,
     nextChatId: (excluding) =>
       all.find(
         (chat) =>
@@ -140,7 +141,7 @@ export const ConversationList = memo(function ConversationList({
   });
   const everyChat = leavingDeletedParents(all, actions.deleting);
   const chats = everyChat.filter(inChatLists);
-  const listQuery = query ? results : conversations;
+  const listQuery = projects.isPending ? projects : query ? results : conversations;
   const searching = query !== '' || isFiltering(filter);
   const hasCloudChats = useHasCloudChats(false);
   const hasCloudMatches = useHasCloudChats(listing !== 'active', searching ? search : '');
@@ -154,20 +155,19 @@ export const ConversationList = memo(function ConversationList({
   const pinGroup = (chat: ConversationSummary) =>
     family.has(chat.id) ? chat.projectIds[0] : PINNED;
   const globalPin = (chat: ConversationSummary) => !!chat.pinnedAt && pinGroup(chat) === PINNED;
-  const pinned = pinnedFirst(visible.filter((chat) => globalPin(chat) && !chat.archivedAt));
+  const pinned = !listQuery.data
+    ? []
+    : pinnedFirst(visible.filter((chat) => globalPin(chat) && !chat.archivedAt));
   const remaining = visible.filter((chat) => !globalPin(chat));
   const waiting = attention(everyChat, selectedIds, alerting);
 
-  const { adder, newCampFor } = useNewCampMove(actions.move, (onNewProject) =>
-    onNewInProject(onNewProject.id),
-  );
-  const openChat = (id: string) => {
-    if (allThreads) onAllThreads(false);
-    onSelect(id);
-  };
+  const { adder, newCampFor } = useNewCampMove((chat, id) => {
+    folds.open(id);
+    actions.move(chat, id);
+  });
 
   const focusedChat = useFocusedChat(listRef);
-  const keptOpen = focusedChat ? [...selectedIds, focusedChat] : selectedIds;
+  const keptOpen = focusedChat ? [...openIds, focusedChat] : openIds;
   const { groups: grouped, camps } = campView(activeGroups(remaining, projectList), {
     openIds: keptOpen,
     doneShown: (projectId) => searching || !folds.isOpen(campDoneKey(projectId)),
@@ -231,7 +231,7 @@ export const ConversationList = memo(function ConversationList({
     if (query !== '' && chat?.match && chat.sessionType !== 'terminal') {
       requestMessageJump(id, chat.match);
     }
-    openChat(id);
+    onSelect(id);
   });
   const handleOpenBeside = useStableCallback((id: string) => {
     onOpenBeside?.(id);
@@ -349,7 +349,7 @@ export const ConversationList = memo(function ConversationList({
           waiting={waiting}
           onJump={(chat) => {
             changeTab('active');
-            openChat(chat.id);
+            onSelect(chat.id);
             scrollToChatApproval(chat);
           }}
         />
@@ -416,9 +416,9 @@ export const ConversationList = memo(function ConversationList({
                       rowsIn={rowsIn}
                       camps={camps}
                       leaders={leaders.byCamp}
-                      openIds={selectedIds}
+                      openIds={openIds}
                       onToggleDone={(projectId) => folds.toggle(campDoneKey(projectId))}
-                      onOpenChat={openChat}
+                      onOpenChat={onSelect}
                       renderRows={renderRows}
                       onNewInProject={onNewInProject}
                       onProjectMenu={(projectId, element) =>
@@ -469,7 +469,7 @@ export const ConversationList = memo(function ConversationList({
           onClose={closeMenu}
           onRename={() => setRenamingId(menuChat.id)}
           onOpenBeside={
-            onOpenBeside && !menuChat.archivedAt && !selectedIds.includes(menuChat.id)
+            onOpenBeside && !menuChat.archivedAt && !openIds.includes(menuChat.id)
               ? () => handleOpenBeside(menuChat.id)
               : null
           }

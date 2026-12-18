@@ -72,6 +72,15 @@ describe('nestThreads', () => {
 });
 
 describe('nestCamp', () => {
+  it('keeps children with a pinned thread and its parent', () => {
+    const lists = nestCamp(
+      [chat('mid', 'lead')],
+      [chat('lead'), chat('deep', 'mid'), chat('loose')],
+      CAMP,
+    );
+    expect(ids(lists.pinned.rows)).toEqual(['lead', 'mid', 'deep']);
+    expect(ids(lists.rest.rows)).toEqual(['loose']);
+  });
   it('keeps an unpinned thread under its pinned parent', () => {
     const lists = nestCamp([chat('lead')], [chat('loose'), chat('piece', 'lead')], CAMP);
     expect(ids(lists.pinned.rows)).toEqual(['lead', 'piece']);

@@ -28,7 +28,7 @@ interface ChatActionsOptions {
   nextChatId: (excluding: string) => string | null;
   onSelect: (id: string) => void;
   onNew: () => string;
-  onLeave: (id: string) => boolean;
+  onLeave: (id: string) => boolean | string;
 }
 
 export function useChatActions({
@@ -130,7 +130,8 @@ export function useChatActions({
       return;
     }
     const left = onLeave(chat.id);
-    const newChatId = chat.id === shownId.current && !left ? onNew() : null;
+    const newChatId =
+      typeof left === 'string' ? left : chat.id === shownId.current && !left ? onNew() : null;
     toaster.show({
       text: `Archived ${chat.title}`,
       undo: () => {
