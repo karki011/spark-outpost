@@ -178,6 +178,16 @@ describe('slackcli commands in a command line', () => {
       slackcliUses('git commit -m "$(cat <<\'EOF\'\nExplain slackcli auth logout\nEOF\n)"'),
     ).toEqual([]);
     expect(slackcliUses('tee notes.md <<EOF\nrun slackcli auth logout yourself\nEOF')).toEqual([]);
+    expect(
+      slackcliUses('python3 - <<EOF\nimport os\nos.system("slackcli auth logout")\nEOF'),
+    ).toEqual(['sign_in']);
+    expect(slackcliUses('mystery "$(cat <<EOF\nslackcli auth logout\nEOF\n)"')).toEqual([
+      'sign_in',
+    ]);
+    expect(slackcliUses('mystery "$(\ncat <<EOF\nslackcli auth logout\nEOF\n)"')).toEqual([
+      'sign_in',
+    ]);
+    expect(slackcliUses('bash <<EOF\nslackcli conversations list\nEOF')).toEqual(['read']);
     expect(slackcliUses('cat <<EOF\n$(echo ")"; slackcli auth logout)\nEOF')).toEqual(['sign_in']);
     expect(slackcliUses('cat <<EOF\n$(case x in a) slackcli auth logout;; esac)\nEOF')).toEqual([
       'sign_in',

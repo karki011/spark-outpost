@@ -121,20 +121,24 @@ function substitutions(text: string): string[] {
 }
 
 const ONLY_READS_ITS_INPUT = /^(?:cat|tee|git|gh)\b/;
+const TAKES_TEXT = /^(?:git|gh)\b/;
+const SHELL_READS_IT = /(?:^|[\s;&|(])(?:sh|bash|zsh|dash|ksh|fish)\b/;
 
 function plainlyData(heredoc: Heredoc): boolean {
-  const feeds = heredoc.before
-    .split(/[|;&(]/)
-    .at(-1)!
-    .trim();
-  return ONLY_READS_ITS_INPUT.test(feeds) && !heredoc.after.includes('|');
+  const feeds = heredoc.before.split(/[|;&]/).at(-1)!.trim();
+  const reader = heredoc.inSubstitution ? TAKES_TEXT : ONLY_READS_ITS_INPUT;
+  return reader.test(feeds) && !heredoc.after.includes('|');
+}
+
+function parsedAsShell(heredoc: Heredoc, runnerNamed: boolean): boolean {
+  if (heredoc.runs) return SHELL_READS_IT.test(heredoc.before);
+  return !runnerNamed && plainlyData(heredoc);
 }
 
 function runInHeredocs(command: string): string[][] {
   const runnerNamed = namesARunner(command);
   return heredocs(command).flatMap((heredoc) => {
-    if (!heredoc.runs && (runnerNamed || !plainlyData(heredoc)))
-      return opaqueCommands(heredoc.body);
+    if (!parsedAsShell(heredoc, runnerNamed)) return opaqueCommands(heredoc.body);
     return heredoc.quoted ? [] : substitutions(heredoc.body).flatMap(opaqueCommands);
   });
 }
