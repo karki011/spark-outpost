@@ -227,13 +227,19 @@ export async function refreshProjectRepo(
   if (row?.repo_host) await lookUpId(deps.db, deps.github, row);
 }
 
+const FOLDERS_AT_ONCE = 4;
+
 export async function linkedRepos(deps: RepoIdentityDeps): Promise<LinkedRepo[]> {
   const projects = await listProjects(deps.db, deps.workspaceId);
   const missing = new Set<string>();
-  for (const project of projects) {
-    const found = await folderRepo(project.rootPath);
-    if (found.kind === 'missing') missing.add(project.id);
-    await recordFolder(deps.db, project.id, found);
+  for (let start = 0; start < projects.length; start += FOLDERS_AT_ONCE) {
+    await Promise.all(
+      projects.slice(start, start + FOLDERS_AT_ONCE).map(async (project) => {
+        const found = await folderRepo(project.rootPath);
+        if (found.kind === 'missing') missing.add(project.id);
+        await recordFolder(deps.db, project.id, found);
+      }),
+    );
   }
   const rows = await identityRows(deps.db, deps.workspaceId);
   const now = deps.now?.() ?? Date.now();
