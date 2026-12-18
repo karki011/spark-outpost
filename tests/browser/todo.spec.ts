@@ -132,6 +132,7 @@ test('the work panel shows the to-do with its history, and links stay under Link
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1300, height: 900 });
   await send(page, 'Fix the date divider #plan');
   await finished(page, 1);
 

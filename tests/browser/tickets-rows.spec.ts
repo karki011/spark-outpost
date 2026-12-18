@@ -177,7 +177,7 @@ test('columns line up across groups in both densities and quiet rows say nothing
 });
 
 test('on a wide list the header lines up with every column', async ({ page }) => {
-  await page.setViewportSize({ width: 2200, height: 900 });
+  await page.setViewportSize({ width: 2460, height: 900 });
   await openVolume(page);
   const head = main(page).locator('.tk-colhead');
   const target = row(page, UP_NEXT);
