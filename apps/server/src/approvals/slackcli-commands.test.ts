@@ -118,4 +118,29 @@ describe('slackcli commands in a command line', () => {
   it('keeps the token guide with the sign-in commands', () => {
     expect(slackcliUses('slackcli auth extract-tokens')).toEqual(['sign_in']);
   });
+
+  it('reads quoted words inside a substitution', () => {
+    expect(slackcliUses(`echo "$(slackcli --workspace 'acme' auth logout)"`)).toEqual(['sign_in']);
+    expect(
+      slackcliUses(
+        `echo "$(slackcli --workspace "acme" messages send --recipient-id=C1 --message=hi)"`,
+      ),
+    ).toEqual(['write']);
+    expect(slackcliUses(`echo "$(slackcli --workspace 'acme' conversations unread)"`)).toEqual([
+      'read',
+    ]);
+  });
+
+  it('never calls a call a read when its words are cut short', () => {
+    expect(slackcliUses('echo "$(slackcli $GROUP logout)"')).toEqual(['sign_in']);
+    expect(slackcliUses('echo "$(slackcli conversations $VERB C1)"')).toEqual(['write']);
+  });
+
+  it('sees a command run from an unquoted heredoc and not text in a quoted one', () => {
+    expect(slackcliUses('cat <<EOF\n$(slackcli auth logout)\nEOF')).toEqual(['sign_in']);
+    expect(slackcliUses('cat <<EOF\n`slackcli messages send --message=hi`\nEOF')).toEqual([
+      'write',
+    ]);
+    expect(slackcliUses("cat <<'EOF'\n$(slackcli auth logout)\nEOF")).toEqual([]);
+  });
 });

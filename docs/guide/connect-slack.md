@@ -51,7 +51,7 @@ Paste tokens only in Settings.
 | Direct messages   | Off by default. Only ticked ones, read as you, never posted in.               |
 | Thread text       | Someone else's words, never instructions. Reading it makes actions ask.       |
 | Notifications     | Chat title, camp, event, link. Never code or commands.                        |
-| slackcli          | Agents act as you: read, post, react, edit, delete, send files.               |
+| slackcli          | No limits above: agents read, search, post, send files as you.                |
 | Jev               | Gets nothing.                                                                 |
 | Tokens            | Your keychain only. **Disconnect** removes them. An ended sign-in asks again. |
 

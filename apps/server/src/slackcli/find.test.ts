@@ -1,6 +1,8 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findSlackcli, slackcliDirs } from './find.ts';
+import { findInstalledSlackcli, findSlackcli, slackcliDirs } from './find.ts';
 
 const HOME = '/Users/me';
 
@@ -41,5 +43,12 @@ describe.skipIf(process.platform === 'win32')('finding slackcli', () => {
   it('prefers the copy Spark installed', async () => {
     const both = deps(['/data/slackcli/slackcli', '/tools/slackcli'], '/tools');
     expect(await findSlackcli(both)).toBe('/data/slackcli/slackcli');
+  });
+
+  it.skipIf(process.platform === 'win32')('passes over a folder with the tool’s name', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'spark-slackcli-find-'));
+    await mkdir(path.join(dir, 'slackcli'));
+    expect(await findInstalledSlackcli(dir)).not.toBe(path.join(dir, 'slackcli'));
+    await rm(dir, { recursive: true, force: true });
   });
 });

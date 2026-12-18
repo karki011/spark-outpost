@@ -1,6 +1,6 @@
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
-import { withoutDataHeredocs } from './inline-code.ts';
+import { unquotedHeredocBodies, withoutDataHeredocs } from './inline-code.ts';
 
 export const SLACKCLI = 'slackcli';
 
@@ -25,6 +25,7 @@ const READS: Readonly<Record<string, ReadonlySet<string>>> = {
   logs: new Set(['show']),
 };
 const FED_BY_XARGS = '--words-from-xargs';
+const CUT_SHORT = '--words-cut-short';
 const SIGN_IN_GROUPS: ReadonlySet<string> = new Set(['auth', 'update']);
 
 const WORKSPACE_WITH_VALUE = /^--workspace=/;
@@ -53,7 +54,7 @@ export function slackcliUse(program: readonly string[]): SlackcliUse {
   const args = program.slice(1);
   const { words, rest } = leadingWords(args);
   const [group = '', verb = '', third = ''] = words.map((word) => word.toLowerCase());
-  if (args.includes(FED_BY_XARGS)) {
+  if (args.includes(FED_BY_XARGS) || args.includes(CUT_SHORT)) {
     return group === '' || SIGN_IN_GROUPS.has(group) ? 'sign_in' : 'write';
   }
   if (group === '') return rest.length === 0 || onlyAsksForHelp(rest) ? 'read' : 'write';
@@ -63,16 +64,34 @@ export function slackcliUse(program: readonly string[]): SlackcliUse {
   return SIGN_IN_GROUPS.has(group) ? 'sign_in' : 'write';
 }
 
-const IN_TEXT = /(?:^|[^\w.-])slackcli(?:\.exe)?((?:[ \t]+[^\s;|&()`$"'<>]+)*)/g;
+const WORD = `'[^']*'|"[^"$\`\\\\]*"|[^\\s;|&()\`$"'<>]+`;
+const IN_TEXT = new RegExp(
+  `(?:^|[^\\w.-])slackcli(?:\\.exe)?((?:[ \\t]+(?:${WORD}))*)([ \\t]*["'$\`])?`,
+  'g',
+);
+const WORDS = new RegExp(WORD, 'g');
+
+function unquoted(word: string): string {
+  return /^(['"]).*\1$/s.test(word) ? word.slice(1, -1) : word;
+}
 
 function opaqueCommands(command: string): string[][] {
   return [...command.matchAll(IN_TEXT)].map((found) => [
     SLACKCLI,
-    ...found[1]!.trim().split(/\s+/).filter(Boolean),
+    ...(found[1]!.match(WORDS) ?? []).map(unquoted),
+    ...(found[2] ? [CUT_SHORT] : []),
   ]);
 }
 
-function isSlackcli(program: readonly string[]): boolean {
+const SUBSTITUTION = /\$\(([^()]*)\)|`([^`]*)`/g;
+
+function runInHeredocs(command: string): string[][] {
+  return unquotedHeredocBodies(command).flatMap((body) =>
+    [...body.matchAll(SUBSTITUTION)].flatMap((found) => opaqueCommands(found[1] ?? found[2]!)),
+  );
+}
+
+export function isSlackcli(program: readonly string[]): boolean {
   return (
     programName(program)
       .toLowerCase()
@@ -90,7 +109,8 @@ export function slackcliCommands(command: string): string[][] {
         ? [...argumentWords(tree, program), FED_BY_XARGS]
         : argumentWords(tree, program),
     );
-  const found = tree.opaque ? [...direct, ...opaqueCommands(text)] : direct;
+  const inText = tree.opaque ? opaqueCommands(text) : [];
+  const found = [...direct, ...inText, ...runInHeredocs(command)];
   return [...new Map(found.map((program) => [JSON.stringify(program), program])).values()];
 }
 

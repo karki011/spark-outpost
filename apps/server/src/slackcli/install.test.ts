@@ -119,4 +119,31 @@ describe('the pinned release', () => {
     expect(slackcliAsset('freebsd', 'x64')).toBeNull();
     expect(slackcliAssetUrl(slackcliAsset('darwin', 'x64')!)).toMatch(/^https:\/\/github\.com\//);
   });
+
+  it('leaves a file that appears during a first install and removes its own download', async () => {
+    const target = slackcliFileIn(binDir);
+    const appearing: typeof fetch = async (url) => {
+      await writeFile(target, 'the user’s own build');
+      return serving(BODY)(url);
+    };
+    await expect(
+      installSlackcli({ binDir, mayReplace: null, asset: ASSET, fetch: appearing }),
+    ).rejects.toThrow('appeared');
+    expect(await readFile(target, 'utf8')).toBe('the user’s own build');
+    expect(await readdir(binDir)).toEqual(['slackcli']);
+  });
+
+  it('hands over the checked download before it is put in place', async () => {
+    const seen: string[] = [];
+    await installSlackcli({
+      binDir,
+      mayReplace: null,
+      asset: ASSET,
+      fetch: serving(BODY),
+      beforePublish: async (staged, target) => {
+        seen.push(await readFile(staged, 'utf8'), target, String((await readdir(binDir)).length));
+      },
+    });
+    expect(seen).toEqual([BODY.toString(), slackcliFileIn(binDir), '1']);
+  });
 });

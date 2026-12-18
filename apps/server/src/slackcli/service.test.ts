@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -34,11 +34,15 @@ function service(
     },
     workspaces: async () => [{ name: 'Acme', isDefault: true }],
     signIn,
-    download: async () => {
+    download: async (
+      _mayReplace: unknown,
+      record: (staged: string, target: string) => Promise<void>,
+    ) => {
       downloads += 1;
       await new Promise((resolve) => setTimeout(resolve, 5));
       found.file = join(dir, 'slackcli');
       await writeFile(found.file, 'stand-in');
+      await record(found.file, found.file);
       return found.file;
     },
     installable,
@@ -122,10 +126,14 @@ describe('slackcli status', () => {
       installedVersion: async () => '0.21.0',
       workspaces: async () => [],
       signIn: async () => true,
-      download: async () => {
+      download: async (
+        _mayReplace: unknown,
+        record: (staged: string, target: string) => Promise<void>,
+      ) => {
         if (fail) throw new Error('offline');
         found.file = join(dir, 'slackcli');
         await writeFile(found.file, 'stand-in');
+        await record(found.file, found.file);
         return found.file;
       },
       installable: true,
@@ -139,6 +147,17 @@ describe('slackcli status', () => {
     const { made } = service({ file: null });
     await made.install();
     expect(await made.remove()).toMatchObject({ path: null, installedBySpark: false });
+  });
+
+  it('leaves a file that replaced its copy when uninstalling', async () => {
+    const found = { file: null as string | null };
+    const { made } = service(found);
+    await made.install();
+    await rm(found.file!);
+    await writeFile(found.file!, 'the user’s own build, longer');
+    await made.remove();
+    expect(await readFile(found.file!, 'utf8')).toBe('the user’s own build, longer');
+    expect((await made.status()).installedBySpark).toBe(false);
   });
 
   it('downloads once when Install is pressed twice', async () => {

@@ -99,6 +99,7 @@ test('first run goes through name, provider, defaults, and done, then opens the 
     'Jira',
     'Linear',
     'Slack',
+    'Slack (slackcli)',
     'ServiceNow',
     ...(CALENDAR_HOST ? ['Calendar'] : []),
     'Cloudflare',
