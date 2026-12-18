@@ -11,6 +11,7 @@ import {
   openChatMenu,
   toggleHeaderPane,
 } from './header-menu.ts';
+import { animationsSettled } from './settle.ts';
 import { clickSettings } from './rail-menu.ts';
 
 test.beforeEach(async () => {
@@ -206,6 +207,7 @@ test('a dialog over the pane swaps the page for its snapshot', async ({ page }) 
     );
   }, id);
   await expect(pane.getByRole('tab', { name: 'My app', exact: true })).toBeVisible();
+  await animationsSettled(page);
   await clickSettings(page);
   await expect(page.locator('[aria-modal="true"]')).toBeVisible();
   await expect
