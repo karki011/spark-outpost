@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { connectorCard, connectorHead, connectorStatus } from './connector-cards.ts';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './rail-menu.ts';
+import { clickSettings } from './command-menu.ts';
 
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
