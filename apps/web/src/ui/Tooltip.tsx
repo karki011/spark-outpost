@@ -16,7 +16,7 @@ const SHOW_DELAY_MS = 400;
 const GAP = 6;
 const EDGE = 8;
 
-export type TooltipSide = 'top' | 'bottom';
+export type TooltipSide = 'top' | 'bottom' | 'right';
 
 export interface TipItem {
   label: string;
@@ -74,6 +74,13 @@ function TooltipBubble({ id, label, keys, anchor, side }: BubbleProps) {
     const rect = bubble.getBoundingClientRect();
     const width = Math.ceil(rect.width);
     const height = Math.ceil(rect.height);
+    if (side === 'right' && anchor.right + GAP + width <= innerWidth - EDGE) {
+      const center = anchor.top + (anchor.height - height) / 2;
+      bubble.style.left = `${anchor.right + GAP}px`;
+      bubble.style.top = `${Math.max(EDGE, Math.min(center, innerHeight - height - EDGE))}px`;
+      bubble.dataset.placed = 'right';
+      return;
+    }
     const centered = anchor.left + anchor.width / 2 - width / 2;
     const left = Math.min(Math.max(EDGE, centered), innerWidth - width - EDGE);
     const x = Math.max(EDGE, Math.floor(left));

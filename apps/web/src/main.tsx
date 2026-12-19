@@ -55,22 +55,15 @@ const MeetingAlertApp = lazy(() =>
     default: module.MeetingAlertApp,
   })),
 );
-const SettingsWindowApp = lazy(() =>
-  import('./settings/SettingsWindowApp.tsx').then((module) => ({
-    default: module.SettingsWindowApp,
-  })),
-);
 const HostedApp = lazy(() =>
   import('./hosted/HostedApp.tsx').then((module) => ({ default: module.HostedApp })),
 );
 const hosted = isHostedPage();
 if (hosted) configureHostedQueries(queryClient);
 const island = !hosted && window.location.pathname === '/island';
-const settingsWindow =
-  !hosted && window.location.pathname === '/settings' && 'sparkDesktop' in window;
 const meetingAlert = !hosted && window.location.pathname === '/meeting-alert';
 const macIndicator = !hosted && window.location.pathname === '/mac-indicator';
-const mainWindow = !hosted && !island && !settingsWindow && !meetingAlert && !macIndicator;
+const mainWindow = !hosted && !island && !meetingAlert && !macIndicator;
 const loadApp = () => import('./app/App.tsx').then((module) => ({ default: module.App }));
 const appLoading = mainWindow ? loadApp() : null;
 if (mainWindow) configureChatRetention(queryClient);
@@ -107,16 +100,6 @@ function Root() {
       <Suspense fallback={null}>
         <MeetingAlertApp />
       </Suspense>
-    );
-  }
-  if (settingsWindow) {
-    return (
-      <>
-        <Suspense fallback={null}>
-          <SettingsWindowApp />
-        </Suspense>
-        {lockable && <AppLockCover status={lock} />}
-      </>
     );
   }
   if (macIndicator) {

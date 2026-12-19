@@ -300,7 +300,7 @@ function ChatShell({ entering }: { entering: boolean }) {
               />
             </OnScreenChat.Provider>
             <SidebarEdges />
-            {!chatsShown && <ViewToolbar />}
+            {!chatsShown && <ViewToolbar chats={chats} id={cloudChatId ?? focusedChatId} />}
             <div className="chat-surface" hidden={view !== 'chats'}>
               <FreezeWhileHidden hidden={!chatsShown}>
                 {cloudChatId ? (

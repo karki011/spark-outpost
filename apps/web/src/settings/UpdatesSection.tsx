@@ -74,6 +74,7 @@ function GetUpdateRow({ status }: { status: UpdateStatus }) {
   return (
     <SettingRow
       label={ready ? 'Update ready' : 'Update available'}
+      inline={Boolean(message)}
       hint={message ?? 'Running work is never interrupted.'}
       hintId={hintId}
     >
@@ -142,7 +143,7 @@ function UpdateRows({ status }: { status: UpdateStatus }) {
 
   return (
     <>
-      <SettingRow label="Version" hint={phaseText(status)} hintId={versionHint}>
+      <SettingRow label="Version" inline hint={phaseText(status)} hintId={versionHint}>
         <span className="upd-version">
           Spark Outpost {status.currentVersion}
           <BetaBadge version={status.currentVersion} />
@@ -185,7 +186,7 @@ function UpdateRows({ status }: { status: UpdateStatus }) {
               onChange={(on) => void updates.setAutoDownload(on)}
             />
           </SettingRow>
-          <SettingRow label={CHECK} hint={checkedText(status)} hintId={checkHint}>
+          <SettingRow label={CHECK} inline hint={checkedText(status)} hintId={checkHint}>
             <button
               type="button"
               className="btn line sm"
@@ -213,10 +214,6 @@ export function UpdatesSection() {
   const status = useUpdateStatus();
   return (
     <>
-      <p className="lede">
-        Spark Outpost gets updates in the background and installs them when you quit or restart. It
-        never restarts while agents are working.
-      </p>
       {status ? (
         <UpdateRows status={status} />
       ) : (

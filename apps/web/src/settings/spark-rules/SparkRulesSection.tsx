@@ -1,3 +1,4 @@
+import { RowHelp } from '../RowHelp.tsx';
 import './spark-rules.css';
 import type { SetSparkRuleRequest, SparkRuleChoice, SparkRules } from '@spark-outpost/contracts';
 import { sparkRulesApi } from '../../api/spark-rules.ts';
@@ -26,8 +27,10 @@ function RuleGroups({ rules, editable }: { rules: SparkRules; editable: boolean 
       )}
       {RULE_GROUPS.map((group) => (
         <section key={group.id} className="rules-group" aria-labelledby={`rules-${group.id}`}>
-          <h4 id={`rules-${group.id}`}>{group.title}</h4>
-          {group.note && <p className="set-hint rules-group-note">{group.note}</p>}
+          <div className="settings-heading ">
+            <h4 id={`rules-${group.id}`}>{group.title}</h4>{' '}
+            {group.note && <RowHelp topic={group.title} text={group.note} />}
+          </div>
           {group.rows.map((copy) => {
             const state = stateOf(copy.row);
             return (
@@ -97,10 +100,6 @@ export function SparkRulesSection() {
   const rules = useSparkRules();
   return (
     <>
-      <p className="lede">
-        Nothing set means the agent&apos;s mode decides, like any other tool. Set a rule to allow,
-        ask or refuse it in every mode.
-      </p>
       <QueryWait query={rules} what="Spark rules">
         <Skeleton label="Loading Spark rules" rows={6} />
       </QueryWait>

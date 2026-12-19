@@ -1,3 +1,4 @@
+import { RowHelp } from '../RowHelp.tsx';
 import './memory.css';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
@@ -110,10 +111,15 @@ function AboutMe({ view }: { view: AboutMeView }) {
 
   return (
     <section ref={row} className="about-me" aria-labelledby={headingId}>
-      <h4 id={headingId} className="set-part-title about-me-title">
-        {ABOUT_ME_LABEL}
-      </h4>
-      <p id={hintId} className="set-hint about-me-hint">
+      <div className="settings-heading set-part-title about-me-title">
+        <h4 id={headingId}>{ABOUT_ME_LABEL}</h4>
+        <RowHelp
+          topic={ABOUT_ME_LABEL}
+          text={HINT}
+          hint={view.lines.length === 0 ? EMPTY : undefined}
+        />
+      </div>
+      <p id={hintId} className="sr-only">
         {HINT}
       </p>
       <div ref={control} className="about-me-editor">
@@ -165,7 +171,6 @@ function AboutMe({ view }: { view: AboutMeView }) {
       {dirty && base !== view.text && <Status text={CHANGED} />}
       {used === view.maxChars && <Status text={FULL} />}
       {view.sentChars < view.usedChars && <Status text={NOT_ALL_SENT} />}
-      {view.lines.length === 0 && <p className="about-me-empty">{EMPTY}</p>}
     </section>
   );
 }

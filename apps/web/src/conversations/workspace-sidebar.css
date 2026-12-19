@@ -1,11 +1,37 @@
 .side-in {
-  --side-card: var(--bg);
+  --side-card: color-mix(in srgb, var(--text) 4%, var(--bg));
   padding-inline: var(--space-3);
 }
 .side-top {
   padding-inline: var(--space-2);
   font-size: 16px;
   letter-spacing: -0.025em;
+}
+.side-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.side-actions .workspace-action.side-new {
+  flex: 1;
+  min-width: 0;
+}
+.side-commands {
+  position: relative;
+  flex: none;
+}
+.side-commands > svg {
+  width: 18px;
+  height: 18px;
+}
+.side-commands .activity-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-text);
 }
 .side .workspace-action {
   order: 0;
@@ -52,32 +78,19 @@
   margin-block-start: var(--space-3);
   border-top: 1px solid var(--line);
 }
-.side-in .pblock:not(.over) {
-  background: none;
-  box-shadow: none;
-}
-.side-in .pblock {
-  padding: 0;
-}
 .side-in .pblock .rows {
   margin-inline-start: 0;
   width: 100%;
 }
 .side-in .proj-head {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-  align-items: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
 }
-.side-in .proj-head .chev {
-  margin: 0;
-}
-.side-in .proj-head > svg {
+.side-in .proj-head > svg:not(.chev) {
   flex: none;
-}
-.side-in .proj-head .c,
-.side-in .proj-roll:not(:has(.proj-lead)) {
-  display: none;
+  margin-top: 3px;
+  color: var(--muted);
 }
 .side-in .row {
   font-size: 13.5px;
@@ -104,13 +117,24 @@
   display: none;
 }
 .group-sessions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-block: var(--space-2);
 }
+.group-sessions .choice-picker {
+  flex: 1;
+  min-width: 0;
+}
 .group-sessions .choice-picker .field-button {
-  background: none;
-  font-size: 12px;
-  color: var(--muted);
+  background: var(--bg);
+  border-color: var(--line-strong);
+  font-size: 13px;
   font-weight: 550;
+}
+.group-sessions .field-button:is(:hover, [aria-expanded='true']) {
+  background: var(--raise);
+  border-color: var(--muted);
 }
 .session-place {
   white-space: nowrap;
@@ -144,36 +168,12 @@
     min-height: 44px;
   }
 }
-.side-in .quick-pin {
-  display: none;
-}
-@media (hover: hover) {
-  .side-in .row:is(:hover, :focus-within) .quick-pin {
-    display: grid;
-    position: absolute;
-    right: var(--row-acts);
-    z-index: 1;
-    background: var(--row-bg);
-  }
-  .side-in .row:has(.row-pr) .quick-pin {
-    right: auto;
-    left: 0;
-  }
-  .side-in .row.pinned .quick-pin {
-    color: var(--accent-text);
-  }
-}
 .edit-sidebar.btn {
   display: none;
 }
 @media (pointer: coarse) {
-  .group-sessions {
-    display: flex;
-    align-items: center;
-  }
-  .group-sessions .choice-picker {
-    flex: 1;
-    min-width: 0;
+  .group-sessions .field-button {
+    min-height: 44px;
   }
   .edit-sidebar.btn {
     display: inline-flex;

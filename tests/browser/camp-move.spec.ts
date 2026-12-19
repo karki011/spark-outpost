@@ -113,7 +113,7 @@ test('the agent offers a move, the user picks the named camp by keyboard, and Un
   await expect(
     page.getByRole('note').filter({ hasText: 'Moved to storefront by you' }),
   ).toBeVisible();
-  await expect(page.locator('.crumb')).toHaveText('storefront /');
+  await expect(page.locator('.ctxbar')).toContainText('storefront');
   await expect(page.locator('section[data-turn]').last()).toBeFocused();
   await shot(page, 'moved');
 
@@ -159,7 +159,7 @@ test('Not now hides the line for good and the ··· menu still moves the chat',
   await shot(page, 'menu');
   await move.getByRole('menuitemradio', { name: /storefront/ }).click();
   await expect(toast(page, 'Moved to storefront as a thread')).toBeVisible();
-  await expect(page.locator('.crumb')).toHaveText('storefront /');
+  await expect(page.locator('.ctxbar')).toContainText('storefront');
 });
 
 test('with no camp named, the picker starts empty and Move waits for a pick', async ({ page }) => {

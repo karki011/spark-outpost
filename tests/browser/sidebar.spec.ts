@@ -193,7 +193,7 @@ test('drags a chat into a project and back out, with keyboard moves in the menu'
   await moveMenu.getByRole('menuitemradio', { name: project }).click();
   await expect(group.getByRole('listitem').locator('.tt')).toHaveText(['Loose chat']);
   await expect(toast(page, `Moved to ${project}`)).toBeVisible();
-  await expect(page.locator('.crumb')).toHaveText(`${project} /`);
+  await expect(page.locator('.ctxbar')).toContainText(project);
 
   const chatsBlock = sidebar(page).locator('.cblock');
   await dragTo(page, row(page, 'Loose chat'), chatsBlock);

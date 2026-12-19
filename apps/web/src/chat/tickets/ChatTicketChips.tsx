@@ -1,4 +1,8 @@
 import './chat-tickets.css';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useDismiss } from '../../ui/use-dismiss.ts';
+import { useMenuPosition, MENU_MAX_HEIGHT } from '../../ui/use-menu-position.ts';
 import { ticketSourceNames, type ChatTicket } from '@spark-outpost/contracts';
 import { CloseIcon } from '../../tasks/TaskIcons.tsx';
 import { Glyph } from '../../tickets/ticket-icons.tsx';
@@ -34,13 +38,94 @@ function TicketChip({ ticket, chat }: { ticket: ChatTicket; chat: ChatTicketsSta
   );
 }
 
-export function ChatTicketChips({ chat }: { chat: ChatTicketsState }) {
-  if (chat.linked.length === 0) return null;
+function LinkedTickets({ chat }: { chat: ChatTicketsState }) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const position = useMenuPosition({ open, anchorRef, panelRef, wantedHeight: MENU_MAX_HEIGHT });
+  useDismiss({
+    open,
+    panelRef,
+    anchor: () => anchorRef.current,
+    focusBack: () => anchorRef.current,
+    onClose: () => setOpen(false),
+  });
+  useEffect(() => {
+    if (open) panelRef.current?.querySelector('button')?.focus();
+  }, [open]);
+  const count = chat.linked.length;
+  const label = count === 1 ? '1 linked ticket' : count + ' linked tickets';
   return (
     <>
-      {chat.linked.map((ticket) => (
-        <TicketChip key={`${ticket.source}:${ticket.key}`} ticket={ticket} chat={chat} />
-      ))}
+      <button
+        type="button"
+        ref={anchorRef}
+        className="linked-ticket-count"
+        aria-label={label}
+        title={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Glyph name="ticket" size={16} />
+        {count}
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={panelRef}
+            className="linked-ticket-list"
+            role="dialog"
+            aria-label="Linked tickets"
+            style={position}
+          >
+            <strong>Linked tickets</strong>
+            {chat.linked.map((ticket) => (
+              <div className="linked-ticket-row" key={ticket.source + ':' + ticket.key}>
+                <button
+                  type="button"
+                  className="linked-ticket-detail"
+                  onClick={() => {
+                    setOpen(false);
+                    requestTicket(ticket);
+                  }}
+                >
+                  <span className="chat-ticket-key">{ticket.key}</span>
+                  <span>{ticket.title}</span>
+                  <small>
+                    {ticketSourceNames[ticket.source]} · {ticket.statusName}
+                  </small>
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  disabled={chat.busy}
+                  title="Unlink"
+                  aria-label={`Unlink ${ticket.key} from this chat`}
+                  onClick={() => {
+                    setOpen(false);
+                    anchorRef.current?.focus();
+                    chat.unlink(ticket);
+                  }}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
+export function ChatTicketChips({ chat }: { chat: ChatTicketsState }) {
+  const [first] = chat.linked;
+  if (!first) return null;
+  return (
+    <>
+      {chat.linked.length === 1 && <TicketChip ticket={first} chat={chat} />}
+      <LinkedTickets chat={chat} />
     </>
   );
 }

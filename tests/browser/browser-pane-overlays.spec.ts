@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 import { toggleHeaderPane } from './header-menu.ts';
+import { clickSettings } from './command-menu.ts';
 import { openChats } from './navigation.ts';
 
 test.beforeEach(async () => {
@@ -58,4 +59,19 @@ test('a menu that stops being hidden covers the page', async ({ page }) => {
     document.getElementById('test-menu')!.hidden = false;
   });
   await expect.poll(() => covered(page)).toBe(true);
+});
+
+test('Settings covers the browser pane and returns to the same chat draft', async ({ page }) => {
+  await withDesktopBrowser(page);
+  await openPane(page);
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('Keep this draft');
+  await clickSettings(page);
+  const dialog = page.getByRole('dialog', { name: 'General' });
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => covered(page)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => covered(page)).toBe(false);
+  await expect(input).toHaveValue('Keep this draft');
 });

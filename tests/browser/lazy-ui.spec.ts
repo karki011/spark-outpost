@@ -4,7 +4,7 @@ import { openChats } from './navigation.ts';
 import { chatMenuButton } from './header-menu.ts';
 import { openDestination } from './command-menu.ts';
 
-type LazyPart = 'Analytics' | 'Tickets' | 'xterm-terminal' | 'DayCalendarGrid' | 'SettingsPanes';
+type LazyPart = 'Analytics' | 'Tickets' | 'xterm-terminal' | 'DayCalendarGrid' | 'SettingsDialog';
 
 const partUrl = (part: LazyPart) => new RegExp(`/${part}(-[\\w-]+\\.js|\\.tsx?)(\\?.*)?$`);
 
@@ -65,14 +65,14 @@ test('Settings loads only when opened, then takes focus and closes with Escape @
 }) => {
   const asked: string[] = [];
   page.on('request', (request) => {
-    if (partUrl('SettingsPanes').test(request.url())) asked.push(request.url());
+    if (partUrl('SettingsDialog').test(request.url())) asked.push(request.url());
   });
   await page.goto('/');
   await expect(sidebar(page)).toBeVisible();
   await page.mouse.move(700, 450);
   expect(asked).toEqual([]);
 
-  const release = await hold(page, 'SettingsPanes');
+  const release = await hold(page, 'SettingsDialog');
   const settings = sidebar(page).getByRole('button', { name: 'Settings' });
   await settings.hover();
   await expect.poll(() => asked.length).toBeGreaterThan(0);

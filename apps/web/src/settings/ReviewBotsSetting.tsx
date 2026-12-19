@@ -62,6 +62,7 @@ export function ReviewBotsSetting({ bots, disabled }: ReviewBotsSettingProps) {
       {...(editable ? { controlId: inputId } : {})}
       info={INFO}
       doc={{ page: 'pr-follow-up', heading: 'review-bots' }}
+      inline={Boolean(problem || setting.error || remote)}
       hint={hint}
       hintId={hintId}
       disabled={disabled}

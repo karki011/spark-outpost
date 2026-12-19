@@ -39,6 +39,7 @@ export function ProfileChoiceSetting<T>({
   return (
     <SettingRow
       label={label}
+      inline={Boolean(setting.error)}
       hint={setting.error ?? (typeof hint === 'string' ? hint : hint(current.value))}
       hintId={hintId}
       {...(info ? { info } : {})}

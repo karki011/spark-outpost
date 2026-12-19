@@ -12,8 +12,7 @@ import './hosted-sparks.css';
 
 export const HOSTED_SPARK_LABEL = 'Hosted Spark';
 export const HOSTED_SPARK_ROWS = [HOSTED_SPARK_LABEL, 'Connect a hosted Spark'];
-const LEDE =
-  'A Spark your team runs on a server. Chats you run there work on a fresh clone of the repository and keep going when this Mac sleeps.';
+
 const PRIVACY =
   'Signing in opens your default browser. Spark keeps the session in the keychain and never sees your password.';
 
@@ -297,7 +296,6 @@ export function HostedSparkSection() {
   }
   return (
     <div className="hs-section">
-      <p className="lede">{LEDE}</p>
       {query.isError && (
         <p className="hs-error" role="alert">
           {query.error.message}

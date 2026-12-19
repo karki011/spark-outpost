@@ -168,20 +168,6 @@ export interface DesktopMacControl {
   onIndicator(callback: (state: MacIndicator | null) => void): Unsubscribe;
 }
 
-export interface SettingsWindowTarget {
-  route: string;
-  focus: string | null;
-}
-
-export interface DesktopSettingsWindow {
-  open(route: string, focus: string | null): void;
-  take(): Promise<SettingsWindowTarget | null>;
-  onChange(callback: () => void): Unsubscribe;
-  openChat(id: string): void;
-  openDoc(link: string): void;
-  onDoc(callback: (link: string) => void): Unsubscribe;
-}
-
 export interface SparkDesktop {
   platform: string;
   theme?: {
@@ -277,12 +263,14 @@ export interface SparkDesktop {
   macControl?: DesktopMacControl;
   menu?: {
     onCommand(callback: (command: unknown) => void): Unsubscribe;
+    reportSettings?(shown: boolean): void;
     reportSidebar(shown: boolean): void;
   };
-  settingsWindow?: DesktopSettingsWindow;
   lock?: DesktopAppLock;
   onOpenChat(callback: (id: string, runId: string | null) => void): Unsubscribe;
-  onOpenSettings?(callback: (target: IslandSettingsTarget) => void): Unsubscribe;
+  onOpenSettings?(
+    callback: (target: IslandSettingsTarget | 'settings' | 'feedback') => void,
+  ): Unsubscribe;
 }
 
 export function sparkDesktop(): SparkDesktop | null {

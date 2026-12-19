@@ -6,7 +6,7 @@ order: 1280
 summary: Shortcuts for chats, the Browser pane, the Changes drawer, the Map, Tickets and Spark Island.
 ---
 
-On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** and **Shift** for **⇧**, except **⌃⌘S**, which is **Ctrl+Alt+S**. The Windows app keeps **Settings…** and **Lock Spark Outpost** under **File**; the Settings window takes **Ctrl+W**, zoom and **Ctrl+Shift+L** too.
+On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** and **Shift** for **⇧**, except **⌃⌘S**, which is **Ctrl+Alt+S**. The Windows app keeps **Settings…** and **Lock Spark Outpost** under **File**. **⌘W** or **Ctrl+W** closes Settings first.
 
 ## Chats
 

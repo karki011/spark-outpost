@@ -116,8 +116,8 @@ test('pinning a lead or a child preserves the camp hierarchy after folding and r
 }) => {
   const pin = async (title: string) => {
     const row = rows(page).filter({ hasText: title });
-    await row.hover();
-    await row.getByRole('button', { name: 'Pin ' + title, exact: true }).click();
+    await row.locator('.row-open').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
     await expect(row.getByRole('img', { name: 'Pinned' })).toBeAttached();
   };
   await pin('Add the failing spec');

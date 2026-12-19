@@ -34,7 +34,7 @@ export function AssistantSessionRow({ view, onOpenChat }: AssistantSessionRowPro
     clear.error?.message ?? (view.busy ? BUSY_HINT : (view.notice ?? sessionLine(view.session)));
 
   return (
-    <SettingRow label={SESSION_LABEL} hint={hint} hintId={hintId}>
+    <SettingRow label={SESSION_LABEL} inline hint={hint} hintId={hintId}>
       <div className="assistant-session">
         <button
           type="button"

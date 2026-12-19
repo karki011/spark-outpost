@@ -9,7 +9,7 @@ summary: Run chats on OpenCode or any agent that speaks ACP.
 
 About 3 minutes. Install the agent first and sign in to it the way its own docs say.
 
-1. In **Settings → AI providers**, under **Agents**, select **Add an agent**.
+1. In **Settings → AI providers**, expand **Agents** and select **Add an agent**.
 2. Under **Found on this Mac**, select **Use** next to the agent. Spark fills its command and arguments from the ACP registry.
 3. If it isn't listed, enter a **Name**, the **Command** (or **Choose file…**) and its **Arguments**, often `acp` or `--acp`.
 4. Add **Environment** variables only if the agent's docs ask. Values that look like keys go to your keychain.
@@ -34,6 +34,6 @@ When **Test** fails, it says why: not found, can't run, or started but didn't sp
 
 ## ACP v2 preview
 
-In **Settings → Chats & autonomy**, enable **ACP v2 preview** for all providers. Spark tries v2 on the next agent connection, falling back to v1 as needed. Running chats continue uninterrupted.
+In **Settings → Chats & autonomy → Agent sessions**, enable **ACP v2 preview** for all providers. Spark tries v2 on the next agent connection, falling back to v1 as needed. Running chats continue uninterrupted.
 
 **Next:** [Start a chat and link a camp](start-a-chat.md)

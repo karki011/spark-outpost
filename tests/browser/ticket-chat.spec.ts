@@ -140,7 +140,10 @@ test('Start work links the chat, Ship puts the PR on the ticket, and a merge mov
   expect(pull!.title).toContain('ENG-1210');
   expect(pull!.body).toContain('[ENG-1210](https://linear.app/acme/issue/ENG-1210)');
 
-  await chip(page, 'ENG-1210')
+  const linked = page.getByRole('button', { name: '1 linked ticket' });
+  await linked.click();
+  await page
+    .getByRole('dialog', { name: 'Linked tickets' })
     .getByRole('button', { name: /^ENG-1210/ })
     .click();
   const detail = page.getByRole('complementary', { name: 'ENG-1210 details' });

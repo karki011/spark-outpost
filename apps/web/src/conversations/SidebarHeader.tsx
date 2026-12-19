@@ -9,6 +9,7 @@ import { AttentionCard } from './AttentionCard.tsx';
 import type { RefObject } from 'react';
 import { SearchIcon, StrokeIcon, XIcon } from '../ui/icons.tsx';
 import { Keys, keysText, NEW_CHAT_KEYS, SEARCH_KEYS } from '../ui/Keys.tsx';
+import { useTooltip } from '../ui/Tooltip.tsx';
 import { hasModifier, MAC } from '../ui/shortcuts.ts';
 export type SidebarTab = 'active' | 'history';
 
@@ -69,24 +70,24 @@ function SessionsButton({ onSearch }: { onSearch: () => void }) {
   const updates = [tickets && tickets + ' ticket updates', github && 'New pull request activity']
     .filter(Boolean)
     .join(', ');
+  const label = updates ? `Search & commands · ${updates}` : 'Search & commands';
+  const { triggerProps, tooltip } = useTooltip(label, { keys: SEARCH_KEYS });
   return (
-    <button
-      type="button"
-      className="btn workspace-action"
-      aria-haspopup="dialog"
-      aria-keyshortcuts={MAC ? 'Meta+K' : 'Control+K'}
-      onClick={onSearch}
-    >
-      <SearchIcon />
-      <span>Search &amp; commands</span>
-      {updates ? (
-        <span className="activity-count" title={updates} aria-label={updates}>
-          {[tickets && 'Tickets ' + tickets, github && 'PR'].filter(Boolean).join(' · ')}
-        </span>
-      ) : (
-        <Keys keys={SEARCH_KEYS} className="key-hint" />
-      )}
-    </button>
+    <>
+      <button
+        type="button"
+        className="icon-btn side-commands"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-keyshortcuts={MAC ? 'Meta+K' : 'Control+K'}
+        {...triggerProps}
+        onClick={onSearch}
+      >
+        <SearchIcon />
+        {updates && <span className="activity-dot" aria-hidden="true" />}
+      </button>
+      {tooltip}
+    </>
   );
 }
 interface SearchBoxProps {
@@ -175,8 +176,10 @@ export function SidebarNavigation({
         <b>Spark Outpost</b>
         <SidebarCollapseButton />
       </div>
-      <NewThreadButton onNew={startNew} />
-      <SessionsButton onSearch={commands} />
+      <div className="side-actions">
+        <NewThreadButton onNew={startNew} />
+        <SessionsButton onSearch={commands} />
+      </div>
       <LookoutRow open={allThreads} count={count} onOpen={onLookout} />
       {showFilters && (
         <>

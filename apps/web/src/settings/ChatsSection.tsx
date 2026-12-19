@@ -3,6 +3,7 @@ import type { Profile } from '@spark-outpost/contracts';
 import { AgentInstructionsSetting } from '../spark/AgentInstructionsSetting.tsx';
 import { CompactionSettings } from '../spark/CompactionSettings.tsx';
 import { LevelSetting } from '../spark/LevelSetting.tsx';
+import { SettingsGroup } from './SettingsGroup.tsx';
 import { AcpV2Setting } from './AcpV2Setting.tsx';
 import { ClaudeConnectorsSetting } from './ClaudeConnectorsSetting.tsx';
 import { ArchiveInactiveSetting } from './ArchiveInactiveSetting.tsx';
@@ -23,26 +24,22 @@ export function ChatsSection({ profile }: { profile: Profile }) {
         <LevelSetting level={profile.defaultLevel} />
         <AutoContinueSetting seconds={profile.autoContinueSeconds} />
       </section>
-      <CompactionSettings profile={profile} />
       <section className="spark-group" aria-labelledby="chats-window">
-        <h4 id="chats-window">In the chat</h4>
+        <h4 id="chats-window">Chat preferences</h4>
         <BusyEnterSetting action={profile.busyEnter} />
         <WideWindowSetting layout={profile.wideWindow} />
         <CollapseTurnsSetting enabled={profile.collapseFinishedTurns} />
         <SuggestSetting enabled={profile.suggestAsYouType} />
-      </section>
-      <section className="spark-group" aria-labelledby="chats-list">
-        <h4 id="chats-list">Chat list</h4>
         <ArchiveInactiveSetting days={profile.archiveInactiveDays} />
       </section>
-      <section className="spark-group" aria-labelledby="chats-sessions">
-        <h4 id="chats-sessions">Agent sessions</h4>
+      <CompactionSettings profile={profile} />
+      <SettingsGroup title="Agent sessions" expanded={Boolean(profile.agentInstructionsFileError)}>
         <CodeModeSetting enabled={profile.codeMode} unavailable={profile.codeModeUnavailable} />
         <AcpV2Setting enabled={profile.acpV2 ?? false} />
         <ClaudeConnectorsSetting enabled={profile.claudeAiConnectors} />
         <AgentInstructionsSetting profile={profile} />
         <TerminalRecordSetting enabled={profile.terminalRecordLikeChat} />
-      </section>
+      </SettingsGroup>
       <PluginsSettings />
     </>
   );

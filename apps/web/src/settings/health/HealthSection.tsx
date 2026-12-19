@@ -123,7 +123,6 @@ export function HealthSection({ onOpenChat }: OpenChat) {
   const { remote } = useRemoteClient();
   return (
     <>
-      <p className="lede">Problems Spark found, and where to fix each one.</p>
       {remote ? (
         <p className="set-hint">Health is on your {hostWords().computer}.</p>
       ) : (

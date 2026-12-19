@@ -47,6 +47,7 @@ test.beforeEach(async () => {
 test('every rule shows its choice and changing one writes settings.json', async ({ page }) => {
   await page.goto('/');
   const settings = await openSparkRules(page);
+  await settings.getByRole('button', { name: 'More about Spark rules', exact: true }).click();
   await expect(
     settings.getByText("Nothing set means the agent's mode decides, like any other tool."),
   ).toBeVisible();
@@ -74,6 +75,7 @@ test('every rule shows its choice and changing one writes settings.json', async 
   await expect(
     settings.getByRole('button', { name: 'Merge a pull request', exact: true }),
   ).toHaveText('Refuse');
+  await settings.getByRole('button', { name: 'More about Publishing', exact: true }).click();
   await expect(settings.getByText(/Asked means your message asks/)).toBeVisible();
   await expect(
     settings.getByText("Always kept, so an agent can't give itself more", { exact: false }),
