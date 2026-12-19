@@ -241,6 +241,23 @@ describe('command tracker', () => {
     ]);
   });
 
+  it('drops the longer fence around a failed result that holds a fence of its own', () => {
+    const text = '````\nExit code 2\n\n```\nbad\n```\n````';
+    const outputs = see(false, [
+      { sessionUpdate: 'tool_call', toolCallId: 'b1', kind: 'execute', title: 'npm run lint' },
+      {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'b1',
+        status: 'failed',
+        content: [{ type: 'content', content: { type: 'text', text } }],
+      },
+    ]);
+    expect(outputs.slice(1)).toEqual([
+      { kind: 'command_output', id: 'b1', data: '```\nbad\n```' },
+      { kind: 'command_finished', id: 'b1', failed: true, exitCode: 2 },
+    ]);
+  });
+
   it('still reports a command that ended before it was ever named', () => {
     const outputs = see(false, [
       { sessionUpdate: 'tool_call', toolCallId: 'b1', kind: 'execute', title: 'Terminal' },

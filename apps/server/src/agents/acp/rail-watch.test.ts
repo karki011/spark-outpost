@@ -84,6 +84,10 @@ describe('watching actions the agent took without asking', () => {
       expect(await watched('claude', 'failed', denied)).toMatchObject([
         { rail: 'browser_data', stopped: true },
       ]);
+      const longer = `\`\`\`\`\nPermission to use Bash with command ${command} has been denied.\n\`\`\`\``;
+      expect(await watched('claude', 'failed', longer)).toMatchObject([
+        { rail: 'browser_data', stopped: true },
+      ]);
       expect(
         await watched('codex', 'failed', `cp: ${DATA}/Partitions: Operation not permitted`),
       ).toMatchObject([{ rail: 'browser_data', stopped: true }]);

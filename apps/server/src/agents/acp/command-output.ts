@@ -20,7 +20,7 @@ interface OpenCommand {
 
 const UNNAMED = 'Command';
 
-const FENCED = /^```[a-z]*\n([\s\S]*?)\n?```$/;
+const FENCED = /^(`{3,})[a-z]*\n([\s\S]*?)\n?\1$/;
 const EXIT_LINE = /^Exit code (\d{1,3})\n+/;
 const REFUSED_BEFORE_START = /^\s*(?:<tool_use_error>)?Blocked: /;
 
@@ -86,7 +86,7 @@ function contentText(content: readonly ToolCallContent[] | null | undefined): st
     item.type === 'content' && item.content.type === 'text' ? [item.content.text] : [],
   );
   const joined = texts.join('\n');
-  return FENCED.exec(joined)?.[1] ?? joined;
+  return FENCED.exec(joined)?.[2] ?? joined;
 }
 
 function rawText(rawOutput: unknown): string {

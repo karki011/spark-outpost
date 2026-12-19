@@ -3,7 +3,7 @@ import type { RailKind } from '@spark-outpost/contracts';
 import type { AgentCli } from './agent-cli.ts';
 import { objectFields } from './object-fields.ts';
 
-const FENCE = /^```[a-z]*\n([\s\S]*)\n```$/;
+const FENCE = /^(`{3,})[a-z]*\n([\s\S]*)\n\1$/;
 const SANDBOX_REFUSAL = 'Operation not permitted';
 
 function texts(toolCall: acp.ToolCallUpdate): string[] {
@@ -14,7 +14,7 @@ function texts(toolCall: acp.ToolCallUpdate): string[] {
 }
 
 function unfenced(text: string): string {
-  return (FENCE.exec(text)?.[1] ?? text).trim();
+  return (FENCE.exec(text)?.[2] ?? text).trim();
 }
 
 function claudeDenial(toolCall: acp.ToolCallUpdate, command: string | null): boolean {
