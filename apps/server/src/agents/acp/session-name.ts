@@ -13,9 +13,9 @@ export function namesSessions(init: acp.InitializeResponse): boolean {
   return title !== undefined && title !== null;
 }
 
-export function sessionName(title: string | undefined): string {
-  const trimmed = title?.trim().slice(0, MAX_SESSION_NAME) ?? '';
-  return trimmed === '' ? DEFAULT_SESSION_NAME : trimmed;
+export function sessionName(userTitle: string | undefined): string | null {
+  const trimmed = userTitle?.trim().slice(0, MAX_SESSION_NAME) ?? '';
+  return trimmed === '' ? null : trimmed;
 }
 
 function storedTitle(response: unknown, requested: string): string {
@@ -27,11 +27,12 @@ export async function nameSession(
   ctx: Pick<acp.ClientContext, 'request'>,
   init: acp.InitializeResponse,
   sessionId: string,
-  title: string | undefined,
+  userTitle: string | undefined,
   known: SessionName | null,
 ): Promise<SessionName | null> {
   if (!namesSessions(init)) return known;
-  const requested = sessionName(title);
+  const requested = sessionName(userTitle);
+  if (requested === null) return known;
   if (known && (known.requested === requested || known.stored === requested)) return known;
   try {
     const response = await ctx.request(acp.methods.agent.session.setTitle, {

@@ -80,7 +80,7 @@ message → run (Postgres) → worker claims job → ACP provider
   Agent stderr is kept in the run's audit log (redacted, up to 1 MB), never shown in the chat.
 
 - **Provider choice.** A chat uses the provider picked in its composer, or the profile's default provider. The API refuses to queue a run when no provider is connected. Browser tests set `AGENT_RUNTIME=fake`, which routes `claude` and `codex` to the fake provider. With `FAKE_ACP_AGENT` set to `apps/server/test/fake-acp-agent.ts`, turns whose prompt contains `#build` go to that fake ACP agent instead, so the chat's turn runs through the ACP adapter and the approval gate.
-- **New chats are drafts.** New chat only makes an id in the browser. The conversation is saved in the same transaction as its first message, and it takes its title from that message's first line. Chats without messages are left out of the list, and the API deletes those older than a day when it starts.
+- **New chats are drafts.** New chat only makes an id in the browser. The conversation is saved in the same transaction as its first message, and it takes its title from that message's first line. A title the agent's session reports (`session_info_update`) replaces it as soon as it arrives, mid-turn, unless the user named the chat or it has a linked ticket; the Title line asked for in the reply is the end-of-turn fallback for an agent that reports none. Chats without messages are left out of the list, and the API deletes those older than a day when it starts.
 
 Code:
 
