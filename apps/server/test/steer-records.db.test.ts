@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import {
   claimMemberMessages,
+  deliverMemberMessages,
   getMemberMessage,
   noteMessageDelay,
   settleRunMessages,
@@ -157,6 +159,100 @@ describe('a message whose delivery could only be saved when the turn ends', () =
     });
 
     expect(await saved(id)).toMatchObject({ status: 'delivered', ...where });
+  });
+});
+
+describe('a message still with the agent when its turn is found ended', () => {
+  async function endedWithoutSettling(runId: string) {
+    await t.db.query(
+      `UPDATE runs SET status = 'outcome_unknown', finished_at = now() WHERE id = $1`,
+      [runId],
+    );
+    await t.db.query('DELETE FROM jobs WHERE run_id = $1', [runId]);
+  }
+
+  it('is never sent as a new turn, and says delivery could not be confirmed', async () => {
+    const chat = await runningTurn();
+    const id = await sentNow(chat.conversationId);
+    await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    await endedWithoutSettling(chat.runId);
+
+    expect(await drainQueue(t.db, chat.conversationId, target)).not.toBe('sent');
+
+    expect(await saved(id)).toMatchObject({ status: 'missed', delay: 'unanswered' });
+    expect((await saved(id))?.messageId ?? null).toBeNull();
+  });
+
+  it('is not sent on when the turn it was sent to ends and another run still held it', async () => {
+    const chat = await runningTurn();
+    const { rows } = await t.db.query<{ id: string }>(
+      `INSERT INTO runs (id, conversation_id, user_message_id, provider, status, parent_run_id,
+         role, route)
+       SELECT gen_random_uuid(), conversation_id, user_message_id, provider, 'outcome_unknown',
+         id, 'builder', '{}'::jsonb
+       FROM runs WHERE id = $1 RETURNING id`,
+      [chat.runId],
+    );
+    const id = await sentNow(chat.conversationId);
+    expect(await claimMemberMessages(t.db, rows[0]!.id, chat.runId, true)).toHaveLength(1);
+
+    await settleRunMessages(t.db, chat.runId, { stopped: false });
+
+    expect(await saved(id)).toMatchObject({ status: 'missed', delay: 'unanswered' });
+  });
+
+  it('is not marked delivered by a run other than the one it was handed to', async () => {
+    const chat = await runningTurn();
+    const id = await sentNow(chat.conversationId);
+    await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+
+    expect(await deliverMemberMessages(t.db, [id], randomUUID())).toEqual([]);
+
+    expect(await saved(id)).toMatchObject({ status: 'queued' });
+    expect(await deliverMemberMessages(t.db, [id], chat.runId)).toHaveLength(1);
+  });
+});
+
+describe('notes the inbox writes about a steering request', () => {
+  it('do not add to the time a later message waits behind an unanswered one', async () => {
+    const chat = await runningTurn();
+    const { inbox } = inboxOf(chat, {
+      steerNoticeMs: 20,
+      steerTimeoutMs: 100,
+      announcingTakesMs: 400,
+    });
+    const asked: number[] = [];
+    inbox.attach(() => {
+      asked.push(Date.now());
+      return new Promise<SteerOutcome>(() => undefined);
+    });
+    await sentNow(chat.conversationId, 'First');
+    await expect.poll(() => asked.length).toBe(1);
+    await sentNow(chat.conversationId, 'Second');
+
+    await expect.poll(() => asked.length, { timeout: 3000 }).toBe(2);
+
+    expect(asked[1]! - asked[0]!).toBeLessThan(350);
+  });
+
+  it('say the agent is holding a message once the note can be written, when the first write failed', async () => {
+    const chat = await runningTurn();
+    const store = pgRunStore(t.db);
+    let failures = 1;
+    const flaky: RunInbox = {
+      ...store,
+      noteMessageDelay: (ids, delay) => {
+        failures -= 1;
+        if (failures >= 0) return Promise.reject(new Error('The write failed.'));
+        return store.noteMessageDelay(ids, delay);
+      },
+    };
+    const { inbox, announced } = inboxOf(chat, { holdCeilingMs: 60_000 }, flaky);
+    inbox.attach(async () => 'later');
+    const id = await sentNow(chat.conversationId);
+
+    await expect.poll(async () => (await saved(id))?.delay).toBe('held');
+    await expect.poll(() => announced).toEqual(['held']);
   });
 });
 

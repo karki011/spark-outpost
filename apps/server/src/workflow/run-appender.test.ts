@@ -190,6 +190,20 @@ describe('buffering streamed text', () => {
     await expect(append(runEvents.stepFinished('watch'))).rejects.toBe(lost);
   });
 
+  it('writes a best-effort event before an event appended after it, with text still waiting', async () => {
+    const store = recorder();
+    const append = bufferingText(store.write);
+    await append(text('a'));
+    await vi.advanceTimersByTimeAsync(TEXT_FLUSH_MS);
+    await append(text('b'));
+
+    const watched = append(runEvents.stepStarted('watch'), { bestEffort: true });
+    const after = append(runEvents.stepFinished('watch'));
+    await Promise.all([watched, after]);
+
+    expect(store.deltas()).toEqual([['a'], ['b'], ['STEP_STARTED'], ['STEP_FINISHED']]);
+  });
+
   it('gives a failed write to the caller of a plain event', async () => {
     const store = recorder();
     const append = bufferingText(store.write);

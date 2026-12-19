@@ -3,6 +3,7 @@ import { addToQueue } from '../persistence/chat-queue.ts';
 import {
   asksWithUnknownSteer,
   getChatAsk,
+  markSteeredAsksDelivered,
   missedSteeredAsks,
   returnAskToWaiting,
   undeliveredAskIds,
@@ -99,6 +100,9 @@ export async function deliveryPass(
   resolveTarget: ResolveTarget,
   options: PassOptions = {},
 ): Promise<void> {
+  await step('A message between chats an agent took was not marked as delivered', () =>
+    markSteeredAsksDelivered(db),
+  );
   await each('A missed message between chats was not queued', await missedSteeredAsks(db), (ask) =>
     requeue(db, ask),
   );

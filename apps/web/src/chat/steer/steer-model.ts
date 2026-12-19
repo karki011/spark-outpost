@@ -74,8 +74,8 @@ function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus 
 }
 
 function missedText(message: MemberMessage, { name, stopped }: StateFacts): string {
-  if (stopped) return `Stopped before ${name} read this`;
   if (message.delay === 'unanswered') return `Spark couldn't confirm ${name} got this`;
+  if (stopped) return `Stopped before ${name} read this`;
   return `${name} finished before reading this`;
 }
 

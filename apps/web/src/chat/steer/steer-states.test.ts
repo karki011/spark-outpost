@@ -146,6 +146,15 @@ describe('a message sent to a turn the user stopped', () => {
     expect(canResend(missed)).toBe(true);
   });
 
+  it('says delivery could not be confirmed, not that it went unread, when nobody can tell whether the agent got it', () => {
+    const unknown = steer('a', { status: 'missed', delay: 'unanswered' });
+    expect(steerStatus(unknown, stopped, cancelled, false, NOT_SEEN)).toEqual({
+      text: "Spark couldn't confirm Claude got this",
+      tone: 'miss',
+    });
+    expect(canResend(unknown)).toBe(true);
+  });
+
   it('says the turn stopped before an answer when the agent took it in and wrote nothing after', () => {
     expect(steerStatus(delivered('a'), stopped, cancelled, false, TAKEN)).toEqual({
       text: 'Stopped before Claude answered this',

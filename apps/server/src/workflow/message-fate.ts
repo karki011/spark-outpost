@@ -65,6 +65,7 @@ export type FateEvent =
   | { type: 'run_end' }
   | { type: 'lease_lost' }
   | { type: 'crash_recovery' }
+  | { type: 'recovery_cut_short' }
   | { type: 'leftover_dispatch' }
   | { type: 'ask_pass' }
   | { type: 'user_resend' };
@@ -189,6 +190,7 @@ function crashRecovery(fate: MessageFate): MessageFate {
 }
 
 export function stoppedLeftover(fate: MessageFate): MessageFate {
+  if (fate.runEnded && isWaiting(fate)) return { ...fate, status: 'missed', delay: 'unanswered' };
   const leftover = fate.runEnded && fate.status === 'queued' && fate.delay !== 'next_turn';
   if (!leftover || fate.stop === 'none') return fate;
   return fate.stop === 'user' ? missed(fate) : { ...fate, handed: false, delay: 'next_turn' };
@@ -248,6 +250,8 @@ function turnEnd(fate: MessageFate, event: FateEvent): MessageFate {
       return fate.runEnded ? fate : { ...fate, lease: false };
     case 'crash_recovery':
       return crashRecovery(fate);
+    case 'recovery_cut_short':
+      return fate.runEnded || fate.lease ? fate : { ...fate, runEnded: true };
     case 'leftover_dispatch':
       return leftoverDispatch(fate);
     case 'ask_pass':

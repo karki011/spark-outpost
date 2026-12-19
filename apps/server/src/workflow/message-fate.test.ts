@@ -34,6 +34,7 @@ const endEvents = [
   plain('run_end'),
   plain('lease_lost'),
   plain('crash_recovery'),
+  plain('recovery_cut_short'),
   plain('leftover_dispatch'),
   plain('ask_pass'),
   plain('user_resend'),
@@ -79,10 +80,11 @@ describe('the fate of a message sent during a turn, over random orders of events
   it('is delivered only with evidence the agent accepted it', async () => {
     await fc.assert(
       fc.property(messages, sequences, (message, events) => {
+        const recovered = !events.some((event) => event.type === 'recovery_cut_short');
         everyStep(message, events, ({ after }) => {
           if (after.status !== 'delivered') return;
           expect(after.acceptedAt).not.toBeNull();
-          if (after.runEnded && after.promptFailed) expect(after.read).toBe(true);
+          if (recovered && after.runEnded && after.promptFailed) expect(after.read).toBe(true);
         });
       }),
       RUNS,
@@ -148,6 +150,9 @@ describe('the fate of a message sent during a turn, over random orders of events
           const becameMissed = before.status !== 'missed' && after.status === 'missed';
           const inDoubt = event.type === 'crash_recovery' || outcomeUnknown(before);
           if (settling && becameMissed && inDoubt) expect(after.delay).toBe('unanswered');
+          if (before.status === 'queued' && before.handed) {
+            expect(after.sentOnItsOwn).toBe(before.sentOnItsOwn);
+          }
           if (before.status !== 'missed') return;
           expect(after.sentOnItsOwn).toBe(before.sentOnItsOwn);
           if (before.delay === 'unanswered') expect(after.askRequeued).toBe(before.askRequeued);

@@ -97,6 +97,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const silent = new Set<string>();
   const heldSince = new Map<string, number>();
   const heldLong = new Set<string>();
+  const heldNoted = new Set<string>();
   const handedBack = new Set<string>();
   const asks = steeredAsks(inbox, topRunId, options.observed);
   const fromChats = new Map<string, ChatAsk>();
@@ -115,6 +116,12 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     write.catch((error: unknown) =>
       console.error(`Run ${runId}: could not note where a message is`, error),
     );
+  const noting = new Set<Promise<unknown>>();
+  const aside = (write: Promise<unknown>) => {
+    const written: Promise<unknown> = noted(write).finally(() => noting.delete(written));
+    noting.add(written);
+    return written;
+  };
   const announce = (messages: readonly MemberMessage[], status: string) =>
     announceIds(idsOf(messages), status);
   const answeredBy = (messages: readonly MemberMessage[]) => {
@@ -220,8 +227,8 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const heldBack = async (messages: readonly MemberMessage[]) => {
     await putBack(messages);
     const now = Date.now();
-    const fresh = messages.filter((message) => !heldSince.has(message.id));
-    for (const message of fresh) heldSince.set(message.id, now);
+    for (const message of messages) if (!heldSince.has(message.id)) heldSince.set(message.id, now);
+    const fresh = messages.filter((message) => !heldNoted.has(message.id));
     const long = messages.filter(
       (message) =>
         !heldLong.has(message.id) && now - (heldSince.get(message.id) ?? now) >= holdCeilingMs,
@@ -235,6 +242,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     if (fresh.length === 0) return;
     await inbox.noteMessageDelay(idsOf(fresh), 'held');
     await announce(fresh, 'held');
+    for (const message of fresh) heldNoted.add(message.id);
   };
   const isStored = (message: MemberMessage) => stored.has(message.id);
   const settle = async (
@@ -294,10 +302,12 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const at = anchor();
     for (const message of messages) unanswered.add(message.id);
     const answered = sender(message, receiptFor(messages).receipt).catch((): SteerOutcome => false);
+    const deadline = Date.now() + steerTimeoutMs;
+    let told: Promise<unknown> = Promise.resolve();
     let first = await answerWithin(answered, Math.min(steerNoticeMs, steerTimeoutMs));
     if (first === 'unanswered' && steerNoticeMs < steerTimeoutMs) {
-      await noted(announce(messages, 'handed'));
-      first = await answerWithin(answered, steerTimeoutMs - steerNoticeMs);
+      told = aside(announce(messages, 'handed'));
+      first = await answerWithin(answered, Math.max(0, deadline - Date.now()));
     }
     if (first === 'closing') {
       if (!stopping) awaitLate(messages, answered, at);
@@ -308,9 +318,16 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
         `Run ${runId}: the agent has not answered a steering request for ${messages.length} message(s) in ${steerTimeoutMs} ms. Later messages go ahead.`,
       );
       wentSilent(messages);
-      await noted(inbox.noteMessageDelay(idsOf(messages), 'unanswered'));
-      await noted(announce(messages, 'unanswered'));
-      awaitLate(messages, answered, at);
+      const notes = aside(
+        told
+          .then(() => noted(inbox.noteMessageDelay(idsOf(messages), 'unanswered')))
+          .then(() => announce(messages, 'unanswered')),
+      );
+      awaitLate(
+        messages,
+        notes.then(() => answered),
+        at,
+      );
       return;
     }
     answeredBy(messages);
@@ -397,6 +414,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       stopping = stopped;
       close();
       await polling;
+      await Promise.all(noting);
       if (stopped) leave();
       const giveUp = setTimeout(leave, options.answerWaitMs ?? ANSWER_WAIT_MS);
       await Promise.race([Promise.all(openAnswers), left]);

@@ -164,6 +164,15 @@ export async function markChatAskDelivered(
   );
 }
 
+export async function markSteeredAsksDelivered(db: Queryable): Promise<void> {
+  await db.query(
+    `UPDATE chat_asks a SET delivered_as = 'steer', run_id = COALESCE(r.parent_run_id, r.id)
+     FROM member_messages m JOIN runs r ON r.id = m.delivered_run_id
+     WHERE a.id = m.id AND m.status = 'delivered' AND m.message_id IS NULL
+       AND a.delivered_as IS NULL AND a.settled_at IS NULL`,
+  );
+}
+
 export async function settleChatAsk(
   db: Queryable,
   id: string,

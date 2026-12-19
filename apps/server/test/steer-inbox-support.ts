@@ -37,6 +37,7 @@ export interface Limits {
   holdCeilingMs?: number;
   answerWaitMs?: number;
   failAnnouncing?: string;
+  announcingTakesMs?: number;
 }
 
 export interface WatchedInbox {
@@ -51,7 +52,7 @@ export function watchedInbox(
   store: RunInbox,
 ): WatchedInbox {
   const announced: string[] = [];
-  const { failAnnouncing, ...limits } = options;
+  const { failAnnouncing, announcingTakesMs, ...limits } = options;
   const inbox = openMemberInbox(store, {
     conversationId: chat.conversationId,
     runId: chat.runId,
@@ -63,6 +64,7 @@ export function watchedInbox(
       if (event.type !== EventType.ACTIVITY_SNAPSHOT) return null;
       if (event.activityType !== MEMBER_MESSAGE_ACTIVITY) return null;
       if (event.content.status === failAnnouncing) throw new Error('The write failed.');
+      if (announcingTakesMs) await new Promise((resolve) => setTimeout(resolve, announcingTakesMs));
       announced.push(String(event.content.status));
       return null;
     },

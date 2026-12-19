@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listQueue } from '../src/persistence/chat-queue.ts';
 import {
   claimMemberMessages,
+  deliverMemberMessages,
   getMemberMessage,
   interruptForMessages,
   markUnreadAfterCrash,
@@ -351,6 +352,25 @@ describe('a message from another chat that a worker had handed over when it cras
     await finishTurn(t, runId, 'failed');
 
     await endsAsUnknownWithoutAnotherSend(chat, id);
+  });
+});
+
+describe('a message from another chat the agent took, whose delivery was never marked on the ask', () => {
+  it('is marked by the next pass, so its sender gets an answer instead of waiting for ever', async () => {
+    const chat = await emptyChat(t, 'Billing export');
+    const runId = await turnIn(t, chat, 'running');
+    const id = await askedOf({ chat });
+    await claimMemberMessages(t.db, runId, runId, false);
+    expect(await deliverMemberMessages(t.db, [id], runId)).toHaveLength(1);
+    expect((await askNow(t, id)).deliveredAs).toBeNull();
+    await finishTurn(t, runId, 'succeeded');
+
+    await deliveryPass(t.db, fakeTarget);
+
+    const ask = await askNow(t, id);
+    expect(ask.deliveredAs).toBe('steer');
+    expect(ask.state).not.toBe('waiting');
+    expect(await turnsOf(t, chat)).toHaveLength(1);
   });
 });
 

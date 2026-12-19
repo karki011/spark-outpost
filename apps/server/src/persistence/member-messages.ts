@@ -156,6 +156,7 @@ export async function deliverMemberMessages(
        delivered_at = COALESCE($7::timestamptz, now()), delivered_run_id = $2,
        delivered_text_offset = $3, delivered_text_before = $4, delivered_text_held = $5, delay = $6
      WHERE id = ANY($1::uuid[]) AND status = 'queued' AND handed_at IS NOT NULL
+       AND (handed_run_id IS NULL OR handed_run_id = $2)
      RETURNING *`,
     [
       ids,
@@ -333,6 +334,10 @@ async function unsteerMissedAsks(db: Queryable, ids: readonly string[]): Promise
   );
 }
 
+const HELD_ELSEWHERE = `(m.status = 'queued' AND m.handed_at IS NOT NULL
+  AND m.handed_run_id IS DISTINCT FROM $1 AND m.handed_run_id IS NOT NULL
+  AND NOT m.id = ANY($5::uuid[]))`;
+
 async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Promise<void> {
   await db.query(
     `WITH facts AS (
@@ -341,9 +346,9 @@ async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Prom
          WHERE i.run_id IN ($1, $6) AND i.status = 'interrupting') AS by_user
        FROM runs r WHERE r.id = $1),
      ended AS (
-       SELECT m.id,
+       SELECT m.id, ${HELD_ELSEWHERE} AS elsewhere,
          CASE WHEN m.status = 'delivered' OR f.by_user OR m.urgency = 'next'
-             OR m.id = ANY($4::uuid[])
+             OR m.id = ANY($4::uuid[]) OR ${HELD_ELSEWHERE}
            THEN 'missed' ELSE 'queued' END AS final
        FROM member_messages m CROSS JOIN facts f
        WHERE m.message_id IS NULL AND (
@@ -353,7 +358,7 @@ async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Prom
        FOR UPDATE OF m)
      UPDATE member_messages m SET status = e.final, handed_at = NULL, handed_run_id = NULL,
        delay = CASE WHEN e.final = 'queued' THEN 'next_turn'
-         WHEN m.id = ANY($4::uuid[]) THEN 'unanswered' END
+         WHEN m.id = ANY($4::uuid[]) OR e.elsewhere THEN 'unanswered' END
      FROM ended e WHERE m.id = e.id`,
     [
       runId,
@@ -384,6 +389,14 @@ export async function settleLeftoversOfStoppedRuns(
   db: Queryable,
   conversationId: string,
 ): Promise<void> {
+  await db.query(
+    `UPDATE member_messages m SET status = 'missed', delay = 'unanswered'
+     FROM runs holder
+     WHERE m.conversation_id = $1 AND m.message_id IS NULL AND m.status = 'queued'
+       AND m.handed_at IS NOT NULL AND holder.id = COALESCE(m.handed_run_id, m.run_id)
+       AND holder.status NOT IN ('queued', 'running', 'awaiting_approval')`,
+    [conversationId],
+  );
   await db.query(
     `UPDATE member_messages m
      SET status = CASE WHEN s.by_user THEN 'missed' ELSE m.status END,

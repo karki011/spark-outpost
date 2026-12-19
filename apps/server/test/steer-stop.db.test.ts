@@ -204,10 +204,13 @@ describe('stopping a turn with messages sent to it', () => {
     const stopping = stopRun(t.db, childRunId).then(() => {
       stopped = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(stopped).toBe(false);
-    await holder.query('COMMIT');
-    holder.release();
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(stopped).toBe(false);
+    } finally {
+      await holder.query('COMMIT');
+      holder.release();
+    }
     await stopping;
 
     await settleRunMessages(t.db, childRunId, { stopped: true, topRunId: runId });
