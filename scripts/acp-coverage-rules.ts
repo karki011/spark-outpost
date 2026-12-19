@@ -157,7 +157,7 @@ export function v2Problems(surfaces: readonly V2Surface[], coverage: V2StatusFil
     .filter((id) => !known.has(id))
     .map((id) => `v2 entry ${id} is in neither v2 schema of the pinned SDK`);
   const unexplained = Object.entries(coverage)
-    .filter(([, entry]) => !entry.note?.trim() || entry.note.includes('\n'))
+    .filter(([, entry]) => !entry.note?.trim() || /[\r\n]/.test(entry.note))
     .map(([id]) => `v2 entry ${id} needs a one-line note`);
   return [...untracked, ...unknown, ...unexplained];
 }

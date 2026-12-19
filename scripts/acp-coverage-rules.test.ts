@@ -152,6 +152,16 @@ describe('v2Problems', () => {
       'v2 entry stop-reason:end_turn needs a one-line note',
     ]);
   });
+
+  it('reports a note split by a carriage return', () => {
+    const coverage: V2StatusFile = {
+      ...covered(allIds),
+      'stop-reason:end_turn': { status: 'handled', note: 'First line.\rSecond line.' },
+    };
+    expect(v2Problems(listV2Surfaces(stable, unstable), coverage)).toEqual([
+      'v2 entry stop-reason:end_turn needs a one-line note',
+    ]);
+  });
 });
 
 describe('renderV2Block', () => {
@@ -204,6 +214,16 @@ describe('summaryTable', () => {
       '| --- | ---: | ---: | ---: |',
       '| Area | 1 | 1 | 2 |',
       '| **Total** | 1 | 1 | 2 |',
+    ]);
+  });
+
+  it('reports a note split by a carriage return', () => {
+    const coverage: V2StatusFile = {
+      ...covered(allIds),
+      'stop-reason:end_turn': { status: 'handled', note: 'First line.\rSecond line.' },
+    };
+    expect(v2Problems(listV2Surfaces(stable, unstable), coverage)).toEqual([
+      'v2 entry stop-reason:end_turn needs a one-line note',
     ]);
   });
 });

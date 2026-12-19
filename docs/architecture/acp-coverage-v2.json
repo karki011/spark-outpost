@@ -309,7 +309,7 @@
   "session-state:running": {
     "status": "handled",
     "where": "apps/server/src/agents/acp/v2/stream.ts",
-    "note": "On the root session it marks work as active: a later `idle` can then complete the turn and a mid-turn message can be sent. With no turn open it starts an agent cycle. It is not shown as a state of its own."
+    "note": "On the root session it marks work as active: a later `idle` can then complete the turn and a mid-turn message can be sent. With no turn open it only marks the session active: an agent cycle starts when a mapped update that starts one follows. It is not shown as a state of its own."
   },
   "session-state:idle": {
     "status": "translated",
