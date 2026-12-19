@@ -298,6 +298,7 @@ export interface AcceptedMessage {
   id: string;
   at: Date;
   overdue?: boolean;
+  anchor?: ShotAnchor | null;
 }
 
 export interface RunEnd {
@@ -313,8 +314,8 @@ export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Pro
   await withTransaction(db, async (client) => {
     if (end.lease && !(await holdsLease(client, end.lease))) return;
     await client.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [end.topRunId ?? runId]);
-    for (const { id, at, overdue } of end.accepted ?? []) {
-      await deliverMemberMessages(client, [id], runId, null, overdue ? 'held' : null, at);
+    for (const { id, at, overdue, anchor } of end.accepted ?? []) {
+      await deliverMemberMessages(client, [id], runId, anchor, overdue ? 'held' : null, at);
     }
     await settleUnreceived(client, runId, end);
     await unsteerMissedAsks(client, end.unknown ?? []);

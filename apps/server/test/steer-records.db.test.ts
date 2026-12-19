@@ -9,6 +9,7 @@ import type { SteerOutcome } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import type { RunInbox } from '../src/run-store/run-inbox.ts';
 import type { MemberInbox } from '../src/workflow/member-inbox.ts';
+import { deliveryRecords } from '../src/workflow/delivery-records.ts';
 import { drainQueue } from '../src/workflow/queue-drain.ts';
 import { stopRun } from '../src/workflow/stop-run.ts';
 import {
@@ -131,6 +132,31 @@ describe('a held message the agent took at the ceiling, saved only when the turn
     });
 
     expect(await saved(id)).toMatchObject({ status: 'delivered', delay: 'held' });
+  });
+});
+
+describe('a message whose delivery could only be saved when the turn ends', () => {
+  const where = { textOffset: 12, textBefore: 'Reading the', textHeld: 3 };
+
+  it('keeps the place in the reply where the agent got it', async () => {
+    const chat = await runningTurn();
+    const id = await sentNow(chat.conversationId);
+    const [message] = await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    const records = deliveryRecords({
+      runId: chat.runId,
+      deliver: () => Promise.reject(new Error('The write failed.')),
+      tell: async () => undefined,
+    });
+    await records.accepted([message!], where, false);
+    await records.settled();
+
+    await settleRunMessages(t.db, chat.runId, {
+      stopped: false,
+      handed: [id],
+      accepted: records.unrecorded(),
+    });
+
+    expect(await saved(id)).toMatchObject({ status: 'delivered', ...where });
   });
 });
 

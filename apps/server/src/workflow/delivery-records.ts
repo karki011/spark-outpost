@@ -33,7 +33,7 @@ export function deliveryRecords(options: RecordOptions): DeliveryRecords {
   return {
     accepted(messages, anchor, overdue) {
       const at = new Date();
-      for (const message of messages) evidence.set(message.id, { at, overdue });
+      for (const message of messages) evidence.set(message.id, { at, overdue, anchor });
       let delivered: MemberMessage[] | null = null;
       const record = async () => {
         delivered ??= await deliver({ messages, anchor, overdue, at });
