@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { accepted, idle, jsonrpc, pair, prompt, running } from './stream.fixture.ts';
 
@@ -300,4 +301,101 @@ it('names the open tool calls of each session apart when two use the same id', a
     id: 1,
     result: { _meta: { sparkV2Stop: { liveTools: [], childLiveTools: { c: ['t1'] } } } },
   });
+});
+
+const WAIT_MS = 30;
+
+it.each(['unknown', '_vendor_busy'])(
+  'ends an accepted prompt with the idle that followed the %s state once the agent stays idle',
+  async (name) => {
+    const link = await pair(2, WAIT_MS);
+    await link.write(prompt);
+    link.send(state(name));
+    link.send(idle('root', 'refusal'));
+    await nothingYet(link);
+    link.send(accepted);
+    await nothingYet(link);
+    expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'refusal' } });
+  },
+);
+
+it('ends at the following idle when the agent runs inside the wait, long after the wait', async () => {
+  const link = await pair(2, WAIT_MS);
+  await link.write(prompt);
+  link.send(state('unknown'));
+  link.send(idle('root', 'refusal'));
+  link.send(accepted);
+  link.send(running);
+  await nothingYet(link);
+  await delay(WAIT_MS * 4);
+  await nothingYet(link);
+  link.send(idle('root', 'max_tokens'));
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'max_tokens' } });
+});
+
+it('never takes a state it does not know for the idle that ends the wait', async () => {
+  const link = await pair(2, WAIT_MS);
+  await link.write(prompt);
+  link.send(state('unknown'));
+  link.send(idle());
+  link.send(accepted);
+  link.send(state('_vendor_busy'));
+  await nothingYet(link);
+  await delay(WAIT_MS * 4);
+  await nothingYet(link);
+  link.send(idle('root', 'max_tokens'));
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'max_tokens' } });
+});
+
+it('ends a prompt on a resumed session with no snapshot at its early idle once the agent stays idle', async () => {
+  const link = await pair(2, WAIT_MS);
+  await link.write({ jsonrpc, id: 3, method: 'session/resume', params: { sessionId: 'root' } });
+  link.send({ jsonrpc, id: 3, result: {} });
+  expect(await link.read()).toMatchObject({ id: 3 });
+  expect(await link.read()).toMatchObject({ method: 'session/update' });
+  await link.write(prompt);
+  link.send(running);
+  link.send(idle('root', 'max_tokens'));
+  await nothingYet(link);
+  link.send(accepted);
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'max_tokens' } });
+});
+
+it('ends a prompt folded into earlier work whose idle came before the response', async () => {
+  const link = await pair(2, WAIT_MS);
+  link.send(running);
+  await nothingYet(link);
+  await link.write(prompt);
+  link.send(idle());
+  link.send(accepted);
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
+});
+
+it('ends an accepted prompt as unreported when an idle agent never reports any state', async () => {
+  const link = await pair(2, WAIT_MS);
+  await link.write(prompt);
+  link.send(accepted);
+  await nothingYet(link);
+  expect(await link.read()).toMatchObject({
+    id: 1,
+    result: { stopReason: 'end_turn', _meta: { sparkV2Stop: { reasonReported: false } } },
+  });
+  link.send(running);
+  expect(await link.read()).toMatchObject({
+    params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Running: true } } },
+  });
+});
+
+it('keeps waiting for a resumed session that accepted the prompt and never reported a state', async () => {
+  const link = await pair(2, WAIT_MS);
+  await link.write({ jsonrpc, id: 3, method: 'session/resume', params: { sessionId: 'root' } });
+  link.send({ jsonrpc, id: 3, result: {} });
+  expect(await link.read()).toMatchObject({ id: 3 });
+  expect(await link.read()).toMatchObject({ method: 'session/update' });
+  await link.write(prompt);
+  link.send(accepted);
+  await delay(WAIT_MS * 4);
+  await nothingYet(link);
+  link.send(idle());
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
 });

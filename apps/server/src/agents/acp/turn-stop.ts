@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { objectFields } from './object-fields.ts';
 
 export const STOP_META = 'sparkV2Stop';
+export const LATER_WORK_MS = 3_000;
 export const UNREPORTED_STOP = 'unreported';
 
 export type TurnStop = acp.StopReason | typeof UNREPORTED_STOP;

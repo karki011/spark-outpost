@@ -21,7 +21,13 @@ import { followUpBlocks, TEXT_ONLY } from './conversation-prompt.ts';
 import { createIdleInbox, deliveringWhenIdle, type IdleInbox } from './idle-inbox.ts';
 import { nextMessage, untilFailure } from './steering.ts';
 import type { TurnMapper } from './subagent-updates.ts';
-import { finishedWork, mayStartLaterWork, turnStop, type TurnStop } from './turn-stop.ts';
+import {
+  finishedWork,
+  LATER_WORK_MS,
+  mayStartLaterWork,
+  turnStop,
+  type TurnStop,
+} from './turn-stop.ts';
 import type { TurnTokens } from './turn-tokens.ts';
 
 type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
@@ -66,7 +72,6 @@ export interface PromptLoop {
 }
 
 const WRITE_UP_MS = 15_000;
-const LATER_WORK_MS = 3_000;
 
 type Woken =
   | { kind: 'message'; message: SessionMessage }

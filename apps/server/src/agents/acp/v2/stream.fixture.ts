@@ -26,7 +26,7 @@ export const running = {
 };
 export const accepted = { jsonrpc, id: 1, result: { messageId: 'a' } };
 
-export async function initialize(acpV2?: boolean) {
+export async function initialize(acpV2?: boolean, activityWaitMs?: number) {
   const writes: AnyMessage[] = [];
   let send!: (message: AnyMessage) => void;
   const stream = protocolStream(
@@ -43,6 +43,8 @@ export async function initialize(acpV2?: boolean) {
       }),
     },
     acpV2,
+    undefined,
+    activityWaitMs,
   );
   const reader = stream.readable.getReader();
   const writer = stream.writable.getWriter();
@@ -52,8 +54,8 @@ export async function initialize(acpV2?: boolean) {
   return { write, read, send, writes, stream };
 }
 
-export async function pair(version = 2) {
-  const { write, read, send, writes, stream } = await initialize(true);
+export async function pair(version = 2, activityWaitMs?: number) {
+  const { write, read, send, writes, stream } = await initialize(true, activityWaitMs);
   expect(writes[0]).toMatchObject({ params: { protocolVersion: 2 } });
   if (version < 0)
     send({ jsonrpc, id: 0, error: { code: version, message: 'Unsupported initialization' } });

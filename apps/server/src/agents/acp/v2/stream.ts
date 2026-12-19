@@ -3,7 +3,7 @@ import { effectiveAcpV2 } from '../../../persistence/acp-v2-settings.ts';
 import { objectFields } from '../object-fields.ts';
 import { STEER_METHOD } from '../steering.ts';
 import { ASYNC_TASK_STOP_METHOD } from '../task-stop.ts';
-import { stopMeta } from '../turn-stop.ts';
+import { LATER_WORK_MS, stopMeta } from '../turn-stop.ts';
 import { createForeground, type RequestId, type TurnEnd } from './foreground.ts';
 import {
   advertised,
@@ -60,8 +60,11 @@ export function protocolStream(
   stream: Stream,
   acpV2?: boolean,
   launchEnv?: NodeJS.ProcessEnv,
+  activityWaitMs = LATER_WORK_MS,
 ): ProtocolStream {
-  return effectiveAcpV2(acpV2 ?? null) ? negotiateStream(stream, launchEnv) : stream;
+  return effectiveAcpV2(acpV2 ?? null)
+    ? negotiateStream(stream, launchEnv, activityWaitMs)
+    : stream;
 }
 
 export function retryLegacy(response: AnyResponse): boolean {
@@ -74,7 +77,11 @@ export function retryLegacy(response: AnyResponse): boolean {
   return code === -32600 || code === -32602;
 }
 
-function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): ProtocolStream {
+function negotiateStream(
+  stream: Stream,
+  launchEnv: NodeJS.ProcessEnv | undefined,
+  activityWaitMs: number,
+): ProtocolStream {
   const sent = new Map<Id, Call>();
   const received = new Map<Id, Call>();
   const writer = stream.writable.getWriter();
@@ -84,6 +91,8 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
   let version: 1 | 2 | undefined;
   const foreground = createForeground();
   let deliver!: (message: AnyMessage) => void;
+  let activityWait: NodeJS.Timeout | undefined;
+  let closed = false;
 
   const outbound = (message: AnyMessage): AnyMessage => {
     if (version === 1) return message;
@@ -133,17 +142,37 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
       ),
     );
 
-  const finish = async (controller: TransformStreamDefaultController<AnyMessage>) => {
+  const finish = async () => {
     const end = foreground.end();
     if (!end) return;
-    controller.enqueue(stopped(end, updates.liveToolCalls(foreground.root())));
+    clearTimeout(activityWait);
+    deliver(stopped(end, updates.liveToolCalls(foreground.root())));
     await withdraw(end.heldSteers);
+  };
+
+  const awaitActivity = (id: Id) => {
+    clearTimeout(activityWait);
+    activityWait = setTimeout(() => {
+      if (closed || !foreground.activityOverdue(id)) return;
+      finish().catch(() => undefined);
+    }, activityWaitMs);
+    activityWait.unref();
+  };
+
+  const close = () => {
+    closed = true;
+    clearTimeout(activityWait);
+    outputs.close();
   };
 
   const readable = stream.readable.pipeThrough(
     new TransformStream<AnyMessage, AnyMessage>({
       start(controller) {
         deliver = (message) => controller.enqueue(message);
+      },
+      flush() {
+        closed = true;
+        clearTimeout(activityWait);
       },
       async transform(message, controller) {
         if (version === 1) return controller.enqueue(message);
@@ -160,7 +189,7 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
             }
             if (update.sessionUpdate !== 'state_update') return;
             const change = foreground.state(sessionId, update);
-            if (change === 'turn_idle') return finish(controller);
+            if (change === 'turn_idle') return finish();
             if (change === null) return;
             const _meta =
               change === 'cycle_started'
@@ -245,8 +274,9 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
             await withdraw(foreground.promptFailed(id));
             return;
           }
-          foreground.promptAccepted(id, objectFields(message.result).messageId);
-          return finish(controller);
+          const acceptance = foreground.promptAccepted(id, objectFields(message.result).messageId);
+          if (acceptance === 'await_activity') awaitActivity(id);
+          return finish();
         }
         if ('error' in message) return controller.enqueue(message);
         const result = fromV2Result(method, objectFields(message.result), params);
@@ -327,11 +357,11 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
         return writer.write(outgoing);
       },
       close: () => {
-        outputs.close();
+        close();
         return writer.close();
       },
       abort: (reason) => {
-        outputs.close();
+        close();
         return writer.abort(reason);
       },
     }),

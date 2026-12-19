@@ -26,6 +26,7 @@ interface Turn {
   early: EarlyIdle[];
   steers: Set<RequestId>;
   acceptedSteers: number;
+  provisionalIdle?: Fields;
   idle?: Fields;
 }
 
@@ -38,6 +39,9 @@ export interface TurnEnd {
 
 export type StateChange = 'turn_idle' | 'cycle_started' | 'cycle_ended' | null;
 export type SteerPlacement = 'accepted' | 'queued';
+export type Acceptance = 'turn_idle' | 'await_activity' | null;
+
+const UNREPORTED_IDLE: Fields = { sessionUpdate: 'state_update', state: 'idle' };
 
 export interface Foreground {
   resuming(sessionId: unknown): void;
@@ -49,7 +53,8 @@ export interface Foreground {
   anonymousId(sessionId: unknown): string | undefined;
   echoed(sessionId: unknown, messageId: unknown): void;
   state(sessionId: unknown, update: Fields): StateChange;
-  promptAccepted(id: RequestId, messageId: unknown): void;
+  promptAccepted(id: RequestId, messageId: unknown): Acceptance;
+  activityOverdue(id: RequestId): boolean;
   promptFailed(id: RequestId): RequestId[];
   steerAnswered(id: RequestId, inserted: boolean): SteerPlacement | null;
   end(): TurnEnd | null;
@@ -131,6 +136,7 @@ export function createForeground(): Foreground {
         return cycleStarted && !turn ? 'cycle_started' : null;
       }
       if (next === 'active') open.activeSincePrompt = true;
+      if (next !== 'idle') delete open.provisionalIdle;
       if (!leftWork) return null;
       if (open.accepted || (open.promptedWhileIdle && open.activeSincePrompt)) {
         open.idle = update;
@@ -140,13 +146,23 @@ export function createForeground(): Foreground {
       return null;
     },
     promptAccepted(id, messageId) {
-      if (!turn || turn.id !== id) return;
+      if (!turn || turn.id !== id) return null;
       turn.accepted = true;
       const insertedBefore = turn.early.find(
         (idle) => typeof messageId === 'string' && idle.echoed.has(messageId),
       );
       if (insertedBefore) turn.idle ??= insertedBefore.update;
+      const lastEarly = turn.early.at(-1)?.update;
       turn.early = [];
+      if (turn.idle) return 'turn_idle';
+      if (session(turn.sessionId).activity !== 'idle') return null;
+      turn.provisionalIdle = lastEarly ?? UNREPORTED_IDLE;
+      return 'await_activity';
+    },
+    activityOverdue(id) {
+      if (!turn || turn.id !== id || turn.idle || !turn.provisionalIdle) return false;
+      turn.idle = turn.provisionalIdle;
+      return true;
     },
     promptFailed(id) {
       if (!turn || turn.id !== id) return [];
