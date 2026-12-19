@@ -172,7 +172,9 @@ function sessionUpdates(
   let lastPrompt: string | undefined;
   let idle = false;
   const status = createItemStatus();
-  const tasks = createBackgroundList(sessionId, status, outputs);
+  const childCancellable = (id: string) =>
+    advertised(objectFields(children.get(id)?.capabilities).cancel);
+  const tasks = createBackgroundList(sessionId, status, childCancellable, outputs);
   const child = childSessions(sessionId, aliases, children);
   let checklist: unknown;
   let usage: Fields = {};
@@ -209,7 +211,7 @@ function sessionUpdates(
       case 'subagent_update': {
         const id = update.sessionId;
         if (typeof id !== 'string' || !id || id === sessionId) return [];
-        return child(id, update);
+        return [...child(id, update), ...tasks.refresh()];
       }
       case 'plan_update': {
         const plan = objectFields(update.plan);
@@ -290,9 +292,14 @@ function sessionUpdates(
   };
 }
 
+export interface LiveToolCalls {
+  liveTools: string[];
+  childLiveTools: Record<string, string[]>;
+}
+
 export interface UpdateMapper {
   (params: Fields, anonymousId?: string): Fields[];
-  liveToolCalls(): string[];
+  liveToolCalls(rootId: unknown): LiveToolCalls;
   cancellable(target: TaskTarget): boolean;
 }
 
@@ -319,7 +326,12 @@ export function createUpdateMapper(outputs?: TaskOutputs): UpdateMapper {
     const sessionId = shown(id);
     return [...woken, ...updates.map((mapped) => ({ ...params, sessionId, update: mapped }))];
   };
-  mapper.liveToolCalls = () => [...sessions.values()].flatMap((session) => session.liveToolCalls());
+  mapper.liveToolCalls = (rootId: unknown): LiveToolCalls => ({
+    liveTools: (typeof rootId === 'string' && sessions.get(rootId)?.liveToolCalls()) || [],
+    childLiveTools: Object.fromEntries(
+      [...children].map(([id, child]) => [child.shownId, sessions.get(id)?.liveToolCalls() ?? []]),
+    ),
+  });
   mapper.cancellable = (target: TaskTarget) =>
     target.type === 'subagent'
       ? advertised(objectFields(children.get(target.id)?.capabilities).cancel)

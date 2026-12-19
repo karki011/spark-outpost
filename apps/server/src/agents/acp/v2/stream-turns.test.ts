@@ -131,7 +131,10 @@ it.each([
     await nothingYet(link);
     await link.write(steer);
     link.send(idle());
-    expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
+    expect(await link.read()).toMatchObject({
+      id: 1,
+      result: { stopReason: 'end_turn', _meta: { sparkV2Stop: { laterPrompts: 0 } } },
+    });
     await vi.waitFor(() =>
       expect(link.writes.at(-1)).toEqual({
         jsonrpc,
@@ -201,7 +204,7 @@ it.each([
   },
 );
 
-it('follows a new session before any prompt, and marks the end of work the agent started', async () => {
+it('follows a new session before any prompt, and marks both ends of work the agent started', async () => {
   const link = await pair();
   await link.write({ jsonrpc, id: 3, method: 'session/new', params: { cwd: '/work' } });
   link.send({ jsonrpc, id: 3, result: { sessionId: 'root' } });
@@ -210,11 +213,91 @@ it('follows a new session before any prompt, and marks the end of work the agent
   link.send(running);
   link.send(state('idle', { background: [] }));
   expect(await link.read()).toMatchObject({
+    params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Running: true } } },
+  });
+  expect(await link.read()).toMatchObject({
     params: {
       update: {
         sessionUpdate: 'session_info_update',
         _meta: { sparkV2Idle: true, sparkV2Stop: { liveTools: [] } },
       },
     },
+  });
+});
+
+it.each(['unknown', '_vendor_busy'])(
+  'does not end an unaccepted prompt at an idle that only followed the %s state',
+  async (name) => {
+    const link = await pair();
+    await link.write(prompt);
+    link.send(state(name));
+    link.send(idle());
+    await nothingYet(link);
+    link.send(accepted);
+    await nothingYet(link);
+    link.send(running);
+    link.send(idle('root', 'max_tokens'));
+    expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'max_tokens' } });
+  },
+);
+
+it('does not end an unaccepted prompt at the idle of a resumed session it had no state for', async () => {
+  const link = await pair();
+  await link.write({ jsonrpc, id: 3, method: 'session/resume', params: { sessionId: 'root' } });
+  link.send({ jsonrpc, id: 3, result: {} });
+  expect(await link.read()).toMatchObject({ id: 3 });
+  expect(await link.read()).toMatchObject({ method: 'session/update' });
+  await link.write(prompt);
+  link.send(running);
+  link.send(idle());
+  await nothingYet(link);
+  link.send(accepted);
+  await nothingYet(link);
+  link.send(running);
+  link.send(idle('root', 'refusal'));
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'refusal' } });
+});
+
+it('ends a fresh prompt at the idle after confirmed work, before the response', async () => {
+  const link = await pair();
+  await link.write(prompt);
+  link.send(running);
+  link.send(idle());
+  await nothingYet(link);
+  link.send(accepted);
+  expect(await link.read()).toMatchObject({ id: 1, result: { stopReason: 'end_turn' } });
+});
+
+it('says when the agent starts running again after the turn, with nothing shown yet', async () => {
+  const link = await pair();
+  await link.write(prompt);
+  link.send(running);
+  link.send(accepted);
+  link.send(idle());
+  expect(await link.read()).toMatchObject({ id: 1 });
+  link.send(state('requires_action'));
+  expect(await link.read()).toMatchObject({
+    params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Running: true } } },
+  });
+  link.send(running);
+  await nothingYet(link);
+});
+
+it('names the open tool calls of each session apart when two use the same id', async () => {
+  const link = await pair();
+  await link.write(prompt);
+  link.send(running);
+  link.send(accepted);
+  link.send(update({ sessionUpdate: 'subagent_update', sessionId: 'c', title: 'Review' }));
+  const call = { sessionUpdate: 'tool_call_update', toolCallId: 't1' };
+  link.send(update({ ...call, status: 'completed' }));
+  link.send(update({ ...call, status: 'in_progress' }, 'c'));
+  link.send(update({ sessionUpdate: 'state_update', state: 'running' }, 'c'));
+  link.send(state('idle', { stopReason: 'end_turn' }));
+  let message = await link.read();
+  while (message && !('id' in message)) message = await link.read();
+  expect(message).toMatchObject({
+    id: 1,
+    result: { _meta: { sparkV2Stop: { liveTools: [], childLiveTools: { c: ['t1'] } } } },
   });
 });

@@ -1,4 +1,5 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import type { ProviderOutput, ProviderTurn } from '../../providers/provider.ts';
 import { createAttachmentFolder } from './attachment-files.ts';
@@ -65,6 +66,10 @@ const reply: acp.SessionUpdate = {
   sessionUpdate: 'agent_message_chunk',
   content: { type: 'text', text: 'On it' },
 };
+const cycleStart: acp.SessionUpdate = {
+  sessionUpdate: 'session_info_update',
+  _meta: { sparkV2Running: true },
+};
 const cycleEnd: acp.SessionUpdate = {
   sessionUpdate: 'session_info_update',
   _meta: { sparkV2Idle: true },
@@ -91,6 +96,26 @@ describe('how a prompt loop ends', () => {
     session.update(cycleEnd);
     await expect(stopped).resolves.toBe('end_turn');
     expect(seen).toEqual([reply, cycleEnd]);
+  });
+
+  it('still reports no reason when the stop that gave none waited for later work', async () => {
+    const session = agent();
+    const { stopped } = run(session);
+    session.stop(stopMeta({ reasonReported: false, liveTools: [], laterPrompts: 1 }));
+    session.update(reply);
+    session.update(cycleEnd);
+    await expect(stopped).resolves.toBe('unreported');
+  });
+
+  it('does not end a quiet agent that said it is running again', async () => {
+    const session = agent();
+    const { stopped } = run(session, 20);
+    session.stop(stopMeta({ reasonReported: true, liveTools: [], laterPrompts: 1 }));
+    session.update(cycleStart);
+    const early = await Promise.race([stopped, delay(120, 'still open')]);
+    expect(early).toBe('still open');
+    session.update(cycleEnd);
+    await expect(stopped).resolves.toBe('end_turn');
   });
 
   it('ends after a short wait when no such work starts', async () => {

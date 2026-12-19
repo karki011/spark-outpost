@@ -19,8 +19,8 @@ interface Turn {
   anonymousId: string;
   id: RequestId;
   sessionId: unknown;
-  joinedRunningWork: boolean;
-  ranSincePrompt: boolean;
+  promptedWhileIdle: boolean;
+  activeSincePrompt: boolean;
   accepted: boolean;
   echoed: Set<string>;
   early: EarlyIdle[];
@@ -33,10 +33,10 @@ export interface TurnEnd {
   id: RequestId;
   idle: Fields;
   heldSteers: RequestId[];
-  laterPrompts: number;
+  acceptedSteers: number;
 }
 
-export type StateChange = 'turn_idle' | 'cycle_ended' | null;
+export type StateChange = 'turn_idle' | 'cycle_started' | 'cycle_ended' | null;
 export type SteerPlacement = 'accepted' | 'queued';
 
 export interface Foreground {
@@ -98,8 +98,8 @@ export function createForeground(): Foreground {
         anonymousId: randomUUID(),
         id,
         sessionId,
-        joinedRunningWork: session(sessionId).activity === 'active',
-        ranSincePrompt: false,
+        promptedWhileIdle: session(sessionId).activity === 'idle',
+        activeSincePrompt: false,
         accepted: false,
         echoed: new Set(),
         early: [],
@@ -120,17 +120,19 @@ export function createForeground(): Foreground {
       const next = activityOf(update.state);
       const leftWork = known.activity !== 'idle' && next === 'idle';
       const cycleEnded = known.worked && next === 'idle';
+      const cycleStarted = !known.worked && next === 'active';
       known.activity = next;
       if (next === 'active') known.worked = true;
       if (next === 'idle') known.worked = false;
       const open = current(sessionId);
-      if (!open) return sessionId === rootId && cycleEnded ? 'cycle_ended' : null;
-      if (next !== 'idle') {
-        open.ranSincePrompt = true;
-        return null;
+      if (!open) {
+        if (sessionId !== rootId) return null;
+        if (cycleEnded) return 'cycle_ended';
+        return cycleStarted && !turn ? 'cycle_started' : null;
       }
+      if (next === 'active') open.activeSincePrompt = true;
       if (!leftWork) return null;
-      if (open.accepted || (!open.joinedRunningWork && open.ranSincePrompt)) {
+      if (open.accepted || (open.promptedWhileIdle && open.activeSincePrompt)) {
         open.idle = update;
         return 'turn_idle';
       }
@@ -168,7 +170,7 @@ export function createForeground(): Foreground {
         id: ended.id,
         idle,
         heldSteers,
-        laterPrompts: ended.acceptedSteers + heldSteers.length,
+        acceptedSteers: ended.acceptedSteers,
       };
     },
   };

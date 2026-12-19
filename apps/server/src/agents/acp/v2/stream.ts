@@ -15,7 +15,7 @@ import {
 } from './setup.ts';
 import { stoppedSubagentOf, taskTargetOf } from './task-ids.ts';
 import { createTaskOutputs } from './task-output.ts';
-import { createUpdateMapper } from './updates.ts';
+import { createUpdateMapper, type LiveToolCalls } from './updates.ts';
 
 type Id = RequestId;
 interface Call {
@@ -27,8 +27,8 @@ const OPENING_METHODS = ['session/resume', 'session/load', 'session/new', 'sessi
 const CANCEL_REQUEST_METHOD = '$/cancel_request';
 const NOT_STOPPABLE = 'The agent does not let this background work be stopped on its own.';
 
-function stopped(end: TurnEnd, liveTools: string[]): AnyMessage {
-  const { id, idle, laterPrompts } = end;
+function stopped(end: TurnEnd, live: LiveToolCalls): AnyMessage {
+  const { id, idle, acceptedSteers: laterPrompts } = end;
   const { stopReason, usage, _meta } = idle;
   if (stopReason === 'error') {
     const { code, message, data } = objectFields(idle.error);
@@ -49,7 +49,7 @@ function stopped(end: TurnEnd, liveTools: string[]): AnyMessage {
     result: {
       stopReason: reasonReported ? stopReason : 'end_turn',
       usage,
-      _meta: { ...objectFields(_meta), ...stopMeta({ reasonReported, liveTools, laterPrompts }) },
+      _meta: { ...objectFields(_meta), ...stopMeta({ reasonReported, ...live, laterPrompts }) },
     },
   };
 }
@@ -136,7 +136,7 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
   const finish = async (controller: TransformStreamDefaultController<AnyMessage>) => {
     const end = foreground.end();
     if (!end) return;
-    controller.enqueue(stopped(end, updates.liveToolCalls()));
+    controller.enqueue(stopped(end, updates.liveToolCalls(foreground.root())));
     await withdraw(end.heldSteers);
   };
 
@@ -161,17 +161,14 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
             if (update.sessionUpdate !== 'state_update') return;
             const change = foreground.state(sessionId, update);
             if (change === 'turn_idle') return finish(controller);
-            if (change !== 'cycle_ended') return;
-            const liveTools = updates.liveToolCalls();
+            if (change === null) return;
+            const _meta =
+              change === 'cycle_started'
+                ? { sparkV2Running: true }
+                : { sparkV2Idle: true, ...stopMeta(updates.liveToolCalls(sessionId)) };
             controller.enqueue({
               ...message,
-              params: {
-                sessionId,
-                update: {
-                  sessionUpdate: 'session_info_update',
-                  _meta: { sparkV2Idle: true, ...stopMeta({ liveTools }) },
-                },
-              },
+              params: { sessionId, update: { sessionUpdate: 'session_info_update', _meta } },
             });
             return;
           }

@@ -10,6 +10,7 @@ export type TurnStop = acp.StopReason | typeof UNREPORTED_STOP;
 const stopSchema = z.object({
   reasonReported: z.boolean().optional(),
   liveTools: z.array(z.string()),
+  childLiveTools: z.record(z.string(), z.array(z.string())).optional(),
   laterPrompts: z.number().int().nonnegative().optional(),
 });
 
@@ -30,9 +31,19 @@ export function turnStop(response: Pick<acp.PromptResponse, 'stopReason' | '_met
     : response.stopReason;
 }
 
-export function liveToolsOf(meta: unknown): ReadonlySet<string> | null {
+export interface LiveTools {
+  own: ReadonlySet<string>;
+  ofChild(sessionId: string): ReadonlySet<string>;
+}
+
+export function liveToolsOf(meta: unknown): LiveTools | null {
   const facts = stopFacts(meta);
-  return facts ? new Set(facts.liveTools) : null;
+  if (!facts) return null;
+  const children = facts.childLiveTools ?? {};
+  return {
+    own: new Set(facts.liveTools),
+    ofChild: (sessionId) => new Set(children[sessionId] ?? []),
+  };
 }
 
 export function mayStartLaterWork(meta: unknown): boolean {

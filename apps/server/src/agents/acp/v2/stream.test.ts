@@ -120,6 +120,7 @@ it('settles background work after the initial stop and never sends a stale steer
   expect(writes).toHaveLength(2);
   send(running);
   send(idle());
+  expect(await read()).toMatchObject({ params: { update: { _meta: { sparkV2Running: true } } } });
   expect(await read()).toMatchObject({
     params: { update: { sessionUpdate: 'session_info_update', _meta: { sparkV2Idle: true } } },
   });
@@ -212,6 +213,7 @@ it('separates anonymous background text from the next prompt even when idle is d
   send(idle());
   expect(await read()).toMatchObject({ id: 1 });
   send(running);
+  expect(await read()).toMatchObject({ params: { update: { _meta: { sparkV2Running: true } } } });
   const snapshot = {
     jsonrpc,
     method: 'session/update',

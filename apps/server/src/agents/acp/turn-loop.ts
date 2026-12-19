@@ -8,7 +8,12 @@ import type {
 } from '../../providers/provider.ts';
 import { WRITE_UP_STEP } from '@spark-outpost/contracts';
 import { setTimeout as delay } from 'node:timers/promises';
-import { endsAgentCycle, type BackgroundCount, type BackgroundWork } from './background-work.ts';
+import {
+  endsAgentCycle,
+  startsForegroundWork,
+  type BackgroundCount,
+  type BackgroundWork,
+} from './background-work.ts';
 import { startsAgentCycle } from './agent-cycle.ts';
 import { subagentMark } from './subagent-stream.ts';
 import type { AttachmentFolder } from './attachment-files.ts';
@@ -223,8 +228,9 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     const mark = subagentMark(message.update);
     if (mark?.event === 'ended') handedBack = true;
     if (!waiting) continue;
-    if (!mark && startsAgentCycle(message.update)) inbox.hold(true);
-    if (!worked && startsAgentCycle(message.update)) {
+    const starts = startsAgentCycle(message.update) || startsForegroundWork(message.update);
+    if (!mark && starts) inbox.hold(true);
+    if (!worked && starts) {
       worked = true;
       background?.cycleStarted();
     }
@@ -242,7 +248,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     }
     if (!background?.busy()) {
       stopWaiting();
-      return 'end_turn';
+      return stoppedAs;
     }
     inbox.hold(false);
     worked = false;

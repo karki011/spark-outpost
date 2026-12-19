@@ -15,9 +15,18 @@ export function taskIdOf({ sessionId, type, id }: TaskTarget): string {
   return Buffer.from(JSON.stringify([sessionId, type, id]), 'utf8').toString('base64url');
 }
 
-export function opaqueTaskId(sessionId: string, item: unknown): string {
+function identifiers(item: Readonly<Record<string, unknown>>): [string, string][] {
+  return Object.entries(item)
+    .filter((entry): entry is [string, string] => {
+      const [key, value] = entry;
+      return (key === 'id' || key.endsWith('Id')) && typeof value === 'string' && value !== '';
+    })
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+export function opaqueTaskId(sessionId: string, item: Readonly<Record<string, unknown>>): string {
   const digest = createHash('sha256')
-    .update(JSON.stringify(item) ?? '')
+    .update(JSON.stringify([item.type ?? null, identifiers(item)]))
     .digest('base64url');
   return Buffer.from(JSON.stringify([sessionId, 'other', digest]), 'utf8').toString('base64url');
 }

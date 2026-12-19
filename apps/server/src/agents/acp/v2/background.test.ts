@@ -117,13 +117,73 @@ it('treats an open call as live while the session runs, the list is unreported o
   send('tool_call_update', { toolCallId: 't2', status: 'pending' });
   send('tool_call_update', { toolCallId: 'done', status: 'completed' });
   state([], 'running');
-  expect(map.liveToolCalls()).toEqual(['t1', 't2']);
+  expect(map.liveToolCalls('root').liveTools).toEqual(['t1', 't2']);
   state(undefined);
-  expect(map.liveToolCalls()).toEqual(['t1', 't2']);
+  expect(map.liveToolCalls('root').liveTools).toEqual(['t1', 't2']);
   state([terminal]);
-  expect(map.liveToolCalls()).toEqual(['t1']);
+  expect(map.liveToolCalls('root').liveTools).toEqual(['t1']);
   state([{ type: 'tool_call', toolCallId: 't2' }]);
-  expect(map.liveToolCalls()).toEqual(['t2']);
+  expect(map.liveToolCalls('root').liveTools).toEqual(['t2']);
   state([]);
-  expect(map.liveToolCalls()).toEqual([]);
+  expect(map.liveToolCalls('root').liveTools).toEqual([]);
+});
+
+it('keeps one task for an unknown item while its other fields change', () => {
+  const { state, work, tasks } = session();
+  state([{ type: 'workflow', workflowId: 'w1', progress: 0.1 }]);
+  expect(tasks()).toMatchObject([{ state: 'running' }]);
+  state([{ type: 'workflow', workflowId: 'w1', progress: 0.6, elapsedMs: 900 }]);
+  expect(tasks()).toEqual([]);
+  state([
+    { type: 'workflow', workflowId: 'w1', progress: 0.9 },
+    { type: 'workflow', workflowId: 'w2' },
+    { type: 'download', workflowId: 'w1' },
+  ]);
+  expect(tasks()).toMatchObject([{ state: 'running' }, { state: 'running' }]);
+  state([]);
+  expect(work.busy()).toBe(false);
+});
+
+it('keeps one task per type for unknown items that carry no id', () => {
+  const { state, tasks } = session();
+  state([{ type: 'timer', remainingMs: 500 }]);
+  expect(tasks()).toHaveLength(1);
+  state([
+    { type: 'timer', remainingMs: 100 },
+    { type: 'timer', remainingMs: 900 },
+  ]);
+  expect(tasks()).toEqual([]);
+});
+
+it('lets a listed sub-agent be stopped only while it advertises cancel', () => {
+  const map = createUpdateMapper();
+  const send = (sessionUpdate: string, fields: Record<string, unknown>) =>
+    map({ sessionId: 'root', update: { sessionUpdate, ...fields } }).map(({ update }) => update);
+  const child = { sessionId: 'c', title: 'Review' };
+  const listed = { background: [{ type: 'subagent', sessionId: 'c' }] };
+  const target = { sessionId: 'root', type: 'subagent' as const, id: 'c' };
+  send('subagent_update', child);
+  expect(send('state_update', { state: 'running', ...listed })).toMatchObject([
+    { sessionUpdate: 'async_task_spawned', taskType: 'sparkV2Subagent', canStop: false },
+  ]);
+  expect(send('subagent_update', { ...child, capabilities: cancel })).toContainEqual(
+    expect.objectContaining({ sessionUpdate: 'async_task_progress', canStop: true }),
+  );
+  expect(map.cancellable(target)).toBe(true);
+  expect(send('subagent_update', { ...child, capabilities: null })).toContainEqual(
+    expect.objectContaining({ sessionUpdate: 'async_task_progress', canStop: false }),
+  );
+  expect(map.cancellable(target)).toBe(false);
+});
+
+it('keeps a call live when its listed terminal was only named in a content chunk', () => {
+  const { map, send, state } = session();
+  const live = () => map.liveToolCalls('root').liveTools;
+  send('tool_call_update', { toolCallId: 't1', status: 'in_progress' });
+  send('tool_call_content_chunk', { toolCallId: 't1', content: { type: 'text', text: 'go' } });
+  send('tool_call_content_chunk', { toolCallId: 't1', content: terminal });
+  state([terminal]);
+  expect(live()).toEqual(['t1']);
+  send('tool_call_update', { toolCallId: 't1', content: [{ type: 'text', text: 'done' }] });
+  expect(live()).toEqual([]);
 });

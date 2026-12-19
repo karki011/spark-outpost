@@ -40,13 +40,18 @@ function opaqueTitle(item: Fields): string {
 export function createBackgroundList(
   sessionId: string,
   status: ItemStatus,
+  childCancellable: (sessionId: string) => boolean,
   outputs?: TaskOutputs,
 ): BackgroundList {
   let listed = new Map<string, ListedItem>();
   let reported = false;
 
-  const stoppable = (target: TaskTarget | null): boolean =>
-    target !== null && target.type !== 'subagent' && status.cancellable(target.type, target.id);
+  const stoppable = (target: TaskTarget | null): boolean => {
+    if (target === null) return false;
+    return target.type === 'subagent'
+      ? childCancellable(target.id)
+      : status.cancellable(target.type, target.id);
+  };
 
   const spawned = (asyncTaskId: string, item: ListedItem): Fields => {
     const { target, title, canStop } = item;
@@ -77,7 +82,7 @@ export function createBackgroundList(
     if (target?.type === 'subagent' && target.id === sessionId) return null;
     if (target) return [taskIdOf(target), { target, title: null, canStop: stoppable(target) }];
     return [
-      opaqueTaskId(sessionId, value),
+      opaqueTaskId(sessionId, item),
       { target: null, title: opaqueTitle(item), canStop: false },
     ];
   };

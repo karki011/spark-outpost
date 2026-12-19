@@ -58,7 +58,12 @@ export function createItemStatus(): ItemStatus {
   const seeToolCall = (id: string, update: Fields) => {
     const itemKey = key('tool_call', id);
     noteCapabilities(itemKey, update);
-    if (Array.isArray(update.content)) references.set(id, referencedTerminals(update.content));
+    if (update.sessionUpdate === 'tool_call_content_chunk') {
+      const added = referencedTerminals([update.content]);
+      if (added.length > 0) references.set(id, [...(references.get(id) ?? []), ...added]);
+    } else if (Array.isArray(update.content)) {
+      references.set(id, referencedTerminals(update.content));
+    }
     const outcome = typeof update.status === 'string' ? TOOL_OUTCOMES[update.status] : undefined;
     if (outcome) {
       ended(itemKey, outcome);

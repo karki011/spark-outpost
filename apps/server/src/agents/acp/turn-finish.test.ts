@@ -66,6 +66,16 @@ describe('tool steps still open when the turn ends', () => {
     expect(names()).toContainEqual(expect.stringMatching(/^Stopped: /));
   });
 
+  it('close when only a sub-agent still runs a call with the same id', () => {
+    const { mapper, outputs, finish } = turn();
+    outputs.push(...mapper.map(openCall));
+    mapper.stopped(
+      stopMeta({ reasonReported: true, liveTools: [], childLiveTools: { child: ['t1'] } }),
+    );
+    finish('end_turn');
+    expect(finished(outputs)).toHaveLength(1);
+  });
+
   it('follow the list sent with the end of work the agent started on its own', () => {
     const { mapper, outputs, finish } = turn();
     outputs.push(...mapper.map(openCall));
