@@ -208,6 +208,18 @@ describe('steerStatus', () => {
     expect(steerStatus(unread, finished, top, true)).toEqual(expected);
   });
 
+  it('says delivery could not be confirmed when the outcome is unknown', () => {
+    const finished = detail({
+      runs: [run(TOP, 'running')],
+      crew: [member(TOP, 'Atlas', 'running'), member(BOLT, 'Bolt', 'succeeded')],
+    });
+    const unknown = steer('a', { runId: BOLT, status: 'missed', delay: 'unanswered' });
+    expect(steerStatus(unknown, finished, top, true)).toEqual({
+      text: "Spark couldn't confirm Bolt got this",
+      tone: 'miss',
+    });
+  });
+
   it('says a send-now message goes next once its turn has ended, instead of calling it missed', () => {
     const ended = detail({
       runs: [run(TOP, 'cancelled')],

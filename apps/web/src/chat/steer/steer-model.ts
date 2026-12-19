@@ -73,8 +73,14 @@ function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus 
   return message.deliveredAt ? { ...taken, at: message.deliveredAt } : taken;
 }
 
+function missedText(message: MemberMessage, { name, stopped }: StateFacts): string {
+  if (stopped) return `Stopped before ${name} read this`;
+  if (message.delay === 'unanswered') return `Spark couldn't confirm ${name} got this`;
+  return `${name} finished before reading this`;
+}
+
 function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
-  const { live, name, stopped } = facts;
+  const { live, name } = facts;
   switch (message.status) {
     case 'queued':
       return live
@@ -87,10 +93,7 @@ function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
     case 'sent':
       return { text: 'Sent as your next message', tone: 'ok' };
     case 'missed':
-      return {
-        text: stopped ? `Stopped before ${name} read this` : `${name} finished before reading this`,
-        tone: 'miss',
-      };
+      return { text: missedText(message, facts), tone: 'miss' };
     case 'continued':
       return { text: `${name} picked this up in a new turn`, tone: 'ok' };
   }
