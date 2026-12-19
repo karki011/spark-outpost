@@ -88,10 +88,10 @@ index 78dd3b40ddb3301703192c28b05d15def7d7b6df..d1f2aeb9de578ebeb31d4ceab32b13e8
              throw new Error(`Unknown permission option: ${selection.optionId}`);
      }
 diff --git a/dist/v1/acp-agent.js b/dist/v1/acp-agent.js
-index ebd75ab71a65a75c94e63c1b4bddc951fcd0eecb..3da4dcbefd450134756d63006fe559db73473eb3 100644
+index 593f9b63a57ed4fd0fab522f3a5706a40014a703..5df49bac04ca431b8f84e8ba15e3255f15ad79ad 100644
 --- a/dist/v1/acp-agent.js
 +++ b/dist/v1/acp-agent.js
-@@ -4099,6 +4099,7 @@ export class ClaudeAcpAgent {
+@@ -4105,6 +4105,7 @@ export class ClaudeAcpAgent {
                                      this.logger.log(`Ignoring task_progress for task ${message.task_id} from earlier run ${message.run_id}`);
                                      break;
                                  }
@@ -99,7 +99,7 @@ index ebd75ab71a65a75c94e63c1b4bddc951fcd0eecb..3da4dcbefd450134756d63006fe559db
                                  await asyncTasks.taskProgress({
                                      task_id: message.task_id,
                                      description: message.description,
-@@ -4179,6 +4180,8 @@ export class ClaudeAcpAgent {
+@@ -4185,6 +4186,8 @@ export class ClaudeAcpAgent {
                                  // from it, so its registry entry can be dropped.
                                  await subagents.finishTask(message.task_id, message.status, sendUpdate, message.tool_use_id, {
                                      reason: message.reason,
@@ -108,7 +108,7 @@ index ebd75ab71a65a75c94e63c1b4bddc951fcd0eecb..3da4dcbefd450134756d63006fe559db
                                      foreground: session.liveBackgroundTasks.get(message.task_id)?.backgrounded === false,
                                  });
                                  await asyncTasks.taskNotification({
-@@ -5623,7 +5626,13 @@ export class ClaudeAcpAgent {
+@@ -5629,7 +5632,13 @@ export class ClaudeAcpAgent {
                          // With partial messages on, the SDK sends this before the turn's
                          // first assistant frame, while there is no usage yet to send it with.
                          if (lastAssistantTotalUsage === null) {
@@ -123,24 +123,12 @@ index ebd75ab71a65a75c94e63c1b4bddc951fcd0eecb..3da4dcbefd450134756d63006fe559db
                          }
                          else {
                              await sendUpdate({
-diff --git a/package.json b/package.json
-index e7372d2da5dbe723d670230423129d0ae5a7bdac..b3130a984ef591c31682e966d4537f4f98c7cebb 100644
---- a/package.json
-+++ b/package.json
-@@ -16,7 +16,8 @@
-       "types": "./dist/lib.d.ts",
-       "import": "./dist/lib.js"
-     },
--    "./package.json": "./package.json"
-+    "./package.json": "./package.json",
-+    "./dist/*": "./dist/*"
-   },
-   "files": [
-     "dist/",
 diff --git a/dist/v2/agent.js b/dist/v2/agent.js
+index 3a5cb3e20643f61ee706d4aef678736cc04690bc..b2f806b60de03cc58e1498c76a06ed354c60f3f4 100644
 --- a/dist/v2/agent.js
 +++ b/dist/v2/agent.js
-@@ -1148,4 +1148,7 @@
+@@ -1147,6 +1147,9 @@ class V2Agent {
+             ...(request.additionalDirectories ?? []),
          ];
          const session = new V2Session(sessionId, request.cwd, request.additionalDirectories ?? [], this, input, perTaskStopAffordance, additionalDirectories, sessionAdapterOptions(params));
 +        const raw = params._meta?.claudeCode?.emitRawSDKMessages;
@@ -148,10 +136,13 @@ diff --git a/dist/v2/agent.js b/dist/v2/agent.js
 +            raw.some((f) => f?.type === "assistant" && f.subtype === undefined && f.origin === undefined));
          const elicitationOptions = session.elicitations.queryOptions();
          const subagent = subagentHooks((input) => session.tasks.subagentHook(input));
+         // None for a query without `acp` servers. A resume cannot give a running
 diff --git a/dist/v2/session.js b/dist/v2/session.js
+index 51396b5eb2d031d0077bda1b89f2e78ac65658d4..c7dd76eaf7c70c4f99de23a4ac4a6ad7f07b5cc1 100644
 --- a/dist/v2/session.js
 +++ b/dist/v2/session.js
-@@ -1020,4 +1020,19 @@
+@@ -1019,6 +1019,21 @@ export class V2Session {
+                         return;
                      this.outputStarts();
                      this.wentOnPastApiError();
 +                    const { id, model, usage } = message.message;
@@ -171,3 +162,18 @@ diff --git a/dist/v2/session.js b/dist/v2/session.js
 +                    }
                      this.reports.assistant(message);
                  }
+                 this.output.assistant(message);
+diff --git a/package.json b/package.json
+index 51c1e5b0d542f73451821c096ce03a2d9ca4e0f9..7548bb370b8115a1c8543d1b68215d7ad09f106e 100644
+--- a/package.json
++++ b/package.json
+@@ -16,7 +16,8 @@
+       "types": "./dist/lib.d.ts",
+       "import": "./dist/lib.js"
+     },
+-    "./package.json": "./package.json"
++    "./package.json": "./package.json",
++    "./dist/*": "./dist/*"
+   },
+   "files": [
+     "dist/",

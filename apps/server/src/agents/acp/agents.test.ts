@@ -242,7 +242,7 @@ describe('Codex launch', () => {
       return source.slice(start, source.indexOf(');', start));
     };
     const modeList = () => {
-      const start = source.indexOf('  static all(permissionProfiles');
+      const start = source.indexOf('  static all({');
       expect(start).toBeGreaterThan(-1);
       return source.slice(start, source.indexOf('  static find(', start));
     };
@@ -311,29 +311,27 @@ describe('Codex launch', () => {
 
     it('selects the named profile for a turn instead of the legacy sandbox policy', () => {
       const method = source.slice(
-        source.indexOf('  turnSandbox(agentMode, cwd, additionalDirectories) {'),
+        source.indexOf('  turnSandbox(agentMode) {'),
         source.indexOf('  async setCollaborationMode('),
       );
-      const helpers = ['function uniqueStrings(', 'function isJsonObject4('].map((marker) =>
-        source.slice(source.indexOf(marker), source.indexOf('\n}\n', source.indexOf(marker)) + 3),
+      const marker = 'function isJsonObject4(';
+      const helper = source.slice(
+        source.indexOf(marker),
+        source.indexOf('\n}\n', source.indexOf(marker)) + 3,
       );
       const Client = new Function(
-        `function addAdditionalDirectoriesToSandboxPolicy(policy) { return policy; }
-        ${helpers.join('\n')}
-        return class { constructor(config) { this.config = config; }\n${method}\n};`,
+        `${helper}\nreturn class { constructor(config) { this.config = config; }\n${method}\n};`,
       )() as new (config: object) => {
-        turnSandbox: (mode: object, cwd: string, extra: string[]) => Record<string, unknown>;
+        turnSandbox: (mode: object) => Record<string, unknown>;
       };
       const mode = { id: 'agent-full-access', sandboxPolicy: { type: 'dangerFullAccess' } };
       const configured = new Client({ permissions: codexPermissionProfiles() });
-      expect(configured.turnSandbox(mode, '/work/app', ['/work/lib'])).toEqual({
-        permissions: 'agent-full-access',
-        runtimeWorkspaceRoots: ['/work/app', '/work/lib'],
-      });
-      expect(new Client({}).turnSandbox(mode, '/work/app', [])).toEqual({
+      expect(configured.turnSandbox(mode)).toEqual({ permissions: 'agent-full-access' });
+      expect(new Client({}).turnSandbox(mode)).toEqual({
         sandboxPolicy: { type: 'dangerFullAccess' },
       });
-      expect(source).toContain('} : this.turnSandbox(agentMode, cwd, additionalDirectories),');
+      expect(source).toContain('runtimeWorkspaceRoots: [cwd, ...additionalDirectories],');
+      expect(source).toContain('...agentMode?.sandboxPolicy && this.turnSandbox(agentMode),');
     });
 
     it('marks session roots untrusted so a repo’s .codex/config.toml is never loaded', () => {

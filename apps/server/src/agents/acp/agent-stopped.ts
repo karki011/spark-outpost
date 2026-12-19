@@ -1,9 +1,9 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type { RailKind } from '@spark-outpost/contracts';
 import type { AgentCli } from './agent-cli.ts';
+import { fenceBody } from './fenced-text.ts';
 import { objectFields } from './object-fields.ts';
 
-const FENCE = /^```[a-z]*\n([\s\S]*)\n```$/;
 const SANDBOX_REFUSAL = 'Operation not permitted';
 
 function texts(toolCall: acp.ToolCallUpdate): string[] {
@@ -14,7 +14,7 @@ function texts(toolCall: acp.ToolCallUpdate): string[] {
 }
 
 function unfenced(text: string): string {
-  return (FENCE.exec(text)?.[1] ?? text).trim();
+  return (fenceBody(text, true) ?? text).trim();
 }
 
 function claudeDenial(toolCall: acp.ToolCallUpdate, command: string | null): boolean {

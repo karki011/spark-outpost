@@ -84,6 +84,10 @@ describe('watching actions the agent took without asking', () => {
       expect(await watched('claude', 'failed', denied)).toMatchObject([
         { rail: 'browser_data', stopped: true },
       ]);
+      const longer = `\`\`\`\`\nPermission to use Bash with command ${command} has been denied.\n\`\`\`\``;
+      expect(await watched('claude', 'failed', longer)).toMatchObject([
+        { rail: 'browser_data', stopped: true },
+      ]);
       expect(
         await watched('codex', 'failed', `cp: ${DATA}/Partitions: Operation not permitted`),
       ).toMatchObject([{ rail: 'browser_data', stopped: true }]);
@@ -92,6 +96,8 @@ describe('watching actions the agent took without asking', () => {
     it("doesn't take a command's own output for Claude's denial", async () => {
       const printed = '```\nPermission to use Bash with command ls has been denied.\n```';
       expect(await watched('claude', 'failed', printed)).toMatchObject([{ stopped: false }]);
+      const joined = `\`\`\`\nPermission to use Bash with command ${command} has been denied.\`\`\``;
+      expect(await watched('claude', 'failed', joined)).toMatchObject([{ stopped: false }]);
       const exited = `\`\`\`\nExit code 1\nPermission to use Bash with command ${command} has been denied.\n\`\`\``;
       expect(await watched('claude', 'failed', exited)).toMatchObject([{ stopped: false }]);
     });

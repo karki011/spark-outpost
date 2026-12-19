@@ -2,6 +2,7 @@ import type { SessionUpdate, ToolCallContent } from '@agentclientprotocol/sdk/un
 import { isMcpToolName } from '@spark-outpost/contracts';
 import { toolNameOf } from './tool-titles.ts';
 import type { ProviderOutput } from '../../providers/provider.ts';
+import { fenceBody } from './fenced-text.ts';
 import { objectFields } from './object-fields.ts';
 
 export interface CommandTracker {
@@ -20,7 +21,6 @@ interface OpenCommand {
 
 const UNNAMED = 'Command';
 
-const FENCED = /^```[a-z]*\n([\s\S]*?)\n?```$/;
 const EXIT_LINE = /^Exit code (\d{1,3})\n+/;
 const REFUSED_BEFORE_START = /^\s*(?:<tool_use_error>)?Blocked: /;
 
@@ -86,7 +86,7 @@ function contentText(content: readonly ToolCallContent[] | null | undefined): st
     item.type === 'content' && item.content.type === 'text' ? [item.content.text] : [],
   );
   const joined = texts.join('\n');
-  return FENCED.exec(joined)?.[1] ?? joined;
+  return fenceBody(joined) ?? joined;
 }
 
 function rawText(rawOutput: unknown): string {
