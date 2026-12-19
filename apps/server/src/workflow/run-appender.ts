@@ -102,6 +102,10 @@ export function bufferingText(write: Write, options: TextBufferOptions = {}): Ap
   };
 
   return async (event, appendOptions) => {
+    if (appendOptions?.bestEffort) {
+      await flush();
+      return inOrder([event]);
+    }
     raiseFailure();
     if (!isStreamedText(event, appendOptions)) {
       const closing = isTerminalRunEvent(event) ? spans.closers() : [];

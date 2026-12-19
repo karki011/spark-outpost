@@ -161,6 +161,35 @@ describe('buffering streamed text', () => {
     expect(store.deltas()).toEqual([['STEP_STARTED']]);
   });
 
+  it('keeps a failed text write for the next ordinary append when a best-effort write comes first', async () => {
+    const store = recorder();
+    const append = bufferingText(store.write);
+    const lost = new Error('lease lost');
+    store.failNextWrite(lost);
+    await append(text('a'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    await append(runEvents.stepStarted('watch'), { bestEffort: true });
+
+    await expect(append(runEvents.stepStarted('after'))).rejects.toBe(lost);
+    expect(store.deltas()).toEqual([['STEP_STARTED']]);
+  });
+
+  it('keeps the failure of waiting text a best-effort write had to flush, and still writes its own event', async () => {
+    const store = recorder();
+    const append = bufferingText(store.write);
+    await append(text('a'));
+    await vi.advanceTimersByTimeAsync(TEXT_FLUSH_MS);
+    const lost = new Error('lease lost');
+    store.failNextWrite(lost);
+    await append(text('b'));
+
+    await append(runEvents.stepStarted('watch'), { bestEffort: true });
+
+    expect(store.deltas()).toEqual([['a'], ['STEP_STARTED']]);
+    await expect(append(runEvents.stepFinished('watch'))).rejects.toBe(lost);
+  });
+
   it('gives a failed write to the caller of a plain event', async () => {
     const store = recorder();
     const append = bufferingText(store.write);

@@ -32,6 +32,7 @@ export interface AppendOptions {
   artifact?: ArtifactWrite;
   todo?: readonly PlanEntry[];
   expectExpired?: boolean;
+  bestEffort?: boolean;
 }
 
 const finalStatuses = new Set<RunStatus>(['succeeded', 'failed', 'cancelled', 'outcome_unknown']);

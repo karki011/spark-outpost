@@ -28,15 +28,16 @@ interface Watched {
   lines: string[];
 }
 
-function watched(fail = false): Watched {
+function watched(fail: boolean | (() => boolean) = false): Watched {
   const records: TurnWatch[] = [];
   const lines: string[] = [];
+  const fails = typeof fail === 'function' ? fail : () => fail;
   const watcher = watchTurn({
     runId: 'run-1',
     tickMs: SECOND,
     log: (line) => lines.push(line),
     append: async (event: RunEvent) => {
-      if (fail) throw new Error('The lease is gone.');
+      if (fails()) throw new Error('The lease is gone.');
       if (event.type !== EventType.ACTIVITY_SNAPSHOT) return null;
       if (event.activityType !== TURN_WATCH_ACTIVITY) return null;
       records.push(turnWatchSchema.parse(event.content));
@@ -174,6 +175,59 @@ describe('the turn watchdog', () => {
     await pass(10 * MINUTE);
 
     expect(records.map((record) => record.quiet)).toEqual([true, false]);
+  });
+
+  it('clears Quiet on a later event when the first clear could not be written', async () => {
+    let failing = false;
+    const { watcher, records } = watched(() => failing);
+    await pass(2 * MINUTE);
+    failing = true;
+    watcher.observe(text);
+    await pass(SECOND);
+    expect(records.map((record) => record.quiet)).toEqual([true]);
+
+    failing = false;
+    watcher.observe(text);
+    await pass(0);
+
+    expect(records.map((record) => record.quiet)).toEqual([true, false]);
+    watcher.observe(text);
+    await pass(10 * SECOND);
+    expect(records).toHaveLength(2);
+    await watcher.dispose();
+  });
+
+  it('clears Quiet on a later tick, and once more as the turn ends, when the clear keeps failing', async () => {
+    let failuresLeft = 0;
+    const { watcher, records } = watched(() => failuresLeft-- > 0);
+    await pass(2 * MINUTE);
+    failuresLeft = 3;
+    watcher.observe(text);
+    await pass(4 * SECOND);
+    expect(records.map((record) => record.quiet)).toEqual([true, false]);
+
+    await pass(2 * MINUTE);
+    failuresLeft = 1;
+    await watcher.dispose();
+
+    expect(records.map((record) => record.quiet)).toEqual([true, false, true, false]);
+  });
+
+  it('writes its records as best-effort writes', async () => {
+    const options: unknown[] = [];
+    const watcher = watchTurn({
+      runId: 'run-1',
+      tickMs: SECOND,
+      log: () => undefined,
+      append: async (_event, given) => {
+        options.push(given);
+        return null;
+      },
+    });
+    await pass(2 * MINUTE);
+    await watcher.dispose();
+
+    expect(options).toEqual([{ bestEffort: true }, { bestEffort: true }]);
   });
 
   it('never throws when a record cannot be written', async () => {

@@ -72,19 +72,34 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
   const log = options.log ?? ((line: string) => console.warn(line));
   const facts: WatchFacts = { lastEventAt: now(), startedAt: now(), parked: null, steers: null };
   let flagged = false;
+  let savedQuiet = false;
+  let writes = 0;
   let recordedAt = now();
   let writing: Promise<unknown> = Promise.resolve();
 
   const record = (quiet: boolean) => {
     recordedAt = now();
     const content = { ...watchRecord(facts, quiet) };
+    const event = runEvents.activity(TURN_WATCH_ACTIVITY, TURN_WATCH_ACTIVITY, content);
+    writes += 1;
     writing = writing
-      .then(() => append(runEvents.activity(TURN_WATCH_ACTIVITY, TURN_WATCH_ACTIVITY, content)))
-      .catch(() => undefined);
+      .then(() => append(event, { bestEffort: true }))
+      .then(
+        () => {
+          savedQuiet = quiet;
+        },
+        () => undefined,
+      )
+      .finally(() => {
+        writes -= 1;
+      });
+  };
+  const clearSavedQuiet = () => {
+    if (!flagged && savedQuiet && writes === 0) record(false);
   };
   const heard = () => {
     facts.lastEventAt = now();
-    if (!flagged) return;
+    if (!flagged) return clearSavedQuiet();
     flagged = false;
     record(false);
   };
@@ -101,6 +116,7 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
     }
     const due = now() - recordedAt >= parkedEveryMs;
     if (due && (flagged || facts.parked)) record(flagged);
+    clearSavedQuiet();
   };
   const timer = setInterval(tick, options.tickMs ?? TURN_WATCH_TICK_MS);
 
@@ -117,6 +133,8 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
       clearInterval(timer);
       if (flagged) record(false);
       flagged = false;
+      await writing;
+      clearSavedQuiet();
       await writing;
     },
   };
