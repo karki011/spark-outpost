@@ -14,7 +14,7 @@ function texts(toolCall: acp.ToolCallUpdate): string[] {
 }
 
 function unfenced(text: string): string {
-  return (fenceBody(text) ?? text).trim();
+  return (fenceBody(text, true) ?? text).trim();
 }
 
 function claudeDenial(toolCall: acp.ToolCallUpdate, command: string | null): boolean {
