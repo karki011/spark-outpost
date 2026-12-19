@@ -33,11 +33,18 @@ export function readingTurnReviews(
   return READING_TURN_GATED_TOOLS.has(toolNameOf(params.toolCall) ?? '');
 }
 
+const NEVER_WITHDRAWN = new AbortController().signal;
+
+export function withdrawnNote(title: string | null | undefined): string {
+  return `Withdrawn: ${title?.trim() || 'a request'} (the agent stopped asking)`;
+}
+
 export async function reviewPermission(
   params: acp.RequestPermissionRequest,
   requestId: string | number | null | undefined,
   workspace: DoWorkspace,
   attachedFiles: readonly string[] = [],
+  agentCancel: AbortSignal = NEVER_WITHDRAWN,
 ): Promise<acp.RequestPermissionResponse> {
   const asker = workspace.asker?.(params.sessionId) ?? null;
   const request = approvalRequestFrom(params, {
@@ -51,7 +58,13 @@ export async function reviewPermission(
     attachedFiles,
     readable: workspace.readable ?? [],
   });
-  const answer = await workspace.gate.review(request, workspace.signal);
+  const stopped = AbortSignal.any([workspace.signal, agentCancel]);
+  const answer = await workspace.gate.review(request, stopped);
+  const withdrawn = agentCancel.aborted && !workspace.signal.aborted;
+  if (withdrawn && answer.outcome === 'cancelled') {
+    workspace.annotate(withdrawnNote(params.toolCall.title), asker?.id);
+    return permissionResponse(answer);
+  }
   if (!isQuiet(answer)) workspace.annotate(answer.note, asker?.id);
   return permissionResponse(answer);
 }

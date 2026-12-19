@@ -6,6 +6,7 @@ export interface TurnHandlers {
   permission(
     params: acp.RequestPermissionRequest,
     requestId: string | number | null | undefined,
+    agentCancel: AbortSignal,
   ): Promise<acp.RequestPermissionResponse>;
   question(
     params: acp.CreateElicitationRequest,
