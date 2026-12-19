@@ -2,6 +2,7 @@ import { RENAMED_TITLE_MAX_LENGTH, clipAtWord } from '@spark-outpost/contracts';
 import { DEFAULT_SESSION_NAME } from '../agents/acp/session-name.ts';
 import { redactSecrets } from '../audit/redact-stream.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
+import type { LiveTitle } from './auto-title.ts';
 
 const flatten = (text: string) =>
   text
@@ -15,22 +16,44 @@ export function cleanSessionTitle(raw: string, secretValues: readonly string[]):
   return title === '' ? null : title;
 }
 
+interface TitledChat {
+  userTitle?: string | null;
+}
+
+export function userTitleToSend(chat: TitledChat): { sessionTitle?: string } {
+  return chat.userTitle ? { sessionTitle: chat.userTitle } : {};
+}
+
 export interface SessionTitleWatch {
-  see(output: ProviderOutput): void;
+  see(output: ProviderOutput): Promise<void>;
   latest(): string | null;
+}
+
+type ReportedTitle = (title: string) => Promise<LiveTitle>;
+
+function writeFailed(error: unknown): null {
+  console.error('Could not show the session title on the chat', error);
+  return null;
 }
 
 export function createSessionTitleWatch(
   secretValues: readonly string[],
-  sentTitle: string | null | undefined,
+  sent: { sessionTitle?: string },
+  reported?: ReportedTitle,
 ): SessionTitleWatch {
-  const echoes = new Set([DEFAULT_SESSION_NAME, sentTitle].map((sent) => flatten(sent ?? '')));
+  const echoes = new Set(
+    [DEFAULT_SESSION_NAME, sent.sessionTitle].map((name) => flatten(name ?? '')),
+  );
   let latest: string | null = null;
+  let settled: string | null = null;
   return {
-    see(output) {
+    async see(output) {
       if (output.kind !== 'session_title') return;
       const title = cleanSessionTitle(output.title, secretValues);
-      if (title !== null && !echoes.has(title)) latest = title;
+      if (title === null || echoes.has(title) || title === settled) return;
+      const decided = reported ? await reported(title).catch(writeFailed) : 'show';
+      if (decided !== null) settled = title;
+      if (decided !== 'echo') latest = title;
     },
     latest: () => latest,
   };

@@ -17,7 +17,7 @@ summary: One-line definitions of the words you see in Spark Outpost: agent, mode
 | **Camp**               | A linked folder and its chats; once called a project.                                  |
 | **Camp conversation**  | A camp's pinned chat that [splits work](split-into-threads.md).                        |
 | **Camp leader**        | The Spark whose instructions run a camp's conversation: [Camp leader](#camp-leader).   |
-| **Chat title**         | From your first message, then the agent's. A name you set is kept.                     |
+| **Chat title**         | From your first message, then the agent's as it works. A name you set is kept.         |
 | **Compaction**         | [Replacing](compaction.md) a long chat's context with a summary.                       |
 | **Cost**               | A Work panel tab: spend, calls and time by agent, tool, MCP server and skill.          |
 | **Effort**             | How hard the agent thinks: Low to Max.                                                 |
