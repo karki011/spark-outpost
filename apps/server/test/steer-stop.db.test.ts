@@ -180,6 +180,36 @@ describe('stopping a turn with messages sent to it', () => {
     expect(await status(waiting)).toBe('missed');
   });
 
+  it('waits for a settling run before stopping one of its child runs', async () => {
+    const { conversationId, runId } = await turn();
+    const child = await t.db.query<{ id: string }>(
+      `INSERT INTO runs (id, conversation_id, user_message_id, provider, status, parent_run_id,
+         role)
+       SELECT gen_random_uuid(), conversation_id, user_message_id, provider, 'running', id,
+         'coordinator'
+       FROM runs WHERE id = $1 RETURNING id`,
+      [runId],
+    );
+    const childRunId = child.rows[0]!.id;
+    const waiting = await steer(conversationId, childRunId);
+    const holder = await t.db.connect();
+    await holder.query('BEGIN');
+    await holder.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [runId]);
+
+    let stopped = false;
+    const stopping = stopRun(t.db, childRunId).then(() => {
+      stopped = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(stopped).toBe(false);
+    await holder.query('COMMIT');
+    holder.release();
+    await stopping;
+
+    await settleRunMessages(t.db, childRunId, { stopped: true, topRunId: runId });
+    expect(await status(waiting)).toBe('missed');
+  });
+
   it('keeps a prompted message delivered when recording it failed during the turn', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
