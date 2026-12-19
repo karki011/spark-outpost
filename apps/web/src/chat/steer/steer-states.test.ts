@@ -84,6 +84,15 @@ describe('a message sent to a running solo turn', () => {
     expect(steerStatus(late, live, running, false, TAKEN).text).toBe('Claude took this in');
   });
 
+  it('says the agent is busy with background work while it holds the message, handed over or not', () => {
+    const waiting = { text: 'Waiting · Claude is busy with background work', tone: 'wait' };
+    const held = steer('a', { delay: 'held' });
+    const heldAndHanded = steer('a', { delay: 'held', handedAt: HANDED_AT });
+
+    expect(steerStatus(held, live, running, false, NOT_SEEN)).toEqual(waiting);
+    expect(steerStatus(heldAndHanded, live, running, false, NOT_SEEN)).toEqual(waiting);
+  });
+
   it('says a message no agent can take in this turn goes as the next message', () => {
     const next = steer('a', { delay: 'next_turn' });
     expect(steerStatus(next, live, running, false, NOT_SEEN)).toEqual({

@@ -39,6 +39,9 @@ function nextRead({ seen }: Reader): string {
 
 function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
   const { name } = reader;
+  if (message.delay === 'held') {
+    return waiting(`Waiting · ${name} is busy with background work`);
+  }
   if (message.handedAt) {
     return waiting(
       message.delay === 'unanswered'
@@ -48,9 +51,6 @@ function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
   }
   if (message.delay === 'next_turn') {
     return waiting('Goes as your next message when this turn ends');
-  }
-  if (message.delay === 'held') {
-    return waiting(`Waiting · ${name} is busy with background work`);
   }
   return waiting(`Sending · ${name} gets it ${nextRead(reader)}`);
 }

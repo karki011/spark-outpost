@@ -358,9 +358,9 @@ describe('a worker that dies with messages in its inbox', () => {
 });
 
 describe('a message the agent keeps holding back', () => {
-  it('says so once after the ceiling and stays queued until the agent takes it', async () => {
+  it('says so once from the first time the agent holds it, long before the ceiling, and stays queued until the agent takes it', async () => {
     const chat = await runningTurn();
-    const { inbox, announced } = inboxOf(chat, { holdCeilingMs: 40 });
+    const { inbox, announced } = inboxOf(chat, { holdCeilingMs: 60_000 });
     let outcome: SteerOutcome = 'later';
     let asked = 0;
     inbox.attach(async () => {
@@ -371,8 +371,9 @@ describe('a message the agent keeps holding back', () => {
 
     await expect.poll(async () => (await saved(id))?.delay).toBe('held');
     expect(await saved(id)).toMatchObject({ status: 'queued' });
-    const askedAtCeiling = asked;
-    await expect.poll(() => asked).toBeGreaterThan(askedAtCeiling + 1);
+    const askedWhenNoted = asked;
+    await expect.poll(() => asked).toBeGreaterThan(askedWhenNoted + 2);
+    expect(await saved(id)).toMatchObject({ status: 'queued', delay: 'held' });
     expect(announced).toEqual(['held']);
 
     outcome = 'overdue';

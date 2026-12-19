@@ -116,7 +116,7 @@ describe('queued messages while the agent only waits', () => {
     });
     try {
       await expect.poll(() => delivered.length).toBe(1);
-      await expect.poll(() => announced.length).toBe(1);
+      await expect.poll(() => announced.length).toBe(2);
       expect(await getMemberMessage(t.db, id)).toMatchObject({ status: 'delivered' });
       expect(outcomes).toEqual([]);
     } finally {

@@ -219,18 +219,21 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const heldBack = async (messages: readonly MemberMessage[]) => {
     await putBack(messages);
     const now = Date.now();
-    for (const message of messages) if (!heldSince.has(message.id)) heldSince.set(message.id, now);
+    const fresh = messages.filter((message) => !heldSince.has(message.id));
+    for (const message of fresh) heldSince.set(message.id, now);
     const long = messages.filter(
       (message) =>
         !heldLong.has(message.id) && now - (heldSince.get(message.id) ?? now) >= holdCeilingMs,
     );
-    if (long.length === 0) return;
     for (const message of long) heldLong.add(message.id);
-    console.warn(
-      `Run ${runId}: ${long.length} message(s) have been held back for over ${holdCeilingMs} ms and are still not with the agent.`,
-    );
-    await inbox.noteMessageDelay(idsOf(long), 'held');
-    await announce(long, 'held');
+    if (long.length > 0) {
+      console.warn(
+        `Run ${runId}: ${long.length} message(s) have been held back for over ${holdCeilingMs} ms and are still not with the agent.`,
+      );
+    }
+    if (fresh.length === 0) return;
+    await inbox.noteMessageDelay(idsOf(fresh), 'held');
+    await announce(fresh, 'held');
   };
   const settle = async (
     messages: readonly MemberMessage[],
