@@ -29,7 +29,6 @@ export function useSettingsState(): [SettingsSection | null, SetSettings] {
   const shown = settings !== null;
   useEffect(() => {
     const menu = sparkDesktop()?.menu;
-    // A reload can skip cleanup while the native menu still owns the previous dialog.
     menu?.reportSettings?.(shown);
     if (!shown) return;
     return () => menu?.reportSettings?.(false);
