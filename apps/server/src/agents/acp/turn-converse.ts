@@ -51,6 +51,7 @@ import { nameSession, type SessionName } from './session-name.ts';
 import { assertSignedIn } from './auth-status.ts';
 import { createRequestLog, runPrompts } from './turn-loop.ts';
 import { stopTasksOnRequest } from './task-stop.ts';
+import type { TurnStop } from './turn-stop.ts';
 import { createTurnTokens } from './turn-tokens.ts';
 import { updateSink } from './update-sink.ts';
 import { createWebReadWatch } from './web-reads.ts';
@@ -138,7 +139,7 @@ function liveSession(connection: LiveConnection): SessionStart {
   };
 }
 
-export async function converse(context: TurnContext): Promise<acp.StopReason> {
+export async function converse(context: TurnContext): Promise<TurnStop> {
   const { connection, definition, workspace, turn, signal, mapper, push } = context;
   const { policy } = workspace;
   const gates = turnGates(

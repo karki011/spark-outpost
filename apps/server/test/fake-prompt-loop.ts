@@ -2,12 +2,13 @@ import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProviderMessage, SteerOutcome, SteerRequests } from '../src/providers/provider.ts';
 import type { BackgroundWork } from '../src/agents/acp/background-work.ts';
 import { createRequestLog, runPrompts, type PromptLoop } from '../src/agents/acp/turn-loop.ts';
+import type { TurnStop } from '../src/agents/acp/turn-stop.ts';
 
 export type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
 type Sender = (text: ProviderMessage) => Promise<SteerOutcome>;
 
 export const stopped = (stopReason: acp.StopReason) =>
-  ({ kind: 'stop', stopReason, response: {} }) as unknown as SessionMessage;
+  ({ kind: 'stop', stopReason, response: { stopReason } }) as unknown as SessionMessage;
 const update = (fields: object) =>
   ({ kind: 'update', update: fields }) as unknown as SessionMessage;
 export const works = update({
@@ -20,7 +21,7 @@ export const cycleEnds = update({
 });
 
 export interface PromptLoopHarness {
-  ended: Promise<acp.StopReason>;
+  ended: Promise<TurnStop>;
   prompts: string[];
   say(message: SessionMessage): void;
   exit(error: Error): void;

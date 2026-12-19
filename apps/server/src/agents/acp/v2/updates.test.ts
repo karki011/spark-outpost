@@ -231,9 +231,13 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
     });
   });
 
-  it('gives a background command a stoppable task with a safe id', () => {
+  it('gives a background command the agent lets Spark cancel a stoppable task with a safe id', () => {
     const map = createUpdateMapper();
     const background = [{ type: 'terminal', terminalId: 'tc' }];
+    map({
+      sessionId: 'root',
+      update: { sessionUpdate: 'terminal_update', terminalId: 'tc', capabilities: { cancel: {} } },
+    });
     const [spawned] = map({
       sessionId: 'root',
       update: { sessionUpdate: 'state_update', state: 'idle', background },

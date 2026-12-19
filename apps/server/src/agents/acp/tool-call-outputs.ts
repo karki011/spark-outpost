@@ -28,7 +28,7 @@ function reported(content: readonly ToolCallContent[] | null | undefined, raw: u
 
 export interface ToolCallOutputs {
   map(update: SessionUpdate): ProviderOutput[];
-  finish(): ProviderOutput[];
+  finish(liveTools?: ReadonlySet<string> | null): ProviderOutput[];
 }
 
 export function createToolCallOutputs(): ToolCallOutputs {
@@ -81,7 +81,8 @@ export function createToolCallOutputs(): ToolCallOutputs {
       note(call, update);
       return ended(update) ? close(update.toolCallId) : input(update.toolCallId, call, false);
     },
-    finish: () => [...open.keys()].flatMap(close),
+    finish: (liveTools = null) =>
+      [...open.keys()].filter((id) => !liveTools?.has(id)).flatMap(close),
   };
 }
 
@@ -90,9 +91,9 @@ export function withToolCalls(mapper: UpdateMapper): UpdateMapper {
   return {
     ...mapper,
     map: (update) => [...calls.map(update), ...mapper.map(update)],
-    finish: (cancelled = false) => [
-      ...(cancelled ? [] : calls.finish()),
-      ...mapper.finish(cancelled),
+    finish: (cancelled = false, liveTools = null) => [
+      ...(cancelled ? [] : calls.finish(liveTools)),
+      ...mapper.finish(cancelled, liveTools),
     ],
   };
 }

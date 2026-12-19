@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto';
 import type { AnyMessage, AnyResponse, Stream } from '@agentclientprotocol/sdk/unstable';
 import { effectiveAcpV2 } from '../../../persistence/acp-v2-settings.ts';
 import { objectFields } from '../object-fields.ts';
 import { STEER_METHOD } from '../steering.ts';
 import { ASYNC_TASK_STOP_METHOD } from '../task-stop.ts';
+import { LATER_WORK_MS, stopMeta } from '../turn-stop.ts';
+import { createForeground, type RequestId, type TurnEnd } from './foreground.ts';
 import {
   advertised,
   fromV2Request,
@@ -14,22 +15,20 @@ import {
 } from './setup.ts';
 import { stoppedSubagentOf, taskTargetOf } from './task-ids.ts';
 import { createTaskOutputs } from './task-output.ts';
-import { createUpdateMapper } from './updates.ts';
+import { createUpdateMapper, type LiveToolCalls } from './updates.ts';
 
-type Id = string | number | null;
+type Id = RequestId;
 interface Call {
   method: string;
   params: Fields;
 }
-interface Foreground {
-  anonymousId: string;
-  id: Id;
-  sessionId: unknown;
-  pending: Set<Id>;
-  idle?: Fields;
-}
 
-function stopped(id: Id, idle: Fields): AnyMessage {
+const OPENING_METHODS = ['session/resume', 'session/load', 'session/new', 'session/fork'];
+const CANCEL_REQUEST_METHOD = '$/cancel_request';
+const NOT_STOPPABLE = 'The agent does not let this background work be stopped on its own.';
+
+function stopped(end: TurnEnd, live: LiveToolCalls): AnyMessage {
+  const { id, idle, acceptedSteers: laterPrompts } = end;
   const { stopReason, usage, _meta } = idle;
   if (stopReason === 'error') {
     const { code, message, data } = objectFields(idle.error);
@@ -43,7 +42,16 @@ function stopped(id: Id, idle: Fields): AnyMessage {
       },
     };
   }
-  return { jsonrpc: '2.0', id, result: { stopReason: stopReason ?? 'end_turn', usage, _meta } };
+  const reasonReported = typeof stopReason === 'string' && stopReason !== '';
+  return {
+    jsonrpc: '2.0',
+    id,
+    result: {
+      stopReason: reasonReported ? stopReason : 'end_turn',
+      usage,
+      _meta: { ...objectFields(_meta), ...stopMeta({ reasonReported, ...live, laterPrompts }) },
+    },
+  };
 }
 
 export type ProtocolStream = Stream & { readonly wireVersion?: 1 | 2 | undefined };
@@ -52,8 +60,11 @@ export function protocolStream(
   stream: Stream,
   acpV2?: boolean,
   launchEnv?: NodeJS.ProcessEnv,
+  activityWaitMs = LATER_WORK_MS,
 ): ProtocolStream {
-  return effectiveAcpV2(acpV2 ?? null) ? negotiateStream(stream, launchEnv) : stream;
+  return effectiveAcpV2(acpV2 ?? null)
+    ? negotiateStream(stream, launchEnv, activityWaitMs)
+    : stream;
 }
 
 export function retryLegacy(response: AnyResponse): boolean {
@@ -66,7 +77,11 @@ export function retryLegacy(response: AnyResponse): boolean {
   return code === -32600 || code === -32602;
 }
 
-function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): ProtocolStream {
+function negotiateStream(
+  stream: Stream,
+  launchEnv: NodeJS.ProcessEnv | undefined,
+  activityWaitMs: number,
+): ProtocolStream {
   const sent = new Map<Id, Call>();
   const received = new Map<Id, Call>();
   const writer = stream.writable.getWriter();
@@ -74,10 +89,10 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
   const updates = createUpdateMapper(outputs);
   let retrying = false;
   let version: 1 | 2 | undefined;
-  let turn: Foreground | undefined;
-  let root: unknown;
-  let active = false;
+  const foreground = createForeground();
   let deliver!: (message: AnyMessage) => void;
+  let activityWait: NodeJS.Timeout | undefined;
+  let closed = false;
 
   const outbound = (message: AnyMessage): AnyMessage => {
     if (version === 1) return message;
@@ -86,26 +101,23 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
       const params = objectFields(message.params);
       if ('id' in message) sent.set(message.id, { method, params });
       if (method === 'session/prompt' && 'id' in message) {
-        active = false;
-        root = params.sessionId;
-        turn = {
-          anonymousId: randomUUID(),
-          id: message.id,
-          sessionId: params.sessionId,
-          pending: new Set([message.id]),
-        };
+        foreground.prompted(message.id, params.sessionId);
         return message;
+      }
+      if (method === 'session/resume' || method === 'session/load') {
+        foreground.resuming(params.sessionId);
       }
       if (method === ASYNC_TASK_STOP_METHOD) {
         const target = taskTargetOf(params.asyncTaskId);
         if (!target || target.type === 'subagent') throw new Error('Unknown background task');
+        if (!updates.cancellable(target)) throw new Error(NOT_STOPPABLE);
         const { sessionId, id } = target;
         return target.type === 'terminal'
           ? { ...message, method: 'terminal/cancel', params: { sessionId, terminalId: id } }
           : { ...message, method: 'tool_call/cancel', params: { sessionId, toolCallId: id } };
       }
       if (method === STEER_METHOD && 'id' in message) {
-        turn?.pending.add(message.id);
+        foreground.steered(message.id);
         return {
           ...message,
           method: 'session/prompt',
@@ -123,10 +135,34 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
     };
   };
 
-  const finish = (controller: TransformStreamDefaultController<AnyMessage>) => {
-    if (!turn?.idle || turn.pending.size) return;
-    controller.enqueue(stopped(turn.id, turn.idle));
-    turn = undefined;
+  const withdraw = (heldSteers: readonly Id[]) =>
+    Promise.all(
+      heldSteers.map((requestId) =>
+        writer.write({ jsonrpc: '2.0', method: CANCEL_REQUEST_METHOD, params: { requestId } }),
+      ),
+    );
+
+  const finish = async () => {
+    const end = foreground.end();
+    if (!end) return;
+    clearTimeout(activityWait);
+    deliver(stopped(end, updates.liveToolCalls(foreground.root())));
+    await withdraw(end.heldSteers);
+  };
+
+  const awaitActivity = (id: Id) => {
+    clearTimeout(activityWait);
+    activityWait = setTimeout(() => {
+      if (closed || !foreground.activityOverdue(id)) return;
+      finish().catch(() => undefined);
+    }, activityWaitMs);
+    activityWait.unref();
+  };
+
+  const close = () => {
+    closed = true;
+    clearTimeout(activityWait);
+    outputs.close();
   };
 
   const readable = stream.readable.pipeThrough(
@@ -134,41 +170,35 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
       start(controller) {
         deliver = (message) => controller.enqueue(message);
       },
+      flush() {
+        closed = true;
+        clearTimeout(activityWait);
+      },
       async transform(message, controller) {
         if (version === 1) return controller.enqueue(message);
         if ('method' in message) {
           const { method } = message;
           const params = objectFields(message.params);
           if (method === 'session/update') {
-            const anonymousId =
-              turn && params.sessionId === turn.sessionId && !turn.idle
-                ? turn.anonymousId
-                : undefined;
-            for (const mapped of updates(params, anonymousId))
+            const { sessionId } = params;
+            for (const mapped of updates(params, foreground.anonymousId(sessionId)))
               controller.enqueue({ ...message, params: mapped });
             const update = objectFields(params.update);
-            if (root && params.sessionId === root && update.sessionUpdate === 'state_update') {
-              if (update.state === 'running' || update.state === 'requires_action') {
-                active = true;
-              } else if (update.state === 'idle' && active) {
-                active = false;
-                if (turn && !turn.idle) {
-                  turn.idle = update;
-                  finish(controller);
-                } else {
-                  controller.enqueue({
-                    ...message,
-                    params: {
-                      sessionId: root,
-                      update: {
-                        sessionUpdate: 'session_info_update',
-                        _meta: { sparkV2Idle: true },
-                      },
-                    },
-                  });
-                }
-              }
+            if (update.sessionUpdate === 'user_message') {
+              foreground.echoed(sessionId, update.messageId);
             }
+            if (update.sessionUpdate !== 'state_update') return;
+            const change = foreground.state(sessionId, update);
+            if (change === 'turn_idle') return finish();
+            if (change === null) return;
+            const _meta =
+              change === 'cycle_started'
+                ? { sparkV2Running: true }
+                : { sparkV2Idle: true, ...stopMeta(updates.liveToolCalls(sessionId)) };
+            controller.enqueue({
+              ...message,
+              params: { sessionId, update: { sessionUpdate: 'session_info_update', _meta } },
+            });
             return;
           }
           const mapped = fromV2Request(method, params);
@@ -230,30 +260,29 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
           version = selected;
           if (version === 1) return controller.enqueue(message);
         }
-        if (method === 'session/prompt' || method === STEER_METHOD) {
-          turn?.pending.delete(id);
+        if (method === STEER_METHOD) {
+          const { messageId } = 'error' in message ? {} : objectFields(message.result);
+          const inserted = typeof messageId === 'string' && messageId !== '';
+          const placement = foreground.steerAnswered(id, inserted);
+          if ('error' in message) return controller.enqueue(message);
+          const outcome = inserted ? (placement ?? 'queued') : 'promptRequired';
+          return controller.enqueue({ ...message, result: { outcome } });
+        }
+        if (method === 'session/prompt') {
           if ('error' in message) {
-            if (method === 'session/prompt') {
-              turn = undefined;
-              active = false;
-            }
             controller.enqueue(message);
-          } else if (method === STEER_METHOD) {
-            const { messageId } = objectFields(message.result);
-            const outcome =
-              typeof messageId === 'string' && messageId ? 'accepted' : 'promptRequired';
-            controller.enqueue({ ...message, result: { outcome } });
+            await withdraw(foreground.promptFailed(id));
+            return;
           }
-          finish(controller);
-          return;
+          const acceptance = foreground.promptAccepted(id, objectFields(message.result).messageId);
+          if (acceptance === 'await_activity') awaitActivity(id);
+          return finish();
         }
         if ('error' in message) return controller.enqueue(message);
         const result = fromV2Result(method, objectFields(message.result), params);
-        if (
-          ['session/resume', 'session/load', 'session/new', 'session/fork'].includes(method) &&
-          result.availableCommands == null
-        ) {
-          result.availableCommands = [];
+        if (OPENING_METHODS.includes(method)) {
+          if (method !== 'session/fork') foreground.opened(result.sessionId ?? params.sessionId);
+          result.availableCommands ??= [];
         }
         controller.enqueue({ ...message, result });
         if (Array.isArray(result.availableCommands)) {
@@ -283,19 +312,9 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
           'method' in message &&
           message.method === STEER_METHOD &&
           'id' in message &&
-          (!active ||
-            !turn ||
-            turn.idle ||
-            turn.sessionId !== objectFields(message.params).sessionId)
+          !foreground.steerable(objectFields(message.params).sessionId)
         ) {
-          const outcome =
-            turn &&
-            !active &&
-            !turn.idle &&
-            turn.sessionId === objectFields(message.params).sessionId
-              ? 'later'
-              : 'promptRequired';
-          deliver({ jsonrpc: '2.0', id: message.id, result: { outcome } });
+          deliver({ jsonrpc: '2.0', id: message.id, result: { outcome: 'promptRequired' } });
           return;
         }
         const stopped =
@@ -303,6 +322,15 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
             ? stoppedSubagentOf(objectFields(message.params).asyncTaskId)
             : null;
         if (stopped !== null && 'id' in message) {
+          const child = { sessionId: stopped, type: 'subagent' as const, id: stopped };
+          if (!updates.cancellable(child)) {
+            deliver({
+              jsonrpc: '2.0',
+              id: message.id,
+              error: { code: -32602, message: NOT_STOPPABLE },
+            });
+            return;
+          }
           deliver({ jsonrpc: '2.0', id: message.id, result: {} });
           return writer.write({
             jsonrpc: '2.0',
@@ -329,11 +357,11 @@ function negotiateStream(stream: Stream, launchEnv?: NodeJS.ProcessEnv): Protoco
         return writer.write(outgoing);
       },
       close: () => {
-        outputs.close();
+        close();
         return writer.close();
       },
       abort: (reason) => {
-        outputs.close();
+        close();
         return writer.abort(reason);
       },
     }),

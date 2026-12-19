@@ -31,6 +31,10 @@ export function endsAgentCycle(update: SessionUpdate): boolean {
   return originSchema.safeParse(objectFields(update._meta)[ORIGIN_KEY]).success;
 }
 
+export function startsForegroundWork(update: SessionUpdate): boolean {
+  return update.sessionUpdate === 'session_info_update' && update._meta?.sparkV2Running === true;
+}
+
 export function startedTaskId(update: SessionUpdate): string | null {
   if (update.sessionUpdate !== 'tool_call_update') return null;
   const response = objectFields(objectFields(objectFields(update._meta).claudeCode).toolResponse);

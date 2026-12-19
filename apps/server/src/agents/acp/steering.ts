@@ -10,6 +10,7 @@ import type {
 import type { AttachmentFolder } from './attachment-files.ts';
 import type { PromptSupport } from './attachment-parts.ts';
 import { followUpBlocks } from './conversation-prompt.ts';
+import type { TurnStop } from './turn-stop.ts';
 
 type Requester = Pick<acp.ClientContext, 'request'>;
 
@@ -17,6 +18,7 @@ export const STEER_METHOD = '_session/steering';
 
 const advertisedSchema = z.object({ steering: z.object({ supported: z.literal(true) }) });
 const steerResponseSchema = z.object({ outcome: z.string() });
+const IN_AGENT_CONVERSATION: ReadonlySet<string> = new Set(['injected', 'accepted', 'queued']);
 
 export function steeringSupported(init: acp.InitializeResponse): boolean {
   return advertisedSchema.safeParse(init._meta).success;
@@ -54,9 +56,7 @@ async function steer(
     .catch(() => null);
   const parsed = steerResponseSchema.safeParse(response);
   if (parsed.success && parsed.data.outcome === 'later') return 'later';
-  return (
-    parsed.success && (parsed.data.outcome === 'injected' || parsed.data.outcome === 'accepted')
-  );
+  return parsed.success && IN_AGENT_CONVERSATION.has(parsed.data.outcome);
 }
 
 export function attachSteering(
@@ -76,7 +76,7 @@ export function attachSteering(
 
 export async function nextMessage(
   turn: ProviderTurn,
-  stopReason: acp.StopReason,
+  stopReason: TurnStop,
   signal: AbortSignal,
 ): Promise<TakenMessage | null> {
   if (!turn.inbox || stopReason !== 'end_turn' || signal.aborted) return null;

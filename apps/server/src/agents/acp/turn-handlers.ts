@@ -141,11 +141,12 @@ export function turnHandlers(facts: HandlerFacts): TurnHandlers {
   const answer = async (
     params: acp.RequestPermissionRequest,
     requestId: string | number | null | undefined,
+    agentCancel: AbortSignal,
   ): Promise<acp.RequestPermissionResponse> => {
-    if (doing) return reviewPermission(params, requestId, doing, await attached());
+    if (doing) return reviewPermission(params, requestId, doing, await attached(), agentCancel);
     const plan = policy ? nativePlan(params, definition.id, mapper.shownPlan()) : [];
     if (gated && plan.length === 0 && readingTurnReviews(params, gated.gate)) {
-      return reviewPermission(params, requestId, gated, await attached());
+      return reviewPermission(params, requestId, gated, await attached(), agentCancel);
     }
     const decision = declineInConversation(params, policy !== null);
     if (plan.length === 0) await recordReviewRefusal(facts.gates.refused, decision.refused);
@@ -154,16 +155,16 @@ export function turnHandlers(facts: HandlerFacts): TurnHandlers {
   };
   return {
     audit: facts.audit,
-    async permission(params, requestId) {
+    async permission(params, requestId, agentCancel) {
       rails?.asked(params.toolCall.toolCallId);
-      if (signal.aborted) return CANCELLED;
-      if (!definition.oneTimeAnswersOnly) return answer(params, requestId);
+      if (signal.aborted || agentCancel.aborted) return CANCELLED;
+      if (!definition.oneTimeAnswersOnly) return answer(params, requestId, agentCancel);
       const offered = oneTimeRequest(params);
       if (!offered) {
         push(mapper.clientAction(rememberOnlyNote(params.toolCall.title?.trim() || 'an action')));
         return CANCELLED;
       }
-      return oneTimeResponse(offered, await answer(offered, requestId));
+      return oneTimeResponse(offered, await answer(offered, requestId, agentCancel));
     },
     question: (params, requestId, agentCancel) => {
       if (params.mode !== 'url') return askQuestion(params, context(requestId, agentCancel));

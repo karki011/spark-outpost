@@ -8,7 +8,12 @@ import type {
 } from '../../providers/provider.ts';
 import { WRITE_UP_STEP } from '@spark-outpost/contracts';
 import { setTimeout as delay } from 'node:timers/promises';
-import { endsAgentCycle, type BackgroundCount, type BackgroundWork } from './background-work.ts';
+import {
+  endsAgentCycle,
+  startsForegroundWork,
+  type BackgroundCount,
+  type BackgroundWork,
+} from './background-work.ts';
 import { startsAgentCycle } from './agent-cycle.ts';
 import { subagentMark } from './subagent-stream.ts';
 import type { AttachmentFolder } from './attachment-files.ts';
@@ -16,6 +21,13 @@ import { followUpBlocks, TEXT_ONLY } from './conversation-prompt.ts';
 import { createIdleInbox, deliveringWhenIdle, type IdleInbox } from './idle-inbox.ts';
 import { nextMessage, untilFailure } from './steering.ts';
 import type { TurnMapper } from './subagent-updates.ts';
+import {
+  finishedWork,
+  LATER_WORK_MS,
+  mayStartLaterWork,
+  turnStop,
+  type TurnStop,
+} from './turn-stop.ts';
 import type { TurnTokens } from './turn-tokens.ts';
 
 type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
@@ -57,6 +69,7 @@ export interface PromptLoop {
   steer: (steering: SteerRequests | undefined) => () => void;
   writeUpMs?: number;
   holdCeilingMs?: number;
+  laterWorkMs?: number;
 }
 
 const WRITE_UP_MS = 15_000;
@@ -82,7 +95,7 @@ function readNext(session: PromptLoop['session']): Promise<SessionMessage> {
   return next;
 }
 
-export async function runPrompts(loop: PromptLoop): Promise<acp.StopReason> {
+export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
   const { turn, background, steers } = loop;
   const inbox = createIdleInbox(
     background && !steers ? turn.steering : undefined,
@@ -98,7 +111,7 @@ export async function runPrompts(loop: PromptLoop): Promise<acp.StopReason> {
   }
 }
 
-async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopReason> {
+async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
   const { session, signal, mapper, push, background } = loop;
   const aborted = abortion(signal);
   let failure: Promise<never> = loop.blocks ? untilFailure(session.prompt(loop.blocks)) : never;
@@ -108,7 +121,9 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
   let handedBack = false;
   let delivered: Promise<Woken> = never;
   let quiet: Promise<Woken> = never;
-  let writeUpTimer: AbortController | null = null;
+  let quietTimer: AbortController | null = null;
+  let writingUp = false;
+  let stoppedAs: TurnStop = 'end_turn';
   let shown = '';
   let sleeping = false;
 
@@ -138,27 +153,32 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     delivered = inbox.arrived().then(() => ({ kind: 'delivered' }));
     if (background) report(background.count());
   };
-  const startWriteUp = () => {
+  const startQuiet = (ms: number) => {
     const timer = new AbortController();
-    writeUpTimer = timer;
-    push([{ kind: 'step_started', name: WRITE_UP_STEP }]);
-    quiet = delay(loop.writeUpMs ?? WRITE_UP_MS, undefined, { signal: timer.signal }).then(
+    quietTimer = timer;
+    quiet = delay(ms, undefined, { signal: timer.signal }).then(
       (): Woken => ({ kind: 'quiet' }),
       () => never,
     );
   };
+  const startWriteUp = () => {
+    writingUp = true;
+    push([{ kind: 'step_started', name: WRITE_UP_STEP }]);
+    startQuiet(loop.writeUpMs ?? WRITE_UP_MS);
+  };
   const endWriteUp = () => {
-    if (!writeUpTimer) return;
-    writeUpTimer.abort();
-    writeUpTimer = null;
+    if (!quietTimer) return;
+    quietTimer.abort();
+    quietTimer = null;
     quiet = never;
-    push([{ kind: 'step_finished', name: WRITE_UP_STEP }]);
+    if (writingUp) push([{ kind: 'step_finished', name: WRITE_UP_STEP }]);
+    writingUp = false;
   };
   const stopWaiting = () => {
     waiting = false;
     inbox.close();
     delivered = never;
-    report({ agents: 0, tasks: 0, names: [] });
+    if (background) report({ agents: 0, tasks: 0, names: [] });
   };
 
   const sendStored = () => {
@@ -184,7 +204,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
       endWriteUp();
       stopWaiting();
       if (sendStored()) continue;
-      return 'end_turn';
+      return stoppedAs;
     }
     if (woken.kind === 'delivered') {
       endWriteUp();
@@ -198,19 +218,23 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
       push(loop.tokens.add(message.response, mapper.takeSubagentTokens()));
       loop.requests.take();
       mapper.stopped(message.response._meta);
-      const next = await nextMessage(loop.turn, message.stopReason, signal);
+      const stop = turnStop(message.response);
+      const next = await nextMessage(loop.turn, stop, signal);
       if (next) {
         sendPrompt(next);
         continue;
       }
-      const ends = message.stopReason === 'end_turn' && !signal.aborted;
+      const ends = finishedWork(stop) && !signal.aborted;
       if (ends && sendStored()) continue;
       const busy = background?.busy() === true;
       const writesUp = ends && !busy && background !== null && handedBack;
+      const laterWork = ends && !busy && !writesUp && mayStartLaterWork(message.response._meta);
       handedBack = false;
-      if (!ends || !(busy || writesUp)) return message.stopReason;
+      if (!ends || !(busy || writesUp || laterWork)) return stop;
+      stoppedAs = stop;
       startWaiting();
       if (writesUp) startWriteUp();
+      if (laterWork) startQuiet(loop.laterWorkMs ?? LATER_WORK_MS);
       continue;
     }
     await loop.see(message.update);
@@ -220,8 +244,9 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     const mark = subagentMark(message.update);
     if (mark?.event === 'ended') handedBack = true;
     if (!waiting) continue;
-    if (!mark && startsAgentCycle(message.update)) inbox.hold(true);
-    if (!worked && startsAgentCycle(message.update)) {
+    const starts = startsAgentCycle(message.update) || startsForegroundWork(message.update);
+    if (!mark && starts) inbox.hold(true);
+    if (!worked && starts) {
       worked = true;
       background?.cycleStarted();
     }
@@ -240,7 +265,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     if (!background?.busy()) {
       stopWaiting();
       if (sendStored()) continue;
-      return 'end_turn';
+      return stoppedAs;
     }
     inbox.hold(false);
     worked = false;

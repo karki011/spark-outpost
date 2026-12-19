@@ -1,55 +1,129 @@
+import type * as acp from '@agentclientprotocol/sdk/unstable';
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
-import { cycleEnds, parkedInOwnCycle, settle, stopped } from '../../../test/fake-prompt-loop.ts';
+import type { ProviderOutput, ProviderTurn } from '../../providers/provider.ts';
+import { createAttachmentFolder } from './attachment-files.ts';
+import { createTurnMapper } from './subagent-updates.ts';
+import { createRequestLog, runPrompts, type PromptLoop } from './turn-loop.ts';
+import { stopMeta } from './turn-stop.ts';
+import { createTurnTokens } from './turn-tokens.ts';
 
-describe('a message the idle inbox accepted after the hold ceiling', () => {
-  it('is prompted even when the wait ends in the same moment it was accepted', async () => {
-    const turn = await parkedInOwnCycle();
+type SessionMessage = Awaited<ReturnType<PromptLoop['session']['nextUpdate']>>;
 
-    turn.busy(false);
-    turn.say(cycleEnds);
-    const outcome = await turn.steer('Any news?');
-    await settle();
+function agent() {
+  const queued: SessionMessage[] = [];
+  let wake: (() => void) | null = null;
+  const say = (message: SessionMessage) => {
+    queued.push(message);
+    wake?.();
+    wake = null;
+  };
+  const nextUpdate = async (): Promise<SessionMessage> => {
+    while (queued.length === 0) {
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+    }
+    return queued.shift()!;
+  };
+  const stop = (_meta: Record<string, unknown>) =>
+    say({ kind: 'stop', stopReason: 'end_turn', response: { stopReason: 'end_turn', _meta } });
+  const update = (sent: acp.SessionUpdate) =>
+    say({
+      kind: 'session_update',
+      notification: { sessionId: 'root', update: sent },
+      update: sent,
+    });
+  return { nextUpdate, stop, update };
+}
 
-    expect(outcome).toBe('overdue');
-    expect(turn.prompts).toHaveLength(2);
-    expect(turn.prompts[1]).toContain('Any news?');
+function run(session: Pick<ReturnType<typeof agent>, 'nextUpdate'>, laterWorkMs = 10_000) {
+  const seen: acp.SessionUpdate[] = [];
+  const outputs: ProviderOutput[] = [];
+  const stopped = runPrompts({
+    session: { prompt: () => new Promise(() => undefined), nextUpdate: session.nextUpdate },
+    blocks: [{ type: 'text', text: 'Hello' }],
+    followUp: {},
+    folder: createAttachmentFolder(false),
+    turn: {} as ProviderTurn,
+    signal: new AbortController().signal,
+    mapper: createTurnMapper('Test', false),
+    tokens: createTurnTokens(false),
+    requests: createRequestLog(),
+    push: (pushed) => outputs.push(...pushed),
+    see: async (update) => {
+      seen.push(update);
+    },
+    background: null,
+    steers: true,
+    steer: () => () => undefined,
+    laterWorkMs,
+  });
+  return { stopped, seen, outputs };
+}
 
-    turn.say(stopped('end_turn'));
-    expect(await turn.ended).toBe('end_turn');
-    expect(turn.prompts).toHaveLength(2);
+const reply: acp.SessionUpdate = {
+  sessionUpdate: 'agent_message_chunk',
+  content: { type: 'text', text: 'On it' },
+};
+const cycleStart: acp.SessionUpdate = {
+  sessionUpdate: 'session_info_update',
+  _meta: { sparkV2Running: true },
+};
+const cycleEnd: acp.SessionUpdate = {
+  sessionUpdate: 'session_info_update',
+  _meta: { sparkV2Idle: true },
+};
+
+describe('how a prompt loop ends', () => {
+  it('reports a stop the agent gave no reason for as unreported', async () => {
+    const session = agent();
+    session.stop(stopMeta({ reasonReported: false, liveTools: [] }));
+    await expect(run(session).stopped).resolves.toBe('unreported');
   });
 
-  it('is prompted once when the wait is still open as it arrives', async () => {
-    const turn = await parkedInOwnCycle();
-
-    expect(await turn.steer('Any news?')).toBe('overdue');
-    await settle();
-    expect(turn.prompts).toHaveLength(2);
-
-    turn.busy(false);
-    turn.say(stopped('end_turn'));
-    expect(await turn.ended).toBe('end_turn');
-    expect(turn.prompts).toHaveLength(2);
+  it('ends at once on a plain stop', async () => {
+    const session = agent();
+    session.stop(stopMeta({ reasonReported: true, liveTools: [], laterPrompts: 0 }));
+    await expect(run(session).stopped).resolves.toBe('end_turn');
   });
 
-  it('is refused, not stored, once the wait has closed', async () => {
-    const turn = await parkedInOwnCycle();
-    turn.busy(false);
-    turn.say(cycleEnds);
-    await settle();
-
-    expect(await turn.steer('Too late')).toBe(false);
-    expect(await turn.ended).toBe('end_turn');
-    expect(turn.prompts).toHaveLength(1);
+  it('keeps the turn open for work the agent starts on a prompt it accepted mid-turn', async () => {
+    const session = agent();
+    const { stopped, seen } = run(session);
+    session.stop(stopMeta({ reasonReported: true, liveTools: [], laterPrompts: 1 }));
+    session.update(reply);
+    session.update(cycleEnd);
+    await expect(stopped).resolves.toBe('end_turn');
+    expect(seen).toEqual([reply, cycleEnd]);
   });
 
-  it('is not prompted after Stop', async () => {
-    const turn = await parkedInOwnCycle();
+  it('still reports no reason when the stop that gave none waited for later work', async () => {
+    const session = agent();
+    const { stopped } = run(session);
+    session.stop(stopMeta({ reasonReported: false, liveTools: [], laterPrompts: 1 }));
+    session.update(reply);
+    session.update(cycleEnd);
+    await expect(stopped).resolves.toBe('unreported');
+  });
 
-    turn.abort();
-    await turn.steer('Any news?');
+  it('does not end a quiet agent that said it is running again', async () => {
+    const session = agent();
+    const { stopped } = run(session, 20);
+    session.stop(stopMeta({ reasonReported: true, liveTools: [], laterPrompts: 1 }));
+    session.update(cycleStart);
+    const early = await Promise.race([stopped, delay(120, 'still open')]);
+    expect(early).toBe('still open');
+    session.update(cycleEnd);
+    await expect(stopped).resolves.toBe('end_turn');
+  });
 
-    expect(await turn.ended).toBe('cancelled');
-    expect(turn.prompts).toHaveLength(1);
+  it('ends after a short wait when no such work starts', async () => {
+    const session = agent();
+    const { stopped, outputs } = run(session, 5);
+    session.stop(stopMeta({ reasonReported: false, liveTools: [], laterPrompts: 1 }));
+    await expect(stopped).resolves.toBe('unreported');
+    expect(outputs).not.toContainEqual(expect.objectContaining({ kind: 'step_started' }));
+    expect(outputs).not.toContainEqual(expect.objectContaining({ kind: 'background_work' }));
   });
 });
