@@ -110,6 +110,8 @@ export async function listMemberMessages(
   return rows.map(toMemberMessage);
 }
 
+const HELD_ONLY = `CASE WHEN delay = 'held' THEN delay END`;
+
 export async function claimMemberMessages(
   db: Queryable,
   runId: string,
@@ -117,7 +119,7 @@ export async function claimMemberMessages(
   urgentOnly: boolean,
 ): Promise<MemberMessage[]> {
   const { rows } = await db.query<MemberMessageRow>(
-    `UPDATE member_messages SET handed_at = now()
+    `UPDATE member_messages SET handed_at = now(), delay = ${HELD_ONLY}
      WHERE status = 'queued' AND handed_at IS NULL
        AND (run_id = $1
          OR (urgency = 'now' AND run_id = $2 AND delay IS DISTINCT FROM 'next_turn'))
@@ -184,12 +186,13 @@ export async function setMemberMessageStatus(
   if (ids.length === 0) return;
   await db.query(
     `UPDATE member_messages SET status = $2, handed_at = NULL,
+       delay = CASE WHEN $2 = 'queued' THEN ${HELD_ONLY} END,
        delivered_at = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_at END,
        delivered_run_id = CASE WHEN $2 = 'queued' THEN NULL ELSE delivered_run_id END,
        delivered_text_offset = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_offset END,
        delivered_text_before = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_before END,
        delivered_text_held = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_held END
-     WHERE id = ANY($1::uuid[])`,
+     WHERE id = ANY($1::uuid[]) AND status = 'queued'`,
     [ids, status],
   );
 }

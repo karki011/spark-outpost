@@ -90,6 +90,10 @@ describe('a message sent to a running solo turn', () => {
       text: 'Goes as your next message when this turn ends',
       tone: 'wait',
     });
+    const claimed = steer('a', { delay: 'next_turn', handedAt: HANDED_AT });
+    expect(steerStatus(claimed, live, running, false, NOT_SEEN).text).toBe(
+      'Sent · waiting for Claude to confirm it',
+    );
     const ended = detail('succeeded');
     expect(steerStatus(next, ended, run('succeeded'), false, NOT_SEEN).text).toBe(
       'Sending this as your next message',

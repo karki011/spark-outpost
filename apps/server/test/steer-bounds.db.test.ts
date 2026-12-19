@@ -7,10 +7,13 @@ import {
   deliverMemberMessages,
   getMemberMessage,
   markUnreadAfterCrash,
+  noteMessageDelay,
+  setMemberMessageStatus,
 } from '../src/persistence/member-messages.ts';
 import { appendRunEvent } from '../src/persistence/run-events.ts';
 import type { ProviderMessage, SteerOutcome } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
+import type { RunInbox } from '../src/run-store/run-inbox.ts';
 import { openMemberInbox, type MemberInbox } from '../src/workflow/member-inbox.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
 import { runEvents } from '../src/workflow/run-events.ts';
@@ -54,9 +57,10 @@ interface Opened {
 function inboxOf(
   chat: { conversationId: string; runId: string },
   options: { steerTimeoutMs?: number; steerNoticeMs?: number; holdCeilingMs?: number } = {},
+  store: RunInbox = pgRunStore(t.db),
 ): Opened {
   const announced: string[] = [];
-  const inbox = openMemberInbox(pgRunStore(t.db), {
+  const inbox = openMemberInbox(store, {
     conversationId: chat.conversationId,
     runId: chat.runId,
     topRunId: chat.runId,
@@ -231,6 +235,71 @@ describe('a steering request the agent does not answer', () => {
     await inbox.dispose(true);
 
     expect(await saved(id)).toMatchObject({ status: 'missed' });
+  });
+
+  it('stays missed on Stop when a late refusal is still being settled as Stop arrives', async () => {
+    const chat = await runningTurn();
+    let asked = 0;
+    let release: () => void = () => undefined;
+    const slow: RunInbox = {
+      ...pgRunStore(t.db),
+      childRunsWaiting: () => {
+        asked += 1;
+        return new Promise<number>((resolve) => {
+          release = () => resolve(0);
+        });
+      },
+    };
+    const { inbox, announced } = inboxOf(chat, { steerTimeoutMs: 30 }, slow);
+    const requests = recordingSender(inbox);
+    const id = await sentNow(chat.conversationId);
+    await expect.poll(async () => (await saved(id))?.delay).toBe('unanswered');
+
+    requests[0]!.answer(false);
+    await expect.poll(() => asked).toBe(1);
+    const stopped = inbox.dispose(true);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    release();
+    await stopped;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(await saved(id)).toMatchObject({ status: 'missed' });
+    expect(announced).not.toContain('interrupting');
+  });
+
+  it('never moves a message that was accepted or already missed', async () => {
+    const chat = await runningTurn();
+    const accepted = await sentNow(chat.conversationId, 'Accepted');
+    await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    await deliverMemberMessages(t.db, [accepted], chat.runId);
+    const gone = await sentNow(chat.conversationId, 'Gone');
+    await setMemberMessageStatus(t.db, [gone], 'missed');
+
+    await setMemberMessageStatus(t.db, [accepted], 'missed');
+    await setMemberMessageStatus(t.db, [accepted, gone], 'queued');
+    await setMemberMessageStatus(t.db, [accepted, gone], 'interrupting');
+
+    expect(await saved(accepted)).toMatchObject({ status: 'delivered' });
+    expect((await saved(accepted))?.deliveredAt).toEqual(expect.any(String));
+    expect(await saved(gone)).toMatchObject({ status: 'missed' });
+  });
+
+  it('forgets an unanswered request once the message is released or handed over again, and keeps that it was held', async () => {
+    const chat = await runningTurn();
+    const id = await sentNow(chat.conversationId);
+    const claim = () => claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    await claim();
+    await noteMessageDelay(t.db, [id], 'unanswered');
+
+    await setMemberMessageStatus(t.db, [id], 'queued');
+    expect((await saved(id))?.delay).toBeUndefined();
+
+    await noteMessageDelay(t.db, [id], 'unanswered');
+    expect((await claim())[0]?.delay).toBeUndefined();
+
+    await noteMessageDelay(t.db, [id], 'held');
+    await setMemberMessageStatus(t.db, [id], 'queued');
+    expect((await claim())[0]?.delay).toBe('held');
   });
 
   it('counts the open requests for the watchdog and clears the count when one is answered', async () => {

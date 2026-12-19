@@ -126,8 +126,12 @@ describe('a message sent to a live run that has no agent to hand it to', () => {
       pollMs: 10,
       append: async () => null,
     });
-    inbox.attach(async () => true);
+    let answer: (taken: boolean) => void = () => undefined;
+    inbox.attach(() => new Promise<boolean>((resolve) => (answer = resolve)));
     try {
+      await expect.poll(async () => (await saved(id))?.handedAt).toEqual(expect.any(String));
+      expect((await saved(id))?.delay).toBeUndefined();
+      answer(true);
       await expect.poll(async () => (await saved(id))?.status).toBe('delivered');
     } finally {
       await inbox.dispose();

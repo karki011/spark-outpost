@@ -83,6 +83,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const asksAmong = (messages: readonly MemberMessage[]) =>
     messages.flatMap((message) => fromChats.get(message.id) ?? []);
   const handedOver = new Set<string>();
+  const settlingLate = new Set<Promise<void>>();
   const announceIds = (ids: readonly string[], status: string) =>
     append(runEvents.activity(newId(), MEMBER_MESSAGE_ACTIVITY, { ids, status }));
   const announce = (messages: readonly MemberMessage[], status: string) =>
@@ -97,6 +98,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     options.onSteerWait?.(silent.size);
   };
   const interrupt = async (messages: readonly MemberMessage[]) => {
+    if (done) return;
     await inbox.setMessageStatus(idsOf(messages), 'interrupting');
     await announce(messages, 'interrupting');
     await inbox.requestStop(topRunId);
@@ -196,7 +198,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     at: ShotAnchor | null,
   ) => {
     const open = messages.filter((message) => unanswered.has(message.id));
-    if (open.length === 0) return;
+    if (done || open.length === 0) return;
     answeredBy(open);
     await settle(open, outcome, at);
   };
@@ -230,9 +232,14 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       wentSilent(messages);
       await inbox.noteMessageDelay(idsOf(messages), 'unanswered');
       await announce(messages, 'unanswered');
-      void answered
-        .then((late) => settleLate(messages, late, at))
-        .catch((error: unknown) => console.error('Could not record a late steering answer', error));
+      void answered.then((late) => {
+        const settling: Promise<void> = settleLate(messages, late, at)
+          .catch((error: unknown) =>
+            console.error('Could not record a late steering answer', error),
+          )
+          .finally(() => settlingLate.delete(settling));
+        settlingLate.add(settling);
+      });
       return;
     }
     answeredBy(messages);
@@ -320,6 +327,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       if (stopped) leave();
       const giveUp = setTimeout(leave, options.answerWaitMs ?? ANSWER_WAIT_MS);
       await polling;
+      await Promise.all(settlingLate);
       clearTimeout(giveUp);
       if (stopped) await inbox.markUnreadOnStop(runId);
       const open = [...unanswered];

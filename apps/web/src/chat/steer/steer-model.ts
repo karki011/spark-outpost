@@ -39,15 +39,15 @@ function nextRead({ seen }: Reader): string {
 
 function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
   const { name } = reader;
-  if (message.delay === 'next_turn') {
-    return waiting('Goes as your next message when this turn ends');
-  }
   if (message.handedAt) {
     return waiting(
       message.delay === 'unanswered'
         ? `Sent · no answer from ${name} yet, later messages still go through`
         : `Sent · waiting for ${name} to confirm it`,
     );
+  }
+  if (message.delay === 'next_turn') {
+    return waiting('Goes as your next message when this turn ends');
   }
   if (message.delay === 'held') {
     return waiting(`Not delivered yet · ${name} has been busy since you sent it`);

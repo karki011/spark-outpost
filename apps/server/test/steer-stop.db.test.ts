@@ -161,13 +161,7 @@ describe('where a message was taken in', () => {
     expect(await getMemberMessage(t.db, id)).toMatchObject(anchor);
 
     await setMemberMessageStatus(t.db, [id], 'queued');
-    expect(await getMemberMessage(t.db, id)).toMatchObject({
-      status: 'queued',
-      deliveredAt: null,
-      textOffset: null,
-      textBefore: null,
-      textHeld: null,
-    });
+    expect(await getMemberMessage(t.db, id)).toMatchObject({ status: 'delivered', ...anchor });
   });
 });
 

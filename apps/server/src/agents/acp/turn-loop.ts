@@ -161,6 +161,12 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     report({ agents: 0, tasks: 0, names: [] });
   };
 
+  const sendStored = () => {
+    const stored = inbox.take();
+    if (stored) sendPrompt(stored);
+    return stored !== null;
+  };
+
   if (!loop.blocks) startWaiting();
   for (;;) {
     const woken = await Promise.race([
@@ -177,13 +183,13 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     if (woken.kind === 'quiet') {
       endWriteUp();
       stopWaiting();
+      if (sendStored()) continue;
       return 'end_turn';
     }
     if (woken.kind === 'delivered') {
-      const text = inbox.take();
       endWriteUp();
       stopWaiting();
-      if (text) sendPrompt(text);
+      sendStored();
       continue;
     }
     pending = readNext(session);
@@ -198,6 +204,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
         continue;
       }
       const ends = message.stopReason === 'end_turn' && !signal.aborted;
+      if (ends && sendStored()) continue;
       const busy = background?.busy() === true;
       const writesUp = ends && !busy && background !== null && handedBack;
       handedBack = false;
@@ -232,6 +239,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     }
     if (!background?.busy()) {
       stopWaiting();
+      if (sendStored()) continue;
       return 'end_turn';
     }
     inbox.hold(false);
