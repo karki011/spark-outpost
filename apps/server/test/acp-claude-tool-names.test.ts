@@ -78,7 +78,7 @@ async function steps(acpV2 = false): Promise<ProviderOutput[]> {
 }
 
 describe.skipIf(spawnSync('claude', ['--version']).status !== 0)(
-  'ACP tool names from claude-agent-acp 0.118.0',
+  'ACP tool names from claude-agent-acp 0.118.1',
   () => {
     it('reports Claude cache buckets with the installed v2 adapter', async () => {
       const outputs = await steps(true);

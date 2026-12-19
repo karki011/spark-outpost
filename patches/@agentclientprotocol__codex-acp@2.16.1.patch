@@ -1,8 +1,8 @@
 diff --git a/dist/index.js b/dist/index.js
-index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64a90b4d3d 100755
+index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..c2de61c3ca0f996006db8de65331725ee72dbcc8 100755
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -36594,6 +36594,22 @@ var AgentMode = class _AgentMode {
+@@ -36588,6 +36588,22 @@ var AgentMode = class _AgentMode {
      { "type": "dangerFullAccess" },
      "danger-full-access"
    );
@@ -25,17 +25,17 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
    static DEFAULT_AGENT_MODE = _AgentMode.Agent;
    get codexProfileId() {
      return this.permissionProfileId ?? (this.sandboxMode === "workspace-write" ? ":workspace" : `:${this.sandboxMode}`);
-@@ -36660,23 +36676,12 @@ var AgentMode = class _AgentMode {
-     return allows(requirements.allowedApprovalPolicies, this.approvalPolicy) && allows(requirements.allowedApprovalsReviewers, this.approvalsReviewer) && allows(requirements.allowedSandboxModes, this.sandboxMode);
-   }
-   static all(permissionProfiles = [], permissionProfileApprovalPolicy = "on-request", permissionProfileApprovalsReviewer = "user", requirements = null) {
+@@ -36669,23 +36685,12 @@ var AgentMode = class _AgentMode {
+     workspaceWritePolicy,
+     modeRequirements
+   } = {}) {
 -    const profileModes = permissionProfiles.filter((profile) => profile.allowed && !profile.id.startsWith(":")).map((profile) => new _AgentMode(
 -      `${PERMISSION_PROFILE_MODE_PREFIX}${profile.id}`,
 -      profile.id,
 -      profile.description ?? `Use the ${profile.id} Codex permission profile.`,
 -      null,
--      permissionProfileApprovalPolicy,
--      permissionProfileApprovalsReviewer,
+-      approvalPolicy,
+-      approvalsReviewer,
 -      null,
 -      null,
 -      profile.id
@@ -43,15 +43,15 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
      const modes = [
        _AgentMode.ReadOnly,
 +      _AgentMode.AskEveryAction,
-       _AgentMode.WorkspaceWrite,
-       _AgentMode.Agent,
+       _AgentMode.WorkspaceWrite.withWorkspacePolicy(workspaceWritePolicy),
+       _AgentMode.Agent.withWorkspacePolicy(workspaceWritePolicy),
 -      _AgentMode.AgentFullAccess,
 -      ...profileModes
 +      _AgentMode.AgentFullAccess
      ];
-     if (requirements === null) return modes;
-     const allowed = modes.filter((mode) => mode.isAllowedBy(requirements));
-@@ -39037,42 +39042,11 @@ function recordedProjectPaths(configs) {
+     if (!modeRequirements) return modes;
+     const allowed = modes.filter((mode) => mode.isAllowedBy(modeRequirements));
+@@ -39044,42 +39049,11 @@ function recordedProjectPaths(configs) {
  function sessionWorkspaceConfig(response, cwd, additionalDirectories, overrides) {
    const layers = response?.layers ?? [];
    const globalLayers = layers.filter((layer) => layer.name.type !== "project" && layer.disabledReason == null);
@@ -69,7 +69,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
 -    }
 -    if (recorded.size === 0) return true;
 -    const candidates = projectTrustPaths(root, markers);
--    return candidates !== null && !candidates.some((path18) => recorded.has(normalizePathForComparison(path18)));
+-    return candidates !== null && !candidates.some((path19) => recorded.has(normalizePathForComparison(path19)));
 -  });
 -  const markerRoot = defaults.length > 0 && layers.some((layer) => undecidedProjectRoot(layer) !== null) ? findProjectRoot(cwd, markers) : null;
 -  const enabledLayers = layers.filter((layer) => {
@@ -98,30 +98,27 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
    };
  }
  function optionReader(layers, effectiveConfig, overrides) {
-@@ -40391,7 +40365,7 @@ var CodexAcpClient = class _CodexAcpClient {
-       input: input2,
-       // A sandboxPolicy override would clear the restored profile, including its managed restrictions.
+@@ -40406,7 +40380,7 @@ var CodexAcpClient = class _CodexAcpClient {
+       // A live resume can keep old roots. Send the current set separately from persistent write grants.
+       runtimeWorkspaceRoots: [cwd, ...additionalDirectories],
        ...agentMode && { approvalPolicy: agentMode.approvalPolicy, approvalsReviewer: agentMode.approvalsReviewer },
--      ...agentMode?.sandboxPolicy ? { sandboxPolicy: addAdditionalDirectoriesToSandboxPolicy(agentMode.sandboxPolicy, additionalDirectories) } : { runtimeWorkspaceRoots: [cwd, ...additionalDirectories] },
-+      ...!agentMode?.sandboxPolicy ? { runtimeWorkspaceRoots: [cwd, ...additionalDirectories] } : this.turnSandbox(agentMode, cwd, additionalDirectories),
+-      ...agentMode?.sandboxPolicy && { sandboxPolicy: agentMode.sandboxPolicy },
++      ...agentMode?.sandboxPolicy && this.turnSandbox(agentMode),
        ...agentMode?.permissionProfileId && { permissions: agentMode.permissionProfileId },
        summary: disableSummary ? "none" : "auto",
        effort,
-@@ -40417,6 +40391,13 @@ var CodexAcpClient = class _CodexAcpClient {
+@@ -40432,6 +40406,10 @@ var CodexAcpClient = class _CodexAcpClient {
      }
      return null;
    }
-+  turnSandbox(agentMode, cwd, additionalDirectories) {
++  turnSandbox(agentMode) {
 +    const profiles = isJsonObject4(this.config["permissions"]) ? this.config["permissions"] : {};
-+    if (!isJsonObject4(profiles[agentMode.id])) {
-+      return { sandboxPolicy: addAdditionalDirectoriesToSandboxPolicy(agentMode.sandboxPolicy, additionalDirectories) };
-+    }
-+    return { permissions: agentMode.id, runtimeWorkspaceRoots: uniqueStrings([cwd, ...additionalDirectories]) };
++    return isJsonObject4(profiles[agentMode.id]) ? { permissions: agentMode.id } : { sandboxPolicy: agentMode.sandboxPolicy };
 +  }
    async setCollaborationMode(sessionId, mode, currentModelId) {
      await this.codexClient.threadSettingsUpdate({
        threadId: sessionId,
-@@ -43453,7 +43434,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43414,7 +43392,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
    session;
    onChildSessionEnded;
    rootModels;
@@ -130,7 +127,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
    children = /* @__PURE__ */ new Map();
    pendingSpawns = /* @__PURE__ */ new Map();
    terminalPendingSpawns = /* @__PURE__ */ new Map();
-@@ -43474,6 +43455,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43435,6 +43413,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
     */
    appliedSettings = /* @__PURE__ */ new WeakSet();
    async handle(notification) {
@@ -145,7 +142,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
      if (notification.method === "thread/started") {
        const thread = notification.params.thread;
        const ofThisRoot = thread.parentThreadId === this.rootSessionId || thread.parentThreadId !== null && this.children.has(thread.parentThreadId) || this.spawnsInFlight.size > 0;
-@@ -43679,11 +43668,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43640,11 +43626,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
          return "timed_out";
        }
        const changed = await new Promise((resolve2) => {
@@ -159,7 +156,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
          const onAbort = () => {
            clearTimeout(timeout);
            this.waiters.delete(onChange);
-@@ -43776,7 +43765,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43737,7 +43723,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
        await this.session.update({
          sessionUpdate: "subagent_state_update",
          subagentSessionId: child.sessionId,
@@ -169,7 +166,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
        }, child.parentSessionId);
      } catch (error62) {
        if (child.terminalState === state) delete child.terminalState;
-@@ -43858,6 +43848,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43819,6 +43806,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
      if (previous && this.modelValue(previous.model) === this.modelValue(model.model)) return;
      await this.reportModel(threadId, child.sessionId);
    }
@@ -185,7 +182,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
    takeEarlyModel(threadId) {
      const model = this.earlyThreadModels.get(threadId);
      this.earlyThreadModels.delete(threadId);
-@@ -47072,6 +47071,10 @@ function sameNetworkAmendment(left, right) {
+@@ -47033,6 +47029,10 @@ function sameNetworkAmendment(left, right) {
  function commandDecisionOptions(params) {
    const decisions = parseAvailableCommandDecisions(params);
    if (!decisions) return void 0;
@@ -196,7 +193,7 @@ index fd1baca7ce399d96293df99591d067a90b3ca2a4..76f99d0ce4f1cb5946c6c06330976c64
    const options = [];
    let networkIndex = 0;
    for (const decision of decisions) {
-@@ -47145,6 +47148,12 @@ function fileChangeDecisionOptions() {
+@@ -47106,6 +47106,12 @@ function fileChangeDecisionOptions() {
        "allow_always",
        "acceptForSession"
      ),

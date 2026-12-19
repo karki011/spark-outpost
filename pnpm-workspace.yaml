@@ -11,8 +11,8 @@ allowBuilds:
   esbuild: true
   node-pty: true
 minimumReleaseAgeExclude:
-  - '@agentclientprotocol/claude-agent-acp@0.118.0'
-  - '@agentclientprotocol/codex-acp@2.16.0'
+  - '@agentclientprotocol/claude-agent-acp@0.118.1'
+  - '@agentclientprotocol/codex-acp@2.16.1'
   - '@agentclientprotocol/sdk@2.15.0'
   - '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.347'
   - '@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.347'
@@ -34,5 +34,5 @@ overrides:
   'rehype-raw>hast-util-raw': 9.1.0
   '@openai/codex': 0.178.0
 patchedDependencies:
-  '@agentclientprotocol/claude-agent-acp@0.118.0': patches/@agentclientprotocol__claude-agent-acp@0.118.0.patch
-  '@agentclientprotocol/codex-acp@2.16.0': patches/@agentclientprotocol__codex-acp@2.16.0.patch
+  '@agentclientprotocol/claude-agent-acp@0.118.1': patches/@agentclientprotocol__claude-agent-acp@0.118.1.patch
+  '@agentclientprotocol/codex-acp@2.16.1': patches/@agentclientprotocol__codex-acp@2.16.1.patch

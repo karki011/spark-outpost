@@ -9,7 +9,7 @@ describe('the installed agent CLI', () => {
       outdated: true,
     });
     expect(cliView('codex', CODEX_CLI_EXPECTED)?.outdated).toBe(false);
-    expect(cliView('codex', '0.178.0')?.outdated).toBe(false);
+    expect(cliView('codex', '0.177.4')?.outdated).toBe(true);
   });
 
   it('never calls an unreadable version out of date', () => {
