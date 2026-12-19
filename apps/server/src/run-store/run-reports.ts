@@ -2,6 +2,7 @@ import type { Approval, ModelSwitch, PlanWindow } from '@spark-outpost/contracts
 import type { ProtocolEntry } from '../audit/protocol-entry.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
+import type { LiveTitle } from '../titles/auto-title.ts';
 import type { RunMetrics } from '../workflow/run-metadata.ts';
 
 const REPORT_KINDS = [
@@ -41,6 +42,11 @@ export interface RunReports {
     standardTier?: boolean,
   ): Promise<void>;
   recordSuggestedTitle(runId: string, title: string): Promise<void>;
+  applyReportedTitle(
+    lease: Lease,
+    title: string,
+    secretValues: readonly string[],
+  ): Promise<LiveTitle>;
   limitedPlanWindow(workspaceId: string, provider: string): Promise<PlanWindow | null>;
 }
 

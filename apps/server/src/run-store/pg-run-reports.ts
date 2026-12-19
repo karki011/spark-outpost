@@ -1,6 +1,6 @@
 import { recordAccount } from '../model-access/store.ts';
 import { insertProtocolEntries } from '../persistence/audit-log.ts';
-import { recordSuggestedTitle } from '../persistence/auto-title.ts';
+import { applyReportedTitle, recordSuggestedTitle } from '../persistence/auto-title.ts';
 import type { Db } from '../persistence/db.ts';
 import { recordRequestUsage } from '../persistence/prompt-cache.ts';
 import { limitedPlanWindow, recordPlan } from '../usage/plan-limits.ts';
@@ -45,6 +45,8 @@ export function pgRunReports(db: Db): RunReports & RunAudit {
     recordMetrics: (runId, metrics, estimate, standardTier) =>
       recordRunMetrics(db, runId, metrics, estimate, standardTier),
     recordSuggestedTitle: (runId, title) => recordSuggestedTitle(db, runId, title),
+    applyReportedTitle: (lease, title, secretValues) =>
+      applyReportedTitle(db, lease, title, secretValues),
     limitedPlanWindow: (workspaceId, provider) =>
       limitedPlanWindow(db, workspaceId, provider, new Date()),
     writeAudit: (lease, entries) => insertProtocolEntries(db, lease, entries),

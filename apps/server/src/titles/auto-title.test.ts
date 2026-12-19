@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideAutoTitle, fallbackTitle } from './auto-title.ts';
+import { decideAutoTitle, decideLiveTitle, fallbackTitle } from './auto-title.ts';
 
 const fresh = { title: 'please move the date helpers', source: 'message' as const, category: null };
 
@@ -69,5 +69,41 @@ describe('auto title decision', () => {
         request: 'x',
       }),
     ).toEqual({ title: 'Document date helpers', origin: 'agent', category: 'docs' });
+  });
+});
+
+describe('a title the agent session reports during a turn', () => {
+  const chat = {
+    title: 'please move the date helpers',
+    source: 'message' as const,
+    hasLinkedTicket: false,
+    namesSparkSent: [],
+  };
+
+  it('replaces the first-message title and an earlier automatic title', () => {
+    expect(decideLiveTitle(chat, 'Move the date helpers')).toBe('show');
+    expect(decideLiveTitle({ ...chat, source: 'auto' }, 'Move the date helpers')).toBe('show');
+  });
+
+  it('never replaces a title the user chose', () => {
+    expect(decideLiveTitle({ ...chat, source: 'user' }, 'Move the date helpers')).toBe('keep');
+  });
+
+  it('leaves a chat with a linked ticket alone', () => {
+    expect(decideLiveTitle({ ...chat, hasLinkedTicket: true }, 'Move the date helpers')).toBe(
+      'keep',
+    );
+  });
+
+  it('skips a title the chat already has, and an empty one', () => {
+    expect(decideLiveTitle(chat, chat.title)).toBe('keep');
+    expect(decideLiveTitle(chat, '')).toBe('keep');
+  });
+
+  it("treats a name Spark sent to one of the chat's sessions as an echo", () => {
+    const named = { ...chat, namesSparkSent: ['Spark Outpost chat', 'My old name'] };
+    expect(decideLiveTitle(named, 'My old name')).toBe('echo');
+    expect(decideLiveTitle({ ...named, source: 'user' }, 'My old name')).toBe('echo');
+    expect(decideLiveTitle(named, 'Move the date helpers')).toBe('show');
   });
 });

@@ -177,6 +177,16 @@ async function insertRunEvents(
   return first + events.length - 1;
 }
 
+export async function holdsLease(client: DbClient, lease: Lease): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM jobs
+     WHERE id = $1 AND lease_token = $2 AND status = 'leased' AND ${leaseExpiry(false)}
+     FOR UPDATE`,
+    [lease.jobId, lease.token],
+  );
+  return rowCount === 1;
+}
+
 export async function assertLeaseHeld(client: DbClient, lease: Lease, expectExpired: boolean) {
   const { rowCount } = await client.query(
     `SELECT 1 FROM jobs

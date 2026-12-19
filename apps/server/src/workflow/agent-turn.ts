@@ -13,7 +13,7 @@ import type { AgentMessageRef, AppendOptions } from '../persistence/run-events.t
 import { LeaseLostError, RUN_SIGNAL_FALLBACK_MS, type RunStore } from '../run-store/run-store.ts';
 import { isReport } from '../run-store/run-reports.ts';
 import { ProviderError, type Provider, type ProviderOutput } from '../providers/provider.ts';
-import { createSessionTitleWatch } from '../titles/session-title.ts';
+import { createSessionTitleWatch, userTitleToSend } from '../titles/session-title.ts';
 import { hidesTitleLine } from '../titles/title-line.ts';
 import { withoutSecretValues } from '../audit/secret-values.ts';
 import { turnSecretValues } from '../approvals/secret-send.ts';
@@ -227,7 +227,8 @@ export async function runAgentTurn(
         observed: observations.record,
         onSteerWait: watcher.steersUnanswered,
       });
-  const sessionTitle = createSessionTitleWatch(secretValues, input.chatTitle);
+  const showTitle = (title: string) => store.applyReportedTitle(lease, title, secretValues);
+  const sessionTitle = createSessionTitleWatch(secretValues, userTitleToSend(input), showTitle);
   const parking = backgroundParking(deps.parked, () => control.stop('quit'));
   const watch = { ...input, db: deps.db, runId: lease.runId, observations };
   const observer = watchedSends(scannedObserver(audit, secretValues, observations.record), watch);
@@ -350,7 +351,7 @@ export async function runAgentTurn(
         ...(inbox ? { steering: inbox } : {}),
         ...(inbox ? { inbox } : {}),
         ...(input.askTitle ? { askTitle: true } : {}),
-        ...(input.chatTitle ? { sessionTitle: input.chatTitle } : {}),
+        ...userTitleToSend(input),
         ...(preamble ? { preamble } : {}),
         ...(turnPreamble ? { turnPreamble } : {}),
         ...(session ? { session: session.target } : {}),
@@ -404,7 +405,7 @@ export async function runAgentTurn(
       if (isReport(output)) await store.recordReport(reported, output);
       if (output.kind === 'usage') await recordSpend(output);
       live.observe(output);
-      sessionTitle.see(output);
+      await sessionTitle.see(output);
       await tasks.observe(output);
       await observeSession({ audit, input, session }, output);
       if (output.kind === 'plan_proposed') {
@@ -443,7 +444,7 @@ export async function runAgentTurn(
     await reply.flush();
     const ending = await reply.endTitle();
     if (ending) {
-      const proposed = input.askTitle ? (ending.title ?? sessionTitle.latest()) : null;
+      const proposed = input.askTitle ? (sessionTitle.latest() ?? ending.title) : null;
       if (proposed) await store.recordSuggestedTitle(lease.runId, proposed);
     }
 

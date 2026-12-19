@@ -45,9 +45,10 @@ export async function saveChatTicket(
   linkedBy: ChatTicketLinkedBy,
 ): Promise<void> {
   await db.query(
-    `INSERT INTO conversation_tickets (conversation_id, workspace_id, source, ticket_key, state,
+    `WITH chat AS (SELECT id FROM conversations WHERE id = $1 FOR UPDATE)
+     INSERT INTO conversation_tickets (conversation_id, workspace_id, source, ticket_key, state,
        linked_by)
-     VALUES ($1, $2, $3, $4, $5, $6)
+     SELECT chat.id, $2, $3, $4, $5, $6 FROM chat
      ON CONFLICT (conversation_id, source, ticket_key)
        DO UPDATE SET state = EXCLUDED.state, linked_by = EXCLUDED.linked_by, updated_at = now()`,
     [conversationId, workspaceId, ticket.source, ticket.key, state, linkedBy],

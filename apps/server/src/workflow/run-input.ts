@@ -46,7 +46,7 @@ export interface RunInput {
   userRequest: string;
   role: AgentRole | null;
   askTitle: boolean;
-  chatTitle?: string | null;
+  userTitle?: string | null;
   previousMessageId?: string | null;
   resumeKey?: string | null;
   followUp?: string | null;
@@ -350,7 +350,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
     },
     role: row.run_role,
     askTitle: row.title_source !== 'user',
-    chatTitle: row.chat_title,
+    userTitle: row.title_source === 'user' ? row.chat_title : null,
     assistant: row.assistant,
     previousMessageId: history.rows.at(-1)?.id ?? null,
     startAs: row.start_as,
