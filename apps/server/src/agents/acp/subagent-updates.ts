@@ -9,6 +9,7 @@ import { createSubagentActivity, type SubagentActivity } from './subagent-activi
 import type { Reported } from './subagent-report.ts';
 import type { SubagentConfiguration } from './subagent-config.ts';
 import { shownTask, subagentMark } from './subagent-stream.ts';
+import { liveToolsOf, type LiveTools } from './turn-stop.ts';
 
 export const SPAWN_STEP = friendlyStep('Agent');
 
@@ -138,16 +139,20 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
     return outputs.map(waiting);
   };
 
+  let liveTools: LiveTools | null = null;
+
   const close = (id: string, cancelled: boolean): ProviderOutput[] => {
     const child = working.get(id);
     if (!child) return [];
     working.delete(id);
-    return child.mapper.finish(cancelled).map((output) => attribute(output, id));
+    const live = liveTools?.ofChild(id) ?? null;
+    return child.mapper.finish(cancelled, live).map((output) => attribute(output, id));
   };
 
   return {
     ...main,
     map(update) {
+      liveTools = liveToolsOf(update._meta) ?? liveTools;
       const mark = subagentMark(update);
       if (!mark) return mainOutputs(update);
       if (mark.event === 'config') {
@@ -236,13 +241,17 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
       return total;
     },
     didWork: () => main.didWork() || seen.size > 0,
+    stopped(meta) {
+      liveTools = liveToolsOf(meta) ?? liveTools;
+      main.stopped(meta);
+    },
     finish(cancelled = false) {
       const children = [...working.keys()].flatMap((id) => close(id, cancelled));
       const held = finishedHeld(
         () => true,
         (state) => (cancelled ? 'cancelled' : state),
       );
-      return [...children, ...held, ...main.finish(cancelled)];
+      return [...children, ...held, ...main.finish(cancelled, liveTools?.own ?? null)];
     },
   };
 }

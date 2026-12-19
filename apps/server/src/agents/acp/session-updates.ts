@@ -54,7 +54,7 @@ export interface UpdateMapper {
   shownPlan(): string | null;
   note(name: string): ProviderOutput[];
   clientAction(name: string): ProviderOutput[];
-  finish(cancelled?: boolean): ProviderOutput[];
+  finish(cancelled?: boolean, liveTools?: ReadonlySet<string> | null): ProviderOutput[];
 }
 
 export interface TrackedSettings {
@@ -482,14 +482,14 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
       worked = true;
       return [...stopThinking(), ...noteSteps(name, true)];
     },
-    finish(cancelled = false) {
-      if (cancelled) {
-        thinking = false;
-        openTools.clear();
-        return [];
+    finish(cancelled = false, liveTools = null) {
+      const outputs = cancelled ? [] : stopThinking();
+      for (const id of cancelled ? [] : [...openTools.keys()]) {
+        if (!liveTools) outputs.push(...finishTool(id));
+        else if (!liveTools.has(id)) outputs.push(...finishTool(id, 'stopped'));
       }
-      const outputs = stopThinking();
-      for (const id of [...openTools.keys()]) outputs.push(...finishTool(id));
+      thinking = false;
+      openTools.clear();
       return outputs;
     },
   };
