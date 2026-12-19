@@ -4,6 +4,7 @@ import {
   type MemberMessage,
 } from '@spark-outpost/contracts';
 import { newId } from '../persistence/ids.ts';
+import type { Lease } from '../persistence/jobs.ts';
 import { shotAnchor } from '../persistence/browser-screenshots.ts';
 import type { RunInbox, ShotAnchor } from '../run-store/run-inbox.ts';
 import type {
@@ -35,6 +36,7 @@ interface InboxOptions {
   conversationId: string;
   runId: string;
   topRunId: string;
+  lease?: Lease;
   pollMs: number;
   answerWaitMs?: number;
   steerTimeoutMs?: number;
@@ -83,6 +85,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   let leave: () => void = () => undefined;
   const left = new Promise<'left'>((resolve) => {
     leave = () => resolve('left');
+  });
+  let close: () => void = () => undefined;
+  const closing = new Promise<'closing'>((resolve) => {
+    close = () => resolve('closing');
   });
   const unanswered = new Set<string>();
   const doubted = new Set<string>();
@@ -274,7 +280,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const passed = new Promise<'unanswered'>((resolve) => {
       timer = setTimeout(() => resolve('unanswered'), ms);
     });
-    const first = await Promise.race([answered, passed, left]);
+    const first = await Promise.race([answered, passed, closing]);
     clearTimeout(timer);
     return first;
   };
@@ -291,15 +297,18 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       await noted(announce(messages, 'handed'));
       first = await answerWithin(answered, steerTimeoutMs - steerNoticeMs);
     }
-    if (first === 'left') return;
+    if (first === 'closing') {
+      if (!stopping) awaitLate(messages, answered, at);
+      return;
+    }
     if (first === 'unanswered') {
       console.warn(
         `Run ${runId}: the agent has not answered a steering request for ${messages.length} message(s) in ${steerTimeoutMs} ms. Later messages go ahead.`,
       );
       wentSilent(messages);
-      awaitLate(messages, answered, at);
       await noted(inbox.noteMessageDelay(idsOf(messages), 'unanswered'));
       await noted(announce(messages, 'unanswered'));
+      awaitLate(messages, answered, at);
       return;
     }
     answeredBy(messages);
@@ -384,9 +393,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       done = true;
       clearInterval(timer);
       stopping = stopped;
+      close();
+      await polling;
       if (stopped) leave();
       const giveUp = setTimeout(leave, options.answerWaitMs ?? ANSWER_WAIT_MS);
-      await polling;
       await Promise.race([Promise.all(openAnswers), left]);
       while (settlingLate.size > 0) await Promise.all(settlingLate);
       closed = true;
@@ -404,6 +414,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
         unknown: [...new Set([...open, ...doubted])],
         handed,
         accepted: records.unrecorded(),
+        ...(options.lease ? { lease: options.lease } : {}),
       });
     },
   };

@@ -9,10 +9,13 @@ import {
   getMemberMessage,
   insertMemberMessage,
   interruptForMessages,
+  markUnreadAfterCrash,
   setMemberMessageStatus,
   settleRunMessages,
 } from '../src/persistence/member-messages.ts';
+import { claimNextJob } from '../src/persistence/jobs.ts';
 import { stopRun } from '../src/workflow/stop-run.ts';
+import { expireLeases } from './interruption-support.ts';
 import type { ShotAnchor } from '../src/persistence/browser-screenshots.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
@@ -292,6 +295,63 @@ describe('stopping a turn with messages sent to it', () => {
     await settleRunMessages(t.db, runId, { stopped: false, unknown: [read] });
 
     expect(await status(read)).toBe('delivered');
+  });
+
+  it('hands nothing to the agent once the user pressed Stop', async () => {
+    const { conversationId, runId } = await turn();
+    const before = await steer(conversationId, runId);
+    await stopRequested(runId, 0);
+    const after = await steer(conversationId, runId);
+
+    expect(await claimMemberMessages(t.db, runId, runId, false)).toEqual([]);
+
+    expect((await getMemberMessage(t.db, before))?.handedAt).toBeUndefined();
+    expect((await getMemberMessage(t.db, after))?.handedAt).toBeUndefined();
+    await settleRunMessages(t.db, runId, { stopped: true });
+    expect(await status(before)).toBe('missed');
+    expect(await status(after)).toBe('missed');
+  });
+
+  it('still hands over what waits behind the message Spark stopped the turn for', async () => {
+    const { conversationId, runId } = await turn();
+    await steer(conversationId, runId, 'interrupting');
+    await stopRequested(runId, 0);
+    const waiting = await steer(conversationId, runId);
+
+    const claimed = await claimMemberMessages(t.db, runId, runId, false);
+
+    expect(claimed.map((message) => message.id)).toEqual([waiting]);
+  });
+
+  it('leaves every message alone when the worker settling the turn no longer holds its lease', async () => {
+    const { conversationId, runId } = await turn();
+    const lease = (await claimNextJob(t.db, 30))!;
+    const handed = await steer(conversationId, runId);
+    await claimMemberMessages(t.db, runId, runId, true);
+    const waiting = await steer(conversationId, runId);
+    await expireLeases(t, runId);
+
+    await settleRunMessages(t.db, runId, { stopped: false, lease, accepted: [] });
+
+    expect(await getMemberMessage(t.db, handed)).toMatchObject({ status: 'queued' });
+    expect((await getMemberMessage(t.db, handed))?.handedAt).toEqual(expect.any(String));
+    expect((await getMemberMessage(t.db, waiting))?.delay).toBeUndefined();
+    await markUnreadAfterCrash(t.db, runId);
+    expect(await status(handed)).toBe('missed');
+    expect(await status(waiting)).toBe('queued');
+  });
+
+  it('settles the turn’s messages for the worker that holds its lease', async () => {
+    const { conversationId, runId } = await turn();
+    const lease = (await claimNextJob(t.db, 30))!;
+    const waiting = await steer(conversationId, runId);
+
+    await settleRunMessages(t.db, runId, { stopped: false, lease });
+
+    expect(await getMemberMessage(t.db, waiting)).toMatchObject({
+      status: 'queued',
+      delay: 'next_turn',
+    });
   });
 
   it('is safe to run twice', async () => {

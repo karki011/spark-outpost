@@ -222,6 +222,7 @@ export async function runAgentTurn(
         conversationId: input.identity.threadId,
         runId: lease.runId,
         topRunId: input.parentRunId ?? lease.runId,
+        lease,
         pollMs: deps.inboxPollMs ?? INBOX_POLL_MS,
         append,
         replySoFar: () => replySoFar(),

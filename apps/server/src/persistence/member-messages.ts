@@ -7,6 +7,8 @@ import type {
 import type { ShotAnchor } from './browser-screenshots.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { notFollowUp } from './chat-turns.ts';
+import type { Lease } from './jobs.ts';
+import { holdsLease } from './run-events.ts';
 
 interface MemberMessageRow {
   id: string;
@@ -113,21 +115,29 @@ export async function listMemberMessages(
 const HELD_ONLY = `CASE WHEN delay = 'held' THEN delay END`;
 
 export async function claimMemberMessages(
-  db: Queryable,
+  db: Db,
   runId: string,
   topRunId: string,
   urgentOnly: boolean,
 ): Promise<MemberMessage[]> {
-  const { rows } = await db.query<MemberMessageRow>(
-    `UPDATE member_messages SET handed_at = now(), handed_run_id = $1, delay = ${HELD_ONLY}
-     WHERE status = 'queued' AND handed_at IS NULL
-       AND (run_id = $1
-         OR (urgency = 'now' AND run_id = $2 AND delay IS DISTINCT FROM 'next_turn'))
-       AND ($3::boolean IS FALSE OR urgency = 'now')
-     RETURNING *`,
-    [runId, topRunId, urgentOnly],
-  );
-  return inOrder(rows);
+  return withTransaction(db, async (client) => {
+    await client.query('SELECT 1 FROM runs WHERE id = $1 FOR SHARE', [topRunId]);
+    const { rows } = await client.query<MemberMessageRow>(
+      `UPDATE member_messages SET handed_at = now(), handed_run_id = $1, delay = ${HELD_ONLY}
+       WHERE status = 'queued' AND handed_at IS NULL
+         AND (run_id = $1
+           OR (urgency = 'now' AND run_id = $2 AND delay IS DISTINCT FROM 'next_turn'))
+         AND ($3::boolean IS FALSE OR urgency = 'now')
+         AND NOT EXISTS (
+           SELECT 1 FROM runs r
+           WHERE r.id = $2 AND r.cancel_requested_at IS NOT NULL AND NOT EXISTS (
+             SELECT 1 FROM member_messages i
+             WHERE i.run_id IN ($1, $2) AND i.status = 'interrupting'))
+       RETURNING *`,
+      [runId, topRunId, urgentOnly],
+    );
+    return inOrder(rows);
+  });
 }
 
 export async function deliverMemberMessages(
@@ -165,7 +175,9 @@ export async function noteMessageDelay(
 ): Promise<void> {
   if (ids.length === 0) return;
   await db.query(
-    `UPDATE member_messages SET delay = $2 WHERE id = ANY($1::uuid[]) AND status = 'queued'`,
+    `UPDATE member_messages SET delay = $2
+     WHERE id = ANY($1::uuid[]) AND status = 'queued'
+       AND ($2 <> 'unanswered' OR handed_at IS NOT NULL)`,
     [ids, delay],
   );
 }
@@ -291,10 +303,12 @@ export interface RunEnd {
   unknown?: readonly string[];
   handed?: readonly string[];
   accepted?: readonly AcceptedMessage[];
+  lease?: Lease;
 }
 
 export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Promise<void> {
   await withTransaction(db, async (client) => {
+    if (end.lease && !(await holdsLease(client, end.lease))) return;
     await client.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [end.topRunId ?? runId]);
     for (const { id, at } of end.accepted ?? []) {
       await deliverMemberMessages(client, [id], runId, null, null, at);

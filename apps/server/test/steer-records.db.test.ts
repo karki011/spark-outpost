@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMemberMessage } from '../src/persistence/member-messages.ts';
+import { getMemberMessage, noteMessageDelay } from '../src/persistence/member-messages.ts';
+import type { SteerOutcome } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import type { RunInbox } from '../src/run-store/run-inbox.ts';
 import type { MemberInbox } from '../src/workflow/member-inbox.ts';
 import { drainQueue } from '../src/workflow/queue-drain.ts';
+import { stopRun } from '../src/workflow/stop-run.ts';
 import {
   recordingSender,
   steerSent,
@@ -108,6 +110,95 @@ describe('a steering request answered late', () => {
     requests[0]!.answer(true);
 
     await expect.poll(async () => (await saved(id))?.status).toBe('delivered');
+  });
+});
+
+describe('a steering request opened as the turn ends', () => {
+  it('gets the whole wait for its answer, and a yes in that time is kept', async () => {
+    const chat = await runningTurn();
+    const store = pgRunStore(t.db);
+    let claiming: () => void = () => undefined;
+    const startedClaiming = new Promise<void>((resolve) => {
+      claiming = resolve;
+    });
+    const slowToClaim: RunInbox = {
+      ...store,
+      claimMessages: async (...given) => {
+        claiming();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return store.claimMessages(...given);
+      },
+    };
+    const { inbox } = inboxOf(chat, { answerWaitMs: 150 }, slowToClaim);
+    inbox.attach(() => new Promise<SteerOutcome>((answer) => setTimeout(() => answer(true), 60)));
+    const id = await sentNow(chat.conversationId);
+    await startedClaiming;
+
+    await inbox.dispose();
+
+    expect(await saved(id)).toMatchObject({ status: 'delivered', deliveredRunId: chat.runId });
+  });
+});
+
+describe('the note that a steering request went unanswered', () => {
+  it('is written before a late answer is acted on, so it never labels the next hand-over', async () => {
+    const chat = await runningTurn();
+    const store = pgRunStore(t.db);
+    const slowToNote: RunInbox = {
+      ...store,
+      noteMessageDelay: async (...given) => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return store.noteMessageDelay(...given);
+      },
+    };
+    const { inbox } = inboxOf(chat, { steerTimeoutMs: 200 }, slowToNote);
+    let answer: (outcome: SteerOutcome) => void = () => undefined;
+    let asked = 0;
+    const detach = inbox.attach(
+      () =>
+        new Promise<SteerOutcome>((resolve) => {
+          asked += 1;
+          answer = resolve;
+        }),
+    );
+    const id = await sentNow(chat.conversationId);
+    await expect.poll(() => asked).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 220));
+
+    detach();
+    answer('later');
+    await expect.poll(async () => (await saved(id))?.handedAt).toBeUndefined();
+    const taken = await inbox.take();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    expect(taken).not.toBeNull();
+    expect((await saved(id))?.handedAt).toEqual(expect.any(String));
+    expect((await saved(id))?.delay).toBeUndefined();
+  });
+
+  it('is not written onto a message that was already released', async () => {
+    const chat = await runningTurn();
+    const id = await sentNow(chat.conversationId);
+
+    await noteMessageDelay(t.db, [id], 'unanswered');
+
+    expect((await saved(id))?.delay).toBeUndefined();
+  });
+});
+
+describe('a message sent after the user pressed Stop, while the turn is still closing', () => {
+  it('is never handed to the agent and ends missed', async () => {
+    const chat = await runningTurn();
+    const { inbox } = inboxOf(chat);
+    const requests = recordingSender(inbox);
+    await stopRun(t.db, chat.runId);
+    const id = await sentNow(chat.conversationId);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(requests).toEqual([]);
+    expect((await saved(id))?.handedAt).toBeUndefined();
+    await inbox.dispose(true);
+    expect(await saved(id)).toMatchObject({ status: 'missed' });
   });
 });
 
