@@ -1,6 +1,11 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { z } from 'zod';
-import type { ProviderMessage, ProviderTurn, SteerRequests } from '../../providers/provider.ts';
+import type {
+  ProviderMessage,
+  ProviderTurn,
+  SteerRequests,
+  TakenMessage,
+} from '../../providers/provider.ts';
 
 import type { AttachmentFolder } from './attachment-files.ts';
 import type { PromptSupport } from './attachment-parts.ts';
@@ -73,7 +78,7 @@ export async function nextMessage(
   turn: ProviderTurn,
   stopReason: acp.StopReason,
   signal: AbortSignal,
-): Promise<ProviderMessage | null> {
+): Promise<TakenMessage | null> {
   if (!turn.inbox || stopReason !== 'end_turn' || signal.aborted) return null;
   return turn.inbox.take();
 }

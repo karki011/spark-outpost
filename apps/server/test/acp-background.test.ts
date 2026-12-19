@@ -5,6 +5,7 @@ import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import type {
   AgentSettings,
   ProviderMessage,
+  TurnInbox,
   ProviderOutput,
   SteerOutcome,
   SteerRequests,
@@ -45,7 +46,7 @@ const settings: AgentSettings = { method: 'cli', model: null, modelLabel: null, 
 interface Watch {
   onOutput?: (output: ProviderOutput, controller: AbortController) => void;
   steering?: SteerRequests;
-  inbox?: { take(): Promise<ProviderMessage | null> };
+  inbox?: TurnInbox;
   provider?: typeof claude;
 }
 
@@ -249,7 +250,8 @@ describe(
           inbox: {
             take: async () => {
               claims += 1;
-              return claims === 1 ? null : (waiting.shift() ?? null);
+              const message = claims === 1 ? undefined : waiting.shift();
+              return message === undefined ? null : { message };
             },
           },
         })) {

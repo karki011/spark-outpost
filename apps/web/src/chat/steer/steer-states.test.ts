@@ -59,7 +59,7 @@ describe('a message sent to a running solo turn', () => {
 
     expect(texts).toEqual([
       'Sending · Claude gets it at its next step',
-      'Sent · waiting for Claude to confirm it',
+      'Sent · waiting for Claude to pick it up',
       'Sent · Claude reads it at its next step',
     ]);
     expect(steerStatus(handed, live, running, false, NOT_SEEN).tone).toBe('wait');
@@ -68,18 +68,18 @@ describe('a message sent to a running solo turn', () => {
   it('says plainly when the agent has not answered the hand-over in time', () => {
     const unanswered = steer('a', { handedAt: HANDED_AT, delay: 'unanswered' });
     expect(steerStatus(unanswered, live, running, false, NOT_SEEN)).toEqual({
-      text: 'Sent · no answer from Claude yet, later messages still go through',
+      text: "Sent · Claude hasn't picked it up yet",
       tone: 'wait',
     });
   });
 
   it('says plainly when the agent stayed busy past the limit, before and after it was sent', () => {
     expect(steerStatus(steer('a', { delay: 'held' }), live, running, false, NOT_SEEN).text).toBe(
-      'Not delivered yet · Claude has been busy since you sent it',
+      'Waiting · Claude is busy with background work',
     );
     const late = delivered('a', { delay: 'held' });
     expect(steerStatus(late, live, running, false, NOT_SEEN).text).toBe(
-      'Sent late, as a new prompt · Claude reads it when its current work ends',
+      'Sent · Claude reads it when its current work ends',
     );
     expect(steerStatus(late, live, running, false, TAKEN).text).toBe('Claude took this in');
   });
@@ -92,7 +92,7 @@ describe('a message sent to a running solo turn', () => {
     });
     const claimed = steer('a', { delay: 'next_turn', handedAt: HANDED_AT });
     expect(steerStatus(claimed, live, running, false, NOT_SEEN).text).toBe(
-      'Sent · waiting for Claude to confirm it',
+      'Sent · waiting for Claude to pick it up',
     );
     const ended = detail('succeeded');
     expect(steerStatus(next, ended, run('succeeded'), false, NOT_SEEN).text).toBe(

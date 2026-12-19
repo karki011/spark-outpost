@@ -158,7 +158,7 @@ describe('the turn watchdog', () => {
       steers: 2,
       tasks: 1,
     });
-    expect(lines[0]).toContain('Waiting for the agent to confirm 2 messages');
+    expect(lines[0]).toContain('Waiting for the agent to pick up 2 messages');
 
     watcher.steersUnanswered(0);
     await pass(5 * MINUTE);

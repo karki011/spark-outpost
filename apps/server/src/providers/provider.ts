@@ -63,13 +63,24 @@ export type ProviderMessage = string | { text: string; attachments: readonly Tur
 export type SteerOutcome = boolean | 'later' | 'overdue';
 
 export interface SteerRequests {
-  attach(send: (text: ProviderMessage) => Promise<SteerOutcome>): () => void;
+  attach(
+    send: (text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>,
+  ): () => void;
   cannotSteer?(): void;
-  handBack?(text: ProviderMessage): Promise<void>;
+}
+
+export interface SteerReceipt {
+  stored(late: boolean): void;
+  prompted(): boolean;
+}
+
+export interface TakenMessage {
+  message: ProviderMessage;
+  receipt?: SteerReceipt;
 }
 
 export interface TurnInbox {
-  take(): Promise<ProviderMessage | null>;
+  take(): Promise<TakenMessage | null>;
 }
 
 export interface StoredSession {

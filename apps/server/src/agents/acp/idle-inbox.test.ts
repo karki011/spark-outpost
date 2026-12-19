@@ -23,7 +23,7 @@ describe('the idle inbox', () => {
 
     inbox.open();
     expect(await current()?.('Any news?')).toBe(true);
-    expect(inbox.take()).toBe('Any news?');
+    expect(inbox.take()?.message).toBe('Any news?');
 
     inbox.close();
     expect(current()).toBeNull();
@@ -43,7 +43,7 @@ describe('the idle inbox', () => {
     await current()?.('during the wait');
 
     expect(steered).toEqual(['during the turn']);
-    expect(inbox.take()).toBe('during the wait');
+    expect(inbox.take()?.message).toBe('during the wait');
   });
 
   it('passes on that the agent cannot steer', () => {
@@ -83,7 +83,7 @@ describe('a message held while the agent runs its own follow-up', () => {
 
     pass(1);
     expect(inbox.deliver('Do it')).toBe('overdue');
-    expect(inbox.take()).toBe('Do it');
+    expect(inbox.take()?.message).toBe('Do it');
     expect(inbox.take()).toBeNull();
   });
 

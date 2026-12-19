@@ -45,8 +45,8 @@ function parkedOn(watch: TurnWatch): string {
 
 export function turnWatchText(watch: TurnWatch): string {
   if (watch.state === 'steer') {
-    return `Waiting for the agent to confirm ${counted(watch.steers ?? 1, 'message')}`;
+    return `Waiting for the agent to pick up ${counted(watch.steers ?? 1, 'message')}`;
   }
-  if (watch.state === 'prompt') return 'Waiting for the agent to answer its prompt';
-  return `Parked on ${parkedOn(watch)}`;
+  if (watch.state === 'prompt') return 'Waiting for the agent to respond';
+  return `Waiting on ${parkedOn(watch)}`;
 }

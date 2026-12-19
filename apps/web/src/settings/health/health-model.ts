@@ -232,7 +232,7 @@ export function quietTurnsHealth(
     key: `quiet:${turn.runId}`,
     status: 'quiet',
     title: turn.title,
-    detail: `${turnWatchText(turn)} since ${time(Date.parse(turn.since))}. The agent last sent anything at ${time(Date.parse(turn.lastEventAt))}. Spark keeps the turn running; select Stop turn in the chat to end it.`,
+    detail: `${turnWatchText(turn)} since ${time(Date.parse(turn.since))}. Nothing from the agent since ${time(Date.parse(turn.lastEventAt))}. The turn keeps running; select Stop turn in the chat to end it.`,
     fix: openChat(turn.conversationId),
   }));
 }

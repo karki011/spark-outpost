@@ -7,8 +7,8 @@ import {
   deliverMemberMessages,
   getMemberMessage,
   insertMemberMessage,
-  markUnreadOnStop,
   setMemberMessageStatus,
+  settleRunMessages,
 } from '../src/persistence/member-messages.ts';
 import type { ShotAnchor } from '../src/persistence/browser-screenshots.ts';
 import { createTestApp, localClient } from './app-support.ts';
@@ -79,7 +79,7 @@ describe('stopping a turn with messages sent to it', () => {
     await deliver(runId);
     await agentEvent(runId, 'STEP_FINISHED', 5);
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     expect(await status(id)).toBe('missed');
   });
@@ -90,7 +90,7 @@ describe('stopping a turn with messages sent to it', () => {
     await deliver(runId);
     await agentEvent(runId, 'STEP_STARTED', 5);
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     expect(await status(id)).toBe('delivered');
   });
@@ -103,7 +103,7 @@ describe('stopping a turn with messages sent to it', () => {
     await stopRequested(runId, 2);
     await agentEvent(runId, 'TEXT_MESSAGE_CONTENT', 5);
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     expect(await status(id)).toBe('missed');
   });
@@ -115,7 +115,7 @@ describe('stopping a turn with messages sent to it', () => {
     await agentEvent(runId, 'TEXT_MESSAGE_CONTENT', 1);
     await stopRequested(runId, 2);
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     expect(await status(id)).toBe('delivered');
   });
@@ -124,7 +124,7 @@ describe('stopping a turn with messages sent to it', () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     expect(await status(id)).toBe('missed');
   });
@@ -134,7 +134,7 @@ describe('stopping a turn with messages sent to it', () => {
     const interrupting = await steer(conversationId, runId, 'interrupting');
     const waiting = await steer(conversationId, runId);
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     expect(await status(interrupting)).toBe('interrupting');
     expect(await status(waiting)).toBe('queued');
@@ -143,8 +143,8 @@ describe('stopping a turn with messages sent to it', () => {
   it('is safe to run twice', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
-    await markUnreadOnStop(t.db, runId);
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
+    await settleRunMessages(t.db, runId, { stopped: true });
     expect(await status(id)).toBe('missed');
   });
 });
@@ -170,7 +170,7 @@ describe('a missed message', () => {
     const app = localClient(createTestApp(t));
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
     await t.db.query(`UPDATE runs SET status = 'cancelled', finished_at = now() WHERE id = $1`, [
       runId,
     ]);
@@ -196,7 +196,7 @@ describe('a missed message', () => {
     const app = localClient(createTestApp(t));
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     const resent = await app.send(
       'post',
@@ -218,7 +218,7 @@ describe('a missed message', () => {
     expect(early.status).toBe(404);
     expect(await status(waiting)).toBe('queued');
 
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
     const removed = await app.send(
       'delete',
       `/api/conversations/${conversationId}/steers/${waiting}`,
@@ -233,7 +233,7 @@ describe('a missed message', () => {
     const { conversationId, runId } = await turn();
     const other = await turn();
     const id = await steer(conversationId, runId);
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
 
     const moved = await app.send(
       'post',

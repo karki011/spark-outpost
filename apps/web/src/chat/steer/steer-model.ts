@@ -42,15 +42,15 @@ function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
   if (message.handedAt) {
     return waiting(
       message.delay === 'unanswered'
-        ? `Sent · no answer from ${name} yet, later messages still go through`
-        : `Sent · waiting for ${name} to confirm it`,
+        ? `Sent · ${name} hasn't picked it up yet`
+        : `Sent · waiting for ${name} to pick it up`,
     );
   }
   if (message.delay === 'next_turn') {
     return waiting('Goes as your next message when this turn ends');
   }
   if (message.delay === 'held') {
-    return waiting(`Not delivered yet · ${name} has been busy since you sent it`);
+    return waiting(`Waiting · ${name} is busy with background work`);
   }
   return waiting(`Sending · ${name} gets it ${nextRead(reader)}`);
 }
@@ -58,7 +58,7 @@ function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
 function acceptedState(message: MemberMessage, reader: Reader): SteerStatus {
   const { name } = reader;
   if (message.delay === 'held') {
-    return waiting(`Sent late, as a new prompt · ${name} reads it when its current work ends`);
+    return waiting(`Sent · ${name} reads it when its current work ends`);
   }
   return waiting(`Sent · ${name} reads it ${nextRead(reader)}`);
 }

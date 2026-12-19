@@ -222,10 +222,10 @@ describe('quietTurnsHealth', () => {
       fix: { kind: 'chat', conversationId: turn.conversationId },
     });
     expect(item?.detail).toContain(
-      'Parked on 1 background agent and 2 background tasks since 10:00:10.',
+      'Waiting on 1 background agent and 2 background tasks since 10:00:10.',
     );
-    expect(item?.detail).toContain('The agent last sent anything at 10:00:00.');
-    expect(item?.detail).toContain('Spark keeps the turn running');
+    expect(item?.detail).toContain('Nothing from the agent since 10:00:00.');
+    expect(item?.detail).toContain('The turn keeps running');
   });
 
   it('tells a prompt in flight from a message the agent has not confirmed', () => {
@@ -237,8 +237,8 @@ describe('quietTurnsHealth', () => {
       time,
     ).map((item) => item.detail);
 
-    expect(details[0]).toContain('Waiting for the agent to answer its prompt since');
-    expect(details[1]).toContain('Waiting for the agent to confirm 2 messages since');
+    expect(details[0]).toContain('Waiting for the agent to respond since');
+    expect(details[1]).toContain('Waiting for the agent to pick up 2 messages since');
   });
 });
 

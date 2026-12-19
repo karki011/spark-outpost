@@ -1,10 +1,10 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type {
-  ProviderMessage,
   ProviderOutput,
   ProviderTurn,
   RequestUsage,
   SteerRequests,
+  TakenMessage,
 } from '../../providers/provider.ts';
 import { WRITE_UP_STEP } from '@spark-outpost/contracts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -95,9 +95,6 @@ export async function runPrompts(loop: PromptLoop): Promise<acp.StopReason> {
   } finally {
     inbox.close();
     detach();
-    for (let stored = inbox.take(); stored !== null; stored = inbox.take()) {
-      await turn.steering?.handBack?.(stored);
-    }
   }
 }
 
@@ -122,13 +119,13 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<acp.StopRea
     sleeping = count.wakesAt !== undefined;
     push([{ kind: 'background_work', ...count }]);
   };
-  const sendPrompt = (message: ProviderMessage) => {
+  const sendPrompt = ({ message, receipt }: TakenMessage) => {
     const text = typeof message === 'string' ? message : message.text;
     const attachments = typeof message === 'string' ? [] : message.attachments;
     const sent = loop.folder
       .prepare(attachments, loop.followUp.support ?? TEXT_ONLY)
       .then((paths) =>
-        signal.aborted
+        signal.aborted || receipt?.prompted() === false
           ? undefined
           : session.prompt(followUpBlocks(text, { ...loop.followUp, attachments, paths })),
       );
