@@ -6,6 +6,7 @@ import {
   claimMemberMessages,
   deferToNextTurn,
   deliverMemberMessages,
+  interruptForMessages,
   noteMessageDelay,
   removeMemberMessages,
   setMemberMessageStatus,
@@ -63,6 +64,11 @@ export function pgRunInbox(db: Db): RunInbox {
     },
     requestStop: async (runId) => {
       await requestCancel(db, runId);
+    },
+    interruptFor: async (ids, topRunId) => {
+      const interrupting = await interruptForMessages(db, ids, topRunId);
+      if (interrupting) await requestCancel(db, topRunId);
+      return interrupting;
     },
     settleAtRunEnd: (runId, end) => settleRunMessages(db, runId, end),
   };

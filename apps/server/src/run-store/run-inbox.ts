@@ -42,6 +42,7 @@ export interface RunInbox {
   chatAsksAmong(ids: readonly string[]): Promise<ReadonlyMap<string, ChatAsk>>;
   chatAskPrompt(ask: ChatAsk): Promise<string>;
   markAskSteered(askId: string, topRunId: string): Promise<void>;
+  interruptFor(ids: readonly string[], topRunId: string): Promise<boolean>;
   requestStop(runId: string): Promise<void>;
   settleAtRunEnd(runId: string, end: RunEnd): Promise<void>;
 }

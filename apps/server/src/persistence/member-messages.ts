@@ -197,6 +197,38 @@ export async function setMemberMessageStatus(
   );
 }
 
+export async function interruptForMessages(
+  db: Queryable,
+  ids: readonly string[],
+  topRunId: string,
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `WITH running AS (
+       SELECT id FROM runs
+       WHERE id = $2 AND cancel_requested_at IS NULL AND finished_at IS NULL
+       FOR UPDATE)
+     UPDATE member_messages SET status = 'interrupting', handed_at = NULL, delay = NULL
+     WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')
+       AND EXISTS (SELECT 1 FROM running)`,
+    [ids, topRunId],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export async function missInterruptingOnStop(db: Queryable, runId: string): Promise<void> {
+  await db.query(
+    `WITH RECURSIVE tree AS (
+       SELECT id FROM runs WHERE id = $1
+       UNION ALL
+       SELECT child.id FROM runs child JOIN tree ON child.parent_run_id = tree.id
+     )
+     UPDATE member_messages SET status = 'missed', handed_at = NULL, delay = NULL
+     WHERE status = 'interrupting' AND message_id IS NULL
+       AND run_id IN (SELECT id FROM tree)`,
+    [runId],
+  );
+}
+
 export async function removeMemberMessages(db: Queryable, ids: readonly string[]): Promise<void> {
   if (ids.length === 0) return;
   await db.query('DELETE FROM member_messages WHERE id = ANY($1::uuid[])', [ids]);

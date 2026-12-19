@@ -109,9 +109,8 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   };
   const interrupt = async (messages: readonly MemberMessage[]) => {
     if (done) return;
-    await inbox.setMessageStatus(idsOf(messages), 'interrupting');
+    if (!(await inbox.interruptFor(idsOf(messages), topRunId))) return leaveForStop(messages);
     await announce(messages, 'interrupting');
-    await inbox.requestStop(topRunId);
   };
   const missed = async (messages: readonly MemberMessage[]) => {
     await inbox.setMessageStatus(idsOf(messages), 'missed');

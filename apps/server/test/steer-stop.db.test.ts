@@ -7,9 +7,11 @@ import {
   deliverMemberMessages,
   getMemberMessage,
   insertMemberMessage,
+  interruptForMessages,
   setMemberMessageStatus,
   settleRunMessages,
 } from '../src/persistence/member-messages.ts';
+import { stopRun } from '../src/workflow/stop-run.ts';
 import type { ShotAnchor } from '../src/persistence/browser-screenshots.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
@@ -138,6 +140,30 @@ describe('stopping a turn with messages sent to it', () => {
 
     expect(await status(interrupting)).toBe('interrupting');
     expect(await status(waiting)).toBe('queued');
+  });
+
+  it('marks a message Spark was stopping the turn for missed when the user presses Stop', async () => {
+    const { conversationId, runId } = await turn();
+    const urgent = await steer(conversationId, runId);
+    const waiting = await steer(conversationId, runId);
+    expect(await interruptForMessages(t.db, [urgent], runId)).toBe(true);
+
+    await stopRun(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
+
+    expect(await status(urgent)).toBe('missed');
+    expect(await status(waiting)).toBe('missed');
+  });
+
+  it('does not stop the turn for a message once Stop was requested', async () => {
+    const { conversationId, runId } = await turn();
+    const late = await steer(conversationId, runId);
+    await stopRun(t.db, runId);
+
+    expect(await interruptForMessages(t.db, [late], runId)).toBe(false);
+    await settleRunMessages(t.db, runId, { stopped: true });
+
+    expect(await status(late)).toBe('missed');
   });
 
   it('is safe to run twice', async () => {
