@@ -177,7 +177,8 @@ export function settle(fate: MessageFate): MessageFate {
 }
 
 function runEnd(fate: MessageFate): MessageFate {
-  if (fate.runEnded || !fate.lease) return fate;
+  if (fate.runEnded) return fate;
+  if (!fate.lease) return delivered(fate);
   return { ...settle(fate), runEnded: true, unanswered: false, stored: false };
 }
 

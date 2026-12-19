@@ -313,11 +313,12 @@ export interface RunEnd {
 
 export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Promise<void> {
   await withTransaction(db, async (client) => {
-    if (end.lease && !(await holdsLease(client, end.lease))) return;
+    const holds = !end.lease || (await holdsLease(client, end.lease));
     await client.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [end.topRunId ?? runId]);
     for (const { id, at, overdue, anchor } of end.accepted ?? []) {
       await deliverMemberMessages(client, [id], runId, anchor, overdue ? 'held' : null, at);
     }
+    if (!holds) return;
     await settleUnreceived(client, runId, end);
     await unsteerMissedAsks(client, end.unknown ?? []);
   });

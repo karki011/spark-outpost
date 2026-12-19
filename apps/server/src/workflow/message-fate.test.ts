@@ -183,12 +183,16 @@ describe('the fate of a message sent during a turn, over random orders of events
     );
   });
 
-  it('is neither claimed nor settled by a worker that lost its lease', async () => {
+  it('is neither claimed nor settled by a worker that lost its lease, which may only record an acceptance its agent gave', async () => {
     await fc.assert(
       fc.property(messages, sequences, (message, events) => {
         everyStep(message, events, ({ before, event, after }) => {
-          const fenced = event.type === 'claimed' || event.type === 'run_end';
-          if (!before.lease && fenced) sameRow(before, after);
+          if (before.lease) return;
+          if (event.type === 'claimed') sameRow(before, after);
+          if (event.type !== 'run_end') return;
+          const recorded = after.status === 'delivered' && before.status !== 'delivered';
+          if (recorded) expect(before.acceptedAt).not.toBeNull();
+          else sameRow(before, after);
         });
       }),
       RUNS,

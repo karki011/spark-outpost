@@ -344,6 +344,22 @@ describe('stopping a turn with messages sent to it', () => {
     expect(await status(waiting)).toBe('queued');
   });
 
+  it('still records a message its agent accepted when the worker settling the turn lost its lease', async () => {
+    const { conversationId, runId } = await turn();
+    const lease = (await claimNextJob(t.db, 30))!;
+    const taken = await steer(conversationId, runId);
+    await claimMemberMessages(t.db, runId, runId, true);
+    await expireLeases(t, runId);
+    const at = new Date();
+
+    await settleRunMessages(t.db, runId, { stopped: false, lease, accepted: [{ id: taken, at }] });
+
+    expect(await getMemberMessage(t.db, taken)).toMatchObject({
+      status: 'delivered',
+      deliveredAt: at.toISOString(),
+    });
+  });
+
   it('settles the turn’s messages for the worker that holds its lease', async () => {
     const { conversationId, runId } = await turn();
     const lease = (await claimNextJob(t.db, 30))!;
