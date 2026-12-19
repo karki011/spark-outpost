@@ -26,6 +26,7 @@ interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ section, onSection, onClose, onOpenChat }: SettingsDialogProps) {
+  const backdropPress = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const onCloseRef = useRef(onClose);
@@ -71,8 +72,15 @@ export function SettingsDialog({ section, onSection, onClose, onOpenChat }: Sett
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={reveal}
+      onPointerDownCapture={(event) => {
+        backdropPress.current = event.target === event.currentTarget;
+      }}
+      onPointerUpCapture={(event) => {
+        if (event.target !== event.currentTarget) backdropPress.current = false;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (backdropPress.current && event.target === event.currentTarget) onClose();
+        backdropPress.current = false;
       }}
     >
       <motion.div

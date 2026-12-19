@@ -1,3 +1,4 @@
+import { animationsSettled } from './settle.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { clickSettings } from './command-menu.ts';
@@ -67,6 +68,17 @@ test('clicking the backdrop dismisses Settings and leaves Spark open', async ({ 
   await clickSettings(page);
   const dialog = page.getByRole('dialog', { name: 'General' });
   await expect(dialog).toBeVisible();
+  for (const [from, to] of [
+    [720, 8],
+    [8, 720],
+  ] as const) {
+    await page.mouse.move(from, 400);
+    await page.mouse.down();
+    await page.mouse.move(to, 400, { steps: 5 });
+    await page.mouse.up();
+    await animationsSettled(page);
+    await expect(dialog).toBeVisible();
+  }
   await page.locator('.set').click({ position: { x: 8, y: 8 } });
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
