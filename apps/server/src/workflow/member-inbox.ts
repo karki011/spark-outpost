@@ -4,16 +4,26 @@ import {
   type MemberMessage,
 } from '@spark-outpost/contracts';
 import { newId } from '../persistence/ids.ts';
+import type { Lease } from '../persistence/jobs.ts';
 import { shotAnchor } from '../persistence/browser-screenshots.ts';
-import type { RunInbox } from '../run-store/run-inbox.ts';
+import type { RunInbox, ShotAnchor } from '../run-store/run-inbox.ts';
 import type {
   ProviderMessage,
   SteerOutcome,
+  SteerReceipt,
   SteerRequests,
   TurnInbox,
 } from '../providers/provider.ts';
+import {
+  INBOX_HOLD_CEILING_MS,
+  STEER_ANSWER_TIMEOUT_MS,
+  STEER_NOTICE_MS,
+} from '../providers/steer-limits.ts';
 import { steeredAsks, type RecordObservation } from '../threads/steered-ask.ts';
 import type { Append } from './agent-turn.ts';
+import { deliveryRecords, type Acceptance } from './delivery-records.ts';
+import { deferrals } from './late-inbox.ts';
+import { answerAction, outcomeUnknown } from './message-fate.ts';
 import { runEvents } from './run-events.ts';
 
 export const MESSAGE_HEADING = '## Message from the user';
@@ -27,14 +37,27 @@ interface InboxOptions {
   conversationId: string;
   runId: string;
   topRunId: string;
+  lease?: Lease;
   pollMs: number;
   answerWaitMs?: number;
+  steerTimeoutMs?: number;
+  steerNoticeMs?: number;
+  holdCeilingMs?: number;
   append: Append;
   replySoFar?: () => { shown: string; held: number };
   observed?: RecordObservation;
+  onSteerWait?: (waiting: number) => void;
 }
 
 const ANSWER_WAIT_MS = 5_000;
+
+type Sender = (text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>;
+
+interface Handing {
+  kept: boolean;
+  late?: boolean;
+  receipt: SteerReceipt;
+}
 
 export function messagePrompt(messages: readonly Pick<MemberMessage, 'body'>[]): string {
   const bodies = messages.map((message) => message.body.trim());
@@ -42,48 +65,81 @@ export function messagePrompt(messages: readonly Pick<MemberMessage, 'body'>[]):
   return `${MESSAGE_HEADING}\n${shown}\n\nThe user sent this to you directly while you work. Act on it first, then finish what you were doing and reply with both.`;
 }
 
+const idsOf = (messages: readonly MemberMessage[]) => messages.map((message) => message.id);
+
 export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberInbox {
   const { conversationId, runId, topRunId, append } = options;
+  const steerTimeoutMs = options.steerTimeoutMs ?? STEER_ANSWER_TIMEOUT_MS;
+  const steerNoticeMs = options.steerNoticeMs ?? STEER_NOTICE_MS;
+  const holdCeilingMs = options.holdCeilingMs ?? INBOX_HOLD_CEILING_MS;
   const anchor = () => {
     const reply = options.replySoFar?.();
     return reply ? shotAnchor(reply.shown, reply.held) : null;
   };
-  let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
+  let send: Sender | null = null;
   let unsteerable = false;
   const leadsTurn = runId === topRunId;
   let polling: Promise<void> | null = null;
-  let inFlight: string[] = [];
   let done = false;
+  let stopping = false;
+  let closed = false;
   let leave: () => void = () => undefined;
   const left = new Promise<'left'>((resolve) => {
     leave = () => resolve('left');
   });
+  let close: () => void = () => undefined;
+  const closing = new Promise<'closing'>((resolve) => {
+    close = () => resolve('closing');
+  });
+  const unanswered = new Set<string>();
+  const doubted = new Set<string>();
+  const refusedLate = new Set<string>();
+  const silent = new Set<string>();
+  const heldSince = new Map<string, number>();
+  const heldLong = new Set<string>();
+  const heldNoted = new Set<string>();
   const handedBack = new Set<string>();
   const asks = steeredAsks(inbox, topRunId, options.observed);
   const fromChats = new Map<string, ChatAsk>();
   const asksAmong = (messages: readonly MemberMessage[]) =>
     messages.flatMap((message) => fromChats.get(message.id) ?? []);
   const handedOver = new Set<string>();
+  const openAnswers = new Set<Promise<void>>();
+  const settlingLate = new Set<Promise<void>>();
+  const stored = new Set<string>();
+  const deferral = deferrals(inbox, topRunId, append);
+  const announceIds = (ids: readonly string[], status: string) =>
+    append(runEvents.activity(newId(), MEMBER_MESSAGE_ACTIVITY, { ids, status }), {
+      bestEffort: true,
+    });
+  const noted = (write: Promise<unknown>) =>
+    write.catch((error: unknown) =>
+      console.error(`Run ${runId}: could not note where a message is`, error),
+    );
+  const noting = new Set<Promise<unknown>>();
+  const aside = (write: Promise<unknown>) => {
+    const written: Promise<unknown> = noted(write).finally(() => noting.delete(written));
+    noting.add(written);
+    return written;
+  };
   const announce = (messages: readonly MemberMessage[], status: string) =>
-    append(
-      runEvents.activity(newId(), MEMBER_MESSAGE_ACTIVITY, {
-        ids: messages.map((message) => message.id),
-        status,
-      }),
-    );
+    announceIds(idsOf(messages), status);
+  const answeredBy = (messages: readonly MemberMessage[]) => {
+    const wereSilent = messages.filter((message) => silent.delete(message.id)).length > 0;
+    for (const message of messages) unanswered.delete(message.id);
+    if (wereSilent) options.onSteerWait?.(silent.size);
+  };
+  const wentSilent = (messages: readonly MemberMessage[]) => {
+    for (const message of messages) silent.add(message.id);
+    options.onSteerWait?.(silent.size);
+  };
   const interrupt = async (messages: readonly MemberMessage[]) => {
-    await inbox.setMessageStatus(
-      messages.map((message) => message.id),
-      'interrupting',
-    );
+    if (done) return;
+    if (!(await inbox.interruptFor(idsOf(messages), topRunId))) return leaveForStop(messages);
     await announce(messages, 'interrupting');
-    await inbox.requestStop(topRunId);
   };
   const missed = async (messages: readonly MemberMessage[]) => {
-    await inbox.setMessageStatus(
-      messages.map((message) => message.id),
-      'missed',
-    );
+    await inbox.setMessageStatus(idsOf(messages), 'missed');
     await announce(messages, 'missed').catch(() => undefined);
   };
   const queueForLater = async (messages: readonly MemberMessage[]) => {
@@ -99,17 +155,18 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     }
     await announce(messages, 'queued');
   };
-  const putBack = async (messages: readonly MemberMessage[]) => {
-    await inbox.setMessageStatus(
-      messages.map((message) => message.id),
-      'queued',
-    );
+  const putBack = (messages: readonly MemberMessage[]) =>
+    inbox.setMessageStatus(idsOf(messages), 'queued');
+  const leaveForStop = (messages: readonly MemberMessage[]) => {
+    for (const message of messages) stored.add(message.id);
   };
   const sendUnsteered = async (messages: readonly MemberMessage[]) => {
     if (!leadsTurn) {
       await putBack(messages);
+      await deferral.defer();
       return;
     }
+    if (stopping) return leaveForStop(messages);
     const waits = (message: MemberMessage) =>
       handedOver.has(message.id) || fromChats.has(message.id);
     const queued = messages.filter(waits);
@@ -119,7 +176,162 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const onlyWaiting =
       sentNow.some((message) => message.attachmentIds?.length) ||
       (await inbox.childRunsWaiting(topRunId)) > 0;
+    if (stopping) return leaveForStop(sentNow);
     await (onlyWaiting ? queueForLater(sentNow) : interrupt(sentNow));
+  };
+  const refused = async (messages: readonly MemberMessage[]) => {
+    const urgent = messages.filter((message) => message.urgency === 'now');
+    await putBack(messages.filter((message) => message.urgency !== 'now'));
+    if (urgent.length > 0) await sendUnsteered(urgent);
+  };
+  const tellDelivered = async (delivered: readonly MemberMessage[]) => {
+    if (delivered.length === 0) return;
+    await asks.delivered(asksAmong(delivered));
+    await announce(delivered, 'delivered');
+  };
+  const markDelivered = async ({ messages, anchor, overdue, at }: Acceptance) => {
+    asks.read(asksAmong(messages));
+    const delay = overdue ? 'held' : null;
+    const delivered = await inbox.deliverMessages(idsOf(messages), runId, anchor, delay, at);
+    if (overdue && delivered.length > 0) {
+      console.warn(
+        `Run ${runId}: ${delivered.length} held message(s) passed the hold ceiling and went to the agent as a follow-up prompt.`,
+      );
+    }
+    return delivered;
+  };
+  const records = deliveryRecords({ runId, deliver: markDelivered, tell: tellDelivered });
+  const receiptFor = (messages: readonly MemberMessage[]): Handing => {
+    const handing: Handing = {
+      kept: false,
+      receipt: {
+        stored(late) {
+          handing.kept = true;
+          handing.late = late;
+          for (const message of messages) stored.add(message.id);
+        },
+        prompted() {
+          if (done || !handing.kept) return false;
+          handing.kept = false;
+          for (const message of messages) stored.delete(message.id);
+          void records.accepted(messages, anchor(), handing.late === true);
+          return true;
+        },
+        promptFailed() {
+          for (const message of messages) doubted.add(message.id);
+        },
+      },
+    };
+    return handing;
+  };
+  const heldBack = async (messages: readonly MemberMessage[]) => {
+    await putBack(messages);
+    const now = Date.now();
+    for (const message of messages) if (!heldSince.has(message.id)) heldSince.set(message.id, now);
+    const fresh = messages.filter((message) => !heldNoted.has(message.id));
+    const long = messages.filter(
+      (message) =>
+        !heldLong.has(message.id) && now - (heldSince.get(message.id) ?? now) >= holdCeilingMs,
+    );
+    for (const message of long) heldLong.add(message.id);
+    if (long.length > 0) {
+      console.warn(
+        `Run ${runId}: ${long.length} message(s) have been held back for over ${holdCeilingMs} ms and are still not with the agent.`,
+      );
+    }
+    if (fresh.length === 0) return;
+    await inbox.noteMessageDelay(idsOf(fresh), 'held');
+    await announce(fresh, 'held');
+    for (const message of fresh) heldNoted.add(message.id);
+  };
+  const isStored = (message: MemberMessage) => stored.has(message.id);
+  const settle = async (
+    messages: readonly MemberMessage[],
+    outcome: SteerOutcome,
+    at: ShotAnchor | null,
+  ) => {
+    const action = answerAction(outcome, 'running', messages.some(isStored));
+    if (action === 'hold') await heldBack(messages);
+    else if (action === 'refuse') await refused(messages);
+    else if (action !== 'ignore') await records.accepted(messages, at, action === 'accept_overdue');
+  };
+  const settleLate = async (
+    messages: readonly MemberMessage[],
+    outcome: SteerOutcome,
+    at: ShotAnchor | null,
+  ) => {
+    const open = messages.filter((message) => unanswered.has(message.id));
+    if (closed || stopping || open.length === 0) return;
+    answeredBy(open);
+    if (!done) return settle(open, outcome, at);
+    const action = answerAction(outcome, 'closing', open.some(isStored));
+    if (action === 'refuse') for (const message of open) refusedLate.add(message.id);
+    else if (action !== 'ignore') await records.accepted(open, at, action === 'accept_overdue');
+  };
+  const awaitLate = (
+    messages: readonly MemberMessage[],
+    answered: Promise<SteerOutcome>,
+    at: ShotAnchor | null,
+  ) => {
+    const answer: Promise<void> = answered
+      .then((late) => {
+        const settling: Promise<void> = settleLate(messages, late, at)
+          .catch((error: unknown) =>
+            console.error('Could not record a late steering answer', error),
+          )
+          .finally(() => settlingLate.delete(settling));
+        settlingLate.add(settling);
+      })
+      .finally(() => openAnswers.delete(answer));
+    openAnswers.add(answer);
+  };
+  const answerWithin = async (answered: Promise<SteerOutcome>, ms: number) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const passed = new Promise<'unanswered'>((resolve) => {
+      timer = setTimeout(() => resolve('unanswered'), ms);
+    });
+    const first = await Promise.race([answered, passed, closing]);
+    clearTimeout(timer);
+    return first;
+  };
+  const handOver = async (
+    messages: readonly MemberMessage[],
+    message: ProviderMessage,
+    sender: Sender,
+  ) => {
+    const at = anchor();
+    for (const message of messages) unanswered.add(message.id);
+    const answered = sender(message, receiptFor(messages).receipt).catch((): SteerOutcome => false);
+    const deadline = Date.now() + steerTimeoutMs;
+    let told: Promise<unknown> = Promise.resolve();
+    let first = await answerWithin(answered, Math.min(steerNoticeMs, steerTimeoutMs));
+    if (first === 'unanswered' && steerNoticeMs < steerTimeoutMs) {
+      told = aside(announce(messages, 'handed'));
+      first = await answerWithin(answered, Math.max(0, deadline - Date.now()));
+    }
+    if (first === 'closing') {
+      if (!stopping) awaitLate(messages, answered, at);
+      return;
+    }
+    if (first === 'unanswered') {
+      console.warn(
+        `Run ${runId}: the agent has not answered a steering request for ${messages.length} message(s) in ${steerTimeoutMs} ms. Later messages go ahead.`,
+      );
+      wentSilent(messages);
+      const notes = aside(
+        told
+          .then(() => noted(inbox.noteMessageDelay(idsOf(messages), 'unanswered')))
+          .then(() => announce(messages, 'unanswered')),
+      );
+      awaitLate(
+        messages,
+        notes.then(() => answered),
+        at,
+      );
+      return;
+    }
+    answeredBy(messages);
+    await settle(messages, first, at);
   };
   const prompt = async (messages: readonly MemberMessage[]): Promise<ProviderMessage | null> => {
     const own = messages.filter((message) => !fromChats.has(message.id));
@@ -136,16 +348,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     }
   };
   const claim = async (urgentOnly: boolean) => {
-    const claimed = await inbox.claimMessages(runId, topRunId, urgentOnly, anchor());
+    const claimed = await inbox.claimMessages(runId, topRunId, urgentOnly, options.lease);
     if (claimed.length === 0) return claimed;
     try {
       for (const [id, ask] of await asks.among(claimed)) fromChats.set(id, ask);
       return claimed;
     } catch {
-      await inbox.setMessageStatus(
-        claimed.map((item) => item.id),
-        'queued',
-      );
+      await putBack(claimed);
       return [];
     }
   };
@@ -157,39 +366,20 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       handedOver.add(id);
     }
   };
+  const pollUnattached = async () => {
+    if (!unsteerable) return;
+    if (leadsTurn) await refused(await claim(true));
+    else await deferral.defer();
+  };
   const poll = async () => {
     if (done) return;
     await handQueue().catch(() => undefined);
-    if (send === null && !(leadsTurn && unsteerable)) return;
-    const claimed = await claim(send === null);
+    const sender = send;
+    if (sender === null) return pollUnattached();
+    const claimed = await claim(false);
     if (claimed.length === 0) return;
-    if (send) {
-      const message = await prompt(claimed);
-      if (message === null) return;
-      inFlight = claimed.map((item) => item.id);
-      const outcome = await Promise.race([send(message), left]);
-      if (outcome === 'left') return;
-      inFlight = [];
-      if (outcome === 'later') {
-        await inbox.setMessageStatus(
-          claimed.map((item) => item.id),
-          'queued',
-        );
-        return;
-      }
-      if (outcome) {
-        await asks.delivered(asksAmong(claimed));
-        await announce(claimed, 'delivered');
-        return;
-      }
-    }
-    const urgent = claimed.filter((message) => message.urgency === 'now');
-    const later = claimed.filter((message) => message.urgency !== 'now');
-    await inbox.setMessageStatus(
-      later.map((message) => message.id),
-      'queued',
-    );
-    if (urgent.length > 0) await sendUnsteered(urgent);
+    const message = await prompt(claimed);
+    if (message !== null) await handOver(claimed, message, sender);
   };
   const timer = setInterval(() => {
     polling ??= poll()
@@ -214,24 +404,44 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       if (claimed.length === 0) return null;
       const message = await prompt(claimed);
       if (message === null) return null;
-      await asks.delivered(asksAmong(claimed)).catch(() => undefined);
-      await announce(claimed, 'delivered').catch(() => undefined);
-      return message;
+      const { receipt } = receiptFor(claimed);
+      receipt.stored(false);
+      return { message, receipt };
     },
     async dispose(stopped = false) {
       done = true;
       clearInterval(timer);
-      if (stopped) leave();
-      let gaveUp = false;
-      const giveUp = setTimeout(() => {
-        gaveUp = true;
-        leave();
-      }, options.answerWaitMs ?? ANSWER_WAIT_MS);
+      stopping = stopped;
+      close();
       await polling;
+      await Promise.all(noting);
+      if (stopped) leave();
+      const giveUp = setTimeout(leave, options.answerWaitMs ?? ANSWER_WAIT_MS);
+      await Promise.race([Promise.all(openAnswers), left]);
+      while (settlingLate.size > 0) await Promise.all(settlingLate);
+      closed = true;
       clearTimeout(giveUp);
-      if (stopped) await inbox.markUnreadOnStop(runId);
-      else if (gaveUp && inFlight.length > 0) await inbox.setMessageStatus(inFlight, 'missed');
-      await inbox.markMissedMessages(runId);
+      await records.settled();
+      await noted(deferral.announce());
+      const handed = [...new Set([...unanswered, ...stored, ...refusedLate])];
+      const unknown = [...new Set([...handed, ...doubted])].filter((id) =>
+        outcomeUnknown({
+          unanswered: unanswered.has(id),
+          stored: stored.has(id),
+          promptFailed: doubted.has(id),
+        }),
+      );
+      unanswered.clear();
+      silent.clear();
+      stored.clear();
+      await inbox.settleAtRunEnd(runId, {
+        stopped,
+        topRunId,
+        unknown,
+        handed,
+        accepted: records.unrecorded(),
+        ...(options.lease ? { lease: options.lease } : {}),
+      });
     },
   };
 }

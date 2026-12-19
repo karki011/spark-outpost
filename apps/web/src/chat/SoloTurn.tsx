@@ -66,6 +66,7 @@ import { shownSubagents } from './subagents/subagent-view.ts';
 import { runSeconds, soloChild } from './turns.ts';
 import { capitalized, clockText, hideSecrets } from './status/status-text.ts';
 import { modelOf } from '../crew/chat-agent.ts';
+import { useEndedRunRefresh } from './ended-run-refresh.ts';
 import { useRunStream } from './use-run-stream.ts';
 import { currentTodo, shownTodo, turnTodo } from '../todo/todo-model.ts';
 import { TurnTodo } from '../todo/TurnTodo.tsx';
@@ -144,6 +145,8 @@ export function SoloTurn({
   const leads = streamLeads(stream, finished);
   const active = stream.status === 'connecting' || stream.status === 'running';
   const working = !finished && active;
+  const ended = !finished && !active && streamRunId === run.id;
+  useEndedRunRefresh(detail.conversation.id, ended);
   const approvals = turnApprovals(run, detail, stream, member?.runId ?? null);
   const waiting = working && hasPending(approvals);
   const cards = decidedFirst(approvals);
@@ -226,6 +229,7 @@ export function SoloTurn({
       kind: 'agent',
       ...(waitingText ? { doing: waitingText } : unstarted ? { doing: STARTING } : {}),
       ...(doingTodo ? { todo: doingTodo } : {}),
+      ended,
     },
     working,
     waitingText ? [] : steps,

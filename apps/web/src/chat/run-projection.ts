@@ -7,6 +7,7 @@ import {
   applyBackgroundTaskEvent,
   applySubagentEvent,
   emptySubagentRoster,
+  isTurnWatch,
   modelSwitchSchema,
   orchestrationSchema,
   stepMark,
@@ -275,7 +276,7 @@ function writingAfter(writing: boolean, event: RunEvent): boolean {
 }
 
 export function applyRunEvent(state: RunProjection, seq: number, event: RunEvent): RunProjection {
-  if (seq <= state.lastSeq) return state;
+  if (seq <= state.lastSeq || isTurnWatch(event)) return state;
   const subagents = applySubagentEvent(state.subagents, event);
   const backgroundTasks = applyBackgroundTaskEvent(state.backgroundTasks, event);
   const lastAt = typeof event.timestamp === 'number' ? event.timestamp : null;

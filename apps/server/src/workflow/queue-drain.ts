@@ -25,6 +25,7 @@ import {
   markMessageSent,
   missedMessage,
   removeMemberMessages,
+  settleLeftoversOfStoppedRuns,
   urgentLeftovers,
 } from '../persistence/member-messages.ts';
 import { chatTurn, notFollowUp } from '../persistence/chat-turns.ts';
@@ -133,6 +134,7 @@ export async function drainQueue(
     if (!chat) return 'empty';
     if (chat.archived) return 'archived';
     if (await activeTurn(client, conversationId)) return 'busy';
+    await settleLeftoversOfStoppedRuns(client, conversationId);
     if (await chatSparkPaused(client, conversationId)) return 'held';
     const urgent = (await urgentLeftovers(client, conversationId))[0];
     if (urgent) {

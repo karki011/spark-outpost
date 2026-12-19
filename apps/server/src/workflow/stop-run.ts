@@ -1,7 +1,8 @@
 import { isTerminalRunStatus, type Run } from '@spark-outpost/contracts';
 import { withTransaction, type Db } from '../persistence/db.ts';
+import { missUnsentOnStop } from '../persistence/member-messages.ts';
 import { insertRunEvent } from '../persistence/run-events.ts';
-import { getRun, requestCancel } from '../persistence/runs.ts';
+import { getRun, lockTopRun, requestCancel } from '../persistence/runs.ts';
 import { runEvents } from './run-events.ts';
 import { stopTurnTerminals } from './stop-terminals.ts';
 
@@ -16,7 +17,11 @@ export async function stopRun(db: Db, runId: string): Promise<StopResult | null>
   const before = await getRun(db, runId);
   if (!before) return null;
   if (isTerminalRunStatus(before.status)) return { run: before, outcome: 'already_finished' };
-  await requestCancel(db, runId);
+  await withTransaction(db, async (client) => {
+    await lockTopRun(client, runId);
+    await requestCancel(client, runId);
+    await missUnsentOnStop(client, runId);
+  });
   await stopTurnTerminals(db, runId);
   await cancelUnclaimed(db, runId);
   const run = (await getRun(db, runId)) ?? before;

@@ -76,10 +76,13 @@ describe('attachments during an active turn', () => {
       append: async () => null,
     });
     try {
-      expect(await inbox.take()).toMatchObject({
+      const taken = await inbox.take();
+      expect(taken?.message).toMatchObject({
         attachments: [{ name: 'notes.txt', data: Buffer.from('attached context') }],
       });
-      expect((await getMemberMessage(t.db, id))?.status).toBe('delivered');
+      expect((await getMemberMessage(t.db, id))?.status).toBe('queued');
+      expect(taken?.receipt?.prompted()).toBe(true);
+      await expect.poll(async () => (await getMemberMessage(t.db, id))?.status).toBe('delivered');
       expect(
         (await t.db.query('SELECT cancel_requested_at FROM runs WHERE id = $1', [runId])).rows[0]
           ?.cancel_requested_at,

@@ -1,43 +1,67 @@
-import type { ProviderMessage, SteerOutcome, SteerRequests } from '../../providers/provider.ts';
+import type {
+  ProviderMessage,
+  SteerOutcome,
+  SteerReceipt,
+  SteerRequests,
+  TakenMessage,
+} from '../../providers/provider.ts';
+import { INBOX_HOLD_CEILING_MS } from '../../providers/steer-limits.ts';
 
 export interface IdleInbox {
   open(): void;
   close(): void;
   hold(held: boolean): void;
-  deliver(text: ProviderMessage): SteerOutcome;
-  offer(text: ProviderMessage): boolean;
+  deliver(text: ProviderMessage, receipt?: SteerReceipt): SteerOutcome;
+  offer(text: ProviderMessage, receipt?: SteerReceipt, late?: boolean): boolean;
   arrived(): Promise<void>;
-  take(): ProviderMessage | null;
+  take(): TakenMessage | null;
 }
 
-export function createIdleInbox(listening?: SteerRequests): IdleInbox {
-  const waiting: ProviderMessage[] = [];
+export interface HoldCeiling {
+  ceilingMs?: number;
+  now?: () => number;
+}
+
+export function createIdleInbox(listening?: SteerRequests, ceiling: HoldCeiling = {}): IdleInbox {
+  const ceilingMs = ceiling.ceilingMs ?? INBOX_HOLD_CEILING_MS;
+  const now = ceiling.now ?? Date.now;
+  const waiting: TakenMessage[] = [];
   let accepting = false;
   let holding = false;
+  let refusedAt: number | null = null;
   let wake: (() => void) | null = null;
   let stopListening: () => void = () => undefined;
-  const offer = (text: ProviderMessage) => {
+  const offer = (text: ProviderMessage, receipt?: SteerReceipt, late = false) => {
     if (!accepting) return false;
-    waiting.push(text);
+    receipt?.stored(late);
+    waiting.push(receipt ? { message: text, receipt } : { message: text });
     wake?.();
     wake = null;
     return true;
   };
-  const deliver = (text: ProviderMessage): SteerOutcome =>
-    accepting && holding ? 'later' : offer(text);
+  const deliver = (text: ProviderMessage, receipt?: SteerReceipt): SteerOutcome => {
+    if (!accepting || !holding) return offer(text, receipt);
+    refusedAt ??= now();
+    if (now() - refusedAt < ceilingMs) return 'later';
+    refusedAt = null;
+    return offer(text, receipt, true) ? 'overdue' : false;
+  };
   return {
     open() {
       accepting = true;
-      stopListening = listening?.attach(async (text) => deliver(text)) ?? stopListening;
+      stopListening =
+        listening?.attach(async (text, receipt) => deliver(text, receipt)) ?? stopListening;
     },
     close() {
       accepting = false;
       holding = false;
+      refusedAt = null;
       stopListening();
       stopListening = () => undefined;
     },
     hold(held) {
       holding = held;
+      if (!held) refusedAt = null;
     },
     deliver,
     offer,
@@ -59,7 +83,8 @@ export function deliveringWhenIdle(
 ): SteerRequests | undefined {
   if (!steering) return undefined;
   return {
-    attach: (send) => steering.attach(async (text) => inbox.deliver(text) || send(text)),
+    attach: (send) =>
+      steering.attach(async (text, receipt) => inbox.deliver(text, receipt) || send(text, receipt)),
     cannotSteer: () => steering.cannotSteer?.(),
   };
 }

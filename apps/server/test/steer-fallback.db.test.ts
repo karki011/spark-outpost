@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { EventType, SUBAGENTS_ACTIVITY, type RunEvent } from '@spark-outpost/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addToQueue, listQueue } from '../src/persistence/chat-queue.ts';
-import { getMemberMessage, markUnreadAfterCrash } from '../src/persistence/member-messages.ts';
+import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import { handQueueToWaitingTurn } from '../src/persistence/queue-handoff.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
@@ -116,7 +116,7 @@ describe('queued messages while the agent only waits', () => {
     });
     try {
       await expect.poll(() => delivered.length).toBe(1);
-      await expect.poll(() => announced.length).toBe(1);
+      await expect.poll(() => announced.length).toBe(2);
       expect(await getMemberMessage(t.db, id)).toMatchObject({ status: 'delivered' });
       expect(outcomes).toEqual([]);
     } finally {
@@ -124,7 +124,7 @@ describe('queued messages while the agent only waits', () => {
     }
   });
 
-  it('marks a held message missed on Stop and leaves it queued across a crash', async () => {
+  it('marks a held message missed on Stop', async () => {
     const { conversationId, runId } = await waitingTurn();
     const id = randomUUID();
     await sendNow(t.db, conversationId, { id, content: 'Steer' }, target);
@@ -141,8 +141,6 @@ describe('queued messages while the agent only waits', () => {
       return 'later';
     });
     await expect.poll(() => asked).toBeGreaterThan(1);
-    await markUnreadAfterCrash(t.db, runId);
-    await expect.poll(async () => (await getMemberMessage(t.db, id))?.status).toBe('queued');
     await inbox.dispose(true);
     expect(await getMemberMessage(t.db, id)).toMatchObject({ status: 'missed' });
   });

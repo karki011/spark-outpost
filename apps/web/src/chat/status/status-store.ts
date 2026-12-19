@@ -15,6 +15,7 @@ export interface Worker {
   kind: WorkerKind;
   doing?: string;
   todo?: string;
+  ended?: boolean;
 }
 
 export interface LiveInput extends Worker {
@@ -66,6 +67,7 @@ function sameReport(a: LiveReport | undefined, b: LiveInput): boolean {
     a.doing === b.doing &&
     a.todo === b.todo &&
     a.working === b.working &&
+    a.ended === b.ended &&
     a.step === b.step &&
     a.startedAt === b.startedAt &&
     a.outputSeq === b.outputSeq

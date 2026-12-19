@@ -12,6 +12,7 @@ export type RecordObservation = (observation: Observation) => void;
 export interface SteeredAsks {
   among(messages: readonly MemberMessage[]): Promise<ReadonlyMap<string, ChatAsk>>;
   prompt(ask: ChatAsk): Promise<string>;
+  read(asks: readonly ChatAsk[]): void;
   delivered(asks: readonly ChatAsk[]): Promise<void>;
 }
 
@@ -23,9 +24,11 @@ export function steeredAsks(
   return {
     among: (messages) => inbox.chatAsksAmong(messages.map((message) => message.id)),
     prompt: (ask) => inbox.chatAskPrompt(ask),
+    read(asks) {
+      if (asks.length > 0) record?.(STEERED_ASK_OBSERVATION);
+    },
     async delivered(asks) {
       if (asks.length === 0) return;
-      record?.(STEERED_ASK_OBSERVATION);
       for (const ask of asks) await inbox.markAskSteered(ask.id, topRunId);
     },
   };

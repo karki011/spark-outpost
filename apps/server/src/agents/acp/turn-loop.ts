@@ -1,10 +1,10 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type {
-  ProviderMessage,
   ProviderOutput,
   ProviderTurn,
   RequestUsage,
   SteerRequests,
+  TakenMessage,
 } from '../../providers/provider.ts';
 import { WRITE_UP_STEP } from '@spark-outpost/contracts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -68,6 +68,7 @@ export interface PromptLoop {
   steers: boolean;
   steer: (steering: SteerRequests | undefined) => () => void;
   writeUpMs?: number;
+  holdCeilingMs?: number;
   laterWorkMs?: number;
 }
 
@@ -96,7 +97,10 @@ function readNext(session: PromptLoop['session']): Promise<SessionMessage> {
 
 export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
   const { turn, background, steers } = loop;
-  const inbox = createIdleInbox(background && !steers ? turn.steering : undefined);
+  const inbox = createIdleInbox(
+    background && !steers ? turn.steering : undefined,
+    loop.holdCeilingMs === undefined ? {} : { ceilingMs: loop.holdCeilingMs },
+  );
   const steering = background ? deliveringWhenIdle(turn.steering, inbox) : turn.steering;
   const detach = loop.steer(steering);
   try {
@@ -130,15 +134,20 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     sleeping = count.wakesAt !== undefined;
     push([{ kind: 'background_work', ...count }]);
   };
-  const sendPrompt = (message: ProviderMessage) => {
+  const sendPrompt = ({ message, receipt }: TakenMessage) => {
     const text = typeof message === 'string' ? message : message.text;
     const attachments = typeof message === 'string' ? [] : message.attachments;
     const sent = loop.folder
       .prepare(attachments, loop.followUp.support ?? TEXT_ONLY)
       .then((paths) =>
-        signal.aborted
+        signal.aborted || receipt?.prompted() === false
           ? undefined
-          : session.prompt(followUpBlocks(text, { ...loop.followUp, attachments, paths })),
+          : session
+              .prompt(followUpBlocks(text, { ...loop.followUp, attachments, paths }))
+              .catch((error: unknown) => {
+                receipt?.promptFailed();
+                throw error;
+              }),
       );
     failure = untilFailure(sent);
   };
@@ -177,6 +186,12 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     if (background) report({ agents: 0, tasks: 0, names: [] });
   };
 
+  const sendStored = () => {
+    const stored = inbox.take();
+    if (stored) sendPrompt(stored);
+    return stored !== null;
+  };
+
   if (!loop.blocks) startWaiting();
   for (;;) {
     const woken = await Promise.race([
@@ -193,13 +208,13 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     if (woken.kind === 'quiet') {
       endWriteUp();
       stopWaiting();
+      if (sendStored()) continue;
       return stoppedAs;
     }
     if (woken.kind === 'delivered') {
-      const text = inbox.take();
       endWriteUp();
       stopWaiting();
-      if (text) sendPrompt(text);
+      sendStored();
       continue;
     }
     pending = readNext(session);
@@ -215,6 +230,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
         continue;
       }
       const ends = finishedWork(stop) && !signal.aborted;
+      if (ends && sendStored()) continue;
       const busy = background?.busy() === true;
       const writesUp = ends && !busy && background !== null && handedBack;
       const laterWork = ends && !busy && !writesUp && mayStartLaterWork(message.response._meta);
@@ -253,6 +269,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     }
     if (!background?.busy()) {
       stopWaiting();
+      if (sendStored()) continue;
       return stoppedAs;
     }
     inbox.hold(false);

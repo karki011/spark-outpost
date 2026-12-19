@@ -60,15 +60,28 @@ export interface TaskStopRequests {
 
 export type ProviderMessage = string | { text: string; attachments: readonly TurnAttachment[] };
 
-export type SteerOutcome = boolean | 'later';
+export type SteerOutcome = boolean | 'later' | 'overdue';
 
 export interface SteerRequests {
-  attach(send: (text: ProviderMessage) => Promise<SteerOutcome>): () => void;
+  attach(
+    send: (text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>,
+  ): () => void;
   cannotSteer?(): void;
 }
 
+export interface SteerReceipt {
+  stored(late: boolean): void;
+  prompted(): boolean;
+  promptFailed(): void;
+}
+
+export interface TakenMessage {
+  message: ProviderMessage;
+  receipt?: SteerReceipt;
+}
+
 export interface TurnInbox {
-  take(): Promise<ProviderMessage | null>;
+  take(): Promise<TakenMessage | null>;
 }
 
 export interface StoredSession {

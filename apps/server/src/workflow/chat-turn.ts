@@ -14,6 +14,7 @@ import type { ChatTurnContext, ChatTurnDeps, ChatTurnHooks } from './chat-turn-h
 import { withChatPrompt } from './chat-turn-prompt.ts';
 import { chatTurnSteps } from './chat-turn-steps.ts';
 import { failSafely, finishRun } from './execute-run.ts';
+import { withLateInbox } from './late-inbox.ts';
 import { planNote } from './plan-recorder.ts';
 import { noteProjectMove } from './project-move.ts';
 import { withChatFolder } from './chat-folder.ts';
@@ -67,6 +68,16 @@ async function afterReply(
   return result;
 }
 
+function untilNextTurn<T>(start: Start, work: () => Promise<T>): Promise<T> {
+  const { deps, lease, append } = start;
+  const options = {
+    topRunId: lease.runId,
+    append,
+    ...(deps.inboxPollMs === undefined ? {} : { pollMs: deps.inboxPollMs }),
+  };
+  return withLateInbox(deps.runStore, options, work);
+}
+
 async function runAgentCycle(
   start: Start,
   input: RunInput,
@@ -75,7 +86,8 @@ async function runAgentCycle(
   const { deps, lease, append, control, hooks } = start;
   const reply = await runAgentTurn(deps, lease, input, append, control);
   await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
-  const result = await afterReply({ deps, lease, input, append, control }, hooks, reply, seen);
+  const turn = { deps, lease, input, append, control };
+  const result = await untilNextTurn(start, () => afterReply(turn, hooks, reply, seen));
   await finishRun(append, input.identity, result, true);
 }
 
@@ -122,18 +134,22 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     clock.mark('work place');
     const prompted = await withChatPrompt(deps, input, ready.prefs);
     const started = { chat: input.identity.threadId, provider: input.provider };
-    const reply = await runAgentTurn(prompted, lease, input, append, control, {
-      prefs: ready.prefs,
-      clock,
-      onOutput: (output) => {
-        const line = startsReply(output) ? clock.firstOutput() : null;
-        if (line) console.log(`Turn start of chat ${started.chat} (${started.provider}): ${line}`);
-      },
-    });
+    const answer = () =>
+      runAgentTurn(prompted, lease, input, append, control, {
+        prefs: ready.prefs,
+        clock,
+        onOutput: (output) => {
+          const line = startsReply(output) ? clock.firstOutput() : null;
+          if (line) {
+            console.log(`Turn start of chat ${started.chat} (${started.provider}): ${line}`);
+          }
+        },
+      });
+    const reply = await (input.assistant ? untilNextTurn(start, answer) : answer());
     await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
     if (reply.outcome === 'succeeded') await reverted.delivered();
     const turn = { deps: prompted, lease, input, append, control };
-    const result = await afterReply(turn, hooks, reply, seen);
+    const result = await untilNextTurn(start, () => afterReply(turn, hooks, reply, seen));
     await finishRun(append, input.identity, result, true);
   } catch (error) {
     if (error instanceof LeaseLostError || control.reason() === 'lease_lost') return;

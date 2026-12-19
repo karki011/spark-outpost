@@ -4,6 +4,7 @@ import {
   EventType,
   OWN_SUBAGENT_METADATA,
   SUBAGENTS_ACTIVITY,
+  TURN_WATCH_ACTIVITY,
   modelSwitchText,
   type RunEvent,
 } from '@spark-outpost/contracts';
@@ -37,6 +38,20 @@ function replay(list: [number, RunEvent][]): RunProjection {
 }
 
 describe('applyRunEvent', () => {
+  it('does not count a watchdog record as output from the agent', () => {
+    const before = replay([[1, { ...events[0]!, timestamp: 1_000 }]]);
+    const after = applyRunEvent(before, 2, {
+      type: EventType.ACTIVITY_SNAPSHOT,
+      messageId: 'w',
+      activityType: TURN_WATCH_ACTIVITY,
+      content: { state: 'prompt', quiet: true },
+      timestamp: 90_000,
+    } as RunEvent);
+
+    expect(after.lastAt).toBe(1_000);
+    expect(after.lastSeq).toBe(1);
+  });
+
   it('marks the turn as writing while its own reply text streams, until a step or the end', () => {
     const at = (count: number) => replay(events.slice(0, count).map((event, i) => [i + 1, event]));
     expect(at(4).writing).toBe(false);

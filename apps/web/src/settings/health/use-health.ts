@@ -19,12 +19,14 @@ import {
   pluginsHealth,
   projectsHealth,
   providersHealth,
+  quietTurnsHealth,
   rulesHealth,
   terminalsHealth,
   type HealthItem,
 } from './health-model.ts';
 
 const CLOUDFLARE_POLL_MS = 30_000;
+const QUIET_TURNS_POLL_MS = 30_000;
 
 export type HealthSourceState = 'checking' | 'failed' | 'ready';
 
@@ -108,6 +110,15 @@ function useCloudflareSource(): HealthSource {
   };
 }
 
+function useQuietTurnsSource(): HealthSource {
+  const turns = useQuery({
+    queryKey: queryKeys.quietTurns,
+    queryFn: api.listQuietTurns,
+    refetchInterval: usePageHidden() ? false : QUIET_TURNS_POLL_MS,
+  });
+  return source('quiet-turns', 'Quiet turns', turns, quietTurnsHealth);
+}
+
 export function useHealth(): HealthSource[] {
   const rules = useSparkRules();
   const plugins = useUserPlugins();
@@ -120,12 +131,14 @@ export function useHealth(): HealthSource[] {
   const helpers = useHelpersSource();
   const cloudflare = useCloudflareSource();
   const modelCards = useQuery({ queryKey: modelCardsKey, queryFn: modelCardsApi.get });
+  const quietTurns = useQuietTurnsSource();
   return [
     source('rules', 'Spark rules', rules, rulesHealth),
     projects,
     source('plugins', 'Plugins', plugins, (data) => pluginsHealth(data.plugins)),
     source('terminals', 'Terminal sessions', chats, terminalsHealth),
     source('chats', 'Chats', chats, failedChatsHealth),
+    quietTurns,
     source('providers', 'AI providers', setup, (data) => providersHealth(data.providers)),
     source('models', 'Models', modelCards, (data) => modelsHealth(data.retiringPicks)),
     cloudflare,

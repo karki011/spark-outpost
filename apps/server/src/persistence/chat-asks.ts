@@ -164,6 +164,15 @@ export async function markChatAskDelivered(
   );
 }
 
+export async function markSteeredAsksDelivered(db: Queryable): Promise<void> {
+  await db.query(
+    `UPDATE chat_asks a SET delivered_as = 'steer', run_id = COALESCE(r.parent_run_id, r.id)
+     FROM member_messages m JOIN runs r ON r.id = m.delivered_run_id
+     WHERE a.id = m.id AND m.status = 'delivered' AND m.message_id IS NULL
+       AND a.delivered_as IS NULL AND a.settled_at IS NULL`,
+  );
+}
+
 export async function settleChatAsk(
   db: Queryable,
   id: string,
@@ -313,7 +322,19 @@ export async function missedSteeredAsks(db: Queryable): Promise<MissedAsk[]> {
     `SELECT s.id, s.conversation_id, s.body FROM member_messages s
      JOIN chat_asks a ON a.id = s.id
      WHERE s.status = 'missed' AND s.message_id IS NULL AND a.settled_at IS NULL
+       AND s.delay IS DISTINCT FROM 'unanswered'
      ORDER BY s.created_at, s.id`,
   );
   return rows.map((row) => ({ id: row.id, conversationId: row.conversation_id, body: row.body }));
+}
+
+export async function asksWithUnknownSteer(db: Queryable): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT s.id FROM member_messages s
+     JOIN chat_asks a ON a.id = s.id
+     WHERE s.status = 'missed' AND s.message_id IS NULL AND a.settled_at IS NULL
+       AND s.delay = 'unanswered'
+     ORDER BY s.created_at, s.id`,
+  );
+  return rows.map((row) => row.id);
 }

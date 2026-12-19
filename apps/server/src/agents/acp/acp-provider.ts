@@ -41,6 +41,7 @@ export interface AcpProviderOptions {
   signedIn?: SignInCheck;
   liveIdleMs?: number;
   writeUpMs?: number;
+  holdCeilingMs?: number;
   customAgentLaunch?: (agentId: string | null) => Promise<AgentLaunch & { agentName?: string }>;
 }
 
@@ -164,7 +165,8 @@ async function runSession(
         mapper,
         push,
         tools: connected.tools,
-        ...(options.writeUpMs ? { writeUpMs: options.writeUpMs } : {}),
+        ...(options.writeUpMs === undefined ? {} : { writeUpMs: options.writeUpMs }),
+        ...(options.holdCeilingMs === undefined ? {} : { holdCeilingMs: options.holdCeilingMs }),
       }),
       connection.agent.exited,
     ]);

@@ -6,8 +6,8 @@ import { addToQueue, editQueued, listQueue } from '../src/persistence/chat-queue
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import {
   getMemberMessage,
-  markUnreadOnStop,
   setMemberMessageStatus,
+  settleRunMessages,
 } from '../src/persistence/member-messages.ts';
 import { turnObservations } from '../src/persistence/observations.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
@@ -178,7 +178,7 @@ describe('delivering a message from another chat', () => {
     inbox.attach(async () => true);
     await expect.poll(async () => (await askNow(t, id)).deliveredAs).toBe('steer');
     await inbox.dispose();
-    await markUnreadOnStop(t.db, runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
     await finishTurn(t, runId, 'cancelled');
     expect((await getMemberMessage(t.db, id))?.status).toBe('missed');
 

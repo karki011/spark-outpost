@@ -128,7 +128,7 @@ describe('a message sent now while a Spark step runs', () => {
     expect(await stopAsked(runId)).toBeNull();
   });
 
-  it('puts it back for the next reader when the step refuses it', async () => {
+  it('asks the step once and leaves it for the next turn when the step refuses it', async () => {
     const { conversationId, runId } = await runningTurn();
     const step = inbox(conversationId, await sparkStep(runId), runId);
     let asked = 0;
@@ -137,12 +137,14 @@ describe('a message sent now while a Spark step runs', () => {
       return false;
     });
     const id = await sentNow(conversationId);
-    await expect.poll(() => asked).toBeGreaterThan(1);
-    detach();
+    await expect.poll(() => asked).toBe(1);
     await settle();
+    detach();
+    expect(asked).toBe(1);
     expect(await getMemberMessage(t.db, id)).toMatchObject({
       status: 'queued',
       deliveredRunId: null,
+      delay: 'next_turn',
     });
     expect(await stopAsked(runId)).toBeNull();
   });

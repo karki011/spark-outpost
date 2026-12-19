@@ -42,6 +42,7 @@ const STATUS_WORDS: Record<HealthItem['status'], string> = {
   broken: 'Broken',
   failed: 'Failed',
   ignored: 'Ignored',
+  quiet: 'Quiet',
   retiring: 'Retiring',
 };
 

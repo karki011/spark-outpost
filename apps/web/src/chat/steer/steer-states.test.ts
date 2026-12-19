@@ -5,6 +5,7 @@ import { canResend, seenAfter, steerGroups, steerMarks, steerStatus } from './st
 
 const TOP = 'top';
 const DELIVERED_AT = '2026-10-05T10:01:00.000Z';
+const HANDED_AT = '2026-10-05T10:00:45.000Z';
 
 const run = (status: Run['status']) =>
   ({ id: TOP, status, parentRunId: null, provider: 'claude' }) as Run;
@@ -38,6 +39,9 @@ describe('a message sent to a running solo turn', () => {
   it('promises no next step while the turn has shown nothing yet', () => {
     const nothing = { taken: false, answered: false, shown: false };
     expect(steerStatus(steer('a'), live, running, false, nothing).text).toBe(
+      'Sending · Claude gets it once it starts responding',
+    );
+    expect(steerStatus(delivered('a'), live, running, false, nothing).text).toBe(
       'Sent · Claude reads it once it starts responding',
     );
     const steers: TurnRowPart = { kind: 'steers', key: 's', ids: ['a'], wroteAfter: false };
@@ -47,15 +51,77 @@ describe('a message sent to a running solo turn', () => {
     expect(seenAfter([text, steers], 1)).toEqual({ taken: false, answered: false, shown: true });
   });
 
-  it('says it was sent until the agent takes a step after it arrived', () => {
-    expect(steerStatus(steer('a'), live, running, false, NOT_SEEN)).toEqual({
-      text: 'Sent · Claude reads it at its next step',
+  it('tells apart a message still with Spark, one handed over, and one the agent accepted', () => {
+    const handed = steer('a', { handedAt: HANDED_AT });
+    const texts = [steer('a'), handed, delivered('a')].map(
+      (message) => steerStatus(message, live, running, false, NOT_SEEN).text,
+    );
+
+    expect(texts).toEqual([
+      'Sending · Claude gets it at its next step',
+      'Sent · waiting for Claude to pick it up',
+      'Sent · Claude reads it at its next step',
+    ]);
+    expect(steerStatus(handed, live, running, false, NOT_SEEN).tone).toBe('wait');
+  });
+
+  it('says plainly when the agent has not answered the hand-over in time', () => {
+    const unanswered = steer('a', { handedAt: HANDED_AT, delay: 'unanswered' });
+    expect(steerStatus(unanswered, live, running, false, NOT_SEEN)).toEqual({
+      text: "Sent · Claude hasn't picked it up yet",
       tone: 'wait',
     });
-    expect(steerStatus(delivered('a'), live, running, false, NOT_SEEN)).toEqual({
-      text: 'Sent · Claude reads it at its next step',
+  });
+
+  it('says plainly when the agent stayed busy past the limit, before and after it was sent', () => {
+    expect(steerStatus(steer('a', { delay: 'held' }), live, running, false, NOT_SEEN).text).toBe(
+      'Waiting · Claude is busy with background work',
+    );
+    const late = delivered('a', { delay: 'held' });
+    expect(steerStatus(late, live, running, false, NOT_SEEN).text).toBe(
+      'Sent · Claude reads it when its current work ends',
+    );
+    expect(steerStatus(late, live, running, false, TAKEN).text).toBe('Claude took this in');
+  });
+
+  it('says the agent is busy with background work while it holds the message, handed over or not', () => {
+    const waiting = { text: 'Waiting · Claude is busy with background work', tone: 'wait' };
+    const held = steer('a', { delay: 'held' });
+    const heldAndHanded = steer('a', { delay: 'held', handedAt: HANDED_AT });
+
+    expect(steerStatus(held, live, running, false, NOT_SEEN)).toEqual(waiting);
+    expect(steerStatus(heldAndHanded, live, running, false, NOT_SEEN)).toEqual(waiting);
+  });
+
+  it('says a message no agent can take in this turn goes as the next message', () => {
+    const next = steer('a', { delay: 'next_turn' });
+    expect(steerStatus(next, live, running, false, NOT_SEEN)).toEqual({
+      text: 'Goes as your next message when this turn ends',
       tone: 'wait',
     });
+    const claimed = steer('a', { delay: 'next_turn', handedAt: HANDED_AT });
+    expect(steerStatus(claimed, live, running, false, NOT_SEEN).text).toBe(
+      'Sent · waiting for Claude to pick it up',
+    );
+    const ended = detail('succeeded');
+    expect(steerStatus(next, ended, run('succeeded'), false, NOT_SEEN).text).toBe(
+      'Sending this as your next message',
+    );
+  });
+
+  it('keeps messages in different states on separate status lines', () => {
+    const groups = steerGroups(
+      [steer('a'), steer('b', { handedAt: HANDED_AT }), delivered('c')],
+      live,
+      running,
+      false,
+      NOT_SEEN,
+    );
+    expect(groups.map((group) => group.messages.map((message) => message.id))).toEqual([
+      ['a'],
+      ['b'],
+      ['c'],
+    ]);
   });
 
   it('says the agent took it in, with the time it arrived, once anything follows it', () => {
@@ -78,6 +144,15 @@ describe('a message sent to a turn the user stopped', () => {
       tone: 'miss',
     });
     expect(canResend(missed)).toBe(true);
+  });
+
+  it('says delivery could not be confirmed, not that it went unread, when nobody can tell whether the agent got it', () => {
+    const unknown = steer('a', { status: 'missed', delay: 'unanswered' });
+    expect(steerStatus(unknown, stopped, cancelled, false, NOT_SEEN)).toEqual({
+      text: "Spark couldn't confirm Claude got this",
+      tone: 'miss',
+    });
+    expect(canResend(unknown)).toBe(true);
   });
 
   it('says the turn stopped before an answer when the agent took it in and wrote nothing after', () => {

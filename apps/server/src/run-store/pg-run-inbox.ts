@@ -4,10 +4,13 @@ import { chatAsksById, markChatAskDelivered } from '../persistence/chat-asks.ts'
 import { withTransaction, type Db } from '../persistence/db.ts';
 import {
   claimMemberMessages,
-  markMissedMessages,
-  markUnreadOnStop,
+  deferToNextTurn,
+  deliverMemberMessages,
+  interruptForMessages,
+  noteMessageDelay,
   removeMemberMessages,
   setMemberMessageStatus,
+  settleRunMessages,
 } from '../persistence/member-messages.ts';
 import { handQueueToWaitingTurn } from '../persistence/queue-handoff.ts';
 import { requestCancel } from '../persistence/runs.ts';
@@ -42,8 +45,12 @@ async function requeueMessages(
 
 export function pgRunInbox(db: Db): RunInbox {
   return {
-    claimMessages: (runId, topRunId, urgentOnly, anchor) =>
-      claimMemberMessages(db, runId, topRunId, urgentOnly, anchor),
+    claimMessages: (runId, topRunId, urgentOnly, lease) =>
+      claimMemberMessages(db, runId, topRunId, urgentOnly, lease),
+    deliverMessages: (ids, runId, anchor, delay, acceptedAt) =>
+      deliverMemberMessages(db, ids, runId, anchor, delay, acceptedAt),
+    noteMessageDelay: (ids, delay) => noteMessageDelay(db, ids, delay),
+    deferToNextTurn: (topRunId) => deferToNextTurn(db, topRunId),
     setMessageStatus: (ids, status) => setMemberMessageStatus(db, ids, status),
     requeueMessages: (conversationId, messages) => requeueMessages(db, conversationId, messages),
     handQueueToTurn: (conversationId, topRunId, skip) =>
@@ -58,7 +65,11 @@ export function pgRunInbox(db: Db): RunInbox {
     requestStop: async (runId) => {
       await requestCancel(db, runId);
     },
-    markUnreadOnStop: (runId) => markUnreadOnStop(db, runId),
-    markMissedMessages: (runId) => markMissedMessages(db, runId),
+    interruptFor: async (ids, topRunId) => {
+      const interrupting = await interruptForMessages(db, ids, topRunId);
+      if (interrupting) await requestCancel(db, topRunId);
+      return interrupting;
+    },
+    settleAtRunEnd: (runId, end) => settleRunMessages(db, runId, end),
   };
 }

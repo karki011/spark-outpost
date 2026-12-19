@@ -265,7 +265,7 @@ async function turn(
   if (text.includes('#orphan ')) return orphanedCommandTurn(client, sessionId, text, signal);
   if (text.includes(BACKGROUND_TRIGGER)) return backgroundTurn(client, sessionId, text, say);
   if (text.includes(SLEEP_TRIGGER)) return sleepTurn(client, sessionId, text, say);
-  if (text.includes(CYCLE_TRIGGER)) return ownFollowUpTurn(client, sessionId, say);
+  if (text.includes(CYCLE_TRIGGER)) return ownFollowUpTurn(client, sessionId, text, say);
   if (text.includes(HANDBACK_TRIGGER)) return handbackTurn(client, sessionId, text, say);
   if (text.includes(LATER_TRIGGER)) return laterTurn(client, sessionId, text, say, sessionCwd);
   if (isTitleTrigger(text)) return titleTurn(text, client, sessionId, say);

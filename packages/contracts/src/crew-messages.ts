@@ -15,6 +15,9 @@ export type MemberMessageStatus = z.infer<typeof memberMessageStatusSchema>;
 export const memberMessageUrgencySchema = z.enum(['next', 'now']);
 export type MemberMessageUrgency = z.infer<typeof memberMessageUrgencySchema>;
 
+export const memberMessageDelaySchema = z.enum(['held', 'unanswered', 'next_turn']);
+export type MemberMessageDelay = z.infer<typeof memberMessageDelaySchema>;
+
 export const memberMessageSchema = z.object({
   id: z.uuid(),
   runId: z.uuid(),
@@ -27,6 +30,8 @@ export const memberMessageSchema = z.object({
   createdAt: z.string(),
   deliveredAt: z.string().nullable(),
   deliveredRunId: z.uuid().nullable().optional(),
+  handedAt: z.string().nullable().optional(),
+  delay: memberMessageDelaySchema.nullable().optional(),
   textOffset: z.number().int().nonnegative().nullable().optional(),
   textBefore: z.string().nullable().optional(),
   textHeld: z.number().int().nonnegative().nullable().optional(),

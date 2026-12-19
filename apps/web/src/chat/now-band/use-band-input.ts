@@ -188,16 +188,17 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
     ...sparks.map((spark) => spark.runId),
   ]);
   const work = turnRun ? latestWork(live.filter((report) => !elsewhere.has(report.id))) : null;
-  const turn: TurnFact | null = turnRun
-    ? {
-        runId: turnRun.id,
-        doing: turnDoing(leadLabel(leads, turnRun.id), work),
-        since: startedAt(turnRun),
-        quietSince: quietOf(leads, turnRun.id, work),
-        stepped: hasShownWork(detail, turnRun.id),
-        waitingOn: waitingOn(detail, turnRun),
-      }
-    : null;
+  const turn: TurnFact | null =
+    turnRun && reportOf(turnRun.id)?.ended !== true
+      ? {
+          runId: turnRun.id,
+          doing: turnDoing(leadLabel(leads, turnRun.id), work),
+          since: startedAt(turnRun),
+          quietSince: quietOf(leads, turnRun.id, work),
+          stepped: hasShownWork(detail, turnRun.id),
+          waitingOn: waitingOn(detail, turnRun),
+        }
+      : null;
   const roundFacts: RoundFact[] = rounds.map((run) => ({
     runId: run.id,
     title: roundTitle(watches ? roundOfTurn(watches, run.id) : null),

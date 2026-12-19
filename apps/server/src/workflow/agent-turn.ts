@@ -31,6 +31,7 @@ import { publishGrant, publishScope, startBasis } from './publish-context.ts';
 import { openMemberInbox } from './member-inbox.ts';
 import { turnNotes } from '../threads/message-prompt.ts';
 import { createOutputQuiet } from './output-quiet.ts';
+import { watchTurn, type TurnWatchOptions } from './turn-watch.ts';
 import { errorDetails, guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
 import type { RunInput } from './run-input.ts';
@@ -83,6 +84,7 @@ export interface TurnDeps {
   approvalTimeoutMs?: number;
   sessionLimits?: SweepLimits;
   inboxPollMs?: number;
+  turnWatch?: Pick<TurnWatchOptions, 'quietMs' | 'tickMs'>;
   browserPane?: boolean;
   slackcli?: SlackcliFinder;
   assistantIdle?: AssistantIdleCompaction;
@@ -213,16 +215,19 @@ export async function runAgentTurn(
     input.mode === 'do'
       ? watchModeRequests(store, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
       : null;
+  const watcher = watchTurn({ runId: lease.runId, append, ...deps.turnWatch });
   const inbox = input.assistant
     ? null
     : openMemberInbox(store, {
         conversationId: input.identity.threadId,
         runId: lease.runId,
         topRunId: input.parentRunId ?? lease.runId,
+        lease,
         pollMs: deps.inboxPollMs ?? INBOX_POLL_MS,
         append,
         replySoFar: () => replySoFar(),
         observed: observations.record,
+        onSteerWait: watcher.steersUnanswered,
       });
   const showTitle = (title: string) => store.applyReportedTitle(lease, title, secretValues);
   const sessionTitle = createSessionTitleWatch(secretValues, userTitleToSend(input), showTitle);
@@ -327,6 +332,7 @@ export async function runAgentTurn(
         projectRoots: input.projectRoots,
         signal: control.signal,
         observe: (output) => {
+          watcher.observe(output);
           if (output.kind === 'session') session?.noteSession(output);
           assistantTurn?.see(output);
           edits?.see(output);
@@ -474,6 +480,7 @@ export async function runAgentTurn(
     return ended(result('failed', shown));
   } finally {
     parking.release();
+    await watcher.dispose();
     modeWatch?.dispose();
     taskBridge.dispose();
     await inbox

@@ -25,7 +25,7 @@ function openStep(steps: readonly RunStep[]): string | null {
 }
 
 export function useLiveReport(
-  { id, name, provider, kind, doing, todo }: Worker,
+  { id, name, provider, kind, doing, todo, ended }: Worker,
   working: boolean,
   steps: readonly RunStep[],
   startedAt: number | null = null,
@@ -46,8 +46,9 @@ export function useLiveReport(
       ...(seq !== null ? { outputSeq: seq } : {}),
       ...(doing ? { doing } : {}),
       ...(todo ? { todo } : {}),
+      ...(ended ? { ended } : {}),
     });
-  }, [store, id, name, provider, kind, doing, todo, working, step, startedAt, seq]);
+  }, [store, id, name, provider, kind, doing, todo, ended, working, step, startedAt, seq]);
   useEffect(() => () => store?.forget(id), [store, id]);
 }
 

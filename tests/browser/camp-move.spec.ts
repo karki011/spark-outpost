@@ -218,6 +218,7 @@ test('the Chat actions menu takes Home and End, ArrowRight opens Move to camp, a
   page,
 }) => {
   await expect(page.locator('.chat-title')).toHaveText(CHAT);
+  await expect(page.getByText('Apple Pay is in on the checkout page.')).toBeVisible();
   const actions = page.getByRole('button', { name: /^Chat actions/ });
   await actions.focus();
   await page.keyboard.press('Enter');

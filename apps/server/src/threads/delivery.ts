@@ -1,6 +1,9 @@
 import type { AppEvent } from '@spark-outpost/contracts';
 import { addToQueue } from '../persistence/chat-queue.ts';
 import {
+  asksWithUnknownSteer,
+  getChatAsk,
+  markSteeredAsksDelivered,
   missedSteeredAsks,
   returnAskToWaiting,
   undeliveredAskIds,
@@ -39,6 +42,13 @@ async function requeue(db: Db, missed: MissedAsk): Promise<void> {
       'front',
     );
   });
+}
+
+async function endAsUnknown(db: Db, id: string): Promise<void> {
+  const ask = await getChatAsk(db, id);
+  if (!ask) return;
+  const end = await endNoReply(db, ask, NO_REPLY_REASONS.unknown);
+  if (end.settled) await auditAskEnd(db, ask, 'no_reply', NO_REPLY_REASONS.unknown);
 }
 
 function turnReply(ended: EndedAsk): string {
@@ -90,8 +100,16 @@ export async function deliveryPass(
   resolveTarget: ResolveTarget,
   options: PassOptions = {},
 ): Promise<void> {
+  await step('A message between chats an agent took was not marked as delivered', () =>
+    markSteeredAsksDelivered(db),
+  );
   await each('A missed message between chats was not queued', await missedSteeredAsks(db), (ask) =>
     requeue(db, ask),
+  );
+  await each(
+    'A message between chats with an unknown delivery was not ended',
+    await asksWithUnknownSteer(db),
+    (id) => endAsUnknown(db, id),
   );
   await each(
     'A message between chats was not settled',

@@ -20,6 +20,19 @@ export async function countActiveRuns(db: Queryable): Promise<number> {
   return rows[0]?.count ?? 0;
 }
 
+export async function lockTopRun(db: Queryable, id: string): Promise<void> {
+  await db.query(
+    `WITH RECURSIVE up AS (
+       SELECT id, parent_run_id FROM runs WHERE id = $1
+       UNION ALL
+       SELECT parent.id, parent.parent_run_id FROM runs parent JOIN up ON parent.id = up.parent_run_id
+     )
+     SELECT 1 FROM runs
+     WHERE id = (SELECT id FROM up WHERE parent_run_id IS NULL) FOR UPDATE`,
+    [id],
+  );
+}
+
 export async function requestCancel(db: Queryable, id: string): Promise<Run | null> {
   await db.query(
     `WITH RECURSIVE tree AS (

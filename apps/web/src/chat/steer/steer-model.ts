@@ -29,14 +29,43 @@ interface StateFacts {
   seen: SteerSeen;
 }
 
-function sentState({ name, seen }: Pick<StateFacts, 'name' | 'seen'>): SteerStatus {
-  const when = seen.shown ? 'at its next step' : 'once it starts responding';
-  return { text: `Sent · ${name} reads it ${when}`, tone: 'wait' };
+type Reader = Pick<StateFacts, 'name' | 'seen'>;
+
+const waiting = (text: string): SteerStatus => ({ text, tone: 'wait' });
+
+function nextRead({ seen }: Reader): string {
+  return seen.shown ? 'at its next step' : 'once it starts responding';
+}
+
+function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
+  const { name } = reader;
+  if (message.delay === 'held') {
+    return waiting(`Waiting · ${name} is busy with background work`);
+  }
+  if (message.handedAt) {
+    return waiting(
+      message.delay === 'unanswered'
+        ? `Sent · ${name} hasn't picked it up yet`
+        : `Sent · waiting for ${name} to pick it up`,
+    );
+  }
+  if (message.delay === 'next_turn') {
+    return waiting('Goes as your next message when this turn ends');
+  }
+  return waiting(`Sending · ${name} gets it ${nextRead(reader)}`);
+}
+
+function acceptedState(message: MemberMessage, reader: Reader): SteerStatus {
+  const { name } = reader;
+  if (message.delay === 'held') {
+    return waiting(`Sent · ${name} reads it when its current work ends`);
+  }
+  return waiting(`Sent · ${name} reads it ${nextRead(reader)}`);
 }
 
 function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus {
   const { live, name, stopped, seen } = facts;
-  if (live && !seen.taken) return sentState(facts);
+  if (live && !seen.taken) return acceptedState(message, facts);
   if (!live && stopped && !seen.answered) {
     return { text: `Stopped before ${name} answered this`, tone: 'stopped' };
   }
@@ -44,12 +73,18 @@ function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus 
   return message.deliveredAt ? { ...taken, at: message.deliveredAt } : taken;
 }
 
+function missedText(message: MemberMessage, { name, stopped }: StateFacts): string {
+  if (message.delay === 'unanswered') return `Spark couldn't confirm ${name} got this`;
+  if (stopped) return `Stopped before ${name} read this`;
+  return `${name} finished before reading this`;
+}
+
 function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
-  const { live, name, stopped } = facts;
+  const { live, name } = facts;
   switch (message.status) {
     case 'queued':
       return live
-        ? sentState(facts)
+        ? queuedState(message, facts)
         : { text: `${name} finished before reading this`, tone: 'miss' };
     case 'delivered':
       return deliveredState(message, facts);
@@ -58,10 +93,7 @@ function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
     case 'sent':
       return { text: 'Sent as your next message', tone: 'ok' };
     case 'missed':
-      return {
-        text: stopped ? `Stopped before ${name} read this` : `${name} finished before reading this`,
-        tone: 'miss',
-      };
+      return { text: missedText(message, facts), tone: 'miss' };
     case 'continued':
       return { text: `${name} picked this up in a new turn`, tone: 'ok' };
   }
