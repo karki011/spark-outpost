@@ -360,6 +360,7 @@ async function launch(): Promise<void> {
   if (spark) spark.loadApp(apiUrl);
   else showSpark();
   privacy = startPrivacy({ trusted, userData: paths.userData, log: log('lock') });
+  let pendingSettings: 'settings' | 'feedback' | undefined;
   help = startHelp({
     version: app.getVersion(),
     logsFolder: paths.logs,
@@ -367,10 +368,11 @@ async function launch(): Promise<void> {
     apiUrl,
     token,
     trusted: (event) => targetsApi(event.senderFrame?.url ?? '', apiUrl),
-    showSpark,
-    openChat: (id) => companionHost?.openChat(id),
-    preload,
-    theme: () => savedTheme,
+    openSettings: (target) => {
+      showSpark();
+      if (companionHost) companionHost.openSettings(target);
+      else pendingSettings = target;
+    },
     mainWindow: () => spark?.window ?? null,
     paneShortcut: (shortcut) => browserHost.menuShortcut(shortcut),
     log: log('help'),
@@ -428,6 +430,7 @@ async function launch(): Promise<void> {
     log: mainLog,
   });
   if (app.isPackaged) app.setAsDefaultProtocolClient(config.linkScheme);
+  if (pendingSettings) companionHost.openSettings(pendingSettings);
   launchRouting.ready(companionHost);
   void spark?.finished.then(() => companionHost?.companion.resume());
   mainLog(`${config.appName} ${app.getVersion()} ready on ${apiUrl}; data in ${paths.userData}.`);

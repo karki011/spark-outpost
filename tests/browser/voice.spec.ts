@@ -61,7 +61,8 @@ test('Settings: Voice starts off, Speak answers starts off, turning on asks the 
   const settings = page.getByRole('dialog', { name: 'Voice' });
   const voice = settings.getByRole('switch', { name: 'Voice', exact: true });
   await expect(voice).not.toBeChecked();
-  await expect(settings.getByText('Off. Spark never listens.')).toBeVisible();
+  await settings.getByRole('button', { name: 'More about Voice', exact: true }).click();
+  await expect(settings.getByRole('tooltip')).toContainText('Off. Spark never listens.');
   await expect(settings.getByRole('switch', { name: 'Speak answers' })).not.toBeChecked();
   await expect(settings.getByRole('switch', { name: 'Speak answers' })).toBeDisabled();
   await voice.focus();

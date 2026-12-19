@@ -10,9 +10,7 @@ const CONTROLS = ['.rmenu', '.row-open'];
 function heldBy(target: EventTarget | null): HeldFocus | null {
   if (!(target instanceof HTMLElement)) return null;
   const chatId = target.closest<HTMLElement>('[data-chat]')?.dataset.chat;
-  const control = target.matches('.quick-pin')
-    ? '.row-open'
-    : CONTROLS.find((selector) => target.matches(selector));
+  const control = CONTROLS.find((selector) => target.matches(selector));
   return chatId && control ? { chatId, control } : null;
 }
 

@@ -4,6 +4,7 @@ import type { UserPlugin } from '@spark-outpost/contracts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { pluginSummary } from './plugin-model.ts';
+import { SettingsGroup } from './SettingsGroup.tsx';
 import { PluginRow } from './PluginRow.tsx';
 import { useSettingFocus } from './setting-focus.ts';
 import { useSteadyOrder, useUserPlugins } from './use-user-plugins.ts';
@@ -68,22 +69,23 @@ function PluginList() {
 }
 
 export function PluginsSettings() {
-  const section = useRef<HTMLElement>(null);
+  const section = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useSettingFocus(PLUGINS_LABEL, section, list);
   return (
-    <section ref={section} className="spark-group" aria-labelledby="chats-plugins">
-      <h4 id="chats-plugins">Plugins</h4>
-      <p className="set-hint plug-intro">
-        Claude plugins you installed with <code>claude plugin install</code>. Selected plugins load
-        in Claude chats; Terminal sessions load your plugins as usual.
-      </p>
-      <p className="set-hint plug-intro">
-        Spark checks each plugin before you turn it on. A check is a flag, not a guarantee.
-      </p>
-      <div ref={list}>
-        <PluginList />
+    <SettingsGroup title="Plugins">
+      <div ref={section}>
+        <p className="set-hint plug-intro">
+          Claude plugins you installed with <code>claude plugin install</code>. Selected plugins
+          load in Claude chats; Terminal sessions load your plugins as usual.
+        </p>
+        <p className="set-hint plug-intro">
+          Spark checks each plugin before you turn it on. A check is a flag, not a guarantee.
+        </p>
+        <div ref={list}>
+          <PluginList />
+        </div>
       </div>
-    </section>
+    </SettingsGroup>
   );
 }

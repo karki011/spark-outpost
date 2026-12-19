@@ -19,6 +19,7 @@ test('ACP v2 preview starts off and saves the choice across reloads', async ({ p
   await page.reload();
   await clickSettings(page);
   await page.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect(toggle).not.toBeChecked();

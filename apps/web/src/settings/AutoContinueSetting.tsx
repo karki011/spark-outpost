@@ -51,6 +51,7 @@ export function AutoContinueSetting({ seconds }: { seconds: number | null }) {
   return (
     <SettingRow
       label={AUTO_CONTINUE_LABEL}
+      inline={Boolean(setting.error || invalid)}
       hint={setting.error ?? (invalid ? WAIT_RANGE_HINT : waitHint(saved))}
       hintId={hintId}
       info={WAIT_INFO}

@@ -10,11 +10,9 @@ export function ProfileSection({ setup }: { setup: SetupState }) {
   return (
     <>
       <SparkPreview displayName={name} personality={profile.personality} />
-      <section className="spark-group" aria-labelledby="spark-you">
-        <h4 id="spark-you">You and Spark</h4>
-        <NameSetting name={name} onName={setName} />
-        <PersonalitySetting personality={profile.personality} />
-      </section>
+
+      <NameSetting name={name} onName={setName} />
+      <PersonalitySetting personality={profile.personality} />
     </>
   );
 }

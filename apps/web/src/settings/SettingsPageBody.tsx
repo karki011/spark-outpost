@@ -1,3 +1,4 @@
+import { RowHelp } from './RowHelp.tsx';
 import { useEffect, useId, useRef } from 'react';
 import type { SetupState } from '@spark-outpost/contracts';
 import { phoneSwitchOff, useRemoteClient } from '../phone/use-remote-client.ts';
@@ -48,9 +49,10 @@ function StackedPart({ part, setup, onOpenChat, wanted }: PartProps & { wanted: 
   }, [wanted]);
   return (
     <section ref={ref} className="set-part" aria-labelledby={titleId}>
-      <h4 id={titleId} className="set-part-title">
-        {part.title}
-      </h4>
+      <div className="settings-heading set-part-title">
+        <h4 id={titleId}>{part.title}</h4>{' '}
+        {part.help && <RowHelp topic={part.title} text={part.help} />}
+      </div>
       <PartBody part={part} setup={setup} onOpenChat={onOpenChat} />
     </section>
   );

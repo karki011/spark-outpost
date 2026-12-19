@@ -32,6 +32,8 @@ function controlToFocus(scope: HTMLElement): HTMLElement | null {
 }
 
 function reveal(row: HTMLElement, control: HTMLElement | null): void {
+  const group = row.closest('details.settings-group');
+  if (group instanceof HTMLDetailsElement) group.open = true;
   const target = (control ? controlToFocus(control) : null) ?? row;
   const borrowsTabIndex = target === row && !row.hasAttribute('tabindex');
   if (borrowsTabIndex) row.setAttribute('tabindex', '-1');

@@ -72,10 +72,6 @@ export function SparkAssistantSection({ setup, onOpenChat }: SparkAssistantSecti
   });
   return (
     <>
-      <p className="lede">
-        Ask Spark answers questions about your chats from the island and, when you ask, acts on
-        them.
-      </p>
       <QueryWait query={view} what="the Spark assistant settings">
         <Skeleton label="Loading the Spark assistant settings" rows={3} />
       </QueryWait>
@@ -141,6 +137,7 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
       >
         <ChoicePicker
           label="Ask Spark provider"
+          describedBy={providerHintId}
           choices={providerChoices}
           value={settings.provider ?? SAME_PROVIDER}
           onChange={(id) =>
@@ -154,11 +151,13 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
       <SettingRow
         label={MODEL}
         standsFor={efforts.length > 0 ? undefined : EFFORT_HIDDEN}
+        inline={Boolean(save.error)}
         hint={save.error?.message ?? modelHint(view, provider?.name ?? 'This provider')}
         hintId={modelHintId}
       >
         <ChoicePicker
           label="Ask Spark model"
+          describedBy={modelHintId}
           choices={[
             { id: FAST, label: 'Fast (recommended)' },
             { id: SAME_MODEL, label: 'Same as default chat model' },
@@ -178,6 +177,7 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
         <SettingRow label={EFFORT} hint={effortHint(view)} hintId={effortHintId}>
           <ChoicePicker
             label="Ask Spark effort"
+            describedBy={effortHintId}
             choices={[
               { id: DEFAULT_EFFORT, label: defaultEffortLabel },
               ...efforts.map((entry) => ({ id: entry.id, label: entry.label })),
@@ -190,6 +190,7 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
       <SettingRow label={ACTS} hint={ACTS_HINTS[settings.acts]} hintId={actsHintId}>
         <ChoicePicker
           label="When Ask Spark acts"
+          describedBy={actsHintId}
           choices={ACTS_CHOICES}
           value={settings.acts}
           onChange={(id) => update({ acts: id as AssistantSettings['acts'] })}

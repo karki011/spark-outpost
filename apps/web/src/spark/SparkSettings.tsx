@@ -33,6 +33,7 @@ export function NameSetting({ name, onName, autoFocus = false, onEnter }: NameSe
       label={NAME_LABEL}
       controlId={inputId}
       info={NAME_INFO}
+      inline={Boolean(save.error || save.saving || !name.trim())}
       hint={nameHint(name, save.saving, save.error)}
       hintId={hintId}
     >

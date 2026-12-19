@@ -14,6 +14,7 @@ interface ProfileSwitchSettingProps {
   doc?: DocTarget;
   hint: string | ((enabled: boolean) => string);
   disabled?: boolean;
+  inline?: boolean;
   toUpdate: (value: boolean) => UpdateProfileRequest;
 }
 
@@ -24,6 +25,7 @@ export function ProfileSwitchSetting({
   doc,
   hint,
   disabled = false,
+  inline = false,
   toUpdate,
 }: ProfileSwitchSettingProps) {
   const switchId = useId();
@@ -43,6 +45,7 @@ export function ProfileSwitchSetting({
       controlId={switchId}
       info={info}
       doc={doc}
+      inline={inline || Boolean(setting.error)}
       hint={setting.error ?? (typeof hint === 'string' ? hint : hint(setting.value))}
       hintId={hintId}
       disabled={disabled}

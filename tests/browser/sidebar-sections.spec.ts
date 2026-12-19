@@ -146,8 +146,7 @@ test('long titles scroll on hover and keyboard focus, short ones stay still', as
 
   await row(page, 'Short one').locator('.row-open').focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Pin Short one' })).toBeFocused();
-  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Pin Short one' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Move Short one' })).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');

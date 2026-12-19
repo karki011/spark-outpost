@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 const OPEN_DELAY_MS = 120;
 const CLOSE_DELAY_MS = 280;
 const KEEPS_OPEN = 'nav.side, .side-peek-edge, .side-toggle';
-const CLOSES = '.main, .cpanes, .rail';
+const CLOSES = '.main, .cpanes, .rail, .view > main, .workspace-tools';
 
 export interface SidebarPeek {
   shown: boolean;

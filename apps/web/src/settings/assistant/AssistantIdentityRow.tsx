@@ -57,7 +57,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
 
   if (remote) {
     return (
-      <SettingRow label={IDENTITY_NAME_LABEL} hint={manageOnHost} hintId={nameHintId}>
+      <SettingRow label={IDENTITY_NAME_LABEL} inline hint={manageOnHost} hintId={nameHintId}>
         <span className="assistant-identity">
           <FacePreview face={identity.face} />
           <span>{identity.name ?? ASSISTANT_DEFAULT_NAME}</span>
@@ -71,6 +71,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
       <SettingRow
         label={IDENTITY_NAME_LABEL}
         controlId={nameId}
+        inline={Boolean(nameError)}
         hint={nameError ?? NAME_HINT}
         hintId={nameHintId}
       >
@@ -91,7 +92,12 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
           </button>
         </form>
       </SettingRow>
-      <SettingRow label={IDENTITY_FACE_LABEL} hint={faceError ?? FACE_HINT} hintId={faceHintId}>
+      <SettingRow
+        label={IDENTITY_FACE_LABEL}
+        inline={Boolean(faceError)}
+        hint={faceError ?? FACE_HINT}
+        hintId={faceHintId}
+      >
         <div className="assistant-identity">
           <FacePreview face={face} />
           {face && (

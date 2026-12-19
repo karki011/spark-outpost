@@ -2,14 +2,15 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 import { reveal } from '../ui/transitions.tsx';
-import { clearSettingFocus } from './setting-focus.ts';
+import { LockButton } from '../app-lock/LockButton.tsx';
+import { LockIcon } from '../ui/icons.tsx';
 import type { SettingsSection } from './settings-sections.tsx';
 import { SettingsPanes } from './SettingsPanes.tsx';
 
 export type { SettingsSection } from './settings-sections.tsx';
 
 const FOCUSABLE =
-  'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
+  'summary, a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 function tabStops(panel: HTMLElement): HTMLElement[] {
   return [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
@@ -25,26 +26,32 @@ interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ section, onSection, onClose, onOpenChat }: SettingsDialogProps) {
+  const backdropPress = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  const close = () => {
-    clearSettingFocus();
-    onClose();
-  };
-  const onCloseRef = useRef(close);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    onCloseRef.current = close;
+    onCloseRef.current = onClose;
   });
 
   useEffect(() => {
+    const previous = document.activeElement;
     const panel = closeRef.current?.closest('.set-panel');
     if (!panel?.contains(document.activeElement)) closeRef.current?.focus();
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (
+        previous instanceof HTMLElement &&
+        previous.isConnected &&
+        document.activeElement === document.body
+      )
+        previous.focus({ preventScroll: true });
+    };
   }, []);
 
   const trapTab = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -65,8 +72,15 @@ export function SettingsDialog({ section, onSection, onClose, onOpenChat }: Sett
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={reveal}
+      onPointerDownCapture={(event) => {
+        backdropPress.current = event.target === event.currentTarget;
+      }}
+      onPointerUpCapture={(event) => {
+        if (event.target !== event.currentTarget) backdropPress.current = false;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) close();
+        if (backdropPress.current && event.target === event.currentTarget) onClose();
+        backdropPress.current = false;
       }}
     >
       <motion.div
@@ -85,23 +99,28 @@ export function SettingsDialog({ section, onSection, onClose, onOpenChat }: Sett
           onSection={onSection}
           onOpenChat={onOpenChat}
           closeButton={
-            <button
-              ref={closeRef}
-              type="button"
-              className="icon-btn"
-              aria-label="Close settings"
-              onClick={close}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M6 6l12 12M18 6 6 18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+            <>
+              <LockButton className="icon-btn" onlyWhenReady>
+                <LockIcon />
+              </LockButton>
+              <button
+                ref={closeRef}
+                type="button"
+                className="icon-btn"
+                aria-label="Close settings"
+                onClick={onClose}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M6 6l12 12M18 6 6 18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </>
           }
         />
       </motion.div>

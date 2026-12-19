@@ -21,6 +21,12 @@ test('Spark settings save custom text and a local instruction file @packaged', a
         .getByRole('dialog', { name: 'General' })
         .getByRole('tab', { name: 'Chats & autonomy' })
         .click();
+      const sessions = settings
+        .locator('details.settings-group')
+        .filter({ hasText: 'Agent sessions' });
+      await sessions.waitFor();
+      if (!(await sessions.evaluate((element) => element.hasAttribute('open'))))
+        await sessions.locator(':scope > summary').click();
     };
     await openChatsSettings();
     await settings.getByLabel('Custom instructions', { exact: true }).fill('Keep changes small.');

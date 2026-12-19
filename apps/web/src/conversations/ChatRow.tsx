@@ -64,7 +64,6 @@ interface ChatRowProps {
   onMenu: (id: string, element: HTMLElement, point: { x: number; y: number } | null) => void;
   onRename: (chat: ConversationSummary, title: string | null) => void;
   onRestore: (chat: ConversationSummary) => void;
-  onPin?: (chat: ConversationSummary) => void;
   onDelete: (chat: ConversationSummary) => void;
 }
 
@@ -284,17 +283,6 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
               <span className="rpin" role="img" aria-label="Pinned">
                 <PinIcon />
               </span>
-            )}
-            {props.onPin && (
-              <button
-                className="icon-btn quick-pin"
-                type="button"
-                title={chat.pinnedAt ? 'Unpin' : 'Pin to sidebar'}
-                aria-label={(chat.pinnedAt ? 'Unpin ' : 'Pin ') + title}
-                onClick={() => props.onPin?.(chat)}
-              >
-                <PinIcon />
-              </button>
             )}
             {draggable && (
               <button

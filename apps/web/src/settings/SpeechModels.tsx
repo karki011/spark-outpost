@@ -1,3 +1,4 @@
+import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef } from 'react';
 import { VOICE_MODELS, type VoiceModel, type VoiceStatus } from '@spark-outpost/contracts';
 import { CloudIcon, DownloadIcon, CheckIcon, WarnIcon } from '../ui/icons.tsx';
@@ -115,14 +116,19 @@ export function SpeechModels({
       <section ref={card} className="pcard fda-card speech-models" aria-labelledby={titleId}>
         <div className="pc-head">
           <span className="nm">
-            <b id={titleId}>{SPEECH_MODEL_LABEL}</b>
-            <small>Used for commands and dictation</small>
+            <b id={titleId}>
+              {SPEECH_MODEL_LABEL}{' '}
+              <RowHelp
+                topic={SPEECH_MODEL_LABEL}
+                hint="Used for commands and dictation."
+                text={MODEL_CREDIT}
+              />
+            </b>
           </span>
         </div>
         <Row model={model} status={status} onStatus={onStatus} />
         {note && <p className="sm-note">{note}</p>}
       </section>
-      <p className="sm-credit">{MODEL_CREDIT}</p>
     </>
   );
 }

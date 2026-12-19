@@ -110,6 +110,7 @@ export function IslandHeightSetting({
       hintId={hintId}
       doc={{ page: 'desktop-companion', heading: 'turn-it-on-and-size-it' }}
       disabled={disabled}
+      inline={Boolean(error)}
       hint={error ?? heightHint(!onChange, Boolean(onPreview))}
     >
       <div className="island-height">

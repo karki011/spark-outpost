@@ -34,19 +34,23 @@ test('Spark assistant starts on the fast model and keeps the provider, model and
     'Same as default chat provider',
   );
   await expect(model).toHaveText('Fast (recommended)');
-  await expect(
-    section.getByText('Claude offers no faster model here, so Ask Spark uses its default model.'),
-  ).toBeVisible();
+  await expect(model).toHaveAccessibleDescription(
+    'Claude offers no faster model here, so Ask Spark uses its default model.',
+  );
 
   await pick(page, 'Ask Spark provider', /^Codex/);
-  await expect(section.getByText('Ask Spark answers with GPT-6 Luna.')).toBeVisible();
+  await expect(model).toHaveAccessibleDescription('Ask Spark answers with GPT-6 Luna.');
   await expect(section.getByRole('button', { name: 'Ask Spark effort' })).toHaveText(
     'Fast default (medium)',
   );
-  await expect(section.getByText('Ask Spark thinks at medium effort.')).toBeVisible();
+  await expect(
+    section.getByRole('button', { name: 'Ask Spark effort' }),
+  ).toHaveAccessibleDescription('Ask Spark thinks at medium effort.');
 
   await pick(page, 'Ask Spark effort', /^high/);
-  await expect(section.getByText('Ask Spark thinks at high effort.')).toBeVisible();
+  await expect(
+    section.getByRole('button', { name: 'Ask Spark effort' }),
+  ).toHaveAccessibleDescription('Ask Spark thinks at high effort.');
 
   await page.reload();
   const again = await openSection(page);

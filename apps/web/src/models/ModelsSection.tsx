@@ -4,7 +4,7 @@ import type { ProviderCardsView, RetiringPick } from '@spark-outpost/contracts';
 import { modelCardsApi, modelCardsKey } from '../api/model-cards.ts';
 import { ProviderMark } from '../brand/ProviderMark.tsx';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
-import { InfoTip } from '../ui/InfoTip.tsx';
+import { RowHelp } from '../settings/RowHelp.tsx';
 import {
   cardsNote,
   cliLine,
@@ -132,9 +132,9 @@ export function ModelsSection() {
       <div className="mc-top">
         <div className="mc-top-row">
           <p className="lede">
-            The models each agent offers, and the ones it uses for delegated work. Open a model for
-            its details.
-            <InfoTip
+            Model cards{' '}
+            <RowHelp
+              hint="Browse models and choose which ones handle delegated work."
               topic="model cards"
               doc={{ page: 'providers-and-models', heading: 'read-the-model-cards' }}
               text={cardsNote(cards.data.checkedAt)}

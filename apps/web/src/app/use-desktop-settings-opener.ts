@@ -1,3 +1,4 @@
+import { requestFeedback } from '../help/feedback-request.ts';
 import { useEffect } from 'react';
 import { openTodayEvent, openTodayMeeting } from '../calendar/today-request.ts';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
@@ -10,12 +11,14 @@ import { openSparksPage } from '../sparks-page/sparks-route.ts';
 import { openTeammateSheet } from '../teammates/teammate-store.ts';
 
 export function useDesktopSettingsOpener(
-  setSettings: (section: SettingsSection) => void,
+  setSettings: (section: SettingsSection | 'resume') => void,
   showComputers: () => void,
 ): void {
   useEffect(
     () =>
       sparkDesktop()?.onOpenSettings?.((target) => {
+        if (target === 'feedback') return requestFeedback();
+        if (target === 'settings') return setSettings('resume');
         if (target === 'sparks') {
           openSparksPage();
           return;

@@ -118,6 +118,7 @@ function MeetingModelRows({ view, connected }: MeetingModelRowsProps) {
         label={MODEL}
         disabled={save.isPending}
         standsFor={efforts.length > 0 ? undefined : EFFORT_HIDDEN}
+        inline={Boolean(save.error)}
         hint={save.error?.message ?? modelHint(view)}
         hintId={modelHintId}
       >

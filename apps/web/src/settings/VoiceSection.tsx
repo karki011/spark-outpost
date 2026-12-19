@@ -1,3 +1,4 @@
+import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef, useState } from 'react';
 import { VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
@@ -83,6 +84,7 @@ function VoiceSwitch(props: {
       label={props.label}
       controlId={id}
       info={props.info}
+      disabled={props.disabled ?? false}
       hint={props.hint}
       hintId={hintId}
       standsFor={props.standsFor}
@@ -119,8 +121,13 @@ function Shortcut({
     <section ref={card} className="pcard fda-card" aria-label="Voice shortcut">
       <div className="pc-head">
         <span className="nm">
-          <b>{SHORTCUT_LABEL}</b>
-          <small>Press to start, press again to stop</small>
+          <b>
+            {SHORTCUT_LABEL}{' '}
+            <RowHelp
+              topic={SHORTCUT_LABEL}
+              text="Press to start, press again to stop. Use any modifier with a letter, number or Space."
+            />
+          </b>
         </span>
       </div>
       <div className="pc-body">
@@ -154,7 +161,11 @@ function Shortcut({
             Use Fn twice
           </label>
         </div>
-        <p id={hintId} className={problem ? 'fda-note' : 'voice-keys-hint'}>
+        <p
+          hidden={!problem && !picker.recording}
+          id={hintId}
+          className={problem ? 'fda-note' : 'voice-keys-hint'}
+        >
           {problem ??
             (picker.recording ? RECORDING_HINT : 'Any modifier with a letter, number or Space.')}
         </p>
@@ -171,13 +182,18 @@ function Setup({ status }: { status: VoiceStatus }) {
     <section className="pcard fda-card" aria-label="Microphone">
       <div className="pc-head">
         <span className="nm">
-          <b>Microphone</b>
-          <small>macOS permission for Spark Outpost</small>
+          <b>
+            Microphone{' '}
+            <RowHelp
+              topic="Microphone"
+              text="Spark Outpost needs microphone access in macOS. Spoken commands are in English. Dictation follows the model."
+            />
+          </b>
         </span>
         <Pill ok={micOk} text={micOk ? 'Allowed' : 'Not yet'} />
       </div>
-      <div className="pc-body">
-        {!micOk && (
+      {!micOk && (
+        <div className="pc-body">
           <div className="mac-actions">
             <button
               type="button"
@@ -187,11 +203,8 @@ function Setup({ status }: { status: VoiceStatus }) {
               Open Microphone settings
             </button>
           </div>
-        )}
-        <p className="fda-note">
-          Spoken commands are English for now; dictation follows the model.
-        </p>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

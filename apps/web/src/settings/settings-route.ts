@@ -2,7 +2,6 @@ import {
   currentProviderRoute,
   leaveProviderRoute,
   parseProviderRoute,
-  providerRouteHash,
 } from '../providers/provider-route.ts';
 import { SETTINGS_SECTION_IDS, sectionAvailable, type SettingsSection } from './section-ids.ts';
 
@@ -15,14 +14,6 @@ export function parseSettingsRoute(hash: string): SettingsSection | null {
   return (
     SETTINGS_SECTION_IDS.find((section) => section === id && sectionAvailable(section)) ?? null
   );
-}
-
-export function settingsRouteHash(section: SettingsSection): string {
-  return section === 'ai' ? providerRouteHash(null) : `${PREFIX}${section}`;
-}
-
-export function routeFor(section: SettingsSection, hash: string): string {
-  return section === 'ai' && parseProviderRoute(hash) ? hash : settingsRouteHash(section);
 }
 
 export function leaveSettingsRoute(): void {
