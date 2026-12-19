@@ -64,6 +64,7 @@ describe('desktop settings', () => {
       },
     });
     const { result } = renderHook(() => useSettingsState(), { wrapper });
+    expect(reportSettings).toHaveBeenLastCalledWith(false);
     act(() => {
       requestSettingFocus('On wide windows');
       requestSettings('chats');

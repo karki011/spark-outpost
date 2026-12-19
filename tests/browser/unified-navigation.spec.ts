@@ -407,8 +407,8 @@ test('a recent chat opens directly from the compact toolbar', async ({ page }) =
     .click();
   await side.getByRole('button', { name: 'Hide sidebar' }).click();
   const recent = page.locator('.recent-chats button').nth(1);
-  await expect(recent).toHaveAccessibleName(/Back to .+/);
-  const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace('Back to ', '');
+  await expect(recent).toHaveAccessibleName(/^Open .+/);
+  const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace(/^Open /, '');
   await recent.press('Enter');
   await expect(page.locator('header.chat-head h1')).toHaveText(title);
 });

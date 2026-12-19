@@ -54,7 +54,7 @@ export function SettingRow({
       <div ref={control} className="set-row-control">
         {children}
       </div>
-      <p hidden={compact} id={hintId} className="set-hint set-row-hint" aria-live="polite">
+      <p id={hintId} className={compact ? 'sr-only' : 'set-hint set-row-hint'} aria-live="polite">
         {hint}
       </p>
     </div>

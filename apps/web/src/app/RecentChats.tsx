@@ -37,7 +37,7 @@ export function RecentChats({
   }, [chats, id, narrow, current]);
   return (
     <div className="recent-chats" role="group" aria-label="Recent chats">
-      <ReturnToChat chat={current} leaders={leaders} onReturn={onReturn} />
+      <ReturnToChat current chat={current} leaders={leaders} onReturn={onReturn} />
       {others.map((chat) => (
         <ReturnToChat
           key={chat.id}
@@ -51,10 +51,12 @@ export function RecentChats({
 }
 
 function ReturnToChat({
+  current = false,
   chat,
   leaders,
   onReturn,
 }: {
+  current?: boolean;
   chat: ConversationSummary | undefined;
   leaders: CampLeaders;
   onReturn: () => void;
@@ -66,7 +68,7 @@ function ReturnToChat({
   const status = chat && campThreadStatus(chat);
   const label =
     chat && status
-      ? `Back to ${shownChatTitle(chat.title)} · ${THREAD_STATUS_WORDS[status]}`
+      ? `${current ? 'Back to' : 'Open'} ${shownChatTitle(chat.title)} · ${THREAD_STATUS_WORDS[status]}`
       : 'Back to Camps';
   const { triggerProps, tooltip } = useTooltip(label, { side: 'right' });
   return (

@@ -60,3 +60,14 @@ test('a settings link opens the sheet on that section and closing it leaves the 
   });
   await expect(page.getByRole('dialog', { name: 'Chats & autonomy' })).toBeVisible();
 });
+
+test('clicking the backdrop dismisses Settings and leaves Spark open', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await clickSettings(page);
+  const dialog = page.getByRole('dialog', { name: 'General' });
+  await expect(dialog).toBeVisible();
+  await page.locator('.set').click({ position: { x: 8, y: 8 } });
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
+});

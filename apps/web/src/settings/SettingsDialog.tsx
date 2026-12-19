@@ -72,7 +72,7 @@ export function SettingsDialog({ section, onSection, onClose, onOpenChat }: Sett
       exit={{ opacity: 0 }}
       transition={reveal}
       onClick={(event) => {
-        if (event.target === event.currentTarget) close();
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <motion.div

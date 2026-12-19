@@ -119,7 +119,7 @@ function AboutMe({ view }: { view: AboutMeView }) {
           hint={view.lines.length === 0 ? EMPTY : undefined}
         />
       </div>
-      <p hidden id={hintId} className="set-hint about-me-hint">
+      <p id={hintId} className="sr-only">
         {HINT}
       </p>
       <div ref={control} className="about-me-editor">
