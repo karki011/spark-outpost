@@ -1,4 +1,3 @@
-import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { ProviderError, type ProviderTurn } from '../../providers/provider.ts';
 import type { AcpProviderOptions } from './acp-provider.ts';
 import { changedParts } from './connection-key.ts';
@@ -7,6 +6,7 @@ import type { LivePool } from './live-connections.ts';
 import { betweenTurns, regrant, rebinds } from './live-tools.ts';
 import type { SparkTools } from './spark-tools.ts';
 import type { LaunchPlan } from './turn-launch.ts';
+import { UNREPORTED_STOP, type TurnStop } from './turn-stop.ts';
 
 export interface Reused {
   connection: LiveConnection;
@@ -60,14 +60,14 @@ export async function liveReuse(
   return { connection: live, tools };
 }
 
-const KEPT_STOPS = new Set<acp.StopReason>(['end_turn', 'max_tokens']);
+const KEPT_STOPS = new Set<TurnStop>(['end_turn', 'max_tokens', UNREPORTED_STOP]);
 
 export async function keepLive(
   options: AcpProviderOptions,
   pool: LivePool,
   turn: ProviderTurn,
   connection: LiveConnection,
-  stopReason: acp.StopReason,
+  stopReason: TurnStop,
   signal: AbortSignal,
 ): Promise<boolean> {
   if (!turn.live || signal.aborted || !KEPT_STOPS.has(stopReason)) return false;

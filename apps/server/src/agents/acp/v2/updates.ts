@@ -1,61 +1,13 @@
 import { createHash, randomUUID, type Hash } from 'node:crypto';
 import { generationId } from '@spark-outpost/contracts';
 import { objectFields } from '../object-fields.ts';
-import { fromV2ConfigOptions, type Fields } from './setup.ts';
+import { createBackgroundList } from './background.ts';
+import { createItemStatus } from './item-status.ts';
+import { advertised, fromV2ConfigOptions, type Fields } from './setup.ts';
 import { supportedBlock } from './tool-call.ts';
 import { taskIdOf, type TaskTarget } from './task-ids.ts';
 import type { TaskOutputs } from './task-output.ts';
 import { createToolUpdates } from './tool-updates.ts';
-
-function itemOf(sessionId: string, value: unknown): TaskTarget | null {
-  const item = objectFields(value);
-  const id =
-    item.type === 'subagent'
-      ? item.sessionId
-      : item.type === 'terminal'
-        ? item.terminalId
-        : item.type === 'tool_call'
-          ? item.toolCallId
-          : null;
-  if (typeof id !== 'string' || !id) return null;
-  const type = item.type as TaskTarget['type'];
-  return type === 'subagent' && id === sessionId ? null : { sessionId, type, id };
-}
-
-function backgroundTasks(sessionId: string, outputs: TaskOutputs | undefined) {
-  let listed = new Set<string>();
-  return (items: unknown): Fields[] => {
-    if (items === null) items = [];
-    if (!Array.isArray(items)) return [];
-    const next = new Set<string>();
-    const updates: Fields[] = [];
-    for (const value of items) {
-      const item = itemOf(sessionId, value);
-      if (!item) continue;
-      const asyncTaskId = taskIdOf(item);
-      if (!listed.has(asyncTaskId) && !next.has(asyncTaskId)) {
-        const child = item.type === 'subagent';
-        const outputFilePath = item.type === 'terminal' ? outputs?.pathOf(asyncTaskId) : null;
-        updates.push({
-          sessionUpdate: 'async_task_spawned',
-          asyncTaskId,
-          toolCallId: item.id,
-          ...(child ? { taskType: 'sparkV2Subagent' } : {}),
-          ...(outputFilePath ? { outputFilePath } : {}),
-          canStop: !child,
-        });
-      }
-      next.add(asyncTaskId);
-    }
-    for (const asyncTaskId of listed) {
-      if (next.has(asyncTaskId)) continue;
-      outputs?.ended(asyncTaskId);
-      updates.push({ sessionUpdate: 'async_task_state_update', asyncTaskId, state: 'completed' });
-    }
-    listed = next;
-    return updates;
-  };
-}
 
 function childState(state: Fields) {
   if (state.state !== 'idle') return null;
@@ -117,8 +69,9 @@ function childSessions(parent: string, aliases: Map<string, string>, children: C
       };
       children.set(id, child);
       result.push(spawned(child));
-    } else if (child.ended && active(state.state)) {
-      result.push(reopened(id, child, aliases));
+    } else {
+      if ('capabilities' in update) child.capabilities = update.capabilities;
+      if (child.ended && active(state.state)) result.push(reopened(id, child, aliases));
     }
     const ended = child.ended ? null : childState(state);
     if (ended) {
@@ -217,12 +170,14 @@ function sessionUpdates(
   let fallbackId = randomUUID();
   let backgroundActive = false;
   let lastPrompt: string | undefined;
-  const tasks = backgroundTasks(sessionId, outputs);
+  let idle = false;
+  const status = createItemStatus();
+  const tasks = createBackgroundList(sessionId, status, outputs);
   const child = childSessions(sessionId, aliases, children);
   let checklist: unknown;
   let usage: Fields = {};
   const metadata = new Map<string, unknown>();
-  return (update: Fields, anonymousId?: string): Fields[] => {
+  const map = (update: Fields, anonymousId?: string): Fields[] => {
     if (anonymousId && anonymousId !== lastPrompt) {
       lastPrompt = anonymousId;
       fallbackId = randomUUID();
@@ -240,15 +195,17 @@ function sessionUpdates(
       case 'tool_call_content_chunk':
       case 'terminal_update':
       case 'terminal_output_chunk':
-        return tools(update);
+        status.see(update);
+        return [...tools(update), ...tasks.refresh()];
       case 'state_update':
+        idle = update.state === 'idle';
         if (!anonymousId && (update.state === 'running' || update.state === 'requires_action')) {
           backgroundActive = true;
         } else if (update.state === 'idle' && backgroundActive) {
           backgroundActive = false;
           fallbackId = randomUUID();
         }
-        return tasks(update.background);
+        return tasks.see(update.background);
       case 'subagent_update': {
         const id = update.sessionId;
         if (typeof id !== 'string' || !id || id === sessionId) return [];
@@ -325,16 +282,26 @@ function sessionUpdates(
         return [];
     }
   };
+  return {
+    map,
+    liveToolCalls: () => (idle ? tasks.liveToolCalls() : status.openToolCalls()),
+    cancellable: (target: TaskTarget) =>
+      target.type !== 'subagent' && status.cancellable(target.type, target.id),
+  };
 }
 
-export function createUpdateMapper(
-  outputs?: TaskOutputs,
-): (params: Fields, anonymousId?: string) => Fields[] {
+export interface UpdateMapper {
+  (params: Fields, anonymousId?: string): Fields[];
+  liveToolCalls(): string[];
+  cancellable(target: TaskTarget): boolean;
+}
+
+export function createUpdateMapper(outputs?: TaskOutputs): UpdateMapper {
   const sessions = new Map<string, ReturnType<typeof sessionUpdates>>();
   const aliases = new Map<string, string>();
   const children: Children = new Map();
   const shown = (id: string) => aliases.get(id) ?? id;
-  return (params, anonymousId) => {
+  const mapper = (params: Fields, anonymousId?: string): Fields[] => {
     const id = params.sessionId;
     if (typeof id !== 'string') return [];
     let map = sessions.get(id);
@@ -348,8 +315,14 @@ export function createUpdateMapper(
       child?.ended && update.sessionUpdate === 'state_update' && active(update.state)
         ? [{ ...params, sessionId: shown(child.parent), update: reopened(id, child, aliases) }]
         : [];
-    const updates = map(update, anonymousId);
+    const updates = map.map(update, anonymousId);
     const sessionId = shown(id);
     return [...woken, ...updates.map((mapped) => ({ ...params, sessionId, update: mapped }))];
   };
+  mapper.liveToolCalls = () => [...sessions.values()].flatMap((session) => session.liveToolCalls());
+  mapper.cancellable = (target: TaskTarget) =>
+    target.type === 'subagent'
+      ? advertised(objectFields(children.get(target.id)?.capabilities).cancel)
+      : sessions.get(target.sessionId)?.cancellable(target) === true;
+  return mapper;
 }

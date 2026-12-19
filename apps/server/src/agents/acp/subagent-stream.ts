@@ -87,11 +87,11 @@ const taskSchema = z.object({
   outputFilePath: optionalText,
   toolCallId: optionalText,
   summary: optionalText,
+  canStop: z.boolean().optional().catch(undefined),
 });
 const spawnedTaskSchema = taskSchema.extend({
   name: optionalText,
   taskType: optionalText,
-  canStop: z.boolean().optional().catch(undefined),
 });
 const taskStateSchema = taskSchema.extend({ state: z.string() });
 
@@ -164,9 +164,13 @@ function taskMark(
   if (update.sessionUpdate === 'async_task_progress') {
     const progress = taskSchema.safeParse(update);
     if (!progress.success || turns.has(progress.data.asyncTaskId)) return null;
-    const { description, outputFilePath, toolCallId } = progress.data;
+    const { description, outputFilePath, toolCallId, canStop } = progress.data;
     const info = taskInfo({ ...progress.data, summary: undefined });
-    const named = description !== undefined || outputFilePath !== undefined || toolCallId;
+    const named =
+      description !== undefined ||
+      outputFilePath !== undefined ||
+      toolCallId ||
+      canStop !== undefined;
     return named ? { event: 'task_info', id: progress.data.asyncTaskId, info } : null;
   }
   const changed = taskStateSchema.safeParse(update);

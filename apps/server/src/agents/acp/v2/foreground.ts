@@ -1,0 +1,175 @@
+import { randomUUID } from 'node:crypto';
+
+type Fields = Record<string, unknown>;
+export type RequestId = string | number | null;
+
+type Activity = 'idle' | 'active' | 'unconfirmed';
+
+interface SessionActivity {
+  activity: Activity;
+  worked: boolean;
+}
+
+interface EarlyIdle {
+  update: Fields;
+  echoed: ReadonlySet<string>;
+}
+
+interface Turn {
+  anonymousId: string;
+  id: RequestId;
+  sessionId: unknown;
+  joinedRunningWork: boolean;
+  ranSincePrompt: boolean;
+  accepted: boolean;
+  echoed: Set<string>;
+  early: EarlyIdle[];
+  steers: Set<RequestId>;
+  acceptedSteers: number;
+  idle?: Fields;
+}
+
+export interface TurnEnd {
+  id: RequestId;
+  idle: Fields;
+  heldSteers: RequestId[];
+  laterPrompts: number;
+}
+
+export type StateChange = 'turn_idle' | 'cycle_ended' | null;
+export type SteerPlacement = 'accepted' | 'queued';
+
+export interface Foreground {
+  resuming(sessionId: unknown): void;
+  opened(sessionId: unknown): void;
+  root(): unknown;
+  prompted(id: RequestId, sessionId: unknown): void;
+  steerable(sessionId: unknown): boolean;
+  steered(id: RequestId): void;
+  anonymousId(sessionId: unknown): string | undefined;
+  echoed(sessionId: unknown, messageId: unknown): void;
+  state(sessionId: unknown, update: Fields): StateChange;
+  promptAccepted(id: RequestId, messageId: unknown): void;
+  promptFailed(id: RequestId): RequestId[];
+  steerAnswered(id: RequestId, inserted: boolean): SteerPlacement | null;
+  end(): TurnEnd | null;
+}
+
+export function activityOf(state: unknown): Activity {
+  if (state === 'idle') return 'idle';
+  return state === 'running' || state === 'requires_action' ? 'active' : 'unconfirmed';
+}
+
+export function createForeground(): Foreground {
+  const sessions = new Map<unknown, SessionActivity>();
+  const releasedSteers = new Set<RequestId>();
+  let rootId: unknown;
+  let turn: Turn | undefined;
+
+  const session = (sessionId: unknown): SessionActivity => {
+    let known = sessions.get(sessionId);
+    if (!known) {
+      known = { activity: 'idle', worked: false };
+      sessions.set(sessionId, known);
+    }
+    return known;
+  };
+
+  const release = (ended: Turn): RequestId[] => {
+    const held = [...ended.steers];
+    for (const id of held) releasedSteers.add(id);
+    return held;
+  };
+
+  const current = (sessionId: unknown): Turn | undefined =>
+    turn && !turn.idle && turn.sessionId === sessionId ? turn : undefined;
+
+  return {
+    resuming(sessionId) {
+      sessions.set(sessionId, { activity: 'unconfirmed', worked: false });
+    },
+    opened(sessionId) {
+      rootId = sessionId;
+    },
+    root: () => rootId,
+    prompted(id, sessionId) {
+      rootId = sessionId;
+      turn = {
+        anonymousId: randomUUID(),
+        id,
+        sessionId,
+        joinedRunningWork: session(sessionId).activity === 'active',
+        ranSincePrompt: false,
+        accepted: false,
+        echoed: new Set(),
+        early: [],
+        steers: new Set(),
+        acceptedSteers: 0,
+      };
+    },
+    steerable: (sessionId) => current(sessionId) !== undefined,
+    steered(id) {
+      turn?.steers.add(id);
+    },
+    anonymousId: (sessionId) => current(sessionId)?.anonymousId,
+    echoed(sessionId, messageId) {
+      if (typeof messageId === 'string') current(sessionId)?.echoed.add(messageId);
+    },
+    state(sessionId, update) {
+      const known = session(sessionId);
+      const next = activityOf(update.state);
+      const leftWork = known.activity !== 'idle' && next === 'idle';
+      const cycleEnded = known.worked && next === 'idle';
+      known.activity = next;
+      if (next === 'active') known.worked = true;
+      if (next === 'idle') known.worked = false;
+      const open = current(sessionId);
+      if (!open) return sessionId === rootId && cycleEnded ? 'cycle_ended' : null;
+      if (next !== 'idle') {
+        open.ranSincePrompt = true;
+        return null;
+      }
+      if (!leftWork) return null;
+      if (open.accepted || (!open.joinedRunningWork && open.ranSincePrompt)) {
+        open.idle = update;
+        return 'turn_idle';
+      }
+      open.early.push({ update, echoed: new Set(open.echoed) });
+      return null;
+    },
+    promptAccepted(id, messageId) {
+      if (!turn || turn.id !== id) return;
+      turn.accepted = true;
+      const insertedBefore = turn.early.find(
+        (idle) => typeof messageId === 'string' && idle.echoed.has(messageId),
+      );
+      if (insertedBefore) turn.idle ??= insertedBefore.update;
+      turn.early = [];
+    },
+    promptFailed(id) {
+      if (!turn || turn.id !== id) return [];
+      const held = release(turn);
+      turn = undefined;
+      return held;
+    },
+    steerAnswered(id, inserted) {
+      if (releasedSteers.delete(id)) return inserted ? 'queued' : null;
+      if (!turn?.steers.delete(id) || !inserted) return null;
+      turn.acceptedSteers += 1;
+      return 'accepted';
+    },
+    end() {
+      const ended = turn;
+      const idle = ended?.idle;
+      if (!ended || !idle || !ended.accepted) return null;
+      turn = undefined;
+      const heldSteers = release(ended);
+      return {
+        id: ended.id,
+        idle,
+        heldSteers,
+        laterPrompts: ended.acceptedSteers + heldSteers.length,
+      };
+    },
+  };
+}

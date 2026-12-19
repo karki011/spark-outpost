@@ -1,61 +1,18 @@
-import type { AnyMessage } from '@agentclientprotocol/sdk/unstable';
 import { afterEach, expect, it, vi } from 'vitest';
-import { protocolStream } from './stream.ts';
-import { subagentStopId, taskIdOf } from './task-ids.ts';
-
-const jsonrpc = '2.0' as const;
-const init = {
+import {
+  accepted,
+  idle,
+  init,
+  initialize,
   jsonrpc,
-  id: 0,
-  method: 'initialize',
-  params: { protocolVersion: 1, clientInfo: { name: 'spark', version: '1' } },
-};
-const prompt = {
-  jsonrpc,
-  id: 1,
-  method: 'session/prompt',
-  params: { sessionId: 'root', prompt: [{ type: 'text', text: 'Hello' }] },
-};
-const idle = (sessionId = 'root', stopReason = 'end_turn') => ({
-  jsonrpc,
-  method: 'session/update',
-  params: { sessionId, update: { sessionUpdate: 'state_update', state: 'idle', stopReason } },
-});
-const running = {
-  ...idle(),
-  params: { sessionId: 'root', update: { sessionUpdate: 'state_update', state: 'running' } },
-};
-const accepted = { jsonrpc, id: 1, result: { messageId: 'a' } };
+  pair,
+  prompt,
+  running,
+} from './stream.fixture.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
-
-async function initialize(acpV2?: boolean) {
-  const writes: AnyMessage[] = [];
-  let send!: (message: AnyMessage) => void;
-  const stream = protocolStream(
-    {
-      readable: new ReadableStream<AnyMessage>({
-        start(controller) {
-          send = (m) => controller.enqueue(m);
-        },
-      }),
-      writable: new WritableStream<AnyMessage>({
-        write(m) {
-          writes.push(m);
-        },
-      }),
-    },
-    acpV2,
-  );
-  const reader = stream.readable.getReader();
-  const writer = stream.writable.getWriter();
-  const read = async () => (await reader.read()).value;
-  const write = (m: AnyMessage) => writer.write(m);
-  await write(init);
-  return { write, read, send, writes, stream };
-}
 
 it.each([
   [undefined, undefined, 1],
@@ -87,21 +44,6 @@ it('returns a second version rejection without another retry', async () => {
   expect(await read()).toEqual({ jsonrpc, id: 0, error });
   expect(writes.slice(1)).toEqual([init]);
 });
-
-async function pair(version = 2) {
-  const { write, read, send, writes, stream } = await initialize(true);
-  expect(writes[0]).toMatchObject({ params: { protocolVersion: 2 } });
-  if (version < 0)
-    send({ jsonrpc, id: 0, error: { code: version, message: 'Unsupported initialization' } });
-  send({
-    jsonrpc,
-    id: 0,
-    result: { protocolVersion: Math.max(1, version), capabilities: { session: {} } },
-  });
-  expect(await read()).toMatchObject({ id: 0, result: { protocolVersion: 1 } });
-  expect(stream.wireVersion).toBe(Math.max(1, version));
-  return { write, read, send, writes };
-}
 
 it.each([1, -32602, -32600, -32022])(
   'preserves v1 after downgrade or rejected initialization (%i)',
@@ -245,37 +187,6 @@ it('clears stale available commands when resume omits the replacement list', asy
   });
 });
 
-it('keeps steering local until the agent actually starts foreground work', async () => {
-  const { write, send, read, writes } = await pair();
-  await write(prompt);
-  send(accepted);
-  await write({ ...prompt, id: 2, method: '_session/steering' });
-  expect(await read()).toMatchObject({ id: 2, result: { outcome: 'later' } });
-  expect(writes).toHaveLength(2);
-});
-
-it('does not inherit foreground state from a background cycle', async () => {
-  const { write, read, send, writes } = await pair();
-  await write(prompt);
-  send(running);
-  send(accepted);
-  send(idle());
-  expect(await read()).toMatchObject({ id: 1 });
-  send(running);
-  const checkpoint = { jsonrpc, method: '_checkpoint', params: {} };
-  send(checkpoint);
-  expect(await read()).toEqual(checkpoint);
-  await write({ ...prompt, id: 2 });
-  await write({ ...prompt, id: 3, method: '_session/steering' });
-  expect(await read()).toMatchObject({ id: 3, result: { outcome: 'later' } });
-  expect(writes).toHaveLength(3);
-  send({ ...accepted, id: 2 });
-  send(idle());
-  send(running);
-  send(idle('root', 'cancelled'));
-  expect(await read()).toMatchObject({ id: 2, result: { stopReason: 'cancelled' } });
-});
-
 it('keeps anonymous corrections together across a stale idle', async () => {
   const { write, read, send } = await pair();
   await write(prompt);
@@ -348,36 +259,4 @@ it('preserves a completed foreground while background output starts before accep
   send(idle());
   send(snapshot('fixed'));
   expect(await read()).toMatchObject({ params: { update: { _meta: { sparkV2Replace: true } } } });
-});
-
-it('turns a task stop into the agent’s own cancel for a command, a tool call and a sub-agent', async () => {
-  const { write, read, writes } = await pair();
-  const stop = (id: number, asyncTaskId: string) =>
-    write({
-      jsonrpc,
-      id,
-      method: '_session/async_task/stop',
-      params: { sessionId: 'root', asyncTaskId },
-    });
-  await stop(5, taskIdOf({ sessionId: 'child', type: 'terminal', id: 'tc' }));
-  expect(writes.at(-1)).toEqual({
-    jsonrpc,
-    id: 5,
-    method: 'terminal/cancel',
-    params: { sessionId: 'child', terminalId: 'tc' },
-  });
-  await stop(6, taskIdOf({ sessionId: 'root', type: 'tool_call', id: 't1' }));
-  expect(writes.at(-1)).toMatchObject({
-    method: 'tool_call/cancel',
-    params: { sessionId: 'root', toolCallId: 't1' },
-  });
-  await stop(7, subagentStopId('child'));
-  expect(writes.at(-1)).toEqual({
-    jsonrpc,
-    method: 'session/cancel',
-    params: { sessionId: 'child' },
-  });
-  expect(await read()).toEqual({ jsonrpc, id: 7, result: {} });
-  await stop(8, 'not-a-task');
-  expect(await read()).toMatchObject({ id: 8, error: expect.anything() });
 });

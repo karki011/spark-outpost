@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export type TaskItemType = 'subagent' | 'terminal' | 'tool_call';
 
 export interface TaskTarget {
@@ -11,6 +13,13 @@ const AGENT_PREFIX = 'agent_';
 
 export function taskIdOf({ sessionId, type, id }: TaskTarget): string {
   return Buffer.from(JSON.stringify([sessionId, type, id]), 'utf8').toString('base64url');
+}
+
+export function opaqueTaskId(sessionId: string, item: unknown): string {
+  const digest = createHash('sha256')
+    .update(JSON.stringify(item) ?? '')
+    .digest('base64url');
+  return Buffer.from(JSON.stringify([sessionId, 'other', digest]), 'utf8').toString('base64url');
 }
 
 export function taskTargetOf(taskId: unknown): TaskTarget | null {
