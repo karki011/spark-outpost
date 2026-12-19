@@ -3,10 +3,10 @@ title: Settings
 section: Reference
 type: reference
 order: 1210
-summary: Every Settings section by group, its rows and defaults, and the page that explains each one.
+summary: Settings by group, with defaults and guides.
 ---
 
-**Settings…**: sidebar or **⌘,**. **Search settings** finds rows.
+**Settings…** (sidebar or **⌘,**). Search expands groups. Hover, focus or tap ⓘ for help.
 
 ## General
 
@@ -18,9 +18,7 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | **Memory**                  | **Past chats**, [**Suggestions**](chat-suggestions.md#memory-suggestions), [**Learning**](chat-suggestions.md#automatic-learning), [**Camp lessons**](chat-suggestions.md#camp-lessons). | [Preferences](about-me.md)                              |
 | **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                                                                       | [Privacy](privacy-screen.md)                            |
 
-### Notifications
-
-**Notifications**:
+### **Notifications**
 
 | Row                                                                                                                                                           | Default                                                | More                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- |
@@ -45,13 +43,13 @@ summary: Every Settings section by group, its rows and defaults, and the page th
 | ---------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | **AI providers**             | Claude, Codex, Z.ai, **Custom endpoint**, **Agents**; Jev under **Advisor**. | [Providers](providers-and-models.md), [Agents](custom-agents.md) |
 | **AI providers**: **Models** | Cost and benchmarks.                                                         | [Models](providers-and-models.md#read-the-model-cards)           |
-| **Usage**                    | Tokens and cost per reply, by provider; **~** marks Codex estimates.         | [Jev](jev.md#what-it-costs)                                      |
+| **Usage**                    | Tokens and cost per reply. **~** marks estimates.                            | [Jev](jev.md#what-it-costs)                                      |
 
 ## Work
 
 **Camps**: linked folders, **Add folder…**, [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Saved sign-ins**, **Preview**.
 
-**Chats & autonomy**:
+**Chats & autonomy**
 
 | Row                                                                       | Default                | More                                                   |
 | ------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------ |

@@ -30,11 +30,15 @@ function Price({ view }: { view: ModelCardView }) {
 export function ModelRow({ view, slots }: ModelRowProps) {
   const { card } = view;
   const [open, setOpen] = useState(false);
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (open) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [open]);
   const detailsId = useId();
   const retirement = retirementTag(view);
   const stale = staleNote(view);
   return (
-    <li className={open ? 'mc-row open' : 'mc-row'}>
+    <li ref={row} className={open ? 'mc-row open' : 'mc-row'}>
       <button
         type="button"
         className="mc-model"

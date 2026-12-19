@@ -48,6 +48,7 @@ function DiagnosticsRow() {
     <SettingRow
       label={DIAGNOSTICS}
       doc={{ page: 'trouble-setup-and-reset', heading: 'send-diagnostics-with-a-bug-report' }}
+      inline={Boolean(message)}
       hint={message ?? DIAGNOSTICS_HINT}
       hintId={hintId}
     >

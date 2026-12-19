@@ -5,7 +5,7 @@ import type {
   CustomAgent,
   ProviderSetup,
 } from '@spark-outpost/contracts';
-import { InfoTip } from '../ui/InfoTip.tsx';
+import { RowHelp } from '../settings/RowHelp.tsx';
 import { AgentTiles } from './agents/AgentTiles.tsx';
 import { ProviderTile } from './ProviderTile.tsx';
 import type { TileStatus } from './tile-status.ts';
@@ -66,7 +66,6 @@ export function ProviderTiles({
       <ul className="ptiles" aria-label="AI providers">
         {(split ? connected : providers).map(renderTile)}
       </ul>
-      {agents && <AgentTiles agents={agents} focusId={agentFocusId ?? null} onOpen={onOpenAgent} />}
       {split && (
         <section className="ptiles-rest" aria-labelledby="ptiles-rest-title">
           <h3 className="advisors-title" id="ptiles-rest-title">
@@ -77,19 +76,18 @@ export function ProviderTiles({
           </ul>
         </section>
       )}
+      {agents && <AgentTiles agents={agents} focusId={agentFocusId ?? null} onOpen={onOpenAgent} />}
       {advisors.length > 0 && (
         <section className="advisors" aria-labelledby="advisors-title">
-          <h3 className="advisors-title" id="advisors-title">
-            Advisor
-          </h3>
-          <p className="advisors-note">
-            Jev reads each request, asks when it’s unclear and checks finished changes.
-            <InfoTip
-              topic="Jev"
+          <div className="settings-heading advisors-title">
+            <h3 id="advisors-title">Advisor</h3>
+            <RowHelp
+              hint="Jev reads each request, asks when it’s unclear and checks finished changes."
+              topic="Advisor"
               text="It never answers chats or approves anything, and is never asked during a turn."
               doc={{ page: 'jev' }}
             />
-          </p>
+          </div>
           <ul className="ptiles" aria-label="Advisor">
             {advisors.map(renderTile)}
           </ul>

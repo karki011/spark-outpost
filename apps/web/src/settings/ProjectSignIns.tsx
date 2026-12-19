@@ -109,6 +109,7 @@ export function ProjectSignIns({ project }: { project: Project }) {
       <SettingRow
         label={LABEL}
         doc={{ page: 'use-the-browser', heading: 'save-a-test-sign-in' }}
+        inline={Boolean(signIns.error)}
         hint={hint}
         hintId={hintId}
         disabled={!available}

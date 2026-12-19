@@ -137,11 +137,13 @@ test('Settings sets when Ask Spark acts', async ({ page }) => {
     .getByRole('tab', { name: /Spark assistant/ })
     .click();
   const section = page.getByRole('dialog', { name: 'Spark assistant' });
-  const picker = section.getByRole('button', { name: 'When Ask Spark acts' });
+  const picker = section.getByRole('button', { name: 'When Ask Spark acts', exact: true });
   await expect(picker).toHaveText('Manual (recommended)');
-  await expect(
-    section.getByText('Each action shows a card in the Ask panel with Do it and Don’t.'),
-  ).toBeVisible();
+  await section.getByRole('button', { name: 'More about When Ask Spark acts' }).click();
+  await expect(section.getByRole('tooltip')).toContainText(
+    'Each action shows a card in the Ask panel with Do it and Don’t.',
+  );
+  await page.keyboard.press('Escape');
   await picker.click();
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/api/spark-assistant/settings') && response.ok(),

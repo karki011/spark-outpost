@@ -2,10 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { ConnectorId } from '../brand/ConnectorMark.tsx';
 import { CalendarCard } from '../calendar/CalendarCard.tsx';
 import { CloudflareCard } from '../cloudflare/CloudflareCard.tsx';
-import {
-  takeConnectorCardRequest,
-  useConnectorCardRequests,
-} from '../connectors/connector-open.ts';
+import { useConnectorCardRequests } from '../connectors/connector-open.ts';
 import { CALENDAR_PATH, ChevronIcon, ExternalLinkIcon, VideoIcon } from '../ui/icons.tsx';
 import { GitHubCard } from '../ship/GitHubCard.tsx';
 import { SlackcliCard } from '../slackcli/SlackcliCard.tsx';
@@ -110,7 +107,7 @@ const CALENDAR_ICON = (
 );
 
 export function ConnectorGrid({ paged = false }: { paged?: boolean }) {
-  const [openId, setOpenId] = useState<string | null>(takeConnectorCardRequest);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [returnTo, setReturnTo] = useState<{ id: string } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   useConnectorCardRequests(useCallback((id: ConnectorId) => setOpenId(id), []));

@@ -50,6 +50,7 @@ export function ProjectWorkPlace({ project }: { project: Project }) {
       <SettingRow
         label={PLACE_LABEL}
         doc={{ page: 'where-spark-works' }}
+        inline={Boolean(settings.error)}
         hint={settings.error ?? PLACE_HINTS[settings.place]}
         hintId={hintId}
       >

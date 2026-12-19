@@ -11,7 +11,7 @@ export function openConnectorCard(id: ConnectorId): void {
   listeners.forEach((listener) => listener());
 }
 
-export function takeConnectorCardRequest(): ConnectorId | null {
+function takeConnectorCardRequest(): ConnectorId | null {
   const asked = pending;
   pending = null;
   return asked;
@@ -24,6 +24,7 @@ export function useConnectorCardRequests(open: (id: ConnectorId) => void): void 
       if (asked) open(asked);
     };
     listeners.add(take);
+    take();
     return () => {
       listeners.delete(take);
     };

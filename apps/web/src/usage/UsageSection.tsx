@@ -118,10 +118,6 @@ export function UsageSection() {
 
   return (
     <>
-      <p className="lede">
-        Tokens and cost for every reply, by provider. Claude reports its cost. Codex reports tokens
-        only, so its cost is estimated from OpenAI&apos;s list prices and marked with ~.
-      </p>
       <div className="usage-range">
         <Segmented
           ariaLabel="Usage period"
@@ -137,7 +133,9 @@ export function UsageSection() {
         />
       </div>
       {summary.isError && <p className="usage-empty">{summary.error.message}</p>}
-      {summary.data && rows.length === 0 && <EmptyScene>No replies in this period yet.</EmptyScene>}
+      {summary.data && rows.length === 0 && (
+        <EmptyScene size="compact">No replies in this period yet.</EmptyScene>
+      )}
       {rows.length + advisors.length > 0 && (
         <ul className="usage-list" aria-label="Usage by provider">
           {rows.map((row) => (

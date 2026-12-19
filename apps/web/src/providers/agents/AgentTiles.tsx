@@ -1,7 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { CompactHelp } from '../../settings/RowHelp.tsx';
+import { use, useEffect, useId, useRef } from 'react';
 import type { CustomAgent } from '@spark-outpost/contracts';
 import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
 import { ChevronIcon, PlusIcon } from '../../ui/icons.tsx';
+import { SettingsGroup } from '../../settings/SettingsGroup.tsx';
 import { StatusChip } from '../StatusChip.tsx';
 import { agentStatus, modelName } from './agent-status.ts';
 import './agents.css';
@@ -60,6 +62,7 @@ interface AgentTilesProps {
 }
 
 export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
+  const compact = use(CompactHelp);
   const id = useId();
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -70,11 +73,8 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
       ?.focus({ preventScroll: false });
   }, [focusId]);
 
-  return (
-    <section className="ptiles-rest" aria-labelledby={id}>
-      <h3 className="advisors-title" id={id}>
-        Agents
-      </h3>
+  const content = (
+    <>
       <p className="advisors-note">
         Any agent that speaks ACP. Spark records what it does but can’t approve its steps first.
       </p>
@@ -99,6 +99,18 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
           </button>
         </li>
       </ul>
+    </>
+  );
+  return compact ? (
+    <SettingsGroup title="Agents" expanded={agents.length > 0 || Boolean(focusId)}>
+      {content}
+    </SettingsGroup>
+  ) : (
+    <section className="advisors" aria-labelledby={id}>
+      <h3 className="advisors-title" id={id}>
+        Agents
+      </h3>
+      {content}
     </section>
   );
 }

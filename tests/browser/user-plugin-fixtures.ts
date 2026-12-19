@@ -212,6 +212,7 @@ export async function openPlugins(page: Page) {
     .getByRole('dialog', { name: 'General' })
     .getByRole('tab', { name: 'Chats & autonomy' })
     .click();
+  await page.locator('summary').filter({ hasText: 'Plugins' }).click();
   const group = page.getByRole('region', { name: 'Plugins' });
   await group.scrollIntoViewIfNeeded();
   return group;

@@ -1,4 +1,5 @@
-import { useId, type Ref } from 'react';
+import { CompactHelp, RowHelp } from '../settings/RowHelp.tsx';
+import { use, useId, type Ref } from 'react';
 import { motion } from 'motion/react';
 import type { AdvisorSetup, ProviderSetup } from '@spark-outpost/contracts';
 import { ProviderMark } from '../brand/ProviderMark.tsx';
@@ -24,6 +25,13 @@ export function ProviderTile({
   onOpen,
 }: ProviderTileProps) {
   const id = useId();
+  const help =
+    use(CompactHelp) &&
+    (status.tone === 'off' ||
+      (status.tone === 'ok' &&
+        setup.connection &&
+        'lastTest' in setup.connection &&
+        !setup.connection.lastTest));
   return (
     <li>
       <button
@@ -55,9 +63,10 @@ export function ProviderTile({
               Model <b>{model}</b>
             </span>
           )}
-          <span className="ptile-hint">{status.hint}</span>
+          <span className={help ? 'sr-only' : 'ptile-hint'}>{status.hint}</span>
         </span>
       </button>
+      {help && <RowHelp topic={setup.name} text={status.hint} />}
     </li>
   );
 }

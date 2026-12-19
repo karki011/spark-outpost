@@ -90,6 +90,7 @@ function useCalendarSettings(): {
 }
 
 function SwitchRow(props: {
+  inline?: boolean;
   label: string;
   hint: string;
   checked: boolean;
@@ -98,7 +99,13 @@ function SwitchRow(props: {
   const id = useId();
   const hintId = useId();
   return (
-    <SettingRow label={props.label} controlId={id} hint={props.hint} hintId={hintId}>
+    <SettingRow
+      inline={props.inline ?? false}
+      label={props.label}
+      controlId={id}
+      hint={props.hint}
+      hintId={hintId}
+    >
       <Switch
         id={id}
         label={props.label}
@@ -164,6 +171,7 @@ function FocusNames({ names, save }: { names: readonly string[]; save: Save }) {
     <SettingRow
       label={FOCUS_NAMES_LABEL}
       controlId={id}
+      inline={Boolean(problem)}
       hint={problem ?? 'Separate names with commas. Case does not matter.'}
       hintId={hintId}
     >
@@ -233,6 +241,7 @@ export function CalendarMeetingSettings() {
         />
         {meetings && (
           <SwitchRow
+            inline
             label={NOTES_ON_JOIN_LABEL}
             hint="Every join (a Join you press, Join at start or an automatic join) also starts recording that meeting’s notes on this Mac and opens its transcript, where the recording bar shows. Ask Spark’s joins never record."
             checked={settings.notesOnJoin}

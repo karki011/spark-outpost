@@ -47,9 +47,9 @@ it('shows Parakeet alone, with its size, no picker and no remove', () => {
   expect(screen.getByText('549 MB')).toBeTruthy();
   expect(screen.getByText('Ready')).toBeTruthy();
   expect(screen.queryAllByRole('radio')).toHaveLength(0);
-  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getByRole('button', { name: 'More about Speech model' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
   expect(screen.queryByText(/Whisper/)).toBeNull();
-  expect(screen.getByText(/Parakeet by NVIDIA, CC BY 4.0/)).toBeTruthy();
 });
 
 it('offers Download when the file is missing', () => {

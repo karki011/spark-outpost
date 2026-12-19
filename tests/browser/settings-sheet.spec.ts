@@ -40,6 +40,7 @@ test('Tab and Shift+Tab stay inside the Settings sheet', async ({ page }) => {
     expect(await focusInside(page)).toBe(true);
   }
 
+  await close.focus();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });

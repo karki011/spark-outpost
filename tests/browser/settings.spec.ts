@@ -55,7 +55,9 @@ test('the name saves from Spark settings and Spark greets you by first name', as
   const spark = page.getByRole('dialog', { name: 'General' });
   await spark.getByLabel('What should Spark call you?', { exact: true }).fill('Ada Moss');
   await expect(spark.locator('.spark-bubble')).toHaveText('Hi Ada');
-  await expect(page.getByText('Changes save automatically.')).toBeVisible();
+  await expect(spark.locator('.spark-name')).toHaveAccessibleDescription(
+    'Changes save automatically.',
+  );
   const profile = page.getByRole('navigation', { name: 'Camps' }).getByRole('button', {
     name: 'Your profile, Ada Moss',
   });
@@ -174,7 +176,8 @@ test('settings shows usage per provider', async ({ page }) => {
   await expect(claude).toContainText('1 reply · 1.2K tokens (900 in, 300 out)');
   await dialog.getByRole('radio', { name: 'All time' }).click();
   await expect(claude).toContainText('$0.004');
-  await expect(dialog).toContainText('Claude reports its cost');
+  await dialog.getByRole('button', { name: 'More about Usage' }).click();
+  await expect(dialog.getByRole('tooltip')).toContainText('Claude reports its cost');
 });
 
 test('provider setting dropdowns return focus to their trigger after a keyboard choice', async ({
@@ -279,6 +282,7 @@ test('context compaction thresholds validate inline and save from Spark settings
     .getByRole('tab', { name: 'Chats & autonomy' })
     .click();
   const spark = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await spark.locator('summary').filter({ hasText: 'Context compaction' }).click();
   const warn = spark.getByRole('textbox', { name: 'Warn at, in percent' });
   const compact = spark.getByRole('textbox', { name: 'Compact automatically at, in percent' });
   const saved = () =>
@@ -456,17 +460,21 @@ test('Appearance follows the system, pairs tints and explains Increase contrast'
   await clickSettings(page);
   await page.getByRole('tab', { name: 'General' }).click();
   const appearance = page.getByRole('dialog', { name: 'General' });
-  const modes = appearance.getByRole('radiogroup', { name: 'Appearance' });
+  const modes = appearance.getByRole('radiogroup', { name: 'Color mode' });
   await expect(modes.getByRole('radio', { name: 'Automatic' })).toHaveAttribute(
     'aria-checked',
     'true',
   );
-  await expect(appearance.getByText("It's light right now.")).toBeVisible();
+  await expect(modes).toHaveAccessibleDescription(
+    "Automatic follows your system. It's light right now.",
+  );
   await appearance.getByRole('radio', { name: 'Sage · Loam' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'sage');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'loam');
-  await expect(appearance.getByText("It's dark right now.")).toBeVisible();
+  await expect(modes).toHaveAccessibleDescription(
+    "Automatic follows your system. It's dark right now.",
+  );
   await page.screenshot({ path: 'test-results/appearance/settings-dark.png' });
 
   const contrast = appearance.getByRole('radiogroup', { name: 'Increase contrast' });
@@ -476,12 +484,12 @@ test('Appearance follows the system, pairs tints and explains Increase contrast'
   );
   await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'contrast-dark');
-  await expect(appearance.getByText(/On because Increase contrast is on/)).toBeVisible();
+  await expect(contrast).toHaveAccessibleDescription(/On because Increase contrast is on/);
   await page.screenshot({ path: 'test-results/appearance/settings-contrast-dark.png' });
   await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
   await contrast.getByRole('radio', { name: 'Always' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin', 'contrast');
-  await expect(appearance.getByText('Always uses the high-contrast set.')).toBeVisible();
+  await expect(contrast).toHaveAccessibleDescription('Always uses the high-contrast set.');
   await page.screenshot({ path: 'test-results/appearance/settings-contrast-light.png' });
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   const blocking = results.violations.filter(

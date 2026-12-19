@@ -16,7 +16,7 @@
   margin-top: 18px;
 }
 
-.rules-group h4 {
+.rules-group .settings-heading {
   margin: 0;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);

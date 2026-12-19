@@ -24,7 +24,10 @@ test('Settings: Voice shows Parakeet alone, with no picker and no remove', async
   await expect(card).toContainText('549 MB');
   await expect(card).toContainText('Ready');
   await expect(card.getByRole('radio')).toHaveCount(0);
-  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(card.getByRole('button')).toHaveCount(1);
+  await card.getByRole('button', { name: 'More about Speech model' }).click();
+  await expect(card.getByRole('tooltip')).toContainText('Parakeet by NVIDIA, CC BY 4.0');
+  await page.keyboard.press('Escape');
   await expect(page.getByText(/Whisper/)).toHaveCount(0);
   expect(await ops(page)).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('speech-model-ready.png') });

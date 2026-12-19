@@ -41,11 +41,6 @@ export function GithubSection({ profile }: { profile: Profile }) {
   const openSparks = () => openSparksPage();
   return (
     <>
-      <p className="lede">
-        Whether pull requests you are asked to review are reviewed automatically, who reviews them
-        and in which repositories, and what Spark does with the pull requests your chats open. The
-        gear on the Reviews page opens the same review settings.
-      </p>
       <GithubSettingsBody profile={profile} onOpenSparks={openSparks} />
     </>
   );

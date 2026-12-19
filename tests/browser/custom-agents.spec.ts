@@ -20,7 +20,9 @@ async function openProviders(page: Page) {
     .getByRole('dialog', { name: 'General' })
     .getByRole('tab', { name: /AI providers/ })
     .click();
-  return page.getByRole('dialog', { name: 'AI providers' });
+  const dialog = page.getByRole('dialog', { name: 'AI providers' });
+  await dialog.locator('summary').filter({ hasText: 'Agents' }).click();
+  return dialog;
 }
 
 async function addAgent(providers: Locator, name: string, env: [string, string] | null = null) {
@@ -44,7 +46,7 @@ test('an agent added by its command is tested, offers its defaults and can be re
   page,
 }) => {
   const providers = await openProviders(page);
-  await expect(providers.getByRole('heading', { name: 'Agents' })).toBeVisible();
+  await expect(providers.locator('summary').filter({ hasText: 'Agents' })).toBeVisible();
 
   const detail = await addAgent(providers, 'Fake Agent');
   await expect(detail.locator('.pchip')).toHaveText('Connected · ACP agent', { timeout: 30_000 });
@@ -68,7 +70,9 @@ test('an agent added by its command is tested, offers its defaults and can be re
   const hold = detail.getByRole('button', { name: 'Hold to remove Fake Agent' });
   await hold.focus();
   await page.keyboard.down(' ');
-  await expect(providers.getByRole('heading', { name: 'Agents' })).toBeVisible({ timeout: 10_000 });
+  await expect(providers.locator('summary').filter({ hasText: 'Agents' })).toBeVisible({
+    timeout: 10_000,
+  });
   await page.keyboard.up(' ');
   await expect(
     providers.locator('.ptile[data-agent]').filter({ hasText: 'Fake Agent' }),
