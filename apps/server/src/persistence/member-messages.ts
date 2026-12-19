@@ -5,7 +5,7 @@ import type {
   MemberMessageUrgency,
 } from '@spark-outpost/contracts';
 import type { ShotAnchor } from './browser-screenshots.ts';
-import type { Queryable } from './db.ts';
+import { withTransaction, type Db, type Queryable } from './db.ts';
 import { notFollowUp } from './chat-turns.ts';
 
 interface MemberMessageRow {
@@ -215,7 +215,7 @@ export async function interruptForMessages(
   return (rowCount ?? 0) > 0;
 }
 
-export async function missInterruptingOnStop(db: Queryable, runId: string): Promise<void> {
+export async function missUnsentOnStop(db: Queryable, runId: string): Promise<void> {
   await db.query(
     `WITH RECURSIVE tree AS (
        SELECT id FROM runs WHERE id = $1
@@ -223,8 +223,8 @@ export async function missInterruptingOnStop(db: Queryable, runId: string): Prom
        SELECT child.id FROM runs child JOIN tree ON child.parent_run_id = tree.id
      )
      UPDATE member_messages SET status = 'missed', handed_at = NULL, delay = NULL
-     WHERE status = 'interrupting' AND message_id IS NULL
-       AND run_id IN (SELECT id FROM tree)`,
+     WHERE message_id IS NULL AND run_id IN (SELECT id FROM tree)
+       AND (status = 'interrupting' OR (status = 'queued' AND delay = 'next_turn'))`,
     [runId],
   );
 }
@@ -264,9 +264,18 @@ export interface RunEnd {
   topRunId?: string;
   unanswered?: readonly string[];
   handed?: readonly string[];
+  prompted?: readonly string[];
 }
 
-export async function settleRunMessages(db: Queryable, runId: string, end: RunEnd): Promise<void> {
+export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Promise<void> {
+  await withTransaction(db, async (client) => {
+    await client.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [end.topRunId ?? runId]);
+    await deliverMemberMessages(client, end.prompted ?? [], runId);
+    await settleUnreceived(client, runId, end);
+  });
+}
+
+async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Promise<void> {
   await db.query(
     `WITH facts AS (
        SELECT $3::boolean AND NOT EXISTS (

@@ -166,6 +166,33 @@ describe('stopping a turn with messages sent to it', () => {
     expect(await status(late)).toBe('missed');
   });
 
+  it('marks messages missed when Stop arrives after the interrupted turn already settled', async () => {
+    const { conversationId, runId } = await turn();
+    const urgent = await steer(conversationId, runId);
+    const waiting = await steer(conversationId, runId);
+    await interruptForMessages(t.db, [urgent], runId);
+    await settleRunMessages(t.db, runId, { stopped: true });
+    expect(await status(waiting)).toBe('queued');
+
+    await stopRun(t.db, runId);
+
+    expect(await status(urgent)).toBe('missed');
+    expect(await status(waiting)).toBe('missed');
+  });
+
+  it('keeps a prompted message delivered when recording it failed during the turn', async () => {
+    const { conversationId, runId } = await turn();
+    const id = await steer(conversationId, runId);
+    await claimMemberMessages(t.db, runId, runId, true);
+
+    await settleRunMessages(t.db, runId, { stopped: false, prompted: [id] });
+
+    expect(await getMemberMessage(t.db, id)).toMatchObject({
+      status: 'delivered',
+      deliveredRunId: runId,
+    });
+  });
+
   it('is safe to run twice', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);

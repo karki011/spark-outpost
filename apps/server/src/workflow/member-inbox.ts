@@ -77,6 +77,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   let polling: Promise<void> | null = null;
   let done = false;
   let stopping = false;
+  const prompted = new Set<string>();
   let leave: () => void = () => undefined;
   const left = new Promise<'left'>((resolve) => {
     leave = () => resolve('left');
@@ -195,7 +196,11 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
           if (done || !handing.kept) return false;
           handing.kept = false;
           for (const message of messages) stored.delete(message.id);
+          for (const message of messages) prompted.add(message.id);
           const written: Promise<void> = accepted(messages, anchor(), handing.late === true)
+            .then(() => {
+              for (const message of messages) prompted.delete(message.id);
+            })
             .catch((error: unknown) => console.error('Could not record a prompted message', error))
             .finally(() => recording.delete(written));
           recording.add(written);
@@ -374,7 +379,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       unanswered.clear();
       silent.clear();
       stored.clear();
-      await inbox.settleAtRunEnd(runId, { stopped, topRunId, unanswered: open, handed });
+      await inbox.settleAtRunEnd(runId, {
+        stopped,
+        topRunId,
+        unanswered: open,
+        handed,
+        prompted: [...prompted],
+      });
     },
   };
 }
