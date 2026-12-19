@@ -181,6 +181,7 @@ export const SPEC_GROUPS = {
   tickets: [
     'atlassian-connector',
     'connectors',
+    'linked-tickets',
     'servicenow-cards',
     'servicenow-connector',
     'servicenow-tickets',
