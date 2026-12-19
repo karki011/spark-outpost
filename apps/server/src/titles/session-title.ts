@@ -17,12 +17,11 @@ export function cleanSessionTitle(raw: string, secretValues: readonly string[]):
 }
 
 interface TitledChat {
-  askTitle: boolean;
-  chatTitle?: string | null;
+  userTitle?: string | null;
 }
 
 export function userTitleToSend(chat: TitledChat): { sessionTitle?: string } {
-  return !chat.askTitle && chat.chatTitle ? { sessionTitle: chat.chatTitle } : {};
+  return chat.userTitle ? { sessionTitle: chat.userTitle } : {};
 }
 
 export interface SessionTitleWatch {

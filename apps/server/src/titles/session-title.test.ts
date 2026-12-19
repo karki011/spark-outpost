@@ -90,11 +90,9 @@ describe('watching a turn for the session title', () => {
 
 describe('the title Spark sends to an agent session', () => {
   it('is only a title the user chose', () => {
-    expect(userTitleToSend({ askTitle: false, chatTitle: 'My name' })).toEqual({
-      sessionTitle: 'My name',
-    });
-    expect(userTitleToSend({ askTitle: true, chatTitle: 'please fix the divider' })).toEqual({});
-    expect(userTitleToSend({ askTitle: false, chatTitle: null })).toEqual({});
-    expect(userTitleToSend({ askTitle: false })).toEqual({});
+    expect(userTitleToSend({ userTitle: 'My name' })).toEqual({ sessionTitle: 'My name' });
+    expect(userTitleToSend({ userTitle: null })).toEqual({});
+    expect(userTitleToSend({ userTitle: '' })).toEqual({});
+    expect(userTitleToSend({})).toEqual({});
   });
 });
