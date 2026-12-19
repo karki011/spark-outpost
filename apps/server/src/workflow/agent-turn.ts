@@ -31,6 +31,7 @@ import { publishGrant, publishScope, startBasis } from './publish-context.ts';
 import { openMemberInbox } from './member-inbox.ts';
 import { turnNotes } from '../threads/message-prompt.ts';
 import { createOutputQuiet } from './output-quiet.ts';
+import { watchTurn } from './turn-watch.ts';
 import { errorDetails, guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
 import type { RunInput } from './run-input.ts';
@@ -213,6 +214,7 @@ export async function runAgentTurn(
     input.mode === 'do'
       ? watchModeRequests(store, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
       : null;
+  const watcher = watchTurn({ runId: lease.runId, append });
   const inbox = input.assistant
     ? null
     : openMemberInbox(store, {
@@ -223,6 +225,7 @@ export async function runAgentTurn(
         append,
         replySoFar: () => replySoFar(),
         observed: observations.record,
+        onSteerWait: watcher.steersUnanswered,
       });
   const sessionTitle = createSessionTitleWatch(secretValues, input.chatTitle);
   const parking = backgroundParking(deps.parked, () => control.stop('quit'));
@@ -383,6 +386,7 @@ export async function runAgentTurn(
         },
       }),
     )) {
+      watcher.observe(output);
       if (control.signal.aborted) {
         live.observe(output);
         if (output.kind === 'tokens' || output.kind === 'request_usage') {
@@ -473,6 +477,7 @@ export async function runAgentTurn(
     return ended(result('failed', shown));
   } finally {
     parking.release();
+    await watcher.dispose();
     modeWatch?.dispose();
     taskBridge.dispose();
     await inbox

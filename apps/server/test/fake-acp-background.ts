@@ -68,13 +68,18 @@ async function reportLater(client: acp.AgentContext, rootId: string): Promise<vo
 }
 
 export const CYCLE_TRIGGER = '#ownfollowup';
+export const NO_CYCLE_END_TRIGGER = '#nocycleend';
 let followUpRunning = false;
 
 export function promptWouldFold(): boolean {
   return followUpRunning;
 }
 
-async function followUpCycle(client: acp.AgentContext, rootId: string): Promise<void> {
+async function followUpCycle(
+  client: acp.AgentContext,
+  rootId: string,
+  reportsEnd: boolean,
+): Promise<void> {
   const send = sender(client);
   await delay(100);
   followUpRunning = true;
@@ -96,13 +101,14 @@ async function followUpCycle(client: acp.AgentContext, rootId: string): Promise<
     messageId: 'm-followup',
     content: { type: 'text', text: 'FIRST-DONE.' },
   });
-  await cycleEnd(client, rootId);
+  if (reportsEnd) await cycleEnd(client, rootId);
   followUpRunning = false;
 }
 
 export async function ownFollowUpTurn(
   client: acp.AgentContext,
   rootId: string,
+  text: string,
   say: Say,
 ): Promise<acp.StopReason> {
   const send = sender(client);
@@ -119,7 +125,7 @@ export async function ownFollowUpTurn(
     state: 'completed',
   });
   await say('Started. ');
-  void followUpCycle(client, rootId);
+  void followUpCycle(client, rootId, !text.includes(NO_CYCLE_END_TRIGGER));
   return 'end_turn';
 }
 

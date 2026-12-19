@@ -34,6 +34,12 @@ const writingUp = createAcpProvider({
   cancelGraceMs: 2_000,
   writeUpMs: 1_500,
 });
+const impatient = createAcpProvider({
+  definition: { ...agentDefinitions.claude, name: 'Fake', ...FAKE_AGENT_MODES },
+  launch,
+  cancelGraceMs: 2_000,
+  holdCeilingMs: 700,
+});
 const settings: AgentSettings = { method: 'cli', model: null, modelLabel: null, effort: null };
 
 interface Watch {
@@ -206,6 +212,31 @@ describe(
         expect(replyText(outputs)).not.toContain('Any news?');
       });
 
+      it('sends a held message as a new prompt once it has waited for the ceiling, and the turn ends normally', async () => {
+        const sent: SteerOutcome[] = [];
+        const { steering, offer } = steeringInto(sent);
+        let asking = false;
+        const askUntilTaken = async () => {
+          while ((await offer('Any news?')) === 'later') await delay(50);
+        };
+        const outputs = await collect('#ownfollowup #nocycleend', {
+          provider: impatient,
+          steering,
+          onOutput: (output) => {
+            if (output.kind !== 'tool_started' || asking) return;
+            asking = true;
+            void askUntilTaken();
+          },
+        });
+
+        expect(sent.at(-1)).toBe('overdue');
+        expect(sent.slice(0, -1).every((outcome) => outcome === 'later')).toBe(true);
+        expect(sent.length).toBeGreaterThan(2);
+        expect(replyText(outputs)).toContain('FIRST-DONE.');
+        expect(replyText(outputs)).toContain('prompt=Any news?');
+        expect(replyText(outputs).match(/prompt=Any news\?/g)).toHaveLength(1);
+      });
+
       it('sends a message claimed from the inbox at the end of the follow-up', async () => {
         const waiting = ['Queued while it ran'];
         let claims = 0;
@@ -231,7 +262,7 @@ describe(
     it.each([false, true])(
       'sends a message during background work with attachments=%s',
       async (rich) => {
-        let send: ((text: ProviderMessage) => Promise<boolean | 'later'>) | null = null;
+        let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
         const delivered: SteerOutcome[] = [];
         const steering: SteerRequests = {
           attach(sender) {

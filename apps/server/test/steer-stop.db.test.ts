@@ -4,11 +4,13 @@ import { listQueue } from '../src/persistence/chat-queue.ts';
 import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
 import {
   claimMemberMessages,
+  deliverMemberMessages,
   getMemberMessage,
   insertMemberMessage,
   markUnreadOnStop,
   setMemberMessageStatus,
 } from '../src/persistence/member-messages.ts';
+import type { ShotAnchor } from '../src/persistence/browser-screenshots.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
@@ -62,13 +64,19 @@ async function stopRequested(runId: string, secondsAfterNow: number) {
   );
 }
 
+async function deliver(runId: string, anchor: ShotAnchor | null = null) {
+  const claimed = await claimMemberMessages(t.db, runId, runId, true);
+  const ids = claimed.map((message) => message.id);
+  return deliverMemberMessages(t.db, ids, runId, anchor);
+}
+
 const status = async (id: string) => (await getMemberMessage(t.db, id))?.status;
 
 describe('stopping a turn with messages sent to it', () => {
   it('marks a delivered message the agent never acted on as missed', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
-    await claimMemberMessages(t.db, runId, runId, true);
+    await deliver(runId);
     await agentEvent(runId, 'STEP_FINISHED', 5);
 
     await markUnreadOnStop(t.db, runId);
@@ -79,7 +87,7 @@ describe('stopping a turn with messages sent to it', () => {
   it('keeps a delivered message the agent went on to act on as delivered', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
-    await claimMemberMessages(t.db, runId, runId, true);
+    await deliver(runId);
     await agentEvent(runId, 'STEP_STARTED', 5);
 
     await markUnreadOnStop(t.db, runId);
@@ -91,7 +99,7 @@ describe('stopping a turn with messages sent to it', () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
     await agentEvent(runId, 'STEP_STARTED', -5);
-    await claimMemberMessages(t.db, runId, runId, true);
+    await deliver(runId);
     await stopRequested(runId, 2);
     await agentEvent(runId, 'TEXT_MESSAGE_CONTENT', 5);
 
@@ -103,7 +111,7 @@ describe('stopping a turn with messages sent to it', () => {
   it('counts an answer the agent wrote before the stop as acting on it', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);
-    await claimMemberMessages(t.db, runId, runId, true);
+    await deliver(runId);
     await agentEvent(runId, 'TEXT_MESSAGE_CONTENT', 1);
     await stopRequested(runId, 2);
 
@@ -147,7 +155,7 @@ describe('where a message was taken in', () => {
     const id = await steer(conversationId, runId);
     const anchor = { textOffset: 12, textBefore: 'Checking CI.', textHeld: 0 };
 
-    const [claimed] = await claimMemberMessages(t.db, runId, runId, true, anchor);
+    const [claimed] = await deliver(runId, anchor);
 
     expect(claimed).toMatchObject({ id, status: 'delivered', ...anchor });
     expect(await getMemberMessage(t.db, id)).toMatchObject(anchor);

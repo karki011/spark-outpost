@@ -230,6 +230,27 @@ describe('the band above the message box', () => {
     expect(view.stop.stop).toHaveBeenCalledOnce();
   });
 
+  it('stops showing a turn whose stream has ended, even while the saved chat still lists it', async () => {
+    const view = show(chat([run(TURN)]));
+    expect(toggle().textContent).toContain('no response yet');
+
+    act(() =>
+      view.store.report({
+        id: TURN,
+        name: 'Claude',
+        provider: 'claude',
+        kind: 'agent',
+        working: false,
+        step: null,
+        ended: true,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Running in this chat' })).toBeNull(),
+    );
+  });
+
   it('keeps a secret in the turn report out of the band and what it announces', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
     const view = show(chat([run(TURN)]));

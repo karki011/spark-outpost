@@ -65,6 +65,7 @@ export interface TurnContext {
   push: (outputs: ProviderOutput[]) => void;
   tools: SparkTools | null;
   writeUpMs?: number;
+  holdCeilingMs?: number;
 }
 
 interface SessionStart {
@@ -297,6 +298,7 @@ export async function converse(context: TurnContext): Promise<acp.StopReason> {
       steer: (steering) =>
         attachSteering(connection.ctx, init, session.sessionId, steering, { support, folder }),
       ...(context.writeUpMs ? { writeUpMs: context.writeUpMs } : {}),
+      ...(context.holdCeilingMs ? { holdCeilingMs: context.holdCeilingMs } : {}),
     });
     stopRequests();
     signal.removeEventListener('abort', cancel);

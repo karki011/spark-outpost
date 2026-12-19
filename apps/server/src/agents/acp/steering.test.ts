@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
-import type { ProviderMessage } from '../../providers/provider.ts';
+import type { ProviderMessage, SteerOutcome } from '../../providers/provider.ts';
 import { createAttachmentFolder } from './attachment-files.ts';
 import { attachSteering, STEER_METHOD, steeringSupported } from './steering.ts';
 
@@ -28,7 +28,7 @@ describe('ACP steering', () => {
         return Promise.resolve({ outcome: 'injected' });
       },
     } as unknown as Pick<acp.ClientContext, 'request'>;
-    let send: ((text: ProviderMessage) => Promise<boolean | 'later'>) | null = null;
+    let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
     const steering = {
       attach: (sender: (text: ProviderMessage) => Promise<boolean>) => {
         send = sender;
@@ -77,7 +77,7 @@ describe('ACP steering', () => {
         return Promise.resolve({ outcome: 'injected' });
       },
     } as unknown as Pick<acp.ClientContext, 'request'>;
-    let send: ((message: ProviderMessage) => Promise<boolean | 'later'>) | null = null;
+    let send: ((message: ProviderMessage) => Promise<SteerOutcome>) | null = null;
     const capabilities = init({ steering: { supported: true } });
     capabilities.agentCapabilities = { promptCapabilities: { image: true, embeddedContext: true } };
     attachSteering(

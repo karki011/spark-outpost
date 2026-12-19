@@ -5,6 +5,7 @@ import type {
   NativeTerminalSession,
   Project,
   ProviderSetup,
+  QuietTurn,
   RepoAgentConfig,
   SparkRules,
   UserPlugin,
@@ -18,6 +19,7 @@ import {
   pluginsHealth,
   projectsHealth,
   providersHealth,
+  quietTurnsHealth,
   rulesHealth,
   terminalsHealth,
 } from './health-model.ts';
@@ -193,6 +195,50 @@ describe('failedChatsHealth', () => {
     expect(items.map((item) => [item.status, item.detail])).toEqual([
       ['failed', 'Claude couldn’t sign in (expired).'],
     ]);
+  });
+});
+
+describe('quietTurnsHealth', () => {
+  const turn: QuietTurn = {
+    runId: '00000000-0000-4000-8000-000000000001',
+    conversationId: '00000000-0000-4000-8000-000000000002',
+    title: 'Watch CI',
+    state: 'parked',
+    since: '2026-12-18T10:00:10.000Z',
+    lastEventAt: '2026-12-18T10:00:00.000Z',
+    quiet: true,
+    agents: 1,
+    tasks: 2,
+  };
+  const time = (at: number) => new Date(at).toISOString().slice(11, 19);
+
+  it('names the chat, the state with its counts, when the agent last sent anything, and opens the chat', () => {
+    const [item] = quietTurnsHealth([turn], time);
+
+    expect(item).toMatchObject({
+      key: `quiet:${turn.runId}`,
+      status: 'quiet',
+      title: 'Watch CI',
+      fix: { kind: 'chat', conversationId: turn.conversationId },
+    });
+    expect(item?.detail).toContain(
+      'Parked on 1 background agent and 2 background tasks since 10:00:10.',
+    );
+    expect(item?.detail).toContain('The agent last sent anything at 10:00:00.');
+    expect(item?.detail).toContain('Spark keeps the turn running');
+  });
+
+  it('tells a prompt in flight from a message the agent has not confirmed', () => {
+    const details = quietTurnsHealth(
+      [
+        { ...turn, state: 'prompt' },
+        { ...turn, runId: '00000000-0000-4000-8000-000000000003', state: 'steer', steers: 2 },
+      ],
+      time,
+    ).map((item) => item.detail);
+
+    expect(details[0]).toContain('Waiting for the agent to answer its prompt since');
+    expect(details[1]).toContain('Waiting for the agent to confirm 2 messages since');
   });
 });
 

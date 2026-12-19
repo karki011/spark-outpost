@@ -115,6 +115,7 @@ export * from './ticket-keys.ts';
 export * from './chat-tickets.ts';
 export * from './reset.ts';
 export * from './crew-messages.ts';
+export * from './turn-watch.ts';
 export * from './plan-changes.ts';
 export * from './chat-queue.ts';
 export * from './thread-mode-cap.ts';

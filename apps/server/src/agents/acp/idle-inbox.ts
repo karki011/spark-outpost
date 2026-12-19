@@ -1,4 +1,5 @@
 import type { ProviderMessage, SteerOutcome, SteerRequests } from '../../providers/provider.ts';
+import { INBOX_HOLD_CEILING_MS } from '../../providers/steer-limits.ts';
 
 export interface IdleInbox {
   open(): void;
@@ -10,10 +11,18 @@ export interface IdleInbox {
   take(): ProviderMessage | null;
 }
 
-export function createIdleInbox(listening?: SteerRequests): IdleInbox {
+export interface HoldCeiling {
+  ceilingMs?: number;
+  now?: () => number;
+}
+
+export function createIdleInbox(listening?: SteerRequests, ceiling: HoldCeiling = {}): IdleInbox {
+  const ceilingMs = ceiling.ceilingMs ?? INBOX_HOLD_CEILING_MS;
+  const now = ceiling.now ?? Date.now;
   const waiting: ProviderMessage[] = [];
   let accepting = false;
   let holding = false;
+  let refusedAt: number | null = null;
   let wake: (() => void) | null = null;
   let stopListening: () => void = () => undefined;
   const offer = (text: ProviderMessage) => {
@@ -23,8 +32,13 @@ export function createIdleInbox(listening?: SteerRequests): IdleInbox {
     wake = null;
     return true;
   };
-  const deliver = (text: ProviderMessage): SteerOutcome =>
-    accepting && holding ? 'later' : offer(text);
+  const deliver = (text: ProviderMessage): SteerOutcome => {
+    if (!accepting || !holding) return offer(text);
+    refusedAt ??= now();
+    if (now() - refusedAt < ceilingMs) return 'later';
+    refusedAt = null;
+    return offer(text) ? 'overdue' : false;
+  };
   return {
     open() {
       accepting = true;
@@ -33,11 +47,13 @@ export function createIdleInbox(listening?: SteerRequests): IdleInbox {
     close() {
       accepting = false;
       holding = false;
+      refusedAt = null;
       stopListening();
       stopListening = () => undefined;
     },
     hold(held) {
       holding = held;
+      if (!held) refusedAt = null;
     },
     deliver,
     offer,

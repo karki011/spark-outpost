@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { objectFields } from '../src/agents/acp/object-fields.ts';
-import type { ProtocolObserver, ProviderOutput, StoredSession } from '../src/providers/provider.ts';
+import type {
+  ProtocolObserver,
+  ProviderOutput,
+  SteerOutcome,
+  StoredSession,
+} from '../src/providers/provider.ts';
 import { replyText } from './fake-acp-support.ts';
 import { sessionOf } from './live-session-support.ts';
 
@@ -99,8 +104,8 @@ describe.each(['claude', 'codex'] as const)('live %s steering', (id) => {
     async () => {
       const provider = createAcpProvider({ definition: agentDefinitions[id] });
       const marker = randomUUID();
-      let send: ((message: string) => Promise<boolean | 'later'>) | undefined;
-      let accepted: Promise<boolean | 'later'> | undefined;
+      let send: ((message: string) => Promise<SteerOutcome>) | undefined;
+      let accepted: Promise<SteerOutcome> | undefined;
       const outputs: ProviderOutput[] = [];
       let prompts = 0;
       try {

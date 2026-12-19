@@ -4,8 +4,11 @@ import { chatAsksById, markChatAskDelivered } from '../persistence/chat-asks.ts'
 import { withTransaction, type Db } from '../persistence/db.ts';
 import {
   claimMemberMessages,
+  deferToNextTurn,
+  deliverMemberMessages,
   markMissedMessages,
   markUnreadOnStop,
+  noteMessageDelay,
   removeMemberMessages,
   setMemberMessageStatus,
 } from '../persistence/member-messages.ts';
@@ -42,8 +45,12 @@ async function requeueMessages(
 
 export function pgRunInbox(db: Db): RunInbox {
   return {
-    claimMessages: (runId, topRunId, urgentOnly, anchor) =>
-      claimMemberMessages(db, runId, topRunId, urgentOnly, anchor),
+    claimMessages: (runId, topRunId, urgentOnly) =>
+      claimMemberMessages(db, runId, topRunId, urgentOnly),
+    deliverMessages: (ids, runId, anchor, delay) =>
+      deliverMemberMessages(db, ids, runId, anchor, delay),
+    noteMessageDelay: (ids, delay) => noteMessageDelay(db, ids, delay),
+    deferToNextTurn: (topRunId) => deferToNextTurn(db, topRunId),
     setMessageStatus: (ids, status) => setMemberMessageStatus(db, ids, status),
     requeueMessages: (conversationId, messages) => requeueMessages(db, conversationId, messages),
     handQueueToTurn: (conversationId, topRunId, skip) =>

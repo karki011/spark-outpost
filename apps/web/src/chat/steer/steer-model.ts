@@ -29,14 +29,43 @@ interface StateFacts {
   seen: SteerSeen;
 }
 
-function sentState({ name, seen }: Pick<StateFacts, 'name' | 'seen'>): SteerStatus {
-  const when = seen.shown ? 'at its next step' : 'once it starts responding';
-  return { text: `Sent · ${name} reads it ${when}`, tone: 'wait' };
+type Reader = Pick<StateFacts, 'name' | 'seen'>;
+
+const waiting = (text: string): SteerStatus => ({ text, tone: 'wait' });
+
+function nextRead({ seen }: Reader): string {
+  return seen.shown ? 'at its next step' : 'once it starts responding';
+}
+
+function queuedState(message: MemberMessage, reader: Reader): SteerStatus {
+  const { name } = reader;
+  if (message.delay === 'next_turn') {
+    return waiting('Goes as your next message when this turn ends');
+  }
+  if (message.handedAt) {
+    return waiting(
+      message.delay === 'unanswered'
+        ? `Sent · no answer from ${name} yet, later messages still go through`
+        : `Sent · waiting for ${name} to confirm it`,
+    );
+  }
+  if (message.delay === 'held') {
+    return waiting(`Not delivered yet · ${name} has been busy since you sent it`);
+  }
+  return waiting(`Sending · ${name} gets it ${nextRead(reader)}`);
+}
+
+function acceptedState(message: MemberMessage, reader: Reader): SteerStatus {
+  const { name } = reader;
+  if (message.delay === 'held') {
+    return waiting(`Sent late, as a new prompt · ${name} reads it when its current work ends`);
+  }
+  return waiting(`Sent · ${name} reads it ${nextRead(reader)}`);
 }
 
 function deliveredState(message: MemberMessage, facts: StateFacts): SteerStatus {
   const { live, name, stopped, seen } = facts;
-  if (live && !seen.taken) return sentState(facts);
+  if (live && !seen.taken) return acceptedState(message, facts);
   if (!live && stopped && !seen.answered) {
     return { text: `Stopped before ${name} answered this`, tone: 'stopped' };
   }
@@ -49,7 +78,7 @@ function messageState(message: MemberMessage, facts: StateFacts): SteerStatus {
   switch (message.status) {
     case 'queued':
       return live
-        ? sentState(facts)
+        ? queuedState(message, facts)
         : { text: `${name} finished before reading this`, tone: 'miss' };
     case 'delivered':
       return deliveredState(message, facts);

@@ -56,6 +56,7 @@ export interface PromptLoop {
   steers: boolean;
   steer: (steering: SteerRequests | undefined) => () => void;
   writeUpMs?: number;
+  holdCeilingMs?: number;
 }
 
 const WRITE_UP_MS = 15_000;
@@ -83,7 +84,10 @@ function readNext(session: PromptLoop['session']): Promise<SessionMessage> {
 
 export async function runPrompts(loop: PromptLoop): Promise<acp.StopReason> {
   const { turn, background, steers } = loop;
-  const inbox = createIdleInbox(background && !steers ? turn.steering : undefined);
+  const inbox = createIdleInbox(
+    background && !steers ? turn.steering : undefined,
+    loop.holdCeilingMs === undefined ? {} : { ceilingMs: loop.holdCeilingMs },
+  );
   const steering = background ? deliveringWhenIdle(turn.steering, inbox) : turn.steering;
   const detach = loop.steer(steering);
   try {

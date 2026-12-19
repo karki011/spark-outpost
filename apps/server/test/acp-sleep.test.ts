@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
-import type { AgentSettings, ProviderOutput, SteerRequests } from '../src/providers/provider.ts';
+import type {
+  AgentSettings,
+  ProviderOutput,
+  SteerOutcome,
+  SteerRequests,
+} from '../src/providers/provider.ts';
 import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
 import { FAKE_ACP_LAUNCH as launch, replyText } from './fake-acp-support.ts';
 
@@ -82,7 +87,7 @@ describe('ACP provider when a Claude agent schedules a wakeup', { timeout: 20_00
   });
 
   it('answers a message sent during the sleep and goes back to sleep', async () => {
-    let send: ((text: string) => Promise<boolean | 'later'>) | null = null;
+    let send: ((text: string) => Promise<SteerOutcome>) | null = null;
     const steering: SteerRequests = {
       attach(sender) {
         send = sender;

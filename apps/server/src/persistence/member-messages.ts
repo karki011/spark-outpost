@@ -1,5 +1,6 @@
 import type {
   MemberMessage,
+  MemberMessageDelay,
   MemberMessageStatus,
   MemberMessageUrgency,
 } from '@spark-outpost/contracts';
@@ -22,6 +23,8 @@ interface MemberMessageRow {
   delivered_text_offset: number | null;
   delivered_text_before: string | null;
   delivered_text_held: number | null;
+  handed_at?: Date | null;
+  delay?: MemberMessageDelay | null;
 }
 
 export interface NewMemberMessage {
@@ -52,6 +55,8 @@ function toMemberMessage(row: MemberMessageRow): MemberMessage {
     textOffset: row.delivered_text_offset,
     textBefore: row.delivered_text_before,
     textHeld: row.delivered_text_held,
+    ...(row.handed_at ? { handedAt: row.handed_at.toISOString() } : {}),
+    ...(row.delay ? { delay: row.delay } : {}),
   };
 }
 
@@ -110,25 +115,65 @@ export async function claimMemberMessages(
   runId: string,
   topRunId: string,
   urgentOnly: boolean,
-  anchor: ShotAnchor | null = null,
 ): Promise<MemberMessage[]> {
   const { rows } = await db.query<MemberMessageRow>(
-    `UPDATE member_messages SET status = 'delivered', delivered_at = now(), delivered_run_id = $1,
-       delivered_text_offset = $4, delivered_text_before = $5, delivered_text_held = $6
-     WHERE status = 'queued'
-       AND (run_id = $1 OR (urgency = 'now' AND run_id = $2))
+    `UPDATE member_messages SET handed_at = now()
+     WHERE status = 'queued' AND handed_at IS NULL
+       AND (run_id = $1
+         OR (urgency = 'now' AND run_id = $2 AND delay IS DISTINCT FROM 'next_turn'))
        AND ($3::boolean IS FALSE OR urgency = 'now')
      RETURNING *`,
+    [runId, topRunId, urgentOnly],
+  );
+  return inOrder(rows);
+}
+
+export async function deliverMemberMessages(
+  db: Queryable,
+  ids: readonly string[],
+  runId: string,
+  anchor: ShotAnchor | null = null,
+  delay: Extract<MemberMessageDelay, 'held'> | null = null,
+): Promise<MemberMessage[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<MemberMessageRow>(
+    `UPDATE member_messages SET status = 'delivered', delivered_at = now(), delivered_run_id = $2,
+       delivered_text_offset = $3, delivered_text_before = $4, delivered_text_held = $5, delay = $6
+     WHERE id = ANY($1::uuid[]) AND status = 'queued' AND handed_at IS NOT NULL
+     RETURNING *`,
     [
+      ids,
       runId,
-      topRunId,
-      urgentOnly,
       anchor?.textOffset ?? null,
       anchor?.textBefore ?? null,
       anchor?.textHeld ?? null,
+      delay,
     ],
   );
   return inOrder(rows);
+}
+
+export async function noteMessageDelay(
+  db: Queryable,
+  ids: readonly string[],
+  delay: Extract<MemberMessageDelay, 'held' | 'unanswered'>,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db.query(
+    `UPDATE member_messages SET delay = $2 WHERE id = ANY($1::uuid[]) AND status = 'queued'`,
+    [ids, delay],
+  );
+}
+
+export async function deferToNextTurn(db: Queryable, runId: string): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `UPDATE member_messages SET delay = 'next_turn'
+     WHERE run_id = $1 AND status = 'queued' AND urgency = 'now' AND handed_at IS NULL
+       AND message_id IS NULL AND delay IS DISTINCT FROM 'next_turn'
+     RETURNING id`,
+    [runId],
+  );
+  return rows.map((row) => row.id);
 }
 
 export async function setMemberMessageStatus(
@@ -138,7 +183,7 @@ export async function setMemberMessageStatus(
 ): Promise<void> {
   if (ids.length === 0) return;
   await db.query(
-    `UPDATE member_messages SET status = $2,
+    `UPDATE member_messages SET status = $2, handed_at = NULL,
        delivered_at = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_at END,
        delivered_run_id = CASE WHEN $2 = 'queued' THEN NULL ELSE delivered_run_id END,
        delivered_text_offset = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_offset END,
@@ -178,8 +223,11 @@ const DELIVERED_UNREAD = `m.status = 'delivered' AND NOT EXISTS (
 export async function markUnreadAfterCrash(db: Queryable, runId: string): Promise<void> {
   await db.query(
     `UPDATE member_messages m SET status = 'missed'
-     WHERE m.message_id IS NULL AND ${DELIVERED_UNREAD}
-       AND m.delivered_run_id IN (SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1)`,
+     WHERE m.message_id IS NULL AND (
+       (${DELIVERED_UNREAD}
+         AND m.delivered_run_id IN (SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1))
+       OR (m.status = 'queued' AND m.handed_at IS NOT NULL
+         AND m.run_id IN (SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1)))`,
     [runId, TAKEN_IN_EVENTS],
   );
 }

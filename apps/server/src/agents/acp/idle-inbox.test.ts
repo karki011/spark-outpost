@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { ProviderMessage, SteerRequests } from '../../providers/provider.ts';
+import type { ProviderMessage, SteerOutcome, SteerRequests } from '../../providers/provider.ts';
 import { createIdleInbox, deliveringWhenIdle } from './idle-inbox.ts';
 
 function listener() {
-  let send: ((text: ProviderMessage) => Promise<boolean | 'later'>) | null = null;
+  let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
   const steering: SteerRequests = {
     attach(sender) {
       send = sender;
@@ -56,5 +56,74 @@ describe('the idle inbox', () => {
     };
     deliveringWhenIdle(steering, createIdleInbox())?.cannotSteer?.();
     expect(told).toBe(1);
+  });
+});
+
+describe('a message held while the agent runs its own follow-up', () => {
+  function heldInbox(ceilingMs: number) {
+    let time = 1_000;
+    const inbox = createIdleInbox(undefined, { ceilingMs, now: () => time });
+    inbox.open();
+    inbox.hold(true);
+    return {
+      inbox,
+      pass: (ms: number) => {
+        time += ms;
+      },
+    };
+  }
+
+  it('is refused until it has waited for the ceiling, then taken for the session once', () => {
+    const { inbox, pass } = heldInbox(120_000);
+
+    expect(inbox.deliver('Do it')).toBe('later');
+    pass(119_999);
+    expect(inbox.deliver('Do it')).toBe('later');
+    expect(inbox.take()).toBeNull();
+
+    pass(1);
+    expect(inbox.deliver('Do it')).toBe('overdue');
+    expect(inbox.take()).toBe('Do it');
+    expect(inbox.take()).toBeNull();
+  });
+
+  it('wakes the waiting turn when the ceiling lets the message in', async () => {
+    const { inbox, pass } = heldInbox(50);
+    const arrived = inbox.arrived();
+    inbox.deliver('Do it');
+    pass(50);
+    inbox.deliver('Do it');
+
+    await expect(arrived).resolves.toBeUndefined();
+  });
+
+  it('counts the wait from the first refusal, not from when the follow-up began', () => {
+    const { inbox, pass } = heldInbox(100);
+    pass(10_000);
+
+    expect(inbox.deliver('Do it')).toBe('later');
+    pass(99);
+    expect(inbox.deliver('Do it')).toBe('later');
+  });
+
+  it('starts a fresh wait after the follow-up ends and another begins', () => {
+    const { inbox, pass } = heldInbox(100);
+    expect(inbox.deliver('First')).toBe('later');
+    pass(90);
+    inbox.hold(false);
+    inbox.hold(true);
+    pass(20);
+
+    expect(inbox.deliver('Second')).toBe('later');
+  });
+
+  it('is never taken after the wait has closed', () => {
+    const { inbox, pass } = heldInbox(100);
+    inbox.deliver('Do it');
+    pass(100);
+    inbox.close();
+
+    expect(inbox.deliver('Do it')).toBe(false);
+    expect(inbox.take()).toBeNull();
   });
 });

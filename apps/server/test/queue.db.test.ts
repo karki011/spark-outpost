@@ -4,6 +4,7 @@ import { createConversation, sendUserMessage } from '../src/persistence/conversa
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import {
   claimMemberMessages,
+  deliverMemberMessages,
   getMemberMessage,
   insertMemberMessage,
 } from '../src/persistence/member-messages.ts';
@@ -116,6 +117,7 @@ describe('job queue', () => {
         urgency: 'now',
       });
       await claimMemberMessages(t.db, runId!, runId!, true);
+      await deliverMemberMessages(t.db, [id], runId!);
       return id;
     };
     const acted = await steer();

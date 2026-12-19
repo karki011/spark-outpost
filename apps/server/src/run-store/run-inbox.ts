@@ -1,6 +1,13 @@
-import type { ChatAsk, MemberMessage, MemberMessageStatus } from '@spark-outpost/contracts';
+import type {
+  ChatAsk,
+  MemberMessage,
+  MemberMessageDelay,
+  MemberMessageStatus,
+} from '@spark-outpost/contracts';
 import type { ShotAnchor } from '../persistence/browser-screenshots.ts';
 import type { TurnAttachment } from '../providers/provider.ts';
+
+export type { ShotAnchor };
 
 export interface RequeuedMessage {
   message: MemberMessage;
@@ -10,12 +17,18 @@ export interface RequeuedMessage {
 export type SettledStatus = Extract<MemberMessageStatus, 'queued' | 'interrupting' | 'missed'>;
 
 export interface RunInbox {
-  claimMessages(
+  claimMessages(runId: string, topRunId: string, urgentOnly: boolean): Promise<MemberMessage[]>;
+  deliverMessages(
+    ids: readonly string[],
     runId: string,
-    topRunId: string,
-    urgentOnly: boolean,
     anchor: ShotAnchor | null,
+    delay: Extract<MemberMessageDelay, 'held'> | null,
   ): Promise<MemberMessage[]>;
+  noteMessageDelay(
+    ids: readonly string[],
+    delay: Extract<MemberMessageDelay, 'held' | 'unanswered'>,
+  ): Promise<void>;
+  deferToNextTurn(topRunId: string): Promise<string[]>;
   setMessageStatus(ids: readonly string[], status: SettledStatus): Promise<void>;
   requeueMessages(conversationId: string, messages: readonly RequeuedMessage[]): Promise<void>;
   handQueueToTurn(

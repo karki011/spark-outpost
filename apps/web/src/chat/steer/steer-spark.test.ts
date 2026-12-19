@@ -42,7 +42,7 @@ describe('a message sent now while the turn waits on a Spark', () => {
   it('names the running Spark as the reader, since its step takes the message', () => {
     const waiting = detail([lead, member(SLOW, 'Slowpoke', 'spark', 'running')]);
     expect(steerStatus(steer(), waiting, running, false, NOT_SEEN)).toEqual({
-      text: 'Sent · Slowpoke reads it at its next step',
+      text: 'Sending · Slowpoke gets it at its next step',
       tone: 'wait',
     });
   });
@@ -54,7 +54,7 @@ describe('a message sent now while the turn waits on a Spark', () => {
       member(ADA, 'Ada', 'spark', 'running'),
     ]);
     expect(steerStatus(steer(), waiting, running, false, NOT_SEEN).text).toBe(
-      'Sent · A running Spark reads it at its next step',
+      'Sending · A running Spark gets it at its next step',
     );
   });
 
@@ -71,7 +71,7 @@ describe('a message sent now while the turn waits on a Spark', () => {
   it('keeps the agent as the reader once no Spark runs', () => {
     const after = detail([lead, member(SLOW, 'Slowpoke', 'spark', 'succeeded')]);
     expect(steerStatus(steer(), after, running, false, NOT_SEEN).text).toBe(
-      'Sent · Claude reads it at its next step',
+      'Sending · Claude gets it at its next step',
     );
   });
 });

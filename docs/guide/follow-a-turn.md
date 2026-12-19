@@ -39,7 +39,7 @@ Agent waits stop at 30 minutes (**Continued on its own**).
 Queues survive restarts; drafts stay in this browser.
 
 1. **Enter** mid-turn queues.
-2. **⌘Enter** sends now, before the queue: **Sent**, then **Claude took this in**.
+2. **⌘Enter** sends now, before the queue: **Sending**, **Sent**, then **Claude took this in**.
 3. Waiting on sub-agents, **Enter** sends now; a running Spark reads it.
 4. Queued: **Edit**, **Move up**, **Move down**, **Remove**, **Send now**; **Retry** is read-only.
 

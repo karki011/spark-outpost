@@ -1,5 +1,7 @@
 import {
   terminalModText,
+  turnWatchText,
+  wakeTime,
   type CalendarStatus,
   type CloudflareConnection,
   type CloudflareReach,
@@ -8,6 +10,7 @@ import {
   type Project,
   type ProviderId,
   type ProviderSetup,
+  type QuietTurn,
   type RetiringPick,
   type RepoAgentConfig,
   type SparkRules,
@@ -26,7 +29,7 @@ import { unusedEntriesTitle } from '../spark-rules/rule-rows.ts';
 import type { SettingsSection } from '../section-ids.ts';
 import { retiringPickTitle } from '../../models/retiring-picks.ts';
 
-export type HealthStatus = 'broken' | 'failed' | 'ignored' | 'retiring';
+export type HealthStatus = 'broken' | 'failed' | 'ignored' | 'quiet' | 'retiring';
 
 export type HealthFix =
   | { kind: 'section'; section: SettingsSection; focus?: string; label: string }
@@ -219,6 +222,19 @@ export function failedChatsHealth(chats: readonly ConversationSummary[]): Health
       },
     ];
   });
+}
+
+export function quietTurnsHealth(
+  turns: readonly QuietTurn[],
+  time: (at: number) => string = wakeTime,
+): HealthItem[] {
+  return turns.map((turn) => ({
+    key: `quiet:${turn.runId}`,
+    status: 'quiet',
+    title: turn.title,
+    detail: `${turnWatchText(turn)} since ${time(Date.parse(turn.since))}. The agent last sent anything at ${time(Date.parse(turn.lastEventAt))}. Spark keeps the turn running; select Stop turn in the chat to end it.`,
+    fix: openChat(turn.conversationId),
+  }));
 }
 
 export function providersHealth(providers: readonly ProviderSetup[]): HealthItem[] {
