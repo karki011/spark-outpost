@@ -258,6 +258,23 @@ describe('command tracker', () => {
     ]);
   });
 
+  it('keeps a result whose closing fence is longer than its opening one as it came', () => {
+    const text = '````\nhello\n`````';
+    const outputs = see(false, [
+      { sessionUpdate: 'tool_call', toolCallId: 'b1', kind: 'execute', title: 'npm run lint' },
+      {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'b1',
+        status: 'completed',
+        content: [{ type: 'content', content: { type: 'text', text } }],
+      },
+    ]);
+    expect(outputs.slice(1)).toEqual([
+      { kind: 'command_output', id: 'b1', data: text },
+      { kind: 'command_finished', id: 'b1', failed: false, exitCode: null },
+    ]);
+  });
+
   it('still reports a command that ended before it was ever named', () => {
     const outputs = see(false, [
       { sessionUpdate: 'tool_call', toolCallId: 'b1', kind: 'execute', title: 'Terminal' },
