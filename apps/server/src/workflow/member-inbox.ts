@@ -134,8 +134,9 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const putBack = (messages: readonly MemberMessage[]) =>
     inbox.setMessageStatus(idsOf(messages), 'queued');
   const deferToNextTurn = async () => {
-    const deferred = await inbox.deferToNextTurn(topRunId);
-    if (deferred.length > 0) await announceIds(deferred, 'next_turn');
+    const late = await inbox.deferToNextTurn(topRunId);
+    if (late.nextTurn.length > 0) await announceIds(late.nextTurn, 'next_turn');
+    if (late.missed.length > 0) await announceIds(late.missed, 'missed');
   };
   const leaveForStop = (messages: readonly MemberMessage[]) => {
     for (const message of messages) stored.add(message.id);
@@ -169,7 +170,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     await asks.delivered(asksAmong(delivered));
     await announce(delivered, 'delivered');
   };
-  const accepted = async (
+  const markDelivered = async (
     messages: readonly MemberMessage[],
     at: ShotAnchor | null,
     overdue: boolean,
@@ -182,8 +183,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
         `Run ${runId}: ${delivered.length} held message(s) passed the hold ceiling and went to the agent as a follow-up prompt.`,
       );
     }
-    await tellDelivered(delivered);
+    return delivered;
   };
+  const accepted = async (
+    messages: readonly MemberMessage[],
+    at: ShotAnchor | null,
+    overdue: boolean,
+  ) => tellDelivered(await markDelivered(messages, at, overdue));
   const receiptFor = (messages: readonly MemberMessage[]): Handing => {
     const handing: Handing = {
       kept: false,
@@ -199,9 +205,11 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
           for (const message of messages) stored.delete(message.id);
           for (const message of messages) prompted.add(message.id);
           const at = anchor();
+          let delivered: MemberMessage[] | null = null;
           const record = async () => {
-            await accepted(messages, at, handing.late === true);
+            delivered ??= await markDelivered(messages, at, handing.late === true);
             for (const message of messages) prompted.delete(message.id);
+            await tellDelivered(delivered);
           };
           const written: Promise<void> = record()
             .catch((error: unknown) => {
@@ -379,7 +387,11 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       await polling;
       await Promise.all(settlingLate);
       await Promise.all(recording);
-      for (const record of unrecorded.splice(0)) await record().catch(() => undefined);
+      for (const record of unrecorded.splice(0)) {
+        await record().catch((error: unknown) =>
+          console.error(`Run ${runId}: could not record a prompted message at run end`, error),
+        );
+      }
       clearTimeout(giveUp);
       const open = [...unanswered].filter((id) => !stored.has(id));
       const handed = [...unanswered, ...stored];

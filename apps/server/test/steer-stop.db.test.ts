@@ -4,6 +4,7 @@ import { listQueue } from '../src/persistence/chat-queue.ts';
 import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
 import {
   claimMemberMessages,
+  deferToNextTurn,
   deliverMemberMessages,
   getMemberMessage,
   insertMemberMessage,
@@ -230,17 +231,13 @@ describe('stopping a turn with messages sent to it', () => {
     expect(await status(handed)).toBe('missed');
   });
 
-  it('sends a message written after Stop as the next message', async () => {
+  it('marks a message that reaches a stopped turn missed instead of deferring it', async () => {
     const { conversationId, runId } = await turn();
-    await stopRequested(runId, -5);
+    await stopRun(t.db, runId);
     const afterStop = await steer(conversationId, runId);
 
-    await settleRunMessages(t.db, runId, { stopped: true });
-
-    expect(await getMemberMessage(t.db, afterStop)).toMatchObject({
-      status: 'queued',
-      delay: 'next_turn',
-    });
+    expect(await deferToNextTurn(t.db, runId)).toEqual({ nextTurn: [], missed: [afterStop] });
+    expect(await status(afterStop)).toBe('missed');
   });
 
   it('keeps a prompted message delivered when recording it failed during the turn', async () => {

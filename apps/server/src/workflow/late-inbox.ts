@@ -21,12 +21,14 @@ export function openLateInbox(
   options: LateInboxOptions,
 ): LateInbox {
   const { topRunId, append } = options;
+  const tell = async (ids: readonly string[], status: 'next_turn' | 'missed') => {
+    if (ids.length === 0) return;
+    await append(runEvents.activity(newId(), MEMBER_MESSAGE_ACTIVITY, { ids, status }));
+  };
   const defer = async () => {
-    const deferred = await inbox.deferToNextTurn(topRunId);
-    if (deferred.length === 0) return;
-    await append(
-      runEvents.activity(newId(), MEMBER_MESSAGE_ACTIVITY, { ids: deferred, status: 'next_turn' }),
-    );
+    const late = await inbox.deferToNextTurn(topRunId);
+    await tell(late.nextTurn, 'next_turn');
+    await tell(late.missed, 'missed');
   };
   let polling: Promise<void> | null = null;
   const poll = () => {

@@ -5,7 +5,7 @@ import type {
   MemberMessageStatus,
 } from '@spark-outpost/contracts';
 import type { ShotAnchor } from '../persistence/browser-screenshots.ts';
-import type { RunEnd } from '../persistence/member-messages.ts';
+import type { LateMessages, RunEnd } from '../persistence/member-messages.ts';
 import type { TurnAttachment } from '../providers/provider.ts';
 
 export type { ShotAnchor };
@@ -29,7 +29,7 @@ export interface RunInbox {
     ids: readonly string[],
     delay: Extract<MemberMessageDelay, 'held' | 'unanswered'>,
   ): Promise<void>;
-  deferToNextTurn(topRunId: string): Promise<string[]>;
+  deferToNextTurn(topRunId: string): Promise<LateMessages>;
   setMessageStatus(ids: readonly string[], status: SettledStatus): Promise<void>;
   requeueMessages(conversationId: string, messages: readonly RequeuedMessage[]): Promise<void>;
   handQueueToTurn(

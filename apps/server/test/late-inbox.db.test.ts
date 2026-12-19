@@ -107,7 +107,7 @@ describe('a message sent to a live run that has no agent to hand it to', () => {
     const other = await runningTurn();
     const elsewhere = await sentNow(other.conversationId, 'Another chat');
 
-    expect(await deferToNextTurn(t.db, turn.runId)).toEqual([]);
+    expect(await deferToNextTurn(t.db, turn.runId)).toEqual({ nextTurn: [], missed: [] });
 
     expect((await saved(handed))?.delay).toBeUndefined();
     expect((await saved(elsewhere))?.delay).toBeUndefined();
@@ -116,8 +116,8 @@ describe('a message sent to a live run that has no agent to hand it to', () => {
   it('is still taken by the agent itself when it starts later in the same run', async () => {
     const turn = await runningTurn();
     const id = await sentNow(turn.conversationId);
-    expect(await deferToNextTurn(t.db, turn.runId)).toEqual([id]);
-    expect(await deferToNextTurn(t.db, turn.runId)).toEqual([]);
+    expect(await deferToNextTurn(t.db, turn.runId)).toEqual({ nextTurn: [id], missed: [] });
+    expect(await deferToNextTurn(t.db, turn.runId)).toEqual({ nextTurn: [], missed: [] });
 
     const inbox = openMemberInbox(pgRunStore(t.db), {
       conversationId: turn.conversationId,

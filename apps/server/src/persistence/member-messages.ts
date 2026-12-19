@@ -167,15 +167,30 @@ export async function noteMessageDelay(
   );
 }
 
-export async function deferToNextTurn(db: Queryable, runId: string): Promise<string[]> {
-  const { rows } = await db.query<{ id: string }>(
-    `UPDATE member_messages SET delay = 'next_turn'
-     WHERE run_id = $1 AND status = 'queued' AND urgency = 'now' AND handed_at IS NULL
-       AND message_id IS NULL AND delay IS DISTINCT FROM 'next_turn'
-     RETURNING id`,
+export interface LateMessages {
+  nextTurn: string[];
+  missed: string[];
+}
+
+export async function deferToNextTurn(db: Queryable, runId: string): Promise<LateMessages> {
+  const { rows } = await db.query<{ id: string; status: MemberMessageStatus }>(
+    `WITH stop AS (
+       SELECT r.cancel_requested_at IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM member_messages i
+         WHERE i.run_id = $1 AND i.status = 'interrupting') AS by_user
+       FROM runs r WHERE r.id = $1)
+     UPDATE member_messages m
+     SET status = CASE WHEN s.by_user THEN 'missed' ELSE m.status END,
+       delay = CASE WHEN s.by_user THEN NULL ELSE 'next_turn' END
+     FROM stop s
+     WHERE m.run_id = $1 AND m.status = 'queued' AND m.urgency = 'now' AND m.handed_at IS NULL
+       AND m.message_id IS NULL AND (s.by_user OR m.delay IS DISTINCT FROM 'next_turn')
+     RETURNING m.id, m.status`,
     [runId],
   );
-  return rows.map((row) => row.id);
+  const withStatus = (status: MemberMessageStatus) =>
+    rows.filter((row) => row.status === status).map((row) => row.id);
+  return { nextTurn: withStatus('queued'), missed: withStatus('missed') };
 }
 
 export async function setMemberMessageStatus(
@@ -280,13 +295,12 @@ async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Prom
     `WITH facts AS (
        SELECT ($3::boolean OR r.cancel_requested_at IS NOT NULL) AND NOT EXISTS (
          SELECT 1 FROM member_messages i
-         WHERE i.run_id IN ($1, $6) AND i.status = 'interrupting') AS by_user,
-         r.cancel_requested_at AS stop_at
+         WHERE i.run_id IN ($1, $6) AND i.status = 'interrupting') AS by_user
        FROM runs r WHERE r.id = $1),
      ended AS (
        SELECT m.id,
-         CASE WHEN m.status = 'delivered' OR m.urgency = 'next' OR m.id = ANY($4::uuid[])
-             OR (f.by_user AND (f.stop_at IS NULL OR m.created_at <= f.stop_at))
+         CASE WHEN m.status = 'delivered' OR f.by_user OR m.urgency = 'next'
+             OR m.id = ANY($4::uuid[])
            THEN 'missed' ELSE 'queued' END AS final
        FROM member_messages m CROSS JOIN facts f
        WHERE m.message_id IS NULL AND (
