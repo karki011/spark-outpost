@@ -11,7 +11,7 @@ Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 - **Follow agents and review changes in one panel.** Open **Session** to see agents, files and resources. On the host, switch between local changes and a tracked pull request without changing branches. Linked tickets share a count when space is tight.
 - **See where a message went.** Spark shows when a running agent has yet to pick up your message. If delivery is uncertain, you choose whether to send it again. The ACP v2 preview also tracks when a turn ends and when background work stops.
 - **Chat titles update as the agent works.** Chats you named and chats with linked tickets keep their titles.
-- **Slack now uses slackcli only.** This update removes the old built-in Slack connection, its saved tokens and its pending post approvals. To reconnect, open **Settings → Connectors → Slack**, install slackcli and sign in.
+- **Slack now uses slackcli only.** This update removes the built-in Slack connection and pending post approvals. Spark asks Keychain to delete the old tokens. If Keychain denies access, those tokens may remain. To reconnect, open **Settings → Connectors → Slack**, install slackcli and sign in.
 
 ## 0.1.6-beta.3
 
