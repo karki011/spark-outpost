@@ -80,6 +80,20 @@ describe('a turn whose stream ended while the saved chat still lists it as runni
     expect(loads.started()).toBe(1);
   });
 
+  it('watches the chat for loads only while a turn has ended that way', async () => {
+    const loads = chatLoads();
+    await act(async () => loads.finish('running'));
+    const cache = loads.client.getQueryCache();
+    const view = mounted(loads.client, false);
+    expect(cache.hasListeners()).toBe(false);
+
+    view.rerender({ stale: true });
+    expect(cache.hasListeners()).toBe(true);
+
+    view.rerender({ stale: false });
+    expect(cache.hasListeners()).toBe(false);
+  });
+
   it('tries again more slowly while the chat still says running, then stops', async () => {
     const loads = chatLoads();
     await act(async () => loads.finish('running'));
