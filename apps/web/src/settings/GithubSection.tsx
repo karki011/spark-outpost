@@ -1,6 +1,5 @@
 import '../spark/spark.css';
 import type { Profile } from '@spark-outpost/contracts';
-import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { REVIEW_SETTING_ROWS, ReviewSettings } from '../reviews/ReviewSettings.tsx';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { openSparksPage } from '../sparks-page/sparks-route.ts';
@@ -39,7 +38,7 @@ export function GithubSettingsBody({ profile, onOpenSparks }: GithubSettingsBody
 }
 
 export function GithubSection({ profile }: { profile: Profile }) {
-  const openSparks = sparkDesktop()?.settingsWindow ? undefined : () => openSparksPage();
+  const openSparks = () => openSparksPage();
   return (
     <>
       <p className="lede">

@@ -248,7 +248,6 @@ export const ConversationList = memo(function ConversationList({
   const handleRestore = useStableCallback((chat: ConversationSummary) =>
     actions.archive(chat, false),
   );
-  const handlePin = useStableCallback((chat: ConversationSummary) => actions.pin(chat));
   const handleDelete = useStableCallback((chat: ConversationSummary) => actions.remove(chat));
 
   const renderRow = (
@@ -281,7 +280,6 @@ export const ConversationList = memo(function ConversationList({
       onMenu={handleMenu}
       onRename={handleRename}
       onRestore={handleRestore}
-      onPin={handlePin}
       onDelete={handleDelete}
     />
   );

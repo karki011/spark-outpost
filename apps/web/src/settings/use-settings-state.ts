@@ -1,54 +1,47 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
-import { takeSettingFocus } from './setting-focus.ts';
+import { useMenuCommand } from '../desktop/use-menu-command.ts';
+import { clearSettingFocus } from './setting-focus.ts';
 import { useSettingsRequests } from './settings-request.ts';
-import { leaveSettingsRoute, parseSettingsRoute, routeFor } from './settings-route.ts';
+import { leaveSettingsRoute, parseSettingsRoute } from './settings-route.ts';
 import type { SettingsSection } from './settings-sections.tsx';
-import { useFollowSettingsWindow } from './settings-sync.ts';
+import { useFollowReset } from './settings-sync.ts';
 
-type SetSettings = (next: SettingsSection | null) => void;
-
-function settingsWindow() {
-  return sparkDesktop()?.settingsWindow ?? null;
-}
+type SetSettings = (next: SettingsSection | 'resume' | null) => void;
 
 export function useSettingsState(): [SettingsSection | null, SetSettings] {
-  const [settings, setSettingsState] = useState<SettingsSection | null>(() =>
-    settingsWindow() ? null : parseSettingsRoute(window.location.hash),
-  );
+  const [settings, setSettingsState] = useState(() => parseSettingsRoute(window.location.hash));
+  const last = useRef<SettingsSection>(settings ?? 'spark');
 
-  const setSettings = useCallback<SetSettings>((next) => {
-    const hash = window.location.hash;
-    const desktop = settingsWindow();
-    if (next !== null && desktop) {
-      desktop.open(routeFor(next, hash), takeSettingFocus());
-      leaveSettingsRoute();
-      return;
-    }
-    if (next === null || parseSettingsRoute(hash) !== next) leaveSettingsRoute();
+  const setSettings = useCallback<SetSettings>((target) => {
+    const next = target === 'resume' ? last.current : target;
+    if (next === null) clearSettingFocus();
+    else last.current = next;
+    if (next === null || parseSettingsRoute(window.location.hash) !== next) leaveSettingsRoute();
     setSettingsState(next);
   }, []);
 
   useSettingsRequests(setSettings);
-  useFollowSettingsWindow();
+  useFollowReset();
+  useMenuCommand((command) => {
+    if (command === 'close-settings' && settings) setSettings(null);
+  });
+  const shown = settings !== null;
+  useEffect(() => {
+    const menu = sparkDesktop()?.menu;
+    if (!shown) return;
+    menu?.reportSettings?.(true);
+    return () => menu?.reportSettings?.(false);
+  }, [shown]);
 
   useEffect(() => {
     const followRoute = () => {
       const routed = parseSettingsRoute(window.location.hash);
       if (routed) setSettings(routed);
     };
-    if (settingsWindow()) followRoute();
     window.addEventListener('hashchange', followRoute);
     return () => window.removeEventListener('hashchange', followRoute);
   }, [setSettings]);
-
-  useEffect(
-    () =>
-      settingsWindow()?.onDoc((link) => {
-        window.location.hash = link;
-      }),
-    [],
-  );
 
   return [settings, setSettings];
 }

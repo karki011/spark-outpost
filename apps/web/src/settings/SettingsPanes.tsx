@@ -41,11 +41,6 @@ function searchable(sections: readonly SettingsSectionEntry[], client: SettingsC
   });
 }
 
-export function sectionLabel(section: SettingsSection): string {
-  const page = pageOf(section);
-  return availableSections().find((entry) => entry.id === page)?.label ?? 'Settings';
-}
-
 export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: SettingsPanesProps) {
   const phone = useRemoteClient();
   const [sections] = useState(availableSections);

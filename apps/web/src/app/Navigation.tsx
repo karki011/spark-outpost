@@ -1,3 +1,5 @@
+import type { ConversationSummary } from '@spark-outpost/contracts';
+import { RecentChats } from './RecentChats.tsx';
 import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { preloadSettings, preloadView } from './lazy-views.tsx';
 import { LockButton } from '../app-lock/LockButton.tsx';
@@ -342,8 +344,14 @@ export function SidebarProfile() {
   );
 }
 
-export function ViewToolbar() {
-  const { search } = useNavigation();
+export function ViewToolbar({
+  chats,
+  id,
+}: {
+  chats: readonly ConversationSummary[];
+  id: string | null;
+}) {
+  const { search, onView, onOpenChat } = useNavigation();
   const layout = useSidebarLayout();
   if (!layout?.hidden && !layout?.floating) return null;
   return (
@@ -352,6 +360,13 @@ export function ViewToolbar() {
       <button className="icon-btn" aria-label="Search & commands" type="button" onClick={search}>
         <SearchIcon />
       </button>
+      <RecentChats
+        chats={chats}
+        id={id}
+        narrow={layout.narrow}
+        onReturn={() => onView('chats')}
+        onOpen={onOpenChat}
+      />
     </div>
   );
 }

@@ -64,8 +64,38 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator('.at-open').first()).toBeVisible();
     await capture(page, 'lookout-' + width);
     await drawer();
+    const newChat = side.getByRole('button', { name: 'New chat', exact: true });
+    const commands = side.getByRole('button', { name: /^Search & commands/ });
+    await expect(commands).toBeVisible();
+    const start = (await newChat.boundingBox())!;
+    const search = (await commands.boundingBox())!;
+    expect(search.x).toBeGreaterThanOrEqual(start.x + start.width);
+    expect(Math.abs(search.y + search.height / 2 - start.y - start.height / 2)).toBeLessThan(4);
     await capture(page, 'drawer-' + width);
-    await side.getByRole('button', { name: 'New chat', exact: true }).click();
+    if (shots && width === 1440) {
+      await commands.hover();
+      await expect(page.getByRole('tooltip')).toContainText('Search & commands');
+      await page.screenshot({
+        path: path.join(shots, 'new-chat-search.png'),
+        clip: { x: 0, y: 0, width: 460, height: 400 },
+        animations: 'disabled',
+      });
+      await page.mouse.move(0, 0);
+    }
+    const selector = side.getByRole('button', { name: 'Group sessions' });
+    expect((await selector.boundingBox())!.width).toBeGreaterThan(
+      (await side.boundingBox())!.width * 0.7,
+    );
+    if (shots && width === 1440) {
+      await selector.click();
+      await expect(page.getByRole('menuitemradio', { name: 'Providers' })).toBeVisible();
+      await side.screenshot({
+        path: path.join(shots, 'wide-selector.png'),
+        animations: 'disabled',
+      });
+      await page.keyboard.press('Escape');
+    }
+    await newChat.click();
     await expect(page.getByText('What would you like to work on?')).toBeVisible();
     const choose = page.getByRole('button', { name: 'Choose camp' });
     await expect(choose).toBeVisible();
@@ -87,7 +117,7 @@ for (const width of [1440, 390, 320]) {
     await capture(page, 'picker-' + width);
     await page.getByText('Without a camp', { exact: true }).click();
     await drawer();
-    await side.getByRole('button', { name: /Search & commands/ }).click();
+    await commands.click();
     const palette = page.getByRole('dialog', { name: 'Search & commands' });
     await expect(palette).toBeVisible();
     await capture(page, 'search-' + width);
@@ -96,9 +126,10 @@ for (const width of [1440, 390, 320]) {
     await drawer();
     await side.getByRole('button', { name: 'Tickets', exact: true }).click();
     await expect(page.locator('.chat-surface')).toBeHidden();
+    if (width < 640) await expect(page.locator('.recent-chats button')).toHaveCount(1);
     await drawer();
     await side.getByRole('button', { name: 'Unpin Tickets' }).click();
-    await side.getByRole('button', { name: 'New chat', exact: true }).click();
+    await newChat.click();
     await expect(choose).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Shift+n');
     await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
@@ -206,12 +237,14 @@ test('done state survives grouping and keyboard pinning without losing focus', a
   await page.getByRole('menuitemradio', { name: 'Recent' }).click();
   await expect(face).toHaveCSS('filter', 'grayscale(1)');
   for (const pinned of [true, false]) {
-    await row.locator('.row-open').focus();
-    await page.keyboard.press('Tab');
-    await expect(row.locator('.quick-pin')).toBeFocused();
+    const options = row.locator('.rmenu');
+    await options.focus();
     await page.keyboard.press('Space');
+    await page
+      .getByRole('menuitem', { name: pinned ? 'Pin' : 'Unpin', exact: true })
+      .press('Enter');
     await expect(side.locator('.pinned-chats')).toHaveCount(pinned ? 1 : 0);
-    await expect(row.locator('.row-open')).toBeFocused();
+    await expect(options).toBeFocused();
     await expect(face).toHaveCSS('filter', 'grayscale(1)');
   }
 });
@@ -272,12 +305,14 @@ test('unpinning to a folded provider returns focus to its toggle', async ({ page
     .locator('.sec-head');
   const row = side.locator('li.row').filter({ hasText: 'AI Signals reports' });
   await row.hover();
-  await row.locator('.quick-pin').click();
+  await expect(row.locator('.quick-pin')).toHaveCount(0);
+  await row.locator('.row-open').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
+  await expect(side.locator('.pinned-chats')).toHaveCount(1);
   await fold.click();
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  await row.locator('.row-open').focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Space');
+  await row.locator('.rmenu').click();
+  await page.getByRole('menuitem', { name: 'Unpin', exact: true }).click();
   await expect(side.locator('.pinned-chats')).toHaveCount(0);
   await expect(fold).toBeFocused();
 });
@@ -314,4 +349,66 @@ test('undo restores the hidden chat after archiving it from Lookout', async ({ p
   await page.getByRole('menuitem', { name: 'Archive', exact: true }).click();
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(row).toHaveClass(/active/);
+});
+
+test('the collapsed toolbar returns to the focused chat from GitHub', async ({ page }) => {
+  await page.goto('/');
+  const side = page.getByRole('navigation', { name: 'Camps' });
+  const row = side.locator('li.row').filter({ hasText: 'Reconcile session counts' });
+  await side
+    .locator('li.row')
+    .filter({ hasText: 'Scout voice controls' })
+    .locator('.row-open')
+    .click();
+  await row.locator('.row-open').click();
+  const face = row.locator('.chat-face');
+  const color = await face.getAttribute('data-color');
+  await side.getByRole('button', { name: /Search & commands/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Search & commands' })
+    .getByRole('button', { name: 'GitHub', exact: true })
+    .last()
+    .click();
+  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  await page.locator('.workspace-tools .side-toggle').hover();
+  await expect(side).toHaveClass(/peek/);
+  await page.locator('main.rv').hover();
+  await expect(page.locator('nav.side')).not.toHaveClass(/peek/);
+  const back = page.getByRole('button', { name: 'Back to Reconcile session counts · Working' });
+  await expect(back.locator('.chat-face')).toHaveAttribute('data-color', color!);
+  const shortcuts = page.getByRole('group', { name: 'Recent chats' }).getByRole('button');
+  await expect(shortcuts).toHaveCount(5);
+  await expect(shortcuts.first()).toHaveAccessibleName(/Reconcile session counts/);
+  await expect(shortcuts.nth(1)).toHaveAccessibleName(/Scout voice controls/);
+  await back.hover();
+  await expect(page.getByRole('tooltip')).toContainText('Reconcile session counts · Working');
+  await expect(page.getByRole('tooltip')).toHaveAttribute('data-placed', 'right');
+  if (shots)
+    await page.screenshot({
+      path: path.join(shots, 'return-chat.png'),
+      animations: 'disabled',
+      clip: { x: 0, y: 0, width: 520, height: 395 },
+    });
+  await page.setViewportSize({ width: 1100, height: 260 });
+  await shortcuts.last().focus();
+  await expect(shortcuts.last()).toBeInViewport();
+  await back.click();
+  await expect(page.locator('header.chat-head h1')).toHaveText('Reconcile session counts');
+});
+
+test('a recent chat opens directly from the compact toolbar', async ({ page }) => {
+  await page.goto('/');
+  const side = page.getByRole('navigation', { name: 'Camps' });
+  await side.getByRole('button', { name: /Search & commands/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Search & commands' })
+    .getByRole('button', { name: 'Tickets', exact: true })
+    .last()
+    .click();
+  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  const recent = page.locator('.recent-chats button').nth(1);
+  await expect(recent).toHaveAccessibleName(/Back to .+/);
+  const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace('Back to ', '');
+  await recent.press('Enter');
+  await expect(page.locator('header.chat-head h1')).toHaveText(title);
 });

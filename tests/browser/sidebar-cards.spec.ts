@@ -120,7 +120,7 @@ test.beforeEach(async ({ page }) => {
   await seedSidebar(page);
 });
 
-test('a camp is a flat group with a roll-up of what its threads are doing', async ({ page }) => {
+test('a camp is a tinted group with a roll-up of what its threads are doing', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.proj-roll')).toHaveText(
     '2 need you · 3 working · 2 held · 1 ready for review',
@@ -137,12 +137,13 @@ test('a camp is a flat group with a roll-up of what its threads are doing', asyn
       radius: parseFloat(style.borderTopLeftRadius),
     };
   });
-  expect(look.fill).toBe('rgba(0, 0, 0, 0)');
-  expect(look.border).toBe('0px');
-  expect(look.outline).toBe('none');
+  expect(look.fill).not.toBe('rgba(0, 0, 0, 0)');
+  expect(look).toMatchObject({ border: '0px', outline: 'none' });
   expect(look.radius).toBeGreaterThan(6);
   await expectInsideCard(storefront, [
     storefront.locator('.proj-head'),
+    storefront.locator('.proj-head .c'),
+    storefront.locator('.proj-roll'),
     storefront.locator('.rows > li.row').first(),
     storefront.getByRole('button', { name: /^3 done/ }),
   ]);
@@ -168,7 +169,7 @@ test('a camp is a flat group with a roll-up of what its threads are doing', asyn
       count: size('.proj-head .c'),
     };
   });
-  expect(sizes).toEqual({ name: 13, title: 13.5, roll: 12, count: 12 });
+  expect(sizes).toEqual({ name: 13.5, title: 13.5, roll: 12, count: 12 });
   await inBothThemes(page, 'cards', true);
 });
 
@@ -202,7 +203,6 @@ test('threads sit under the camp conversation with their status word', async ({ 
   expect(at(false).size).toBe(1);
   expect(at(true).size).toBe(1);
   expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
-
   const [campId] = await seedChats([{ title: 'Invoice overhaul', projectIds: [storefrontId] }]);
   await seedCampConversation(storefrontId, campId!);
   await page.reload();
@@ -232,7 +232,7 @@ test('a folded project still lists its busy chats, and one opens from there', as
   await infra.locator('.proj-head').click();
   await expect(infra.locator('.proj-head')).toHaveAttribute('aria-expanded', 'false');
   const busy = infra.getByRole('list', { name: 'Busy threads in infra' });
-  await expect(infra).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(infra).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expectInsideCard(infra, [infra.locator('.proj-head'), busy]);
   await expect(busy.getByRole('button')).toHaveText([
     'Rotate deploy keys, Needs you',

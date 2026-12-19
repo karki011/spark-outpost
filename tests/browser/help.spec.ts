@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { FEEDBACK_SETTINGS_FOCUS } from '../../packages/contracts/src/desktop-help.ts';
 import { resetTestDatabase } from './database.ts';
 import { clickSettings } from './command-menu.ts';
 
@@ -8,34 +7,12 @@ const SAVED = '/Users/tester/Downloads/spark-outpost-diagnostics-2026-10-01-1200
 const LOGS = '/Users/tester/Library/Application Support/Spark Outpost/logs';
 const SHOTS = path.resolve('test-results/auto-mode-prompts');
 
-interface SettingsTarget {
-  route: string;
-  focus: string | null;
-}
-
-async function fakeDesktop(
-  page: Page,
-  save: 'saved' | 'cancelled' = 'saved',
-  settingsTarget: SettingsTarget | null = null,
-) {
+async function fakeDesktop(page: Page, save: 'saved' | 'cancelled' = 'saved', feedback = false) {
   await page.addInitScript(
     ({ saved, logs, outcome, target }) => {
       const calls: string[] = [];
       const opened: string[] = [];
       const noop = () => () => undefined;
-      let pending = target;
-      const settingsWindow = {
-        open: noop,
-        take: async () => {
-          const next = pending;
-          pending = null;
-          return next;
-        },
-        onChange: noop,
-        openChat: noop,
-        openDoc: noop,
-        onDoc: noop,
-      };
       window.open = ((url: string) => {
         opened.push(String(url));
         return null;
@@ -67,11 +44,14 @@ async function fakeDesktop(
             },
           },
           onOpenChat: noop,
-          ...(target ? { settingsWindow } : {}),
+          onOpenSettings: (open: (target: string) => void) => {
+            if (target) open('feedback');
+            return () => undefined;
+          },
         },
       });
     },
-    { saved: SAVED, logs: LOGS, outcome: save, target: settingsTarget },
+    { saved: SAVED, logs: LOGS, outcome: save, target: feedback },
   );
 }
 
@@ -169,17 +149,16 @@ test('a cancelled diagnostics save opens no draft', async ({ page }) => {
   expect(await read<string[]>(page, 'openedUrls')).toEqual([]);
 });
 
-test('Help › Send Feedback in the menu bar opens the Settings window ready to type', async ({
+test('Help › Send Feedback in the menu bar opens the Settings dialog ready to type', async ({
   page,
 }) => {
   await resetTestDatabase({ onboarded: true });
-  await fakeDesktop(page, 'saved', {
-    route: '#/settings/help',
-    focus: FEEDBACK_SETTINGS_FOCUS,
-  });
-  await page.goto('/settings');
+  await fakeDesktop(page, 'saved', true);
+  await page.goto('/');
+  await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible();
   await expect(page.getByLabel('What happened?')).toBeFocused();
-  await expect(page).toHaveTitle('About');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'About' })).toBeHidden();
 });
 
 test('in the browser, Export diagnostics downloads the zip from the server', async ({ page }) => {

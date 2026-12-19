@@ -295,16 +295,15 @@ export function ChatContent({
               <DraftHeader session={sessionPicker} tools={tools} />
             ) : (
               <>
-                <ChatCrumb chat={detail.data?.conversation} repos={repos} onOpenChat={onOpenChat} />
+                <ChatCrumb chat={detail.data?.conversation} onOpenChat={onOpenChat} />
                 {detail.data && <ChatTeammate chat={detail.data.conversation} />}
                 <ChatTitle
                   chat={detail.data?.conversation}
                   heading={chatHeading(title, terminalSession || terminalDraft)}
                   draft={newSession}
-                  camp={repos[0]?.name}
                 />
                 <ChatHeadStatus chat={detail.data?.conversation} />
-                <ChatTicketChips chat={tickets} />
+                <ChatTicketChips key={conversationId} chat={tickets} />
                 <div className="head-r">{tools}</div>
               </>
             )}

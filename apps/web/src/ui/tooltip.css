@@ -26,6 +26,11 @@
   --tip-from: 3px;
 }
 
+.tooltip[data-placed='right'] {
+  --tip-from: 0px;
+  overflow-wrap: anywhere;
+}
+
 @keyframes tooltip-in {
   from {
     opacity: 0;

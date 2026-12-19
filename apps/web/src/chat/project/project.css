@@ -137,17 +137,6 @@
   max-height: 240px;
 }
 
-.crumb {
-  flex: 0 1 auto;
-  min-width: 3ch;
-  max-width: 40%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 14px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-
 .fdlg-scrim {
   position: fixed;
   inset: 0;

@@ -419,7 +419,7 @@ test('Change code offers Forgot code? and then asks only for a new one', async (
   expect((await lockCalls(page)).at(-1)).toEqual(['setCode', { next: '135790', enable: true }]);
 });
 
-test('the lock is also in the command palette, the Settings window and the island', async ({
+test('the lock is also in the command palette, the Settings dialog and the island', async ({
   page,
   context,
 }) => {
@@ -432,8 +432,10 @@ test('the lock is also in the command palette, the Settings window and the islan
 
   const settings = await context.newPage();
   await fakeDesktop(settings);
-  await settings.goto('/settings');
-  const inSettings = settings.getByRole('button', { name: 'Lock Spark Outpost' });
+  await settings.goto('/#/settings/spark');
+  const inSettings = settings
+    .getByRole('dialog', { name: 'General' })
+    .getByRole('button', { name: 'Lock Spark Outpost' });
   await expect(inSettings).toHaveAttribute('title', /(⇧ ?⌘ ?L|Ctrl Shift L)$/);
   await inSettings.click();
   await expect(overlay(settings)).toBeVisible();

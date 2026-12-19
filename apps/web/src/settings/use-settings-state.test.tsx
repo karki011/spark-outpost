@@ -3,23 +3,13 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { requestSettingFocus } from './setting-focus.ts';
+import { requestSettingFocus, takeSettingFocus } from './setting-focus.ts';
 import { requestSettings } from './settings-request.ts';
-import { parseSettingsRoute, routeFor, settingsRouteHash } from './settings-route.ts';
+import { parseSettingsRoute } from './settings-route.ts';
 import { useSettingsState } from './use-settings-state.ts';
 
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
-}
-
-function withDesktopWindow() {
-  const open = vi.fn();
-  Object.assign(window, {
-    sparkDesktop: {
-      settingsWindow: { open, onDoc: () => () => undefined },
-    },
-  });
-  return open;
 }
 
 afterEach(() => {
@@ -35,13 +25,6 @@ describe('settings routes', () => {
     expect(parseSettingsRoute('#/settings/nope')).toBeNull();
     expect(parseSettingsRoute('#/docs/settings')).toBeNull();
     expect(parseSettingsRoute('#/settings/%E0')).toBeNull();
-  });
-
-  it('writes a section route, keeping a provider below AI providers', () => {
-    expect(settingsRouteHash('chats')).toBe('#/settings/chats');
-    expect(settingsRouteHash('ai')).toBe('#/settings/providers');
-    expect(routeFor('ai', '#/settings/providers/codex')).toBe('#/settings/providers/codex');
-    expect(routeFor('chats', '#/settings/providers/codex')).toBe('#/settings/chats');
   });
 });
 
@@ -65,24 +48,43 @@ describe('useSettingsState in a browser', () => {
   });
 });
 
-describe('useSettingsState in the Mac app', () => {
-  it('opens the Settings window instead of the sheet, with the row to focus', () => {
-    const open = withDesktopWindow();
+describe('desktop settings', () => {
+  it('keeps row focus in the same page and reopens the last section from the menu', () => {
+    const reportSettings = vi.fn();
+    let command = (_: string) => {};
+    Object.assign(window, {
+      sparkDesktop: {
+        menu: {
+          reportSettings,
+          onCommand: (cb: typeof command) => {
+            command = cb;
+            return () => undefined;
+          },
+        },
+      },
+    });
     const { result } = renderHook(() => useSettingsState(), { wrapper });
     act(() => {
       requestSettingFocus('On wide windows');
       requestSettings('chats');
     });
-    expect(open).toHaveBeenCalledWith('#/settings/chats', 'On wide windows');
+    expect(takeSettingFocus()).toBe('On wide windows');
+    expect(result.current[0]).toBe('chats');
+    expect(reportSettings).toHaveBeenLastCalledWith(true);
+    act(() => command('close-settings'));
     expect(result.current[0]).toBeNull();
+    expect(reportSettings).toHaveBeenLastCalledWith(false);
+    act(() => result.current[1]('resume'));
+    expect(result.current[0]).toBe('chats');
   });
 
-  it('hands a deep link to the window and clears it from the main window', () => {
+  it('keeps the provider route until the dialog closes', () => {
+    Object.assign(window, { sparkDesktop: { platform: 'darwin' } });
     window.history.replaceState(null, '', '/#/settings/providers/claude');
-    const open = withDesktopWindow();
     const { result } = renderHook(() => useSettingsState(), { wrapper });
-    expect(open).toHaveBeenCalledWith('#/settings/providers/claude', null);
-    expect(result.current[0]).toBeNull();
+    expect(result.current[0]).toBe('ai');
+    expect(window.location.hash).toBe('#/settings/providers/claude');
+    act(() => result.current[1](null));
     expect(window.location.hash).toBe('');
   });
 });

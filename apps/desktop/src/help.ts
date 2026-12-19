@@ -14,7 +14,6 @@ import {
   API_TOKEN_HEADER,
   DIAGNOSTICS_EXPORT_PATH,
   diagnosticsFileName,
-  FEEDBACK_SETTINGS_FOCUS,
   isBetaVersion,
   type DesktopHelpInfo,
   type DiagnosticsExport,
@@ -23,12 +22,10 @@ import { appLockGate } from './app-lock-gate.ts';
 import type { HelpActions } from './help-menu.ts';
 import { menuTemplateFor } from './windows-menu.ts';
 import { IPC } from './ipc-channels.ts';
-import { startSettingsWindow } from './settings-window.ts';
 import { openRulesFile, userRulesFile } from './spark-rules-file.ts';
 import { recordUiDiagnostics } from './ui-diagnostics.ts';
 
 const EXPORT_TIMEOUT_MS = 60_000;
-const HELP_ROUTE = '#/settings/help';
 const TOGGLE_SIDEBAR_COMMAND = 'toggle-sidebar';
 const SWITCH_CHAT_COMMANDS = { 1: 'switch-chat-next', [-1]: 'switch-chat-previous' } as const;
 
@@ -39,10 +36,7 @@ export interface HelpOptions {
   apiUrl: string;
   token: string;
   trusted: (event: IpcMainInvokeEvent | IpcMainEvent) => boolean;
-  showSpark: () => void;
-  openChat: (id: string) => void;
-  preload: string;
-  theme: () => string | null;
+  openSettings: (target: 'settings' | 'feedback') => void;
   mainWindow: () => BrowserWindow | null;
   paneShortcut: HelpActions['paneShortcut'];
   log: (line: string) => void;
@@ -65,15 +59,9 @@ function focusedWindow(): BrowserWindow | null {
   return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null;
 }
 
-async function saveDiagnostics(
-  options: HelpOptions,
-  settings: () => BrowserWindow | null,
-): Promise<DiagnosticsExport> {
+async function saveDiagnostics(options: HelpOptions): Promise<DiagnosticsExport> {
   await recordUiDiagnostics(
-    [
-      { kind: 'main', window: options.mainWindow() },
-      { kind: 'settings', window: settings() },
-    ],
+    [{ kind: 'main', window: options.mainWindow() }],
     options.apiUrl,
     options.log,
   );
@@ -99,12 +87,9 @@ async function showLogs(folder: string): Promise<void> {
   await shell.openPath(folder);
 }
 
-async function exportFromMenu(
-  options: HelpOptions,
-  settings: () => BrowserWindow | null,
-): Promise<void> {
+async function exportFromMenu(options: HelpOptions): Promise<void> {
   try {
-    const result = await saveDiagnostics(options, settings);
+    const result = await saveDiagnostics(options);
     if (result.saved) shell.showItemInFolder(result.path);
   } catch (error) {
     await dialog.showMessageBox({
@@ -137,27 +122,24 @@ export function startHelp(options: HelpOptions): Help {
     ipcMain.handle(channel, (event) => (options.trusted(event) ? handler() : null));
   };
   handle(IPC.helpInfo, () => info);
-  handle(IPC.helpExportDiagnostics, () => saveDiagnostics(options, settingsWindow.current));
+  handle(IPC.helpExportDiagnostics, () => saveDiagnostics(options));
   handle(IPC.helpShowLogs, () => showLogs(options.logsFolder));
   const rulesFile = userRulesFile(process.env, options.rulesFile);
   handle(IPC.sparkRulesOpenFile, () => openRulesFile(rulesFile, shell.openPath));
   let sidebarShown = true;
-  const settingsWindow = startSettingsWindow({
-    origin: options.apiUrl,
-    preload: options.preload,
-    theme: options.theme,
-    trusted: options.trusted,
-    mainWindow: options.mainWindow,
-    showSpark: options.showSpark,
-    openChat: options.openChat,
-  });
+  let dialogOwner: Electron.WebContents | null = null;
+  const onSettingsShown = (event: IpcMainEvent, shown: unknown) => {
+    if (!options.trusted(event) || event.sender !== options.mainWindow()?.webContents) return;
+    dialogOwner = shown === true ? event.sender : null;
+  };
+  ipcMain.on(IPC.menuSettingsShown, onSettingsShown);
   const buildMenu = () =>
     Menu.setApplicationMenu(
       Menu.buildFromTemplate(
         menuTemplateFor(process.platform, {
           dev: !app.isPackaged,
           sidebarShown,
-          openSettings: settingsWindow.show,
+          openSettings: () => options.openSettings('settings'),
           lockAvailable: appLockGate.available(),
           locked: appLockGate.locked(),
           lockNow: appLockGate.lockNow,
@@ -165,11 +147,21 @@ export function startHelp(options: HelpOptions): Help {
           selectCamp: () => toMainWindow(IPC.menuCommand, 'select-camp'),
           toggleSidebar: () => toMainWindow(IPC.menuCommand, TOGGLE_SIDEBAR_COMMAND),
           switchChat: (by) => toMainWindow(IPC.menuCommand, SWITCH_CHAT_COMMANDS[by]),
-          sendFeedback: () =>
-            settingsWindow.open({ route: HELP_ROUTE, focus: FEEDBACK_SETTINGS_FOCUS }),
-          exportDiagnostics: () => void exportFromMenu(options, settingsWindow.current),
+          sendFeedback: () => options.openSettings('feedback'),
+          exportDiagnostics: () => void exportFromMenu(options),
           showLogs: () => void showLogs(options.logsFolder),
-          paneShortcut: options.paneShortcut,
+          paneShortcut: (shortcut) => {
+            if (
+              shortcut === 'close_tab' &&
+              dialogOwner &&
+              !dialogOwner.isDestroyed() &&
+              dialogOwner === BrowserWindow.getFocusedWindow()?.webContents
+            ) {
+              toMainWindow(IPC.menuCommand, 'close-settings');
+              return true;
+            }
+            return options.paneShortcut(shortcut);
+          },
         }),
       ),
     );
@@ -192,7 +184,7 @@ export function startHelp(options: HelpOptions): Help {
       for (const channel of CHANNELS) ipcMain.removeHandler(channel);
       ipcMain.off(IPC.menuSidebarShown, onSidebarShown);
       stopLockWatch();
-      settingsWindow.dispose();
+      ipcMain.off(IPC.menuSettingsShown, onSettingsShown);
     },
   };
 }

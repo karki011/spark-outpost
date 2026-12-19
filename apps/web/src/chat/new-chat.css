@@ -219,7 +219,7 @@
     font-size: 16px;
   }
 }
-@container composer (max-width: 350px) {
+@container composer (max-width: 400px) {
   .main[data-welcome] .ctxbar > .ctx-repo.unset .ctx-name {
     max-width: 88px;
   }
