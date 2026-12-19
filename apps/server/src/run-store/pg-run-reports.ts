@@ -45,7 +45,8 @@ export function pgRunReports(db: Db): RunReports & RunAudit {
     recordMetrics: (runId, metrics, estimate, standardTier) =>
       recordRunMetrics(db, runId, metrics, estimate, standardTier),
     recordSuggestedTitle: (runId, title) => recordSuggestedTitle(db, runId, title),
-    applyReportedTitle: (runId, title) => applyReportedTitle(db, runId, title),
+    applyReportedTitle: (lease, title, secretValues) =>
+      applyReportedTitle(db, lease, title, secretValues),
     limitedPlanWindow: (workspaceId, provider) =>
       limitedPlanWindow(db, workspaceId, provider, new Date()),
     writeAudit: (lease, entries) => insertProtocolEntries(db, lease, entries),

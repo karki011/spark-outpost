@@ -86,6 +86,21 @@ describe('watching a turn for the session title', () => {
     expect(watch.latest()).toBe('Agent name');
     errors.mockRestore();
   });
+
+  it('tries a title again after it could not be shown, and not after it was', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const attempts: string[] = [];
+    const watch = createSessionTitleWatch([], {}, async (reported) => {
+      attempts.push(reported);
+      if (attempts.length === 1) throw new Error('database gone');
+      return 'show';
+    });
+    await watch.see(title('Agent name'));
+    await watch.see(title('Agent name'));
+    await watch.see(title('Agent name'));
+    expect(attempts).toEqual(['Agent name', 'Agent name']);
+    errors.mockRestore();
+  });
 });
 
 describe('the title Spark sends to an agent session', () => {

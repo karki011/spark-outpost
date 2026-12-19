@@ -42,7 +42,11 @@ export interface RunReports {
     standardTier?: boolean,
   ): Promise<void>;
   recordSuggestedTitle(runId: string, title: string): Promise<void>;
-  applyReportedTitle(runId: string, title: string): Promise<LiveTitle>;
+  applyReportedTitle(
+    lease: Lease,
+    title: string,
+    secretValues: readonly string[],
+  ): Promise<LiveTitle>;
   limitedPlanWindow(workspaceId: string, provider: string): Promise<PlanWindow | null>;
 }
 

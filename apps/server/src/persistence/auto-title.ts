@@ -7,6 +7,8 @@ import {
 } from '../titles/auto-title.ts';
 import { cleanSessionTitle } from '../titles/session-title.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
+import type { Lease } from './jobs.ts';
+import { holdsLease } from './run-events.ts';
 
 export async function recordSuggestedTitle(
   db: Queryable,
@@ -96,10 +98,18 @@ interface LiveTitleRow {
 
 export async function applyReportedTitle(
   db: Db,
-  runId: string,
+  lease: Lease,
   reported: string,
+  secretValues: readonly string[],
 ): Promise<LiveTitle> {
+  const { runId } = lease;
   return withTransaction(db, async (client) => {
+    if (!(await holdsLease(client, lease))) return 'keep';
+    await client.query(
+      `SELECT 1 FROM conversations c JOIN runs r ON r.conversation_id = c.id
+       WHERE r.id = $1 FOR UPDATE OF c`,
+      [runId],
+    );
     const { rows } = await client.query<LiveTitleRow>(
       `SELECT r.conversation_id, r.category, c.title, c.title_source,
          ${HAS_LINKED_TICKET} AS has_linked_ticket,
@@ -108,8 +118,7 @@ export async function applyReportedTitle(
          ) AS names_spark_sent
        FROM runs r
        JOIN conversations c ON c.id = r.conversation_id
-       WHERE r.id = $1 AND r.parent_run_id IS NULL
-       FOR UPDATE OF c`,
+       WHERE r.id = $1 AND r.parent_run_id IS NULL`,
       [runId],
     );
     const row = rows[0];
@@ -119,7 +128,9 @@ export async function applyReportedTitle(
         title: row.title,
         source: row.title_source,
         hasLinkedTicket: row.has_linked_ticket,
-        namesSparkSent: row.names_spark_sent.flatMap((name) => cleanSessionTitle(name, []) ?? []),
+        namesSparkSent: row.names_spark_sent.flatMap(
+          (name) => cleanSessionTitle(name, secretValues) ?? [],
+        ),
       },
       reported,
     );

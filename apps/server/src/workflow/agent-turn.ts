@@ -224,7 +224,7 @@ export async function runAgentTurn(
         replySoFar: () => replySoFar(),
         observed: observations.record,
       });
-  const showTitle = (title: string) => store.applyReportedTitle(lease.runId, title);
+  const showTitle = (title: string) => store.applyReportedTitle(lease, title, secretValues);
   const sessionTitle = createSessionTitleWatch(secretValues, userTitleToSend(input), showTitle);
   const parking = backgroundParking(deps.parked, () => control.stop('quit'));
   const watch = { ...input, db: deps.db, runId: lease.runId, observations };

@@ -31,6 +31,11 @@ export interface SessionTitleWatch {
 
 type ReportedTitle = (title: string) => Promise<LiveTitle>;
 
+function writeFailed(error: unknown): null {
+  console.error('Could not show the session title on the chat', error);
+  return null;
+}
+
 export function createSessionTitleWatch(
   secretValues: readonly string[],
   sent: { sessionTitle?: string },
@@ -40,15 +45,14 @@ export function createSessionTitleWatch(
     [DEFAULT_SESSION_NAME, sent.sessionTitle].map((name) => flatten(name ?? '')),
   );
   let latest: string | null = null;
+  let settled: string | null = null;
   return {
     async see(output) {
       if (output.kind !== 'session_title') return;
       const title = cleanSessionTitle(output.title, secretValues);
-      if (title === null || echoes.has(title) || title === latest) return;
-      const decided = await reported?.(title).catch((error: unknown) => {
-        console.error('Could not show the session title on the chat', error);
-        return null;
-      });
+      if (title === null || echoes.has(title) || title === settled) return;
+      const decided = reported ? await reported(title).catch(writeFailed) : 'show';
+      if (decided !== null) settled = title;
       if (decided !== 'echo') latest = title;
     },
     latest: () => latest,

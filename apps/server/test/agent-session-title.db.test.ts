@@ -1,11 +1,14 @@
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { updateConversation } from '../src/persistence/conversation-actions.ts';
 import { applyReportedTitle } from '../src/persistence/auto-title.ts';
 import { getConversationDetail, getSummary } from '../src/persistence/conversations.ts';
+import { claimNextJob, type Lease } from '../src/persistence/jobs.ts';
 import { getRun } from '../src/persistence/runs.ts';
+import { cleanSessionTitle } from '../src/titles/session-title.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
 import { driveToEnd, openChat, sendMessage } from './turn-support.ts';
@@ -120,7 +123,12 @@ describe('the title an agent session reports', () => {
     listener.on('notification', (message) => changed.push(message.payload ?? ''));
     await listener.query('LISTEN changes');
     try {
-      const runId = await sendMessage(t, conversationId, `#linger ${asking(['Fix the divider'])}`);
+      const release = path.join(base, `release-${chats}`);
+      const runId = await sendMessage(
+        t,
+        conversationId,
+        `#linger ${release} ${asking(['Fix the divider'])}`,
+      );
       await eventually(async () =>
         (await getSummary(t.db, conversationId))?.title === 'Fix the divider' ? true : null,
       );
@@ -133,6 +141,7 @@ describe('the title an agent session reports', () => {
           ? true
           : null,
       );
+      await writeFile(release, '');
       const { run } = await driveToEnd(t, conversationId, runId);
       expect(run.status).toBe('succeeded');
       expect((await getSummary(t.db, conversationId))?.title).toBe('Fix the divider');
@@ -153,17 +162,19 @@ describe('the title an agent session reports', () => {
 });
 
 describe('writing a reported title during a turn', () => {
-  async function queued(): Promise<{ conversationId: string; runId: string }> {
+  async function leased(): Promise<{ conversationId: string; lease: Lease }> {
     await worker.stop();
     const conversationId = await openChat(t);
-    const runId = await sendMessage(t, conversationId, 'Look at the date divider');
-    return { conversationId, runId };
+    await sendMessage(t, conversationId, 'Look at the date divider');
+    const lease = await claimNextJob(t.db, 60);
+    if (!lease) throw new Error('No run to lease');
+    return { conversationId, lease };
   }
 
   it('writes a new title once and skips the same title again', async () => {
-    const { conversationId, runId } = await queued();
-    expect(await applyReportedTitle(t.db, runId, 'Fix the divider')).toBe('show');
-    expect(await applyReportedTitle(t.db, runId, 'Fix the divider')).toBe('keep');
+    const { conversationId, lease } = await leased();
+    expect(await applyReportedTitle(t.db, lease, 'Fix the divider', [])).toBe('show');
+    expect(await applyReportedTitle(t.db, lease, 'Fix the divider', [])).toBe('keep');
     expect(await getSummary(t.db, conversationId)).toMatchObject({
       title: 'Fix the divider',
       titleSource: 'auto',
@@ -171,14 +182,14 @@ describe('writing a reported title during a turn', () => {
   });
 
   it('leaves a title the user chose', async () => {
-    const { conversationId, runId } = await queued();
+    const { conversationId, lease } = await leased();
     await updateConversation(t.db, t.workspaceId, conversationId, { title: 'My name' });
-    expect(await applyReportedTitle(t.db, runId, 'Agent name')).toBe('keep');
+    expect(await applyReportedTitle(t.db, lease, 'Agent name', [])).toBe('keep');
     expect((await getSummary(t.db, conversationId))?.title).toBe('My name');
   });
 
   it('leaves a chat with a linked ticket', async () => {
-    const { conversationId, runId } = await queued();
+    const { conversationId, lease } = await leased();
     await t.db.query(
       `INSERT INTO tickets (workspace_id, source, key, title, status, status_name, url, updated_at)
        VALUES ($1, 'jira', 'WEB-418', 'Export', 'in_progress', 'In Progress',
@@ -192,12 +203,12 @@ describe('writing a reported title during a turn', () => {
       [t.workspaceId, conversationId],
     );
     const before = (await getSummary(t.db, conversationId))?.title;
-    expect(await applyReportedTitle(t.db, runId, 'Agent name')).toBe('keep');
+    expect(await applyReportedTitle(t.db, lease, 'Agent name', [])).toBe('keep');
     expect((await getSummary(t.db, conversationId))?.title).toBe(before);
   });
 
   it("treats a name Spark gave one of the chat's sessions as an echo", async () => {
-    const { conversationId, runId } = await queued();
+    const { conversationId, lease } = await leased();
     await t.db.query(
       `INSERT INTO provider_sessions
          (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, agent_title)
@@ -205,7 +216,31 @@ describe('writing a reported title during a turn', () => {
       [conversationId, 'Spark  Outpost chat'],
     );
     const before = (await getSummary(t.db, conversationId))?.title;
-    expect(await applyReportedTitle(t.db, runId, 'Spark Outpost chat')).toBe('echo');
+    expect(await applyReportedTitle(t.db, lease, 'Spark Outpost chat', [])).toBe('echo');
+    expect((await getSummary(t.db, conversationId))?.title).toBe(before);
+  });
+
+  it('treats a sent name that held a secret value as an echo of its redacted form', async () => {
+    const { conversationId, lease } = await leased();
+    const secret = 'sk-live-0123456789abcdef';
+    await t.db.query(
+      `INSERT INTO provider_sessions
+         (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, agent_title)
+       VALUES (gen_random_uuid(), $1, 'claude', 'chat:claude', 's-1', '/tmp', 'hash', $2)`,
+      [conversationId, `Rotate ${secret}`],
+    );
+    const before = (await getSummary(t.db, conversationId))?.title;
+    const reported = cleanSessionTitle(`Rotate ${secret}`, [secret]);
+    expect(reported).not.toContain(secret);
+    expect(await applyReportedTitle(t.db, lease, reported!, [secret])).toBe('echo');
+    expect((await getSummary(t.db, conversationId))?.title).toBe(before);
+  });
+
+  it('writes nothing once the worker no longer holds the run', async () => {
+    const { conversationId, lease } = await leased();
+    const before = (await getSummary(t.db, conversationId))?.title;
+    const lost = { ...lease, token: randomUUID() };
+    expect(await applyReportedTitle(t.db, lost, 'Agent name', [])).toBe('keep');
     expect((await getSummary(t.db, conversationId))?.title).toBe(before);
   });
 });

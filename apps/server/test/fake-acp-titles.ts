@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import { heldTitleTurn } from './fake-acp-subagents.ts';
 
@@ -5,8 +6,16 @@ type Say = (chunk: string, messageId?: string) => Promise<void>;
 
 const LEAD_TITLES = /#agenttitle (\[.*\])/;
 const CHILD_TITLE = /#childtitle (".*")/;
-const LINGER = '#linger';
-const LINGER_MS = 3000;
+const LINGER = /#linger (\S+)/;
+const LINGER_LIMIT_MS = 30_000;
+const LINGER_POLL_MS = 25;
+
+async function lingerUntilReleased(releaseFile: string): Promise<void> {
+  const giveUpAt = Date.now() + LINGER_LIMIT_MS;
+  while (!existsSync(releaseFile) && Date.now() < giveUpAt) {
+    await new Promise((resolve) => setTimeout(resolve, LINGER_POLL_MS));
+  }
+}
 
 export function isTitleTrigger(text: string): boolean {
   return ['#heldtitle', '#agenttitle ', '#childtitle '].some((trigger) => text.includes(trigger));
@@ -26,7 +35,8 @@ export async function titleTurn(
     for (const title of JSON.parse(leadTitles) as unknown[]) {
       await send(sessionId, { sessionUpdate: 'session_info_update', title });
     }
-    if (text.includes(LINGER)) await new Promise((resolve) => setTimeout(resolve, LINGER_MS));
+    const releaseFile = LINGER.exec(text)?.[1];
+    if (releaseFile) await lingerUntilReleased(releaseFile);
     await say('Done.');
     return 'end_turn';
   }
