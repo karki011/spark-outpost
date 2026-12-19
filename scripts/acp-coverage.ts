@@ -1,38 +1,37 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { z } from 'zod';
+import {
+  cell,
+  listV2Surfaces,
+  renderV2Block,
+  summaryTable,
+  V2_END_MARKER,
+  V2_START_MARKER,
+  v2Problems,
+  v2Rows,
+  v2StatusFileSchema,
+  v2Statuses,
+  whereCell,
+  type JsonSchema,
+  type Row as StatusRow,
+  type SchemaFile,
+  type Surface,
+} from './acp-coverage-rules.ts';
 
 const SCHEMA_PATH = 'docs/reference/acp/schema.json';
 const STATUS_PATH = 'docs/architecture/acp-coverage.json';
+const V2_STATUS_PATH = 'docs/architecture/acp-coverage-v2.json';
 const DOC_PATH = 'docs/architecture/ACP_COVERAGE.md';
 const START_MARKER = '<!-- acp-coverage:start -->';
 const END_MARKER = '<!-- acp-coverage:end -->';
-const WHERE_PREFIX = 'apps/server/src/agents/acp/';
 const OUTSIDE_SCHEMA = 'Unstable (outside the stable v1 schema)';
 const SDK_PACKAGE = '@agentclientprotocol/sdk';
 const UNSTABLE_SCHEMA = `${SDK_PACKAGE}/schema/v1/schema.unstable.json`;
-
-interface JsonSchema {
-  $ref?: string;
-  const?: string;
-  title?: string;
-  properties?: Record<string, JsonSchema>;
-  anyOf?: JsonSchema[];
-  oneOf?: JsonSchema[];
-  allOf?: JsonSchema[];
-  'x-method'?: string;
-}
-
-interface SchemaFile extends JsonSchema {
-  $defs: Record<string, JsonSchema>;
-}
-
-interface Surface {
-  id: string;
-  area: string;
-}
+const V2_SCHEMA = `${SDK_PACKAGE}/schema/v2/schema.json`;
+const V2_UNSTABLE_SCHEMA = `${SDK_PACKAGE}/schema/v2/schema.unstable.json`;
 
 const statuses = ['supported', 'partial', 'missing', 'not_applicable'] as const;
 type Status = (typeof statuses)[number];
@@ -43,7 +42,6 @@ const entrySchema = z.object({
   note: z.string().optional(),
 });
 const statusFileSchema = z.record(z.string(), entrySchema);
-type Entry = z.infer<typeof entrySchema>;
 type StatusFile = z.infer<typeof statusFileSchema>;
 
 function definition(schema: SchemaFile, name: string): JsonSchema {
@@ -144,9 +142,7 @@ function listSurfaces(schema: SchemaFile): Surface[] {
   ];
 }
 
-interface Row extends Surface {
-  entry: Entry;
-}
+type Row = StatusRow<Status>;
 
 function rowsFor(surfaces: readonly Surface[], coverage: StatusFile): Row[] {
   const known = new Set(surfaces.map((surface) => surface.id));
@@ -158,35 +154,6 @@ function rowsFor(surfaces: readonly Surface[], coverage: StatusFile): Row[] {
     .filter(([id]) => !known.has(id))
     .map(([id, entry]) => ({ id, area: OUTSIDE_SCHEMA, entry }));
   return [...tracked, ...extra];
-}
-
-const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\n/g, ' ');
-
-const whereCell = (where: string | undefined) =>
-  where
-    ? where
-        .split(',')
-        .map((path) => `\`${path.trim().replace(WHERE_PREFIX, '')}\``)
-        .join(', ')
-    : '—';
-
-function summaryTable(rows: readonly Row[]): string[] {
-  const areas = [...new Set(rows.map((row) => row.area))];
-  const count = (subset: readonly Row[], status: Status) =>
-    subset.filter((row) => row.entry.status === status).length;
-  const line = (label: string, subset: readonly Row[]) =>
-    `| ${label} | ${statuses.map((status) => count(subset, status)).join(' | ')} | ${subset.length} |`;
-  return [
-    `| Area | ${statuses.join(' | ')} | Total |`,
-    `| --- | ${statuses.map(() => '---:').join(' | ')} | ---: |`,
-    ...areas.map((area) =>
-      line(
-        area,
-        rows.filter((row) => row.area === area),
-      ),
-    ),
-    line('**Total**', rows),
-  ];
 }
 
 function areaTables(rows: readonly Row[]): string[] {
@@ -212,7 +179,7 @@ function renderBlock(rows: readonly Row[]): string {
     '',
     '## Summary',
     '',
-    ...summaryTable(rows),
+    ...summaryTable(rows, statuses),
     '',
     '## Surfaces by area',
     '',
@@ -221,14 +188,23 @@ function renderBlock(rows: readonly Row[]): string {
   ].join('\n');
 }
 
-async function renderDoc(rows: readonly Row[]): Promise<string> {
-  const doc = readFileSync(DOC_PATH, 'utf8');
-  const start = doc.indexOf(START_MARKER);
-  const end = doc.indexOf(END_MARKER);
-  if (start < 0 || end < start) {
-    throw new Error(`${DOC_PATH} needs the ${START_MARKER} and ${END_MARKER} markers`);
+function replaceBlock(doc: string, start: string, end: string, block: string): string {
+  const from = doc.indexOf(start);
+  const to = doc.indexOf(end);
+  if (from < 0 || to < from) {
+    throw new Error(`${DOC_PATH} needs the ${start} and ${end} markers`);
   }
-  const text = doc.slice(0, start) + renderBlock(rows) + doc.slice(end + END_MARKER.length);
+  return doc.slice(0, from) + block + doc.slice(to + end.length);
+}
+
+async function renderDoc(rows: readonly Row[], v2Block: string): Promise<string> {
+  const v1 = replaceBlock(
+    readFileSync(DOC_PATH, 'utf8'),
+    START_MARKER,
+    END_MARKER,
+    renderBlock(rows),
+  );
+  const text = replaceBlock(v1, V2_START_MARKER, V2_END_MARKER, v2Block);
   const config = (await resolveConfig(DOC_PATH)) ?? {};
   return format(text, { ...config, filepath: DOC_PATH });
 }
@@ -255,10 +231,16 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
+const sdk = createRequire(resolve('apps/server/package.json'));
+
 function unstableSurfaceIds(): Set<string> {
-  const require = createRequire(resolve('apps/server/package.json'));
-  const unstable = readJson(require.resolve(UNSTABLE_SCHEMA)) as SchemaFile;
+  const unstable = readJson(sdk.resolve(UNSTABLE_SCHEMA)) as SchemaFile;
   return new Set(listSurfaces(unstable).map((surface) => surface.id));
+}
+
+function sdkVersion(): string {
+  const manifest = resolve(dirname(sdk.resolve(V2_SCHEMA)), '../../package.json');
+  return z.object({ version: z.string() }).parse(readJson(manifest)).version;
 }
 
 const schema = readJson(SCHEMA_PATH) as SchemaFile;
@@ -266,30 +248,45 @@ const coverage = statusFileSchema.parse(readJson(STATUS_PATH));
 const surfaces = listSurfaces(schema);
 const unstable = unstableSurfaceIds();
 const rows = rowsFor(surfaces, coverage);
+const v2Coverage = v2StatusFileSchema.parse(readJson(V2_STATUS_PATH));
+const v2Surfaces = listV2Surfaces(
+  readJson(sdk.resolve(V2_SCHEMA)) as SchemaFile,
+  readJson(sdk.resolve(V2_UNSTABLE_SCHEMA)) as SchemaFile,
+);
+const v2 = v2Rows(v2Surfaces, v2Coverage);
+const v2Block = renderV2Block(v2, sdkVersion());
 const command = process.argv[2] ?? 'check';
 
 if (command === 'render') {
-  writeFileSync(DOC_PATH, await renderDoc(rows));
-  console.log(`Rendered ${DOC_PATH} from ${rows.length} entries.`);
+  writeFileSync(DOC_PATH, await renderDoc(rows, v2Block));
+  console.log(`Rendered ${DOC_PATH} from ${rows.length} v1 and ${v2.length} v2 entries.`);
 } else if (command === 'check') {
-  const found = problems(surfaces, unstable, coverage);
+  const found = [...problems(surfaces, unstable, coverage), ...v2Problems(v2Surfaces, v2Coverage)];
   for (const row of rows.filter((candidate) => candidate.area === OUTSIDE_SCHEMA)) {
     console.warn(
       `Unstable in ${SDK_PACKAGE}, not in the v1 schema: ${row.id} (${row.entry.status})`,
     );
   }
-  if ((await renderDoc(rows)) !== readFileSync(DOC_PATH, 'utf8')) {
+  if ((await renderDoc(rows, v2Block)) !== readFileSync(DOC_PATH, 'utf8')) {
     found.push(`${DOC_PATH} is out of date. Run pnpm acp:coverage render`);
   }
   if (found.length > 0) {
     for (const problem of found) console.error(problem);
-    console.error(`\n${found.length} ACP coverage problem(s). Update ${STATUS_PATH}.`);
+    console.error(
+      `\n${found.length} ACP coverage problem(s). Update ${STATUS_PATH} or ${V2_STATUS_PATH}.`,
+    );
     process.exit(1);
   }
   const counts = statuses.map(
     (status) => `${status} ${rows.filter((row) => row.entry.status === status).length}`,
   );
   console.log(`ACP coverage tracks all ${surfaces.length} schema surfaces: ${counts.join(', ')}.`);
+  const v2Counts = v2Statuses.map(
+    (status) => `${status} ${v2.filter((row) => row.entry.status === status).length}`,
+  );
+  console.log(
+    `ACP v2 coverage tracks all ${v2Surfaces.length} schema items: ${v2Counts.join(', ')}.`,
+  );
 } else {
   console.error('Usage:\n  pnpm acp:coverage [check]\n  pnpm acp:coverage render');
   process.exit(1);
