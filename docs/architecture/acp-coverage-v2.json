@@ -1,0 +1,424 @@
+{
+  "agent-method:auth/login": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts",
+    "note": "v1 `authenticate` is renamed to `auth/login` with its parameters unchanged. Spark's client never calls `authenticate`, so nothing reaches this today."
+  },
+  "agent-method:auth/logout": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts",
+    "note": "v1 `logout` is renamed to `auth/logout`. Spark's client never calls `logout`, so nothing reaches this today."
+  },
+  "agent-method:auth/status": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/auth-status.ts, apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Sent unchanged when the agent advertises `auth.status`, which the bridge copies into the v1 capabilities; an `unauthenticated` answer raises the signed-out error."
+  },
+  "agent-method:initialize": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Sent with protocol version 2, `info`, and only the `auth.terminal`, `elicitation` and `_meta` client capabilities. The result is rewritten to the v1 shape with `protocolVersion: 1`. A version, invalid-request or invalid-params error is retried once as v1, and a v2 agent without `capabilities.session` is refused."
+  },
+  "agent-method:session/cancel": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/turn-converse.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Sent unchanged on Stop. Also sent for a child session when the user stops a background sub-agent."
+  },
+  "agent-method:session/close": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/session-open.ts, apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Sent unchanged when Spark closes a live session. The bridge always reports the v1 `sessionCapabilities.close`, so it is sent to every v2 agent."
+  },
+  "agent-method:session/delete": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/session-open.ts, apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Sent unchanged when the agent advertises `session.delete`."
+  },
+  "agent-method:session/list": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/session-open.ts, apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Sent unchanged, only to explain a resume that failed. The bridge always reports the v1 `sessionCapabilities.list`."
+  },
+  "agent-method:session/new": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "MCP servers without a type become `type: stdio` with the command resolved to an absolute path, and config option values get a `type`. The result's config options are renamed (`configId` to `id`, `groupId` to `group`) and its `availableCommands` are replayed as an `available_commands_update`."
+  },
+  "agent-method:session/prompt": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Sent unchanged, with no `idempotencyKey`. The `{ messageId }` response is swallowed: the v1 prompt result is produced when the root session goes from `running` or `requires_action` to `idle` and every prompt sent has been answered. A mid-turn `_session/steering` request is sent as a second `session/prompt`, and its `messageId` is reported as accepted."
+  },
+  "agent-method:session/resume": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Same parameter and result rewrites as `session/new`. v1 `session/load` would become `session/resume` with `replayFrom: { type: start }`, but the bridge always reports `resume`, so Spark's client never sends `session/load` on v2."
+  },
+  "agent-method:session/set_config_option": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts",
+    "note": "The value gets `type: boolean` or `type: id`; the result's config options are renamed back to the v1 shape."
+  },
+  "agent-method:session/set_title": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/session-name.ts, apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Sent unchanged when the agent advertises `session.title`."
+  },
+  "agent-method:terminal/cancel": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/task-stop.ts",
+    "note": "Sent when the user stops a listed background terminal (`_session/async_task/stop`). It is sent without checking the terminal's `capabilities.cancel`, which the bridge does not keep, and a failure is swallowed."
+  },
+  "agent-method:tool_call/cancel": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/task-stop.ts",
+    "note": "Sent when the user stops a listed background tool call (`_session/async_task/stop`). It is sent without checking the call's `capabilities.cancel`, which the bridge removes from every tool call, and a failure is swallowed."
+  },
+  "agent-method:mcp/message": {
+    "status": "missing",
+    "note": "Never sent: MCP over ACP is not built. The bridge copies `mcp.acp` into the v1 capabilities but no caller reads it."
+  },
+  "agent-method:providers/disable": {
+    "status": "missing",
+    "note": "Never sent by Spark's client. The bridge copies the `providers` capability into the v1 capabilities but no caller reads it."
+  },
+  "agent-method:providers/list": {
+    "status": "missing",
+    "note": "Never sent by Spark's client. The bridge copies the `providers` capability into the v1 capabilities but no caller reads it."
+  },
+  "agent-method:providers/set": {
+    "status": "missing",
+    "note": "Never sent by Spark's client. The bridge copies the `providers` capability into the v1 capabilities but no caller reads it."
+  },
+  "agent-method:quota/status": {
+    "status": "missing",
+    "note": "Never sent by Spark's client. The bridge copies the `quota` capability into the v1 capabilities but no caller reads it."
+  },
+  "agent-method:session/archive": {
+    "status": "missing",
+    "note": "Never sent by Spark's client."
+  },
+  "agent-method:session/fork": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Never sent by Spark's client. The bridge has the parameter and result rewrites for it."
+  },
+  "agent-method:session/options": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/setup.ts",
+    "note": "Never sent by Spark's client. The bridge has the parameter and result rewrites for it."
+  },
+  "agent-method:session/rewind": {
+    "status": "missing",
+    "note": "Never sent by Spark's client."
+  },
+  "agent-method:session/status": {
+    "status": "missing",
+    "note": "Never sent by Spark's client."
+  },
+  "agent-method:session/unarchive": {
+    "status": "missing",
+    "note": "Never sent by Spark's client."
+  },
+  "client-method:auth/status_update": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/auth-status.ts, apps/server/src/agents/acp/live-connection.ts",
+    "note": "Arrives unchanged. `authenticated` and `unauthenticated` update the account shown for the agent; other states are ignored."
+  },
+  "client-method:elicitation/complete": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/live-connection.ts",
+    "note": "Arrives unchanged and closes the open URL question it names."
+  },
+  "client-method:elicitation/create": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Form and URL requests pass unchanged. Any other mode is answered `cancel` by the bridge with no card, and an answer that is neither accept nor decline is sent as `cancel`."
+  },
+  "client-method:session/request_permission": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "A `tool_call` or `command` subject becomes the v1 `toolCall`, with the request's `title` and `description` kept in `_meta`. A request with no subject, an unknown subject, an option that does not parse or a repeated option id is answered `cancelled` by the bridge with no card, and so is an answer naming an option that was not offered."
+  },
+  "client-method:session/update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Each update is mapped by kind, per session (see v2: Session updates). Updates of a child session keep their session id, or the generation id a reopened sub-agent is shown under."
+  },
+  "client-method:mcp/message": {
+    "status": "missing",
+    "note": "Passed to the v1 client unchanged, which has no handler for it."
+  },
+  "client-method:quota/status_update": {
+    "status": "missing",
+    "note": "Passed to the v1 client unchanged, which has no handler for it."
+  },
+  "protocol-method:$/cancel_request": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/live-connection.ts",
+    "note": "Passes both ways unchanged. One from the agent aborts the question card it names; a permission request is not given the abort signal, so its card stays. Spark never sends one."
+  },
+  "proxy-method:proxy/initialize": {
+    "status": "dropped",
+    "note": "Proxy chains are out of scope: Spark is a client and neither sends nor serves this."
+  },
+  "proxy-method:proxy/successor": {
+    "status": "dropped",
+    "note": "Proxy chains are out of scope: Spark is a client and neither sends nor serves this."
+  },
+  "session-update:user_message_chunk": {
+    "status": "dropped",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/session-updates.ts",
+    "note": "Emitted as v1 `user_message_chunk` per supported block, which Spark's mapper ignores: the chat shows the user's message from its own record."
+  },
+  "session-update:user_message": {
+    "status": "dropped",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/session-updates.ts",
+    "note": "Compared with the chunks already seen and emitted as v1 `user_message_chunk`, which Spark's mapper ignores. The agent's message id is not kept."
+  },
+  "session-update:agent_message_chunk": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/v2/tool-call.ts",
+    "note": "Same kind in v1. Blocks other than text, image, audio, resource and resource_link are removed, and a missing `messageId` gets an id per turn."
+  },
+  "session-update:agent_message": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Compared with what was streamed for its `messageId`: when it extends that text only the new suffix is emitted as `agent_message_chunk`, otherwise the text is replaced (`_meta.sparkV2Replace`)."
+  },
+  "session-update:agent_thought_chunk": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Same kind in v1; stored and shown as thinking text."
+  },
+  "session-update:agent_thought": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Its text blocks are joined and emitted as `agent_thought_chunk` with the same suffix-or-replace rule as `agent_message`. Non-text blocks are removed."
+  },
+  "session-update:state_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/v2/updates.ts",
+    "note": "On the root session the state drives turn completion (see v2: Session states). On every session the `background` list is turned into `async_task_spawned` and `async_task_state_update` updates (see v2: Background item types)."
+  },
+  "session-update:tool_call_content_chunk": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/tool-updates.ts",
+    "note": "Becomes one content item on a v1 `tool_call` (first sight of the id) or `tool_call_update`. Text chunks are joined into one block when the call completes or fails."
+  },
+  "session-update:tool_call_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/tool-updates.ts, apps/server/src/agents/acp/v2/tool-call.ts",
+    "note": "The first update for an id becomes a v1 `tool_call` (the title defaults to the name or `Tool`), later ones `tool_call_update`. `null` fields and `capabilities` are removed, so `null` reads as unchanged and not as cleared. Unknown kinds become `other`, and a `diff` with a git patch becomes old and new text per file, skipping files that look like secrets."
+  },
+  "session-update:terminal_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/tool-updates.ts",
+    "note": "There is no terminal entity: `cwd`, `output` and `exitStatus` are folded into `_meta` (`terminal_info`, `terminal_output`, `terminal_exit`) of the tool call whose content references the terminal, and held until one does. `command`, `size` and `capabilities` are ignored."
+  },
+  "session-update:terminal_output_chunk": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/tool-updates.ts, apps/server/src/agents/acp/v2/task-output.ts",
+    "note": "Base64 bytes are decoded as streaming UTF-8 by offset (an overlap is skipped, a gap is marked) into `_meta.terminal_output_delta` of the referencing tool call, and into the output file of a listed background terminal."
+  },
+  "session-update:plan_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "An `items` plan becomes the v1 `plan`: `cancelled` entries are removed, other unknown statuses become `pending` and unknown priorities `medium`. One plan is shown and the last `planId` wins. A `markdown` or custom plan is ignored, even for the plan on screen."
+  },
+  "session-update:plan_removed": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Clears the checklist with an empty v1 `plan` when the `planId` is the one shown; any other id is ignored."
+  },
+  "session-update:available_commands_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Entries of type `command` are kept with `name`, `description`, `input.hint` and `_meta`; other entry types are removed."
+  },
+  "session-update:config_option_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/v2/setup.ts",
+    "note": "`configId` becomes `id` and `groupId` becomes `group`. Only select and boolean options are kept."
+  },
+  "session-update:session_info_update": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Passed unchanged to the v1 mapper."
+  },
+  "session-update:usage_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/background-work.ts, apps/server/src/agents/acp/plan-limits.ts",
+    "note": "v2 sends patches, so each one is merged with the last values and `_meta` is patched key by key. The result is marked `sparkV2Usage`, so it is not read as the end of an agent cycle, and `sparkV2NoSize` when the context size is unknown."
+  },
+  "session-update:notice": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Passed unchanged to the v1 mapper."
+  },
+  "session-update:compaction_update": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Passed unchanged to the v1 mapper."
+  },
+  "session-update:compaction_summary_chunk": {
+    "status": "dropped",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/session-updates.ts",
+    "note": "Passed unchanged to the v1 mapper, which ignores it on purpose: the summary never becomes reply text or a step."
+  },
+  "session-update:replay_complete": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "No case in the bridge, so it is dropped without a trace in the run. Spark never asks for a replay on v2."
+  },
+  "session-update:subagent_update": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/subagent-stream.ts",
+    "note": "The first update for a child session becomes `subagent_spawned`; title, description and capabilities are read then only. A mirrored `idle` state ends it: `cancelled` as cancelled, `error` or `refusal` as failed, anything else as completed once the mirrored `background` list is empty. A finished child that turns active again is announced under a new generation id. A missing or `unknown` state changes nothing."
+  },
+  "session-update:session_message": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/session-updates.ts, apps/server/src/agents/acp/subagent-stream.ts",
+    "note": "Passed unchanged by the bridge and then lost: the v1 mapper has no case for it, and the sub-agent router drops it for a child session."
+  },
+  "session-update:session_message_chunk": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/session-updates.ts, apps/server/src/agents/acp/subagent-stream.ts",
+    "note": "Passed unchanged by the bridge and then lost: the v1 mapper has no case for it, and the sub-agent router drops it for a child session."
+  },
+  "session-update:other": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "A custom or future kind has no case in the bridge and is dropped; the raw update is not kept for the run."
+  },
+  "session-update:prompt_suggestions_update": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "No case in the bridge, so it is dropped without a trace in the run."
+  },
+  "session-update:cursor_update": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "No case in the bridge, so it is dropped without a trace in the run."
+  },
+  "session-update:session_rewound": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "No case in the bridge, so it is dropped without a trace in the run."
+  },
+  "session-state:running": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts",
+    "note": "On the root session it marks work as active: a later `idle` can then complete the turn and a mid-turn message can be sent. With no turn open it only marks the session active: an agent cycle starts when a mapped update that starts one follows. It is not shown as a state of its own."
+  },
+  "session-state:idle": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/background-work.ts",
+    "note": "After an active state it completes the turn: the v1 prompt result carries its `stopReason`, `usage` and `_meta` once every prompt has been answered. With no turn open it becomes a `session_info_update` marked `sparkV2Idle`, which ends the agent cycle. An `idle` with no active state since Spark's last prompt is ignored."
+  },
+  "session-state:requires_action": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Treated exactly like `running`. The waiting-for-the-user state is not shown; only the permission or question card is."
+  },
+  "session-state:unknown": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Ignored: the active flag stays as it was and nothing is shown, so the state before it keeps being presented as current."
+  },
+  "session-state:other": {
+    "status": "dropped",
+    "where": "apps/server/src/agents/acp/v2/stream.ts",
+    "note": "An unrecognised state is ignored and never read as `idle`. No generic busy state is shown for it."
+  },
+  "stop-reason:end_turn": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/acp-provider.ts",
+    "note": "Copied from the `idle` state into the v1 prompt result, then handled as on v1 (see `stop-reason:end_turn` above)."
+  },
+  "stop-reason:max_tokens": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/acp-provider.ts",
+    "note": "Copied from the `idle` state into the v1 prompt result, then handled as on v1 (see `stop-reason:max_tokens` above)."
+  },
+  "stop-reason:max_turn_requests": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/acp-provider.ts",
+    "note": "Copied from the `idle` state into the v1 prompt result, then handled as on v1 (see `stop-reason:max_turn_requests` above)."
+  },
+  "stop-reason:refusal": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/acp-provider.ts",
+    "note": "Copied from the `idle` state into the v1 prompt result, then handled as on v1 (see `stop-reason:refusal` above)."
+  },
+  "stop-reason:cancelled": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/acp-provider.ts",
+    "note": "Copied from the `idle` state into the v1 prompt result, then handled as on v1 (see `stop-reason:cancelled` above)."
+  },
+  "stop-reason:error": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/stream.ts",
+    "note": "Becomes a JSON-RPC error on the v1 prompt with the state's `error` code, message and data (`-32603` and a generic message when they are absent), so the turn fails with it."
+  },
+  "stop-reason:other": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/stream.ts, apps/server/src/agents/acp/acp-provider.ts",
+    "note": "A custom or future reason is copied into the v1 prompt result and no branch reads it, so the turn ends without a note. An omitted or `null` reason is read as `end_turn`."
+  },
+  "tool-call-status:pending": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts",
+    "note": "Same value in v1."
+  },
+  "tool-call-status:in_progress": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts",
+    "note": "Same value in v1."
+  },
+  "tool-call-status:paused": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts",
+    "note": "Becomes `in_progress`, so a paused call looks like a running one."
+  },
+  "tool-call-status:completed": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts, apps/server/src/agents/acp/v2/tool-updates.ts",
+    "note": "Same value in v1. It also releases the terminal the call references and joins its streamed text content."
+  },
+  "tool-call-status:failed": {
+    "status": "handled",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts, apps/server/src/agents/acp/v2/tool-updates.ts",
+    "note": "Same value in v1. It also releases the terminal the call references and joins its streamed text content."
+  },
+  "tool-call-status:cancelled": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts, apps/server/src/agents/acp/tool-titles.ts",
+    "note": "Becomes `failed` with `_meta.sparkV2Cancelled`, which Spark shows as stopped."
+  },
+  "tool-call-status:other": {
+    "status": "dropped",
+    "where": "apps/server/src/agents/acp/v2/tool-call.ts",
+    "note": "The status field is removed, so the call keeps the status it had."
+  },
+  "background-item:terminal": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/v2/task-output.ts",
+    "note": "A newly listed terminal becomes `async_task_spawned` with a Stop control and, when one can be made, an output file fed by its terminal updates. When it leaves the list it becomes `async_task_state_update: completed`, whatever its real outcome."
+  },
+  "background-item:tool_call": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "A newly listed tool call becomes `async_task_spawned` with a Stop control. When it leaves the list it becomes `async_task_state_update: completed`, whatever its real outcome."
+  },
+  "background-item:subagent": {
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/updates.ts, apps/server/src/agents/acp/background-work.ts, apps/server/src/agents/acp/task-records.ts",
+    "note": "A listed child session becomes `async_task_spawned` of kind `sparkV2Subagent` with no Stop control: it counts as background work and is hidden from the task list. An item naming the session itself is ignored. When it leaves the list it becomes `async_task_state_update: completed`."
+  },
+  "background-item:other": {
+    "status": "missing",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "An item of any other type is skipped, so unknown background work is neither counted nor shown. A `null` list is read as an empty one, which marks every listed item completed; an omitted list changes nothing."
+  }
+}
