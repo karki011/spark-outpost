@@ -1,0 +1,2 @@
+change: A message Spark can't confirm the agent received is never sent a second time on its own. Your own message says it was not read and offers **Send again**; a message from another chat ends as **No reply** with the reason, so the chat that sent it decides. A message that reaches a turn you already stopped is not sent as a new turn either.
+do: Select Send again on a message that was not read, if you still want it sent.

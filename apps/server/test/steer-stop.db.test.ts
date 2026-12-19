@@ -245,12 +245,53 @@ describe('stopping a turn with messages sent to it', () => {
     const id = await steer(conversationId, runId);
     await claimMemberMessages(t.db, runId, runId, true);
 
-    await settleRunMessages(t.db, runId, { stopped: false, prompted: [id] });
+    const at = new Date(Date.now() - 60_000);
+
+    await settleRunMessages(t.db, runId, { stopped: false, accepted: [{ id, at }] });
 
     expect(await getMemberMessage(t.db, id)).toMatchObject({
       status: 'delivered',
       deliveredRunId: runId,
+      deliveredAt: at.toISOString(),
     });
+  });
+
+  it('keeps a message the agent acted on delivered on Stop when its record was written only at run end', async () => {
+    const { conversationId, runId } = await turn();
+    const id = await steer(conversationId, runId);
+    await claimMemberMessages(t.db, runId, runId, true);
+    await agentEvent(runId, 'STEP_STARTED', -20);
+    await stopRequested(runId, -10);
+    const at = new Date(Date.now() - 30_000);
+
+    await settleRunMessages(t.db, runId, { stopped: true, accepted: [{ id, at }] });
+
+    expect(await status(id)).toBe('delivered');
+  });
+
+  it('marks a delivered message missed when its prompt request failed and the agent took no step after it', async () => {
+    const { conversationId, runId } = await turn();
+    const unread = await steer(conversationId, runId);
+    await deliver(runId);
+    await agentEvent(runId, 'STEP_FINISHED', 5);
+
+    await settleRunMessages(t.db, runId, { stopped: false, unknown: [unread] });
+
+    expect(await getMemberMessage(t.db, unread)).toMatchObject({
+      status: 'missed',
+      delay: 'unanswered',
+    });
+  });
+
+  it('keeps a delivered message whose prompt request failed after the agent acted on it', async () => {
+    const { conversationId, runId } = await turn();
+    const read = await steer(conversationId, runId);
+    await deliver(runId);
+    await agentEvent(runId, 'TOOL_CALL_START', 5);
+
+    await settleRunMessages(t.db, runId, { stopped: false, unknown: [read] });
+
+    expect(await status(read)).toBe('delivered');
   });
 
   it('is safe to run twice', async () => {

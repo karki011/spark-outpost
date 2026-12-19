@@ -100,6 +100,49 @@ describe('a message sent to a live run that has no agent to hand it to', () => {
     expect(seen).toEqual([{ ids: [id], status: 'next_turn' }]);
   });
 
+  it('tells the page on a later poll when the first announcement could not be written', async () => {
+    const turn = await runningTurn();
+    const { seen, append } = announcements();
+    let failures = 1;
+    const flaky = async (event: RunEvent) => {
+      failures -= 1;
+      if (failures >= 0) throw new Error('The write failed.');
+      return append(event);
+    };
+    const late = openLateInbox(pgRunStore(t.db), {
+      topRunId: turn.runId,
+      pollMs: 10,
+      append: flaky,
+    });
+    const id = await sentNow(turn.conversationId);
+
+    await expect.poll(() => seen).toEqual([{ ids: [id], status: 'next_turn' }]);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    await late.dispose();
+    expect(seen).toEqual([{ ids: [id], status: 'next_turn' }]);
+  });
+
+  it('tells the page as the window closes when no poll could', async () => {
+    const turn = await runningTurn();
+    const { seen, append } = announcements();
+    let failing = true;
+    const flaky = async (event: RunEvent) => {
+      if (failing) throw new Error('The write failed.');
+      return append(event);
+    };
+    const id = await sentNow(turn.conversationId);
+    const options = { topRunId: turn.runId, pollMs: 60_000, append: flaky };
+    const late = openLateInbox(pgRunStore(t.db), options);
+    await expect.poll(async () => (await saved(id))?.delay).toBe('next_turn');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(seen).toEqual([]);
+
+    failing = false;
+    await late.dispose();
+
+    expect(seen).toEqual([{ ids: [id], status: 'next_turn' }]);
+  });
+
   it('leaves alone a message already handed to an agent, and one for another run', async () => {
     const turn = await runningTurn();
     const handed = await sentNow(turn.conversationId, 'Handed over');

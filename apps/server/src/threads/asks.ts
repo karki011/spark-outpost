@@ -35,6 +35,7 @@ export const NO_REPLY_REASONS = {
   empty: 'Its turn ended without an answer.',
   removed: 'The message was removed from its queue.',
   deleted: 'That chat was deleted.',
+  unknown: 'Spark could not tell whether that chat’s agent got the message.',
 } as const;
 
 export class AskError extends Error {}

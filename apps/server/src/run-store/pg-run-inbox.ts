@@ -47,8 +47,8 @@ export function pgRunInbox(db: Db): RunInbox {
   return {
     claimMessages: (runId, topRunId, urgentOnly) =>
       claimMemberMessages(db, runId, topRunId, urgentOnly),
-    deliverMessages: (ids, runId, anchor, delay) =>
-      deliverMemberMessages(db, ids, runId, anchor, delay),
+    deliverMessages: (ids, runId, anchor, delay, acceptedAt) =>
+      deliverMemberMessages(db, ids, runId, anchor, delay, acceptedAt),
     noteMessageDelay: (ids, delay) => noteMessageDelay(db, ids, delay),
     deferToNextTurn: (topRunId) => deferToNextTurn(db, topRunId),
     setMessageStatus: (ids, status) => setMemberMessageStatus(db, ids, status),

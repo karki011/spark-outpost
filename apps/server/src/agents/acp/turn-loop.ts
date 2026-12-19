@@ -142,7 +142,12 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
       .then((paths) =>
         signal.aborted || receipt?.prompted() === false
           ? undefined
-          : session.prompt(followUpBlocks(text, { ...loop.followUp, attachments, paths })),
+          : session
+              .prompt(followUpBlocks(text, { ...loop.followUp, attachments, paths }))
+              .catch((error: unknown) => {
+                receipt?.promptFailed();
+                throw error;
+              }),
       );
     failure = untilFailure(sent);
   };

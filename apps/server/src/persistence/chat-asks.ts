@@ -313,7 +313,19 @@ export async function missedSteeredAsks(db: Queryable): Promise<MissedAsk[]> {
     `SELECT s.id, s.conversation_id, s.body FROM member_messages s
      JOIN chat_asks a ON a.id = s.id
      WHERE s.status = 'missed' AND s.message_id IS NULL AND a.settled_at IS NULL
+       AND s.delay IS DISTINCT FROM 'unanswered'
      ORDER BY s.created_at, s.id`,
   );
   return rows.map((row) => ({ id: row.id, conversationId: row.conversation_id, body: row.body }));
+}
+
+export async function asksWithUnknownSteer(db: Queryable): Promise<string[]> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT s.id FROM member_messages s
+     JOIN chat_asks a ON a.id = s.id
+     WHERE s.status = 'missed' AND s.message_id IS NULL AND a.settled_at IS NULL
+       AND s.delay = 'unanswered'
+     ORDER BY s.created_at, s.id`,
+  );
+  return rows.map((row) => row.id);
 }

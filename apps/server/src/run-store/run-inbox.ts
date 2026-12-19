@@ -24,6 +24,7 @@ export interface RunInbox {
     runId: string,
     anchor: ShotAnchor | null,
     delay: Extract<MemberMessageDelay, 'held'> | null,
+    acceptedAt: Date,
   ): Promise<MemberMessage[]>;
   noteMessageDelay(
     ids: readonly string[],

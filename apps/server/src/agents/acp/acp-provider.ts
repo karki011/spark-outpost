@@ -165,8 +165,8 @@ async function runSession(
         mapper,
         push,
         tools: connected.tools,
-        ...(options.writeUpMs ? { writeUpMs: options.writeUpMs } : {}),
-        ...(options.holdCeilingMs ? { holdCeilingMs: options.holdCeilingMs } : {}),
+        ...(options.writeUpMs === undefined ? {} : { writeUpMs: options.writeUpMs }),
+        ...(options.holdCeilingMs === undefined ? {} : { holdCeilingMs: options.holdCeilingMs }),
       }),
       connection.agent.exited,
     ]);

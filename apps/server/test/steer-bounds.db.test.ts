@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EventType, MEMBER_MESSAGE_ACTIVITY, type RunEvent } from '@spark-outpost/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimNextJob } from '../src/persistence/jobs.ts';
 import {
   claimMemberMessages,
   deliverMemberMessages,
@@ -11,18 +9,23 @@ import {
   noteMessageDelay,
   setMemberMessageStatus,
 } from '../src/persistence/member-messages.ts';
-import { appendRunEvent } from '../src/persistence/run-events.ts';
-import type { ProviderMessage, SteerOutcome } from '../src/providers/provider.ts';
+import type { SteerOutcome } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import type { RunInbox } from '../src/run-store/run-inbox.ts';
 import { openMemberInbox, type MemberInbox } from '../src/workflow/member-inbox.ts';
-import { sendNow } from '../src/workflow/queue-drain.ts';
-import { runEvents } from '../src/workflow/run-events.ts';
-import { createTestDb, startChat, type TestDb } from './support.ts';
+import {
+  recordingSender,
+  steerSent,
+  steeredTurn,
+  watchedInbox,
+  type Limits,
+  type Request,
+  type SteeredChat,
+} from './steer-inbox-support.ts';
+import { createTestDb, type TestDb } from './support.ts';
 
 let t: TestDb;
 const opened: MemberInbox[] = [];
-const target = async () => ({ provider: 'fake' });
 
 beforeEach(async () => {
   t = await createTestDb();
@@ -35,66 +38,10 @@ afterEach(async () => {
   await t.cleanup();
 });
 
-async function runningTurn() {
-  const chat = await startChat(t, 'Work');
-  const lease = (await claimNextJob(t.db, 30))!;
-  await appendRunEvent(t.db, lease, runEvents.started({ runId: chat.runId, threadId: 'chat' }), {
-    transition: { status: 'running' },
-  });
-  return chat;
-}
-
-async function sentNow(conversationId: string, content = 'Do it') {
-  const id = randomUUID();
-  await sendNow(t.db, conversationId, { id, content }, target);
-  return id;
-}
-
-interface Opened {
-  inbox: MemberInbox;
-  announced: string[];
-}
-
-function inboxOf(
-  chat: { conversationId: string; runId: string },
-  options: { steerTimeoutMs?: number; steerNoticeMs?: number; holdCeilingMs?: number } = {},
-  store: RunInbox = pgRunStore(t.db),
-): Opened {
-  const announced: string[] = [];
-  const inbox = openMemberInbox(store, {
-    conversationId: chat.conversationId,
-    runId: chat.runId,
-    topRunId: chat.runId,
-    pollMs: 10,
-    ...options,
-    append: async (event: RunEvent) => {
-      if (event.type === EventType.ACTIVITY_SNAPSHOT) {
-        if (event.activityType === MEMBER_MESSAGE_ACTIVITY) {
-          announced.push(String(event.content.status));
-        }
-      }
-      return null;
-    },
-  });
-  opened.push(inbox);
-  return { inbox, announced };
-}
-
-interface Request {
-  message: ProviderMessage;
-  answer(outcome: SteerOutcome): void;
-}
-
-function recordingSender(inbox: MemberInbox): Request[] {
-  const requests: Request[] = [];
-  inbox.attach(
-    (message) =>
-      new Promise<SteerOutcome>((answer) => {
-        requests.push({ message, answer });
-      }),
-  );
-  return requests;
-}
+const runningTurn = () => steeredTurn(t);
+const sentNow = (conversationId: string, content?: string) => steerSent(t, conversationId, content);
+const inboxOf = (chat: SteeredChat, limits: Limits = {}, store: RunInbox = pgRunStore(t.db)) =>
+  watchedInbox(opened, chat, limits, store);
 
 const saved = (id: string) => getMemberMessage(t.db, id);
 const text = (request: Request | undefined) => String(request?.message);
@@ -376,6 +323,26 @@ describe('a steering request the agent does not answer', () => {
 });
 
 describe('a worker that dies with messages in its inbox', () => {
+  it('marks a message missed that a child run took from its parent, when only the child dies', async () => {
+    const chat = await runningTurn();
+    const childId = randomUUID();
+    await t.db.query(
+      `INSERT INTO runs (id, conversation_id, user_message_id, provider, status, parent_run_id,
+         role, route)
+       SELECT $2, conversation_id, user_message_id, provider, 'running', id, 'builder', '{}'::jsonb
+       FROM runs WHERE id = $1`,
+      [chat.runId, childId],
+    );
+    const handed = await sentNow(chat.conversationId, 'Handed to the child');
+    expect(await claimMemberMessages(t.db, childId, chat.runId, true)).toHaveLength(1);
+    const waiting = await sentNow(chat.conversationId, 'Still waiting');
+
+    await markUnreadAfterCrash(t.db, childId);
+
+    expect(await saved(handed)).toMatchObject({ status: 'missed' });
+    expect(await saved(waiting)).toMatchObject({ status: 'queued' });
+  });
+
   it('marks a handed-over message missed and leaves a waiting one queued', async () => {
     const chat = await runningTurn();
     const handed = await sentNow(chat.conversationId, 'Handed over');

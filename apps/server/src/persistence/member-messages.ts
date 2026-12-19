@@ -119,7 +119,7 @@ export async function claimMemberMessages(
   urgentOnly: boolean,
 ): Promise<MemberMessage[]> {
   const { rows } = await db.query<MemberMessageRow>(
-    `UPDATE member_messages SET handed_at = now(), delay = ${HELD_ONLY}
+    `UPDATE member_messages SET handed_at = now(), handed_run_id = $1, delay = ${HELD_ONLY}
      WHERE status = 'queued' AND handed_at IS NULL
        AND (run_id = $1
          OR (urgency = 'now' AND run_id = $2 AND delay IS DISTINCT FROM 'next_turn'))
@@ -136,10 +136,12 @@ export async function deliverMemberMessages(
   runId: string,
   anchor: ShotAnchor | null = null,
   delay: Extract<MemberMessageDelay, 'held'> | null = null,
+  acceptedAt: Date | null = null,
 ): Promise<MemberMessage[]> {
   if (ids.length === 0) return [];
   const { rows } = await db.query<MemberMessageRow>(
-    `UPDATE member_messages SET status = 'delivered', delivered_at = now(), delivered_run_id = $2,
+    `UPDATE member_messages SET status = 'delivered',
+       delivered_at = COALESCE($7::timestamptz, now()), delivered_run_id = $2,
        delivered_text_offset = $3, delivered_text_before = $4, delivered_text_held = $5, delay = $6
      WHERE id = ANY($1::uuid[]) AND status = 'queued' AND handed_at IS NOT NULL
      RETURNING *`,
@@ -150,6 +152,7 @@ export async function deliverMemberMessages(
       anchor?.textBefore ?? null,
       anchor?.textHeld ?? null,
       delay,
+      acceptedAt,
     ],
   );
   return inOrder(rows);
@@ -200,7 +203,7 @@ export async function setMemberMessageStatus(
 ): Promise<void> {
   if (ids.length === 0) return;
   await db.query(
-    `UPDATE member_messages SET status = $2, handed_at = NULL,
+    `UPDATE member_messages SET status = $2, handed_at = NULL, handed_run_id = NULL,
        delay = CASE WHEN $2 = 'queued' THEN ${HELD_ONLY} END,
        delivered_at = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_at END,
        delivered_run_id = CASE WHEN $2 = 'queued' THEN NULL ELSE delivered_run_id END,
@@ -222,7 +225,8 @@ export async function interruptForMessages(
        SELECT id FROM runs
        WHERE id = $2 AND cancel_requested_at IS NULL AND finished_at IS NULL
        FOR UPDATE)
-     UPDATE member_messages SET status = 'interrupting', handed_at = NULL, delay = NULL
+     UPDATE member_messages
+     SET status = 'interrupting', handed_at = NULL, handed_run_id = NULL, delay = NULL
      WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')
        AND EXISTS (SELECT 1 FROM running)`,
     [ids, topRunId],
@@ -237,7 +241,8 @@ export async function missUnsentOnStop(db: Queryable, runId: string): Promise<vo
        UNION ALL
        SELECT child.id FROM runs child JOIN tree ON child.parent_run_id = tree.id
      )
-     UPDATE member_messages SET status = 'missed', handed_at = NULL, delay = NULL
+     UPDATE member_messages
+     SET status = 'missed', handed_at = NULL, handed_run_id = NULL, delay = NULL
      WHERE message_id IS NULL AND run_id IN (SELECT id FROM tree)
        AND (status = 'interrupting' OR (status = 'queued' AND handed_at IS NULL))`,
     [runId],
@@ -269,25 +274,45 @@ export async function markUnreadAfterCrash(db: Queryable, runId: string): Promis
        (${DELIVERED_UNREAD}
          AND m.delivered_run_id IN (SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1))
        OR (m.status = 'queued' AND m.handed_at IS NOT NULL
-         AND m.run_id IN (SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1)))`,
+         AND COALESCE(m.handed_run_id, m.run_id) IN (
+           SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1)))`,
     [runId, TAKEN_IN_EVENTS],
   );
+}
+
+export interface AcceptedMessage {
+  id: string;
+  at: Date;
 }
 
 export interface RunEnd {
   stopped: boolean;
   topRunId?: string;
-  unanswered?: readonly string[];
+  unknown?: readonly string[];
   handed?: readonly string[];
-  prompted?: readonly string[];
+  accepted?: readonly AcceptedMessage[];
 }
 
 export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Promise<void> {
   await withTransaction(db, async (client) => {
     await client.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [end.topRunId ?? runId]);
-    await deliverMemberMessages(client, end.prompted ?? [], runId);
+    for (const { id, at } of end.accepted ?? []) {
+      await deliverMemberMessages(client, [id], runId, null, null, at);
+    }
     await settleUnreceived(client, runId, end);
+    await unsteerMissedAsks(client, end.unknown ?? []);
   });
+}
+
+async function unsteerMissedAsks(db: Queryable, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await db.query(
+    `UPDATE chat_asks a SET delivered_as = NULL, run_id = NULL
+     FROM member_messages m
+     WHERE a.id = m.id AND m.id = ANY($1::uuid[]) AND m.status = 'missed'
+       AND a.settled_at IS NULL`,
+    [ids],
+  );
 }
 
 async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Promise<void> {
@@ -305,16 +330,18 @@ async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Prom
        FROM member_messages m CROSS JOIN facts f
        WHERE m.message_id IS NULL AND (
          (m.status = 'queued' AND (m.run_id = $1 OR m.id = ANY($5::uuid[])))
-         OR ($3::boolean AND m.delivered_run_id = $1 AND ${DELIVERED_UNREAD}))
+         OR (($3::boolean OR m.id = ANY($4::uuid[])) AND m.delivered_run_id = $1
+           AND ${DELIVERED_UNREAD}))
        FOR UPDATE OF m)
-     UPDATE member_messages m SET status = e.final, handed_at = NULL,
-       delay = CASE WHEN e.final = 'queued' THEN 'next_turn' END
+     UPDATE member_messages m SET status = e.final, handed_at = NULL, handed_run_id = NULL,
+       delay = CASE WHEN e.final = 'queued' THEN 'next_turn'
+         WHEN m.id = ANY($4::uuid[]) THEN 'unanswered' END
      FROM ended e WHERE m.id = e.id`,
     [
       runId,
       TAKEN_IN_EVENTS,
       end.stopped,
-      end.unanswered ?? [],
+      end.unknown ?? [],
       end.handed ?? [],
       end.topRunId ?? runId,
     ],
@@ -333,6 +360,29 @@ export async function missedMessage(
     [id, conversationId],
   );
   return rows[0] ? toMemberMessage(rows[0]) : null;
+}
+
+export async function settleLeftoversOfStoppedRuns(
+  db: Queryable,
+  conversationId: string,
+): Promise<void> {
+  await db.query(
+    `UPDATE member_messages m
+     SET status = CASE WHEN s.by_user THEN 'missed' ELSE m.status END,
+       delay = CASE WHEN s.by_user THEN NULL ELSE 'next_turn' END,
+       handed_at = NULL, handed_run_id = NULL
+     FROM runs r, LATERAL (
+       SELECT NOT EXISTS (
+         SELECT 1 FROM member_messages i
+         WHERE i.run_id = r.id AND i.status = 'interrupting') AS by_user) s
+     WHERE m.conversation_id = $1 AND r.id = m.run_id AND m.message_id IS NULL
+       AND ${notFollowUp('r')} AND m.status = 'queued'
+       AND m.delay IS DISTINCT FROM 'next_turn'
+       AND (m.urgency = 'now' OR r.parent_run_id IS NULL)
+       AND r.cancel_requested_at IS NOT NULL
+       AND r.status NOT IN ('queued', 'running', 'awaiting_approval')`,
+    [conversationId],
+  );
 }
 
 export async function urgentLeftovers(

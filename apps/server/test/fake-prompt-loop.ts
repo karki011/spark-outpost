@@ -28,6 +28,7 @@ export interface PromptLoopHarness {
   steer(text: string): Promise<SteerOutcome>;
   busy(value: boolean): void;
   abort(): void;
+  refusePrompts(error: Error): void;
 }
 
 export function looping(steering?: SteerRequests): PromptLoopHarness {
@@ -37,6 +38,7 @@ export function looping(steering?: SteerRequests): PromptLoopHarness {
   const said: SessionMessage[] = [];
   let sender: Sender | null = null;
   let busy = true;
+  let refusal: Error | null = null;
   const stopper = new AbortController();
   const background: BackgroundWork = {
     see: () => undefined,
@@ -56,6 +58,7 @@ export function looping(steering?: SteerRequests): PromptLoopHarness {
   const loop = {
     session: {
       prompt: async (blocks: acp.ContentBlock[]) => {
+        if (refusal) throw refusal;
         prompts.push(blocks.map((block) => (block.type === 'text' ? block.text : '')).join(''));
         return {};
       },
@@ -96,6 +99,9 @@ export function looping(steering?: SteerRequests): PromptLoopHarness {
       busy = value;
     },
     abort: () => stopper.abort(),
+    refusePrompts(error) {
+      refusal = error;
+    },
   };
 }
 

@@ -41,6 +41,12 @@ const impatient = createAcpProvider({
   cancelGraceMs: 2_000,
   holdCeilingMs: 700,
 });
+const unwaiting = createAcpProvider({
+  definition: { ...agentDefinitions.claude, name: 'Fake', ...FAKE_AGENT_MODES },
+  launch,
+  cancelGraceMs: 2_000,
+  holdCeilingMs: 0,
+});
 const settings: AgentSettings = { method: 'cli', model: null, modelLabel: null, effort: null };
 
 interface Watch {
@@ -235,6 +241,25 @@ describe(
         expect(sent.length).toBeGreaterThan(2);
         expect(replyText(outputs)).toContain('FIRST-DONE.');
         expect(replyText(outputs)).toContain('prompt=Any news?');
+        expect(replyText(outputs).match(/prompt=Any news\?/g)).toHaveLength(1);
+      });
+
+      it('sends a held message as a new prompt at once when the ceiling is zero', async () => {
+        const sent: SteerOutcome[] = [];
+        const { steering, offer } = steeringInto(sent);
+        let asked = false;
+        const outputs = await collect('#ownfollowup #nocycleend', {
+          provider: unwaiting,
+          steering,
+          onOutput: (output) => {
+            const done = output.kind === 'text_delta' && output.delta.includes('FIRST-DONE.');
+            if (!done || asked) return;
+            asked = true;
+            void offer('Any news?');
+          },
+        });
+
+        expect(sent).toEqual(['overdue']);
         expect(replyText(outputs).match(/prompt=Any news\?/g)).toHaveLength(1);
       });
 

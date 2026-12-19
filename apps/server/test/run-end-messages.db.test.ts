@@ -1,13 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listQueue } from '../src/persistence/chat-queue.ts';
-import { getMemberMessage } from '../src/persistence/member-messages.ts';
+import { getMemberMessage, interruptForMessages } from '../src/persistence/member-messages.ts';
 import type { SteerRequests } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
+import { NO_REPLY_REASONS } from '../src/threads/asks.ts';
 import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { openMemberInbox, type MemberInbox } from '../src/workflow/member-inbox.ts';
 import { drainQueue, sendNow } from '../src/workflow/queue-drain.ts';
+import { stopRun } from '../src/workflow/stop-run.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import {
   parkedInOwnCycle,
@@ -252,14 +254,126 @@ describe('Stop after a message was accepted and before the agent was prompted wi
   });
 });
 
-describe('a message from another chat accepted for a later prompt that the agent never got', () => {
-  async function askedOf(turn: Turn): Promise<string> {
-    const from = { id: await emptyChat(t, 'Orders API'), title: 'Orders API' };
-    const id = await messageAsk(t, from, turn.chat, TEXT, true);
-    await deliverAsk(t.db, id, fakeTarget);
+async function askedOf(turn: Pick<Turn, 'chat'>): Promise<string> {
+  const from = { id: await emptyChat(t, 'Orders API'), title: 'Orders API' };
+  const id = await messageAsk(t, from, turn.chat, TEXT, true);
+  await deliverAsk(t.db, id, fakeTarget);
+  return id;
+}
+
+async function endsAsUnknownWithoutAnotherSend(chat: string, id: string) {
+  expect(await saved(id)).toMatchObject({ status: 'missed', delay: 'unanswered' });
+  expect((await askNow(t, id)).deliveredAs).toBeNull();
+  await deliveryPass(t.db, fakeTarget);
+  await deliveryPass(t.db, fakeTarget);
+
+  expect(await listQueue(t.db, chat)).toEqual([]);
+  expect(await askNow(t, id)).toMatchObject({
+    deliveredAs: null,
+    state: 'no_reply',
+    noReplyReason: NO_REPLY_REASONS.unknown,
+  });
+  expect(await drainQueue(t.db, chat, fakeTarget)).not.toBe('sent');
+  expect(await turnsOf(t, chat)).toHaveLength(1);
+}
+
+describe('a prompt request the agent connection rejects', () => {
+  const hungUp = new Error('The agent hung up.');
+
+  async function rejectedTurn(): Promise<{ turn: Turn; failure: Promise<unknown> }> {
+    const turn = await liveTurn(({ loop }) => loop.refusePrompts(hungUp));
+    return { turn, failure: turn.loop.ended.catch((error: unknown) => error) };
+  }
+
+  it('leaves the user’s message missed, to send again, and sends nothing on its own', async () => {
+    const { turn, failure } = await rejectedTurn();
+    const id = await sent(turn);
+
+    expect(await failure).toBe(hungUp);
+    await turn.inbox.dispose();
+
+    expect(await saved(id)).toMatchObject({ status: 'missed' });
+    await finishTurn(t, turn.runId, 'failed');
+    expect(await drain(turn)).not.toBe('sent');
+    expect(await saved(id)).toMatchObject({ status: 'missed', messageId: null });
+    expect(await turnsOf(t, turn.chat)).toHaveLength(1);
+  });
+
+  it('does not leave a message from another chat marked as steered, and never sends it again', async () => {
+    const { turn, failure } = await rejectedTurn();
+    const id = await askedOf(turn);
+
+    expect(await failure).toBe(hungUp);
+    await turn.inbox.dispose();
+    await finishTurn(t, turn.runId, 'failed');
+
+    await endsAsUnknownWithoutAnotherSend(turn.chat, id);
+  });
+});
+
+describe('a message from another chat whose steering request is still open when the turn ends', () => {
+  it('ends as unknown for its sender instead of being sent a second time', async () => {
+    const chat = await emptyChat(t, 'Billing export');
+    const runId = await turnIn(t, chat, 'running');
+    const inbox = openMemberInbox(pgRunStore(t.db), {
+      conversationId: chat,
+      runId,
+      topRunId: runId,
+      pollMs: 10,
+      steerTimeoutMs: 30,
+      answerWaitMs: 20,
+      append: async () => null,
+    });
+    inbox.attach(() => new Promise(() => undefined));
+    const id = await askedOf({ chat });
+    await expect.poll(async () => (await saved(id))?.delay).toBe('unanswered');
+
+    await inbox.dispose();
+    await finishTurn(t, runId, 'succeeded');
+
+    await endsAsUnknownWithoutAnotherSend(chat, id);
+  });
+});
+
+describe('a message bound to a turn after that turn last looked for messages', () => {
+  async function boundLate(chat: string): Promise<string> {
+    const id = randomUUID();
+    expect(await sendNow(t.db, chat, { id, content: TEXT }, fakeTarget)).toBe('steering');
     return id;
   }
 
+  it('is missed and starts no turn when the user stopped that turn', async () => {
+    const chat = await emptyChat(t, 'Billing export');
+    const runId = await turnIn(t, chat, 'running');
+    await stopRun(t.db, runId);
+    const id = await boundLate(chat);
+    await finishTurn(t, runId, 'cancelled');
+
+    expect(await drainQueue(t.db, chat, fakeTarget)).not.toBe('sent');
+
+    expect(await saved(id)).toMatchObject({ status: 'missed', messageId: null });
+    expect(await turnsOf(t, chat)).toHaveLength(1);
+  });
+
+  it('still goes next, once, after the message Spark stopped the turn for', async () => {
+    const chat = await emptyChat(t, 'Billing export');
+    const runId = await turnIn(t, chat, 'running');
+    const interrupting = await boundLate(chat);
+    expect(await interruptForMessages(t.db, [interrupting], runId)).toBe(true);
+    const id = await boundLate(chat);
+    await finishTurn(t, runId, 'cancelled');
+
+    expect(await drainQueue(t.db, chat, fakeTarget)).toBe('sent');
+    expect(await saved(interrupting)).toMatchObject({ status: 'sent' });
+    expect(await saved(id)).toMatchObject({ status: 'queued', delay: 'next_turn' });
+    await finishTurn(t, (await turnsOf(t, chat))[1]!.id, 'succeeded');
+    expect(await drainQueue(t.db, chat, fakeTarget)).toBe('sent');
+    expect(await saved(id)).toMatchObject({ status: 'sent', messageId: id });
+    expect(await turnsOf(t, chat)).toHaveLength(3);
+  });
+});
+
+describe('a message from another chat accepted for a later prompt that the agent never got', () => {
   it('starts the next turn as that chat’s message, once, when the turn ends without Stop', async () => {
     const turn = await liveTurn(({ loop }) => loop.say(stopped('refusal')));
     const id = await askedOf(turn);

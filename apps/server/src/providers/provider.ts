@@ -72,6 +72,7 @@ export interface SteerRequests {
 export interface SteerReceipt {
   stored(late: boolean): void;
   prompted(): boolean;
+  promptFailed(): void;
 }
 
 export interface TakenMessage {
