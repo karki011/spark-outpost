@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listQueue } from '../src/persistence/chat-queue.ts';
-import { getMemberMessage, interruptForMessages } from '../src/persistence/member-messages.ts';
+import {
+  claimMemberMessages,
+  getMemberMessage,
+  interruptForMessages,
+  markUnreadAfterCrash,
+} from '../src/persistence/member-messages.ts';
 import type { SteerRequests } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { NO_REPLY_REASONS } from '../src/threads/asks.ts';
@@ -330,6 +335,20 @@ describe('a message from another chat whose steering request is still open when 
 
     await inbox.dispose();
     await finishTurn(t, runId, 'succeeded');
+
+    await endsAsUnknownWithoutAnotherSend(chat, id);
+  });
+});
+
+describe('a message from another chat that a worker had handed over when it crashed', () => {
+  it('ends as unknown for its sender instead of being sent a second time', async () => {
+    const chat = await emptyChat(t, 'Billing export');
+    const runId = await turnIn(t, chat, 'running');
+    const id = await askedOf({ chat });
+    expect(await claimMemberMessages(t.db, runId, runId, false)).toHaveLength(1);
+
+    await markUnreadAfterCrash(t.db, runId);
+    await finishTurn(t, runId, 'failed');
 
     await endsAsUnknownWithoutAnotherSend(chat, id);
   });

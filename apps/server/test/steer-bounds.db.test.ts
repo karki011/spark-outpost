@@ -343,7 +343,7 @@ describe('a worker that dies with messages in its inbox', () => {
     expect(await saved(waiting)).toMatchObject({ status: 'queued' });
   });
 
-  it('marks a handed-over message missed and leaves a waiting one queued', async () => {
+  it('marks a handed-over message missed, as one Spark could not confirm, and leaves a waiting one queued', async () => {
     const chat = await runningTurn();
     const handed = await sentNow(chat.conversationId, 'Handed over');
     await claimMemberMessages(t.db, chat.runId, chat.runId, false);
@@ -352,7 +352,7 @@ describe('a worker that dies with messages in its inbox', () => {
     await markUnreadAfterCrash(t.db, chat.runId);
     await markUnreadAfterCrash(t.db, chat.runId);
 
-    expect(await saved(handed)).toMatchObject({ status: 'missed' });
+    expect(await saved(handed)).toMatchObject({ status: 'missed', delay: 'unanswered' });
     expect(await saved(waiting)).toMatchObject({ status: 'queued' });
   });
 });

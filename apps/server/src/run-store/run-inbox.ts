@@ -5,6 +5,7 @@ import type {
   MemberMessageStatus,
 } from '@spark-outpost/contracts';
 import type { ShotAnchor } from '../persistence/browser-screenshots.ts';
+import type { Lease } from '../persistence/jobs.ts';
 import type { LateMessages, RunEnd } from '../persistence/member-messages.ts';
 import type { TurnAttachment } from '../providers/provider.ts';
 
@@ -18,7 +19,12 @@ export interface RequeuedMessage {
 export type SettledStatus = Extract<MemberMessageStatus, 'queued' | 'interrupting' | 'missed'>;
 
 export interface RunInbox {
-  claimMessages(runId: string, topRunId: string, urgentOnly: boolean): Promise<MemberMessage[]>;
+  claimMessages(
+    runId: string,
+    topRunId: string,
+    urgentOnly: boolean,
+    lease?: Lease,
+  ): Promise<MemberMessage[]>;
   deliverMessages(
     ids: readonly string[],
     runId: string,

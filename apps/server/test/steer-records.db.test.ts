@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMemberMessage, noteMessageDelay } from '../src/persistence/member-messages.ts';
+import {
+  claimMemberMessages,
+  getMemberMessage,
+  noteMessageDelay,
+  settleRunMessages,
+} from '../src/persistence/member-messages.ts';
 import type { SteerOutcome } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import type { RunInbox } from '../src/run-store/run-inbox.ts';
@@ -113,6 +118,22 @@ describe('a steering request answered late', () => {
   });
 });
 
+describe('a held message the agent took at the ceiling, saved only when the turn ends', () => {
+  it('still says it was held', async () => {
+    const chat = await runningTurn();
+    const id = await sentNow(chat.conversationId);
+    await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+
+    await settleRunMessages(t.db, chat.runId, {
+      stopped: false,
+      handed: [id],
+      accepted: [{ id, at: new Date(), overdue: true }],
+    });
+
+    expect(await saved(id)).toMatchObject({ status: 'delivered', delay: 'held' });
+  });
+});
+
 describe('a steering request opened as the turn ends', () => {
   it('gets the whole wait for its answer, and a yes in that time is kept', async () => {
     const chat = await runningTurn();
@@ -146,9 +167,9 @@ describe('the note that a steering request went unanswered', () => {
     const store = pgRunStore(t.db);
     const slowToNote: RunInbox = {
       ...store,
-      noteMessageDelay: async (...given) => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return store.noteMessageDelay(...given);
+      noteMessageDelay: async (ids, delay) => {
+        if (delay === 'unanswered') await new Promise((resolve) => setTimeout(resolve, 100));
+        return store.noteMessageDelay(ids, delay);
       },
     };
     const { inbox } = inboxOf(chat, { steerTimeoutMs: 200 }, slowToNote);
@@ -173,7 +194,7 @@ describe('the note that a steering request went unanswered', () => {
 
     expect(taken).not.toBeNull();
     expect((await saved(id))?.handedAt).toEqual(expect.any(String));
-    expect((await saved(id))?.delay).toBeUndefined();
+    expect((await saved(id))?.delay).toBe('held');
   });
 
   it('is not written onto a message that was already released', async () => {

@@ -45,8 +45,8 @@ async function requeueMessages(
 
 export function pgRunInbox(db: Db): RunInbox {
   return {
-    claimMessages: (runId, topRunId, urgentOnly) =>
-      claimMemberMessages(db, runId, topRunId, urgentOnly),
+    claimMessages: (runId, topRunId, urgentOnly, lease) =>
+      claimMemberMessages(db, runId, topRunId, urgentOnly, lease),
     deliverMessages: (ids, runId, anchor, delay, acceptedAt) =>
       deliverMemberMessages(db, ids, runId, anchor, delay, acceptedAt),
     noteMessageDelay: (ids, delay) => noteMessageDelay(db, ids, delay),

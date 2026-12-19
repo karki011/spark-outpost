@@ -119,8 +119,10 @@ export async function claimMemberMessages(
   runId: string,
   topRunId: string,
   urgentOnly: boolean,
+  lease?: Lease,
 ): Promise<MemberMessage[]> {
   return withTransaction(db, async (client) => {
+    if (lease && !(await holdsLease(client, lease))) return [];
     await client.query('SELECT 1 FROM runs WHERE id = $1 FOR SHARE', [topRunId]);
     const { rows } = await client.query<MemberMessageRow>(
       `UPDATE member_messages SET handed_at = now(), handed_run_id = $1, delay = ${HELD_ONLY}
@@ -281,7 +283,7 @@ const DELIVERED_UNREAD = `m.status = 'delivered' AND NOT EXISTS (
 
 export async function markUnreadAfterCrash(db: Queryable, runId: string): Promise<void> {
   await db.query(
-    `UPDATE member_messages m SET status = 'missed'
+    `UPDATE member_messages m SET status = 'missed', delay = 'unanswered'
      WHERE m.message_id IS NULL AND (
        (${DELIVERED_UNREAD}
          AND m.delivered_run_id IN (SELECT id FROM runs WHERE id = $1 OR parent_run_id = $1))
@@ -295,6 +297,7 @@ export async function markUnreadAfterCrash(db: Queryable, runId: string): Promis
 export interface AcceptedMessage {
   id: string;
   at: Date;
+  overdue?: boolean;
 }
 
 export interface RunEnd {
@@ -310,8 +313,8 @@ export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Pro
   await withTransaction(db, async (client) => {
     if (end.lease && !(await holdsLease(client, end.lease))) return;
     await client.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [end.topRunId ?? runId]);
-    for (const { id, at } of end.accepted ?? []) {
-      await deliverMemberMessages(client, [id], runId, null, null, at);
+    for (const { id, at, overdue } of end.accepted ?? []) {
+      await deliverMemberMessages(client, [id], runId, null, overdue ? 'held' : null, at);
     }
     await settleUnreceived(client, runId, end);
     await unsteerMissedAsks(client, end.unknown ?? []);

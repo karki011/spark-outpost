@@ -23,6 +23,7 @@ import { steeredAsks, type RecordObservation } from '../threads/steered-ask.ts';
 import type { Append } from './agent-turn.ts';
 import { deliveryRecords, type Acceptance } from './delivery-records.ts';
 import { deferrals } from './late-inbox.ts';
+import { answerAction, outcomeUnknown } from './message-fate.ts';
 import { runEvents } from './run-events.ts';
 
 export const MESSAGE_HEADING = '## Message from the user';
@@ -235,15 +236,16 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     await inbox.noteMessageDelay(idsOf(fresh), 'held');
     await announce(fresh, 'held');
   };
+  const isStored = (message: MemberMessage) => stored.has(message.id);
   const settle = async (
     messages: readonly MemberMessage[],
     outcome: SteerOutcome,
     at: ShotAnchor | null,
   ) => {
-    if (messages.some((message) => stored.has(message.id))) return;
-    if (outcome === 'later') await heldBack(messages);
-    else if (outcome) await records.accepted(messages, at, outcome === 'overdue');
-    else await refused(messages);
+    const action = answerAction(outcome, 'running', messages.some(isStored));
+    if (action === 'hold') await heldBack(messages);
+    else if (action === 'refuse') await refused(messages);
+    else if (action !== 'ignore') await records.accepted(messages, at, action === 'accept_overdue');
   };
   const settleLate = async (
     messages: readonly MemberMessage[],
@@ -254,12 +256,9 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     if (closed || stopping || open.length === 0) return;
     answeredBy(open);
     if (!done) return settle(open, outcome, at);
-    if (open.some((message) => stored.has(message.id))) return;
-    if (outcome === false || outcome === 'later') {
-      for (const message of open) refusedLate.add(message.id);
-      return;
-    }
-    await records.accepted(open, at, outcome === 'overdue');
+    const action = answerAction(outcome, 'closing', open.some(isStored));
+    if (action === 'refuse') for (const message of open) refusedLate.add(message.id);
+    else if (action !== 'ignore') await records.accepted(open, at, action === 'accept_overdue');
   };
   const awaitLate = (
     messages: readonly MemberMessage[],
@@ -332,7 +331,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     }
   };
   const claim = async (urgentOnly: boolean) => {
-    const claimed = await inbox.claimMessages(runId, topRunId, urgentOnly);
+    const claimed = await inbox.claimMessages(runId, topRunId, urgentOnly, options.lease);
     if (claimed.length === 0) return claimed;
     try {
       for (const [id, ask] of await asks.among(claimed)) fromChats.set(id, ask);
@@ -406,15 +405,21 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       clearTimeout(giveUp);
       await records.settled();
       await noted(deferral.announce());
-      const open = [...unanswered].filter((id) => !stored.has(id));
-      const handed = [...unanswered, ...stored, ...refusedLate];
+      const handed = [...new Set([...unanswered, ...stored, ...refusedLate])];
+      const unknown = [...new Set([...handed, ...doubted])].filter((id) =>
+        outcomeUnknown({
+          unanswered: unanswered.has(id),
+          stored: stored.has(id),
+          promptFailed: doubted.has(id),
+        }),
+      );
       unanswered.clear();
       silent.clear();
       stored.clear();
       await inbox.settleAtRunEnd(runId, {
         stopped,
         topRunId,
-        unknown: [...new Set([...open, ...doubted])],
+        unknown,
         handed,
         accepted: records.unrecorded(),
         ...(options.lease ? { lease: options.lease } : {}),

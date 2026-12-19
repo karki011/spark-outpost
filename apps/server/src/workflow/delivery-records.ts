@@ -27,13 +27,13 @@ interface RecordOptions {
 
 export function deliveryRecords(options: RecordOptions): DeliveryRecords {
   const { runId, deliver, tell } = options;
-  const evidence = new Map<string, Date>();
+  const evidence = new Map<string, Omit<AcceptedMessage, 'id'>>();
   const writing = new Set<Promise<void>>();
   const failed: (() => Promise<void>)[] = [];
   return {
     accepted(messages, anchor, overdue) {
       const at = new Date();
-      for (const message of messages) evidence.set(message.id, at);
+      for (const message of messages) evidence.set(message.id, { at, overdue });
       let delivered: MemberMessage[] | null = null;
       const record = async () => {
         delivered ??= await deliver({ messages, anchor, overdue, at });
@@ -57,6 +57,6 @@ export function deliveryRecords(options: RecordOptions): DeliveryRecords {
         );
       }
     },
-    unrecorded: () => [...evidence].map(([id, at]) => ({ id, at })),
+    unrecorded: () => [...evidence].map(([id, accepted]) => ({ id, ...accepted })),
   };
 }
