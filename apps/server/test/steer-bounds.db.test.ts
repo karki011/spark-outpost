@@ -6,6 +6,7 @@ import {
   claimMemberMessages,
   deliverMemberMessages,
   getMemberMessage,
+  markMessageSent,
   markUnreadAfterCrash,
   noteMessageDelay,
   setMemberMessageStatus,
@@ -267,6 +268,40 @@ describe('a steering request the agent does not answer', () => {
     expect(announced).not.toContain('interrupting');
   });
 
+  it('is not moved to the chat queue by a late refusal that Stop overtakes while sub-agents work', async () => {
+    const chat = await runningTurn();
+    let asked = 0;
+    let release: () => void = () => undefined;
+    const slow: RunInbox = {
+      ...pgRunStore(t.db),
+      childRunsWaiting: () => {
+        asked += 1;
+        return new Promise<number>((resolve) => {
+          release = () => resolve(2);
+        });
+      },
+    };
+    const { inbox, announced } = inboxOf(chat, { steerTimeoutMs: 30 }, slow);
+    const requests = recordingSender(inbox);
+    const id = await sentNow(chat.conversationId);
+    await expect.poll(async () => (await saved(id))?.delay).toBe('unanswered');
+
+    requests[0]!.answer(false);
+    await expect.poll(() => asked).toBe(1);
+    const stopped = inbox.dispose(true);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    release();
+    await stopped;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(await saved(id)).toMatchObject({ status: 'missed' });
+    expect(announced).not.toContain('queued');
+    const queue = await t.db.query('SELECT id FROM chat_queue WHERE conversation_id = $1', [
+      chat.conversationId,
+    ]);
+    expect(queue.rows).toEqual([]);
+  });
+
   it('never moves a message that was accepted or already missed', async () => {
     const chat = await runningTurn();
     const accepted = await sentNow(chat.conversationId, 'Accepted');
@@ -282,6 +317,22 @@ describe('a steering request the agent does not answer', () => {
     expect(await saved(accepted)).toMatchObject({ status: 'delivered' });
     expect((await saved(accepted))?.deliveredAt).toEqual(expect.any(String));
     expect(await saved(gone)).toMatchObject({ status: 'missed' });
+  });
+
+  it('lets a message that was stopping the turn be marked missed or put back, and nothing sent', async () => {
+    const chat = await runningTurn();
+    const stoppingTurn = await sentNow(chat.conversationId, 'Stopping');
+    const putBack = await sentNow(chat.conversationId, 'Put back');
+    const sent = await sentNow(chat.conversationId, 'Sent');
+    await setMemberMessageStatus(t.db, [stoppingTurn, putBack, sent], 'interrupting');
+    await markMessageSent(t.db, sent, 'sent', sent);
+
+    await setMemberMessageStatus(t.db, [stoppingTurn, sent], 'missed');
+    await setMemberMessageStatus(t.db, [putBack, sent], 'queued');
+
+    expect(await saved(stoppingTurn)).toMatchObject({ status: 'missed' });
+    expect(await saved(putBack)).toMatchObject({ status: 'queued' });
+    expect(await saved(sent)).toMatchObject({ status: 'sent', messageId: sent });
   });
 
   it('forgets an unanswered request once the message is released or handed over again, and keeps that it was held', async () => {

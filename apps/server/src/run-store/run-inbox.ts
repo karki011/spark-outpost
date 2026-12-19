@@ -29,6 +29,7 @@ export interface RunInbox {
     delay: Extract<MemberMessageDelay, 'held' | 'unanswered'>,
   ): Promise<void>;
   deferToNextTurn(topRunId: string): Promise<string[]>;
+  returnUnprompted(ids: readonly string[], runId: string): Promise<string[]>;
   setMessageStatus(ids: readonly string[], status: SettledStatus): Promise<void>;
   requeueMessages(conversationId: string, messages: readonly RequeuedMessage[]): Promise<void>;
   handQueueToTurn(

@@ -95,6 +95,9 @@ export async function runPrompts(loop: PromptLoop): Promise<acp.StopReason> {
   } finally {
     inbox.close();
     detach();
+    for (let stored = inbox.take(); stored !== null; stored = inbox.take()) {
+      await turn.steering?.handBack?.(stored);
+    }
   }
 }
 

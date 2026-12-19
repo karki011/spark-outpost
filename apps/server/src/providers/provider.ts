@@ -65,6 +65,7 @@ export type SteerOutcome = boolean | 'later' | 'overdue';
 export interface SteerRequests {
   attach(send: (text: ProviderMessage) => Promise<SteerOutcome>): () => void;
   cannotSteer?(): void;
+  handBack?(text: ProviderMessage): Promise<void>;
 }
 
 export interface TurnInbox {

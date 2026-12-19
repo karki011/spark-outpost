@@ -10,6 +10,7 @@ import {
   markUnreadOnStop,
   noteMessageDelay,
   removeMemberMessages,
+  returnUnprompted,
   setMemberMessageStatus,
 } from '../persistence/member-messages.ts';
 import { handQueueToWaitingTurn } from '../persistence/queue-handoff.ts';
@@ -51,6 +52,7 @@ export function pgRunInbox(db: Db): RunInbox {
       deliverMemberMessages(db, ids, runId, anchor, delay),
     noteMessageDelay: (ids, delay) => noteMessageDelay(db, ids, delay),
     deferToNextTurn: (topRunId) => deferToNextTurn(db, topRunId),
+    returnUnprompted: (ids, runId) => returnUnprompted(db, ids, runId),
     setMessageStatus: (ids, status) => setMemberMessageStatus(db, ids, status),
     requeueMessages: (conversationId, messages) => requeueMessages(db, conversationId, messages),
     handQueueToTurn: (conversationId, topRunId, skip) =>

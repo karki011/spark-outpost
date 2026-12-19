@@ -155,6 +155,31 @@ export async function deliverMemberMessages(
   return inOrder(rows);
 }
 
+export async function returnUnprompted(
+  db: Queryable,
+  ids: readonly string[],
+  runId: string,
+): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<{ id: string }>(
+    `WITH returned AS (
+       SELECT m.id, EXISTS (SELECT 1 FROM chat_asks a WHERE a.id = m.id) AS from_chat
+       FROM member_messages m
+       WHERE m.id = ANY($1::uuid[]) AND m.status = 'delivered' AND m.delivered_run_id = $2
+         AND m.message_id IS NULL
+       FOR UPDATE OF m)
+     UPDATE member_messages m SET
+       status = CASE WHEN r.from_chat THEN 'missed' ELSE 'queued' END,
+       delay = CASE WHEN r.from_chat THEN NULL ELSE 'next_turn' END,
+       handed_at = NULL, delivered_at = NULL, delivered_run_id = NULL,
+       delivered_text_offset = NULL, delivered_text_before = NULL, delivered_text_held = NULL
+     FROM returned r WHERE m.id = r.id
+     RETURNING m.id`,
+    [ids, runId],
+  );
+  return rows.map((row) => row.id);
+}
+
 export async function noteMessageDelay(
   db: Queryable,
   ids: readonly string[],
@@ -192,7 +217,7 @@ export async function setMemberMessageStatus(
        delivered_text_offset = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_offset END,
        delivered_text_before = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_before END,
        delivered_text_held = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_held END
-     WHERE id = ANY($1::uuid[]) AND status = 'queued'`,
+     WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')`,
     [ids, status],
   );
 }
