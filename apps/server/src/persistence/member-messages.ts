@@ -224,7 +224,7 @@ export async function missUnsentOnStop(db: Queryable, runId: string): Promise<vo
      )
      UPDATE member_messages SET status = 'missed', handed_at = NULL, delay = NULL
      WHERE message_id IS NULL AND run_id IN (SELECT id FROM tree)
-       AND (status = 'interrupting' OR (status = 'queued' AND delay = 'next_turn'))`,
+       AND (status = 'interrupting' OR (status = 'queued' AND handed_at IS NULL))`,
     [runId],
   );
 }
@@ -278,13 +278,15 @@ export async function settleRunMessages(db: Db, runId: string, end: RunEnd): Pro
 async function settleUnreceived(db: Queryable, runId: string, end: RunEnd): Promise<void> {
   await db.query(
     `WITH facts AS (
-       SELECT $3::boolean AND NOT EXISTS (
+       SELECT ($3::boolean OR r.cancel_requested_at IS NOT NULL) AND NOT EXISTS (
          SELECT 1 FROM member_messages i
-         WHERE i.run_id IN ($1, $6) AND i.status = 'interrupting') AS by_user),
+         WHERE i.run_id IN ($1, $6) AND i.status = 'interrupting') AS by_user,
+         r.cancel_requested_at AS stop_at
+       FROM runs r WHERE r.id = $1),
      ended AS (
        SELECT m.id,
-         CASE WHEN m.status = 'delivered' OR f.by_user OR m.urgency = 'next'
-             OR m.id = ANY($4::uuid[])
+         CASE WHEN m.status = 'delivered' OR m.urgency = 'next' OR m.id = ANY($4::uuid[])
+             OR (f.by_user AND (f.stop_at IS NULL OR m.created_at <= f.stop_at))
            THEN 'missed' ELSE 'queued' END AS final
        FROM member_messages m CROSS JOIN facts f
        WHERE m.message_id IS NULL AND (

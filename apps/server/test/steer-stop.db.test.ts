@@ -210,6 +210,39 @@ describe('stopping a turn with messages sent to it', () => {
     expect(await status(waiting)).toBe('missed');
   });
 
+  it('marks a waiting message missed at the moment Stop is pressed', async () => {
+    const { conversationId, runId } = await turn();
+    const waiting = await steer(conversationId, runId);
+
+    await stopRun(t.db, runId);
+
+    expect(await status(waiting)).toBe('missed');
+  });
+
+  it('reads the stored Stop when the turn ended before the worker saw it', async () => {
+    const { conversationId, runId } = await turn();
+    const handed = await steer(conversationId, runId);
+    await claimMemberMessages(t.db, runId, runId, true);
+    await stopRun(t.db, runId);
+
+    await settleRunMessages(t.db, runId, { stopped: false, handed: [handed] });
+
+    expect(await status(handed)).toBe('missed');
+  });
+
+  it('sends a message written after Stop as the next message', async () => {
+    const { conversationId, runId } = await turn();
+    await stopRequested(runId, -5);
+    const afterStop = await steer(conversationId, runId);
+
+    await settleRunMessages(t.db, runId, { stopped: true });
+
+    expect(await getMemberMessage(t.db, afterStop)).toMatchObject({
+      status: 'queued',
+      delay: 'next_turn',
+    });
+  });
+
   it('keeps a prompted message delivered when recording it failed during the turn', async () => {
     const { conversationId, runId } = await turn();
     const id = await steer(conversationId, runId);

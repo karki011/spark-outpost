@@ -78,6 +78,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   let done = false;
   let stopping = false;
   const prompted = new Set<string>();
+  const unrecorded: (() => Promise<void>)[] = [];
   let leave: () => void = () => undefined;
   const left = new Promise<'left'>((resolve) => {
     leave = () => resolve('left');
@@ -197,11 +198,16 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
           handing.kept = false;
           for (const message of messages) stored.delete(message.id);
           for (const message of messages) prompted.add(message.id);
-          const written: Promise<void> = accepted(messages, anchor(), handing.late === true)
-            .then(() => {
-              for (const message of messages) prompted.delete(message.id);
+          const at = anchor();
+          const record = async () => {
+            await accepted(messages, at, handing.late === true);
+            for (const message of messages) prompted.delete(message.id);
+          };
+          const written: Promise<void> = record()
+            .catch((error: unknown) => {
+              console.error('Could not record a prompted message', error);
+              unrecorded.push(record);
             })
-            .catch((error: unknown) => console.error('Could not record a prompted message', error))
             .finally(() => recording.delete(written));
           recording.add(written);
           return true;
@@ -373,6 +379,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       await polling;
       await Promise.all(settlingLate);
       await Promise.all(recording);
+      for (const record of unrecorded.splice(0)) await record().catch(() => undefined);
       clearTimeout(giveUp);
       const open = [...unanswered].filter((id) => !stored.has(id));
       const handed = [...unanswered, ...stored];
