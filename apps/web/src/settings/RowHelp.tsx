@@ -61,6 +61,10 @@ export function RowHelp({ topic, text, doc, hint }: RowHelpProps) {
         return;
       close();
     }
+    function onScroll() {
+      const current = button?.getBoundingClientRect();
+      if (current?.top !== rect.top || current.left !== rect.left) close();
+    }
     function escape(e: KeyboardEvent) {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -70,7 +74,7 @@ export function RowHelp({ topic, text, doc, hint }: RowHelpProps) {
     window.addEventListener('keydown', escape, true);
     window.addEventListener('pointerdown', outside, true);
     window.addEventListener('focusin', outside, true);
-    window.addEventListener('scroll', outside, true);
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
     return () => {
       window.removeEventListener(HELP_OPEN, close);
@@ -78,7 +82,7 @@ export function RowHelp({ topic, text, doc, hint }: RowHelpProps) {
       window.removeEventListener('keydown', escape, true);
       window.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('focusin', outside, true);
-      window.removeEventListener('scroll', outside, true);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
     };
   }, [open, hint, text, link]);

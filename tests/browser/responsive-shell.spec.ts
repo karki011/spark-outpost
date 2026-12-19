@@ -345,9 +345,13 @@ test('the desktop sidebar prioritizes starting, searching and monitoring chats',
 }) => {
   await page.setViewportSize(DESKTOP);
   await page.goto('/');
+  await expect(
+    mainNav(page)
+      .locator('.side-actions')
+      .getByRole('button', { name: /^Search & commands/ }),
+  ).toBeVisible();
   await expect(mainNav(page).locator('.workspace-action')).toHaveText([
     /^New chat/,
-    /^Search & commands/,
     /^Lookout/,
     /^History/,
   ]);

@@ -267,7 +267,10 @@ test('turning the privacy screen on asks for a code first', async ({ page }) => 
   expect(await lockCalls(page)).toEqual([['setCode', { next: CODE, enable: true }]]);
 
   await expect(settings.getByRole('radiogroup', { name: 'Lock after' })).toBeVisible();
-  await settings.getByRole('button', { name: 'More about Lock after' }).click();
+  const lockHelp = settings.getByRole('button', { name: 'More about Lock after' });
+  await lockHelp.scrollIntoViewIfNeeded();
+  await animationsSettled(page);
+  await lockHelp.click();
   await expect(settings.locator('.row-help')).toContainText('No mouse or keys on this Mac');
   const touch = settings.getByRole('switch', { name: 'Unlock with Touch ID' });
   await expect(touch).toBeDisabled();

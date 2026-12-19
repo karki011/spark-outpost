@@ -80,9 +80,14 @@ test('messages sent during a turn sit inside it, grouped, with what the agent di
     'as i rebase to develop',
   ]);
   await expect(taken.getByRole('status')).toHaveText(/^Claude took this in · \S/);
-  const bubble = (await taken.boundingBox())!;
-  const reply = (await turn.locator('.md').first().boundingBox())!;
-  expect(bubble.y).toBeLessThan(reply.y);
+  const [bubbleY, replyY] = await turn.evaluate(
+    (node) =>
+      [
+        node.querySelector('.msg.me.steered.ok')!.getBoundingClientRect().y,
+        node.querySelector('.md')!.getBoundingClientRect().y,
+      ] as const,
+  );
+  expect(bubbleY).toBeLessThan(replyY);
   await expect(page.locator(`#steer-${LINT}`)).toBeVisible();
 
   await taken.hover();

@@ -308,6 +308,7 @@ test('setting help previews and pins without shifting controls or closing Settin
   await help.hover();
   await expect(tip).toContainText('Changes save automatically.');
   await help.click();
+  await dialog.locator('.settings-content').dispatchEvent('scroll');
   await page.mouse.move(0, 0);
   await expect(tip).toBeVisible();
   expect(await input.boundingBox()).toEqual(before);
