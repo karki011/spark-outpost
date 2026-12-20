@@ -64,7 +64,7 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator('.at-open').first()).toBeVisible();
     await capture(page, 'lookout-' + width);
     await drawer();
-    const newChat = side.getByRole('button', { name: 'New camp', exact: true });
+    const newChat = side.getByRole('button', { name: 'Start chat in…', exact: true });
     const commands = side.getByRole('button', { name: /^Search & commands/ });
     await expect(commands).toBeVisible();
     const start = (await newChat.boundingBox())!;

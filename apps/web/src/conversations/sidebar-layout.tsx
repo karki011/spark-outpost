@@ -83,6 +83,18 @@ function readWidth(): number | null {
   }
 }
 
+export function shellClassName(layout: SidebarLayout, entering: boolean) {
+  return [
+    'app',
+    entering ? 'entering' : '',
+    layout.collapsed && !layout.floating ? 'collapsed' : '',
+    layout.floating && !layout.narrow ? 'side-float' : '',
+    layout.drawer ? 'drawer' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function saveWidth(width: number | null): void {
   try {
     if (width === null) localStorage.removeItem(WIDTH_KEY);
@@ -95,7 +107,7 @@ function saveWidth(width: number | null): void {
 function useEdgeSwipe(narrow: boolean, drawer: boolean, setDrawer: (open: boolean) => void) {
   useEffect(() => {
     if (!narrow) return;
-    let start: Touch | null = null;
+    let start: Pick<Touch, 'identifier' | 'clientX' | 'clientY'> | null = null;
     const reset = () => {
       start = null;
     };
@@ -103,7 +115,7 @@ function useEdgeSwipe(narrow: boolean, drawer: boolean, setDrawer: (open: boolea
       const touch = event.touches[0];
       start =
         touch && event.touches.length === 1 && (drawer || touch.clientX < EDGE_SWIPE_START)
-          ? touch
+          ? { identifier: touch.identifier, clientX: touch.clientX, clientY: touch.clientY }
           : null;
     };
     const onEnd = (event: TouchEvent) => {

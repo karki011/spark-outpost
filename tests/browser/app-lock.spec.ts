@@ -294,6 +294,10 @@ test('the privacy screen is not offered without the Mac app', async ({ page }) =
   const settings = page.getByRole('dialog', { name: 'General' });
   await expect(settings).toBeVisible();
   await expect(settings.getByRole('heading', { name: 'Privacy screen' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
+  await page.locator('.rail .nav-user').click();
+  await expect(page.getByRole('dialog', { name: 'Profile' })).toBeVisible();
   await expect(railLock(page)).toHaveCount(0);
 });
 

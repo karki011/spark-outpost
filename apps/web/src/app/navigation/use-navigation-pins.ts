@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStableCallback } from '../../ui/use-stable-callback.ts';
 import { VIEWS, type AppView } from '../Destinations.tsx';
 
@@ -15,21 +15,27 @@ function read(key: string, phone: boolean): AppView[] {
         ...new Set(
           saved.filter((id): id is AppView => id !== 'chats' && VIEWS.some((d) => d.id === id)),
         ),
-      ].slice(0, phone ? 1 : MAX_PINS);
+      ];
   } catch {
     return defaults(phone);
   }
   return defaults(phone);
 }
-export function useNavigationPins(phone: boolean) {
+export function useNavigationPins(phone: boolean, destinations: typeof VIEWS) {
   const key = phone ? KEY + '.phone' : KEY;
   const [lists, setLists] = useState(() => ({
     [KEY]: read(KEY, false),
     [KEY + '.phone']: read(KEY + '.phone', true),
   }));
-  const pins = lists[key] ?? [];
+  const available = useMemo(() => new Set(destinations.map(({ id }) => id)), [destinations]);
+  const limit = phone ? 1 : MAX_PINS;
+  const pins = useMemo(
+    () => (lists[key] ?? []).filter((id) => available.has(id)).slice(0, limit),
+    [available, lists, key, limit],
+  );
   const savePins = useStableCallback((next: AppView[]) => {
-    if (next.includes('chats') || next.length > (phone ? 1 : MAX_PINS)) return false;
+    if (next.some((id) => id === 'chats' || !available.has(id)) || next.length > limit)
+      return false;
     try {
       localStorage.setItem(key, JSON.stringify(next));
       setLists((prev) => ({ ...prev, [key]: next }));

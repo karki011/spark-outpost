@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigation } from './navigation-context.ts';
 import { defaults, MAX_PINS } from './use-navigation-pins.ts';
-import { VIEWS, type AppView } from '../Destinations.tsx';
+import type { AppView } from '../Destinations.tsx';
 import { StrokeIcon } from '../../ui/icons.tsx';
 
 export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => void }) {
   const { destinations, pins, savePins } = useNavigation();
-  const [draft, setDraft] = useState(pins);
+  const [selected, setDraft] = useState(pins);
+  const draft = selected.filter((id) => destinations.some((d) => d.id === id));
   const [failed, setFailed] = useState(false);
   const choices = destinations.filter((d) => d.id !== 'chats');
   function move(id: AppView, delta: number) {
@@ -33,7 +34,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
         </label>
       ) : (
         draft.map((id, i) => {
-          const item = VIEWS.find((d) => d.id === id);
+          const item = choices.find((d) => d.id === id);
           if (!item) return null;
           return (
             <div key={id} className="rail-sort">

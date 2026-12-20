@@ -313,8 +313,12 @@ test('a paired device moves between computers by links, behind its switch', asyn
   await tablet.close();
 
   const off = await openTouch(browser, PHONE, 'chats', (opened) => asRemote(opened));
-  await openSidebar(off);
-  await expect(mainNav(off).locator('.rs-switch')).toHaveCount(0);
+  await off.locator('.rail [aria-label="More"]').click();
+  await off.locator('.rail-sheet .nav-user').click();
+  const offProfile = off.getByRole('dialog', { name: 'Profile' });
+  await expect(offProfile).toBeVisible();
+  await expect(offProfile.locator('.rs-switch')).toHaveCount(0);
+  await off.keyboard.press('Escape');
   await expect(
     (await openCommands(off)).getByRole('button', { name: 'Remote control', exact: true }),
   ).toBeVisible();
@@ -325,7 +329,10 @@ test('a paired device moves between computers by links, behind its switch', asyn
   );
   await openSidebar(other);
   await expect(navButton(other, 'New chat')).toBeVisible();
-  await expect(mainNav(other).locator('.rs-switch')).toHaveCount(0);
+  await other.locator('.rail .nav-user').click();
+  const otherProfile = other.getByRole('dialog', { name: 'Profile' });
+  await expect(otherProfile).toBeVisible();
+  await expect(otherProfile.locator('.rs-switch')).toHaveCount(0);
   await other.close();
 });
 
@@ -348,7 +355,7 @@ test('the desktop sidebar prioritizes starting, searching and monitoring chats',
       .getByRole('button', { name: /^Search & commands/ }),
   ).toBeVisible();
   await expect(mainNav(page).locator('.workspace-action')).toHaveText([
-    /^New camp/,
+    /^Start chat in…/,
     /^Lookout/,
     /^History/,
   ]);

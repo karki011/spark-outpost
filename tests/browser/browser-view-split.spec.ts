@@ -47,6 +47,7 @@ test('Split view offers this profile’s other tabs and leaves both tabs', async
 test('the divider resizes by keyboard and by drag, with no snapshot of the pages', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await openBrowserView(page);
   await pushView(page, [DOCS, NEWS], [], 'personal', SPLIT);
   const divider = page.getByRole('separator', { name: 'Resize split view' });

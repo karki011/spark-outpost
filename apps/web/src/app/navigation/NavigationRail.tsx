@@ -37,7 +37,13 @@ function Badge({ id }: { id: AppView }) {
       </small>
     );
   if (id === 'github' && githubUpdates) return <small className="rail-count">New</small>;
-  if (id === 'chats' && waiting > 0) return <small className="rail-count">{waiting}</small>;
+  if (id === 'chats' && waiting > 0)
+    return (
+      <small className="rail-count">
+        {waiting}
+        <span className="sr-only">{waiting === 1 ? ' chat needs you' : ' chats need you'}</span>
+      </small>
+    );
   return null;
 }
 
@@ -104,7 +110,6 @@ export function NavigationRail({ children }: { children: ReactNode }) {
         key={id}
         data-view={id}
         className={more ? 'rail-link' : 'rail-item'}
-        aria-label={label}
         aria-current={
           view === id ||
           (!more && id === 'chats' && view === 'threads' && !pins.includes('threads'))
@@ -116,19 +121,15 @@ export function NavigationRail({ children }: { children: ReactNode }) {
         onPointerEnter={() => preloadView(id)}
         onClick={() => {
           close();
-          if (id === 'chats' && phone) {
+          if (id === 'chats' && (phone || view === 'chats')) {
             layout?.reveal();
-            return;
-          }
-          if (id === 'chats' && view === 'chats') {
-            layout?.toggle();
             return;
           }
           onView(id);
         }}
       >
         {icon}
-        {(phone || more) && label}
+        {phone || more ? label : <span className="sr-only">{label}</span>}
         <Badge id={id} />
       </button>
     );

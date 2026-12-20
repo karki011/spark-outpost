@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
+import { seedPins } from './command-menu.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { shot } from './responsive-kit.ts';
 
@@ -64,4 +65,34 @@ test('desktop and phone keep independent shortcuts and preserve chat drafts', as
   await expect(sheet.locator('progress')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(rail.locator('.nav-user')).toBeFocused();
+});
+
+test('Camps announces pending chats and keeps an open sidebar visible', async ({ page }) => {
+  await seedChats([
+    {
+      title: 'Review release',
+      run: { status: 'awaiting_approval' },
+      approval: { kind: 'clarify', title: 'Which environment?' },
+    },
+  ]);
+  await page.goto('/');
+  await page.locator('nav.side').getByText('Plan the handoff', { exact: true }).click();
+  const camps = page.locator('.rail [data-view="chats"]');
+  await expect(camps).toHaveAccessibleName('Camps 1 chat needs you');
+  await camps.click();
+  await expect(page.locator('nav.side')).toHaveJSProperty('inert', false);
+  await expect(page.locator('nav.side')).toBeInViewport();
+});
+test('unavailable shortcuts do not displace the sixth visible pin', async ({ page }) => {
+  await seedPins(page, 'browser', 'tickets', 'docs', 'analytics', 'today', 'github', 'sparks');
+  await page.goto('/');
+  const rail = page.locator('.rail');
+  await expect(rail.locator('[data-view="sparks"]')).toBeVisible();
+  await rail.click({ button: 'right' });
+  const sheet = page.locator('.rail-sheet');
+  await expect(sheet.getByRole('button', { name: 'Remove Browser' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Remove Sparks' }).click();
+  await sheet.getByRole('button', { name: /^Home/ }).click();
+  await sheet.getByText('Save').click();
+  await expect(rail.locator('[data-view="home"]')).toBeVisible();
 });

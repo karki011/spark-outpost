@@ -11,12 +11,10 @@ About 1 minute.
 
 ## Start a chat
 
-1. Choose **New camp** or **+** beside a camp.
-2. Type and press **Enter**.
+1. **Start chat in…** opens the picker. Choose a camp or **Without a camp**. **+** beside a camp skips the picker.
+2. Type in **Message** and press **Enter**.
 
 ![A new chat with camp and branch under the message box](images/chats-and-modes-new-chat-light.png)
-
-Or **Start a new chat** on **Home**.
 
 Pick **Terminal** for the native CLI: [Open a terminal](terminals.md).
 

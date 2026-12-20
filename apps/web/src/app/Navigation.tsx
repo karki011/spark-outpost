@@ -49,7 +49,6 @@ export function Navigation({
   const layout = useSidebarLayout();
   const phone = layout?.narrow ?? false;
   const { remote } = useRemoteClient();
-  const { pins, pin, savePins } = useNavigationPins(phone);
   const browser = browserViewAvailable();
   const { destinations, shortcuts } = useMemo(() => {
     const destinations = ORDERED_VIEWS.filter(
@@ -74,6 +73,7 @@ export function Navigation({
     const shortcuts = keys.filter((key) => destinations.some((d) => d.id === key));
     return { destinations, shortcuts };
   }, [phone, remote, browser]);
+  const { pins, pin, savePins } = useNavigationPins(phone, destinations);
   useNavigationShortcuts(shortcuts, props.onView);
   const search = useStableCallback(() => {
     layout?.closeDrawer();

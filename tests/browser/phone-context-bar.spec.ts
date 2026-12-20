@@ -229,7 +229,11 @@ test('a chat with no project and a new chat fit at 320px with no Details chip', 
   expect(await crowdedChips(page, '.ctxbar, .comp-bar, .comp-foot')).toEqual([]);
   await expectNoSidewaysScroll(page);
 
-  await (await openSidebar(page)).getByRole('button', { name: 'New camp', exact: true }).tap();
+  await (
+    await openSidebar(page)
+  )
+    .getByRole('button', { name: 'Start chat in…', exact: true })
+    .tap();
   await expect(page.getByRole('button', { name: 'Choose camp', exact: true })).toHaveAttribute(
     'aria-expanded',
     'true',

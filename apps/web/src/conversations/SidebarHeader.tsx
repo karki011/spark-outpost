@@ -174,7 +174,7 @@ export function SidebarNavigation({
       <div className="side-actions">
         <button type="button" className="btn workspace-action side-new" onClick={pickCamp}>
           <StrokeIcon path="M12 4v16M4 12h16" />
-          New camp
+          Start chat in…
         </button>
         {!phone && <NewThreadButton onNew={startNew} />}
         <SessionsButton onSearch={commands} />

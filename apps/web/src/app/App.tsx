@@ -22,7 +22,11 @@ import { turnAnchor } from '../chat/outline/outline-model.ts';
 import { ConversationList } from '../conversations/ConversationList.tsx';
 import { attention, isRunning, rowState } from '../conversations/row-state.ts';
 import { SidebarEdges } from '../conversations/SidebarEdges.tsx';
-import { SidebarLayoutProvider, useSidebarLayoutState } from '../conversations/sidebar-layout.tsx';
+import {
+  shellClassName,
+  SidebarLayoutProvider,
+  useSidebarLayoutState,
+} from '../conversations/sidebar-layout.tsx';
 import { useSeenChats } from '../conversations/use-chat-viewed.ts';
 import { OnScreenChat, onScreenChatIds } from '../conversations/on-screen.ts';
 import { isDocLinkOpen, leaveDocs, useDocLinks } from '../docs/doc-route.ts';
@@ -255,18 +259,10 @@ function ChatShell({ entering }: { entering: boolean }) {
   });
   const openSparkSettings = useStableCallback(() => setSettings('spark'));
 
-  const classes = [
-    'app',
-    entering ? 'entering' : '',
-    layout.collapsed && !layout.floating ? 'collapsed' : '',
-    layout.floating && !layout.narrow ? 'side-float' : '',
-    layout.drawer ? 'drawer' : '',
-  ].filter(Boolean);
-
   return (
     <SidebarLayoutProvider value={layout}>
       <div
-        className={classes.join(' ')}
+        className={shellClassName(layout, entering)}
         style={layout.width ? ({ '--side-w': `${layout.width}px` } as CSSProperties) : undefined}
       >
         <Navigation
