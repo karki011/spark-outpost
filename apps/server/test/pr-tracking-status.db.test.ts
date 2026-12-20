@@ -2,7 +2,7 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { saveToken } from '../src/ship/github/access.ts';
+import { saveToken, removeToken } from '../src/ship/github/access.ts';
 import { saveAppConnection } from '../src/persistence/github-app.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import { clearPullLimit, pullById, type TrackedPull } from '../src/persistence/tracked-pulls.ts';
@@ -246,7 +246,7 @@ describe('when GitHub cannot be read', () => {
       const [pull] = await pollLater(using);
       expect(pull!.pollProblem).toBe('rate_limit');
       expect(pull!.nextPollAt.getTime()).toBe(clock + 300_000);
-      for (const repos of [undefined, [], ['ACME/Gadgets']]) {
+      for (const repos of [undefined, ['ACME/Gadgets']]) {
         await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token', repos);
         expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
       }
@@ -259,31 +259,41 @@ describe('when GitHub cannot be read', () => {
     }
   });
 
-  it('saving a token clears its own hold with a connected App covering no repositories', async () => {
-    await agentOpens(t, chat, GADGETS_3);
-    await agentOpens(t, chat, GADGETS_4);
-    await saveAppConnection(
-      t.db,
-      t.workspaceId,
-      'octo',
-      { accessExpiresAt: null, refreshExpiresAt: null },
-      { repos: [], truncated: false },
-    );
-    await t.db.query(
-      "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=CASE WHEN number=3 THEN 'token' ELSE 'app' END WHERE workspace_id=$1",
-      [t.workspaceId],
-    );
-    await saveToken(
-      {
+  it.each([false, true])(
+    'routes uncovered watches to a saved token and back to the CLI (App connected: %s)',
+    async (connected) => {
+      await agentOpens(t, chat, GADGETS_3);
+      await agentOpens(t, chat, GADGETS_4);
+      if (connected)
+        await saveAppConnection(
+          t.db,
+          t.workspaceId,
+          'octo',
+          { accessExpiresAt: null, refreshExpiresAt: null },
+          { repos: [], truncated: false },
+        );
+      await t.db.query(
+        "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=CASE WHEN number=3 THEN 'token' ELSE 'app' END WHERE workspace_id=$1",
+        [t.workspaceId],
+      );
+      const github = {
         ...gitHubDeps(t, stub, secrets),
         app: { clientId: 'test', slug: 'test', loginUrl: stub.url },
-      },
-      'savedtok-0123456789ABCDEFabcdef',
-    );
-    const watches = await tracked(t, chat.conversationId);
-    expect(watches.find((w) => w.number === 3)?.rateLimitUntil).toBeNull();
-    expect(watches.find((w) => w.number === 4)?.rateLimitUntil).toBeInstanceOf(Date);
-  });
+      };
+      await saveToken(github, 'savedtok-0123456789ABCDEFabcdef');
+      const watches = await tracked(t, chat.conversationId);
+      expect(watches.find((w) => w.number === 3)?.rateLimitUntil).toBeNull();
+      expect(watches.find((w) => w.number === 4)?.rateLimitUntil).toBeNull();
+      await t.db.query(
+        "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=CASE WHEN number=3 THEN 'app' ELSE 'gh_cli' END WHERE workspace_id=$1",
+        [t.workspaceId],
+      );
+      await removeToken(github);
+      const fallback = await tracked(t, chat.conversationId);
+      expect(fallback.find((w) => w.number === 3)?.rateLimitUntil).toBeNull();
+      expect(fallback.find((w) => w.number === 4)?.rateLimitUntil).toBeInstanceOf(Date);
+    },
+  );
   it('releases host holds for repos newly routed to the changed credential', async () => {
     await agentOpens(t, chat, GADGETS_3);
     for (const method of ['app', 'token'] as const) {

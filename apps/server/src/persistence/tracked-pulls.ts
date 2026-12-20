@@ -411,14 +411,16 @@ export async function clearPullLimit(
   host: string,
   method: GitHubMethod,
   appRepos?: readonly string[],
+  removed = false,
 ) {
   await db.query(
     `UPDATE pr_watches SET rate_limit_until=NULL,rate_limit_method=NULL,next_poll_at=now()
     WHERE workspace_id=$1 AND host=$2 AND rate_limit_until IS NOT NULL AND
       (rate_limit_method=$3 OR rate_limit_method IS NULL OR
         ($3='app' AND lower(owner || '/' || repo) = ANY($4::text[])) OR
-        ($3='token' AND cardinality($4)>0 AND lower(owner || '/' || repo) <> ALL($4)))`,
-    [workspaceId, host, method, appRepos?.map((slug) => slug.toLowerCase()) ?? null],
+        ($3='token' AND lower(owner || '/' || repo) <> ALL($4)
+          AND (NOT $5 OR rate_limit_method <> 'gh_cli')))`,
+    [workspaceId, host, method, appRepos?.map((slug) => slug.toLowerCase()) ?? null, removed],
   );
 }
 
