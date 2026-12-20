@@ -207,6 +207,7 @@ export async function checkPullSchedules(db: Db, workspace: string, now: Date) {
 }
 
 export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
+  if (pull.rateLimitUntil && pull.rateLimitUntil > nowOf(deps)) return;
   if (!pull.checkIn?.requested || (await sparkPaused(deps.db, pull.workspaceId))) return;
   let snapshot: TrackedPull;
   try {

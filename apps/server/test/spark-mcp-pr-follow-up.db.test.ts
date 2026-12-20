@@ -264,6 +264,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
         throw new GitHubApiError(429, 'slow down');
       },
     });
+    await readScheduledPull({ ...deps, now: () => now }, await current(t, pull.watch));
     await pollDue({ ...deps, now: () => now });
     expect(
       await pullRefresher(db, 1).refresh({ workspaceId, conversationId: chat, watchId: id }),
