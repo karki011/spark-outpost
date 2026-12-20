@@ -36,6 +36,11 @@ export function forgetGuard(key: GuardKey): void {
   guards.delete(nameOf(key));
 }
 
+export function forgetHostGuards(workspaceId: string, host: string): void {
+  const prefix = [workspaceId, host, ''].join(SEPARATOR);
+  for (const name of guards.keys()) if (name.startsWith(prefix)) guards.delete(name);
+}
+
 export interface HostPace {
   until: number;
   low: boolean;

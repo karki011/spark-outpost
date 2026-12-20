@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GitHubRequest, GitHubResponse } from './connection.ts';
-import { forgetGuard, guarded, hostPace } from './guard.ts';
+import { forgetHostGuards, forgetGuard, guarded, hostPace } from './guard.ts';
 
 const NOW = 1_700_000_000_000;
 const RESET = 1_700_000_600;
@@ -30,6 +30,17 @@ describe('the GitHub guard', () => {
     await guarded(answering(budget(900)), key('w-low'), () => NOW)('GET', '/user');
     expect(hostPace('w-low', 'github.com', NOW).low).toBe(true);
     expect(hostPace('w-low', 'github.com', RESET * 1000 + 1).low).toBe(false);
+  });
+
+  it('clears stale limits across sign-in methods only for the changed host', async () => {
+    for (const method of ['token', 'app', 'gh_cli'] as const) {
+      const spent = guarded(answering(budget(0), 403), key('changed', method), () => NOW);
+      await expect(spent('GET', '/user')).rejects.toMatchObject({ status: 429 });
+    }
+    forgetHostGuards('changed', 'elsewhere');
+    expect(hostPace('changed', 'github.com', NOW).until).toBe(RESET * 1000);
+    forgetHostGuards('changed', 'github.com');
+    expect(hostPace('changed', 'github.com', NOW).until).toBe(0);
   });
 
   it('ignores the search and GraphQL budgets', async () => {

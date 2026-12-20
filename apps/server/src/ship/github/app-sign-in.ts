@@ -1,6 +1,6 @@
 import type { GitHubAppSignIn } from '@spark-outpost/contracts';
 import { clearPullLimit } from '../../persistence/tracked-pulls.ts';
-import { forgetGuard } from './guard.ts';
+import { forgetHostGuards } from './guard.ts';
 import { saveAppConnection } from '../../persistence/github-app.ts';
 import { apiBaseFor } from '../remote.ts';
 import { GITHUB_APP_HOST, type GitHubAppConfig } from './app-config.ts';
@@ -81,7 +81,7 @@ async function connect(deps: SignInDeps, tokens: AppTokens): Promise<void> {
   const repos = await reachableRepos(request);
   await storeAppTokens(deps, tokens);
   await saveAppConnection(deps.db, deps.workspaceId, login, tokenTimes(tokens), repos);
-  forgetGuard({ workspaceId: deps.workspaceId, host: GITHUB_APP_HOST, method: 'app' });
+  forgetHostGuards(deps.workspaceId, GITHUB_APP_HOST);
   await clearPullLimit(deps.db, deps.workspaceId, GITHUB_APP_HOST);
   deps.onConnected?.();
 }

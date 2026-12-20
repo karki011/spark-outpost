@@ -339,12 +339,10 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
   for (const pull of pulls) {
     const key = `${pull.workspaceId} ${pull.host}`;
     if (paused.has(key)) continue;
-    if (
-      pull.checkIn?.requested &&
-      !busy(pull) &&
-      !pull.refreshRequested &&
-      (!pull.rateLimitUntil || pull.rateLimitUntil <= nowOf(deps))
-    ) {
+    const regularDue =
+      (pull.phase !== 'done' || pull.prState === 'closed' || pull.refreshRequested) &&
+      pull.nextPollAt <= nowOf(deps);
+    if (pull.checkIn?.requested && !regularDue && !busy(pull)) {
       const now = nowOf(deps).getTime();
       if (
         hostPace(pull.workspaceId, pull.host, now).until > now ||
@@ -352,7 +350,6 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
       ) {
         paused.add(key);
         await pauseHost(deps, { ...pull, lastError: RATE_LIMIT_LINE });
-        continue;
       }
       continue;
     }
