@@ -291,7 +291,7 @@ async function projectRepos(deps: GitHubDeps, host: string): Promise<RemoteRepo[
 async function resetTokenLimit(deps: GitHubDeps, host: string) {
   forgetGuard({ workspaceId: deps.workspaceId, host, method: 'token' });
   const app = host === GITHUB_APP_HOST ? await signedInApp(deps) : null;
-  await clearPullLimit(deps.db, deps.workspaceId, host, 'token', app?.repos ?? []);
+  await clearPullLimit(deps.db, deps.workspaceId, host, 'token', app?.repos);
 }
 
 export async function saveToken(
@@ -313,7 +313,8 @@ export async function removeToken(deps: GitHubDeps): Promise<GitHubConnectionSta
   const token = await gitHubToken(deps.db, deps.workspaceId);
   await deleteGitHubToken(deps.db, deps.workspaceId);
   if (token) {
-    await resetTokenLimit(deps, token.host);
+    forgetGuard({ workspaceId: deps.workspaceId, host: token.host, method: 'token' });
+    await clearPullLimit(deps.db, deps.workspaceId, token.host, 'token');
   }
   await deps.secrets.delete('github').catch(() => undefined);
   forgetGhCli(deps);

@@ -243,7 +243,11 @@ describe('when GitHub cannot be read', () => {
       const [pull] = await pollLater(using);
       expect(pull!.pollProblem).toBe('rate_limit');
       expect(pull!.nextPollAt.getTime()).toBe(clock + 300_000);
-      await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token', ['ACME/Gadgets']);
+      for (const repos of [undefined, [], ['ACME/Gadgets']]) {
+        await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token', repos);
+        expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
+      }
+      await pollDue(using);
       expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
       await clearPullLimit(t.db, t.workspaceId, 'github.com', 'app');
       expect((await pullById(t.db, pull!.id))?.rateLimitUntil).toBeNull();
@@ -264,7 +268,7 @@ describe('when GitHub cannot be read', () => {
         t.workspaceId,
         'github.com',
         method,
-        method === 'app' ? ['acme/gadgets'] : [],
+        method === 'app' ? ['acme/gadgets'] : ['acme/another'],
       );
       expect(
         (

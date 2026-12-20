@@ -300,7 +300,7 @@ export interface Polled {
 
 async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
   const now = nowOf(deps);
-  if (pull.rateLimitUntil && pull.rateLimitUntil > now) return { pull, rateLimited: true };
+  if (pull.rateLimitUntil && pull.rateLimitUntil > now) return { pull, rateLimited: false };
   const settings = await prFollowUpSettings(deps.db, pull.workspaceId);
   let next: TrackedPull;
   let rateLimited: boolean | GitHubBackoff = false;
@@ -344,7 +344,7 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
   let polled = 0;
   for (const pull of pulls) {
     const key = `${pull.workspaceId} ${pull.host}`;
-    if (paused.has(key)) continue;
+    if (paused.has(key) || (pull.rateLimitUntil && pull.rateLimitUntil > nowOf(deps))) continue;
     const regularDue =
       (pull.phase !== 'done' || pull.prState === 'closed' || pull.refreshRequested) &&
       pull.nextPollAt <= nowOf(deps);
