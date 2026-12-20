@@ -23,9 +23,9 @@ To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**)
 
 ## Schedule a PR check
 
-Ask “Check in 30 minutes”, “Tell me when CI finishes” or “Check #7 weekdays at 9 in Lookout”. Confirm **Schedule**. Expand **Follow-up** above the composer.
+Ask “Check #7 weekdays at 9 in Lookout” or “Tell me when CI passes and the PR is approved”. Confirm **Schedule**. Manage **Follow-up** above the composer.
 
-Ask “Tell me when CI passes and the PR is approved” or select under **Follow-up**. Conditional checks end on success, merge, closure or new commits. No fixes run.
+Weekdays keep the previewed time zone. Conditions stop on success, merge, closure or new commits. No fixes run.
 
 ## What Spark acts on
 

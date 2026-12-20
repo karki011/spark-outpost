@@ -1,3 +1,4 @@
+import { GitHubApiError } from '../src/ship/github/connection.ts';
 import { listAttentionItems } from '../src/persistence/attention-items.ts';
 import { checkPullSchedules, editCheck, readScheduledPull } from '../src/pr-tracking/check-ins.ts';
 import { chatPullList } from '../src/pr-follow-up/view.ts';
@@ -178,7 +179,8 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
       ];
       expect((await run()).checkResults).toHaveLength(0);
       if (until !== 'approved') fake.pull.checkRuns[0]!.conclusion = 'success';
-      if (until === 'both') expect((await run()).checkResults).toHaveLength(0);
+      if (until === 'both')
+        expect(await run()).toMatchObject({ checks: 'passing', checkResults: [] });
       if (until !== 'passing') fake.pull.reviews[0]!.state = 'APPROVED';
       const finished = await run();
       expect(finished.checkIn).toMatchObject({ finished: true, next: null, requested: null });
@@ -186,6 +188,84 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
       expect((await run()).checkResults).toEqual(finished.checkResults);
     },
   );
+  it('retries unavailable checks and reports a PR with no CI once', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    await db.query("UPDATE pr_watches SET head_sha=$2,next_poll_at='2099-01-01' WHERE id=$1", [
+      id,
+      sha,
+    ]);
+    await editCheck(db, workspaceId, chat, id, {
+      version: null,
+      change: { kind: 'save', plan: { head: sha, lookout: false, timing: { kind: 'checks' } } },
+    });
+    const fake = fakeFeedbackGitHub({ sha });
+    const deps = followUpDeps(t, fake, []);
+    const now = new Date();
+    await checkPullSchedules(db, workspaceId, now);
+    await pollDue({ ...deps, now: () => now, connect: async () => null });
+    const watch = await current(t, pull.watch);
+    expect(watch.lastError).toBeTruthy();
+    expect(watch.checkIn?.finished).toBe(false);
+    const later = new Date(watch.checkIn!.next!);
+    await checkPullSchedules(db, workspaceId, later);
+    await pollDue({ ...deps, now: () => later });
+    const result = (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    expect(result.checkResults?.[0]?.message).toContain('No checks reported');
+    expect(result.checkIn?.finished).toBe(true);
+    expect(result.lastError).toBeNull();
+  });
+  it('holds a due check through host backoff and discards approvals across revisions', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    await db.query("UPDATE pr_watches SET head_sha=$2,next_poll_at='2099-01-01' WHERE id=$1", [
+      id,
+      sha,
+    ]);
+    await editCheck(db, workspaceId, chat, id, {
+      version: null,
+      change: {
+        kind: 'save',
+        plan: { head: sha, lookout: false, timing: { kind: 'until', condition: 'both' } },
+      },
+    });
+    const fake = fakeFeedbackGitHub({
+      sha,
+      checkRuns: [{ id: 1, name: 'lint', status: 'completed', conclusion: 'success' }],
+      reviews: [{ id: 1, user: { login: 'reviewer' }, body: 'ok', state: 'APPROVED' }],
+    });
+    const deps = followUpDeps(t, fake, []);
+    const now = new Date();
+    await checkPullSchedules(db, workspaceId, now);
+    await pollDue({
+      ...deps,
+      now: () => now,
+      connect: async () => {
+        throw new GitHubApiError(429, 'slow down');
+      },
+    });
+    await pollDue({ ...deps, now: () => now });
+    expect(fake.reads).toHaveLength(0);
+    expect((await current(t, pull.watch)).checkIn?.finished).toBe(false);
+    const request = fake.request;
+    fake.request = async (method, path, body) => {
+      const reply = await request(method, path, body);
+      if (path.includes('/reviews')) fake.pull.sha = 'c'.repeat(40);
+      return reply;
+    };
+    await pollDue({ ...deps, now: () => new Date(now.getTime() + 86400000) });
+    const result = (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    expect(result.checkResults?.[0]?.message).toContain('Revision changed');
+    expect(result.review).toBe('none');
+  });
   it('waits for CI and stops on a new revision', async () => {
     const { db, workspaceId } = t;
     const {

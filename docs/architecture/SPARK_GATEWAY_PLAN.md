@@ -30,15 +30,37 @@ Start with one read-only check on one explicitly selected PR. In Session → Fol
 
 The current workflow schedule belongs to a workflow. A one-time chat follow-up needs a durable association with the originating chat and a separate trigger identity. Define that contract before adding the clock action. Reuse the workflow scheduler and PR watcher. Do not change global automatic PR follow-up preferences. Start with structured check data. Arbitrary instructions require a separate read-only execution policy.
 
-Write a result to the owning chat as a system update with a run link. Use that same record for Lookout when requested. A result must never impersonate the user or trigger publishing. Keep quiet recurring checks in the log, surface failures and suppress duplicate notifications. Test restarts around the due time, daylight saving changes, paused Spark, deleted chats, revoked access, changed PR heads and a second click on Save.
+Write a result to the owning chat as a system update with a run link. Use that same record for Lookout when requested. A result must never impersonate the user or trigger publishing. Keep the last 30 results per watch including quiet checks. Show the latest five, surface failures and suppress duplicate notifications. A successful empty CI read completes “When checks finish” with “No checks reported”. An unavailable read retries. Test restarts around the due time, daylight saving changes, paused Spark, deleted chats, revoked access, changed PR heads and a second click on Save.
 
 ### 3. Coordinate active work
 
-- Give each assignment an owner, goal, allowed tools, revision, expected evidence and terminal outcome. Pass relevant instructions and bounded context. Keep unrelated conversations private. Choose models using existing delegation tiers. Default to a single level of workers for external jobs.
-- Expose capabilities per provider. If a child cannot receive a message directly, name the lead as recipient. Distinguish queued, delivered, interrupted and failed. Preserve an unsent draft on failure. Never label an acknowledged queue insertion as completed work.
-- Keep one actionable question per pending card ID. Resolve through the owning chat and invalidate all projections. An answer copied from another chat can supply context only. Use a fresh authorization bound to actor, target and exact action for privileged operations.
-- Group routine completions into one lead summary. Surface blockers immediately. Keep per-attempt evidence, command results and costs in the existing session and workflow logs. Reconcile unknown external effects before retrying. Do not replay writes after a crash.
-- Test 1, 5 and 32 workers, simultaneous chats, out-of-order completion, steer versus queue, cancellation during a tool call and reconnect after the parent exits. Compare first acknowledgement, input latency, duplicate turns, cost and idle CPU against the same tasks on main.
+**User goal.** While five workers review a PR, the user can tell the lead to skip a file, answer one blocking question from a phone, and return to one report with links to the evidence. Keep the main composer usable throughout. Reuse Background work, Agent TV, the existing inbox, thread cards and Lookout. No new destination or external intake in this phase.
+
+#### 3a. Tell the right agent
+
+Start with the lead composer and the worker detail view. Show **Message agent** only when the provider can route directly to that worker. Otherwise offer **Ask lead to redirect**, naming both the lead and intended worker before submission. Never silently reroute a message after the worker finishes. Offer to copy the unsent text to the lead.
+
+- Bind each assignment to its workspace, chat, owning run, worker and attempt. Record the goal, revision, permitted tools, expected evidence and outcome. Send only relevant context and instructions. Reuse delegation tiers and cap future external jobs at one level of workers.
+- Use the [existing ACP delivery signals](ACP_AGENTS.md). **Steer** requests a change during the current turn. **Queue** waits for the next eligible turn. Show queued until the recipient acknowledges insertion. Acknowledgement does not establish execution. Keep interrupted, failed and uncertain deliveries distinct.
+- Persist a message ID before dispatch. Deduplicate on reconnect and restore drafts on confirmed failure. If dispatch is uncertain, reconcile with provider history before offering retry. Never replay writes automatically.
+
+**Acceptance.** Exercise both actions against real Claude and Codex, including the supported fallback protocol. End a worker during send, disconnect after dispatch, restart the parent and switch between simultaneous chats. Each message reaches at most one intended recipient. No duplicate turn, lost draft, cross-chat delivery or unexpected interruption.
+
+#### 3b. Answer once
+
+Use the owning chat's pending card ID across the thread, side panel, Lookout and phone. Submit to the owner with the expected card version. Update all views after commit. Keep a compact read-only receipt in history. If two devices answer together, the first valid answer wins and the other device shows that receipt.
+
+A copied answer is context only. For a privileged action, show the actor, exact action, target and revision and require fresh authorization. Reject expired, revoked, superseded or already consumed approvals. Never treat a general “yes” as consent across chats.
+
+**Acceptance.** Race desktop and phone answers, reopen a stale tab, cancel before responding and change the target revision. Verify one accepted answer, no stale Needs you badge after sync and no action on invalid approval.
+
+#### 3c. Report the outcome
+
+Surface blockers immediately. As workers finish, remove their blobs and retain individual attempts in the inspector. The lead posts one summary per assignment group with completed, failed, cancelled and still-unverified work. Link each claim to the responsible attempt, command result, revision and recorded cost where available. Use the same result ID in Lookout. A failed notification must leave the report readable in chat.
+
+**Acceptance.** Replay out-of-order and duplicate completions, cancel during a tool call and reconnect after the lead exits. Compare 1, 5 and 32 workers against main on the same machine and tasks. Record p50 and p95 acknowledgement and composer input latency, idle CPU, duplicate turns and cost. Separate simulated load from live provider runs. Require zero duplicate reports, no lost blockers, no work polling after completion and no regression in typing or scrolling before expanding rollout.
+
+Ship 3a, 3b and 3c as separate PRs in that order. Gate the gateway pilot on the delivery and authorization tests. Keep the existing chat path available if a provider lacks a capability.
 
 ### 4. Prove a gateway round trip
 

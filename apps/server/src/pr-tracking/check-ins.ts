@@ -10,7 +10,8 @@ import { toTrackedPull, type PullRow, type TrackedPull } from '../persistence/tr
 import { notifyAttention } from '../persistence/attention-items.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
 import { connectTo, nowOf, type FollowUpDeps } from '../pr-follow-up/deps.ts';
-import { readFacts, withFacts, trackOpenPull } from './status.ts';
+import { NO_DETAILS } from './details.ts';
+import { isRateLimited, pollProblemOf, readFacts, withFacts, trackOpenPull } from './status.ts';
 import { POLL_CHANNEL } from './refresh.ts';
 
 export function editCheck(
@@ -35,7 +36,8 @@ export function editCheck(
     let state: CheckState | null = null;
     if (change.kind === 'save') {
       const { plan } = change;
-      const next = checkTimes(plan.timing, now)[0] ?? null;
+      const zone = plan.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const next = checkTimes(plan.timing, now, zone)[0] ?? null;
       if (
         w.prState !== 'open' ||
         w.headSha !== plan.head ||
@@ -45,7 +47,7 @@ export function editCheck(
       state = {
         ...plan,
         next,
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        zone,
         paused: false,
         finished: false,
         requested: null,
@@ -86,9 +88,7 @@ function outcome(w: TrackedPull, state: CheckState) {
   }
   if (
     state.timing.kind === 'checks' &&
-    (w.checks === 'pending' ||
-      w.checks === 'none' ||
-      w.details.checkRuns.some((c) => c.state === 'running'))
+    (w.checks === 'pending' || w.details.checkRuns.some((c) => c.state === 'running'))
   )
     return null;
   return (
@@ -112,7 +112,7 @@ async function tick(db: Queryable, w: TrackedPull, now: Date, answered = false) 
     state.requested = at;
   } else {
     if (!answered) return;
-    const waiting = state.timing.kind === 'until';
+    const waiting = state.timing.kind === 'until' || state.timing.kind === 'checks';
     const unavailable = waiting && (w.pollProblem || w.lastError || !w.headSha);
     const result = unavailable ? null : outcome(w, state);
     state.requested = null;
@@ -138,15 +138,20 @@ async function tick(db: Queryable, w: TrackedPull, now: Date, answered = false) 
           w.conversationId,
           message,
           now,
-          !waiting && state.timing.kind !== 'checks' && now.getTime() - due > 90000,
+          !waiting && now.getTime() - due > 90000,
           quiet,
           state.lookout,
         ],
       );
+      await db.query(
+        `DELETE FROM pr_check_results WHERE id IN (
+        SELECT id FROM pr_check_results WHERE watch_id=$1 ORDER BY at DESC,id DESC OFFSET 30)`,
+        [w.id],
+      );
       await db.query(`SELECT notify_change('pull_request', $1, NULL)`, [w.conversationId]);
       if (!quiet) await notifyAttention(db, w.conversationId);
       state.finished = !repeat;
-      state.next = repeat ? (checkTimes(state.timing, now)[0] ?? null) : null;
+      state.next = repeat ? (checkTimes(state.timing, now, state.zone)[0] ?? null) : null;
       state.version = newId();
     }
   }
@@ -178,20 +183,62 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
       lastError: null,
       pollProblem: null,
     };
-    snapshot =
-      facts.state === 'open' && current.headSha === pull.checkIn.head
-        ? await trackOpenPull(connection, current)
-        : current;
-  } catch {
-    snapshot = { ...pull, lastError: 'Unavailable' };
+    snapshot = current;
+    if (facts.state === 'open' && current.headSha === pull.checkIn.head) {
+      const status = await trackOpenPull(connection, current);
+      const latest = (await readFacts(connection, pull)).facts;
+      snapshot = { ...withFacts(status, latest), prState: latest.state };
+    }
+    if (snapshot.headSha !== pull.checkIn.head) {
+      snapshot = {
+        ...snapshot,
+        checks: 'none',
+        review: 'none',
+        details: NO_DETAILS,
+        failingChecks: [],
+      };
+    }
+  } catch (error) {
+    if (isRateLimited(error)) return 'rate_limit';
+    snapshot = {
+      ...pull,
+      lastError: 'Could not refresh GitHub.',
+      pollProblem: pollProblemOf(error),
+    };
   }
   await withTransaction(deps.db, async (client) => {
-    const { rowCount } = await client.query(
-      `SELECT w.id FROM pr_watches w JOIN conversations c ON w.conversation_id=c.id
+    const { rows } = await client.query<PullRow>(
+      `SELECT w.* FROM pr_watches w JOIN conversations c ON w.conversation_id=c.id
  WHERE w.id=$1 AND w.conversation_id=$2 AND w.check_in=$3 AND c.archived_at IS NULL FOR UPDATE OF w`,
       [pull.id, pull.conversationId, pull.checkIn],
     );
-    if (rowCount && !(await sparkPaused(client, pull.workspaceId)))
-      await tick(client, snapshot, nowOf(deps), true);
+    if (!rows[0] || (await sparkPaused(client, pull.workspaceId))) return;
+    const locked = toTrackedPull(rows[0]);
+    if (
+      locked.headSha !== pull.headSha ||
+      locked.lastPolledAt?.getTime() !== pull.lastPolledAt?.getTime()
+    )
+      return;
+    const now = nowOf(deps);
+    await client.query(
+      `UPDATE pr_watches SET checks=$2, review=$3, details=$4, failing_checks=$5,
+      head_sha=$6,pr_state=$7,draft=$8,last_error=$9,poll_problem=$10,last_polled_at=$11,
+      clean_since=CASE WHEN checks=$2 AND review=$3 AND head_sha=$6 AND draft=$8 AND details=$4 THEN clean_since END,
+      updated_at=now() WHERE id=$1`,
+      [
+        pull.id,
+        snapshot.checks,
+        snapshot.review,
+        JSON.stringify(snapshot.details),
+        JSON.stringify(snapshot.failingChecks),
+        snapshot.headSha,
+        snapshot.prState,
+        snapshot.draft,
+        snapshot.lastError,
+        snapshot.pollProblem,
+        now,
+      ],
+    );
+    await tick(client, snapshot, now, true);
   });
 }

@@ -14,8 +14,21 @@ export const checkTiming = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('weekdays'), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/) }),
 ]);
 export type CheckTiming = z.infer<typeof checkTiming>;
+const timeZone = z
+  .string()
+  .min(1)
+  .max(100)
+  .refine((timeZone) => {
+    try {
+      new Intl.DateTimeFormat('en', { timeZone });
+      return true;
+    } catch {
+      return false;
+    }
+  });
 export const checkPlan = z.object({
   timing: checkTiming,
+  zone: timeZone.optional(),
   lookout: z.boolean(),
   head: z.string().min(7).max(64),
 });
@@ -45,7 +58,7 @@ export const checkResult = z.object({
   quiet: z.boolean(),
 });
 export type PrCheckResult = z.infer<typeof checkResult>;
-export function checkTimes(timing: CheckTiming, now: Date) {
+export function checkTimes(timing: CheckTiming, now: Date, zone?: string) {
   if (timing.kind === 'checks' || timing.kind === 'until') return [];
   if (timing.kind === 'once') return [new Date(timing.at).toISOString()];
   return nextRuns(
@@ -59,5 +72,6 @@ export function checkTimes(timing: CheckTiming, now: Date) {
     },
     now,
     3,
+    zone,
   ).map((d) => d.toISOString());
 }

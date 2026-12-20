@@ -186,7 +186,9 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
   await expect(toggle.locator('.chat-face')).toHaveCount(2);
   await toggle.click();
   const workers = page.getByRole('group', { name: 'Background agents' });
-  await expect(workers).toContainText('Explorer');
+  await expect(
+    workers.getByRole('button', { name: 'Explore Find the routes', exact: true }),
+  ).toBeVisible();
   await expect(workers).toContainText('Tests');
   await shot(page, 'background-agents.png');
   await page.keyboard.press('Escape');

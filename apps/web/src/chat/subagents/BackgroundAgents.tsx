@@ -2,7 +2,7 @@ import { createContext, use, useId, useMemo, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import type { SubagentRow } from '@spark-outpost/contracts';
 import { ChatFace } from '../../brand/ChatFace.tsx';
-import { workerIdentity, workerRole } from '../../crew/worker-identity.ts';
+import { workerIdentity } from '../../crew/worker-identity.ts';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { usePopover } from '../../ui/use-popover.ts';
 import { usePaneId } from '../split/chat-pane.ts';
@@ -80,6 +80,9 @@ function BackgroundAgents({
   };
   return (
     <div className="background-agents">
+      <span className="sr-only" role="status">
+        {active.length} {active.length === 1 ? 'agent' : 'agents'} working
+      </span>
       <button
         type="button"
         className="btn xs ghost"
@@ -118,7 +121,7 @@ function BackgroundAgents({
               onClick={() => view(row.id)}
             >
               <ChatFace chatId={workerIdentity(row.id)} size="row" state="working" />
-              <span>{workerRole(row.name) ?? row.name}</span>
+              <span>{row.name}</span>
               {row.task && row.task !== row.name && (
                 <span className="ba-task">{row.task.split('\n', 1)[0]?.slice(0, 120)}</span>
               )}

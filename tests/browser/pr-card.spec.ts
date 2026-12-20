@@ -462,13 +462,13 @@ for (const width of [1280, 390]) {
     await expect(title).toContainText(trigger);
     const pending = page.locator('.follow-pending');
     await expect(pending).toContainText('Waiting for approval');
-    await title.click();
+    await expect(check).toHaveAttribute('open', '');
     await check.getByRole('button', { name: 'Pause' }).click();
     await expect(title).toContainText('Paused');
-    await title.click();
+    await expect(check).toHaveAttribute('open', '');
     await check.getByRole('button', { name: 'Resume' }).click();
     await expect(title).toContainText(trigger);
-    await title.click();
+    await expect(check).toHaveAttribute('open', '');
     await check.getByRole('button', { name: 'Remove' }).click();
     await expect(title).toHaveText('acme/widgets #7');
     await expect(pending).toHaveCount(0);

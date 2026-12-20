@@ -338,7 +338,15 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
     const key = `${pull.workspaceId} ${pull.host}`;
     if (paused.has(key)) continue;
     if (pull.checkIn?.requested) {
-      await readScheduledPull(deps, pull);
+      const now = nowOf(deps).getTime();
+      if (
+        hostPace(pull.workspaceId, pull.host, now).until > now ||
+        (await readScheduledPull(deps, pull)) === 'rate_limit'
+      ) {
+        paused.add(key);
+        await pauseHost(deps, { ...pull, lastError: RATE_LIMIT_LINE });
+        continue;
+      }
       if (pull.nextPollAt > nowOf(deps) || (pull.phase === 'done' && !pull.refreshRequested))
         continue;
     }

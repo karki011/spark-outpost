@@ -67,7 +67,8 @@ export async function proposeCheck(
             kind: 'once',
             at: input.at ?? new Date(now.getTime() + input.minutes! * 60000).toISOString(),
           };
-  const times = checkTimes(timing, now);
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const times = checkTimes(timing, now, zone);
   if (times[0] && Date.parse(times[0]) <= now.getTime())
     throw new SparkToolError('Choose a future time.');
   const lookout = input.lookout ?? false;
@@ -98,7 +99,7 @@ export async function proposeCheck(
       watchId: w.id,
       repo,
       number: w.number,
-      plan: { head: w.headSha, lookout, timing },
+      plan: { head: w.headSha, lookout, timing, zone },
       version: w.checkIn?.version ?? null,
       preview,
     },

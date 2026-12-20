@@ -163,7 +163,7 @@ export function PrCard({ conversationId, onOpenLinks }: PrCardProps) {
       {pending.length > 0 && (
         <div className="prc follow-pending">
           {pending.map((w) => (
-            <PullCheck key={w.id + w.checkIn?.version} watch={w} inline />
+            <PullCheck key={w.id} watch={w} inline />
           ))}
         </div>
       )}

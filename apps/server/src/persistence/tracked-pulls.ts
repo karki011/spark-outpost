@@ -323,10 +323,10 @@ const STILL_CHECKED = "(phase <> 'done' OR pr_state = 'closed')";
 export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<TrackedPull[]> {
   const { rows } = await db.query<PullRow>(
     `SELECT * FROM pr_watches
-     WHERE ((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
+     WHERE (rate_limit_until IS NULL OR rate_limit_until <= $1) AND (((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
      OR (check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
        SELECT 1 FROM conversations c LEFT JOIN profiles p ON p.workspace_id=c.workspace_id
-       WHERE c.id=pr_watches.conversation_id AND c.archived_at IS NULL AND p.spark_paused_at IS NULL))
+       WHERE c.id=pr_watches.conversation_id AND c.archived_at IS NULL AND p.spark_paused_at IS NULL)))
      ORDER BY refresh_requested DESC, next_poll_at LIMIT $2`,
     [now, limit],
   );
@@ -404,9 +404,9 @@ export async function deferPulls(
   reason: string,
 ): Promise<void> {
   await db.query(
-    `UPDATE pr_watches SET next_poll_at = $3, last_error = $4, poll_problem = 'rate_limit',
+    `UPDATE pr_watches SET rate_limit_until=$3, next_poll_at = GREATEST(next_poll_at,$3), last_error = $4, poll_problem = 'rate_limit',
        updated_at = now()
-     WHERE workspace_id = $1 AND host = $2 AND ${STILL_CHECKED} AND next_poll_at < $3`,
+     WHERE workspace_id = $1 AND host = $2 AND (${STILL_CHECKED} OR check_in IS NOT NULL) AND (rate_limit_until IS NULL OR rate_limit_until < $3)`,
     [workspaceId, host, until, reason],
   );
 }

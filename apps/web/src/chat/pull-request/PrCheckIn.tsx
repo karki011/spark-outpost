@@ -1,6 +1,7 @@
 import { ClockIcon } from '../../ui/icons.tsx';
 import { ChoicePicker } from '../../ui/ChoicePicker.tsx';
 import { useState } from 'react';
+import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   checkTimes,
@@ -50,9 +51,10 @@ function Editor({
   const [at, setAt] = useState(timing?.kind === 'once' ? localInput(timing.at) : '');
   const [time, setTime] = useState(timing?.kind === 'weekdays' ? timing.time : '09:00');
   const [lookout, setLookout] = useState(current?.lookout ?? false);
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone =
+    timing?.kind === 'weekdays' ? current!.zone : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const next =
-    choice === 'weekdays' && time ? checkTimes({ kind: 'weekdays', time }, new Date()) : [];
+    choice === 'weekdays' && time ? checkTimes({ kind: 'weekdays', time }, new Date(), zone) : [];
   return (
     <form
       onSubmit={(e) => {
@@ -72,7 +74,15 @@ function Editor({
                         ? new Date(Date.now() + 60000 * minutes).toISOString()
                         : new Date(at).toISOString(),
                   };
-        save({ kind: 'save', plan: { head: watch.headSha, timing: when, lookout } });
+        save({
+          kind: 'save',
+          plan: {
+            head: watch.headSha,
+            timing: when,
+            lookout,
+            zone: choice === 'weekdays' ? zone : Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+        });
       }}
     >
       <span>
@@ -121,7 +131,7 @@ function Editor({
             <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
           <span>
-            {zone} · {next.map((t) => local(t)).join(' · ')}
+            {zone} · {next.map((t) => local(t, zone)).join(' · ')}
           </span>
         </>
       )}
@@ -175,7 +185,8 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
     },
     onError: () => void client.invalidateQueries({ queryKey: key, exact: true }),
   });
-  const canSave = watch.prState === 'open' && !!watch.headSha;
+  const canManage = useRemoteClient().allows('settings');
+  const canSave = canManage && watch.prState === 'open' && !!watch.headSha;
   return (
     <details className="pr-check">
       <summary>
@@ -214,7 +225,7 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
             {editing ? 'Cancel' : active ? 'Edit' : 'Schedule'}
           </button>
         )}
-        {active && (
+        {canManage && active && (
           <button
             type="button"
             className="btn ghost xs"
@@ -224,7 +235,7 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
             {state.paused ? 'Resume' : 'Pause'}
           </button>
         )}
-        {state && (
+        {canManage && state && (
           <button
             type="button"
             className="btn ghost xs"
@@ -257,7 +268,7 @@ export function PrCheckIns({ watches }: { watches: PrWatch[] }) {
     <section className="pr-check-list">
       <strong>Follow-up</strong>
       {available.map((w) => (
-        <PullCheck key={w.id + (w.checkIn?.version ?? '')} watch={w} />
+        <PullCheck key={w.id} watch={w} />
       ))}
     </section>
   );
