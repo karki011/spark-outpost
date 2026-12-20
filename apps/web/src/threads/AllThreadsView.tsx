@@ -1,5 +1,5 @@
 import './all-threads.css';
-import { useNavigation } from '../app/Navigation.tsx';
+import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { AgentMark } from '../brand/ProviderMark.tsx';
 import { providerName } from '../chat/provider-name.ts';

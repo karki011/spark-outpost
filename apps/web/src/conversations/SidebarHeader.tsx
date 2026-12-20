@@ -1,14 +1,14 @@
-import { useNavigation } from '../app/Navigation.tsx';
+import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { SidebarCollapseButton } from './sidebar-layout.tsx';
+import { SidebarCollapseButton, useSidebarLayout } from './sidebar-layout.tsx';
 import { LookoutRow } from './LookoutRow.tsx';
 import { TeammateFilter } from './TeammateFilter.tsx';
 import type { Attention } from './row-state.ts';
 import { AttentionCard } from './AttentionCard.tsx';
 import type { RefObject } from 'react';
 import { SearchIcon, StrokeIcon, XIcon } from '../ui/icons.tsx';
-import { Keys, keysText, NEW_CHAT_KEYS, SEARCH_KEYS } from '../ui/Keys.tsx';
+import { keysText, NEW_CHAT_KEYS, SEARCH_KEYS } from '../ui/Keys.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
 import { hasModifier, MAC } from '../ui/shortcuts.ts';
 export type SidebarTab = 'active' | 'history';
@@ -47,7 +47,7 @@ function NewThreadButton({ onNew }: { onNew: () => void }) {
   return (
     <button
       type="button"
-      className="btn workspace-action side-new"
+      className="icon-btn side-compose"
       aria-label="New chat"
       aria-keyshortcuts={
         sparkDesktop() ? (MAC ? 'Meta+N' : 'Control+N') : MAC ? 'Meta+Shift+O' : 'Control+Shift+O'
@@ -56,8 +56,6 @@ function NewThreadButton({ onNew }: { onNew: () => void }) {
       onClick={onNew}
     >
       <StrokeIcon path="M12 4H6Q3 4 3 7V18Q3 21 6 21H17Q20 21 20 18V12M10 14L11 10L19 2L22 5L14 13Z" />
-      <span>New chat</span>
-      <Keys keys={NEW_CHAT_KEYS} className="key-hint" />
     </button>
   );
 }
@@ -169,16 +167,18 @@ export function SidebarNavigation({
   waiting,
   onJump,
 }: NavigationProps) {
+  const phone = useSidebarLayout()?.narrow;
+  const { pickCamp } = useNavigation();
   return (
     <>
-      <div className="side-top">
-        <img src="/favicon.svg" alt="" width="27" height="27" />
-        <b>Spark Outpost</b>
-        <SidebarCollapseButton />
-      </div>
       <div className="side-actions">
-        <NewThreadButton onNew={startNew} />
+        <button type="button" className="btn workspace-action side-new" onClick={pickCamp}>
+          <StrokeIcon path="M12 4v16M4 12h16" />
+          New camp
+        </button>
+        {!phone && <NewThreadButton onNew={startNew} />}
         <SessionsButton onSearch={commands} />
+        <SidebarCollapseButton />
       </div>
       <LookoutRow open={allThreads} count={count} onOpen={onLookout} />
       {showFilters && (

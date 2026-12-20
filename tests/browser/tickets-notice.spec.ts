@@ -13,7 +13,7 @@ import { FAKE_GH_STATE } from './stub-config.ts';
 const SHOTS = process.env.SPARK_TICKET_SHOTS;
 
 const main = (page: Page) => page.getByRole('main', { name: 'Tickets' });
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Workspace' });
 const section = (page: Page, name: string) => main(page).getByRole('region', { name, exact: true });
 const row = (page: Page, key: string) => main(page).locator(`li[data-ticket$=":${key}"]`);
 const views = (page: Page) => main(page).getByRole('navigation', { name: 'Ticket views' });

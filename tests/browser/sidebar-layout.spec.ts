@@ -53,7 +53,7 @@ test('New chat sits above the chat list and has a shortcut', async ({ page }) =>
   expect(box!.y + box!.height).toBeLessThanOrEqual(list!.y);
   await expect(button).toHaveAttribute('title', /New chat \((⌘⇧O|Ctrl Shift O)\)/);
 
-  await expect(button.locator('kbd')).toHaveText([/⌘|Ctrl/, /⇧|Shift/, 'O']);
+  await expect(button).toHaveAttribute('aria-keyshortcuts', /^(Meta|Control)\+Shift\+O$/);
 
   await page.getByRole('textbox', { name: 'Message' }).focus();
   await page.keyboard.press('ControlOrMeta+Shift+O');

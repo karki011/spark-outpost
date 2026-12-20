@@ -2,7 +2,7 @@ import { Firefly } from '../brand/ActivityMark.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { SPARK_RUN_STATUS_WORDS, type CloudChat } from '@spark-outpost/contracts';
 import { FoldSection } from '../conversations/FoldSection.tsx';
-import { useNavigation } from '../app/Navigation.tsx';
+import { useNavigation } from '../app/navigation/navigation-context.ts';
 import type { SidebarFolds } from '../conversations/use-sidebar-folds.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CloudIcon } from '../ui/icons.tsx';

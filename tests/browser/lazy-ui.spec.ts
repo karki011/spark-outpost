@@ -73,7 +73,7 @@ test('Settings loads only when opened, then takes focus and closes with Escape @
   expect(asked).toEqual([]);
 
   const release = await hold(page, 'SettingsDialog');
-  const settings = sidebar(page).getByRole('button', { name: 'Settings' });
+  const settings = page.locator('.rail').getByRole('button', { name: 'Settings' });
   await settings.hover();
   await expect.poll(() => asked.length).toBeGreaterThan(0);
   await settings.click();

@@ -95,22 +95,32 @@ function saveWidth(width: number | null): void {
 function useEdgeSwipe(narrow: boolean, drawer: boolean, setDrawer: (open: boolean) => void) {
   useEffect(() => {
     if (!narrow) return;
-    let startX: number | null = null;
+    let start: Touch | null = null;
+    const reset = () => {
+      start = null;
+    };
     const onStart = (event: TouchEvent) => {
-      const x = event.touches[0]?.clientX ?? 0;
-      startX = x < EDGE_SWIPE_START || drawer ? x : null;
+      const touch = event.touches[0];
+      start =
+        touch && event.touches.length === 1 && (drawer || touch.clientX < EDGE_SWIPE_START)
+          ? touch
+          : null;
     };
     const onEnd = (event: TouchEvent) => {
-      if (startX === null) return;
-      const dx = (event.changedTouches[0]?.clientX ?? startX) - startX;
-      startX = null;
-      if (dx > SWIPE_DISTANCE && !drawer) setDrawer(true);
-      else if (dx < -SWIPE_DISTANCE && drawer) setDrawer(false);
+      const first = start;
+      reset();
+      const last = event.changedTouches[0];
+      if (!first || !last || first.identifier !== last.identifier) return;
+      const dx = last.clientX - first.clientX;
+      if (Math.abs(dx) <= Math.abs(last.clientY - first.clientY) * 1.5) return;
+      if (drawer ? dx < -SWIPE_DISTANCE : dx > SWIPE_DISTANCE) setDrawer(!drawer);
     };
     window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchcancel', reset);
     window.addEventListener('touchend', onEnd, { passive: true });
     return () => {
       window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchcancel', reset);
       window.removeEventListener('touchend', onEnd);
     };
   }, [narrow, drawer, setDrawer]);
@@ -211,7 +221,7 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   const { cramped, reportRoom } = useCrampedChat(width, closeDrawer);
   const floating = narrow || cramped;
   useEdgeSwipe(narrow, drawer, setDrawer);
-  useEscapeCloses(cramped && !narrow && drawer, closeDrawer);
+  useEscapeCloses(floating && drawer, closeDrawer);
   const peek = useSidebarPeek(collapsed && !floating && !onBrowser);
   const closePeek = peek.close;
   useEscapeCloses(peek.shown, closePeek);

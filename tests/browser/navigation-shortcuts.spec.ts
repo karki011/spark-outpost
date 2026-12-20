@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const current = (page: Page) =>
-  page.getByRole('navigation', { name: 'Camps' }).locator('.destination[aria-current="page"]');
+  page.getByRole('navigation', { name: 'Workspace' }).locator('.rail-item[aria-current="page"]');
 
 async function positionOf(page: Page, label: string) {
   const menu = await openCommands(page);
@@ -28,17 +28,17 @@ test('The platform shortcut jumps to the destination shown in search', async ({ 
   const home = await positionOf(page, 'Home');
 
   await page.keyboard.press(`ControlOrMeta+Alt+Digit${tickets}`);
-  await expect(current(page)).toContainText('Tickets');
+  await expect(current(page)).toHaveAccessibleName('Tickets');
   await page.keyboard.press(`ControlOrMeta+Alt+Digit${chats}`);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
   await page.keyboard.press(`ControlOrMeta+Alt+Digit${home}`);
-  await expect(current(page)).toContainText('Home');
+  await expect(current(page)).toHaveAccessibleName('Home');
 });
 
 test('shows the chord in pinned button titles', async ({ page }) => {
   await page.goto('/');
   const tickets = page
-    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('navigation', { name: 'Workspace' })
     .getByRole('button', { name: /^Tickets/ });
   const mac = await page.evaluate(() => navigator.platform.startsWith('Mac'));
   await expect(tickets).toHaveAttribute(
@@ -62,7 +62,7 @@ test('works from the composer without typing into it', async ({ page }) => {
   await page.keyboard.press(`ControlOrMeta+Alt+Digit${chats}`);
   await expect(input).toHaveValue('keep');
   await page.keyboard.press(`ControlOrMeta+Alt+Digit${tickets}`);
-  await expect(current(page)).toContainText('Tickets');
+  await expect(current(page)).toHaveAccessibleName('Tickets');
 });
 
 test('the remaining digits reach pinned secondary destinations', async ({ page }) => {
@@ -70,6 +70,6 @@ test('the remaining digits reach pinned secondary destinations', async ({ page }
   for (const name of ['Sparks', 'Map', 'Analytics', 'Docs']) {
     const digit = await positionOf(page, name);
     await page.keyboard.press(`ControlOrMeta+Alt+Digit${digit}`);
-    await expect(current(page)).toContainText(name);
+    await expect(current(page)).toHaveAccessibleName(name);
   }
 });

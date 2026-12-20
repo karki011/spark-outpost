@@ -1,0 +1,270 @@
+.rail,
+.rail-bottom {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+}
+.rail {
+  flex: none;
+  width: 52px;
+  padding: 12px 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.rail > img {
+  margin: 4px 0 14px;
+}
+.rail-bottom {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.rail .sidebar-rec-time,
+.rail .sidebar-rec-word {
+  display: none;
+}
+.rail-item,
+.nav-user {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--muted);
+}
+.rail-item > svg {
+  width: 20px;
+  height: 20px;
+}
+.rail-item:hover,
+.nav-user:hover,
+.rail-link:hover,
+.rail-content label:hover {
+  background: var(--raise);
+  color: var(--text);
+}
+.rail-item[aria-current],
+.rail-item[aria-expanded='true'],
+.rail-link[aria-current] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-text);
+}
+.rail-count {
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 16px;
+  min-width: 16px;
+  padding: 0 4px;
+  color: var(--warn-ink);
+  background: var(--warn);
+  font-weight: 600;
+}
+.rail-item .rail-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.nav-user .plan-ring-svg {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  left: -1px;
+  top: -1px;
+  pointer-events: none;
+}
+.nav-user circle {
+  stroke-width: 1.15;
+}
+.rail-sheet {
+  position: fixed;
+  inset: auto auto 12px 56px;
+  margin: 0;
+  padding: 0;
+  width: min(330px, 94vw);
+  max-height: calc(100dvh - 24px);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 48px #0002;
+  overscroll-behavior: contain;
+}
+.rail-sheet::backdrop {
+  background: transparent;
+}
+.rail-content {
+  padding: 0 10px;
+  font-size: 14px;
+}
+.rail-content header,
+.rail-content footer,
+.rail-account,
+.rail-sort,
+.rail-content label,
+.rail-link {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 10px;
+}
+.rail-link,
+.rail-content label {
+  width: 100%;
+  border-radius: var(--r-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.rail-content header,
+.rail-content footer,
+.rail-account {
+  justify-content: space-between;
+  padding: 6px;
+  position: sticky;
+  background: var(--panel);
+  z-index: 1;
+}
+.rail-content header {
+  top: 0;
+}
+.rail-content footer {
+  bottom: 0;
+}
+.rail-content hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 6px;
+}
+.rail-content p,
+.rail-content small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rail-content p {
+  margin: 8px 6px;
+}
+.rail-content button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rail-sort span {
+  flex: 1;
+}
+.rail-link span:last-child,
+.rail-link small {
+  margin-left: auto;
+}
+.rail-content section {
+  border-block-start: 1px solid var(--line);
+  padding: 14px 8px;
+}
+.rail-content progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+  display: block;
+  margin-bottom: 12px;
+}
+.rail-content .nav-profile,
+.rail-content {
+  padding-bottom: 10px;
+}
+.rail-content .nav-profile .rs-switch {
+  display: flex;
+  gap: 8px;
+  margin: 4px;
+}
+.rail-account {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.rail-account .nav-user {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-left: 7px;
+}
+.rail-account .nav-user span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-account .rail-link {
+  width: auto;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .app:has(> .rail) {
+    flex-direction: column;
+  }
+  .app:has(> .rail) > .view {
+    height: auto;
+    min-height: 0;
+  }
+  .rail {
+    order: 1;
+    width: 100%;
+    flex-direction: row;
+    padding: 3px 6px;
+    gap: 0;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .rail-item {
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    font-size: 12px;
+    gap: 3px;
+    flex-direction: column;
+    white-space: nowrap;
+  }
+  .rail-item[aria-current] {
+    background: none;
+  }
+  .rail-item .rail-count {
+    right: auto;
+    left: calc(50% + 6px);
+  }
+  :root[data-typing] .rail {
+    display: none;
+  }
+  .rail-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .rail-sheet::backdrop {
+    background: #0005;
+  }
+  .rail-sheet button,
+  .rail-sheet label {
+    min-height: 44px;
+  }
+  .rail-content {
+    font-size: 15px;
+  }
+  .rail-account .nav-user .plan-ring-svg {
+    top: 1px;
+  }
+}
+
+@media (pointer: coarse) {
+  .rail .rail-item,
+  .rail .nav-user,
+  .rail-sheet button,
+  .rail-sheet label {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .rail .nav-user .plan-ring-svg {
+    top: 1px;
+    left: 1px;
+  }
+}

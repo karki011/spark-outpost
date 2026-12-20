@@ -270,6 +270,8 @@ function ChatShell({ entering }: { entering: boolean }) {
         style={layout.width ? ({ '--side-w': `${layout.width}px` } as CSSProperties) : undefined}
       >
         <Navigation
+          chats={chats}
+          focusedId={cloudChatId ?? focusedChatId}
           onNew={startDraft}
           onOpenChat={openChat}
           openPull={(id, mine) => {

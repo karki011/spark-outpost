@@ -13,7 +13,6 @@ import { api, queryKeys } from '../api/client.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 
 export const NEAR_LIMIT = 90;
-export const RING_SHOWN_FROM_PERCENT = 70;
 
 export interface ShownPlan {
   provider: PlanUsage['provider'];
@@ -40,10 +39,14 @@ export function mostUsed(plan: ShownPlan): number {
   return Math.max(0, ...plan.windows.map((window) => shownPercent(window.usedPercent)));
 }
 
-export function planItems(plan: ShownPlan, now: Date): { label: string; text: string }[] {
-  const items = plan.windows.map((window) => ({
+export function planItems(
+  plan: ShownPlan,
+  now: Date,
+): { label: string; text: string; percent?: number }[] {
+  const items: { label: string; text: string; percent?: number }[] = plan.windows.map((window) => ({
     label: planWindowName(window.window),
     text: windowDetail(window, now),
+    percent: shownPercent(window.usedPercent),
   }));
   if (!plan.extraUsage) return items;
   return [...items, { label: 'Extra usage', text: extraUsageText(plan.extraUsage, now) }];

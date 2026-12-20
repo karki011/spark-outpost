@@ -275,14 +275,15 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const phone = await openTouch(browser, PHONE, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }),
   );
-  await openSidebar(phone);
-  await mainNav(phone).locator('.rs-switch').click();
+  await phone.locator('.rail [aria-label="More"]').click();
+  await phone.locator('.rail-sheet .nav-user').click();
+  await phone.locator('.rs-switch').click();
   const group = phone.getByRole('menu', { name: 'Computers' });
   await expectInsideViewport(phone, group);
   const own = group.getByRole('menuitemradio');
   await expect(own).toBeVisible();
   await expect(own).toHaveAccessibleName(
-    (await mainNav(phone).locator('.rs-switch').getAttribute('aria-label')) ?? 'This computer',
+    (await phone.locator('.rs-switch').getAttribute('aria-label')) ?? 'This computer',
   );
   const link = group.getByRole('menuitem', { name: /Studio/ });
   await expect(link).toHaveAttribute('href', studio);
@@ -297,12 +298,8 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const tablet = await openTouch(browser, TABLET, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }),
   );
-  await openSidebar(tablet);
-  await mainNav(tablet)
-    .getByRole('button', { name: /Computers|^\S/ })
-    .first()
-    .waitFor();
-  await mainNav(tablet).locator('.rs-switch').click();
+  await tablet.locator('.rail .nav-user').click();
+  await tablet.locator('.rs-switch').click();
   const menu = tablet.getByRole('menu', { name: 'Computers' });
   await expectInsideViewport(tablet, menu);
   await expect(menu.getByRole('menuitemradio')).toHaveAttribute('aria-checked', 'true');
@@ -351,7 +348,7 @@ test('the desktop sidebar prioritizes starting, searching and monitoring chats',
       .getByRole('button', { name: /^Search & commands/ }),
   ).toBeVisible();
   await expect(mainNav(page).locator('.workspace-action')).toHaveText([
-    /^New chat/,
+    /^New camp/,
     /^Lookout/,
     /^History/,
   ]);

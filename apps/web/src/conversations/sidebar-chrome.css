@@ -21,17 +21,6 @@
   color: var(--muted);
 }
 
-.side-new > span:not(.keys) {
-  flex: 1;
-  text-align: left;
-}
-
-.side-top b {
-  flex: 1;
-  padding-left: 6px;
-  font-weight: 600;
-}
-
 .search {
   display: flex;
   align-items: center;

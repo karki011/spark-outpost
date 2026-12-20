@@ -64,7 +64,7 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator('.at-open').first()).toBeVisible();
     await capture(page, 'lookout-' + width);
     await drawer();
-    const newChat = side.getByRole('button', { name: 'New chat', exact: true });
+    const newChat = side.getByRole('button', { name: 'New camp', exact: true });
     const commands = side.getByRole('button', { name: /^Search & commands/ });
     await expect(commands).toBeVisible();
     const start = (await newChat.boundingBox())!;
@@ -96,6 +96,8 @@ for (const width of [1440, 390, 320]) {
       await page.keyboard.press('Escape');
     }
     await newChat.click();
+    await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByText('What would you like to work on?')).toBeVisible();
     const choose = page.getByRole('button', { name: 'Choose camp' });
     await expect(choose).toBeVisible();
@@ -121,15 +123,20 @@ for (const width of [1440, 390, 320]) {
     const palette = page.getByRole('dialog', { name: 'Search & commands' });
     await expect(palette).toBeVisible();
     await capture(page, 'search-' + width);
+    if (width < 640) await palette.getByTitle('Unpin Tickets', { exact: true }).click();
     await palette.getByTitle('Pin Tickets', { exact: true }).click();
     await palette.getByRole('button', { name: 'Close' }).click();
-    await drawer();
-    await side.getByRole('button', { name: 'Tickets', exact: true }).click();
+    await page.locator('.rail').getByRole('button', { name: 'Tickets', exact: true }).click();
     await expect(page.locator('.chat-surface')).toBeHidden();
     if (width < 640) await expect(page.locator('.recent-chats button')).toHaveCount(1);
     await drawer();
-    await side.getByRole('button', { name: 'Unpin Tickets' }).click();
+    await commands.click();
+    await palette.getByTitle('Unpin Tickets', { exact: true }).click();
+    await page.keyboard.press('Escape');
+    await drawer();
     await newChat.click();
+    await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(choose).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Shift+n');
     await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
@@ -351,7 +358,7 @@ test('undo restores the hidden chat after archiving it from Lookout', async ({ p
   await expect(row).toHaveClass(/active/);
 });
 
-test('the collapsed toolbar returns to the focused chat from GitHub', async ({ page }) => {
+test('the main rail returns to the focused chat from GitHub', async ({ page }) => {
   await page.goto('/');
   const side = page.getByRole('navigation', { name: 'Camps' });
   const row = side.locator('li.row').filter({ hasText: 'Reconcile session counts' });
@@ -369,11 +376,12 @@ test('the collapsed toolbar returns to the focused chat from GitHub', async ({ p
     .getByRole('button', { name: 'GitHub', exact: true })
     .last()
     .click();
+  await expect(face).toBeVisible();
+  await expect(page.locator('.rail .recent-chats button')).toHaveCount(5);
+  await capture(page, 'github-expanded');
   await side.getByRole('button', { name: 'Hide sidebar' }).click();
-  await page.locator('.workspace-tools .side-toggle').hover();
-  await expect(side).toHaveClass(/peek/);
-  await page.locator('main.rv').hover();
-  await expect(page.locator('nav.side')).not.toHaveClass(/peek/);
+  await expect(page.locator('.rail .side-toggle')).toHaveCount(0);
+  await expect(page.locator('.workspace-tools')).toHaveCount(0);
   const back = page.getByRole('button', { name: 'Back to Reconcile session counts · Working' });
   await expect(back.locator('.chat-face')).toHaveAttribute('data-color', color!);
   const shortcuts = page.getByRole('group', { name: 'Recent chats' }).getByRole('button');
@@ -387,7 +395,7 @@ test('the collapsed toolbar returns to the focused chat from GitHub', async ({ p
     await page.screenshot({
       path: path.join(shots, 'return-chat.png'),
       animations: 'disabled',
-      clip: { x: 0, y: 0, width: 520, height: 395 },
+      clip: { x: 0, y: 0, width: 520, height: 620 },
     });
   await page.setViewportSize({ width: 1100, height: 260 });
   await shortcuts.last().focus();
@@ -396,7 +404,7 @@ test('the collapsed toolbar returns to the focused chat from GitHub', async ({ p
   await expect(page.locator('header.chat-head h1')).toHaveText('Reconcile session counts');
 });
 
-test('a recent chat opens directly from the compact toolbar', async ({ page }) => {
+test('a recent chat opens directly from the main rail', async ({ page }) => {
   await page.goto('/');
   const side = page.getByRole('navigation', { name: 'Camps' });
   await side.getByRole('button', { name: /Search & commands/ }).click();
@@ -406,7 +414,7 @@ test('a recent chat opens directly from the compact toolbar', async ({ page }) =
     .last()
     .click();
   await side.getByRole('button', { name: 'Hide sidebar' }).click();
-  const recent = page.locator('.recent-chats button').nth(1);
+  const recent = page.locator('.rail .recent-chats button').nth(1);
   await expect(recent).toHaveAccessibleName(/^Open .+/);
   const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace(/^Open /, '');
   await recent.press('Enter');

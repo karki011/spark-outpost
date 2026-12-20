@@ -149,9 +149,7 @@ const lockCalls = (page: Page) => page.evaluate(() => (window as unknown as Lock
 const overlay = (page: Page) => page.getByRole('dialog', { name: 'Spark Outpost is locked' });
 
 const railLock = (page: Page) =>
-  page
-    .getByRole('navigation', { name: 'Camps' })
-    .getByRole('button', { name: 'Lock Spark Outpost' });
+  page.getByRole('dialog', { name: 'Profile' }).getByRole('button', { name: 'Lock Spark Outpost' });
 
 const focusInOverlay = (page: Page) =>
   page.evaluate(() => document.activeElement?.closest('.lock-host') !== null);
@@ -164,7 +162,7 @@ test('a locked app is hidden, out of reach, and opens with the right code', asyn
   await fakeDesktop(page);
   await page.goto('/');
   const more = page
-    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('navigation', { name: 'Workspace' })
     .getByRole('button', { name: 'Settings' });
   await more.focus();
   await expect(more).toBeFocused();
@@ -302,6 +300,7 @@ test('the privacy screen is not offered without the Mac app', async ({ page }) =
 test('the left bar locks at once, and the blob follows what you type', async ({ page }) => {
   await fakeDesktop(page);
   await page.goto('/');
+  await page.locator('.rail .nav-user').click();
   await expect(railLock(page)).toHaveAttribute(
     'title',
     /^Lock Spark Outpost · (⇧ ?⌘ ?L|Ctrl Shift L)$/,
@@ -334,7 +333,7 @@ test('the left bar locks at once, and the blob follows what you type', async ({ 
   await code.fill(CODE);
   await expect(blob).toHaveAttribute('data-pose', 'happy');
   await expect(overlay(page)).toHaveCount(0);
-  await expect(railLock(page)).toBeFocused();
+  await expect(page.locator('.rail .nav-user')).toBeFocused();
 });
 
 test('the privacy command opens the privacy screen settings until a code is set', async ({

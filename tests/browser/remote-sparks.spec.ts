@@ -185,7 +185,9 @@ test('saved Sparks show their status, what waits there, and open from their row'
   await page.getByRole('menuitem', { name: 'Open in new window' }).click();
   await expect.poll(() => opened).toHaveLength(2);
 
-  const sidebar = page.getByRole('navigation', { name: 'Camps' });
+  const profile = page.locator('.rail .nav-user');
+  await profile.click();
+  const sidebar = page.getByRole('dialog', { name: 'Profile' });
   const switcher = sidebar.getByRole('button', {
     name: 'This computer. 2 requests waiting on other computers',
   });
@@ -304,9 +306,12 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
   await dialog.getByLabel('Name').fill('Studio Mac');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  const sidebar = page.getByRole('navigation', { name: 'Camps' });
+  const profile = page.locator('.rail .nav-user');
+  await profile.click();
+  const sidebar = page.getByRole('dialog', { name: 'Profile' });
   await expect(sidebar.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
 
+  await page.keyboard.press('Escape');
   const ownActions = own.getByRole('button', { name: 'Actions for This computer' });
   await ownActions.click();
   await page.getByRole('menuitem', { name: 'Rename' }).click();
@@ -315,7 +320,9 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
   await expect(own.getByText('Office', { exact: true })).toBeVisible();
   await expect(ownActions).toBeFocused();
   const switcher = sidebar.getByRole('button', { name: 'Office', exact: true });
+  await profile.click();
   await expect(switcher).toBeVisible();
+  await page.keyboard.press('Escape');
 
   const studio = card.getByRole('listitem').filter({ hasText: 'Studio Mac' });
   await expect(studio.locator('img')).toHaveCount(0);
@@ -335,12 +342,14 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
     .analyze();
   expect(axe.violations).toEqual([]);
 
+  await profile.click();
   await switcher.click();
   const menu = page.getByRole('menu', { name: 'Computers' });
   await expect(menu.getByRole('menuitemradio', { name: 'Office' })).toBeChecked();
   await expect(menu.getByRole('menuitem', { name: /Studio Mac/ }).locator('img')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+  await page.keyboard.press('Escape');
 
   await studio.getByRole('button', { name: 'Actions for Studio Mac' }).click();
   await page.getByRole('menuitem', { name: 'Remove icon' }).click();
@@ -351,6 +360,7 @@ test('this computer and a saved Spark get a name and an icon of their own', asyn
 
   await ownActions.click();
   await page.getByRole('menuitem', { name: 'Use computer name' }).click();
+  await profile.click();
   await expect(sidebar.getByRole('button', { name: 'This computer', exact: true })).toBeVisible();
 });
 

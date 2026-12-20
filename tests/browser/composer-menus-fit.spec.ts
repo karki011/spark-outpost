@@ -50,6 +50,7 @@ async function seed(page: Page): Promise<void> {
 
 async function openPicker(page: Page) {
   await (await openSidebar(page)).locator('.side-new').click();
+  await page.getByText('Without a camp', { exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
   await page.getByRole('button', { name: 'Add files and context' }).click();
   await page.getByRole('menuitem', { name: 'Add another chat…' }).click();

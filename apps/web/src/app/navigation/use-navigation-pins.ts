@@ -1,0 +1,45 @@
+import { useState } from 'react';
+import { useStableCallback } from '../../ui/use-stable-callback.ts';
+import { VIEWS, type AppView } from '../Destinations.tsx';
+
+const KEY = 'spark-outpost.navigation.pins';
+export const MAX_PINS = 6;
+export function defaults(phone: boolean): AppView[] {
+  return phone ? ['tickets'] : ['phone', 'sparks'];
+}
+function read(key: string, phone: boolean): AppView[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (Array.isArray(saved))
+      return [
+        ...new Set(
+          saved.filter((id): id is AppView => id !== 'chats' && VIEWS.some((d) => d.id === id)),
+        ),
+      ].slice(0, phone ? 1 : MAX_PINS);
+  } catch {
+    return defaults(phone);
+  }
+  return defaults(phone);
+}
+export function useNavigationPins(phone: boolean) {
+  const key = phone ? KEY + '.phone' : KEY;
+  const [lists, setLists] = useState(() => ({
+    [KEY]: read(KEY, false),
+    [KEY + '.phone']: read(KEY + '.phone', true),
+  }));
+  const pins = lists[key] ?? [];
+  const savePins = useStableCallback((next: AppView[]) => {
+    if (next.includes('chats') || next.length > (phone ? 1 : MAX_PINS)) return false;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      setLists((prev) => ({ ...prev, [key]: next }));
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const pin = useStableCallback((id: AppView) =>
+    savePins(pins.includes(id) ? pins.filter((p) => p !== id) : phone ? [id] : [...pins, id]),
+  );
+  return { pins, pin, savePins };
+}
