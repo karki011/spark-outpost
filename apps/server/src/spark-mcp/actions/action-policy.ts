@@ -60,6 +60,7 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
     `${TICKET_NOUN}|done|in progress|in review`,
   ),
   assign_ticket: asked('assign|unassign|take', `${TICKET_NOUN}|me`),
+  pr_check: null,
   pr_follow_up: null,
   pr_follow_up_round: asked('follow[- ]?up|address|fix|handle', 'feedback|comments?|reviews?'),
   create_teammate: asked(CREW_CREATE_VERB, CREW_NOUN),

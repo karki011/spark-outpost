@@ -1,3 +1,4 @@
+import { trackPull } from '../src/persistence/tracked-pulls.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConversationSummary } from '@spark-outpost/contracts';
@@ -95,6 +96,41 @@ async function closeReason(sessionId: string): Promise<string | null> {
 }
 
 describe('archiving inactive chats', () => {
+  it('keeps active PR checks and their fresh results in reach', async () => {
+    const id = await idleChat(4);
+    const tracked = await trackPull(t.db, {
+      workspaceId: t.workspaceId,
+      conversationId: id,
+      taskId: null,
+      host: 'github.com',
+      owner: 'acme',
+      repo: 'test',
+      number: 7,
+      url: 'https://github.com/acme/test/pull/7',
+      branch: 'main',
+      via: 'linked',
+      by: null,
+      runId: null,
+      outside: true,
+      followUp: false,
+    });
+    const watch = tracked!.pull.id;
+    await t.db.query('UPDATE pr_watches SET check_in=$2 WHERE id=$1', [
+      watch,
+      { finished: false, paused: false },
+    ]);
+    expect(await archiveInactive(t.db, t.workspaceId)).toEqual([]);
+    await t.db.query('UPDATE pr_watches SET check_in=NULL WHERE id=$1', [watch]);
+    await t.db.query(
+      "INSERT INTO pr_check_results(id,watch_id,conversation_id,message,at,late,quiet,lookout) VALUES($1,$2,$3,'Ready',now(),false,false,true)",
+      [randomUUID(), watch, id],
+    );
+    expect(await archiveInactive(t.db, t.workspaceId)).toEqual([]);
+    await t.db.query("UPDATE pr_check_results SET at=now()-interval '4 days' WHERE watch_id=$1", [
+      watch,
+    ]);
+    expect(await archiveInactive(t.db, t.workspaceId)).toEqual([id]);
+  });
   it('archives a chat idle past the setting, with the line and the session closed', async () => {
     const id = await idleChat(3);
     const sessionId = await openSession(id);

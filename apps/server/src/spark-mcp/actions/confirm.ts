@@ -141,7 +141,11 @@ function cardTitle(action: SparkAction): string {
   ) {
     return `${question} ${action.origin}${action.path}`;
   }
-  if (action.action === 'pr_follow_up' || action.action === 'pr_follow_up_round') {
+  if (
+    action.action === 'pr_check' ||
+    action.action === 'pr_follow_up' ||
+    action.action === 'pr_follow_up_round'
+  ) {
     return `${question} ${action.repo}#${action.number}`;
   }
   if (action.action === 'transition_ticket' && action.to) {

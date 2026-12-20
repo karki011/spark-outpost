@@ -214,6 +214,22 @@ describe('which Spark tools a session is offered', () => {
     expect(assistant(NOTHING)).toContain('spark_link_repo');
   });
 
+  it('advertises current PR stop conditions on reconnect only when scheduling is available', () => {
+    const instructions = (
+      scope: Parameters<typeof sparkToolsFor>[0],
+      available = EVERYTHING_AVAILABLE,
+    ) => sparkInstructionsFor(available, sparkToolsFor(scope, available));
+    const text = instructions({});
+    expect(text).toContain('spark_pr_follow_up_round');
+    expect(text).toContain('"until":"both"');
+    expect(text).toContain('passing (CI passes)');
+    expect(text).toContain('approved (PR approval)');
+    expect(text).toContain('always needs confirmation');
+    for (const scope of [{ readOnly: true }, { assistant: true }, { reviewRun: true }])
+      expect(instructions(scope)).not.toContain('spark_pr_follow_up_round');
+    expect(instructions({}, NOTHING)).not.toContain('spark_pr_follow_up_round');
+  });
+
   it('points only a session that has spark_research_repo to it', () => {
     const told = (scope: { assistant?: boolean; readOnly?: boolean }) =>
       sparkInstructionsFor(EVERYTHING_AVAILABLE, sparkToolsFor(scope, EVERYTHING_AVAILABLE));

@@ -16,7 +16,7 @@ const ID = '11111111-2222-4333-8444-555555555555';
 const OTHER_ID = '22222222-3333-4444-8555-666666666666';
 const HOST = 'studio.tail1234.ts.net';
 const OTHER_HOST = 'laptop.tail1234.ts.net';
-const ATTENTION = `https://${HOST}/api/attention`;
+const ATTENTION = `https://${HOST}/api/attention?prChecks=1`;
 const studio = { id: ID, hostname: HOST, cookie: 'saved-value' };
 const laptop = { id: OTHER_ID, hostname: OTHER_HOST, cookie: 'laptop-value' };
 

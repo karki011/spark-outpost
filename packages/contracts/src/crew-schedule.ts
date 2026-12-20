@@ -1,3 +1,4 @@
+import { TZDateMini } from '@date-fns/tz';
 import { z } from 'zod';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -34,7 +35,12 @@ export type ScheduleTiming = Pick<
   WorkflowSchedule,
   'every' | 'unit' | 'days' | 'from' | 'to' | 'anchor'
 >;
-export type NextRuns = (schedule: ScheduleTiming, after: Date, count: number) => Date[];
+export type NextRuns = (
+  schedule: ScheduleTiming,
+  after: Date,
+  count: number,
+  zone?: string,
+) => Date[];
 export type RunsPerDay = (schedule: ScheduleTiming) => number;
 export type MissedRun = (schedule: ScheduleTiming, lastChecked: Date, now: Date) => Date | null;
 
@@ -75,15 +81,20 @@ function runsOn(schedule: ScheduleTiming, date: Date): boolean {
   return true;
 }
 
-export const nextRuns: NextRuns = (schedule, after, count) => {
+export const nextRuns: NextRuns = (schedule, after, count, zone) => {
+  const local = zone ? new TZDateMini(after, zone) : after;
+  const make = (year: number, month: number, date: number, minute = 0) =>
+    zone
+      ? new TZDateMini(year, month, date, Math.floor(minute / 60), minute % 60, zone)
+      : new Date(year, month, date, 0, minute);
   const slots = slotMinutes(schedule);
   const runs: Date[] = [];
-  const day = new Date(after.getFullYear(), after.getMonth(), after.getDate());
+  const day = make(local.getFullYear(), local.getMonth(), local.getDate());
   for (let offset = 0; offset < SEARCH_DAYS_MAX && runs.length < count; offset += 1) {
-    const date = new Date(day.getFullYear(), day.getMonth(), day.getDate() + offset);
+    const date = make(day.getFullYear(), day.getMonth(), day.getDate() + offset);
     if (!runsOn(schedule, date)) continue;
     for (const minute of slots) {
-      const run = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, minute);
+      const run = make(date.getFullYear(), date.getMonth(), date.getDate(), minute);
       if (run.getTime() > after.getTime() && runs.length < count) runs.push(run);
     }
   }

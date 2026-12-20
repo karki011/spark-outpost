@@ -5,6 +5,7 @@ import { AgentMark } from '../brand/ProviderMark.tsx';
 import { providerName } from '../chat/provider-name.ts';
 import { ChevronIcon, GlobeIcon, SearchIcon, StrokeIcon } from '../ui/icons.tsx';
 import { LookoutWelcome } from './LookoutWelcome.tsx';
+import { LookoutResults } from './LookoutResults.tsx';
 import { lazy, Suspense, useId, useState } from 'react';
 import {
   THREAD_GROUP_ORDER,
@@ -330,7 +331,10 @@ export function AllThreadsView({
               )}
             </Suspense>
           ) : rows.length > 0 ? (
-            <ThreadsTable rows={rows} onOpenChat={onOpenChat} />
+            <>
+              {!threads.isPlaceholderData && <LookoutResults rows={rows} onOpenChat={onOpenChat} />}
+              <ThreadsTable rows={rows} onOpenChat={onOpenChat} />
+            </>
           ) : (
             <p className="lookout-empty">{emptyText(filtered)}</p>
           )

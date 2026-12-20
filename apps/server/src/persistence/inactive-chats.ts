@@ -62,6 +62,10 @@ const INACTIVE = `${LISTED_CHAT} AND c.archived_at IS NULL AND c.pinned_at IS NU
   AND NOT ${RUNNING_TERMINAL}
   AND NOT ${UNSETTLED_THREAD}
   AND NOT ${HELD_THREAD}
+  AND NOT EXISTS (SELECT 1 FROM pr_watches w WHERE w.conversation_id=c.id
+    AND w.check_in->>'finished'='false' AND w.check_in->>'paused'='false')
+  AND NOT EXISTS (SELECT 1 FROM pr_check_results r WHERE r.conversation_id=c.id
+    AND r.at >= now() - make_interval(days => $2) AND NOT r.quiet)
   AND NOT ${ENABLED_SCHEDULE}`;
 
 export type Days = NonNullable<ArchiveInactiveDays>;

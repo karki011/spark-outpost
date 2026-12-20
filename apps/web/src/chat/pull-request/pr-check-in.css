@@ -1,0 +1,124 @@
+.pr-check-list,
+.pr-check form {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pr-check-list {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pr-check summary {
+  cursor: pointer;
+}
+.pr-check form {
+  margin-block: 8px;
+}
+.pr-check label,
+.pr-check > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pr-check input {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: inherit;
+  border-radius: var(--r-sm);
+  font: inherit;
+}
+.pr-check p {
+  margin: 6px 0;
+}
+.prc.pr-check-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.follow-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.follow-label svg {
+  width: 15px;
+  height: 15px;
+}
+.follow-label time {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 4px;
+}
+.sac-follow,
+.prc.pr-check-result a,
+.follow-pending .pr-check {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sac-follow,
+.prc.pr-check-result a {
+  display: grid;
+  gap: 3px;
+  text-decoration: none;
+}
+.sac-follow {
+  margin-block: 8px;
+}
+.sac-follow > div {
+  color: var(--muted);
+}
+.prc.pr-check-result a {
+  flex: 1;
+  padding-right: 36px;
+}
+.prc.pr-check-result a:hover {
+  border-color: var(--accent);
+}
+.prc.pr-check-result button {
+  position: absolute;
+  right: 17px;
+  top: 5px;
+}
+.follow-pending .pr-check {
+  max-height: min(30vh, 240px);
+  overflow: auto;
+}
+.follow-pending summary .follow-label {
+  vertical-align: middle;
+  margin-right: 10px;
+}
+.follow-pending .pr-check[open] summary {
+  margin-bottom: 6px;
+}
+
+.follow-pending {
+  max-height: 32vh;
+  overflow-y: auto;
+}
+.follow-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 3px 0 0 16px;
+  color: var(--muted);
+}
+.follow-progress [data-ready='true'] {
+  color: var(--accent-text);
+}

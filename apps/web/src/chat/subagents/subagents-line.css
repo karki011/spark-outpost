@@ -41,14 +41,6 @@
   overflow-wrap: anywhere;
 }
 
-.sl-state {
-  color: var(--faint);
-}
-
-.sl-worker[data-state='failed'] .sl-state {
-  color: var(--danger);
-}
-
 .sl-view {
   color: var(--accent-text);
   font-weight: 500;
@@ -63,22 +55,19 @@
   margin-top: 8px;
 }
 
-.sl-done {
-  margin: 0;
+.sl-history .sl-view {
+  color: inherit;
 }
-
 .sl-view {
   min-height: 28px;
 }
-
+.turn-meta .sl-cards {
+  flex-basis: 100%;
+}
 @media (pointer: coarse) {
   .sl-view {
     min-height: 44px;
   }
-}
-
-.sl-faces {
-  gap: 0;
 }
 
 .sl-face {
@@ -95,10 +84,6 @@
   border-radius: var(--r-sm);
 }
 
-.sl-face:not(:has(.sl-name)) {
-  padding: 0;
-}
-
 .sl-face:hover .sl-name {
   text-decoration: underline;
 }
@@ -112,31 +97,5 @@
   .sl-face {
     min-width: 44px;
     min-height: 44px;
-  }
-}
-
-.sl-worker[data-state='done'] .chat-face {
-  opacity: 0.4;
-  filter: grayscale(1);
-  transition:
-    opacity 0.15s,
-    filter 0.15s;
-}
-
-@media (prefers-contrast: more) {
-  .sl-worker[data-state='done'] .chat-face {
-    opacity: 0.6;
-  }
-}
-
-.sl-face:hover .chat-face,
-.sl-face:focus-visible .chat-face {
-  opacity: 1;
-  filter: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sl-worker[data-state='done'] .chat-face {
-    transition: none;
   }
 }

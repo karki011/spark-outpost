@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ag-ui/core": "1.0.4",
+    "@date-fns/tz": "^1.5.0",
     "zod": "^4.6.5"
   }
 }

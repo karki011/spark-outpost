@@ -17,8 +17,11 @@ const MARKS: readonly AttentionMark[] = ['read', 'set-aside', 'dismiss'];
 export function attentionRoutes({ db, workspaceId }: AttentionRouteDeps): Router {
   const router = Router();
 
-  router.get('/attention', async (_req, res) => {
-    const list: AttentionList = { items: await listAttentionItems(db, workspaceId) };
+  router.get('/attention', async (req, res) => {
+    const items = await listAttentionItems(db, workspaceId);
+    const list: AttentionList = {
+      items: req.query.prChecks === '1' ? items : items.filter((item) => item.kind !== 'pr-check'),
+    };
     res.json(list);
   });
 

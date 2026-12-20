@@ -1,5 +1,6 @@
 import type { SparkAction } from '@spark-outpost/contracts';
 import type { SparkToolContext } from '../tool.ts';
+import { performCheck } from './pr-check.ts';
 import { performFollowUpRound } from './pr-follow-up-action.ts';
 import {
   performAddMcpServer,
@@ -61,6 +62,8 @@ export function performSparkAction(
       return performTransitionTicket(context, action);
     case 'assign_ticket':
       return performAssignTicket(context, action);
+    case 'pr_check':
+      return performCheck(context, action);
     case 'pr_follow_up_round':
       return performFollowUpRound(context, action);
     case 'create_teammate':

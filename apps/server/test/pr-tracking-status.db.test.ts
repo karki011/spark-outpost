@@ -2,8 +2,10 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { saveToken, removeToken } from '../src/ship/github/access.ts';
+import { saveAppConnection } from '../src/persistence/github-app.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
-import type { TrackedPull } from '../src/persistence/tracked-pulls.ts';
+import { clearPullLimit, pullById, type TrackedPull } from '../src/persistence/tracked-pulls.ts';
 import type { FollowUpDeps } from '../src/pr-follow-up/deps.ts';
 import { pollDue, startPrFollowUp } from '../src/pr-follow-up/poller.ts';
 import { conversationWatches } from '../src/pr-follow-up/view.ts';
@@ -17,6 +19,7 @@ import {
   agentOpens,
   check,
   chatOnBranch,
+  gitHubDeps,
   connectToken,
   pollDeps,
   tracked,
@@ -215,17 +218,18 @@ describe('when GitHub cannot be read', () => {
         ),
     };
 
-    const before = clock;
     const pulls = await pollLater(using);
     expect(calls).toHaveLength(1);
     for (const pull of pulls) {
       expect(pull.lastError).toMatch(/^GitHub's rate limit is used up\. Try again after /);
-      expect(pull.nextPollAt.getTime()).toBeGreaterThanOrEqual(before + 60 * 60_000);
+      expect(pull.nextPollAt.getTime()).toBe(clock + 15 * 60_000);
       expect(pull.statusReason).toBeNull();
     }
     clock += 60_000;
     expect(await pollDue(using)).toBe(0);
     expect(calls).toHaveLength(1);
+    await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token');
+    for (const pull of pulls) expect((await pullById(t.db, pull.id))?.rateLimitUntil).toBeNull();
   });
 
   it('waits for the time GitHub gave, not a flat half hour', async () => {
@@ -242,11 +246,78 @@ describe('when GitHub cannot be read', () => {
       const [pull] = await pollLater(using);
       expect(pull!.pollProblem).toBe('rate_limit');
       expect(pull!.nextPollAt.getTime()).toBe(clock + 300_000);
+      for (const repos of [undefined, ['ACME/Gadgets']]) {
+        await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token', repos);
+        expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
+      }
+      await pollDue(using);
+      expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
+      await clearPullLimit(t.db, t.workspaceId, 'github.com', 'app');
+      expect((await pullById(t.db, pull!.id))?.rateLimitUntil).toBeNull();
     } finally {
       forgetGuard(key);
     }
   });
 
+  it.each([false, true])(
+    'routes uncovered watches to a saved token and back to the CLI (App connected: %s)',
+    async (connected) => {
+      await agentOpens(t, chat, GADGETS_3);
+      await agentOpens(t, chat, GADGETS_4);
+      if (connected)
+        await saveAppConnection(
+          t.db,
+          t.workspaceId,
+          'octo',
+          { accessExpiresAt: null, refreshExpiresAt: null },
+          { repos: [], truncated: false },
+        );
+      await t.db.query(
+        "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=CASE WHEN number=3 THEN 'token' ELSE 'app' END WHERE workspace_id=$1",
+        [t.workspaceId],
+      );
+      const github = {
+        ...gitHubDeps(t, stub, secrets),
+        app: { clientId: 'test', slug: 'test', loginUrl: stub.url },
+      };
+      await saveToken(github, 'savedtok-0123456789ABCDEFabcdef');
+      const watches = await tracked(t, chat.conversationId);
+      expect(watches.find((w) => w.number === 3)?.rateLimitUntil).toBeNull();
+      expect(watches.find((w) => w.number === 4)?.rateLimitUntil).toBeNull();
+      await t.db.query(
+        "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=CASE WHEN number=3 THEN 'app' ELSE 'gh_cli' END WHERE workspace_id=$1",
+        [t.workspaceId],
+      );
+      await removeToken(github);
+      const fallback = await tracked(t, chat.conversationId);
+      expect(fallback.find((w) => w.number === 3)?.rateLimitUntil).toBeNull();
+      expect(fallback.find((w) => w.number === 4)?.rateLimitUntil).toBeInstanceOf(Date);
+    },
+  );
+  it('releases host holds for repos newly routed to the changed credential', async () => {
+    await agentOpens(t, chat, GADGETS_3);
+    for (const method of ['app', 'token'] as const) {
+      await t.db.query(
+        "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=$1 WHERE workspace_id=$2",
+        [method === 'app' ? 'token' : 'gh_cli', t.workspaceId],
+      );
+      await clearPullLimit(
+        t.db,
+        t.workspaceId,
+        'github.com',
+        method,
+        method === 'app' ? ['acme/gadgets'] : ['acme/another'],
+      );
+      expect(
+        (
+          await t.db.query(
+            'SELECT id FROM pr_watches WHERE workspace_id=$1 AND rate_limit_until IS NOT NULL',
+            [t.workspaceId],
+          )
+        ).rows,
+      ).toHaveLength(0);
+    }
+  });
   it('checks less often while the hour’s budget is nearly used up', async () => {
     await connectToken(t, secrets);
     await outsidePull({ checks: [check(1, 'test', 'in_progress', null)] });

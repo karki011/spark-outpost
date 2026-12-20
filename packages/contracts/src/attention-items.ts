@@ -8,6 +8,7 @@ export const attentionItemKindSchema = z.enum([
   'run-done',
   'run-failed',
   'shell-alert',
+  'pr-check',
   'pr-clean',
 ]);
 export type AttentionItemKind = z.infer<typeof attentionItemKindSchema>;
@@ -38,11 +39,11 @@ export type AttentionMark = z.infer<typeof attentionMarkSchema>;
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const KEY_PATTERN = new RegExp(
-  `^(?:(approval|flag|run-done|run-failed|shell-alert):(${UUID})|terminal:(${UUID}):(\\d{1,9}):(\\d{1,15})|pr-clean:(${UUID}):([0-9a-f]{7,64}))$`,
+  `^(?:(approval|flag|run-done|run-failed|pr-check|shell-alert):(${UUID})|terminal:(${UUID}):(\\d{1,9}):(\\d{1,15})|pr-clean:(${UUID}):([0-9a-f]{7,64}))$`,
   'i',
 );
 
-type IdKeyKind = 'approval' | 'flag' | 'run-done' | 'run-failed' | 'shell-alert';
+type IdKeyKind = 'approval' | 'flag' | 'run-done' | 'run-failed' | 'pr-check' | 'shell-alert';
 
 export type ParsedAttentionKey =
   | { kind: IdKeyKind; id: string }

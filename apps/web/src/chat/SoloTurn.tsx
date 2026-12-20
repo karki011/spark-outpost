@@ -61,6 +61,7 @@ import { useLineStops } from './turn/use-line-stops.ts';
 import { useReportLeadStep } from '../crew/lead-steps.ts';
 import { TurnCardView } from './turn/TurnCardView.tsx';
 import { turnCards, type TurnCard } from './turn/turn-cards.ts';
+import { SubagentsLine } from './subagents/SubagentsLine.tsx';
 import { useShowAgents } from './subagents/agent-board.ts';
 import { shownSubagents } from './subagents/subagent-view.ts';
 import { runSeconds, soloChild } from './turns.ts';
@@ -252,6 +253,7 @@ export function SoloTurn({
     : undefined;
   const host = finished ? keepCardHost(checkpoints, Boolean(revertible?.revertedAt)) : null;
   const kept = checkpoints.find((approval) => approval.id === host?.approvalId) ?? null;
+  const variant = host?.variant ?? 'turn';
   const feedbackTurn = useFeedbackTurn(detail.conversation.id, turnRunIds(detail, run.id));
 
   const turnRuns = [run, child].filter((candidate): candidate is Run => Boolean(candidate));
@@ -476,13 +478,10 @@ export function SoloTurn({
               side="assistant"
             />
           )}
-          {feedbackTurn && (
-            <TurnFeedback
-              key={host?.variant ?? 'turn'}
-              runId={run.id}
-              variant={host?.variant ?? 'turn'}
-            />
+          {subagents.length > 0 && (
+            <SubagentsLine runId={run.id} rows={subagents} leadModel={modelOf(run)} />
           )}
+          {feedbackTurn && <TurnFeedback key={variant} runId={run.id} variant={variant} />}
           {meta && <span className="turn-meta-line">{meta}</span>}
           <RunUsageMeta run={usageRun} />
           <CacheRebuildNote rebuild={detail.promptCache?.rebuilds[run.id]} />

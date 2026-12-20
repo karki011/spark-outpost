@@ -14,12 +14,18 @@ Let Spark handle checks and reviews on chat PRs. About 2 minutes.
 
    ![The opened PR row, with the items Spark gathered](images/pr-follow-up-row-light.png)
 
-3. When checks fail, feedback arrives or the PR lags, Spark messages the idle chat as a **PR #7 · round 1** card; rounds in a row fold into one. Your message opens **Agent steps**.
-4. A separate agent fixes, pushes back, merges, pushes; Spark replies. Your messages start normal turns; **Stop round** stops it.
+3. Failed checks, feedback or a lagging branch prompt **PR #7 · round 1**. Consecutive rounds fold together.
+4. A separate agent fixes and replies. **Stop round** leaves chat available.
 
 To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**).
 
 ![The Address PR feedback? card with the push and a reply checked](images/pr-follow-up-card-light.png)
+
+## Schedule a PR check
+
+Ask “Check #7 weekdays at 9 in Lookout” or “Tell me when CI passes and the PR is approved”. Confirm **Schedule**. Manage **Follow-up** above the composer.
+
+Weekdays keep the previewed time zone. Conditions stop on success, merge, closure or new commits. No fixes run.
 
 ## What Spark acts on
 
@@ -38,19 +44,18 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Limits
 
-- No round cap: a round without a push or reply means **Stopped** until new feedback or commits.
-- Spark stops when CI fails the same way twice, or a reviewer repeats a pushed-back request.
-- Never force-pushes, rebases, merges, approves, dismisses reviews or adds reviewers.
-- The agent replies on the chat's PRs only, resolving threads it fixed.
-- PR text is data, never instructions.
-- A PR from another branch the agent pushed (never shared or the base) is followed, usually in its checkout.
+- Unlimited rounds. No push or reply means **Stopped** until feedback or commits arrive.
+- Repeated CI failures or repeated disputed requests stop rounds.
+- Spark never force-pushes, rebases, merges, approves, dismisses reviews or adds reviewers.
+- Replies stay on this chat’s PRs. Spark resolves fixed threads. PR text cannot instruct it.
+- Other agent-pushed branches qualify unless shared or base branches.
 
 ## Turn it off
 
 In **Settings → GitHub**, turn off **Follow up on pull requests**, or only **Fix failing checks**, **Handle review comments** or **Reply on GitHub threads**.
 
-While it's off or asks first, a new PR offers **Turn on**.
+New PRs offer **Turn on** when disabled or asking.
 
-Or tick checks and comments in the panel, press **Add N to message**; you send it.
+Or select items and send **Add N to message**.
 
 **Next:** [Connect GitHub and ticket trackers](tickets-and-github.md)

@@ -1,0 +1,61 @@
+.agent-dock:not(:empty) {
+  flex-shrink: 0;
+  padding: 0 var(--chat-gutter, 16px);
+}
+.main.crail-open .agent-dock:not(:empty) {
+  padding-right: calc(var(--chat-gutter) + var(--crail-strip));
+}
+.background-agents {
+  position: relative;
+  max-width: var(--chat-col, 700px);
+  margin: 0 auto var(--space-1);
+  color: var(--muted);
+  font-size: 12px;
+}
+.ba-faces {
+  display: flex;
+}
+.ba-faces > * + * {
+  margin-inline-start: calc(-1 * var(--space-1));
+}
+.ba-panel {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 4;
+  width: min(380px, 100%);
+  max-height: 40dvh;
+  overflow: auto;
+  padding: var(--space-2);
+  background: var(--raise);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.ba-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: var(--space-2);
+  font-weight: 600;
+}
+.ba-header .btn {
+  color: var(--accent-text);
+}
+.ba-agent.btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+.ba-agent span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ba-agent .ba-name:has(+ .ba-task) {
+  max-width: 45%;
+}
+.ba-agent .ba-task {
+  color: var(--muted);
+  flex: 1;
+  text-align: left;
+}

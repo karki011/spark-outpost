@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
   ARTIFACT_KIND_LABELS,
+  conditionLabels,
   editableFields,
   holdsToConfirm,
   repoSizeText,
@@ -17,7 +18,7 @@ import {
 import { approvalsApi } from '../../api/approvals.ts';
 import { useAssistantSpeaker } from '../../api/assistant-identity.ts';
 import { formatBytes } from '../../api/attachments.ts';
-import { WarnIcon } from '../../ui/icons.tsx';
+import { ClockIcon, WarnIcon } from '../../ui/icons.tsx';
 import { HoldToConfirm } from '../../ui/HoldToConfirm.tsx';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { isAllow } from './approval-outcome.ts';
@@ -114,6 +115,23 @@ function Facts({ action }: { action: SparkAction }) {
           <Fact label="Now">{action.currentAssignee ?? 'Unassigned'}</Fact>
           <Fact label="After">{action.to === 'me' ? 'You' : 'Unassigned'}</Fact>
         </dl>
+      );
+    case 'pr_check':
+      if (action.plan.timing.kind !== 'until') return <p>{action.preview}</p>;
+      return (
+        <div className="sac-follow">
+          <span className="follow-label">
+            <ClockIcon />
+            {conditionLabels[action.plan.timing.condition]}
+          </span>
+          <div>
+            {action.repo} #{action.number} · <code>{action.plan.head.slice(0, 7)}</code>
+          </div>
+          <div>Report once in this chat{action.plan.lookout ? ' and Lookout' : ''}, then stop.</div>
+          {action.preview.startsWith('Replace the current follow-up.') && (
+            <strong>Replaces your current follow-up.</strong>
+          )}
+        </div>
       );
     case 'pr_follow_up_round':
       return <PrRoundFacts action={action} />;
@@ -256,6 +274,8 @@ function byline(action: SparkAction, agent: string, secretFiles?: readonly strin
 }
 
 function confirmNote(action: SparkAction, secretFiles?: readonly string[]): string {
+  if (action.action === 'pr_check')
+    return 'A new commit, merge or closure ends this follow-up. No changes will be made to GitHub.';
   const site = siteNote(action, secretFiles);
   if (site) return site;
   const mac =

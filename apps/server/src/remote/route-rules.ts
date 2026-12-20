@@ -232,6 +232,7 @@ DELETE /api/teammates/:id
 PUT /api/workflows/:id
 DELETE /api/workflows/:id
 PUT /api/teammate-default
+POST /api/conversations/:id/pull-requests/:watchId/check-in
 PUT /api/workflows/:id/schedule
 DELETE /api/workflows/:id/schedule
 PUT /api/workflows/:id/triggers

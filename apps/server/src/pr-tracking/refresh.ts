@@ -61,12 +61,15 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function answered(db: Db, target: PullRefreshTarget, waitMs: number) {
   const asked = await requestRefresh(db, target.workspaceId, target.conversationId, target.watchId);
   if (!asked) return { found: false } as const;
+  if (!asked.refreshRequested) return { found: true, problem: 'rate_limit' } as const;
   await db.query('SELECT pg_notify($1, $2)', [POLL_CHANNEL, '']);
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
     await pause(ANSWER_STEP_MS);
     const pull = await pullById(db, target.watchId);
     if (!pull) return { found: false } as const;
+    if (pull.rateLimitUntil && pull.rateLimitUntil.getTime() > Date.now())
+      return { found: true, problem: 'rate_limit' } as const;
     if (!pull.refreshRequested) return { found: true, problem: pull.pollProblem } as const;
   }
   return { found: true, problem: 'no_answer' } as const;

@@ -334,3 +334,49 @@
 .lookout-preview .skel-row {
   min-height: 58px;
 }
+
+.at-results {
+  margin-top: var(--space-5);
+}
+.at-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+}
+.at-results-head h2 {
+  font-size: 14px;
+  margin: 0;
+}
+.at-results .at-result {
+  width: 100%;
+  gap: var(--space-2);
+  text-align: left;
+  justify-content: start;
+}
+.at-result-name,
+.at-result-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.at-result-label {
+  margin-left: auto;
+  max-width: 45%;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.at-results .at-result[data-kind='pr-check'] {
+  height: auto;
+  min-height: 36px;
+  padding-block: 6px;
+}
+.at-result[data-kind='pr-check'] .at-result-label {
+  max-width: 60%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 1.45;
+}

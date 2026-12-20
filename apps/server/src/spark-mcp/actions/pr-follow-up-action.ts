@@ -1,3 +1,5 @@
+import { PR_CHECK_GUIDANCE } from '../guide/pr-check.ts';
+import { scheduleInput, proposeCheck } from './pr-check.ts';
 import { z } from 'zod';
 import type { FeedbackState, SparkAction } from '@spark-outpost/contracts';
 import {
@@ -146,18 +148,21 @@ async function messageRound(
 
 export const prFollowUpRoundTool = sparkTool({
   name: 'spark_pr_follow_up_round',
-  title: 'Start, stop or message a PR follow-up round',
+  title: 'Schedule a PR check or manage a follow-up round',
   acts: true,
   needs: 'pull_requests',
   description:
+    PR_CHECK_GUIDANCE +
+    ' Choose exactly one timing: until, minutes, at (ISO with offset), weekdays (local HH:mm) or checksFinish=true. Optional repo (owner/repo). ' +
     'A follow-up round on a pull request Spark opened (default: this chat\'s) is run by a separate follow-up agent in the chat\'s worktree. action "start" (the default) asks Spark for one more round: pass item labels (F1, F2, …) from spark_pr_follow_up to include items Spark held back; with no labels it takes every open item except held ones; the push and GitHub replies follow the chat\'s autonomy level. action "stop" stops this chat\'s running round at once, before you or the user change the same work; its edits so far stay and nothing more is pushed. action "message" sends the running round\'s agent a note, for example to wait, to leave a file alone or what changed. ' +
     ACTION_NOTE,
   input: {
+    schedule: scheduleInput.optional(),
     number: pullNumberInput,
     action: z
-      .enum(['start', 'stop', 'message'])
+      .enum(['start', 'stop', 'message', 'schedule'])
       .optional()
-      .describe('start (default), stop the running round, or message its agent.'),
+      .describe('schedule a status check, start (default), stop or message a fix round.'),
     message: z.string().trim().min(1).max(4000).optional().describe('For action "message".'),
     items: z
       .array(
@@ -171,6 +176,11 @@ export const prFollowUpRoundTool = sparkTool({
       .describe('Item labels to include, e.g. ["F2", "F5"].'),
   },
   run: (args, context) => {
+    if (args.action === 'schedule' || args.schedule) {
+      if (args.action !== 'schedule' || !args.schedule)
+        throw new SparkToolError('Use action schedule with a schedule.');
+      return proposeCheck(context, args.number, args.schedule);
+    }
     if (args.action === 'stop') return stopRound(context, args.number);
     if (args.action === 'message') return messageRound(context, args);
     return askForRound(context, args);

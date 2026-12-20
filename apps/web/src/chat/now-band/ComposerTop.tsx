@@ -1,4 +1,5 @@
 import type { ConversationDetail, Run } from '@spark-outpost/contracts';
+import { AgentDockTarget } from '../subagents/BackgroundAgents.tsx';
 import { ComposerStatus } from '../status/ComposerStatus.tsx';
 import type { StatusStore } from '../status/status-store.ts';
 import type { StopControl } from '../use-stop.ts';
@@ -17,6 +18,7 @@ interface ComposerTopProps {
 export function ComposerTop({ store, detail, activeRunId, stop, queued }: ComposerTopProps) {
   return (
     <>
+      <AgentDockTarget />
       <ComposerStatus
         store={store}
         runs={detail?.runs ?? NO_RUNS}

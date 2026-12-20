@@ -28,6 +28,7 @@ import { createTtlCache, GH_CLI_TTL_MS, type TtlCache } from './gh-cli-cache.ts'
 import { appRequest, appTokensSaved, forgetAppTokens } from './app-tokens.ts';
 import { restConnection, type GitHubConnection, type GitHubRequest } from './connection.ts';
 import { validateToken } from './token.ts';
+import { clearPullLimit } from '../../persistence/tracked-pulls.ts';
 import { forgetGuard, guarded } from './guard.ts';
 import { ghCliRequest, tokenRequest } from './transports.ts';
 
@@ -271,6 +272,8 @@ export async function disconnectApp(deps: GitHubDeps): Promise<GitHubConnectionS
   await deleteAppConnection(deps.db, deps.workspaceId);
   await deps.secrets.delete('github-app').catch(() => undefined);
   forgetAppTokens(deps.workspaceId);
+  forgetGuard({ workspaceId: deps.workspaceId, host: DEFAULT_GITHUB_HOST, method: 'app' });
+  await clearPullLimit(deps.db, deps.workspaceId, DEFAULT_GITHUB_HOST, 'app');
   forgetGhCli(deps);
   return gitHubStatus(deps);
 }
@@ -285,6 +288,12 @@ async function projectRepos(deps: GitHubDeps, host: string): Promise<RemoteRepo[
   return [...repos.values()];
 }
 
+async function resetTokenLimit(deps: GitHubDeps, host: string, removed: boolean) {
+  forgetGuard({ workspaceId: deps.workspaceId, host, method: 'token' });
+  const app = host === GITHUB_APP_HOST ? await signedInApp(deps) : null;
+  await clearPullLimit(deps.db, deps.workspaceId, host, 'token', app?.repos ?? [], removed);
+}
+
 export async function saveToken(
   deps: GitHubDeps,
   rawToken: string,
@@ -295,13 +304,15 @@ export async function saveToken(
   const info = await validateToken(host, request, await projectRepos(deps, host));
   await deps.secrets.set('github', token);
   await saveGitHubToken(deps.db, deps.workspaceId, info);
-  forgetGuard({ workspaceId: deps.workspaceId, host, method: 'token' });
+  await resetTokenLimit(deps, host, false);
   forgetGhCli(deps);
   return gitHubStatus(deps);
 }
 
 export async function removeToken(deps: GitHubDeps): Promise<GitHubConnectionStatus> {
+  const token = await gitHubToken(deps.db, deps.workspaceId);
   await deleteGitHubToken(deps.db, deps.workspaceId);
+  if (token) await resetTokenLimit(deps, token.host, true);
   await deps.secrets.delete('github').catch(() => undefined);
   forgetGhCli(deps);
   return gitHubStatus(deps);

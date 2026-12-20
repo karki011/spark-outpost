@@ -1,3 +1,5 @@
+import { GitHubBackoff } from '../ship/github/rate-limit.ts';
+import { readScheduledPull } from '../pr-tracking/check-ins.ts';
 import { hostPace } from '../ship/github/guard.ts';
 import { advisorEntry } from '../providers/catalog.ts';
 import { getApproval } from '../persistence/approvals.ts';
@@ -293,17 +295,19 @@ async function afterSave(deps: FollowUpDeps, before: TrackedPull, saved: Tracked
 
 export interface Polled {
   pull: TrackedPull;
-  rateLimited: boolean;
+  rateLimited: boolean | GitHubBackoff;
 }
 
 async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
+  const now = nowOf(deps);
+  if (pull.rateLimitUntil && pull.rateLimitUntil > now) return { pull, rateLimited: false };
   const settings = await prFollowUpSettings(deps.db, pull.workspaceId);
   let next: TrackedPull;
-  let rateLimited = false;
+  let rateLimited: boolean | GitHubBackoff = false;
   try {
     next = { ...(await advance(deps, pull, settings)), lastError: null, pollProblem: null };
   } catch (error) {
-    rateLimited = isRateLimited(error);
+    rateLimited = error instanceof GitHubBackoff ? error : isRateLimited(error);
     next = failed(pull, error);
   }
   const saved = { ...schedule(deps, await withClean(deps, next)), refreshRequested: false };
@@ -316,9 +320,13 @@ export async function pollWatch(deps: FollowUpDeps, pull: TrackedPull): Promise<
   return (await poll(deps, pull)).pull;
 }
 
-async function pauseHost(deps: FollowUpDeps, limited: TrackedPull): Promise<void> {
+async function pauseHost(
+  deps: FollowUpDeps,
+  limited: TrackedPull,
+  backoff: GitHubBackoff | null,
+): Promise<void> {
   const now = nowOf(deps).getTime();
-  const reset = hostPace(limited.workspaceId, limited.host, now).until;
+  const reset = backoff?.until ?? 0;
   const until = new Date(reset > now ? reset : now + MAX_INTERVAL_SECONDS * 1000);
   await deferPulls(
     deps.db,
@@ -326,6 +334,7 @@ async function pauseHost(deps: FollowUpDeps, limited: TrackedPull): Promise<void
     limited.host,
     until,
     limited.lastError ?? RATE_LIMIT_LINE,
+    backoff?.method ?? null,
   );
 }
 
@@ -335,12 +344,32 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
   let polled = 0;
   for (const pull of pulls) {
     const key = `${pull.workspaceId} ${pull.host}`;
-    if (paused.has(key)) continue;
+    if (paused.has(key) || (pull.rateLimitUntil && pull.rateLimitUntil > nowOf(deps))) continue;
+    const regularDue =
+      (pull.phase !== 'done' || pull.prState === 'closed' || pull.refreshRequested) &&
+      pull.nextPollAt <= nowOf(deps);
+    if (pull.checkIn?.requested && (!regularDue || busy(pull))) {
+      const backoff = await readScheduledPull(deps, pull);
+      if (backoff) {
+        paused.add(key);
+        await pauseHost(
+          deps,
+          { ...pull, lastError: RATE_LIMIT_LINE },
+          backoff instanceof GitHubBackoff ? backoff : null,
+        );
+        continue;
+      }
+      if (!regularDue) continue;
+    }
     const result = await poll(deps, pull);
     polled += 1;
     if (!result.rateLimited) continue;
     paused.add(key);
-    await pauseHost(deps, result.pull);
+    await pauseHost(
+      deps,
+      result.pull,
+      result.rateLimited instanceof GitHubBackoff ? result.rateLimited : null,
+    );
   }
   return polled;
 }

@@ -39,6 +39,8 @@ Spark remembers **Show** for each camp.
 
 **Lookout** brings your active chats together across camps. For a different session, choose **Search & commands → All sessions**. Choose **Filter chats** to narrow the list or maps. Open a row to respond in its chat.
 
+**New results** shows the latest unread outcome per visible chat, including failed turns and passing PR checks. Opening the chat marks its updates as read.
+
 Both maps show only camps with open chats that match your filters. Chats in **History** and hidden workflow runs don’t count.
 
 In **Lookout**, choose **World map** to find a camp or chat. Use the arrow keys to pan and **Home** to fit all camps. Open a chat beside the map to reply without leaving it.

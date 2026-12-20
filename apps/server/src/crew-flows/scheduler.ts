@@ -1,3 +1,4 @@
+import { checkPullSchedules } from '../pr-tracking/check-ins.ts';
 import { decideDue, type DueAction } from '@spark-outpost/contracts';
 import { resolveRunTarget } from '../api/run-target.ts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
@@ -192,6 +193,9 @@ export async function checkSchedules(deps: SchedulerDeps): Promise<void> {
   const { db, workspaceId } = deps;
   const paused = await sparkPaused(db, workspaceId);
   if (!paused) {
+    await checkPullSchedules(db, workspaceId, now).catch((error: unknown) =>
+      console.error('PR check failed', error),
+    );
     for (const claim of await reclaimStrandedSlots(db, workspaceId, now, STRANDED_CLAIM_MS)) {
       await launch(deps, claim);
     }

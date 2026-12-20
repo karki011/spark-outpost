@@ -5,7 +5,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { sparkAvailability, type SparkAvailability } from './availability.ts';
 import type { SparkScope, SparkToolDeps } from './deps.ts';
-import { sparkInstructionsFor, sparkMcpServer, sparkToolsFor } from './server.ts';
+import { offersPrChecks, sparkInstructionsFor, sparkMcpServer, sparkToolsFor } from './server.ts';
 import { endMacRun } from '../mac-control/end-run.ts';
 import { endBrowserRun } from './tools/browser/end-run.ts';
 import { auditInvalidMacCall } from './tools/mac/invalid-input.ts';
@@ -14,6 +14,7 @@ export interface SparkGrant {
   url: string;
   token: string;
   offered?: string;
+  prChecks?: boolean;
   revoke(): void;
   endTurn?(runId: string): void;
 }
@@ -27,9 +28,13 @@ export interface SparkMcpHost {
   close(): Promise<void>;
 }
 
-function offeredTools(scope: SparkScope, available: SparkAvailability): string {
-  const names = sparkToolsFor(scope, available).map((tool) => tool.name);
-  return JSON.stringify([names, sparkInstructionsFor(available)]);
+function offeredTools(scope: SparkScope, available: SparkAvailability) {
+  const tools = sparkToolsFor(scope, available);
+  const names = tools.map((tool) => tool.name);
+  return {
+    offered: JSON.stringify([names, sparkInstructionsFor(available, tools)]),
+    prChecks: offersPrChecks(tools),
+  };
 }
 
 const GRANT_KEY = /^[0-9a-f]{64}$/;
@@ -199,7 +204,7 @@ export async function startSparkMcpHost(
     return {
       url,
       token,
-      offered: offeredTools(scope, available),
+      ...offeredTools(scope, available),
       revoke: () => {
         grants.delete(key);
         for (const [callKey, controller] of calls) {

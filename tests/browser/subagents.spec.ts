@@ -133,8 +133,8 @@ test('Agent TV redirects through the lead composer without replacing a draft or 
   );
   const input = await ask(page, 'Split the work #build #subagentshold');
   const working = page.locator('.msg.ai').last();
-  await expect(working.locator('.sl-worker[data-state="working"]')).toHaveCount(2, {
-    timeout: 30_000,
+  await expect(page.getByRole('button', { name: 'Background work · 2 agents' })).toBeVisible({
+    timeout: 30000,
   });
   await expect(working.locator('.turn-working b')).toHaveText('Waiting on 2 sub-agents');
   await input.fill('Keep my draft');
@@ -179,22 +179,33 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
 }) => {
   const input = await ask(page, 'Split the work #build #subagentshold');
   const turn = page.locator('.msg.ai').last();
-  await expect(turn.locator('.sl-worker[data-state="working"]')).toHaveCount(2, {
-    timeout: 30_000,
-  });
+  const toggle = page.getByRole('button', { name: 'Background work · 2 agents' });
+  await expect(toggle).toBeVisible({ timeout: 30000 });
   await expect(turn.locator('.turn-working b')).toHaveText('Waiting on 2 sub-agents');
-  await expect(turn.locator('.sl-state')).toHaveCount(0);
-  await expect(turn.getByRole('list', { name: 'Agent progress' })).toBeVisible();
-  await expect(turn.locator('.sl-worker .sl-name')).toHaveText(['Explorer', 'Tests']);
-  await expect(turn.locator('.sl-worker .chat-face')).toHaveCount(2);
-  await expect(turn.locator('.sl-scout[data-working]')).toHaveCount(0);
+  await expect(turn.getByRole('list', { name: 'Agent progress' })).toHaveCount(0);
+  await expect(toggle.locator('.chat-face')).toHaveCount(2);
+  await toggle.click();
+  const workers = page.getByRole('group', { name: 'Background agents' });
+  await expect(
+    workers.getByRole('button', { name: 'Explore Find the routes', exact: true }),
+  ).toBeVisible();
+  await expect(workers).toContainText('Tests');
+  await shot(page, 'background-agents.png');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(workers).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await toggle.click();
+  await expect(workers).toBeInViewport();
+  await shot(page, 'background-agents-phone.png');
+  await page.setViewportSize({ width: 1400, height: 900 });
   await expect(mood(page)).toHaveText('waiting on 2 sub-agents');
   await expect(turn.locator('.turn-working')).toBeVisible();
   await expect(turn.locator('.trow', { hasText: 'Starting a subagent' })).toHaveCount(0);
   await expect(cardsIn(turn)).toHaveCount(0);
   await expect(turn).not.toContainText('Read routes.ts');
 
-  await turn.getByRole('button', { name: 'View agents' }).click();
+  await workers.getByRole('button', { name: 'View agents (2)' }).click();
   const panel = page.locator('#work-panel');
   const heading = panel.getByRole('heading', { name: 'Agents · 2' });
   await expect(heading).toBeFocused();
@@ -251,7 +262,7 @@ test('a turn shows its sub-agents as one line and as cards in the work panel, an
 
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(agentsLine(turn)).toHaveText('2 agents · 2 stopped', { timeout: 30_000 });
-  await expect(turn.locator('.sl-worker .sl-state')).toHaveText(['Stopped', 'Stopped']);
+  await expect(turn.locator('.sl')).toHaveCount(0);
   await expect(turn.locator('.sl-scout[data-working]')).toHaveCount(0);
 });
 
@@ -357,6 +368,7 @@ test('a Claude turn picks up again on its own when its background work reports',
   await expect(turn).toContainText('Schema finished: turns live in events.', { timeout: 30_000 });
   await expect(mood(page)).toHaveText('done');
   await expect(agentsLine(turn)).toHaveText('1 agent · 1 done');
+  await expect(page.locator('.sl, .background-agents')).toHaveCount(0);
 });
 
 test('a finished lead shows stale working workers as inactive after reload', async ({ page }) => {
@@ -369,7 +381,8 @@ test('a finished lead shows stale working workers as inactive after reload', asy
   );
   await page.reload();
   const turn = page.locator('.msg.ai').last();
-  await expect(turn.locator('.sl-state')).toHaveText(['Inactive', 'Inactive', 'Inactive']);
+  await expect(turn.locator('.turn-meta .sl-history')).toBeAttached();
+  await expect(turn.locator('.sl')).toHaveCount(0);
   await turn.getByRole('button', { name: 'View agents' }).click();
   const panel = page.locator('#work-panel');
   await expect(cardsIn(panel)).toHaveCount(3);

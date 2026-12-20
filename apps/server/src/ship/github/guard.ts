@@ -29,7 +29,7 @@ function guardFor(key: GuardKey): Guard {
 
 export function guarded(request: GitHubRequest, key: GuardKey, now: () => number): GitHubRequest {
   const guard = guardFor(key);
-  return honouringRateLimit(conditional(request, guard.cache), guard.limit, now);
+  return honouringRateLimit(conditional(request, guard.cache), guard.limit, now, key.method);
 }
 
 export function forgetGuard(key: GuardKey): void {

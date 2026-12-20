@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { emptySubagentRecord, type SubagentRow } from '@spark-outpost/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AgentDockProvider, AgentDockTarget, TurnAgents } from './BackgroundAgents.tsx';
 import { OpenAgentsContext, SubagentsLine } from './SubagentsLine.tsx';
 
 const scrolled = vi.fn();
@@ -31,77 +32,42 @@ const rows = [row('a', 'done'), row('b', 'working'), row('c', 'working')];
 
 describe('SubagentsLine', () => {
   it('renders nothing without sub-agents', () => {
-    const { container } = render(<SubagentsLine runId="run-1" rows={[]} live />);
+    const { container } = render(<SubagentsLine runId="run-1" rows={[]} />);
     expect(container.firstChild).toBeNull();
   });
 
-  it('shows every worker with its identity, role and current status', () => {
-    const workers = [
-      { ...row('a', 'working'), name: 'Builder: composer' },
-      { ...row('b', 'done'), name: 'Verifier' },
-      row('c', 'failed'),
-      row('d', 'cancelled'),
-      row('e', 'done'),
-      row('f', 'working'),
-    ];
-    const { container } = render(<SubagentsLine runId="run-all" rows={workers} live />);
-    const list = screen.getByRole('list', { name: 'Agent progress' });
-    const items = within(list).getAllByRole('listitem');
-    expect(items).toHaveLength(6);
-    expect(items.map((item) => item.getAttribute('data-worker-id'))).toEqual([
-      'a',
-      'b',
-      'c',
-      'd',
-      'e',
-      'f',
-    ]);
-    expect(within(items[0]!).getByRole('button').getAttribute('title')).toBe(
-      'Builder: composer · Look around.',
+  it('hides finished workers even while a background task keeps the lead alive', () => {
+    const ended = Array.from({ length: 34 }, (_, i) => row(String(i), 'done'));
+    const renderTurn = (live: boolean, workers: SubagentRow[]) => (
+      <TurnAgents runId="run" rows={workers} live={live} leadModel={null} />
     );
-    expect(within(items[2]!).getByText('Agent c')).toBeTruthy();
-    expect(within(items[0]!).getByText('Builder')).toBeTruthy();
-    expect(within(items[1]!).queryByText('Verifier')).toBeNull();
-    expect(within(items[1]!).getByRole('button', { name: 'Verifier, Done' })).toBeTruthy();
-    expect(container.querySelectorAll('.sl-worker .chat-face')).toHaveLength(6);
-    expect(
-      [...container.querySelectorAll('.sl-state')].map((element) => element.textContent),
-    ).toEqual(['Failed', 'Stopped']);
-    expect(screen.getByRole('status').classList.contains('sr-only')).toBe(true);
+    const mixed = [
+      ...ended,
+      row('failed', 'failed'),
+      row('stopped', 'cancelled'),
+      row('only', 'working'),
+    ];
+    const { container, rerender } = render(renderTurn(true, mixed));
+    expect(container.querySelectorAll('.chat-face')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Agent only, Working' })).toBeTruthy();
+    rerender(renderTurn(true, ended));
+    expect(container.firstChild).toBeNull();
+    rerender(renderTurn(false, mixed));
+    expect(container.firstChild).toBeNull();
   });
 
-  it('does not imply that a stale worker is still working once the turn has ended', () => {
-    const { container } = render(<SubagentsLine runId="run-1" rows={rows} live={false} />);
-    expect(container.querySelectorAll('.sl-scout[data-working]')).toHaveLength(0);
-    expect(screen.queryByText('Working')).toBeNull();
+  it('keeps historical cards accessible without any preview faces', () => {
+    const { container } = render(<SubagentsLine runId="run-1" rows={rows} />);
+    expect(container.querySelector('.chat-face')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'View agents' }));
     expect(screen.getAllByText('Inactive')).toHaveLength(2);
-    expect(screen.getByRole('status').textContent).toBe('3 agents · 1 done');
-  });
-
-  it('folds into one chip once every worker is done and keeps the row while one runs', () => {
-    const builders = ['a', 'b', 'c'].map((id) => ({ ...row(id, 'done'), name: `Builder ${id}` }));
-    const { container, rerender } = render(<SubagentsLine runId="run-1" rows={builders} live />);
-    expect(container.querySelector('.sl-done')?.textContent).toBe('3 builders done');
-    expect(container.querySelectorAll('.sl-worker')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'View agents' })).toBeTruthy();
-
-    rerender(<SubagentsLine runId="run-1" rows={[...builders.slice(1), row('d', 'done')]} live />);
-    expect(container.querySelector('.sl-done')?.textContent).toBe('3 agents done');
-
-    rerender(<SubagentsLine runId="run-1" rows={[...builders, row('d', 'failed')]} live />);
-    expect(container.querySelector('.sl-done')).toBeNull();
-    rerender(<SubagentsLine runId="run-1" rows={[...builders, row('d', 'working')]} live />);
-    expect(container.querySelectorAll('.sl-worker')).toHaveLength(4);
-
-    rerender(<SubagentsLine runId="run-1" rows={builders.slice(0, 1)} live />);
-    expect(container.querySelector('.sl-done')?.textContent).toBe('1 builder done');
   });
 
   it('opens the agents in the side panel', () => {
     const open = vi.fn();
     render(
       <OpenAgentsContext value={open}>
-        <SubagentsLine runId="run-1" rows={rows} live />
+        <TurnAgents runId="run-1" rows={rows} live leadModel={null} />
       </OpenAgentsContext>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'View agents' }));
@@ -112,7 +78,7 @@ describe('SubagentsLine', () => {
     const open = vi.fn();
     render(
       <OpenAgentsContext value={open}>
-        <SubagentsLine runId="run-1" rows={rows} live />
+        <TurnAgents runId="run-1" rows={rows} live leadModel={null} />
       </OpenAgentsContext>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Agent b, Working' }));
@@ -120,7 +86,7 @@ describe('SubagentsLine', () => {
   });
 
   it('shows the cards in place where there is no side panel', () => {
-    render(<SubagentsLine runId="run-1" rows={rows} live />);
+    render(<TurnAgents runId="run-1" rows={rows} live leadModel={null} />);
     const view = screen.getByRole('button', { name: 'View agents' });
     fireEvent.click(view);
     expect(view.getAttribute('aria-expanded')).toBe('true');
@@ -135,7 +101,7 @@ describe('SubagentsLine', () => {
       ...entry,
       steps: [{ name: 'Read `a.ts`', done: true }],
     }));
-    render(<SubagentsLine runId="run-1" rows={detailed} live />);
+    render(<TurnAgents runId="run-1" rows={detailed} live leadModel={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'Agent c, Working' }));
     const names = [
       ...screen.getByRole('list', { name: 'Sub-agents' }).querySelectorAll('.ac-name'),
@@ -148,57 +114,41 @@ describe('SubagentsLine', () => {
     expect(document.activeElement).toBe(names[1]);
     expect(scrolled).toHaveBeenCalled();
   });
+});
 
-  describe('with more than four workers', () => {
-    const six = [
-      ...['a', 'b', 'c', 'd'].map((id) => ({ ...row(id, 'done'), name: 'Builder' })),
-      { ...row('e', 'working'), name: 'Builder' },
-      { ...row('f', 'failed'), name: 'Reviewer' },
-    ];
-
-    it('shows one face button per worker with no count line', () => {
-      const { container } = render(<SubagentsLine runId="run-six" rows={six} live />);
-      expect(container.querySelector('.sl-line')?.textContent).not.toContain('Builders');
-      const list = screen.getByRole('list', { name: 'Agent progress' });
-      const items = within(list).getAllByRole('listitem');
-      expect(items.map((item) => item.getAttribute('data-worker-id'))).toEqual([
-        'a',
-        'b',
-        'c',
-        'd',
-        'e',
-        'f',
-      ]);
-      expect(within(list).getAllByRole('button')).toHaveLength(6);
-      expect(within(items[0]!).getByRole('button').textContent).toBe('');
-      expect(within(items[0]!).getByRole('button', { name: 'Builder, Done' })).toBeTruthy();
-      expect(within(items[4]!).getByRole('button', { name: 'Builder, Working' })).toBeTruthy();
-      expect(within(items[5]!).getByText('Failed')).toBeTruthy();
-      expect(within(items[5]!).getByText('Reviewer')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'View agents' })).toBeTruthy();
-    });
-
-    it('opens the clicked worker from its face', () => {
-      const open = vi.fn();
-      render(
-        <OpenAgentsContext value={open}>
-          <SubagentsLine runId="run-six" rows={six} live />
-        </OpenAgentsContext>,
-      );
-      fireEvent.click(screen.getAllByRole('button', { name: 'Builder, Done' })[0]!);
-      fireEvent.click(screen.getByRole('button', { name: 'Reviewer, Failed' }));
-      expect(open.mock.calls).toEqual([
-        ['run-six', 'a'],
-        ['run-six', 'f'],
-      ]);
-    });
-
-    it('keeps three workers as they were', () => {
-      const { container } = render(<SubagentsLine runId="run-three" rows={rows} live />);
-      expect(container.querySelectorAll('.sl-worker')).toHaveLength(3);
-      expect(
-        within(screen.getByRole('list', { name: 'Agent progress' })).getAllByRole('button'),
-      ).toHaveLength(3);
-    });
-  });
+it('bounds the live agent preview, opens a worker, and keeps another turn inline', () => {
+  const open = vi.fn();
+  const workers = Array.from({ length: 32 }, (_, i) => row(String(i), 'working'));
+  const preview = (runId: string, agents = workers) => (
+    <AgentDockProvider runId={runId}>
+      <AgentDockTarget />
+      <OpenAgentsContext value={open}>
+        <TurnAgents runId="run" rows={agents} live leadModel={null} />
+      </OpenAgentsContext>
+    </AgentDockProvider>
+  );
+  const { container, rerender } = render(preview('run'));
+  const status = within(container).getByRole('status');
+  expect(status.textContent).toBe('32 agents working');
+  const element = container.querySelector<HTMLElement>('.agent-dock')!;
+  expect(container.querySelector('.sl')).toBeNull();
+  expect(element.querySelectorAll('.chat-face')).toHaveLength(3);
+  fireEvent.click(within(element).getByRole('button', { name: 'Background work · 32 agents' }));
+  const list = within(element).getByRole('group', { name: 'Background agents' });
+  expect(within(list).getAllByRole('button')).toHaveLength(6);
+  fireEvent.click(within(list).getByText('Agent 0'));
+  expect(open).toHaveBeenCalledWith('run', '0');
+  expect(within(element).queryByRole('group')).toBeNull();
+  rerender(
+    preview(
+      'run',
+      workers.map((w) => ({ ...w, state: 'done' })),
+    ),
+  );
+  expect(element.childElementCount).toBe(0);
+  expect(container.querySelector('.sl')).toBeNull();
+  expect(status.textContent).toBe('No agents working');
+  rerender(preview('other'));
+  expect(element.childElementCount).toBe(0);
+  expect(container.querySelector('.sl')).toBeTruthy();
 });

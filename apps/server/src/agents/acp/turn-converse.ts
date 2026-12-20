@@ -101,7 +101,9 @@ async function startSession(context: TurnContext, gates: TurnGates): Promise<Ses
     ),
     turn.spark,
     policy !== null,
-    spark ? workspace.spark : null,
+    spark && workspace.spark
+      ? { ...workspace.spark, prChecks: tools?.grant.prChecks === true }
+      : null,
   );
   const plan = newSessionRequest({
     agentName: definition.name,

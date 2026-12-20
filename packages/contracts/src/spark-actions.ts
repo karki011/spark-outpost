@@ -1,3 +1,4 @@
+import { checkPlan } from './pr-check-in.ts';
 import { z } from 'zod';
 import {
   workflowControlActionSchema,
@@ -226,6 +227,16 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   assignTicketActionSchema,
   openPullRequestActionSchema,
   prFollowUpActionSchema,
+  z.object({
+    action: z.literal('pr_check'),
+    watchId: z.uuid(),
+    repo: z.string(),
+    number: z.number(),
+    plan: checkPlan,
+    removedId: z.uuid().nullable().optional(),
+    version: z.uuid().nullable(),
+    preview: z.string(),
+  }),
   prFollowUpRoundActionSchema,
   createTeammateActionSchema,
   updateTeammateActionSchema,
@@ -284,6 +295,7 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   assign_ticket: [],
   open_pr: ['title', 'body'],
   pr_follow_up: ['skip'],
+  pr_check: [],
   pr_follow_up_round: [],
   create_teammate: [],
   update_teammate: [],
@@ -374,6 +386,11 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
     question: 'Address PR feedback?',
     confirm: 'Push and reply',
     doing: 'Pushing the fixes and replying…',
+  },
+  pr_check: {
+    question: 'Schedule a read-only PR check?',
+    confirm: 'Schedule',
+    doing: 'Scheduling…',
   },
   pr_follow_up_round: {
     question: 'Start a PR follow-up round?',

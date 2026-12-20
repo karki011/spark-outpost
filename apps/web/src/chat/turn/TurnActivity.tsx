@@ -3,7 +3,7 @@ import { modelOf } from '../../crew/chat-agent.ts';
 import { BackgroundWork } from '../BackgroundWork.tsx';
 import { BackgroundStrip } from '../background/BackgroundStrip.tsx';
 import { backgroundNote } from '../background/background-note.ts';
-import { SubagentsLine } from '../subagents/SubagentsLine.tsx';
+import { TurnAgents } from '../subagents/BackgroundAgents.tsx';
 import { WorkingLine } from './TurnParts.tsx';
 import { backgroundStep, type LeadStep } from './live-label.ts';
 import type { LineStops } from './use-line-stops.ts';
@@ -61,7 +61,7 @@ export function TurnActivity({
             stops={stops}
           />
         ))}
-      <SubagentsLine runId={run.id} rows={subagents} live={working} leadModel={modelOf(run)} />
+      <TurnAgents runId={run.id} rows={subagents} live={working} leadModel={modelOf(run)} />
     </>
   );
 }
