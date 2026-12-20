@@ -84,7 +84,7 @@ export function startAttentionFeed(options: AttentionFeedOptions): AttentionFeed
     chatListSchema.safeParse(await fetchJson('/api/conversations')).data ?? null;
 
   const attentionItems = async (): Promise<AttentionItem[] | null> =>
-    attentionListSchema.safeParse(await fetchJson('/api/attention')).data?.items ?? null;
+    attentionListSchema.safeParse(await fetchJson('/api/attention?prChecks=1')).data?.items ?? null;
 
   const reportChanged = (report: AttentionReport) => {
     const next = JSON.stringify(report);

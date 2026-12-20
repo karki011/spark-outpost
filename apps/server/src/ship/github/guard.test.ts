@@ -35,12 +35,16 @@ describe('the GitHub guard', () => {
   it('preserves other sign-in budgets when a connection changes', async () => {
     for (const method of ['token', 'app', 'gh_cli'] as const) {
       const spent = guarded(answering(budget(0), 403), key('changed', method), () => NOW);
-      await expect(spent('GET', '/user')).rejects.toMatchObject({ status: 429 });
+      await expect(spent('GET', '/user')).rejects.toMatchObject({
+        status: 429,
+        method,
+        until: RESET * 1000,
+      });
     }
     forgetGuard(key('changed', 'token'));
     expect(hostPace('changed', 'github.com', NOW).until).toBe(RESET * 1000);
     forgetGuard(key('changed', 'app'));
-    expect(hostPace('changed', 'github.com', NOW).method).toBe('gh_cli');
+    expect(hostPace('changed', 'github.com', NOW).until).toBe(RESET * 1000);
     forgetGuard(key('changed', 'gh_cli'));
     expect(hostPace('changed', 'github.com', NOW).until).toBe(0);
   });

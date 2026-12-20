@@ -65,7 +65,7 @@ function server(): Server {
       lists += 1;
       return Promise.resolve(Response.json(chats));
     }
-    if (input === `${ORIGIN}/api/attention`) {
+    if (input === `${ORIGIN}/api/attention?prChecks=1`) {
       const items = chats.some((chat) => chat.needsInput) ? [cardItem(read)] : [];
       return Promise.resolve(Response.json({ items }));
     }

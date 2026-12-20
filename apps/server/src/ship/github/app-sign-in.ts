@@ -82,7 +82,7 @@ async function connect(deps: SignInDeps, tokens: AppTokens): Promise<void> {
   await storeAppTokens(deps, tokens);
   await saveAppConnection(deps.db, deps.workspaceId, login, tokenTimes(tokens), repos);
   forgetGuard({ workspaceId: deps.workspaceId, host: GITHUB_APP_HOST, method: 'app' });
-  await clearPullLimit(deps.db, deps.workspaceId, GITHUB_APP_HOST, 'app');
+  await clearPullLimit(deps.db, deps.workspaceId, GITHUB_APP_HOST, 'app', repos.repos);
   deps.onConnected?.();
 }
 

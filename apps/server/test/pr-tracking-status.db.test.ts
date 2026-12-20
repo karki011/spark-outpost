@@ -215,12 +215,11 @@ describe('when GitHub cannot be read', () => {
         ),
     };
 
-    const before = clock;
     const pulls = await pollLater(using);
     expect(calls).toHaveLength(1);
     for (const pull of pulls) {
       expect(pull.lastError).toMatch(/^GitHub's rate limit is used up\. Try again after /);
-      expect(pull.nextPollAt.getTime()).toBeGreaterThanOrEqual(before + 60 * 60_000);
+      expect(pull.nextPollAt.getTime()).toBe(clock + 15 * 60_000);
       expect(pull.statusReason).toBeNull();
     }
     clock += 60_000;
@@ -244,7 +243,7 @@ describe('when GitHub cannot be read', () => {
       const [pull] = await pollLater(using);
       expect(pull!.pollProblem).toBe('rate_limit');
       expect(pull!.nextPollAt.getTime()).toBe(clock + 300_000);
-      await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token');
+      await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token', ['ACME/Gadgets']);
       expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
       await clearPullLimit(t.db, t.workspaceId, 'github.com', 'app');
       expect((await pullById(t.db, pull!.id))?.rateLimitUntil).toBeNull();
@@ -253,6 +252,30 @@ describe('when GitHub cannot be read', () => {
     }
   });
 
+  it('releases host holds for repos newly routed to the changed credential', async () => {
+    await agentOpens(t, chat, GADGETS_3);
+    for (const method of ['app', 'token'] as const) {
+      await t.db.query(
+        "UPDATE pr_watches SET rate_limit_until=now()+interval '1 hour',rate_limit_method=$1 WHERE workspace_id=$2",
+        [method === 'app' ? 'token' : 'gh_cli', t.workspaceId],
+      );
+      await clearPullLimit(
+        t.db,
+        t.workspaceId,
+        'github.com',
+        method,
+        method === 'app' ? ['acme/gadgets'] : [],
+      );
+      expect(
+        (
+          await t.db.query(
+            'SELECT id FROM pr_watches WHERE workspace_id=$1 AND rate_limit_until IS NOT NULL',
+            [t.workspaceId],
+          )
+        ).rows,
+      ).toHaveLength(0);
+    }
+  });
   it('checks less often while the hour’s budget is nearly used up', async () => {
     await connectToken(t, secrets);
     await outsidePull({ checks: [check(1, 'test', 'in_progress', null)] });

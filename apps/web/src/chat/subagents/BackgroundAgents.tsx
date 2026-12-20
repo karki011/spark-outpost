@@ -60,10 +60,12 @@ export function TurnAgents(props: Props) {
   useEffect(() => {
     if (!announce || !count) return;
     announce(`${count} ${count === 1 ? 'agent' : 'agents'} working`);
-    return () => {
-      announce('No agents working');
-    };
   }, [announce, count]);
+  const working = count > 0;
+  useEffect(() => {
+    if (!announce || !working) return;
+    return () => announce('No agents working');
+  }, [announce, working]);
   if (!active.length) return null;
   if (!openAgents || dock?.runId !== props.runId) {
     return <SubagentsLine {...props} active={active} />;

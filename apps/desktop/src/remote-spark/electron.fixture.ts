@@ -113,7 +113,7 @@ export class FakeSession extends EventEmitter {
     const ending = url.endsWith('/api/remote/session/end');
     if (ending) this.ended.push({ url, init, clearedBefore: this.cleared });
     else this.fetched.push(url);
-    if (!ending && !url.endsWith('/api/attention')) {
+    if (!ending && !url.endsWith('/api/attention?prChecks=1')) {
       return Promise.resolve(answered(this.sessionStatus, null));
     }
     const answer = ending ? this.end : this.attention;

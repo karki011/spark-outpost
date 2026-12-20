@@ -1,3 +1,4 @@
+import { GitHubBackoff } from '../ship/github/rate-limit.ts';
 import {
   checkTimes,
   type CheckEdit,
@@ -240,7 +241,7 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
       };
     }
   } catch (error) {
-    if (isRateLimited(error)) return 'rate_limit';
+    if (isRateLimited(error)) return error instanceof GitHubBackoff ? error : 'rate_limit';
     snapshot = {
       ...pull,
       lastError: 'Could not refresh GitHub.',

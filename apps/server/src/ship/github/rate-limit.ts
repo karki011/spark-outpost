@@ -1,3 +1,4 @@
+import type { GitHubMethod } from '@spark-outpost/contracts';
 import { GitHubApiError, type GitHubRequest, type GitHubResponse } from './connection.ts';
 
 const MAX_PAUSE_MS = 60 * 60_000;
@@ -42,12 +43,26 @@ function budgetOf(response: GitHubResponse): Budget | null {
   return { remaining, limit, resetAt: reset * 1000 };
 }
 
-function limitError(until: number): GitHubApiError {
+export class GitHubBackoff extends GitHubApiError {
+  constructor(
+    message: string,
+    readonly until: number,
+    readonly method: GitHubMethod | null,
+  ) {
+    super(429, message);
+  }
+}
+
+function limitError(until: number, method: GitHubMethod | null): GitHubApiError {
   const time = new Date(until).toLocaleTimeString(undefined, {
     hour: '2-digit',
     minute: '2-digit',
   });
-  return new GitHubApiError(429, `GitHub's rate limit is used up. Try again after ${time}.`);
+  return new GitHubBackoff(
+    `GitHub's rate limit is used up. Try again after ${time}.`,
+    until,
+    method,
+  );
 }
 
 export function runningLow(limit: RateLimit, now: number): boolean {
@@ -60,14 +75,15 @@ export function honouringRateLimit(
   request: GitHubRequest,
   limit: RateLimit,
   now: () => number,
+  connection: GitHubMethod | null = null,
 ): GitHubRequest {
   return async (method, path, body, headers) => {
-    if (now() < limit.until) throw limitError(limit.until);
+    if (now() < limit.until) throw limitError(limit.until, connection);
     const response = await request(method, path, body, headers);
     limit.budget = budgetOf(response) ?? limit.budget ?? null;
     const until = pauseUntil(response, now());
     if (until === null) return response;
     limit.until = until;
-    throw limitError(until);
+    throw limitError(until, connection);
   };
 }

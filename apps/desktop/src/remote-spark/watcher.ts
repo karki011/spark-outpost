@@ -61,7 +61,7 @@ async function ask(target: Session, hostname: string): Promise<Reach | 'signed-o
   const abort = new AbortController();
   const timeout = setTimeout(() => abort.abort(), REMOTE_SPARK_CHECK_TIMEOUT_MS);
   try {
-    const response = await target.fetch(`${remoteSparkOrigin(hostname)}/api/attention`, {
+    const response = await target.fetch(`${remoteSparkOrigin(hostname)}/api/attention?prChecks=1`, {
       credentials: 'include',
       signal: abort.signal,
     });
