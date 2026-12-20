@@ -31,7 +31,7 @@ export function editCheck(
   workspace: string,
   chat: string,
   id: string,
-  edit: CheckEdit,
+  edit: CheckEdit & { expectedRemoval?: string | null },
   now = new Date(),
 ) {
   return withTransaction(db, async (client) => {
@@ -42,6 +42,8 @@ export function editCheck(
     );
     if (!rows[0]) return false;
     const w = toTrackedPull(rows[0]);
+    if (edit.expectedRemoval !== undefined && edit.expectedRemoval !== w.checkRemovedId)
+      return false;
     const old = w.checkIn;
     if ((old?.version ?? null) !== edit.version) return false;
     const change = edit.change;
@@ -76,7 +78,11 @@ export function editCheck(
       if (!state.paused && old.timing.kind === 'weekdays')
         state.next = checkTimes(old.timing, now, old.zone)[0] ?? null;
     }
-    await client.query('UPDATE pr_watches SET check_in=$2 WHERE id=$1', [id, state]);
+    await client.query('UPDATE pr_watches SET check_in=$2,check_removed_id=$3 WHERE id=$1', [
+      id,
+      state,
+      state ? w.checkRemovedId : newId(),
+    ]);
     await client.query(`SELECT notify_change('pull_request', $1, NULL)`, [chat]);
     return true;
   });
@@ -249,16 +255,16 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
     );
     if (!rows[0] || (await sparkPaused(client, pull.workspaceId))) return;
     const locked = toTrackedPull(rows[0]);
-    if (locked.phase === 'fixing' || locked.phase === 'confirming') {
-      await tick(client, snapshot, nowOf(deps), true);
-      return;
-    }
     if (
       locked.headSha !== pull.headSha ||
       locked.lastPolledAt?.getTime() !== pull.lastPolledAt?.getTime()
     )
       return;
     const now = nowOf(deps);
+    if (locked.phase === 'fixing' || locked.phase === 'confirming') {
+      await tick(client, snapshot, nowOf(deps), true);
+      return;
+    }
     const lifecycle =
       snapshot.prState === 'open' ? reopenedPull(locked) : endedPull(locked, snapshot.prState);
     const keepClean =

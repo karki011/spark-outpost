@@ -1,15 +1,19 @@
-import { createContext, use, useId, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { SubagentRow } from '@spark-outpost/contracts';
 import { ChatFace } from '../../brand/ChatFace.tsx';
-import { workerIdentity } from '../../crew/worker-identity.ts';
+import { workerIdentity, workerRole } from '../../crew/worker-identity.ts';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { usePopover } from '../../ui/use-popover.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 import { OpenAgentsContext, SubagentsLine } from './SubagentsLine.tsx';
 import './background-agents.css';
 
-const AgentDock = createContext<{ element: HTMLElement; runId: string } | null>(null);
+const AgentDock = createContext<{
+  element: HTMLElement;
+  announce: (text: string) => void;
+  runId: string;
+} | null>(null);
 
 const DockRef = createContext<((element: HTMLDivElement | null) => void) | null>(null);
 
@@ -21,9 +25,16 @@ export function AgentDockProvider({
   children: ReactNode;
 }) {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const dock = useMemo(() => (element && runId ? { element, runId } : null), [element, runId]);
+  const [message, announce] = useState('');
+  const dock = useMemo(
+    () => (element && runId ? { element, announce, runId } : null),
+    [element, runId],
+  );
   return (
     <DockRef value={setElement}>
+      <span className="sr-only" role="status">
+        {message}
+      </span>
       <AgentDock value={dock}>{children}</AgentDock>
     </DockRef>
   );
@@ -43,8 +54,16 @@ interface Props {
 export function TurnAgents(props: Props) {
   const dock = use(AgentDock);
   const openAgents = use(OpenAgentsContext);
-  if (!props.live) return null;
-  const active = props.rows.filter((row) => row.state === 'working');
+  const active = props.live ? props.rows.filter((row) => row.state === 'working') : [];
+  const announce = openAgents && dock?.runId === props.runId ? dock.announce : null;
+  const count = active.length;
+  useEffect(() => {
+    if (!announce || !count) return;
+    announce(`${count} ${count === 1 ? 'agent' : 'agents'} working`);
+    return () => {
+      announce('No agents working');
+    };
+  }, [announce, count]);
   if (!active.length) return null;
   if (!openAgents || dock?.runId !== props.runId) {
     return <SubagentsLine {...props} active={active} />;
@@ -80,9 +99,6 @@ function BackgroundAgents({
   };
   return (
     <div className="background-agents">
-      <span className="sr-only" role="status">
-        {active.length} {active.length === 1 ? 'agent' : 'agents'} working
-      </span>
       <button
         type="button"
         className="btn xs ghost"
@@ -117,11 +133,13 @@ function BackgroundAgents({
             <button
               className="btn ghost sm ba-agent"
               key={row.id}
+              title={row.name}
+              aria-label={[row.name, row.task !== row.name && row.task].filter(Boolean).join(' ')}
               type="button"
               onClick={() => view(row.id)}
             >
               <ChatFace chatId={workerIdentity(row.id)} size="row" state="working" />
-              <span>{row.name}</span>
+              <span className="ba-name">{workerRole(row.name) ?? row.name}</span>
               {row.task && row.task !== row.name && (
                 <span className="ba-task">{row.task.split('\n', 1)[0]?.slice(0, 120)}</span>
               )}

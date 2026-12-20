@@ -85,7 +85,7 @@ export const nextRuns: NextRuns = (schedule, after, count, zone) => {
   const local = zone ? new TZDateMini(after, zone) : after;
   const make = (year: number, month: number, date: number, minute = 0) =>
     zone
-      ? new TZDateMini(year, month, date, 0, minute, zone)
+      ? new TZDateMini(year, month, date, Math.floor(minute / 60), minute % 60, zone)
       : new Date(year, month, date, 0, minute);
   const slots = slotMinutes(schedule);
   const runs: Date[] = [];

@@ -1,6 +1,7 @@
 import {
   checkState,
   type CheckState,
+  type GitHubMethod,
   prTicketSyncSchema,
   type PrChecks,
   type PrFailingCheck,
@@ -44,6 +45,7 @@ export interface TrackTarget extends PullAddress {
 
 export interface TrackedPull extends PullAddress {
   checkIn?: CheckState | null;
+  checkRemovedId?: string | null;
   rateLimitUntil?: Date | null;
   id: string;
   workspaceId: string;
@@ -93,6 +95,7 @@ export interface TrackedPull extends PullAddress {
 
 export interface PullRow {
   check_in?: unknown;
+  check_removed_id?: string | null;
   rate_limit_until?: Date | null;
   id: string;
   workspace_id: string;
@@ -151,6 +154,7 @@ function parseTicketSync(value: unknown): PrTicketSync[] {
 
 export function toTrackedPull(row: PullRow): TrackedPull {
   return {
+    checkRemovedId: row.check_removed_id ?? null,
     rateLimitUntil: row.rate_limit_until ?? null,
     checkIn: row.check_in ? checkState.parse(row.check_in) : null,
     id: row.id,
@@ -214,6 +218,7 @@ const ADOPT = `ON CONFLICT ${PULL_KEY} DO UPDATE SET
   opened_by = CASE WHEN ${KEEPS_OPENER} THEN pr_watches.opened_by ELSE EXCLUDED.opened_by END,
   opened_run_id = CASE WHEN ${KEEPS_OPENER} THEN pr_watches.opened_run_id
     ELSE EXCLUDED.opened_run_id END,
+  check_removed_id = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_removed_id ELSE gen_random_uuid() END,
   check_in = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_in END,
   conversation_id = EXCLUDED.conversation_id, task_id = EXCLUDED.task_id,
   branch = EXCLUDED.branch, url = EXCLUDED.url, outside = EXCLUDED.outside,
@@ -328,7 +333,7 @@ export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<Tr
     `SELECT * FROM pr_watches
      WHERE (rate_limit_until IS NULL OR rate_limit_until <= $1)
      AND (((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
-     OR (phase NOT IN ('fixing','confirming') AND check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
+     OR (check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
        SELECT 1 FROM conversations c LEFT JOIN profiles p ON p.workspace_id=c.workspace_id
        WHERE c.id=pr_watches.conversation_id AND c.archived_at IS NULL AND p.spark_paused_at IS NULL)))
      ORDER BY refresh_requested DESC, next_poll_at LIMIT $2`,
@@ -400,11 +405,16 @@ export async function pollChatPullsNow(
   return rowCount ?? 0;
 }
 
-export async function clearPullLimit(db: Queryable, workspaceId: string, host: string) {
+export async function clearPullLimit(
+  db: Queryable,
+  workspaceId: string,
+  host: string,
+  method: GitHubMethod,
+) {
   await db.query(
-    `UPDATE pr_watches SET rate_limit_until=NULL,next_poll_at=now()
-    WHERE workspace_id=$1 AND host=$2 AND rate_limit_until IS NOT NULL`,
-    [workspaceId, host],
+    `UPDATE pr_watches SET rate_limit_until=NULL,rate_limit_method=NULL,next_poll_at=now()
+    WHERE workspace_id=$1 AND host=$2 AND rate_limit_method=$3 AND rate_limit_until IS NOT NULL`,
+    [workspaceId, host, method],
   );
 }
 
@@ -414,15 +424,16 @@ export async function deferPulls(
   host: string,
   until: Date,
   reason: string,
+  method: GitHubMethod | null,
 ): Promise<void> {
   await db.query(
-    `UPDATE pr_watches SET rate_limit_until=$3,
+    `UPDATE pr_watches SET rate_limit_until=$3,rate_limit_method=$5,
        refresh_requested = false, next_poll_at = GREATEST(next_poll_at,$3),
        last_error = CASE WHEN ${STILL_CHECKED} THEN $4 ELSE last_error END,
        poll_problem = CASE WHEN ${STILL_CHECKED} THEN 'rate_limit' ELSE poll_problem END,
        updated_at = now()
      WHERE workspace_id = $1 AND host = $2 AND (rate_limit_until IS NULL OR rate_limit_until < $3)`,
-    [workspaceId, host, until, reason],
+    [workspaceId, host, until, reason, method],
   );
 }
 

@@ -321,7 +321,7 @@ export async function pollWatch(deps: FollowUpDeps, pull: TrackedPull): Promise<
 
 async function pauseHost(deps: FollowUpDeps, limited: TrackedPull): Promise<void> {
   const now = nowOf(deps).getTime();
-  const reset = hostPace(limited.workspaceId, limited.host, now).until;
+  const { until: reset, method } = hostPace(limited.workspaceId, limited.host, now);
   const until = new Date(reset > now ? reset : now + MAX_INTERVAL_SECONDS * 1000);
   await deferPulls(
     deps.db,
@@ -329,6 +329,7 @@ async function pauseHost(deps: FollowUpDeps, limited: TrackedPull): Promise<void
     limited.host,
     until,
     limited.lastError ?? RATE_LIMIT_LINE,
+    reset > now ? (method ?? null) : null,
   );
 }
 
@@ -342,7 +343,7 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
     const regularDue =
       (pull.phase !== 'done' || pull.prState === 'closed' || pull.refreshRequested) &&
       pull.nextPollAt <= nowOf(deps);
-    if (pull.checkIn?.requested && !regularDue && !busy(pull)) {
+    if (pull.checkIn?.requested && (!regularDue || busy(pull))) {
       const now = nowOf(deps).getTime();
       if (
         hostPace(pull.workspaceId, pull.host, now).until > now ||
@@ -350,8 +351,9 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
       ) {
         paused.add(key);
         await pauseHost(deps, { ...pull, lastError: RATE_LIMIT_LINE });
+        continue;
       }
-      continue;
+      if (!regularDue) continue;
     }
     const result = await poll(deps, pull);
     polled += 1;

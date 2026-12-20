@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GitHubRequest, GitHubResponse } from './connection.ts';
-import { forgetHostGuards, forgetGuard, guarded, hostPace } from './guard.ts';
+import { forgetGuard, guarded, hostPace } from './guard.ts';
 
 const NOW = 1_700_000_000_000;
 const RESET = 1_700_000_600;
@@ -32,14 +32,16 @@ describe('the GitHub guard', () => {
     expect(hostPace('w-low', 'github.com', RESET * 1000 + 1).low).toBe(false);
   });
 
-  it('clears stale limits across sign-in methods only for the changed host', async () => {
+  it('preserves other sign-in budgets when a connection changes', async () => {
     for (const method of ['token', 'app', 'gh_cli'] as const) {
       const spent = guarded(answering(budget(0), 403), key('changed', method), () => NOW);
       await expect(spent('GET', '/user')).rejects.toMatchObject({ status: 429 });
     }
-    forgetHostGuards('changed', 'elsewhere');
+    forgetGuard(key('changed', 'token'));
     expect(hostPace('changed', 'github.com', NOW).until).toBe(RESET * 1000);
-    forgetHostGuards('changed', 'github.com');
+    forgetGuard(key('changed', 'app'));
+    expect(hostPace('changed', 'github.com', NOW).method).toBe('gh_cli');
+    forgetGuard(key('changed', 'gh_cli'));
     expect(hostPace('changed', 'github.com', NOW).until).toBe(0);
   });
 

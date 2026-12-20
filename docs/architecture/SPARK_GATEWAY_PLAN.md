@@ -32,6 +32,8 @@ The current workflow schedule belongs to a workflow. A one-time chat follow-up n
 
 Write a result to the owning chat as a system update with a run link. Use that same record for Lookout when requested. A result must never impersonate the user or trigger publishing. Keep the last 30 results per watch including quiet checks. Show the latest five, surface failures and suppress duplicate notifications. After five minutes for checks to appear, a successful empty CI read completes “When checks finish” with “No checks reported”. An unavailable read retries. Test restarts around the due time, daylight saving changes, paused Spark, deleted chats, revoked access, changed PR heads and a second click on Save.
 
+**Upgrade order.** Stop all previous Spark servers and approval workers sharing the database before migrating. Start only workers that handle `pr_check` before accepting scheduling requests. Never run mixed versions against this queue. Before rollback, stop producers and drain all waiting and running PR checks with the current worker. Resolve pending schedule cards before starting an older server. Older attention clients omit PR results until they opt in with `prChecks=1`.
+
 ### 3. Coordinate active work
 
 **User goal.** While five workers review a PR, the user can tell the lead to skip a file, answer one blocking question from a phone, and return to one report with links to the evidence. Keep the main composer usable throughout. Reuse Background work, Agent TV, the existing inbox, thread cards and Lookout. No new destination or external intake in this phase.

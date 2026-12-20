@@ -100,6 +100,7 @@ export async function proposeCheck(
       repo,
       number: w.number,
       plan: { head: w.headSha, lookout, timing, zone },
+      removedId: w.checkRemovedId ?? null,
       version: w.checkIn?.version ?? null,
       preview,
     },
@@ -115,6 +116,7 @@ export async function performCheck(
   if (
     !conversationId ||
     !(await editCheck(context.deps.db, workspaceId, conversationId, action.watchId, {
+      expectedRemoval: action.removedId ?? null,
       version: action.version,
       change: { kind: 'save', plan: action.plan },
     }))

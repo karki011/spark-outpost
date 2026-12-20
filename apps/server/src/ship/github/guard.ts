@@ -4,6 +4,7 @@ import type { GitHubRequest } from './connection.ts';
 import { honouringRateLimit, runningLow, type RateLimit } from './rate-limit.ts';
 
 interface Guard {
+  method: GitHubMethod;
   limit: RateLimit;
   cache: ConditionalCache;
 }
@@ -22,7 +23,7 @@ function guardFor(key: GuardKey): Guard {
   const name = nameOf(key);
   const known = guards.get(name);
   if (known) return known;
-  const guard: Guard = { limit: { until: 0 }, cache: new Map() };
+  const guard: Guard = { method: key.method, limit: { until: 0 }, cache: new Map() };
   guards.set(name, guard);
   return guard;
 }
@@ -36,12 +37,8 @@ export function forgetGuard(key: GuardKey): void {
   guards.delete(nameOf(key));
 }
 
-export function forgetHostGuards(workspaceId: string, host: string): void {
-  const prefix = [workspaceId, host, ''].join(SEPARATOR);
-  for (const name of guards.keys()) if (name.startsWith(prefix)) guards.delete(name);
-}
-
 export interface HostPace {
+  method?: GitHubMethod;
   until: number;
   low: boolean;
 }
@@ -51,7 +48,10 @@ export function hostPace(workspaceId: string, host: string, now: number): HostPa
   const pace: HostPace = { until: 0, low: false };
   for (const [name, guard] of guards) {
     if (!name.startsWith(prefix)) continue;
-    pace.until = Math.max(pace.until, guard.limit.until);
+    if (guard.limit.until > pace.until) {
+      pace.until = guard.limit.until;
+      pace.method = guard.method;
+    }
     pace.low ||= runningLow(guard.limit, now);
   }
   return pace;

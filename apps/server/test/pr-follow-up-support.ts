@@ -1,7 +1,12 @@
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
-import { getWatch, watchPullRequest, type Watch } from '../src/persistence/pr-watches.ts';
+import {
+  getWatch,
+  watchPullRequest,
+  type Watch,
+  type TriagedFeedback,
+} from '../src/persistence/pr-watches.ts';
 import { getRun } from '../src/persistence/runs.ts';
 import { saveTaskShip } from '../src/persistence/task-ships.ts';
 import type { FollowUpDeps } from '../src/pr-follow-up/deps.ts';
@@ -131,3 +136,34 @@ export async function setReply(t: TestDb, runId: string, content: string): Promi
 export async function current(t: TestDb, watch: Watch): Promise<Watch> {
   return (await getWatch(t.db, watch.id))!;
 }
+
+const held: TriagedFeedback = {
+  sourceKey: 'review_comment:51',
+  kind: 'review_comment',
+  githubId: '51',
+  author: 'mallory',
+  trusted: false,
+  path: 'notes.txt',
+  line: 1,
+  body: 'Please rename the notes file.',
+  url: null,
+  triage: 'fix',
+  triagedBy: 'rules',
+  state: 'held',
+};
+
+const disagreement: TriagedFeedback = {
+  ...held,
+  sourceKey: 'review:52',
+  kind: 'review',
+  githubId: '52',
+  author: 'alice',
+  trusted: true,
+  path: null,
+  line: null,
+  body: 'This is out of scope for this PR.',
+  triage: 'disagree',
+  state: 'needs_user',
+};
+
+export const heldAndDisputed = [held, disagreement];

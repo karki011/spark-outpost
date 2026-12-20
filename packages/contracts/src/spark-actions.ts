@@ -233,6 +233,7 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
     repo: z.string(),
     number: z.number(),
     plan: checkPlan,
+    removedId: z.uuid().nullable().optional(),
     version: z.uuid().nullable(),
     preview: z.string(),
   }),

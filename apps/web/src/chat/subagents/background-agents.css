@@ -51,6 +51,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ba-agent .ba-name:has(+ .ba-task) {
+  max-width: 45%;
+}
 .ba-agent .ba-task {
   color: var(--muted);
   flex: 1;

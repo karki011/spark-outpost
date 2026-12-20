@@ -9,7 +9,7 @@ import { request } from '../api/client.ts';
 export const attentionKey = ['attention'] as const;
 
 export const attentionApi = {
-  list: (): Promise<AttentionList> => request(attentionListSchema, '/attention'),
+  list: (): Promise<AttentionList> => request(attentionListSchema, '/attention?prChecks=1'),
   mark: (key: string, mark: AttentionMark): Promise<null> =>
     request(z.null(), `/attention/${encodeURIComponent(key)}/${mark}`, {
       method: 'POST',

@@ -29,6 +29,12 @@ function stamps(runs: readonly Date[]): string[] {
 const halfHourly = timing({ every: 30, unit: 'minutes', days: [1, 2, 3, 4, 5], to: '18:00' });
 
 describe('nextRuns', () => {
+  it('keeps UTC slots across a March DST transition on the host', () => {
+    const schedule = timing({ anchor: '2026-03-01', from: '03:30' });
+    expect(nextRuns(schedule, new Date('2026-03-27T00:00Z'), 1, 'UTC')[0]?.getTime()).toBe(
+      Date.parse('2026-03-27T03:30Z'),
+    );
+  });
   it('runs every 30 minutes inside the window on chosen days', () => {
     const thursday = new Date(2026, 10, 12, 10, 40);
     expect(stamps(nextRuns(halfHourly, thursday, 3))).toEqual([

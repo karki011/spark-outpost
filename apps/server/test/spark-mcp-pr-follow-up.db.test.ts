@@ -1,6 +1,6 @@
 import { pullRefresher } from '../src/pr-tracking/refresh.ts';
 import { GitHubApiError } from '../src/ship/github/connection.ts';
-import { listAttentionItems } from '../src/persistence/attention-items.ts';
+import { createTestApp, localClient } from './app-support.ts';
 import { checkPullSchedules, editCheck, readScheduledPull } from '../src/pr-tracking/check-ins.ts';
 import { chatPullList } from '../src/pr-follow-up/view.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
@@ -8,17 +8,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SPARK_ACTION_OPTION, type PrWatch } from '@spark-outpost/contracts';
-import {
-  feedbackFor,
-  insertFeedback,
-  type TriagedFeedback,
-} from '../src/persistence/pr-watches.ts';
+import { feedbackFor, insertFeedback } from '../src/persistence/pr-watches.ts';
 import { pollDue, pollWatch } from '../src/pr-follow-up/poller.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { fakeFeedbackGitHub } from './fake-github-feedback.ts';
 import {
   current,
   followUpDeps,
+  heldAndDisputed,
   openPull,
   startFakeWorker,
   type OpenPull,
@@ -41,35 +38,6 @@ let pull: OpenPull;
 let recorded: RecordedHooks;
 let tools: SparkToolsHarness;
 
-const held: TriagedFeedback = {
-  sourceKey: 'review_comment:51',
-  kind: 'review_comment',
-  githubId: '51',
-  author: 'mallory',
-  trusted: false,
-  path: 'notes.txt',
-  line: 1,
-  body: 'Please rename the notes file.',
-  url: null,
-  triage: 'fix',
-  triagedBy: 'rules',
-  state: 'held',
-};
-
-const disagreement: TriagedFeedback = {
-  ...held,
-  sourceKey: 'review:52',
-  kind: 'review',
-  githubId: '52',
-  author: 'alice',
-  trusted: true,
-  path: null,
-  line: null,
-  body: 'This is out of scope for this PR.',
-  triage: 'disagree',
-  state: 'needs_user',
-};
-
 beforeAll(async () => {
   base = await realpath(await mkdtemp(path.join(tmpdir(), 'spark-mcp-follow-up-')));
 });
@@ -82,7 +50,7 @@ beforeEach(async (context) => {
   t = await createTestDb();
   worker = startFakeWorker(t);
   pull = await openPull(t, base, context.task.id);
-  await insertFeedback(t.db, pull.watch.id, [held, disagreement]);
+  await insertFeedback(t.db, pull.watch.id, heldAndDisputed);
   const { rows } = await t.db.query<{ id: string }>(
     'SELECT id FROM runs WHERE conversation_id = $1 LIMIT 1',
     [pull.conversationId],
@@ -102,14 +70,19 @@ afterEach(async () => {
   await t.cleanup();
 });
 
+function target() {
+  return {
+    db: t.db,
+    workspaceId: t.workspaceId,
+    chat: pull.conversationId,
+    id: pull.watch.id,
+    sha: pull.sha,
+  };
+}
+
 describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
   it('schedules only with confirmation and delivers once after wake without requesting a fix', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
     const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
     await tools.call('spark_pr_follow_up_round', {
@@ -134,9 +107,12 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     const before = await current(t, pull.watch);
     await Promise.all([readScheduledPull(deps, before), readScheduledPull(deps, before)]);
     expect(rounds).toEqual([]);
-    expect(await listAttentionItems(db, workspaceId, chat)).toContainEqual(
-      expect.objectContaining({ kind: 'pr-check' }),
-    );
+    const client = localClient(createTestApp(t));
+    const oldFeed = await client.get('/api/attention').expect(200);
+    const newFeed = await client.get('/api/attention?prChecks=1').expect(200);
+    const result = expect.objectContaining({ kind: 'pr-check' });
+    expect(oldFeed.body).not.toMatchObject({ items: expect.arrayContaining([result]) });
+    expect(newFeed.body).toMatchObject({ items: expect.arrayContaining([result]) });
     await Promise.all([
       checkPullSchedules(db, workspaceId, due),
       checkPullSchedules(db, workspaceId, due),
@@ -149,12 +125,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
   it.each(['passing', 'approved', 'both'] as const)(
     'reports once when %s is satisfied',
     async (until) => {
-      const { db, workspaceId } = t;
-      const {
-        conversationId: chat,
-        watch: { id },
-        sha,
-      } = pull;
+      const { db, workspaceId, chat, id, sha } = target();
       await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
       const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
       await tools.call('spark_pr_follow_up_round', {
@@ -190,12 +161,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     },
   );
   it('retries unavailable checks and reports a PR with no CI once', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     await db.query("UPDATE pr_watches SET head_sha=$2,next_poll_at='2099-01-01' WHERE id=$1", [
       id,
       sha,
@@ -232,12 +198,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     expect(result.lastError).toBeNull();
   });
   it('holds a due check through host backoff and discards approvals across revisions', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     await db.query("UPDATE pr_watches SET head_sha=$2,next_poll_at='2099-01-01' WHERE id=$1", [
       id,
       sha,
@@ -301,12 +262,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     expect(result.review).toBe('none');
   });
   it('reports permanent loss of access and ends a conditional check', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
     await editCheck(db, workspaceId, chat, id, {
       version: null,
@@ -324,13 +280,49 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     expect(result.checkIn?.finished).toBe(true);
     expect(result.checkResults?.[0]?.message).toContain('GitHub permissions');
   });
+  it('rejects an old confirmation after an intervening save and removal', async () => {
+    const { db, workspaceId, chat, id, sha } = target();
+    await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
+    await tools.call('spark_pr_follow_up_round', { action: 'schedule', schedule: { minutes: 30 } });
+    await editCheck(db, workspaceId, chat, id, {
+      version: null,
+      change: { kind: 'save', plan: { head: sha, lookout: false, timing: { kind: 'checks' } } },
+    });
+    const state = (await current(t, pull.watch)).checkIn!;
+    await editCheck(db, workspaceId, chat, id, {
+      version: state.version,
+      change: { kind: 'remove' },
+    });
+    expect((await confirmCard(t)).payload.sparkResult?.state).toBe('failed');
+    expect((await current(t, pull.watch)).checkIn).toBeNull();
+  });
+  it.each(['fixing', 'confirming'])(
+    'delivers a check without disturbing a %s round',
+    async (phase) => {
+      const { db, workspaceId, chat, id, sha } = target();
+      await db.query(
+        "UPDATE pr_watches SET head_sha=$2,phase=$3,next_poll_at='2099-01-01' WHERE id=$1",
+        [id, sha, phase],
+      );
+      await editCheck(db, workspaceId, chat, id, {
+        version: null,
+        change: { kind: 'save', plan: { head: sha, lookout: false, timing: { kind: 'checks' } } },
+      });
+      const now = new Date();
+      await checkPullSchedules(db, workspaceId, now);
+      await pollDue({
+        ...followUpDeps(t, fakeFeedbackGitHub({ sha: 'b'.repeat(40) }), []),
+        now: () => now,
+      });
+      expect(await current(t, pull.watch)).toMatchObject({
+        phase,
+        headSha: sha,
+        checkIn: { finished: true },
+      });
+    },
+  );
   it('waits for CI and stops on a new revision', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     await db.query("UPDATE pr_watches SET head_sha=$2,checks='pending' WHERE id=$1", [id, sha]);
     const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
     const now = new Date();
@@ -359,12 +351,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     expect((await read()).checkResults?.[0]?.message).toContain('Revision changed');
   });
   it('catches up once on weekdays, suppresses repeats and surfaces lost access', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     const start = new Date(2026, 2, 6, 10);
     await db.query("UPDATE pr_watches SET head_sha=$2,next_poll_at='2099-01-01' WHERE id=$1", [
       id,
@@ -422,12 +409,7 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     expect((await read()).checkIn?.next).toBe(new Date(2026, 2, 20, 9).toISOString());
   });
   it('does not deliver in-flight data after pausing or archiving the chat', async () => {
-    const { db, workspaceId } = t;
-    const {
-      conversationId: chat,
-      watch: { id },
-      sha,
-    } = pull;
+    const { db, workspaceId, chat, id, sha } = target();
     await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
     const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
     await editCheck(db, workspaceId, chat, id, {

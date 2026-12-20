@@ -128,6 +128,8 @@ it('bounds the live agent preview, opens a worker, and keeps another turn inline
     </AgentDockProvider>
   );
   const { container, rerender } = render(preview('run'));
+  const status = within(container).getByRole('status');
+  expect(status.textContent).toBe('32 agents working');
   const element = container.querySelector<HTMLElement>('.agent-dock')!;
   expect(container.querySelector('.sl')).toBeNull();
   expect(element.querySelectorAll('.chat-face')).toHaveLength(3);
@@ -145,6 +147,7 @@ it('bounds the live agent preview, opens a worker, and keeps another turn inline
   );
   expect(element.childElementCount).toBe(0);
   expect(container.querySelector('.sl')).toBeNull();
+  expect(status.textContent).toBe('No agents working');
   rerender(preview('other'));
   expect(element.childElementCount).toBe(0);
   expect(container.querySelector('.sl')).toBeTruthy();
