@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { updateProfile } from '../src/persistence/setup.ts';
-import type { TrackedPull } from '../src/persistence/tracked-pulls.ts';
+import { clearPullLimit, pullById, type TrackedPull } from '../src/persistence/tracked-pulls.ts';
 import type { FollowUpDeps } from '../src/pr-follow-up/deps.ts';
 import { pollDue, startPrFollowUp } from '../src/pr-follow-up/poller.ts';
 import { conversationWatches } from '../src/pr-follow-up/view.ts';
@@ -226,6 +226,8 @@ describe('when GitHub cannot be read', () => {
     clock += 60_000;
     expect(await pollDue(using)).toBe(0);
     expect(calls).toHaveLength(1);
+    await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token');
+    for (const pull of pulls) expect((await pullById(t.db, pull.id))?.rateLimitUntil).toBeNull();
   });
 
   it('waits for the time GitHub gave, not a flat half hour', async () => {
@@ -242,6 +244,10 @@ describe('when GitHub cannot be read', () => {
       const [pull] = await pollLater(using);
       expect(pull!.pollProblem).toBe('rate_limit');
       expect(pull!.nextPollAt.getTime()).toBe(clock + 300_000);
+      await clearPullLimit(t.db, t.workspaceId, 'github.com', 'token');
+      expect((await pullById(t.db, pull!.id))?.rateLimitUntil?.getTime()).toBe(clock + 300_000);
+      await clearPullLimit(t.db, t.workspaceId, 'github.com', 'app');
+      expect((await pullById(t.db, pull!.id))?.rateLimitUntil).toBeNull();
     } finally {
       forgetGuard(key);
     }

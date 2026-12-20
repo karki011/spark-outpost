@@ -413,7 +413,7 @@ export async function clearPullLimit(
 ) {
   await db.query(
     `UPDATE pr_watches SET rate_limit_until=NULL,rate_limit_method=NULL,next_poll_at=now()
-    WHERE workspace_id=$1 AND host=$2 AND rate_limit_method=$3 AND rate_limit_until IS NOT NULL`,
+    WHERE workspace_id=$1 AND host=$2 AND (rate_limit_method=$3 OR rate_limit_method IS NULL) AND rate_limit_until IS NOT NULL`,
     [workspaceId, host, method],
   );
 }
