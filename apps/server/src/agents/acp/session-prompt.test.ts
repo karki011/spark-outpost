@@ -59,11 +59,11 @@ describe('a resumed session told other instructions than it started with', () =>
     const current = prompt(true);
     const turn = resumed();
     const resume = turn.session!.resume!;
-    resume.promptHash = sessionPromptHash(prior);
+    resume.promptHash = sessionPromptHash(prior)!;
     expect(withChangedInstructions(turn, current, true, true).turnPreamble).toContain(
       'schedule.until',
     );
-    resume.promptHash = sessionPromptHash(current);
+    resume.promptHash = sessionPromptHash(current)!;
     expect(withChangedInstructions(turn, current, true, true).turnPreamble).toBeUndefined();
   });
 
