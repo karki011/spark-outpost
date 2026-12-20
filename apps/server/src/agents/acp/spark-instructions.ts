@@ -7,6 +7,7 @@ import {
 } from '@spark-outpost/contracts';
 import { aboutMeForSettings } from '../../about-me/lines.ts';
 import { guardedCrewFolders } from '../../approvals/crew-folders.ts';
+import { PR_CHECK_GUIDANCE } from '../../spark-mcp/guide/pr-check.ts';
 import { sparkMemoryBlock } from '../../memory/prompt.ts';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import { NO_CLAUDE_REPO, type ClaudeRepoOptions, type CodexRepoOptions } from './repo-session.ts';
@@ -101,6 +102,7 @@ function joined(first: string | null, second: string): string {
 export interface SparkToolsHint {
   name: string;
   browser: boolean;
+  prChecks?: boolean;
 }
 
 function withSparkServer(repo: ClaudeRepoOptions | null, sparkServer: string | null) {
@@ -130,15 +132,15 @@ export function withClaudeSpark(
   const allowed = withSparkServer(repo, spark?.name ?? null);
   if (!prefs) return allowed;
   const base = allowed ?? NO_CLAUDE_REPO;
-  const subagents = hasTools;
+  const instructions = sparkInstructions(prefs, hasTools, spark !== null, spark?.browser);
   const readDirs = sparkReadDirs(prefs);
   return {
     ...base,
     appendPrompt: joined(
       base.appendPrompt,
-      sparkInstructions(prefs, subagents, spark !== null, spark?.browser),
+      spark?.prChecks ? joined(instructions, PR_CHECK_GUIDANCE) : instructions,
     ),
-    agentTool: subagents,
+    agentTool: hasTools,
     readDirs,
     ...(prefs.compactIdleConversations ? { compactIdle: true } : {}),
   };

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { emptySubagentRecord, type Run, type SubagentRow } from '@spark-outpost/contracts';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OpenAgentsContext } from '../subagents/SubagentsLine.tsx';
@@ -45,7 +45,7 @@ it('shows individual workers below the running status and opens Work', () => {
   expect(open).toHaveBeenCalledExactlyOnceWith('run');
 });
 
-it('keeps details accessible while the lead continues after its workers finish', () => {
+it('hides the worker row while the lead continues after its workers finish', () => {
   render(
     <TurnActivity
       run={run}
@@ -62,10 +62,7 @@ it('keeps details accessible while the lead continues after its workers finish',
   );
   expect(line.querySelector('.turn-working-turn')!.textContent).toMatch(/^ · Turn \d/);
   expect(screen.queryByText(/writing up/i)).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'View agents' }));
-  expect(
-    within(screen.getByRole('list', { name: 'Sub-agents' })).getAllByRole('listitem'),
-  ).toHaveLength(2);
+  expect(screen.queryByRole('button', { name: 'View agents' })).toBeNull();
 });
 
 it.each([
@@ -141,7 +138,7 @@ it.each([true, false])(
       />,
     );
     expect(container.querySelector('.turn-working')).toBeNull();
-    expect(screen.getByRole('button', { name: 'View agents' })).toBeTruthy();
+    expect(!!screen.queryByRole('button', { name: 'View agents' })).toBe(waiting);
   },
 );
 

@@ -105,6 +105,7 @@ export * from './hosted-agent.ts';
 export * from './hosted-providers.ts';
 export * from './content-security-policy.ts';
 export * from './ship.ts';
+export * from './pr-check-in.ts';
 export * from './pr-follow-up.ts';
 export * from './push-activity.ts';
 export * from './servicenow.ts';

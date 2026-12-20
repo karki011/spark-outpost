@@ -1,3 +1,4 @@
+import { readScheduledPull } from '../pr-tracking/check-ins.ts';
 import { hostPace } from '../ship/github/guard.ts';
 import { advisorEntry } from '../providers/catalog.ts';
 import { getApproval } from '../persistence/approvals.ts';
@@ -336,6 +337,11 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
   for (const pull of pulls) {
     const key = `${pull.workspaceId} ${pull.host}`;
     if (paused.has(key)) continue;
+    if (pull.checkIn?.requested) {
+      await readScheduledPull(deps, pull);
+      if (pull.nextPollAt > nowOf(deps) || (pull.phase === 'done' && !pull.refreshRequested))
+        continue;
+    }
     const result = await poll(deps, pull);
     polled += 1;
     if (!result.rateLimited) continue;

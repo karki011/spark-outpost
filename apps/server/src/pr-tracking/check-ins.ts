@@ -1,0 +1,197 @@
+import {
+  checkTimes,
+  type CheckEdit,
+  type CheckState,
+  type PrCheckResult,
+} from '@spark-outpost/contracts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
+import { newId } from '../persistence/ids.ts';
+import { toTrackedPull, type PullRow, type TrackedPull } from '../persistence/tracked-pulls.ts';
+import { notifyAttention } from '../persistence/attention-items.ts';
+import { sparkPaused } from '../persistence/spark-pause.ts';
+import { connectTo, nowOf, type FollowUpDeps } from '../pr-follow-up/deps.ts';
+import { readFacts, withFacts, trackOpenPull } from './status.ts';
+import { POLL_CHANNEL } from './refresh.ts';
+
+export function editCheck(
+  db: Db,
+  workspace: string,
+  chat: string,
+  id: string,
+  edit: CheckEdit,
+  now = new Date(),
+) {
+  return withTransaction(db, async (client) => {
+    const { rows } = await client.query<PullRow>(
+      `SELECT w.* FROM pr_watches w JOIN conversations c ON c.id=w.conversation_id
+ WHERE w.workspace_id=$1 AND w.conversation_id=$2 AND w.id=$3 AND c.archived_at IS NULL FOR UPDATE OF w`,
+      [workspace, chat, id],
+    );
+    if (!rows[0]) return false;
+    const w = toTrackedPull(rows[0]);
+    const old = w.checkIn;
+    if ((old?.version ?? null) !== edit.version) return false;
+    const change = edit.change;
+    let state: CheckState | null = null;
+    if (change.kind === 'save') {
+      const { plan } = change;
+      const next = checkTimes(plan.timing, now)[0] ?? null;
+      if (
+        w.prState !== 'open' ||
+        w.headSha !== plan.head ||
+        (next && Date.parse(next) <= now.getTime())
+      )
+        return false;
+      state = {
+        ...plan,
+        next,
+        zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        paused: false,
+        finished: false,
+        requested: null,
+        version: newId(),
+      };
+    } else if (change.kind !== 'remove') {
+      if (!old || old.finished) return false;
+      state = { ...old, paused: change.kind === 'pause', requested: null, version: newId() };
+      if (!state.paused && (old.timing.kind === 'checks' || old.timing.kind === 'until'))
+        state.next = null;
+    }
+    await client.query('UPDATE pr_watches SET check_in=$2 WHERE id=$1', [id, state]);
+    await client.query(`SELECT notify_change('pull_request', $1, NULL)`, [chat]);
+    return true;
+  });
+}
+
+export async function checkHistory(db: Queryable, chat: string) {
+  const { rows } = await db.query<Omit<PrCheckResult, 'at'> & { watch_id: string; at: Date }>(
+    `SELECT watch_id,id,message,at,late,quiet FROM
+ (SELECT *,row_number() OVER (PARTITION BY watch_id ORDER BY at DESC) AS pos FROM pr_check_results WHERE conversation_id=$1) r WHERE pos<=5 ORDER BY at DESC`,
+    [chat],
+  );
+  return rows.map((row) => ({ ...row, at: row.at.toISOString() }));
+}
+
+function outcome(w: TrackedPull, state: CheckState) {
+  if (w.pollProblem || w.lastError || !w.headSha)
+    return 'Could not refresh GitHub. Check the connection.';
+  if (w.headSha !== state.head) return 'Revision changed. Schedule again for the new commit.';
+  if (w.prState !== 'open') return 'PR ' + w.prState;
+  if (state.timing.kind === 'until') {
+    const { condition } = state.timing;
+    const passing =
+      w.checks === 'passing' && !w.details.checkRuns.some((c) => c.state === 'running');
+    if (condition !== 'approved' && !passing) return null;
+    if (condition !== 'passing' && w.review !== 'approved') return null;
+  }
+  if (
+    state.timing.kind === 'checks' &&
+    (w.checks === 'pending' ||
+      w.checks === 'none' ||
+      w.details.checkRuns.some((c) => c.state === 'running'))
+  )
+    return null;
+  return (
+    (w.checks === 'none' ? 'No checks reported' : 'Checks ' + w.checks) +
+    ' · ' +
+    (w.review === 'approved'
+      ? 'Approved'
+      : w.review === 'changes_requested'
+        ? 'Changes requested'
+        : 'No approval yet')
+  );
+}
+
+async function tick(db: Queryable, w: TrackedPull, now: Date, answered = false) {
+  const state = w.checkIn!;
+  const at = now.toISOString();
+  const due = state.next ? Date.parse(state.next) : now.getTime();
+  if (due > now.getTime()) return;
+  if (!state.requested || (!answered && now.getTime() - Date.parse(state.requested) >= 120000)) {
+    await db.query('SELECT pg_notify($1,$2)', [POLL_CHANNEL, '']);
+    state.requested = at;
+  } else {
+    if (!answered) return;
+    const waiting = state.timing.kind === 'until';
+    const unavailable = waiting && (w.pollProblem || w.lastError || !w.headSha);
+    const result = unavailable ? null : outcome(w, state);
+    state.requested = null;
+    if (result === null) {
+      state.next = new Date(
+        now.getTime() + Math.max(unavailable ? 300000 : 60000, w.intervalSeconds * 1000),
+      ).toISOString();
+    } else {
+      const message =
+        w.owner + '/' + w.repo + ' #' + w.number + ' · ' + state.head.slice(0, 7) + ' · ' + result;
+      const repeat =
+        state.timing.kind === 'weekdays' && w.prState === 'open' && state.head === w.headSha;
+      const { rows } = await db.query<{ message: string }>(
+        'SELECT message FROM pr_check_results WHERE watch_id=$1 AND conversation_id=$2 ORDER BY at DESC LIMIT 1',
+        [w.id, w.conversationId],
+      );
+      const quiet = repeat && rows[0]?.message === message && !result.startsWith('Could not');
+      await db.query(
+        'INSERT INTO pr_check_results(id,watch_id,conversation_id,message,at,late,quiet,lookout) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+        [
+          newId(),
+          w.id,
+          w.conversationId,
+          message,
+          now,
+          !waiting && state.timing.kind !== 'checks' && now.getTime() - due > 90000,
+          quiet,
+          state.lookout,
+        ],
+      );
+      await db.query(`SELECT notify_change('pull_request', $1, NULL)`, [w.conversationId]);
+      if (!quiet) await notifyAttention(db, w.conversationId);
+      state.finished = !repeat;
+      state.next = repeat ? (checkTimes(state.timing, now)[0] ?? null) : null;
+      state.version = newId();
+    }
+  }
+  await db.query('UPDATE pr_watches SET check_in=$2 WHERE id=$1', [w.id, state]);
+}
+
+export async function checkPullSchedules(db: Db, workspace: string, now: Date) {
+  await withTransaction(db, async (client) => {
+    const { rows } = await client.query<PullRow>(
+      `SELECT w.* FROM pr_watches w JOIN conversations c ON c.id=w.conversation_id
+ WHERE w.workspace_id=$1 AND c.archived_at IS NULL AND w.check_in IS NOT NULL
+ AND w.check_in->>'paused'='false' AND w.check_in->>'finished'='false'
+ AND COALESCE((w.check_in->>'next')::timestamptz,$2::timestamptz)<=$2
+ ORDER BY w.id FOR UPDATE OF w SKIP LOCKED`,
+      [workspace, now],
+    );
+    for (const row of rows) await tick(client, toTrackedPull(row), now);
+  });
+}
+
+export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
+  if (!pull.checkIn?.requested || (await sparkPaused(deps.db, pull.workspaceId))) return;
+  let snapshot: TrackedPull;
+  try {
+    const { connection, facts } = await readFacts(await connectTo(deps, pull), pull);
+    const current = {
+      ...withFacts(pull, facts),
+      prState: facts.state,
+      lastError: null,
+      pollProblem: null,
+    };
+    snapshot =
+      facts.state === 'open' && current.headSha === pull.checkIn.head
+        ? await trackOpenPull(connection, current)
+        : current;
+  } catch {
+    snapshot = { ...pull, lastError: 'Unavailable' };
+  }
+  await withTransaction(deps.db, async (client) => {
+    const { rowCount } = await client.query(
+      `SELECT w.id FROM pr_watches w JOIN conversations c ON w.conversation_id=c.id
+ WHERE w.id=$1 AND w.conversation_id=$2 AND w.check_in=$3 AND c.archived_at IS NULL FOR UPDATE OF w`,
+      [pull.id, pull.conversationId, pull.checkIn],
+    );
+    if (rowCount && !(await sparkPaused(client, pull.workspaceId)))
+      await tick(client, snapshot, nowOf(deps), true);
+  });
+}

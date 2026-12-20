@@ -19,7 +19,7 @@ About 2 minutes.
 6. Edits show **+N −M**; open as diffs.
 7. Done to-dos fold.
 8. Sidebar blobs show **Agent TV**.
-9. **View agents** opens **Work**; over four become faces.
+9. Only active blobs appear. Reply footer → **Agents** shows history.
 10. **Message** opens that chat’s composer; **Ask lead to redirect** drafts in that chat.
 
 **Open in terminal** shows failures in a [dock tab](terminals.md#watch-an-agents-command).

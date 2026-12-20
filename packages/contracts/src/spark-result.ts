@@ -17,6 +17,7 @@ export function sparkResultFinished(result: SparkResult | undefined): boolean {
 }
 
 const REPEATABLE: ReadonlySet<SparkActionName> = new Set([
+  'pr_check',
   'pr_follow_up_round',
   'transition_ticket',
   'assign_ticket',

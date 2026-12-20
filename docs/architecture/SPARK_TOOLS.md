@@ -200,6 +200,10 @@ Terminals live in the API process and Spark tools run in the worker, so the API 
 
 ## PR follow-up
 
+Claude receives current PR check options in its standing instructions when the tool is offered. Resuming an older session refreshes changed instructions without clearing conversation history.
+
+In a chat, `spark_pr_follow_up_round` with `action: "schedule"` proposes a `pr_check` confirmation for one tracked revision. A user can choose minutes, a timestamp, weekdays, CI completion or `until` (passing, approved, both). Conditional checks retry temporary read failures and finish once the condition holds, the revision changes or the PR closes or merges. The workflow timer wakes the PR poller for an independent read. It records a result in `pr_check_results` and optionally surfaces it in Lookout. It never queues a fix round. A saved workflow owns its own schedule and runs.
+
 `spark_pr_follow_up` reads `pr_watches` and `pr_feedback_items` (migration 0087) for the chat's PRs or a PR number: phase, what Spark is doing, checks, rounds used of 3, and each item with author, write access, triage (Jev or rules) and state. Item excerpts come from GitHub reviewers and CI and are marked as data. `spark_pr_follow_up_round` shows a `pr_follow_up_round` card listing the items; on confirm it queues them (including held items from people without write access, or items past the round limit) and asks the worker to start a round. See `PR_FOLLOW_UP.md`.
 
 ## Chat history and compaction

@@ -1,3 +1,6 @@
+import { listAttentionItems } from '../src/persistence/attention-items.ts';
+import { checkPullSchedules, editCheck, readScheduledPull } from '../src/pr-tracking/check-ins.ts';
+import { chatPullList } from '../src/pr-follow-up/view.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,7 +11,7 @@ import {
   insertFeedback,
   type TriagedFeedback,
 } from '../src/persistence/pr-watches.ts';
-import { pollWatch } from '../src/pr-follow-up/poller.ts';
+import { pollDue, pollWatch } from '../src/pr-follow-up/poller.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { fakeFeedbackGitHub } from './fake-github-feedback.ts';
 import {
@@ -98,6 +101,207 @@ afterEach(async () => {
 });
 
 describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
+  it('schedules only with confirmation and delivers once after wake without requesting a fix', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
+    const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    await tools.call('spark_pr_follow_up_round', {
+      action: 'schedule',
+      schedule: { minutes: 30, lookout: true },
+    });
+    expect((await read()).checkIn).toBeNull();
+    const card = await confirmCard(t);
+    expect(card.payload.sparkAction).toMatchObject({ action: 'pr_check', plan: { head: sha } });
+    expect(card.payload.sparkResult).toMatchObject({ state: 'done' });
+    const state = (await read()).checkIn!;
+    const due = new Date(Date.parse(state.next!) + 180000);
+    expect(
+      await editCheck(db, workspaceId, chat, id, { version: null, change: { kind: 'remove' } }),
+    ).toBe(false);
+    await checkPullSchedules(db, workspaceId, due);
+    expect((await read()).checkResults).toHaveLength(0);
+    const fake = fakeFeedbackGitHub({ sha });
+    fake.pull.checkRuns = [{ id: 11, name: 'test', status: 'completed', conclusion: 'success' }];
+    const rounds: RoundCall[] = [];
+    const deps = { ...followUpDeps(t, fake, rounds), now: () => due };
+    const before = await current(t, pull.watch);
+    await Promise.all([readScheduledPull(deps, before), readScheduledPull(deps, before)]);
+    expect(rounds).toEqual([]);
+    expect(await listAttentionItems(db, workspaceId, chat)).toContainEqual(
+      expect.objectContaining({ kind: 'pr-check' }),
+    );
+    await Promise.all([
+      checkPullSchedules(db, workspaceId, due),
+      checkPullSchedules(db, workspaceId, due),
+    ]);
+    expect((await read()).checkResults).toEqual([
+      expect.objectContaining({ late: true, message: expect.stringContaining('Checks passing') }),
+    ]);
+    expect((await current(t, pull.watch)).requested).toBe(false);
+  });
+  it.each(['passing', 'approved', 'both'] as const)(
+    'reports once when %s is satisfied',
+    async (until) => {
+      const { db, workspaceId } = t;
+      const {
+        conversationId: chat,
+        watch: { id },
+        sha,
+      } = pull;
+      await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
+      const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
+      await tools.call('spark_pr_follow_up_round', {
+        action: 'schedule',
+        schedule: { until, lookout: true },
+      });
+      expect((await read()).checkIn).toBeNull();
+      await confirmCard(t);
+      expect((await read()).checkIn?.timing).toEqual({ kind: 'until', condition: until });
+      const fake = fakeFeedbackGitHub({ sha });
+      const run = async () => {
+        const now = new Date((await read()).checkIn?.next ?? Date.now());
+        await checkPullSchedules(db, workspaceId, now);
+        await readScheduledPull(
+          { ...followUpDeps(t, fake, []), now: () => now },
+          await current(t, pull.watch),
+        );
+        return read();
+      };
+      fake.pull.checkRuns = [{ id: 11, name: 'test', status: 'completed', conclusion: 'failure' }];
+      fake.pull.reviews = [
+        { id: 1, user: { login: 'reviewer' }, body: 'Good', state: 'COMMENTED' },
+      ];
+      expect((await run()).checkResults).toHaveLength(0);
+      if (until !== 'approved') fake.pull.checkRuns[0]!.conclusion = 'success';
+      if (until === 'both') expect((await run()).checkResults).toHaveLength(0);
+      if (until !== 'passing') fake.pull.reviews[0]!.state = 'APPROVED';
+      const finished = await run();
+      expect(finished.checkIn).toMatchObject({ finished: true, next: null, requested: null });
+      expect(finished.checkResults).toHaveLength(1);
+      expect((await run()).checkResults).toEqual(finished.checkResults);
+    },
+  );
+  it('waits for CI and stops on a new revision', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    await db.query("UPDATE pr_watches SET head_sha=$2,checks='pending' WHERE id=$1", [id, sha]);
+    const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    const now = new Date();
+    expect(
+      await editCheck(db, workspaceId, chat, id, {
+        version: null,
+        change: { kind: 'save', plan: { head: sha, lookout: false, timing: { kind: 'checks' } } },
+      }),
+    ).toBe(true);
+    await checkPullSchedules(db, workspaceId, now);
+    const fake = fakeFeedbackGitHub({ sha });
+    fake.pull.checkRuns = [{ id: 11, name: 'test', status: 'in_progress', conclusion: null }];
+    await readScheduledPull(
+      { ...followUpDeps(t, fake, []), now: () => now },
+      await current(t, pull.watch),
+    );
+    await checkPullSchedules(db, workspaceId, now);
+    expect((await read()).checkResults).toHaveLength(0);
+    const later = new Date((await read()).checkIn!.next!);
+    await checkPullSchedules(db, workspaceId, later);
+    await readScheduledPull(
+      { ...followUpDeps(t, fakeFeedbackGitHub({ sha: 'b'.repeat(40) }), []), now: () => later },
+      await current(t, pull.watch),
+    );
+    await checkPullSchedules(db, workspaceId, later);
+    expect((await read()).checkResults?.[0]?.message).toContain('Revision changed');
+  });
+  it('catches up once on weekdays, suppresses repeats and surfaces lost access', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    const start = new Date(2026, 2, 6, 10);
+    await db.query("UPDATE pr_watches SET head_sha=$2,next_poll_at='2099-01-01' WHERE id=$1", [
+      id,
+      sha,
+    ]);
+    const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    expect(
+      await editCheck(
+        db,
+        workspaceId,
+        chat,
+        id,
+        {
+          version: null,
+          change: {
+            kind: 'save',
+            plan: { head: sha, lookout: true, timing: { kind: 'weekdays', time: '09:00' } },
+          },
+        },
+        start,
+      ),
+    ).toBe(true);
+    expect((await read()).checkIn?.next).toBe(new Date(2026, 2, 9, 9).toISOString());
+    const fake = fakeFeedbackGitHub({ sha });
+    fake.pull.checkRuns = [{ id: 11, name: 'lint', status: 'completed', conclusion: 'success' }];
+    const rounds: RoundCall[] = [];
+    for (const day of [11, 12, 13]) {
+      const now = new Date(2026, 2, day, 10);
+      await checkPullSchedules(db, workspaceId, now);
+      const deps = { ...followUpDeps(t, fake, rounds), now: () => now };
+      if (day === 13) deps.connect = async () => null;
+      await pollDue(deps);
+      await checkPullSchedules(db, workspaceId, now);
+    }
+    const currentWatch = await read();
+    expect(currentWatch.checkResults).toMatchObject([
+      { quiet: false, message: expect.stringContaining('Could not refresh') },
+      { quiet: true },
+      { quiet: false, late: true },
+    ]);
+    expect(currentWatch.checkIn?.next).toBe(new Date(2026, 2, 16, 9).toISOString());
+    expect(rounds).toEqual([]);
+  });
+  it('does not deliver in-flight data after pausing or archiving the chat', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
+    const read = async () => (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    await editCheck(db, workspaceId, chat, id, {
+      version: null,
+      change: { kind: 'save', plan: { head: sha, lookout: true, timing: { kind: 'checks' } } },
+    });
+    await checkPullSchedules(db, workspaceId, new Date());
+    const before = await current(t, pull.watch);
+    const deps = followUpDeps(t, fakeFeedbackGitHub({ sha }), []);
+    deps.connect = async () => null;
+    await editCheck(db, workspaceId, chat, id, {
+      version: before.checkIn!.version,
+      change: { kind: 'pause' },
+    });
+    await readScheduledPull(deps, before);
+    expect((await read()).checkResults).toHaveLength(0);
+    await editCheck(db, workspaceId, chat, id, {
+      version: (await read()).checkIn!.version,
+      change: { kind: 'resume' },
+    });
+    await checkPullSchedules(db, workspaceId, new Date());
+    await db.query('UPDATE conversations SET archived_at=now() WHERE id=$1', [chat]);
+    await readScheduledPull(deps, await current(t, pull.watch));
+    expect((await read()).checkResults).toHaveLength(0);
+  });
   it('reads the follow-up state of the chat’s PR with each item’s triage', async () => {
     const result = (await tools.call('spark_pr_follow_up')).json<{
       note: string;

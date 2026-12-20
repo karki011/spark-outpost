@@ -151,7 +151,10 @@ export const prTicketSyncSchema = ticketSyncSchema.extend({
 });
 export type PrTicketSync = z.infer<typeof prTicketSyncSchema>;
 
+import { checkState, checkResult } from './pr-check-in.ts';
 export const prWatchSchema = z.object({
+  checkIn: checkState.nullish(),
+  checkResults: z.array(checkResult).optional(),
   id: z.uuid(),
   conversationId: z.uuid(),
   repo: z.string(),

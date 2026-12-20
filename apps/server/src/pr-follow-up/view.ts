@@ -1,3 +1,4 @@
+import { checkHistory } from '../pr-tracking/check-ins.ts';
 import {
   shownChatTitle,
   type PrThreadStatus,
@@ -32,6 +33,7 @@ export async function watchView(db: Queryable, watch: TrackedPull, excerptChars?
   const items = await feedbackFor(db, watch.id);
   const bySource = new Map(items.map((item) => [item.sourceKey, item]));
   const view: PrWatch = {
+    checkIn: watch.checkIn,
     id: watch.id,
     conversationId: watch.conversationId,
     repo: `${watch.owner}/${watch.repo}`,
@@ -90,7 +92,14 @@ export async function conversationWatches(
   conversationId: string,
 ): Promise<PrWatch[]> {
   const watches = await trackedPullsOf(db, workspaceId, conversationId);
-  return Promise.all(watches.map((watch) => watchView(db, watch)));
+  if (!watches.length) return [];
+  const history = await checkHistory(db, conversationId);
+  return Promise.all(
+    watches.map(async (watch) => ({
+      ...(await watchView(db, watch)),
+      checkResults: history.filter((r) => r.watch_id === watch.id),
+    })),
+  );
 }
 
 export async function chatPullList(

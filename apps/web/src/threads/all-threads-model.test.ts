@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CampThreadRow, ThreadStatus } from '@spark-outpost/contracts';
+import type { AttentionItem, CampThreadRow, ThreadStatus } from '@spark-outpost/contracts';
+import { lookoutResults } from './lookout-results.ts';
 import { toggledStatuses } from './all-threads-filter.ts';
 import {
   campThreadGroups,
@@ -90,4 +91,47 @@ it('summarizes open work without double-counting completed chats', () => {
       ]),
     ),
   ).toBe('3 need you · 2 working · 1 ready for review');
+});
+
+it('groups unread outcomes by visible chat, newest first, without turning decisions into results', () => {
+  const a = row('1', 'done');
+  const b = row('2', 'working');
+  const item: AttentionItem = {
+    key: 'run-done:' + a.id,
+    kind: 'run-done',
+    blocking: false,
+    conversationId: a.id,
+    at: '2026-12-11T00:00:00.000Z',
+    detail: null,
+    readAt: null,
+    setAsideAt: null,
+    dismissedAt: null,
+  };
+  const later = '2026-12-12T00:00:00.000Z';
+  expect(
+    lookoutResults(
+      [a, b],
+      [
+        {
+          ...item,
+          key: 'run-failed:' + b.id,
+          conversationId: b.id,
+          kind: 'run-failed',
+          at: later,
+          schedule: { name: 'Nightly', workflowId: 'nightly', runsToday: 1, failedToday: 1 },
+        },
+        item,
+        { ...item, kind: 'pr-clean', at: later, readAt: later },
+        { ...item, kind: 'run-failed', at: later, dismissedAt: later },
+        { ...item, kind: 'run-failed', at: later, setAsideAt: later },
+        { ...item, kind: 'approval', at: later, blocking: true },
+        { ...item, conversationId: null },
+        { ...item, conversationId: row('3', 'held').id },
+        { ...item, conversationId: b.id },
+      ],
+    ).map((result) => [result.chat.id, result.label]),
+  ).toEqual([
+    [b.id, 'Nightly · Failed'],
+    [a.id, 'Finished'],
+  ]);
 });

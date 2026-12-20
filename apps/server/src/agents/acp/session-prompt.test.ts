@@ -1,10 +1,12 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
 import type { ProviderTurn } from '../../providers/provider.ts';
+import { withClaudeSpark } from './spark-instructions.ts';
 import { commandFirstBlocks } from './conversation-prompt.ts';
 import {
   CHANGED_INSTRUCTIONS_HEADING,
   carriesChangedInstructions,
+  sessionPromptHash,
   sessionPromptText,
   withChangedInstructions,
 } from './session-prompt.ts';
@@ -44,6 +46,26 @@ describe('a resumed session told other instructions than it started with', () =>
         ...(skipsInstructionsNote ? { skipsInstructionsNote } : {}),
       },
     }) as unknown as ProviderTurn;
+
+  it('refreshes PR check options once when Claude resumes with the scheduling tool', () => {
+    const prompt = (prChecks: boolean) =>
+      withClaudeSpark(null, { displayName: 'Sam', personality: 'friendly' }, true, {
+        name: 'spark',
+        browser: false,
+        prChecks,
+      })?.appendPrompt ?? '';
+    const prior = prompt(false);
+    expect(prior).not.toContain('schedule.until');
+    const current = prompt(true);
+    const turn = resumed();
+    const resume = turn.session!.resume!;
+    resume.promptHash = sessionPromptHash(prior);
+    expect(withChangedInstructions(turn, current, true, true).turnPreamble).toContain(
+      'schedule.until',
+    );
+    resume.promptHash = sessionPromptHash(current);
+    expect(withChangedInstructions(turn, current, true, true).turnPreamble).toBeUndefined();
+  });
 
   it('gets the note on an ordinary turn', () => {
     expect(

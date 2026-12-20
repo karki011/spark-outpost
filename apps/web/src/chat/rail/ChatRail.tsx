@@ -1,3 +1,4 @@
+import { PrCheckIns } from '../pull-request/PrCheckIn.tsx';
 import { escapeBelongsToSurface } from '../../ui/foreground-surface.ts';
 import './chat-rail.css';
 import {
@@ -189,7 +190,7 @@ function OpenRail({
   const conversationId = detail.conversation.id;
   const railRef = useRef<HTMLElement>(null);
   const railId = usePaneId(RAIL_ID);
-  const { remote } = useRemoteClient();
+  const { remote, allows } = useRemoteClient();
   useFloatingClose(railRef, overlay, onClose);
   useLayoutEffect(() => {
     if (overlay) railRef.current?.focus({ preventScroll: true });
@@ -269,6 +270,7 @@ function OpenRail({
           provider={provider}
           onAction={act}
         />
+        {allows('settings') && <PrCheckIns watches={list} />}
       </div>
     );
   return (
@@ -285,6 +287,7 @@ function OpenRail({
           <RailToggle open onToggle={() => onClose(true)} />
         </div>
         <RailSummary rows={rows} provider={provider} onAction={act} />
+        {allows('settings') && <PrCheckIns watches={list} />}
         {desktopBrowser() !== null && !remote && <RailPorts chatId={conversationId} />}
       </div>
       {task && <RailTodo task={task} onOpen={openTodo} />}

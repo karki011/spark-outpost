@@ -1,4 +1,6 @@
 import {
+  checkState,
+  type CheckState,
   prTicketSyncSchema,
   type PrChecks,
   type PrFailingCheck,
@@ -41,6 +43,7 @@ export interface TrackTarget extends PullAddress {
 }
 
 export interface TrackedPull extends PullAddress {
+  checkIn?: CheckState | null;
   id: string;
   workspaceId: string;
   conversationId: string;
@@ -88,6 +91,7 @@ export interface TrackedPull extends PullAddress {
 }
 
 export interface PullRow {
+  check_in?: unknown;
   id: string;
   workspace_id: string;
   conversation_id: string;
@@ -145,6 +149,7 @@ function parseTicketSync(value: unknown): PrTicketSync[] {
 
 export function toTrackedPull(row: PullRow): TrackedPull {
   return {
+    checkIn: row.check_in ? checkState.parse(row.check_in) : null,
     id: row.id,
     workspaceId: row.workspace_id,
     conversationId: row.conversation_id,
@@ -206,6 +211,7 @@ const ADOPT = `ON CONFLICT ${PULL_KEY} DO UPDATE SET
   opened_by = CASE WHEN ${KEEPS_OPENER} THEN pr_watches.opened_by ELSE EXCLUDED.opened_by END,
   opened_run_id = CASE WHEN ${KEEPS_OPENER} THEN pr_watches.opened_run_id
     ELSE EXCLUDED.opened_run_id END,
+  check_in = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_in END,
   conversation_id = EXCLUDED.conversation_id, task_id = EXCLUDED.task_id,
   branch = EXCLUDED.branch, url = EXCLUDED.url, outside = EXCLUDED.outside,
   follow_up = EXCLUDED.follow_up, next_poll_at = now(), updated_at = now()`;
@@ -317,7 +323,10 @@ const STILL_CHECKED = "(phase <> 'done' OR pr_state = 'closed')";
 export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<TrackedPull[]> {
   const { rows } = await db.query<PullRow>(
     `SELECT * FROM pr_watches
-     WHERE (${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1
+     WHERE ((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
+     OR (check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
+       SELECT 1 FROM conversations c LEFT JOIN profiles p ON p.workspace_id=c.workspace_id
+       WHERE c.id=pr_watches.conversation_id AND c.archived_at IS NULL AND p.spark_paused_at IS NULL))
      ORDER BY refresh_requested DESC, next_poll_at LIMIT $2`,
     [now, limit],
   );

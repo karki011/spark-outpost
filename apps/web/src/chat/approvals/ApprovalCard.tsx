@@ -72,6 +72,18 @@ function ResolvedApproval({ approval }: { approval: Approval }) {
     `action:${approval.id}`,
     result.icon === 'busy' && action ? sparkActionLabels[action.action].doing : null,
   );
+  if (action?.action === 'pr_check' && approval.payload.sparkResult?.state === 'done') {
+    return (
+      <div className="appr resolved" id={approvalAnchor(approval.id)} role="status">
+        <CheckIcon />
+        <b>Follow-up scheduled</b>
+        <span>
+          {action.repo} #{action.number} · {action.plan.head.slice(0, 7)}
+        </span>
+        <span>{action.plan.lookout ? 'Chat and Lookout' : 'This chat'}</span>
+      </div>
+    );
+  }
   const mcpAction = approval.payload.sparkAction && isMcpAction(approval.payload.sparkAction);
   return (
     <div

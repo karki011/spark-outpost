@@ -1,6 +1,7 @@
 import { PullFilesError, watchedFiles } from '../pr-follow-up/files.ts';
 import { Router } from 'express';
-import { trackPullRequestSchema } from '@spark-outpost/contracts';
+import { editCheck } from '../pr-tracking/check-ins.ts';
+import { checkEdit, trackPullRequestSchema } from '@spark-outpost/contracts';
 import { chatPullList } from '../pr-follow-up/view.ts';
 import { trackLinkedPull } from '../pr-tracking/linked.ts';
 import { chatPullRefresher, pullRefresher } from '../pr-tracking/refresh.ts';
@@ -14,6 +15,18 @@ export function prFollowUpRoutes(deps: GitHubRouteDeps): Router {
   const pulls = pullRefresher(db);
   const pendingFiles = new Map<string, ReturnType<typeof watchedFiles>>();
 
+  router.post('/conversations/:id/pull-requests/:watchId/check-in', async (req, res) => {
+    const chat = paramId(req);
+    if (
+      !(await editCheck(db, workspaceId, chat, paramId(req, 'watchId'), parseBody(checkEdit, req)))
+    ) {
+      res.status(409).json({
+        error: 'The PR or follow-up changed, or the time has passed. Refresh and try again.',
+      });
+      return;
+    }
+    res.json(await chatPullList(db, workspaceId, chat));
+  });
   router.get('/conversations/:id/pull-requests', async (req, res) => {
     res.json(await chatPullList(db, workspaceId, paramId(req)));
   });

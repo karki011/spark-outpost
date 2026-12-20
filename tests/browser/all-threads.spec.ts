@@ -46,7 +46,11 @@ test.beforeEach(async ({ page }) => {
   const docs = await addCamp(page, DOCS);
   const [camp, ...ids] = await seedChats([
     { title: 'Checkout rewrite', projectIds: [store], run: { status: 'succeeded' } },
-    ...PIECES.map((piece) => ({ ...piece, projectIds: [store] })),
+    ...PIECES.map((piece) => ({
+      ...piece,
+      unread: piece.run?.status === 'failed' || piece.run?.status === 'succeeded',
+      projectIds: [store],
+    })),
     { title: 'Style guide pass', projectIds: [docs], run: { status: 'running' } },
     { title: 'Old idea', projectIds: [docs], run: { status: 'succeeded' }, archived: true },
   ]);
@@ -190,4 +194,21 @@ test('on a phone Lookout fits the screen and can open Camp World', async ({ page
   await expectNoSidewaysScroll(page);
   await view(page).getByRole('button', { name: 'Explore camp world' }).click();
   await expect(view(page).getByLabel('Explore with arrow keys.', { exact: false })).toBeVisible();
+});
+
+test('new results follow the active filter and open the owning chat', async ({ page }) => {
+  await openAllThreads(page);
+  const results = view(page).getByRole('region', { name: 'New results' });
+  const failed = results.getByRole('button', { name: /Cart totals service.*Failed/ });
+  await expect(failed).toBeVisible();
+  await view(page).getByRole('button', { name: 'Filter chats' }).click();
+  await view(page)
+    .getByRole('button', { name: /^Working/ })
+    .click();
+  await expect(results).toHaveCount(0);
+  await view(page).getByRole('button', { name: 'Any status' }).click();
+  await failed.press('Enter');
+  await expect(page.locator('header.chat-head h1')).toHaveText('Cart totals service');
+  await openAllThreads(page);
+  await expect(failed).toHaveCount(0);
 });

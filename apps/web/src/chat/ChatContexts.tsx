@@ -12,6 +12,8 @@ import { OpenPlanContext } from './plans/PlanSavedLine.tsx';
 import { StatusContext } from './status/status-context.ts';
 import type { StatusStore } from './status/status-store.ts';
 import { AgentBoardContext, type AgentBoard } from './subagents/agent-board.ts';
+import { AgentDockProvider } from './subagents/BackgroundAgents.tsx';
+import { activeRun } from './turns.ts';
 import { OpenAgentsContext } from './subagents/SubagentsLine.tsx';
 import { OpenThreadsContext } from './threads/StartedLine.tsx';
 import { useWorkflowCardState, WorkflowCardFocusContext } from './workflow-card/card-focus.ts';
@@ -79,11 +81,13 @@ export function ChatContexts({
           <StatusContext value={status}>
             <AgentBoardContext value={board}>
               <OpenAgentsContext value={openAgents}>
-                <WorkflowCardFocusContext value={workflowCard}>
-                  <PlanCardsContext value={planCards ?? NO_PLAN_CARDS}>
-                    <PlanReviewContext value={review}>{children}</PlanReviewContext>
-                  </PlanCardsContext>
-                </WorkflowCardFocusContext>
+                <AgentDockProvider runId={activeRun(detail)?.id}>
+                  <WorkflowCardFocusContext value={workflowCard}>
+                    <PlanCardsContext value={planCards ?? NO_PLAN_CARDS}>
+                      <PlanReviewContext value={review}>{children}</PlanReviewContext>
+                    </PlanCardsContext>
+                  </WorkflowCardFocusContext>
+                </AgentDockProvider>
               </OpenAgentsContext>
             </AgentBoardContext>
           </StatusContext>

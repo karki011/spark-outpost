@@ -32,6 +32,7 @@ import { jiraEditTool } from './tools/atlassian/jira-edit-tool.ts';
 import { jiraTool } from './tools/atlassian/jira-tool.ts';
 import { serviceNowEditTool } from './tools/servicenow/edit-tool.ts';
 import { serviceNowReadTool } from './tools/servicenow/read-tool.ts';
+import { PR_CHECK_GUIDANCE } from './guide/pr-check.ts';
 import { prFollowUpRoundTool } from './actions/pr-follow-up-action.ts';
 import { ticketActionTools } from './actions/ticket-actions.ts';
 import { createTeammateTool, updateTeammateTool } from './actions/teammate-actions.ts';
@@ -148,16 +149,21 @@ const CODE_MODE_INSTRUCTIONS =
 
 const GITHUB_INSTRUCTIONS = " For a GitHub repo's code, use spark_research_repo, not web fetches.";
 
+export function offersPrChecks(tools: readonly SparkTool[]): boolean {
+  return tools.some((tool) => tool.name === prFollowUpRoundTool.name);
+}
+
 export function sparkInstructionsFor(
   available: SparkAvailability,
   offered: readonly SparkTool[] = [],
 ): string {
+  const schedule = offersPrChecks(offered);
   const terminal = offered.some((tool) => tool.name === terminalRunTool.name);
   const codeMode = offered.some((tool) => tool.name === 'spark_execute');
   const research =
     available.github &&
     (offered.length === 0 || offered.some((tool) => tool.name === researchRepoTool.name));
-  return `${INSTRUCTIONS}${available.browser ? BROWSER_INSTRUCTIONS : ''}${available.mac ? MAC_INSTRUCTIONS : ''}${terminal ? TERMINAL_INSTRUCTIONS : ''}${codeMode ? CODE_MODE_INSTRUCTIONS : ''}${research ? GITHUB_INSTRUCTIONS : ''}${unavailableNote(available)}`;
+  return `${INSTRUCTIONS}${schedule ? ' ' + PR_CHECK_GUIDANCE : ''}${available.browser ? BROWSER_INSTRUCTIONS : ''}${available.mac ? MAC_INSTRUCTIONS : ''}${terminal ? TERMINAL_INSTRUCTIONS : ''}${codeMode ? CODE_MODE_INSTRUCTIONS : ''}${research ? GITHUB_INSTRUCTIONS : ''}${unavailableNote(available)}`;
 }
 
 const READ_ONLY = {

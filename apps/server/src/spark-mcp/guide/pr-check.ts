@@ -1,0 +1,2 @@
+export const PR_CHECK_GUIDANCE =
+  'For a tracked PR status alert use spark_pr_follow_up_round with {"action":"schedule","schedule":{"until":"both","lookout":true}}. Use schedule.until even if older examples omit it: passing (CI passes), approved (PR approval), both (requires both). Include lookout only if requested. Report once and stop. checksFinish includes failures. Scheduling always needs confirmation. Never start fixes for a status request.';

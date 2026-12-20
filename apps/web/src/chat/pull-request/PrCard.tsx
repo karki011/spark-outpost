@@ -1,7 +1,8 @@
 import './pr-card.css';
 import { useQuery } from '@tanstack/react-query';
 import type { PrWatch } from '@spark-outpost/contracts';
-import { XIcon } from '../../ui/icons.tsx';
+import { PullCheck } from './PrCheckIn.tsx';
+import { BellIcon, XIcon } from '../../ui/icons.tsx';
 import { DockItem } from '../dock/DockItem.tsx';
 import { useDismissed } from '../dock/use-dismissed.ts';
 import { LineTotals } from '../changes/FileChangeList.tsx';
@@ -148,15 +149,64 @@ export function PrCard({ conversationId, onOpenLinks }: PrCardProps) {
   const watches = useQuery(prWatchesQuery(conversationId)).data?.watches;
   const [dismissed, dismiss] = useDismissed(PR_DISMISSED, conversationId);
   const shown = shownPulls(watches ?? [], dismissed);
-  if (shown.length === 0) return null;
+  const latest = watches
+    ?.flatMap(
+      (w) =>
+        w.checkResults?.filter((r) => !r.quiet).map((r) => ({ ...r, url: w.url, watchId: w.id })) ??
+        [],
+    )
+    .sort((a, b) => b.at.localeCompare(a.at))[0];
+  const pending = watches?.filter((w) => w.checkIn && !w.checkIn.finished) ?? [];
+  if (!shown.length && !latest && !pending.length) return null;
   return (
-    <PrRows
-      conversationId={conversationId}
-      shown={shown}
-      dismissed={dismissed}
-      onDismiss={dismiss}
-      onOpenLinks={onOpenLinks}
-    />
+    <>
+      {pending.length > 0 && (
+        <div className="prc follow-pending">
+          {pending.map((w) => (
+            <PullCheck key={w.id + w.checkIn?.version} watch={w} inline />
+          ))}
+        </div>
+      )}
+      {latest &&
+        !pending.some((w) => w.id === latest.watchId && w.checkIn?.timing.kind !== 'weekdays') &&
+        !dismissed.has(latest.id) && (
+          <div className="prc pr-check-result" role="status">
+            <a href={latest.url} target="_blank" rel="noreferrer">
+              <span className="follow-label">
+                <BellIcon />
+                Follow-up{' '}
+                <time dateTime={latest.at}>
+                  {new Date(latest.at).toLocaleString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}
+                  {latest.late ? ' · Late' : ''}
+                </time>
+              </span>
+              <span>{latest.message}</span>
+            </a>
+            <button
+              type="button"
+              className="btn ghost xs"
+              aria-label="Dismiss follow-up result"
+              onClick={() => dismiss(latest.id)}
+            >
+              <XIcon />
+            </button>
+          </div>
+        )}
+      {shown.length > 0 && (
+        <PrRows
+          conversationId={conversationId}
+          shown={shown}
+          dismissed={dismissed}
+          onDismiss={dismiss}
+          onOpenLinks={onOpenLinks}
+        />
+      )}
+    </>
   );
 }
 

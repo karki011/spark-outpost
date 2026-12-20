@@ -438,3 +438,39 @@ test('on a phone the row stays one line with a 44px target and the state in view
   expect(await box(page.locator('.composer'))).toEqual(composer);
   await shoot(page, 'phone-expanded');
 });
+
+for (const width of [1280, 390]) {
+  test(`schedule and manage a read-only follow-up at ${width}px`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await addPull(request, { ...BUSY_PULL, sha: 'a'.repeat(40) });
+    await openSeeded(page);
+    await expect(card(page)).toContainText('Checks running', POLLED);
+    const show = page.getByRole('button', { name: 'Show work panel' });
+    if (await show.isVisible()) await show.click();
+    const session = page.getByRole('tab', { name: /Session/ });
+    if (await session.isVisible()) await session.click();
+    const check = page.locator('.pr-check-list .pr-check');
+    const title = check.locator('summary');
+    await expect(title).toContainText('acme/widgets #7', { timeout: 6000 });
+    await title.click();
+    await check.getByRole('button', { name: 'Schedule' }).click();
+    await check.getByRole('button', { name: 'When' }).click();
+    const trigger = width === 390 ? 'When approved' : 'When CI passes and PR is approved';
+    await page.getByRole('menuitemradio', { name: trigger }).click();
+    await check.getByLabel('Also show in Lookout').check();
+    await check.getByRole('button', { name: 'Save follow-up' }).click();
+    await expect(title).toContainText(trigger);
+    const pending = page.locator('.follow-pending');
+    await expect(pending).toContainText('Waiting for approval');
+    await title.click();
+    await check.getByRole('button', { name: 'Pause' }).click();
+    await expect(title).toContainText('Paused');
+    await title.click();
+    await check.getByRole('button', { name: 'Resume' }).click();
+    await expect(title).toContainText(trigger);
+    await title.click();
+    await check.getByRole('button', { name: 'Remove' }).click();
+    await expect(title).toHaveText('acme/widgets #7');
+    await expect(pending).toHaveCount(0);
+  });
+}
