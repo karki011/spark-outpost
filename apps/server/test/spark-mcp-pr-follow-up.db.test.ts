@@ -1,3 +1,4 @@
+import { pullRefresher } from '../src/pr-tracking/refresh.ts';
 import { GitHubApiError } from '../src/ship/github/connection.ts';
 import { listAttentionItems } from '../src/persistence/attention-items.ts';
 import { checkPullSchedules, editCheck, readScheduledPull } from '../src/pr-tracking/check-ins.ts';
@@ -264,7 +265,19 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
       },
     });
     await pollDue({ ...deps, now: () => now });
+    expect(
+      await pullRefresher(db, 1).refresh({ workspaceId, conversationId: chat, watchId: id }),
+    ).toEqual({ found: true, problem: 'rate_limit' });
+    await db.query('UPDATE pr_watches SET refresh_requested=true,next_poll_at=$2 WHERE id=$1', [
+      id,
+      now,
+    ]);
+    await pollDue({ ...deps, now: () => now });
     expect(fake.reads).toHaveLength(0);
+    await db.query(
+      "UPDATE pr_watches SET refresh_requested=false,next_poll_at='2099-01-01' WHERE id=$1",
+      [id],
+    );
     expect((await current(t, pull.watch)).checkIn?.finished).toBe(false);
     const request = fake.request;
     fake.request = async (method, path, body) => {

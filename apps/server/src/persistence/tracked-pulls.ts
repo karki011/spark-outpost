@@ -326,10 +326,12 @@ const STILL_CHECKED = "(phase <> 'done' OR pr_state = 'closed')";
 export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<TrackedPull[]> {
   const { rows } = await db.query<PullRow>(
     `SELECT * FROM pr_watches
-     WHERE ((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
-     OR (phase NOT IN ('fixing','confirming') AND (rate_limit_until IS NULL OR rate_limit_until <= $1) AND check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
+     WHERE (rate_limit_until IS NULL OR rate_limit_until <= $1
+       OR (follow_up AND task_id IS NOT NULL AND (phase='fixing' OR (phase='confirming' AND approval_id IS NOT NULL))))
+     AND (((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
+     OR (phase NOT IN ('fixing','confirming') AND check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
        SELECT 1 FROM conversations c LEFT JOIN profiles p ON p.workspace_id=c.workspace_id
-       WHERE c.id=pr_watches.conversation_id AND c.archived_at IS NULL AND p.spark_paused_at IS NULL))
+       WHERE c.id=pr_watches.conversation_id AND c.archived_at IS NULL AND p.spark_paused_at IS NULL)))
      ORDER BY refresh_requested DESC, next_poll_at LIMIT $2`,
     [now, limit],
   );
@@ -416,7 +418,7 @@ export async function deferPulls(
 ): Promise<void> {
   await db.query(
     `UPDATE pr_watches SET rate_limit_until=$3,
-       next_poll_at = CASE WHEN refresh_requested OR phase IN ('fixing','confirming') THEN next_poll_at ELSE GREATEST(next_poll_at,$3) END,
+       refresh_requested = false, next_poll_at = CASE WHEN phase IN ('fixing','confirming') THEN next_poll_at ELSE GREATEST(next_poll_at,$3) END,
        last_error = CASE WHEN ${STILL_CHECKED} THEN $4 ELSE last_error END,
        poll_problem = CASE WHEN ${STILL_CHECKED} THEN 'rate_limit' ELSE poll_problem END,
        updated_at = now()
@@ -432,7 +434,8 @@ export async function requestRefresh(
   id: string,
 ): Promise<TrackedPull | null> {
   const { rows } = await db.query<PullRow>(
-    `UPDATE pr_watches SET refresh_requested = true, next_poll_at = now()
+    `UPDATE pr_watches SET refresh_requested = (rate_limit_until IS NULL OR rate_limit_until <= now()),
+       next_poll_at = CASE WHEN rate_limit_until > now() THEN next_poll_at ELSE now() END
      WHERE id = $1 AND workspace_id = $2 AND conversation_id = $3 RETURNING *`,
     [id, workspaceId, conversationId],
   );
