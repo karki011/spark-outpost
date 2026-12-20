@@ -170,18 +170,21 @@ function conditionProgress(watch: PrWatch) {
 export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: boolean }) {
   const state = watch.checkIn;
   const active = state && !state.finished;
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<PrWatch | null>(null);
+  const editing = !!draft;
+  const stale =
+    draft && (draft.headSha !== watch.headSha || draft.checkIn?.version !== state?.version);
   const client = useQueryClient();
   const key = prWatchesKey(watch.conversationId);
   const update = useMutation({
     mutationFn: (change: CheckEdit['change']) =>
       prFollowUpApi.check(watch.conversationId, watch.id, {
-        version: state?.version ?? null,
+        version: (change.kind === 'save' ? draft?.checkIn : state)?.version ?? null,
         change,
       }),
     onSuccess: (list) => {
       client.setQueryData(key, list);
-      setEditing(false);
+      setDraft(null);
     },
     onError: () => void client.invalidateQueries({ queryKey: key, exact: true }),
   });
@@ -221,7 +224,11 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
       )}
       <div>
         {canSave && (
-          <button type="button" className="btn ghost xs" onClick={() => setEditing(!editing)}>
+          <button
+            type="button"
+            className="btn ghost xs"
+            onClick={() => setDraft(editing ? null : watch)}
+          >
             {editing ? 'Cancel' : active ? 'Edit' : 'Schedule'}
           </button>
         )}
@@ -246,7 +253,14 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
           </button>
         )}
       </div>
-      {editing && canSave && <Editor watch={watch} save={update.mutate} busy={update.isPending} />}
+      {stale && canSave && (
+        <p role="alert">
+          The follow-up or revision changed. Cancel and reopen to edit the latest version.
+        </p>
+      )}
+      {draft && canSave && (
+        <Editor watch={draft} save={update.mutate} busy={update.isPending || !!stale} />
+      )}
       {update.error && <p role="alert">{update.error.message}</p>}
       {!inline &&
         watch.checkResults?.map((r) => (

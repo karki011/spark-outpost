@@ -28,6 +28,7 @@ import { createTtlCache, GH_CLI_TTL_MS, type TtlCache } from './gh-cli-cache.ts'
 import { appRequest, appTokensSaved, forgetAppTokens } from './app-tokens.ts';
 import { restConnection, type GitHubConnection, type GitHubRequest } from './connection.ts';
 import { validateToken } from './token.ts';
+import { clearPullLimit } from '../../persistence/tracked-pulls.ts';
 import { forgetGuard, guarded } from './guard.ts';
 import { ghCliRequest, tokenRequest } from './transports.ts';
 
@@ -271,6 +272,7 @@ export async function disconnectApp(deps: GitHubDeps): Promise<GitHubConnectionS
   await deleteAppConnection(deps.db, deps.workspaceId);
   await deps.secrets.delete('github-app').catch(() => undefined);
   forgetAppTokens(deps.workspaceId);
+  await clearPullLimit(deps.db, deps.workspaceId, DEFAULT_GITHUB_HOST);
   forgetGhCli(deps);
   return gitHubStatus(deps);
 }
@@ -296,12 +298,18 @@ export async function saveToken(
   await deps.secrets.set('github', token);
   await saveGitHubToken(deps.db, deps.workspaceId, info);
   forgetGuard({ workspaceId: deps.workspaceId, host, method: 'token' });
+  await clearPullLimit(deps.db, deps.workspaceId, host);
   forgetGhCli(deps);
   return gitHubStatus(deps);
 }
 
 export async function removeToken(deps: GitHubDeps): Promise<GitHubConnectionStatus> {
+  const token = await gitHubToken(deps.db, deps.workspaceId);
   await deleteGitHubToken(deps.db, deps.workspaceId);
+  if (token) {
+    forgetGuard({ workspaceId: deps.workspaceId, host: token.host, method: 'token' });
+    await clearPullLimit(deps.db, deps.workspaceId, token.host);
+  }
   await deps.secrets.delete('github').catch(() => undefined);
   forgetGhCli(deps);
   return gitHubStatus(deps);

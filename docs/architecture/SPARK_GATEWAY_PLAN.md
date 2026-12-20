@@ -30,7 +30,7 @@ Start with one read-only check on one explicitly selected PR. In Session → Fol
 
 The current workflow schedule belongs to a workflow. A one-time chat follow-up needs a durable association with the originating chat and a separate trigger identity. Define that contract before adding the clock action. Reuse the workflow scheduler and PR watcher. Do not change global automatic PR follow-up preferences. Start with structured check data. Arbitrary instructions require a separate read-only execution policy.
 
-Write a result to the owning chat as a system update with a run link. Use that same record for Lookout when requested. A result must never impersonate the user or trigger publishing. Keep the last 30 results per watch including quiet checks. Show the latest five, surface failures and suppress duplicate notifications. A successful empty CI read completes “When checks finish” with “No checks reported”. An unavailable read retries. Test restarts around the due time, daylight saving changes, paused Spark, deleted chats, revoked access, changed PR heads and a second click on Save.
+Write a result to the owning chat as a system update with a run link. Use that same record for Lookout when requested. A result must never impersonate the user or trigger publishing. Keep the last 30 results per watch including quiet checks. Show the latest five, surface failures and suppress duplicate notifications. After five minutes for checks to appear, a successful empty CI read completes “When checks finish” with “No checks reported”. An unavailable read retries. Test restarts around the due time, daylight saving changes, paused Spark, deleted chats, revoked access, changed PR heads and a second click on Save.
 
 ### 3. Coordinate active work
 

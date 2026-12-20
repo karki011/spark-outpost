@@ -207,7 +207,18 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     const deps = followUpDeps(t, fake, []);
     const now = new Date();
     await checkPullSchedules(db, workspaceId, now);
-    await pollDue({ ...deps, now: () => now, connect: async () => null });
+    await pollDue({ ...deps, now: () => now });
+    const initial = await current(t, pull.watch);
+    expect(initial.checkIn?.finished).toBe(false);
+    const retry = new Date(initial.checkIn!.next!);
+    await checkPullSchedules(db, workspaceId, retry);
+    await pollDue({
+      ...deps,
+      now: () => retry,
+      connect: async () => {
+        throw new GitHubApiError(503, 'unavailable');
+      },
+    });
     const watch = await current(t, pull.watch);
     expect(watch.lastError).toBeTruthy();
     expect(watch.checkIn?.finished).toBe(false);
@@ -265,6 +276,30 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     const result = (await chatPullList(db, workspaceId, chat)).watches[0]!;
     expect(result.checkResults?.[0]?.message).toContain('Revision changed');
     expect(result.review).toBe('none');
+  });
+  it('reports permanent loss of access and ends a conditional check', async () => {
+    const { db, workspaceId } = t;
+    const {
+      conversationId: chat,
+      watch: { id },
+      sha,
+    } = pull;
+    await db.query('UPDATE pr_watches SET head_sha=$2 WHERE id=$1', [id, sha]);
+    await editCheck(db, workspaceId, chat, id, {
+      version: null,
+      change: {
+        kind: 'save',
+        plan: { head: sha, lookout: false, timing: { kind: 'until', condition: 'approved' } },
+      },
+    });
+    await checkPullSchedules(db, workspaceId, new Date());
+    await readScheduledPull(
+      { ...followUpDeps(t, fakeFeedbackGitHub({ sha }), []), connect: async () => null },
+      await current(t, pull.watch),
+    );
+    const result = (await chatPullList(db, workspaceId, chat)).watches[0]!;
+    expect(result.checkIn?.finished).toBe(true);
+    expect(result.checkResults?.[0]?.message).toContain('GitHub permissions');
   });
   it('waits for CI and stops on a new revision', async () => {
     const { db, workspaceId } = t;
@@ -349,6 +384,19 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
     ]);
     expect(currentWatch.checkIn?.next).toBe(new Date(2026, 2, 16, 9).toISOString());
     expect(rounds).toEqual([]);
+    await editCheck(db, workspaceId, chat, id, {
+      version: currentWatch.checkIn!.version,
+      change: { kind: 'pause' },
+    });
+    await editCheck(
+      db,
+      workspaceId,
+      chat,
+      id,
+      { version: (await read()).checkIn!.version, change: { kind: 'resume' } },
+      new Date(2026, 2, 19, 15),
+    );
+    expect((await read()).checkIn?.next).toBe(new Date(2026, 2, 20, 9).toISOString());
   });
   it('does not deliver in-flight data after pausing or archiving the chat', async () => {
     const { db, workspaceId } = t;

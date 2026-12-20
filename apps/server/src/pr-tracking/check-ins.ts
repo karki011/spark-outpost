@@ -10,9 +10,21 @@ import { toTrackedPull, type PullRow, type TrackedPull } from '../persistence/tr
 import { notifyAttention } from '../persistence/attention-items.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
 import { connectTo, nowOf, type FollowUpDeps } from '../pr-follow-up/deps.ts';
+import { feedbackFor } from '../persistence/pr-watches.ts';
+import { isClean, OPEN_FOLLOW_UP_STATES } from './clean.ts';
 import { NO_DETAILS } from './details.ts';
-import { isRateLimited, pollProblemOf, readFacts, withFacts, trackOpenPull } from './status.ts';
+import {
+  endedPull,
+  reopenedPull,
+  isRateLimited,
+  pollProblemOf,
+  readFacts,
+  withFacts,
+  trackOpenPull,
+} from './status.ts';
 import { POLL_CHANNEL } from './refresh.ts';
+
+const CHECKS_GRACE_MS = 5 * 60_000;
 
 export function editCheck(
   db: Db,
@@ -46,6 +58,9 @@ export function editCheck(
         return false;
       state = {
         ...plan,
+        ...(plan.timing.kind === 'checks'
+          ? { checksGraceUntil: new Date(now.getTime() + CHECKS_GRACE_MS).toISOString() }
+          : {}),
         next,
         zone,
         paused: false,
@@ -58,6 +73,8 @@ export function editCheck(
       state = { ...old, paused: change.kind === 'pause', requested: null, version: newId() };
       if (!state.paused && (old.timing.kind === 'checks' || old.timing.kind === 'until'))
         state.next = null;
+      if (!state.paused && old.timing.kind === 'weekdays')
+        state.next = checkTimes(old.timing, now, old.zone)[0] ?? null;
     }
     await client.query('UPDATE pr_watches SET check_in=$2 WHERE id=$1', [id, state]);
     await client.query(`SELECT notify_change('pull_request', $1, NULL)`, [chat]);
@@ -74,7 +91,9 @@ export async function checkHistory(db: Queryable, chat: string) {
   return rows.map((row) => ({ ...row, at: row.at.toISOString() }));
 }
 
-function outcome(w: TrackedPull, state: CheckState) {
+function outcome(w: TrackedPull, state: CheckState, now: Date) {
+  if (w.pollProblem === 'no_access' || w.pollProblem === 'not_connected')
+    return 'Could not refresh this PR. Check GitHub permissions and connection in Settings.';
   if (w.pollProblem || w.lastError || !w.headSha)
     return 'Could not refresh GitHub. Check the connection.';
   if (w.headSha !== state.head) return 'Revision changed. Schedule again for the new commit.';
@@ -88,7 +107,11 @@ function outcome(w: TrackedPull, state: CheckState) {
   }
   if (
     state.timing.kind === 'checks' &&
-    (w.checks === 'pending' || w.details.checkRuns.some((c) => c.state === 'running'))
+    (w.checks === 'pending' ||
+      (w.checks === 'none' &&
+        state.checksGraceUntil &&
+        now.getTime() < Date.parse(state.checksGraceUntil)) ||
+      w.details.checkRuns.some((c) => c.state === 'running'))
   )
     return null;
   return (
@@ -113,12 +136,23 @@ async function tick(db: Queryable, w: TrackedPull, now: Date, answered = false) 
   } else {
     if (!answered) return;
     const waiting = state.timing.kind === 'until' || state.timing.kind === 'checks';
-    const unavailable = waiting && (w.pollProblem || w.lastError || !w.headSha);
-    const result = unavailable ? null : outcome(w, state);
+    const unavailable =
+      waiting &&
+      w.pollProblem !== 'no_access' &&
+      w.pollProblem !== 'not_connected' &&
+      (w.pollProblem || w.lastError || !w.headSha);
+    const result = unavailable ? null : outcome(w, state, now);
     state.requested = null;
     if (result === null) {
       state.next = new Date(
-        now.getTime() + Math.max(unavailable ? 300000 : 60000, w.intervalSeconds * 1000),
+        Math.min(
+          now.getTime() + Math.max(unavailable ? 300000 : 60000, w.intervalSeconds * 1000),
+          !unavailable &&
+            state.checksGraceUntil &&
+            Date.parse(state.checksGraceUntil) > now.getTime()
+            ? Date.parse(state.checksGraceUntil)
+            : Infinity,
+        ),
       ).toISOString();
     } else {
       const message =
@@ -214,17 +248,30 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
     );
     if (!rows[0] || (await sparkPaused(client, pull.workspaceId))) return;
     const locked = toTrackedPull(rows[0]);
+    if (locked.phase === 'fixing' || locked.phase === 'confirming') {
+      await tick(client, snapshot, nowOf(deps), true);
+      return;
+    }
     if (
       locked.headSha !== pull.headSha ||
       locked.lastPolledAt?.getTime() !== pull.lastPolledAt?.getTime()
     )
       return;
     const now = nowOf(deps);
+    const lifecycle =
+      snapshot.prState === 'open' ? reopenedPull(locked) : endedPull(locked, snapshot.prState);
+    const keepClean =
+      locked.cleanSince &&
+      locked.headSha === snapshot.headSha &&
+      isClean(
+        { ...snapshot, phase: lifecycle.phase, followUp: locked.followUp },
+        (await feedbackFor(client, locked.id, OPEN_FOLLOW_UP_STATES)).length,
+      );
     await client.query(
       `UPDATE pr_watches SET checks=$2, review=$3, details=$4, failing_checks=$5,
       head_sha=$6,pr_state=$7,draft=$8,last_error=$9,poll_problem=$10,last_polled_at=$11,
-      clean_since=CASE WHEN checks=$2 AND review=$3 AND head_sha=$6 AND draft=$8 AND details=$4 THEN clean_since END,
-      updated_at=now() WHERE id=$1`,
+      clean_since=CASE WHEN $14 THEN clean_since END,
+      phase=$12,doing=$13,updated_at=now() WHERE id=$1`,
       [
         pull.id,
         snapshot.checks,
@@ -237,8 +284,12 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
         snapshot.lastError,
         snapshot.pollProblem,
         now,
+        lifecycle.phase,
+        lifecycle.doing,
+        !!keepClean,
       ],
     );
+    if (locked.cleanSince && !keepClean) await notifyAttention(client, locked.conversationId);
     await tick(client, snapshot, now, true);
   });
 }

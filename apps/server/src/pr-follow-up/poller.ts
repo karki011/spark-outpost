@@ -337,7 +337,12 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
   for (const pull of pulls) {
     const key = `${pull.workspaceId} ${pull.host}`;
     if (paused.has(key)) continue;
-    if (pull.checkIn?.requested) {
+    if (
+      pull.checkIn?.requested &&
+      !busy(pull) &&
+      !pull.refreshRequested &&
+      (!pull.rateLimitUntil || pull.rateLimitUntil <= nowOf(deps))
+    ) {
       const now = nowOf(deps).getTime();
       if (
         hostPace(pull.workspaceId, pull.host, now).until > now ||
@@ -347,8 +352,7 @@ export async function pollDue(deps: FollowUpDeps): Promise<number> {
         await pauseHost(deps, { ...pull, lastError: RATE_LIMIT_LINE });
         continue;
       }
-      if (pull.nextPollAt > nowOf(deps) || (pull.phase === 'done' && !pull.refreshRequested))
-        continue;
+      continue;
     }
     const result = await poll(deps, pull);
     polled += 1;

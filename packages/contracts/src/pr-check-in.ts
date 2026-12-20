@@ -47,6 +47,7 @@ export const checkState = checkPlan.extend({
   next: z.string().nullable(),
   zone: z.string(),
   requested: z.string().nullable(),
+  checksGraceUntil: z.iso.datetime().optional(),
   finished: z.boolean(),
 });
 export type CheckState = z.infer<typeof checkState>;
