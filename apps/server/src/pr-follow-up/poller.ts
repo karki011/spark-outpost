@@ -298,6 +298,8 @@ export interface Polled {
 }
 
 async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
+  const now = nowOf(deps);
+  if (pull.rateLimitUntil && pull.rateLimitUntil > now) return { pull, rateLimited: true };
   const settings = await prFollowUpSettings(deps.db, pull.workspaceId);
   let next: TrackedPull;
   let rateLimited = false;

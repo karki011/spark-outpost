@@ -273,6 +273,15 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
       now,
     ]);
     await pollDue({ ...deps, now: () => now });
+    for (const phase of ['fixing', 'confirming']) {
+      await db.query('UPDATE pr_watches SET phase=$2,next_poll_at=$3 WHERE id=$1', [
+        id,
+        phase,
+        now,
+      ]);
+      expect(await pollDue({ ...deps, now: () => now })).toBe(0);
+    }
+    await db.query("UPDATE pr_watches SET phase='watching' WHERE id=$1", [id]);
     expect(fake.reads).toHaveLength(0);
     await db.query(
       "UPDATE pr_watches SET refresh_requested=false,next_poll_at='2099-01-01' WHERE id=$1",

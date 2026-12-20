@@ -326,8 +326,7 @@ const STILL_CHECKED = "(phase <> 'done' OR pr_state = 'closed')";
 export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<TrackedPull[]> {
   const { rows } = await db.query<PullRow>(
     `SELECT * FROM pr_watches
-     WHERE (rate_limit_until IS NULL OR rate_limit_until <= $1
-       OR (follow_up AND task_id IS NOT NULL AND (phase='fixing' OR (phase='confirming' AND approval_id IS NOT NULL))))
+     WHERE (rate_limit_until IS NULL OR rate_limit_until <= $1)
      AND (((${STILL_CHECKED} OR refresh_requested) AND next_poll_at <= $1)
      OR (phase NOT IN ('fixing','confirming') AND check_in IS NOT NULL AND check_in->>'requested' IS NOT NULL AND EXISTS(
        SELECT 1 FROM conversations c LEFT JOIN profiles p ON p.workspace_id=c.workspace_id
@@ -418,7 +417,7 @@ export async function deferPulls(
 ): Promise<void> {
   await db.query(
     `UPDATE pr_watches SET rate_limit_until=$3,
-       refresh_requested = false, next_poll_at = CASE WHEN phase IN ('fixing','confirming') THEN next_poll_at ELSE GREATEST(next_poll_at,$3) END,
+       refresh_requested = false, next_poll_at = GREATEST(next_poll_at,$3),
        last_error = CASE WHEN ${STILL_CHECKED} THEN $4 ELSE last_error END,
        poll_problem = CASE WHEN ${STILL_CHECKED} THEN 'rate_limit' ELSE poll_problem END,
        updated_at = now()
