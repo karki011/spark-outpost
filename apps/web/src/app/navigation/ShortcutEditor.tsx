@@ -8,6 +8,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
   const { destinations, pins, savePins } = useNavigation();
   const [selected, setDraft] = useState(pins);
   const draft = selected.filter((id) => destinations.some((d) => d.id === id));
+  const [removed, setRemoved] = useState<Set<AppView> | 'replace'>(() => new Set());
   const [failed, setFailed] = useState(false);
   const choices = destinations.filter((d) => d.id !== 'chats');
   function move(id: AppView, delta: number) {
@@ -62,7 +63,10 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
                 type="button"
                 className="icon-btn"
                 aria-label={'Remove ' + item.label}
-                onClick={() => setDraft(draft.filter((p) => p !== id))}
+                onClick={() => {
+                  if (removed !== 'replace') setRemoved(new Set(removed).add(id));
+                  setDraft(draft.filter((p) => p !== id));
+                }}
               >
                 <StrokeIcon path="M5 12h14" />
               </button>
@@ -90,7 +94,14 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
               className="rail-link"
               key={id}
               disabled={draft.length >= MAX_PINS}
-              onClick={() => setDraft([...draft, id])}
+              onClick={() => {
+                if (removed !== 'replace' && removed.has(id)) {
+                  const remaining = new Set(removed);
+                  remaining.delete(id);
+                  setRemoved(remaining);
+                }
+                setDraft([...draft, id]);
+              }}
             >
               {icon}
               {label}
@@ -101,14 +112,21 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
       )}
       {failed && <p role="alert">Couldn’t save pins on this device.</p>}
       <footer>
-        <button type="button" className="btn" onClick={() => setDraft(defaults(phone))}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setRemoved('replace');
+            setDraft(defaults(phone));
+          }}
+        >
           Reset
         </button>
         <button
           type="button"
           className="btn primary"
           onClick={() => {
-            if (savePins(draft)) close();
+            if (savePins(draft, removed)) close();
             else setFailed(true);
           }}
         >

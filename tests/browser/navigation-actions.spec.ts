@@ -44,9 +44,9 @@ test('commands keep destinations and actions on one line and wrap keyboard selec
   ).toBeFocused();
 });
 
-test('Docs can be pinned, survives reload and unpins from the sidebar', async ({ page }) => {
+test('Docs can be pinned, survives reload and unpins from the rail', async ({ page }) => {
   await openChats(page);
-  const sidebar = page.getByRole('navigation', { name: 'Camps' });
+  const sidebar = page.getByRole('navigation', { name: 'Workspace' });
   const docs = sidebar.getByRole('button', { name: 'Docs', exact: true });
   await expect(docs).toHaveCount(0);
   const menu = await openCommands(page);
@@ -56,7 +56,10 @@ test('Docs can be pinned, survives reload and unpins from the sidebar', async ({
   await expect(docs).toHaveAttribute('aria-current', 'page');
   await page.reload();
   await expect(docs).toHaveAttribute('aria-current', 'page');
-  await sidebar.getByRole('button', { name: 'Unpin Docs' }).click();
+  await docs.click({ button: 'right' });
+  const editor = page.getByRole('dialog', { name: 'Customize navigation' });
+  await editor.getByRole('button', { name: 'Remove Docs' }).click();
+  await editor.getByRole('button', { name: 'Save' }).click();
   await expect(docs).toHaveCount(0);
   await openDestination(page, 'Settings');
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();

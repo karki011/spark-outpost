@@ -90,7 +90,7 @@ test('the inbox sorts tickets into sections and opens a ticket', async ({ page }
     'false',
   );
   await expect(
-    page.getByRole('navigation', { name: 'Camps' }).getByLabel('3 tickets need attention'),
+    page.getByRole('navigation', { name: 'Workspace' }).getByLabel('3 tickets need attention'),
   ).toBeVisible();
 
   const views = main(page).getByRole('navigation', { name: 'Ticket views' });
@@ -423,7 +423,7 @@ test('preloading Browser from its pinned destination does not cover Tickets', as
     /session-palette[^/]*\.css/.test(response.url()),
   );
   await page
-    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('navigation', { name: 'Workspace' })
     .getByRole('button', { name: 'Browser', exact: true })
     .hover();
   await loaded;

@@ -134,5 +134,5 @@ test('the sidebar is wider, rows keep a gap, and there is no extra rail separato
   await page.setViewportSize({ width: 390, height: 800 });
   await page.getByRole('button', { name: 'Show sidebar' }).click();
   await expect(sidebar(page)).toBeInViewport();
-  expect(Math.round((await sidebar(page).boundingBox())!.width)).toBe(Math.round(390 * 0.89));
+  expect(Math.round((await sidebar(page).boundingBox())!.width)).toBe(390);
 });

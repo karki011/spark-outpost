@@ -39,6 +39,9 @@ for (const size of [{ width: 320, height: 590 }, PHONE, { width: 430, height: 93
       await expect(mainNav(page)).toHaveCount(0);
       await expect(input).toHaveValue('Check this after lunch');
       await openSidebar(page);
+      await side.getByRole('button', { name: 'Close sidebar' }).press('Escape');
+      await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeFocused();
+      await openSidebar(page);
       await swipe(page, -110);
       await expect(mainNav(page)).toHaveCount(0);
       await openSidebar(page);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { seedPins } from './command-menu.ts';
+import { withDesktopBrowser } from './desktop-browser.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { shot } from './responsive-kit.ts';
 
@@ -84,7 +84,14 @@ test('Camps announces pending chats and keeps an open sidebar visible', async ({
   await expect(page.locator('nav.side')).toBeInViewport();
 });
 test('unavailable shortcuts do not displace the sixth visible pin', async ({ page }) => {
-  await seedPins(page, 'browser', 'tickets', 'docs', 'analytics', 'today', 'github', 'sparks');
+  await page.addInitScript(() => {
+    const key = 'spark-outpost.navigation.pins';
+    if (!localStorage.getItem(key))
+      localStorage.setItem(
+        key,
+        JSON.stringify(['browser', 'tickets', 'docs', 'analytics', 'today', 'github', 'sparks']),
+      );
+  });
   await page.goto('/');
   const rail = page.locator('.rail');
   await expect(rail.locator('[data-view="sparks"]')).toBeVisible();
@@ -95,4 +102,53 @@ test('unavailable shortcuts do not displace the sixth visible pin', async ({ pag
   await sheet.getByRole('button', { name: /^Home/ }).click();
   await sheet.getByText('Save').click();
   await expect(rail.locator('[data-view="home"]')).toBeVisible();
+  await withDesktopBrowser(page);
+  await page.reload();
+  await expect(rail.locator('[data-view="browser"]')).toBeVisible();
+  await expect(rail.locator('[data-view="sparks"]')).toHaveCount(0);
+  await expect(rail.locator('[data-view="home"]')).toHaveCount(0);
+  await rail.click({ button: 'right' });
+  await sheet.getByText('Save').click();
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await rail.click({ button: 'right' });
+  await sheet.getByRole('button', { name: 'Remove Browser' }).click();
+  await sheet.getByText('Save').click();
+  await expect(rail.locator('[data-view="home"]')).toBeVisible();
+});
+
+test('reset clears even temporarily unavailable desktop shortcuts', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() =>
+    localStorage.setItem('spark-outpost.navigation.pins', '["browser","docs"]'),
+  );
+  await page.reload();
+  const rail = page.locator('.rail');
+  await expect(rail.locator('[data-view="docs"]')).toBeVisible();
+  await rail.click({ button: 'right' });
+  const editor = page.getByRole('dialog', { name: 'Customize navigation' });
+  await editor.getByText('Reset').click();
+  await editor.getByText('Save').click();
+  await expect(rail.locator('[data-view="sparks"]')).toBeVisible();
+  await withDesktopBrowser(page);
+  await page.reload();
+  await expect(rail.locator('[data-view="phone"]')).toBeVisible();
+  await expect(rail.locator('[data-view="browser"]')).toHaveCount(0);
+});
+
+test('a phone choice replaces the old hidden shortcut', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const key = 'spark-outpost.navigation.pins.phone';
+  await page.evaluate((key) => localStorage.setItem(key, '["map"]'), key);
+  await page.reload();
+  const rail = page.locator('.rail');
+  await rail.getByRole('button', { name: 'More' }).click();
+  const sheet = page.locator('.rail-sheet');
+  await sheet.getByText('Customize navigation').click();
+  await sheet.getByLabel('Sparks').check();
+  await sheet.getByText('Save').click();
+  await page.reload();
+  await expect(rail.locator('[data-view="sparks"]')).toBeVisible();
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe('["sparks"]');
 });

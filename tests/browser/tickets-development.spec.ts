@@ -104,7 +104,7 @@ test('a pull request linked in Jira shows on the row and in Development, with Ji
   expect(await sectionOf(page, 'API-84')).toBe('review');
   await shoot(row(page, 'API-84'), 'row-linked');
 
-  await row(page, 'API-84').locator('.ir-main').click();
+  await row(page, 'API-84').locator('.ir-main .tk-key').click();
   const section = development(page, 'API-84');
   const pulls = section.getByRole('list', { name: 'Pull requests' }).getByRole('link');
   await expect(pulls).toHaveCount(2);
@@ -156,7 +156,7 @@ test('text from Jira is shown as plain text', async ({ page }) => {
     ],
   });
   await open(page, 'API-84');
-  await row(page, 'API-84').locator('.ir-main').click();
+  await row(page, 'API-84').locator('.ir-main .tk-key').click();
   const section = development(page, 'API-84');
   await expect(section.getByRole('link', { name: /#52/ })).toContainText(
     '<img src=x onerror=alert(1)><b>bold</b>',
@@ -216,7 +216,7 @@ test("Spark's own pull request is listed once, a teammate's is tagged, and a key
   await expect(
     row(page, 'API-77').getByRole('button', { name: /^Open PR #341 for API-77, .* and 1 more/ }),
   ).toBeVisible();
-  await row(page, 'API-77').locator('.ir-main').click();
+  await row(page, 'API-77').locator('.ir-main .tk-key').click();
   const pulls = development(page, 'API-77')
     .getByRole('list', { name: 'Pull requests' })
     .getByRole('link');
@@ -232,7 +232,7 @@ test("Spark's own pull request is listed once, a teammate's is tagged, and a key
 
   await expect(row(page, 'API-84')).toContainText('PR #77');
   expect(await sectionOf(page, 'API-84')).toBe('review');
-  await row(page, 'API-84').locator('.ir-main').click();
+  await row(page, 'API-84').locator('.ir-main .tk-key').click();
   const matched = development(page, 'API-84').getByRole('link', { name: /#77/ });
   await expect(matched).toContainText('Matched by key');
   await expect(matched).toHaveAttribute('href', 'https://github.com/acme/widgets/pull/77');
@@ -243,7 +243,7 @@ test('tickets still load when Jira does not give development information', async
   await setJiraDevStatus('forbidden');
   await open(page, 'API-84');
   await expect(row(page, 'API-84').locator('.irl-pr')).toHaveCount(0);
-  await row(page, 'API-84').locator('.ir-main').click();
+  await row(page, 'API-84').locator('.ir-main .tk-key').click();
   await expect(development(page, 'API-84')).toContainText(
     'Development info unavailable from Jira.',
   );
@@ -255,7 +255,7 @@ test('tickets still load when Jira does not give development information', async
 test('the Development section fits a phone', async ({ page }) => {
   await linkInJira();
   await open(page, 'API-84');
-  await row(page, 'API-84').locator('.ir-main').click();
+  await row(page, 'API-84').locator('.ir-main .tk-key').click();
   await expect(development(page, 'API-84')).toBeVisible();
   await page.setViewportSize({ width: 375, height: 812 });
   const section = development(page, 'API-84');

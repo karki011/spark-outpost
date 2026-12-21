@@ -79,6 +79,7 @@ test('every view in the side column is one line: icon, label, count', async ({ p
   const items = views(page).locator(':scope > .ib-item:has(.n)');
   await expect(items).toHaveCount(7);
   await expect(views(page).getByRole('button', { name: 'Needs you 0' })).toBeVisible();
+  await animationsSettled(page);
   const rights: number[] = [];
   for (const item of await items.all()) {
     const [icon, label, count] = await boxes(item, ['svg', '.l', '.n']);

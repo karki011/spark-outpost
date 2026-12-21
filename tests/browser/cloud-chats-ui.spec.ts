@@ -293,3 +293,27 @@ test('opening a cloud chat from Lookout selects only the cloud conversation', as
   await expect(cloud).toHaveAttribute('aria-current', 'page');
   await expect(sidebar(page).locator('.row-open[aria-current="page"]')).toHaveCount(1);
 });
+
+test('a slow cloud chat keeps focus in the open phone drawer', async ({ page }) => {
+  await startCloudChat(page, 'Slow cloud');
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.reload();
+  await page.route('**/api/cloud-chats/*', async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  const show = page.getByRole('button', { name: 'Show sidebar' });
+  await show.click();
+  await cloudRow(page, 'Slow cloud').click();
+  await expect(page.getByRole('main', { name: 'Cloud chat', exact: true })).toBeVisible();
+  await show.click();
+  const close = sidebar(page).getByRole('button', { name: 'Close sidebar' });
+  await close.focus();
+  release();
+  await expect(page.locator('.cloud-input')).toBeAttached();
+  await expect(close).toBeFocused();
+});
