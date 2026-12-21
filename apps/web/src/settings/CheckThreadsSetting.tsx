@@ -52,6 +52,14 @@ function reviewerChoices(
   return [automatic, ...models];
 }
 
+function savedChoice(reviewer: ThreadReviewer, providers: readonly ProviderSetup[]): PickerChoice {
+  const provider = providers.find((item) => item.id === reviewer.provider);
+  return {
+    id: choiceId(reviewer),
+    label: `${provider?.name ?? reviewer.provider} · ${reviewer.model}`,
+  };
+}
+
 function reviewerOf(id: string): ThreadReviewer | null {
   if (id === AUTOMATIC) return null;
   const split = id.indexOf(':');
@@ -70,8 +78,13 @@ function ReviewerSetting({
   const cli = providers.filter((provider) => provider.connection?.method === 'cli');
   const loaded = useQueries({ queries: cli.map((provider) => capabilitiesQuery(provider.id)) });
   const capabilities = new Map(cli.map((provider, index) => [provider.id, loaded[index]?.data]));
-  const choices = reviewerChoices(providers, capabilities);
+  const listed = reviewerChoices(providers, capabilities);
   const current = setting.value ? choiceId(setting.value) : AUTOMATIC;
+  const unread = cli.some(
+    (provider, index) => provider.id === setting.value?.provider && !loaded[index]?.isSuccess,
+  );
+  const keepSaved = unread && !listed.some((choice) => choice.id === current);
+  const choices = keepSaved ? [...listed, savedChoice(setting.value!, providers)] : listed;
   const known = choices.some((choice) => choice.id === current);
   return (
     <SettingRow

@@ -1,4 +1,5 @@
 import {
+  CHAT_MESSAGE_MAX,
   checkVerdictLine,
   findingText,
   stackOrder,
@@ -34,6 +35,8 @@ function oneLine(text: string): string {
 }
 
 const PROOF_MAX = 600;
+const BODY_MAX = CHAT_MESSAGE_MAX - 200;
+const LINE_MIN = 120;
 const PROOF_BUDGET = 6_000;
 
 function proofRoom(pieces: number): number {
@@ -58,14 +61,12 @@ const OPEN_SHOWN = 3;
 function checkWords(check: ReportCheck | undefined, room: number): string[] {
   if (!check) return [];
   const shown = check.open.slice(0, OPEN_SHOWN);
-  const open = shown.map((finding) => `open: ${oneLine(findingText(finding))}`);
   const more = check.open.length - shown.length;
-  const words = [
-    `check: ${checkVerdictLine(check)}`,
-    ...open,
-    ...(more > 0 ? [`${more} more open`] : []),
-  ];
-  return [clipped(oneLine(words.join(' · ')), room)];
+  const verdict = [`check: ${oneLine(checkVerdictLine(check))}`];
+  if (more > 0) verdict.push(`${more} more open`);
+  if (shown.length === 0) return verdict;
+  const open = shown.map((finding) => `open: ${oneLine(findingText(finding))}`).join(' · ');
+  return [...verdict, clipped(open, room)];
 }
 
 function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
@@ -107,13 +108,20 @@ function mergeLine(pieces: readonly WrapUpPiece[]): string[] {
   return [`Merge the stacked pull requests in this order: ${order.map(quoted).join(', then ')}.`];
 }
 
+function lineRoom(pieces: readonly WrapUpPiece[], merge: readonly string[]): number {
+  const fixed = [OPENING, ...merge, RECORD, ASK].join('\n').length + pieces.length;
+  return Math.max(LINE_MIN, Math.floor((BODY_MAX - fixed) / Math.max(pieces.length, 1)));
+}
+
 export function wrapUpBody(pieces: readonly WrapUpPiece[]): string {
   const titles = new Map(pieces.map((piece) => [piece.id, piece.title]));
   const room = proofRoom(pieces.length);
+  const merge = mergeLine(pieces);
+  const perLine = lineRoom(pieces, merge);
   return [
     OPENING,
-    ...inOrder(pieces).map((piece) => pieceLine(piece, titles, room)),
-    ...mergeLine(pieces),
+    ...inOrder(pieces).map((piece) => clipped(pieceLine(piece, titles, room), perLine)),
+    ...merge,
     RECORD,
     ASK,
   ].join('\n');

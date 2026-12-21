@@ -1,3 +1,4 @@
+import { CHAT_MESSAGE_MAX } from '@spark-outpost/contracts';
 import { describe, expect, it } from 'vitest';
 import { mergeOrder, wrapUpBody, type WrapUpPiece } from './wrap-up.ts';
 
@@ -94,7 +95,27 @@ describe('the wrap-up Spark writes for a parent', () => {
       .split('\n')
       .find((entry) => entry.includes('check:'))!;
     expect(line).toContain('5 problems still open · The check did not finish');
+    expect(line).toContain('2 more open');
     expect(line.length).toBeLessThan(1_000);
+  });
+
+  it('keeps every thread line and the closing instructions within one stored message', () => {
+    const finding = { severity: 'high' as const, path: 'a.ts', line: 1, text: 'y'.repeat(3_000) };
+    const check = {
+      verdict: 'open' as const,
+      reviewer: { provider: 'codex', model: 'gpt', label: 'GPT-5.2' },
+      found: 3,
+      open: [finding, finding, finding],
+      others: [],
+      reason: null,
+    };
+    const pieces = Array.from({ length: 40 }, (_, index) =>
+      piece(`Thread ${index} ${'t'.repeat(90)}`, { check, proof: 'p'.repeat(3_000) }),
+    ).map((item, index) => ({ ...item, id: `t${index}`, position: index }));
+    const text = wrapUpBody(pieces);
+    expect(text.length).toBeLessThanOrEqual(CHAT_MESSAGE_MAX);
+    expect(text).toContain('Thread 39');
+    expect(text.endsWith('This is a report and asks for no new work.')).toBe(true);
   });
 
   it('gives the order to merge a stack, base first', () => {

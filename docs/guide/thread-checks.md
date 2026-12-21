@@ -17,6 +17,8 @@ When a thread changed code, a different model reviews its work before the report
 
 The reviewer works in a read-only copy, so it can change nothing.
 
-**Skip check** in the **Threads** tab, or **Stop** on the thread, ends the check. Before any findings the report goes unchecked; after them, the problems are reported open without a fix.
+**Skip check** in the **Threads** tab, or **Stop** on the thread, ends the check. Before any findings the report goes unchecked.
+
+After findings, the problems are reported open: unfixed if the fix had not started, unconfirmed if the second look had not finished.
 
 Turn it off, or choose the reviewer, in **Settings → Chats & autonomy → Thread checks**. **Automatic** picks a strong model from another provider, or else another model of the same provider; it never picks the thread's own model.
