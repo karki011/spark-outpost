@@ -12,21 +12,37 @@
   color: var(--muted);
   font-size: 12px;
 }
-.ba-faces {
-  display: flex;
+.background-agents > .btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: var(--space-3);
+  background: var(--raise);
+  border: 1px solid var(--line);
 }
-.ba-faces > * + * {
-  margin-inline-start: calc(-1 * var(--space-1));
+.background-agents > .btn svg {
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+.background-agents > .btn[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.ba-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .ba-panel {
   position: absolute;
   bottom: calc(100% + var(--space-1));
   left: 0;
   z-index: 4;
-  width: min(380px, 100%);
-  max-height: 40dvh;
+  width: 100%;
+  max-height: 34dvh;
   overflow: auto;
-  padding: var(--space-2);
+  overscroll-behavior: contain;
+  padding: 0 var(--space-1) var(--space-1);
   background: var(--raise);
   color: var(--text);
   border: 1px solid var(--line);
@@ -36,26 +52,53 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-left: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  position: sticky;
+  top: 0;
+  background: var(--raise);
   font-weight: 600;
 }
 .ba-header .btn {
   color: var(--accent-text);
 }
-.ba-agent.btn {
+.ba-agent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
-  justify-content: flex-start;
+  padding: var(--space-2);
+  text-align: left;
+  min-height: 44px;
+  color: var(--muted);
+  border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
 }
-.ba-agent span {
+.ba-agent:hover,
+.ba-agent:focus-visible {
+  background: var(--accent-soft);
+}
+.ba-body {
+  min-width: 0;
+  flex: 1;
+}
+.ba-task,
+.ba-now,
+.ba-model {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ba-agent .ba-name:has(+ .ba-task) {
-  max-width: 45%;
+.ba-task {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
 }
-.ba-agent .ba-task {
-  color: var(--muted);
-  flex: 1;
-  text-align: left;
+.ba-model {
+  max-width: 25%;
+}
+@media (max-width: 520px) {
+  .ba-model {
+    display: none;
+  }
 }

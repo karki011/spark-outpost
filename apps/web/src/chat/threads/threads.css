@@ -27,6 +27,15 @@
   overflow-wrap: anywhere;
 }
 
+.sc-started-line > span .sc-link {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .sc-started-note {
   margin: 4px 0 0 22px;
   color: var(--muted);

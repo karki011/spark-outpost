@@ -19,7 +19,7 @@ function row(id: string, state: SubagentRow['state']): SubagentRow {
     ...emptySubagentRecord,
     id,
     name: `Agent ${id}`,
-    task: 'Look around.',
+    task: 'Inspect file ' + id,
     parentId: null,
     state,
     step: null,
@@ -48,8 +48,8 @@ describe('SubagentsLine', () => {
       row('only', 'working'),
     ];
     const { container, rerender } = render(renderTurn(true, mixed));
-    expect(container.querySelectorAll('.chat-face')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Agent only, Working' })).toBeTruthy();
+    expect(container.querySelectorAll('.chat-face')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Inspect file only, Working' })).toBeTruthy();
     rerender(renderTurn(true, ended));
     expect(container.firstChild).toBeNull();
     rerender(renderTurn(false, mixed));
@@ -81,7 +81,7 @@ describe('SubagentsLine', () => {
         <TurnAgents runId="run-1" rows={rows} live leadModel={null} />
       </OpenAgentsContext>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Agent b, Working' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect file b, Working' }));
     expect(open).toHaveBeenCalledExactlyOnceWith('run-1', 'b');
   });
 
@@ -102,7 +102,7 @@ describe('SubagentsLine', () => {
       steps: [{ name: 'Read `a.ts`', done: true }],
     }));
     render(<TurnAgents runId="run-1" rows={detailed} live leadModel={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Agent c, Working' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect file c, Working' }));
     const names = [
       ...screen.getByRole('list', { name: 'Sub-agents' }).querySelectorAll('.ac-name'),
     ];
@@ -132,12 +132,12 @@ it('bounds the live agent preview, opens a worker, and keeps another turn inline
   expect(status.textContent).toBe('32 agents working');
   const element = container.querySelector<HTMLElement>('.agent-dock')!;
   expect(container.querySelector('.sl')).toBeNull();
-  expect(element.querySelectorAll('.chat-face')).toHaveLength(3);
-  fireEvent.click(within(element).getByRole('button', { name: 'Background work · 32 agents' }));
+  expect(element.querySelectorAll('.chat-face')).toHaveLength(0);
+  fireEvent.click(within(element).getByRole('button', { name: '32 agents working' }));
   const list = within(element).getByRole('group', { name: 'Background agents' });
-  expect(within(list).getAllByRole('button')).toHaveLength(6);
-  fireEvent.click(within(list).getByText('Agent 0'));
-  expect(open).toHaveBeenCalledWith('run', '0');
+  expect(within(list).getAllByRole('button')).toHaveLength(33);
+  fireEvent.click(within(list).getByText('Inspect file 31'));
+  expect(open).toHaveBeenCalledWith('run', '31');
   expect(within(element).queryByRole('group')).toBeNull();
   rerender(
     preview(

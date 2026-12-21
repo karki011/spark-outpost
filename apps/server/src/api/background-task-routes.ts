@@ -1,3 +1,7 @@
+import { setTimeout as wait } from 'node:timers/promises';
+import { relayWorkerMessage } from '../workflow/queue-drain.ts';
+import { z } from 'zod';
+import { queueWorkerMessage, workerReceipt } from '../persistence/worker-messages.ts';
 import { Router } from 'express';
 import { firstGenerationId, isTerminalRunStatus } from '@spark-outpost/contracts';
 import { turnSecretValues } from '../approvals/secret-send.ts';
@@ -12,7 +16,7 @@ import type { Db } from '../persistence/db.ts';
 import { getRun } from '../persistence/runs.ts';
 import { runSubagents } from '../persistence/subagents.ts';
 import { subagentStopId } from '../agents/acp/v2/task-ids.ts';
-import { BadRequestError, paramId } from './validation.ts';
+import { BadRequestError, paramId, parseBody } from './validation.ts';
 
 interface BackgroundTaskRouteDeps {
   db: Db;
@@ -106,5 +110,62 @@ export function backgroundTaskRoutes({ db }: BackgroundTaskRouteDeps): Router {
     res.status(202).json({ requested: true });
   });
 
+  router.post('/runs/:id/subagents/:subagentId/messages', async (req, res) => {
+    const runId = paramId(req);
+    const childId = subagentIdOf(req.params.subagentId);
+    const { id, text } = parseBody(
+      z.object({ id: z.uuid(), text: z.string().trim().min(1).max(16000) }),
+      req,
+    );
+    const row = (await runSubagents(db, runId)).find((a) => a.id === childId);
+    const run = await getRun(db, runId);
+    if (run?.provider === 'codex' && row?.state === 'working') {
+      const agentId = firstGenerationId(childId);
+      if (
+        z.uuid().safeParse(agentId).success &&
+        (await relayWorkerMessage(db, run.conversationId, runId, id, agentId, text))
+      ) {
+        res.json({ accepted: true, route: 'relay' });
+        return;
+      }
+    }
+    if (
+      run?.provider !== 'claude' ||
+      row?.state !== 'working' ||
+      !(await queueWorkerMessage(db, runId, { id, childId, text }))
+    ) {
+      res.status(409).json({ error: 'Agent unavailable or a message is already pending.' });
+      return;
+    }
+    const started = Date.now();
+    try {
+      for (;;) {
+        await wait(300);
+        const receipt = await workerReceipt(db, id);
+        if (receipt?.accepted === true) {
+          res.json({ accepted: true, route: 'direct' });
+          return;
+        }
+        if (
+          !receipt ||
+          receipt.accepted === false ||
+          (!receipt.claimed && (!receipt.active || Date.now() - started > 10000))
+        ) {
+          res
+            .status(409)
+            .json({ error: 'The agent could not receive this message. Your draft is saved here.' });
+          return;
+        }
+        if (Date.now() - started > 60000 || res.destroyed) {
+          res
+            .status(504)
+            .json({ error: 'Delivery unconfirmed. Check the agent report before retrying.' });
+          return;
+        }
+      }
+    } finally {
+      await db.query('DELETE FROM worker_messages WHERE id=$1', [id]);
+    }
+  });
   return router;
 }

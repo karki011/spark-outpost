@@ -195,9 +195,12 @@ function firstLine(text: string): string {
   return line.length <= FIRST_LINE_MAX ? line : `${line.slice(0, FIRST_LINE_MAX - 1).trimEnd()}…`;
 }
 
+export function startedThreadsLabel(count: number): string {
+  return `Started ${count} ${count === 1 ? 'thread' : 'threads'}`;
+}
+
 export function startedThreadsLine(titles: readonly string[]): string {
-  const noun = titles.length === 1 ? 'thread' : 'threads';
-  return `Started ${titles.length} ${noun}: ${titles.join(', ')}`;
+  return `${startedThreadsLabel(titles.length)}: ${titles.join(', ')}`;
 }
 
 export function sentToChatLine(chat: string, body: string, state: ChatAskState | null): string {

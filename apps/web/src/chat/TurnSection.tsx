@@ -119,7 +119,7 @@ function TurnBody({
         />
       )}
       {soloHidden && <TurnSteers detail={detail} run={run} placedIn={steersPlacedIn} />}
-      <StartedLines starts={detail.threadStarts} runIds={runIds} />
+      <StartedLines starts={detail.threadStarts} runIds={runIds} onOpenChat={onOpenChat} />
       <AboutMeNote note={storedAboutMeNote(detail.aboutMeNotes, runIds)} />
       <MemoryNoteLines
         notes={notesOfRuns(detail.memoryNotes, runIds)}

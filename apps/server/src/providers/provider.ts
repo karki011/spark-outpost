@@ -55,6 +55,7 @@ export interface ModeRequests {
 }
 
 export interface TaskStopRequests {
+  onMessage?(listener: (childId: string, text: string) => Promise<boolean>): () => void;
   subscribe(listener: (taskId: string) => Promise<void>): () => void;
 }
 

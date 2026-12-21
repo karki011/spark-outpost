@@ -11,7 +11,7 @@ import {
 import {
   clearTaskStop,
   keepTaskOutputFile,
-  requestedTaskStops,
+  requestedTaskActions,
 } from '../persistence/background-tasks.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { claimNextJob, renewLease } from '../persistence/jobs.ts';
@@ -23,6 +23,7 @@ import {
   saveCommandOutput,
 } from '../persistence/run-commands.ts';
 import { appendRunEvents, isCancelRequested } from '../persistence/run-events.ts';
+import { claimWorkerMessage, finishWorkerMessage } from '../persistence/worker-messages.ts';
 import { onRunSignal } from '../persistence/run-signals.ts';
 import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { withRunUsage } from '../workflow/run-usage.ts';
@@ -51,7 +52,9 @@ function pgRunRequests(db: Db): RunRequests {
     isCancelRequested: (runId) => isCancelRequested(db, runId),
     onSignal: onRunSignal,
     requestedMode: (runId) => requestedMode(db, runId),
-    requestedTaskStops: (runId) => requestedTaskStops(db, runId),
+    claimWorkerMessage: (runId, id) => claimWorkerMessage(db, runId, id),
+    finishWorkerMessage: (id, accepted) => finishWorkerMessage(db, id, accepted),
+    requestedTaskActions: (runId) => requestedTaskActions(db, runId),
     clearTaskStop: (runId, taskId) => clearTaskStop(db, runId, taskId),
     keepTaskOutputFile: (runId, taskId, path) => keepTaskOutputFile(db, runId, taskId, path),
   };

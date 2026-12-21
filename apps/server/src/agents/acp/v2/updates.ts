@@ -299,6 +299,7 @@ export interface LiveToolCalls {
 
 export interface UpdateMapper {
   (params: Fields, anonymousId?: string): Fields[];
+  workerId(shownId: unknown): string | null;
   liveToolCalls(rootId: unknown): LiveToolCalls;
   cancellable(target: TaskTarget): boolean;
 }
@@ -325,6 +326,10 @@ export function createUpdateMapper(outputs?: TaskOutputs): UpdateMapper {
     const updates = map.map(update, anonymousId);
     const sessionId = shown(id);
     return [...woken, ...updates.map((mapped) => ({ ...params, sessionId, update: mapped }))];
+  };
+  mapper.workerId = (shownId: unknown) => {
+    for (const [id, child] of children) if (child.shownId === shownId && !child.ended) return id;
+    return null;
   };
   mapper.liveToolCalls = (rootId: unknown): LiveToolCalls => ({
     liveTools: (typeof rootId === 'string' && sessions.get(rootId)?.liveToolCalls()) || [],
