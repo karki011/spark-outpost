@@ -43,7 +43,7 @@ final class Transcriber: SpeechModel {
         done: @escaping (String) -> Void
     ) {
         let padded = Self.padded(samples)
-        work.async { [self] in
+        work.async(qos: draft ? .default : .userInitiated) { [self] in
             let text = run(padded, language: language, hint: hint, draft: draft)
             reply.async { done(text) }
         }

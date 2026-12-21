@@ -11,10 +11,22 @@ export function stopTasksOnRequest(
   requests: TaskStopRequests | undefined,
 ): () => void {
   if (!requests) return () => undefined;
-  return requests.subscribe((asyncTaskId) =>
+  const detach = requests.onMessage?.(async (childId, text) => {
+    const reply = await ctx.request<{ accepted?: boolean }, unknown>('_spark/worker_message', {
+      sessionId,
+      childId,
+      text,
+    });
+    return reply?.accepted === true;
+  });
+  const stop = requests.subscribe((asyncTaskId) =>
     ctx.request(ASYNC_TASK_STOP_METHOD, { sessionId, asyncTaskId }).then(
       () => undefined,
       () => undefined,
     ),
   );
+  return () => {
+    detach?.();
+    stop();
+  };
 }

@@ -60,6 +60,27 @@ describe('voice press target', () => {
     expect(speech.pressIsland).toHaveBeenCalledTimes(1);
   });
 
+  it('prefers the focused composer when both visible panes accept dictation', () => {
+    const { emit } = installSpeech();
+    const left = vi.fn();
+    const right = vi.fn();
+    const view = render(
+      <>
+        <Input toggle={left} enabled shown />
+        <Input toggle={right} enabled shown />
+      </>,
+    );
+    const inputs = view.getAllByRole('textbox');
+    inputs[0]?.focus();
+    emit({ kind: 'press' });
+    expect(left).toHaveBeenCalledTimes(1);
+    expect(right).not.toHaveBeenCalled();
+    inputs[1]?.focus();
+    emit({ kind: 'press' });
+    expect(right).toHaveBeenCalledTimes(1);
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
   it('uses the input of the focused pane only', () => {
     const { emit } = installSpeech();
     const left = vi.fn();

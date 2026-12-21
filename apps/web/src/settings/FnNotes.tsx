@@ -31,6 +31,8 @@ function OpenSettings({ page, label }: { page: PrivacyPage; label: string }) {
 
 export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] }) {
   const fn = status.settings.shortcutMode === 'fn';
+  if (fn && status.helper !== 'ready')
+    return <p className="fda-note">Fn is off. The voice helper is missing.</p>;
   if (status.fnSetting === 'free') {
     if (!fn) return null;
     if (!status.inputMonitoring) {
@@ -45,7 +47,11 @@ export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] 
       <p>
         Fn twice starts listening. <Shortcut keys={keys} /> still works.
       </p>
-    ) : null;
+    ) : (
+      <p className="fda-note">
+        Spark couldn't start the Fn shortcut. Reconnect Fn or use the microphone button.
+      </p>
+    );
   }
   const use = FN_USES[status.fnSetting];
   if (fn && status.fnTaken) {
@@ -61,9 +67,8 @@ export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] 
     return (
       <p className="fda-note">
         Spark couldn't take the 🌐 key from macOS, so Fn twice is off and <Shortcut keys={keys} />{' '}
-        starts Voice. Quit and reopen Spark to try again, or set <b>Press 🌐 key to</b> Do Nothing
-        and give Dictation another shortcut.{' '}
-        <OpenSettings page="keyboard" label="Open Keyboard settings" />
+        starts Voice. Reconnect Fn or set <b>Press 🌐 key to</b> Do Nothing and give Dictation
+        another shortcut. <OpenSettings page="keyboard" label="Open Keyboard settings" />
       </p>
     );
   }

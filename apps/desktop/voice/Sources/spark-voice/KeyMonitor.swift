@@ -10,6 +10,11 @@ final class KeyMonitor {
     private var onKey: ((KeyEvent) -> Void)?
     private var taking = false
 
+    var active: Bool {
+        guard let tap, CFMachPortIsValid(tap) else { return false }
+        return CGEvent.tapIsEnabled(tap: tap)
+    }
+
     static func allowed() -> Bool {
         CGPreflightListenEventAccess()
     }
@@ -18,9 +23,12 @@ final class KeyMonitor {
         stop()
         detector = FnTwice(hold: hold)
         self.onKey = onKey
-        if take && AXIsProcessTrusted(), let tap = makeTap(taking: true) {
-            start(tap, taking: true)
-            return .taking
+        if take {
+            guard AXIsProcessTrusted(), let tap = makeTap(taking: true) else {
+                stop()
+                return nil
+            }
+            return start(tap, taking: true) ? .taking : nil
         }
         guard Self.allowed() else {
             _ = CGRequestListenEventAccess()
@@ -31,13 +39,12 @@ final class KeyMonitor {
             self.onKey = nil
             return nil
         }
-        start(tap, taking: false)
-        return .listening
+        return start(tap, taking: false) ? .listening : nil
     }
 
     func stop() {
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
-        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        if let tap { CFMachPortInvalidate(tap) }
         tap = nil
         source = nil
         onKey = nil
@@ -60,13 +67,22 @@ final class KeyMonitor {
             userInfo: pointer)
     }
 
-    private func start(_ tap: CFMachPort, taking: Bool) {
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+    private func start(_ tap: CFMachPort, taking: Bool) -> Bool {
+        guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            CFMachPortInvalidate(tap)
+            stop()
+            return false
+        }
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         self.tap = tap
         self.source = source
         self.taking = taking
+        guard active else {
+            stop()
+            return false
+        }
+        return true
     }
 
     private func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
@@ -81,6 +97,7 @@ final class KeyMonitor {
         let now = ProcessInfo.processInfo.systemUptime
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
+            if detector.reset() == .keyUp { onKey?(.keyUp) }
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
         case .keyDown:
             detector.otherKey()

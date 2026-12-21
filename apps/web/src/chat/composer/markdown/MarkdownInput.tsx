@@ -113,8 +113,12 @@ export function MarkdownInput({
 
   useLayoutEffect(() => {
     const textarea = ref.current;
-    if (textarea && mirrorRef.current) mirrorRef.current.scrollTop = textarea.scrollTop;
-  });
+    if (!textarea) return;
+    const frame = requestAnimationFrame(() => {
+      if (mirrorRef.current) mirrorRef.current.scrollTop = textarea.scrollTop;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ref, value]);
 
   const anchor = (offset: number) => {
     const box = boxRef.current;

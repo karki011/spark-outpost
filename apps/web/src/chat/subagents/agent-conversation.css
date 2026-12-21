@@ -1,0 +1,120 @@
+.main:has(> .agent-conversation) > :not(.agent-conversation) {
+  visibility: hidden;
+}
+
+.agent-conversation {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.agent-conversation > .head {
+  border-bottom: 1px solid var(--line);
+  gap: var(--space-2);
+}
+
+.agent-conversation > .head > button:first-child svg {
+  transform: rotate(180deg);
+}
+
+.agent-conversation > .head strong,
+.agent-bottom > .agent-byline span:last-child {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-history {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--space-6);
+}
+
+.agent-column {
+  width: min(var(--chat-col), 100% - 2 * var(--chat-gutter));
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.agent-request {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r);
+  background: var(--user);
+  color: var(--user-text);
+}
+
+.agent-request p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.agent-byline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.agent-byline span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.agent-bottom {
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  max-height: 65%;
+  overflow: auto;
+}
+
+.agent-bottom form .agent-byline {
+  justify-content: space-between;
+}
+
+.agent-bottom form {
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  padding: var(--space-3);
+}
+
+.agent-bottom form:focus-within {
+  border-color: var(--accent);
+}
+
+.agent-bottom textarea {
+  width: 100%;
+  resize: none;
+  font: inherit;
+  background: transparent;
+  border: none;
+  color: inherit;
+}
+
+.agent-bottom [role='alert'] {
+  color: var(--danger);
+}
+
+.agent-history .sa-detail {
+  gap: var(--space-3);
+}
+
+.agent-history .sa-section .md {
+  font-size: 14px;
+}
+
+@media (pointer: coarse) {
+  .agent-bottom textarea {
+    font-size: 16px;
+  }
+}

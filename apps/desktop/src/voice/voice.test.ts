@@ -160,12 +160,13 @@ describe('Voice', () => {
     const status = await scene.voice.turnOn();
     expect(status.model).toBe('downloading');
     expect(status.settings.enabled).toBe(true);
-    await settle(50);
-    expect(scene.published.at(-1)?.models['parakeet-v3']).toEqual({
-      state: 'failed',
-      progress: null,
-      problem: 'The download failed (500).',
-    });
+    await expect
+      .poll(() => scene.published.at(-1)?.models['parakeet-v3'])
+      .toEqual({
+        state: 'failed',
+        progress: null,
+        problem: 'The download failed (500).',
+      });
     expect(await scene.voice.listen(1, 'command', '', undefined)).toEqual({
       ok: false,
       error: 'model_missing',
@@ -337,6 +338,42 @@ describe('Voice', () => {
     const fresh = await scene.voice.listen(5, 'command', '', undefined);
     expect(fresh.ok).toBe(true);
     scene.voice.dispose();
+  });
+
+  it('does not restart the helper if disposed during Fn recovery', async () => {
+    const scene = await setup({ enabled: true });
+    await scene.voice.update({ shortcutMode: 'fn' });
+    const recovery = scene.voice.resumeKeys();
+    scene.voice.dispose();
+    await recovery;
+    expect(scene.helper.running()).toBe(false);
+  });
+
+  it('restores a lost Fn listener on focus and rebinds on wake only while selected', async () => {
+    const scene = await setup({ enabled: true });
+    try {
+      await scene.voice.update({ shortcutMode: 'fn' });
+      const ask = vi.spyOn(scene.helper, 'ask');
+      const watches = () => ask.mock.calls.filter(([req]) => req.op === 'keys' && req.fn).length;
+      await scene.voice.status();
+      expect(watches()).toBe(0);
+      vi.stubEnv('SPARK_FAKE_VOICE_TAP', 'lost');
+      vi.stubEnv('SPARK_FAKE_VOICE_PRESS_FN', '1');
+      scene.view.target = true;
+      expect((await scene.voice.status()).fnActive).toBe(true);
+      await expect.poll(() => scene.focused).toEqual([{ kind: 'press' }]);
+      expect(scene.published.at(-1)?.fnPressedAt).toBeGreaterThan(0);
+      expect(watches()).toBe(1);
+      vi.unstubAllEnvs();
+      await scene.voice.resumeKeys();
+      expect(watches()).toBe(2);
+      await scene.voice.update({ shortcutMode: 'keys' });
+      await scene.voice.resumeKeys();
+      expect(watches()).toBe(2);
+    } finally {
+      vi.unstubAllEnvs();
+      scene.voice.dispose();
+    }
   });
 
   it('Fn twice is watched again after the helper exits and comes back', async () => {

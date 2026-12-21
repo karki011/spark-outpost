@@ -22,6 +22,7 @@ public final class Engine {
         var pending = 0
         var closed = 0
         var drafting = false
+        var nextDraftTime: Double = 0
         var shown = ""
         var texts: [String] = []
         var reason: EndReason?
@@ -80,7 +81,7 @@ public final class Engine {
             listen(id: id, request: request)
         case .stop:
             guard let current = listening, current.id == id else { return }
-            apply(current.session.stop(), to: current)
+            apply(current.session.stop(tail: current.leftover), to: current)
         case .cancel:
             cancel(id: id)
         case .speak(let text, let voice):
@@ -159,7 +160,7 @@ public final class Engine {
             },
             onEnd: { [weak self, weak current] in
                 guard let self, let current else { return }
-                self.apply(current.session.stop(), to: current)
+                self.apply(current.session.stop(tail: current.leftover), to: current)
             })
         if let failure {
             listening = nil
@@ -175,7 +176,10 @@ public final class Engine {
         while buffer.count - start >= size, listening === current {
             let frame = Array(buffer[start..<(start + size)])
             start += size
-            apply(current.session.feed(frame: frame, probability: model.probability(frame)), to: current)
+            let canDraft = !current.drafting && current.pending == 0 && clock() >= current.nextDraftTime
+            let actions = current.session.feed(
+                frame: frame, probability: model.probability(frame), canDraft: canDraft)
+            apply(actions, to: current)
         }
         buffer.removeFirst(min(start, buffer.count))
         current.leftover = buffer
@@ -217,6 +221,7 @@ public final class Engine {
 
     private func draft(_ samples: [Float], for current: Listening) {
         guard let model, current.reason == nil, !current.drafting else { return }
+        let started = clock()
         current.drafting = true
         let segment = current.closed
         let request = current.request
@@ -224,6 +229,8 @@ public final class Engine {
             [weak self] text in
             guard let self, current.generation == self.generation else { return }
             current.drafting = false
+            let finished = self.clock()
+            current.nextDraftTime = finished + min(0.5, finished - started)
             let tentative = cleanTranscript(text)
             guard current.closed == segment, !tentative.isEmpty else { return }
             self.showPartial(current.text(with: tentative), for: current)

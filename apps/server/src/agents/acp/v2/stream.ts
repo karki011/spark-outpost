@@ -100,6 +100,11 @@ function negotiateStream(
       const { method } = message;
       const params = objectFields(message.params);
       if ('id' in message) sent.set(message.id, { method, params });
+      if (method === '_spark/worker_message') {
+        const childId = updates.workerId(params.childId);
+        if (!childId) throw new Error('Worker no longer running');
+        return { ...message, params: { ...params, childId } };
+      }
       if (method === 'session/prompt' && 'id' in message) {
         foreground.prompted(message.id, params.sessionId);
         return message;

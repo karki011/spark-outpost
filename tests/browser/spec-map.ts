@@ -326,6 +326,7 @@ export const SPEC_GROUPS = {
     'island-states',
     'island-terminal',
     'voice',
+    'voice-answers',
     'voice-fn',
     'voice-enter-send',
     'voice-focus',

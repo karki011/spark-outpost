@@ -107,10 +107,13 @@ export async function clearTaskStop(db: Queryable, runId: string, taskId: string
   ]);
 }
 
-export async function requestedTaskStops(db: Queryable, runId: string): Promise<string[]> {
-  const { rows } = await db.query<{ stop_task_ids: string[] }>(
-    'SELECT stop_task_ids FROM runs WHERE id = $1',
+export async function requestedTaskActions(
+  db: Queryable,
+  runId: string,
+): Promise<{ stops: string[]; messages: string[] }> {
+  const { rows } = await db.query<{ stops: string[]; messages: string[] }>(
+    `SELECT stop_task_ids AS stops, ARRAY(SELECT id FROM worker_messages WHERE run_id=$1 AND claimed_at IS NULL AND created_at > now() - interval '10 seconds') AS messages FROM runs WHERE id = $1`,
     [runId],
   );
-  return rows[0]?.stop_task_ids ?? [];
+  return rows[0] ?? { stops: [], messages: [] };
 }

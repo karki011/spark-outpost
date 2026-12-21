@@ -46,6 +46,7 @@ export function fakeVoiceHelper(): ChildProcessWithoutNullStreams {
           event: 'status',
           mic: 'granted',
           inputMonitoring: false,
+          ...(process.env.SPARK_FAKE_VOICE_TAP === 'lost' ? { fnWatching: false } : {}),
           model: false,
           fnSetting: process.env.SPARK_FAKE_VOICE_FN ?? 'free',
           accessibility: process.env.SPARK_FAKE_VOICE_AX === '1',

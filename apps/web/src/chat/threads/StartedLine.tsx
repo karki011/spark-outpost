@@ -1,14 +1,9 @@
 import './threads.css';
-import { createContext, useContext } from 'react';
-import { startedThreadsLine, type ThreadsStart } from '@spark-outpost/contracts';
+import { createContext, Fragment, useContext } from 'react';
+import { shownChatTitle, startedThreadsLabel, type ThreadsStart } from '@spark-outpost/contracts';
 import { BranchIcon } from '../../ui/icons.tsx';
 
 export const OpenThreadsContext = createContext<(() => void) | null>(null);
-
-function startedText(start: ThreadsStart): string | null {
-  if (start.threads.length === 0) return null;
-  return startedThreadsLine(start.threads.map((chat) => chat.title));
-}
 
 function heldText(start: ThreadsStart): string | null {
   const held = start.threads.filter((chat) => chat.held);
@@ -19,20 +14,35 @@ function heldText(start: ThreadsStart): string | null {
 interface StartedLinesProps {
   starts: readonly ThreadsStart[] | undefined;
   runIds: readonly string[];
+  onOpenChat: (conversationId: string) => void;
 }
 
-export function StartedLines({ starts, runIds }: StartedLinesProps) {
+export function StartedLines({ starts, runIds, onOpenChat }: StartedLinesProps) {
   const openThreads = useContext(OpenThreadsContext);
   const shown = (starts ?? []).filter((start) => runIds.includes(start.runId));
   return shown.map((start, index) => {
-    const text = startedText(start);
     const held = heldText(start);
     return (
       <div key={`${start.runId}:${index}`} className="sc-started">
-        {text && (
+        {start.threads.length > 0 && (
           <p className="sc-started-line">
             <BranchIcon />
-            <span>{text}</span>
+            <span>
+              {startedThreadsLabel(start.threads.length)}:{' '}
+              {start.threads.map((chat, position) => (
+                <Fragment key={chat.id}>
+                  {position > 0 && ', '}
+                  <button
+                    type="button"
+                    className="sc-link"
+                    aria-label={`Open thread chat: ${shownChatTitle(chat.title)}`}
+                    onClick={() => onOpenChat(chat.id)}
+                  >
+                    {shownChatTitle(chat.title)}
+                  </button>
+                </Fragment>
+              ))}
+            </span>
             {openThreads && (
               <button
                 type="button"
