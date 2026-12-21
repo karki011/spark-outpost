@@ -118,6 +118,31 @@ describe('the wrap-up Spark writes for a parent', () => {
     expect(text.endsWith('This is a report and asks for no new work.')).toBe(true);
   });
 
+  it('keeps the closing instructions and each check verdict with hundreds of threads', () => {
+    const finding = { severity: 'high' as const, path: 'a.ts', line: 1, text: 'z'.repeat(500) };
+    const check = {
+      verdict: 'open' as const,
+      reviewer: { provider: 'codex', model: 'gpt', label: 'GPT-5.2' },
+      found: 5,
+      open: Array.from({ length: 5 }, () => finding),
+      others: [],
+      reason: null,
+    };
+    const many = Array.from({ length: 300 }, (_, index) =>
+      piece(`T${index} ${'t'.repeat(200)}`, { check, proof: 'p'.repeat(2_000) }),
+    ).map((item, index) => ({ ...item, id: `t${index}`, position: index }));
+    const text = wrapUpBody(many);
+    expect(text.length).toBeLessThanOrEqual(CHAT_MESSAGE_MAX);
+    expect(text.endsWith('This is a report and asks for no new work.')).toBe(true);
+
+    const few = many.slice(0, 40);
+    const lines = wrapUpBody(few)
+      .split('\n')
+      .filter((line) => line.startsWith('“T'));
+    expect(lines).toHaveLength(40);
+    for (const line of lines) expect(line).toContain('5 problems still open · 2 more open');
+  });
+
   it('gives the order to merge a stack, base first', () => {
     expect(wrapUpBody(PLAN)).toContain(
       'Merge the stacked pull requests in this order: “Orders API”, then “Orders page”.',
