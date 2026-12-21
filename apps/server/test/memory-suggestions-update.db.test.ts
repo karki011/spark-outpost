@@ -38,12 +38,12 @@ async function save(target: 'about_me' | 'spark', text: string) {
   });
 }
 
-async function suggested(target: 'about_me' | 'spark') {
+async function suggested(target: 'about_me' | 'spark', typed = NEW) {
   const chat =
     target === 'spark'
       ? { workspaceId: t.workspaceId, sparkId: w.juniper.id }
       : { workspaceId: t.workspaceId };
-  await seedTypedChat(t.db, chat, NEW, dayAt(1));
+  await seedTypedChat(t.db, chat, typed, dayAt(1));
   await review(t.db, t.workspaceId, dayAt(2));
   const [suggestion] = await waiting(t.db, t.workspaceId, dayAt(2));
   return suggestion!;
@@ -149,6 +149,32 @@ describe('a suggestion that updates a saved line', () => {
       outcome: 'changed',
     });
     expect(await sparkTexts()).toEqual(['Use emoji sometimes']);
+  });
+
+  it('updates the first matching line, the same one it showed', async () => {
+    const first = await save('about_me', 'Use emoji');
+    await save('about_me', OLD);
+    const suggestion = await suggested('about_me');
+    expect(suggestion.replaces?.lineId).toBe(first.lineId);
+
+    const result = await accept(suggestion.id, { lineId: first.lineId! });
+
+    expect(result).toMatchObject({ outcome: 'updated', lineId: first.lineId });
+    expect(await aboutMeTexts()).toEqual([NEW, OLD]);
+  });
+
+  it('keeps the update on Undo when the old words no longer fit', async () => {
+    const words =
+      'write answers in plain words with short sentences and a summary first, then the details, then a list of open questions at the end of a long answer';
+    const saved = await save('spark', `Never ${words}`);
+    const suggestion = await suggested('spark', `Always ${words}`);
+    const result = await accept(suggestion.id, { lineId: saved.lineId!, text: 'Answer briefly' });
+    for (let n = 0; n < 7; n += 1) await save('spark', `${'plain words '.repeat(16)}line ${n}`);
+
+    expect(await undoMemoryCommand(t.db, t.workspaceId, result!.operationId)).toMatchObject({
+      outcome: 'changed',
+    });
+    expect((await sparkTexts())[0]).toBe('Answer briefly');
   });
 
   it('does not offer the replaced words again after the update', async () => {

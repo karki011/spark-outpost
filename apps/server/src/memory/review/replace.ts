@@ -1,4 +1,10 @@
-import { aboutMeHeadingLevel, memoryLineKey } from '@spark-outpost/contracts';
+import {
+  ABOUT_ME_MAX_CHARS,
+  SPARK_MEMORY_MAX_CHARS,
+  aboutMeHeadingLevel,
+  aboutMeUsedChars,
+  memoryLineKey,
+} from '@spark-outpost/contracts';
 import { lockAboutMe } from '../../about-me/store.ts';
 import type { Queryable } from '../../persistence/db.ts';
 import type { ReceiptRow } from '../receipts.ts';
@@ -17,9 +23,13 @@ export async function savedLinesByScope(
   workspaceId: string,
 ): Promise<Map<string, SavedLine[]>> {
   const { rows } = await db.query<{ scope: string; id: string; text: string }>(
-    `SELECT '' AS scope, id, text FROM about_me_lines WHERE workspace_id = $1
-     UNION ALL
-     SELECT teammate_id::text, id, body FROM teammate_memory_lines WHERE workspace_id = $1`,
+    `SELECT scope, id, text FROM (
+       SELECT '' AS scope, id, text, position, created_at FROM about_me_lines
+       WHERE workspace_id = $1
+       UNION ALL
+       SELECT teammate_id::text, id, body, position, created_at FROM teammate_memory_lines
+       WHERE workspace_id = $1
+     ) lines ORDER BY scope, position, created_at, id`,
     [workspaceId],
   );
   const byScope = new Map<string, SavedLine[]>();
@@ -69,13 +79,16 @@ async function restoreSparkLine(db: Queryable, replaced: Replaced, revision: num
      SET body = $3, body_key = $4, revision = l.revision + 1, updated_at = now()
      WHERE l.teammate_id = $1 AND l.id = $2 AND l.revision = $5
        AND NOT EXISTS (SELECT 1 FROM teammate_memory_lines o
-         WHERE o.teammate_id = $1 AND o.id <> $2 AND o.body_key = $4)`,
+         WHERE o.teammate_id = $1 AND o.id <> $2 AND o.body_key = $4)
+       AND (SELECT COALESCE(sum(length(o.body)), 0) FROM teammate_memory_lines o
+         WHERE o.teammate_id = $1 AND o.id <> $2) + length($3) <= $6`,
     [
       replaced.teammate_id,
       replaced.replaced_line_id,
       replaced.replaced_body,
       memoryLineKey(replaced.replaced_body),
       revision,
+      SPARK_MEMORY_MAX_CHARS,
     ],
   );
   return rowCount === 1;
@@ -91,8 +104,15 @@ async function restoreAboutMeLine(db: Queryable, workspaceId: string, replaced: 
   const unchanged =
     suppressionHash(workspaceId, null, memoryLineKey(line.text)) === replaced.saved_key_hash;
   const oldKey = memoryLineKey(replaced.replaced_body);
-  const taken = rows.some((row) => row.id !== line.id && memoryLineKey(row.text) === oldKey);
-  if (!unchanged || taken) return false;
+  const others = rows.filter((row) => row.id !== line.id).map((row) => row.text);
+  const taken = others.some((text) => memoryLineKey(text) === oldKey);
+  const room = aboutMeUsedChars(others) + replaced.replaced_body.length <= ABOUT_ME_MAX_CHARS;
+  if (!unchanged || taken || !room) return false;
+  const { rows: forgotten } = await db.query(
+    'SELECT 1 FROM about_me_forgotten WHERE workspace_id = $1 AND text_key = $2',
+    [workspaceId, oldKey],
+  );
+  if (forgotten.length > 0) return false;
   await db.query(
     'UPDATE about_me_lines SET text = $3, updated_at = now() WHERE workspace_id = $1 AND id = $2',
     [workspaceId, line.id, replaced.replaced_body],
