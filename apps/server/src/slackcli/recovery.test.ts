@@ -173,7 +173,9 @@ echo "$*" >>calls
 case "$1 $2" in
   "auth whoami") if test -f signed; then echo '${JSON.stringify(ok)}'; else echo '${JSON.stringify(failed)}'; exit 1; fi ;;
   "auth login-auto") touch signed ;;
+  "conversations read") echo help ;;
   "team info") echo success ;;
+  "emoji get") if test -f concurrent; then echo recovered; else touch signed concurrent; echo '{"error":{"code":"auth_failed"}}' >&2; exit 5; fi ;;
   "users info") echo '{"error":{"code":"missing_scope"}}' >&2; exit 3 ;;
   "users list") echo partial; echo '{"error":{"code":"auth_failed"}}' >&2; exit 4 ;;
   "emoji list") printf '%20000s\\n' warning >&2; echo '{"error":{"code":"auth_failed"}}' >&2; exit 5 ;;
@@ -182,6 +184,12 @@ esac
         { mode: 0o700 },
       );
       const launcher = await agentLauncher(file, dir, rules);
+      await expect(
+        promisify(execFile)(launcher, ['conversations', 'read', 'C123', '--limit', '2', '--help']),
+      ).resolves.toMatchObject({ stdout: 'help\n' });
+      await expect(
+        promisify(execFile)(launcher, ['messages', 'send', '--message']),
+      ).rejects.toMatchObject({ code: 2, stderr: 'Missing value for --message\n' });
       const read = (group: string, verb: string) =>
         promisify(execFile)(launcher, [group, verb, '--json']);
       await expect(read('team', 'info')).resolves.toMatchObject({ stdout: 'success\n' });
@@ -191,7 +199,9 @@ esac
       });
       await expect(read('users', 'list')).rejects.toMatchObject({ code: 4, stdout: 'partial\n' });
       await expect(read('emoji', 'list')).rejects.toMatchObject({ code: 5 });
+      await expect(read('emoji', 'get')).resolves.toMatchObject({ stdout: 'recovered\n' });
       expect((await readFile(join(dir, 'calls'), 'utf8')).trim().split('\n')).toEqual([
+        'conversations read C123 --limit 2 --help',
         'team info --json',
         'users info --json',
         'users list --json',
@@ -200,6 +210,9 @@ esac
         'auth login-auto --headless --timeout 20',
         'auth whoami --json',
         'emoji list --json --workspace T1',
+        'emoji get --json',
+        'auth whoami --json',
+        'emoji get --json --workspace T1',
       ]);
     } finally {
       await rm(dir, { recursive: true, force: true });

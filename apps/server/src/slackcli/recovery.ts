@@ -1,3 +1,4 @@
+import { commandOptions } from './operations.ts';
 import { open, stat, unlink, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -34,37 +35,15 @@ async function waitForLogin(lock: string) {
   }
 }
 
-const valueOptions = new Set(
-  'alias-for at blocks channel channel-id channels contains cursor description due emoji fields file filter format from handle in last latest limit login markdown-file max-conversations message message-file name oldest operation output page permalink profile recipient-id run secret-backend section sort sort-dir state status team thread-ts timeout timestamp title to token ts type types users workspace-name workspace-url xoxc xoxd'
-    .split(' ')
-    .map((name) => '--' + name),
-);
-
-function selectedWorkspace(args: string[]) {
-  let workspace: string | undefined;
-  for (let i = 0; i < args.length; i++) {
-    const token = args[i]!;
-    if (token === '--') return { workspace, stop: i };
-    if (valueOptions.has(token)) {
-      if (++i >= args.length) return null;
-      continue;
-    }
-    if (token !== '--workspace' && !token.startsWith('--workspace=')) continue;
-    if (workspace) return null;
-    workspace = token === '--workspace' ? args[++i] : token.slice(12);
-    if (!workspace || workspace.startsWith('-')) return null;
-  }
-  return { workspace, stop: args.length };
-}
-
 export async function prepareSession(
   file: string,
   args: string[],
   run: RunSlackcli,
   refresh: () => Promise<void>,
+  retryRead = false,
 ) {
-  const selection = selectedWorkspace(args);
-  if (!selection) return null;
+  const selection = commandOptions(args);
+  if ('error' in selection) return null;
   const { workspace, stop } = selection;
   const who = async () =>
     identity(
@@ -76,7 +55,11 @@ export async function prepareSession(
       ]),
     );
   const before = await who();
-  if (before?.status === 'ok') return args;
+  const pinned = (id: string) => (workspace ? args : args.toSpliced(stop, 0, '--workspace', id));
+  if (before?.status === 'ok') {
+    if (!retryRead) return args;
+    return before.workspace_id && before.user_id ? pinned(before.workspace_id) : null;
+  }
   if (
     before?.auth_type !== 'browser' ||
     before.status !== 'auth_failed' ||
@@ -92,6 +75,5 @@ export async function prepareSession(
     after.user_id !== before.user_id
   )
     return null;
-  if (workspace) return args;
-  return args.toSpliced(stop, 0, '--workspace', before.workspace_id);
+  return pinned(before.workspace_id);
 }
