@@ -116,7 +116,6 @@ export function createEditsHold() {
   const leaving = new Map<string, number>();
   const targets = new Map<string, string>();
   const latest = new Map<string, number>();
-  const settled = new Map<string, Switching>();
   let switches = 0;
   let injected = 0;
 
@@ -165,15 +164,9 @@ export function createEditsHold() {
     return [runPlainly(sessionId)];
   };
 
-  const release = (sessionId: string) => {
-    held.delete(sessionId);
-    ungated.delete(sessionId);
-  };
-
   const switchAnswered = (switched: Switching, refused: boolean): acp.AnyMessage[] => {
     const { sessionId } = switched;
     const newest = latest.get(sessionId) === switched.order;
-    const before = settled.get(sessionId);
     if (switched.leaving) {
       const open = (leaving.get(sessionId) ?? 1) - 1;
       if (open > 0) leaving.set(sessionId, open);
@@ -181,25 +174,16 @@ export function createEditsHold() {
         leaving.delete(sessionId);
         targets.delete(sessionId);
       }
-    }
-    if (!refused) {
-      if (!before || before.order < switched.order) settled.set(sessionId, switched);
-      if (newest && switched.leaving) release(sessionId);
-      return [];
-    }
-    if (!newest) return [];
-    if (before?.leaving) {
-      release(sessionId);
-      return [];
-    }
-    if (switched.leaving) {
+      if (!refused && !newest) return [];
+      if (!refused) {
+        held.delete(sessionId);
+        ungated.delete(sessionId);
+        return [];
+      }
       const stuck = held.has(sessionId) && inAgent.get(sessionId) === HELD_MODE;
       return stuck && !leaving.has(sessionId) ? [runPlainly(sessionId)] : [];
     }
-    if (before) {
-      held.add(sessionId);
-      return [];
-    }
+    if (!refused || !newest) return [];
     if (switched.held) held.add(sessionId);
     else held.delete(sessionId);
     if (switched.ungated) ungated.add(sessionId);

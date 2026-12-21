@@ -124,18 +124,6 @@ describe('createEditsHold', () => {
     expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
   });
 
-  it('settles on an older switch to Manual when the newer switch is refused', () => {
-    const hold = createEditsHold();
-    sentBy(hold, setMode(1, 'acceptEdits'));
-    hold.fromAgent(message({ id: 1, result: {} }));
-    sentBy(hold, setMode(2, 'default'));
-    sentBy(hold, setMode(3, 'plan'));
-    hold.fromAgent(message({ id: 2, result: {} }));
-    hold.fromAgent(message({ id: 3, error: { code: 1, message: 'no' } }));
-    const shown = hold.fromAgent(modeUpdate('default')).message;
-    expect(at(shown, 'params.update.currentModeId')).toBe('default');
-  });
-
   it('sends Manual and other modes as they are', () => {
     const hold = createEditsHold();
     sentBy(hold, setMode(1, 'acceptEdits'));
