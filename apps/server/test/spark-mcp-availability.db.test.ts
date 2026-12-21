@@ -90,6 +90,7 @@ describe('what a Spark tools session can use', () => {
       chat_messages: false,
       threads: false,
       thread_stop: false,
+      thread_result: false,
       calendar_read: false,
       calendar_edit: false,
       jira: false,

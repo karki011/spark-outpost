@@ -24,7 +24,7 @@ export const SUGGEST_SHAPE =
   'You can\'t start threads. When a separate piece of work should ship on its own, add a "Suggested threads:" section with one line per piece, "- Title: what it does".';
 
 const RESULT_TOOL_SHAPE =
-  'When spark_thread_result is offered, finish by calling it with the outcome (done, partial, blocked, or request_review when a person should review the work), a one-line summary and the parts below; otherwise';
+  'When spark_thread_result is offered, finish by calling it with the outcome (done, partial, blocked, or request_review when a person should review the work), a one-line summary and the parts below, suggested threads included; otherwise';
 
 export const REPORT_SHAPE = `${RESULT_TOOL_SHAPE} end your reply with a "Result:" line (done, partial or blocked: blocked when something stopped you or needs the user; a check or review that found problems is done), then four labelled sections, each on its own line: "Changed:" (what you changed), "Proof:" (each check you ran with its result, measured against the task's "Done when"; inconclusive when a check could not run), "Risks:" (what could go wrong or needs a careful look) and "Blockers:" (what stopped you or needs the user). Write "None" where there is nothing to say. ${SUGGEST_SHAPE} Do not report the branch, the pull request or whether the change is committed or pushed: Spark adds its own record of them.`;
 
@@ -240,7 +240,7 @@ export function buildReport(
     ...sections,
     proof: stated?.proof ?? found.get('proof') ?? NONE_STATED,
     risks: stated?.risks ?? found.get('risks') ?? NONE_STATED,
-    suggested: suggestedThreads(found.get('suggested') ?? ''),
+    suggested: suggestedThreads(stated?.suggested ?? found.get('suggested') ?? ''),
     said,
     branch: facts.branch,
     committed: facts.committed,

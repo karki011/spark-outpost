@@ -14,10 +14,12 @@ function cleaned(text: string): string {
 }
 
 function storable(result: StatedResult): StatedResult {
-  const sections = (['changed', 'proof', 'risks', 'blockers'] as const).flatMap((key) => {
-    const text = result[key];
-    return text === undefined ? [] : [[key, cleaned(text)] as const];
-  });
+  const sections = (['changed', 'proof', 'risks', 'blockers', 'suggested'] as const).flatMap(
+    (key) => {
+      const text = result[key];
+      return text === undefined ? [] : [[key, cleaned(text)] as const];
+    },
+  );
   return {
     outcome: result.outcome,
     summary: oneLine(cleaned(result.summary)),

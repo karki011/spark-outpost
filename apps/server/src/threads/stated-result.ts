@@ -15,6 +15,11 @@ export const statedResultShape = {
   proof: section.optional().describe('Each check you ran and its result, against Done when.'),
   risks: section.optional(),
   blockers: section.optional(),
+  suggested: section
+    .optional()
+    .describe(
+      'Separate pieces of work to ship on their own, one line each: "- Title: what it does".',
+    ),
 };
 
 export const statedResultSchema = z.object(statedResultShape);

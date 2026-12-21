@@ -10,14 +10,12 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 
 ## The report
 
-| Part                                          | Comes from                                                              |
-| --------------------------------------------- | ----------------------------------------------------------------------- |
-| **Status**                                    | Spark. A failed, stopped or blocked thread reads **Needs you** with why |
-| **Changed**, **Result**                       | Its `spark_thread_result` call, or its reply                            |
-| **Branch and pull request**                   | Spark's own record: committed, pushed, pull request                     |
-| **Risks**, **Blockers**                       | Its reply, or **None stated**                                           |
-| [**Suggested threads**](suggested-threads.md) | Its reply                                                               |
-| **Also said**                                 | The rest of its reply                                                   |
+| Part                                                                                            | Comes from                                                              |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Status**                                                                                      | Spark. A failed, stopped or blocked thread reads **Needs you** with why |
+| **Result**, **Changed**, **Risks**, **Blockers**, [**Suggested threads**](suggested-threads.md) | Its `spark_thread_result` call, or its reply, or **None stated**        |
+| **Branch and pull request**                                                                     | Spark's own record: committed, pushed, pull request                     |
+| **Also said**                                                                                   | The rest of its reply                                                   |
 
 Request review reads **Ready for review**. With no result, Spark asks again, twice at most, unless stopped or failed.
 

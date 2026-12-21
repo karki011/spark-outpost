@@ -41,6 +41,15 @@ describe('a result the thread stated with spark_thread_result', () => {
     expect(report.said).toBe('Working on it.');
   });
 
+  it('keeps suggested threads from the tool call, or from the reply when the call has none', () => {
+    const stated: StatedResult = { outcome: 'done', summary: 'Added the route.' };
+    const reply = 'Done.\n\nSuggested threads:\n- Rate limits: Add limits to the route.';
+    const titles = (report: ReturnType<typeof built>) => report.suggested.map((item) => item.title);
+    expect(titles(built(reply, stated, 'succeeded'))).toEqual(['Rate limits']);
+    const inCall = { ...stated, suggested: '- Docs: Document the route.' };
+    expect(titles(built(reply, inCall, 'succeeded'))).toEqual(['Docs']);
+  });
+
   it('reads blocked as Needs you and request_review as Ready for review', () => {
     expect(
       built('', { outcome: 'blocked', summary: 'No key.', blockers: 'The API key.' }, 'succeeded')

@@ -336,6 +336,7 @@ describe('the Spark tools server', () => {
       'spark_task',
       'spark_terminal_run',
       'spark_terminals',
+      'spark_thread_result',
       'spark_threads',
       'spark_tickets',
       'spark_transition_ticket',
