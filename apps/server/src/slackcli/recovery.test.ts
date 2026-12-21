@@ -188,6 +188,15 @@ esac
         promisify(execFile)(launcher, ['conversations', 'read', 'C123', '--limit', '2', '--help']),
       ).resolves.toMatchObject({ stdout: 'help\n' });
       await expect(
+        promisify(execFile)(launcher, [
+          'conversations',
+          'read',
+          '--help',
+          '--workspace=A',
+          '--workspace=B',
+        ]),
+      ).resolves.toMatchObject({ stdout: 'help\n' });
+      await expect(
         promisify(execFile)(launcher, ['messages', 'send', '--message']),
       ).rejects.toMatchObject({ code: 2, stderr: 'Missing value for --message\n' });
       const read = (group: string, verb: string) =>
@@ -202,6 +211,7 @@ esac
       await expect(read('emoji', 'get')).resolves.toMatchObject({ stdout: 'recovered\n' });
       expect((await readFile(join(dir, 'calls'), 'utf8')).trim().split('\n')).toEqual([
         'conversations read C123 --limit 2 --help',
+        'conversations read --help --workspace=A --workspace=B',
         'team info --json',
         'users info --json',
         'users list --json',
