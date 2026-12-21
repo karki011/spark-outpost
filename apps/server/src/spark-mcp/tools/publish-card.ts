@@ -5,6 +5,7 @@ import type { PublishScope } from '../../ship/agent-push.ts';
 import { pickRemote } from '../../ship/git.ts';
 import { approvalPayload } from '../../workflow/approval-payload.ts';
 import type { SparkToolContext } from '../tool.ts';
+import { UNATTENDED_NEVER_WAITS } from '../../workflow/card-waits.ts';
 import { raiseCommandCard } from './terminal-run-start.ts';
 
 export const CUSTOM_AGENT_PUBLISH_REASON =
@@ -15,6 +16,8 @@ export const NO_CARD_HERE =
 
 export const NOT_ALLOWED_ON_CARD =
   'The user did not allow it on the card, so nothing was published. Leave the change in the working tree and tell the user.';
+
+export const UNATTENDED_NO_PUBLISH = `${UNATTENDED_NEVER_WAITS} Nothing was published. Leave the change in the working tree and say so in your result.`;
 
 export type PublishStep = 'push' | 'pull';
 
@@ -36,6 +39,7 @@ export async function refusalOnCard(
 ): Promise<string | null> {
   const { runId, actions: hooks, commands } = context.scope;
   if (!runId || !hooks || !commands) return NO_CARD_HERE;
+  if (context.scope.unattended) return UNATTENDED_NO_PUBLISH;
   const request = sparkCommandRequest(commands, {
     toolCallId: `spark_publish:${step}:${randomUUID()}`,
     command: await commandFor(publish, step),

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublishScope } from '../../ship/agent-push.ts';
 import type { SparkToolContext } from '../tool.ts';
 import { startBasis } from '../../workflow/publish-context.ts';
-import { NOT_ALLOWED_ON_CARD } from './publish-card.ts';
+import { NOT_ALLOWED_ON_CARD, UNATTENDED_NO_PUBLISH } from './publish-card.ts';
 import { pullRequestTool, pushTool } from './publish-tools.ts';
 
 const { raise, push } = vi.hoisted(() => ({ raise: vi.fn(), push: vi.fn() }));
@@ -27,10 +27,11 @@ const scopeOf = (basis: PublishScope['basis']): PublishScope => ({
   pushOnly: false,
 });
 
-function context(publish: PublishScope): SparkToolContext {
+function context(publish: PublishScope, unattended = false): SparkToolContext {
   return {
     deps: { db: {} } as SparkToolContext['deps'],
     scope: {
+      ...(unattended ? { unattended: true } : {}),
       workspaceId: 'w',
       conversationId: 'c',
       runId: 'r',
@@ -75,6 +76,14 @@ describe('spark_push in a custom agent’s chat', () => {
     raise.mockResolvedValue({ outcome: 'selected', allowed: false, optionId: 'reject_once' });
 
     await expect(pushTool.run({}, context(scopeOf('card')))).rejects.toThrow(NOT_ALLOWED_ON_CARD);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('pushes nothing and raises no card in a run started by a schedule or a trigger', async () => {
+    await expect(pushTool.run({}, context(scopeOf('card'), true))).rejects.toThrow(
+      UNATTENDED_NO_PUBLISH,
+    );
+    expect(raise).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
 

@@ -132,6 +132,7 @@ export async function compactInSession(
       conversationId: input.identity.threadId,
       runId: log.runId,
       ...(input.reviewRun ? { reviewRun: true } : {}),
+      ...(input.unattended ? { unattended: true } : {}),
       actions: {
         append,
         waiters: deps.approvalWaiters ?? new ApprovalWaiters(),

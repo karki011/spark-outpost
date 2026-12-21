@@ -374,6 +374,7 @@ export async function runAgentTurn(
           ...(input.provider === 'acp' ? { customAgent: true } : {}),
           ...(input.testRun ? { testRun: true } : {}),
           ...(input.reviewRun ? { reviewRun: true } : {}),
+          ...(input.unattended ? { unattended: true } : {}),
           observations,
           publish,
           commands: commandScope,

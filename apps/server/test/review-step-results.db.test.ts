@@ -16,6 +16,7 @@ import { postCard, REVIEW_NO_CARD, type ActionRun } from '../src/spark-mcp/actio
 import type { SparkScope } from '../src/spark-mcp/deps.ts';
 import { clearRead } from '../src/spark-mcp/tools/read-gate.ts';
 import { reviewStepCopies } from '../src/chat-files/research-copies.ts';
+import { UNATTENDED_NEVER_WAITS } from '../src/workflow/card-waits.ts';
 import { prepareAskRun } from '../src/workflow/do-run.ts';
 import { commandRequest, recordingAppend } from './approval-support.ts';
 import { step } from './crew-workflow-support.ts';
@@ -67,12 +68,13 @@ async function reviewStep(kind: 'review' | 'run' = 'review'): Promise<ReviewStep
   return { ...chat, workflowRunId };
 }
 
-function actionRun(at: ReviewStep, review: boolean): ActionRun {
+function actionRun(at: ReviewStep, review: boolean, unattended = false): ActionRun {
   const scope: SparkScope = {
     workspaceId: t.workspaceId,
     conversationId: at.conversationId,
     runId: at.runId,
     ...(review ? { reviewRun: true } : {}),
+    ...(unattended ? { unattended: true } : {}),
     actions: recorded.hooks,
   };
   return { runId: at.runId, hooks: recorded.hooks, scope };
@@ -134,6 +136,23 @@ describe('a card in a review step', () => {
     expect(await sparkCards(at.runId)).toEqual(['pending']);
     const [look] = await workflowStepResults(t.db, at.workflowRunId);
     expect(look!.refused).toEqual([]);
+  });
+
+  it('is never created in a run started by a schedule or a trigger, but a card the mode allows still runs', async () => {
+    const at = await reviewStep('run');
+    const refused = postCard(t.db, actionRun(at, false, true), useApp, plan);
+    await expect(refused).rejects.toThrow(UNATTENDED_NEVER_WAITS);
+    expect(await sparkCards(at.runId)).toEqual([]);
+    const [look] = await workflowStepResults(t.db, at.workflowRunId);
+    expect(look!.refused).toEqual([
+      {
+        what: 'mac_use_app: Let the agent use Calculator in this chat?',
+        reason: UNATTENDED_NEVER_WAITS,
+      },
+    ]);
+    const allowed = { ...plan, path: 'perform' as const };
+    const card = await postCard(t.db, actionRun(at, false, true), useApp, allowed);
+    expect(card.status).toBe('allowed');
   });
 
   it('lets a read of connected work data run at once with no card, while Manual asks elsewhere', async () => {

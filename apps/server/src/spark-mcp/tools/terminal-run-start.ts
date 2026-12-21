@@ -26,6 +26,7 @@ import {
   type SparkCommandReview,
   type SparkCommandScope,
 } from '../../workflow/command-gate.ts';
+import { UNATTENDED_NEVER_WAITS } from '../../workflow/card-waits.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import { auditTerminalStart, recordTerminalStop } from '../../workflow/terminal-audit.ts';
 import type { SparkActionHooks } from '../deps.ts';
@@ -52,6 +53,7 @@ export interface CardRun {
   hooks: SparkActionHooks;
   scope: SparkCommandScope;
   signal: AbortSignal;
+  unattended?: boolean | undefined;
 }
 
 interface StartRun extends CardRun {
@@ -64,6 +66,8 @@ export function raiseCommandCard(
   request: ApprovalRequest,
   asked: (approvalId: string) => void,
 ): Promise<GateAnswer> {
+  if (run.unattended)
+    return Promise.resolve({ outcome: 'cancelled', note: UNATTENDED_NEVER_WAITS });
   const gate = createApprovalGate({
     runStore: pgRunStore(run.db),
     runId: run.runId,
@@ -104,6 +108,7 @@ async function startRun({ deps, scope, signal }: SparkToolContext): Promise<Star
     hooks,
     scope: { ...commands, agentMode: mode },
     signal: signal ? AbortSignal.any([hooks.signal, signal]) : hooks.signal,
+    unattended: scope.unattended,
   };
 }
 
