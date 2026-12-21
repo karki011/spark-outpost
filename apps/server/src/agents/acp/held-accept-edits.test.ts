@@ -86,6 +86,8 @@ describe('createEditsHold', () => {
   it('tries again when Claude refuses the reset, then stops the turn and the next prompt', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const hold = createEditsHold();
+    const turn = message({ id: 5, method: 'session/prompt', params: { sessionId: SESSION } });
+    hold.toAgent(turn);
     let sent = hold.fromAgent(modeUpdate('acceptEdits')).send[0]!;
     const refused = (request: acp.AnyMessage) =>
       hold.fromAgent(message({ id: at(request, 'id'), error: { code: -32603, message: 'no' } }));
@@ -96,10 +98,11 @@ describe('createEditsHold', () => {
       sent = again.send[0]!;
     }
     const stopped = refused(sent);
+    expect(stopped.message).toBeNull();
     expect(at(stopped.send[0]!, 'method')).toBe('session/cancel');
-    expect(at(stopped.message, 'params.update._meta.jetbrains.air.sessionFailure.title')).toBe(
-      UNGATED_TITLE,
-    );
+    const ended = hold.fromAgent(message({ id: 5, result: { stopReason: 'cancelled' } }));
+    expect(at(ended.message, 'error.message')).toBe(UNGATED_TITLE);
+    expect(at(ended.message, 'result')).toBeUndefined();
     expect(errors).toHaveBeenCalledTimes(3);
     const prompt = message({ id: 9, method: 'session/prompt', params: { sessionId: SESSION } });
     const blocked = hold.toAgent(prompt);

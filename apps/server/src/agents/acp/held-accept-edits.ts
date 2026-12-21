@@ -73,21 +73,6 @@ interface Sent {
 export const UNGATED_TITLE =
   'Claude would not leave its own Accept edits, so Spark stopped the turn before a command could run without asking. Send again to retry.';
 
-function stoppedTurn(sessionId: string): acp.AnyMessage {
-  const sessionFailure = { severity: 'error', title: UNGATED_TITLE, category: 'provider_error' };
-  return {
-    jsonrpc: '2.0',
-    method: acp.methods.client.session.update,
-    params: {
-      sessionId,
-      update: {
-        sessionUpdate: 'session_info_update',
-        _meta: { jetbrains: { air: { sessionFailure } } },
-      },
-    },
-  } as acp.AnyMessage;
-}
-
 function cancelTurn(sessionId: string): acp.AnyMessage {
   return {
     jsonrpc: '2.0',
@@ -111,6 +96,8 @@ export function createEditsHold() {
   const resets = new Map<string, string>();
   const tries = new Map<string, number>();
   const ungated = new Set<string>();
+  const prompts = new Map<string | number, string>();
+  const stopping = new Set<string>();
   let injected = 0;
 
   const runPlainly = (sessionId: string): acp.AnyMessage => {
@@ -162,7 +149,10 @@ export function createEditsHold() {
     tries.delete(sessionId);
     inAgent.delete(sessionId);
     ungated.add(sessionId);
-    return { message: stoppedTurn(sessionId), send: [cancelTurn(sessionId)] };
+    const open = [...prompts.values()].includes(sessionId);
+    if (!open) return { message: null, send: [] };
+    stopping.add(sessionId);
+    return { message: null, send: [cancelTurn(sessionId)] };
   };
 
   const toAgent = (message: acp.AnyMessage): Sent => {
@@ -176,6 +166,9 @@ export function createEditsHold() {
       return { message: runPlainly(sessionId), reply: refusedPrompt(fields.id) };
     }
     if ('id' in fields) requests.set(fields.id as string | number, sessionId);
+    if (method === acp.methods.agent.session.prompt && sessionId && 'id' in fields) {
+      prompts.set(fields.id as string | number, sessionId);
+    }
     const mode = requestedMode(method, params);
     if (sessionId === null || mode === null) return { message, reply: null };
     if (mode !== HELD_MODE) {
@@ -217,6 +210,11 @@ export function createEditsHold() {
     const id = fields.id as string | number;
     if (typeof id === 'string' && id.startsWith(INJECTED_PREFIX)) {
       return resetAnswered(id, 'error' in fields ? fields.error : null);
+    }
+    const prompted = prompts.get(id);
+    prompts.delete(id);
+    if (prompted !== undefined && stopping.delete(prompted)) {
+      return { message: refusedPrompt(id), send: [] };
     }
     const asked = requests.get(id);
     requests.delete(id);
