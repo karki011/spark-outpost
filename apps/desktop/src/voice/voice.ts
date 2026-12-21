@@ -143,6 +143,7 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   const watchKeys = async () => {
+    if (disposed) return;
     const take = fnSetting !== 'free';
     const want = settings.enabled && settings.shortcutMode === 'fn' && (!take || accessibility);
     if (!want && !fnActive) return;
@@ -152,6 +153,7 @@ export function createVoice(effects: VoiceEffects) {
         ['keys', 'error'].includes(message.event),
       )
       .catch(() => null);
+    if (disposed) return;
     const watching = want && answer?.event === 'keys';
     fnTaken = watching && answer?.event === 'keys' && answer.taking === true;
     fnActive = watching && (!take || fnTaken);
@@ -160,10 +162,12 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   const applyKeys = async () => {
+    if (disposed) return;
     bindShortcut();
     await refreshHelperStatus();
+    if (disposed) return;
     await watchKeys();
-    publish();
+    if (!disposed) publish();
   };
 
   const ensureLoaded = (): Promise<boolean> => {

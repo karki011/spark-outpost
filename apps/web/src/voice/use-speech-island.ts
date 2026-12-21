@@ -281,6 +281,8 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const initial = cold && text && matchCommand(text, latest.current.lists);
     const pending = () => {
       if (!initial) return false;
+      if (initial.intent === 'open' && initial.target.picked?.kind === 'ticket')
+        return latest.current.lists.sourcesPending;
       if (initial.intent === 'reply' || initial.intent === 'open')
         return !latest.current.options.chatsLoaded;
       return (

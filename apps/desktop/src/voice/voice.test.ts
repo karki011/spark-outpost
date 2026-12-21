@@ -340,6 +340,15 @@ describe('Voice', () => {
     scene.voice.dispose();
   });
 
+  it('does not restart the helper if disposed during Fn recovery', async () => {
+    const scene = await setup({ enabled: true });
+    await scene.voice.update({ shortcutMode: 'fn' });
+    const recovery = scene.voice.resumeKeys();
+    scene.voice.dispose();
+    await recovery;
+    expect(scene.helper.running()).toBe(false);
+  });
+
   it('restores a lost Fn listener on focus and rebinds on wake only while selected', async () => {
     const scene = await setup({ enabled: true });
     try {

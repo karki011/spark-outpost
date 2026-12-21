@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { installFakeVoice, say, voiceCalls } from './fake-voice.ts';
+import { emitVoice, installFakeVoice, say, voiceCalls } from './fake-voice.ts';
 
 test('Enter reads a spoken question’s answer once, without reading a typed repeat', async ({
   page,
@@ -20,4 +20,30 @@ test('Enter reads a spoken question’s answer once, without reading a typed rep
   await ask.press('Enter');
   await expect(island.getByText('You wrote: "Who needs me"')).toHaveCount(2);
   expect(await replies()).toHaveLength(1);
+});
+
+test('clearing dictation and typing a new question keeps its answer silent', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { speakAnswers: true });
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  await say(page, 'Who needs me?');
+  const ask = island.getByRole('textbox', { name: 'Ask Spark' });
+  await expect(ask).toHaveValue('Who needs me');
+  await ask.clear();
+  await island.getByRole('button', { name: 'Dictate' }).click();
+  await expect(island.getByRole('button', { name: 'Stop dictating' })).toBeVisible();
+  await emitVoice(page, {
+    kind: 'final',
+    id: 'listen-2',
+    text: 'Check my tasks',
+    reason: 'stopped',
+  });
+  await expect(ask).toHaveValue('Check my tasks');
+  await ask.clear();
+  await ask.fill('What is due today');
+  await ask.press('Enter');
+  await expect(island.getByText('You wrote: "What is due today"')).toBeVisible();
+  expect((await voiceCalls(page)).filter((call) => call.op === 'speak')).toEqual([]);
 });

@@ -28,6 +28,8 @@ import Testing
         #expect(scene.engine.isListening)
         #expect(scene.events.contains(.partial("part1")))
         #expect(scene.events.contains(.partial("part1 part2")))
+        let draft = scene.platform.model.drafted.count
+        #expect(scene.events.contains(.partial("part1 part2 draft\(draft)")))
         scene.send(#"{"id":"d","op":"stop"}"#)
         #expect(scene.events.last == .final(text: "part1 part2 part3", reason: .stopped))
     }
