@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { fileFate, sameContent } from './revert-checks.ts';
+import { execFileSync } from 'node:child_process';
+import { chmod, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  entriesAt,
+  fileFate,
+  sameContent,
+  sameEntryIn,
+  sameEntryWhen,
+  worktreeEntries,
+} from './revert-checks.ts';
 
 const same = (left: string | null, right: string | null) => left === right;
 
@@ -36,5 +47,44 @@ describe('comparing file contents', () => {
     expect(sameContent(null, null)).toBe(true);
     expect(sameContent(null, Buffer.from(''))).toBe(false);
     expect(sameContent(Buffer.from('a'), Buffer.from('a'))).toBe(true);
+  });
+});
+
+describe('comparing git entries', () => {
+  const plain = { mode: '100644', blob: 'abc' };
+  const executable = { mode: '100755', blob: 'abc' };
+
+  it('tells a mode change apart when git tracks modes', () => {
+    expect(sameEntryWhen(true)(plain, executable)).toBe(false);
+    expect(sameEntryWhen(true)(plain, { ...plain })).toBe(true);
+    expect(sameEntryWhen(true)(plain, null)).toBe(false);
+  });
+
+  it('ignores the executable bit when git does not track modes', () => {
+    expect(sameEntryWhen(false)(plain, executable)).toBe(true);
+    expect(sameEntryWhen(false)(plain, { ...plain, blob: 'def' })).toBe(false);
+  });
+
+  it('reads a chmod in the working folder against the committed entry', async () => {
+    const root = await realpath(await mkdtemp(path.join(tmpdir(), 'spark-entries-')));
+    try {
+      const git = (...args: string[]) =>
+        execFileSync('git', ['-C', root, '-c', 'user.email=t@t', '-c', 'user.name=t', ...args]);
+      git('init', '-q');
+      git('config', 'core.fileMode', 'true');
+      await writeFile(path.join(root, 'run.sh'), 'echo hi\n');
+      git('add', '-A');
+      git('commit', '-qm', 'base');
+      await chmod(path.join(root, 'run.sh'), 0o755);
+      const files = [{ path: 'run.sh', change: 'modified' as const }];
+      const committed = (await entriesAt(root, 'HEAD', files)).get('run.sh') ?? null;
+      const working = (await worktreeEntries(root, files)).get('run.sh') ?? null;
+      expect(committed?.mode).toBe('100644');
+      expect(working?.mode).toBe('100755');
+      expect(working?.blob).toBe(committed?.blob);
+      expect((await sameEntryIn(root))(committed, working)).toBe(false);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

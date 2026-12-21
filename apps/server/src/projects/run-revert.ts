@@ -24,7 +24,15 @@ import {
   type RunSnapshot,
 } from '../persistence/run-snapshots.ts';
 import { relativeInside } from './path-policy.ts';
-import { blobsAt, changedSinceRun, fileFate, sameContent, type FileFate } from './revert-checks.ts';
+import {
+  changedSinceRun,
+  entriesAt,
+  fileFate,
+  sameContent,
+  sameEntryIn,
+  worktreeEntries,
+  type FileFate,
+} from './revert-checks.ts';
 import {
   REMOVED_FOLDER_REASON,
   RevertConflictError,
@@ -35,7 +43,7 @@ import {
   snapshotSource,
 } from './run-changes.ts';
 import { runBaseUntil } from './run-base.ts';
-import { gitChanges, revertGitChanges, worktreeBlob } from './snapshot.ts';
+import { gitChanges, revertGitChanges } from './snapshot.ts';
 
 const REASONS = {
   noSnapshot: 'This run made no snapshot.',
@@ -86,19 +94,21 @@ async function gitPlan(
   return changesWhilePresent(root, async () => {
     const base = await runBaseUntil(root, ref, nextRef, stacked);
     const files = await gitChanges(root, base, end);
-    const original = await blobsAt(root, base, files);
-    const ended = await blobsAt(root, end, files);
+    const original = await entriesAt(root, base, files);
+    const ended = await entriesAt(root, end, files);
+    const current = await worktreeEntries(root, files);
+    const same = await sameEntryIn(root);
     const sorted = emptySorted();
     for (const file of files) {
-      const current = await worktreeBlob(root, file.path);
+      const now = current.get(file.path) ?? null;
       const before = original.get(file.path) ?? null;
-      const states = {
-        current,
-        original: before,
-        ended: ended.get(file.path) ?? null,
+      const states = { current: now, original: before, ended: ended.get(file.path) ?? null };
+      const row = {
+        path: file.path,
+        beforeBlob: now?.blob ?? null,
+        afterBlob: before?.blob ?? null,
       };
-      const fate = fileFate(states, (left, right) => left === right);
-      sortInto(sorted, fate, file, { path: file.path, beforeBlob: current, afterBlob: before });
+      sortInto(sorted, fileFate(states, same), file, row);
     }
     return { ...sorted, apply: () => revertGitChanges(root, base, sorted.restore) };
   });

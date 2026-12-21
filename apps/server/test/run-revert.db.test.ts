@@ -1,4 +1,4 @@
-import { access, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -167,6 +167,32 @@ describe('reverting a whole run in git', { timeout: 60_000 }, () => {
       [runId],
     );
     expect(rows[0]?.reverted_at).toBeNull();
+  });
+
+  it('restores a file whose mode alone the run changed', async () => {
+    const conversationId = await openChat(t, { root: repo });
+    const { runId, root } = await turnIn(conversationId, { chmod: { 'notes.txt': 0o755 } });
+
+    expect(await runRevertCheck(t.db, t.workspaceId, runId)).toMatchObject({
+      revertible: true,
+      restore: [{ path: 'notes.txt', change: 'modified' }],
+    });
+    await revertRun(t.db, t.workspaceId, runId);
+
+    expect((await stat(path.join(root, 'notes.txt'))).mode & 0o111).toBe(0);
+  });
+
+  it('skips a run file whose mode the user changed later', async () => {
+    const conversationId = await openChat(t, { root: repo });
+    const { runId, root } = await turnIn(conversationId, {
+      write: { 'notes.txt': 'agent notes\n', 'new.txt': 'new\n' },
+    });
+    await chmod(path.join(root, 'notes.txt'), 0o755);
+
+    expect(await runRevertCheck(t.db, t.workspaceId, runId)).toMatchObject({
+      restore: [{ path: 'new.txt', change: 'added' }],
+      skipped: [{ path: 'notes.txt', change: 'modified' }],
+    });
   });
 });
 

@@ -1,7 +1,14 @@
 import type { RunChange } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
 import { listBackupEnds, listBackups } from '../persistence/run-snapshots.ts';
-import { blobAt } from './snapshot.ts';
+import {
+  EXECUTABLE_MODE,
+  REGULAR_MODE,
+  entryAt,
+  git,
+  worktreeEntry,
+  type GitEntry,
+} from './snapshot.ts';
 
 export type FileFate = 'restore' | 'skip' | 'already';
 
@@ -22,12 +29,44 @@ export function sameContent(left: Buffer | null, right: Buffer | null): boolean 
   return left.equals(right);
 }
 
-export async function blobsAt(root: string, ref: string | null, targets: readonly RunChange[]) {
-  const blobs = new Map<string, string | null>();
+type Entries = Map<string, GitEntry | null>;
+
+export async function entriesAt(
+  root: string,
+  ref: string | null,
+  targets: readonly RunChange[],
+): Promise<Entries> {
+  const entries: Entries = new Map();
   for (const target of targets) {
-    blobs.set(target.path, ref ? await blobAt(root, ref, target.path) : null);
+    entries.set(target.path, ref ? await entryAt(root, ref, target.path) : null);
   }
-  return blobs;
+  return entries;
+}
+
+export async function worktreeEntries(root: string, targets: readonly RunChange[]) {
+  const entries: Entries = new Map();
+  for (const target of targets) entries.set(target.path, await worktreeEntry(root, target.path));
+  return entries;
+}
+
+export function blobsOf(entries: ReadonlyMap<string, GitEntry | null>): Map<string, string | null> {
+  return new Map([...entries].map(([relative, entry]) => [relative, entry?.blob ?? null]));
+}
+
+export type SameEntry = (left: GitEntry | null, right: GitEntry | null) => boolean;
+
+export function sameEntryWhen(fileMode: boolean): SameEntry {
+  const mode = (entry: GitEntry) =>
+    fileMode || entry.mode !== EXECUTABLE_MODE ? entry.mode : REGULAR_MODE;
+  return (left, right) => {
+    if (left === null || right === null) return left === right;
+    return left.blob === right.blob && mode(left) === mode(right);
+  };
+}
+
+export async function sameEntryIn(root: string): Promise<SameEntry> {
+  const setting = await git(root, ['config', '--bool', 'core.fileMode']).catch(() => 'true');
+  return sameEntryWhen(setting.trim() !== 'false');
 }
 
 export async function changedSinceRun(

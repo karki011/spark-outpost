@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect } from 'vitest';
 import type { FileRevertCheck } from '@spark-outpost/contracts';
@@ -15,6 +15,7 @@ export interface Ops {
   remove?: string[];
   move?: [string, string][];
   link?: Record<string, string>;
+  chmod?: Record<string, number>;
   writeAt?: Record<string, string>;
   fail?: string;
 }
@@ -38,6 +39,9 @@ async function apply(root: string, ops: Ops): Promise<void> {
   for (const [name, target] of Object.entries(ops.link ?? {})) {
     await symlink(target, path.join(root, name));
   }
+  for (const [name, mode] of Object.entries(ops.chmod ?? {})) {
+    await chmod(path.join(root, name), mode);
+  }
 }
 
 export function scriptedAgent(queue: Ops[]): Provider {
@@ -51,6 +55,7 @@ export function scriptedAgent(queue: Ops[]): Provider {
         ...(ops.remove ?? []),
         ...(ops.move ?? []).flat(),
         ...Object.keys(ops.link ?? {}),
+        ...Object.keys(ops.chmod ?? {}),
       ].map((name) => path.join(root, name));
       for (const target of [...touched, ...Object.keys(ops.writeAt ?? {})]) {
         const seen: ProviderOutput = {

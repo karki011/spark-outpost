@@ -17,7 +17,14 @@ import { findEntry, type ChangeSet, type SetEntry } from './change-sets.ts';
 import { isInsideGitFolder, isSecretPath, protectedPath, relativeInside } from './path-policy.ts';
 import { readIgnore } from './project-fs.ts';
 import { publishedState } from './published-state.ts';
-import { blobsAt, changedSinceRun, sameContent } from './revert-checks.ts';
+import {
+  blobsOf,
+  changedSinceRun,
+  entriesAt,
+  sameContent,
+  sameEntryIn,
+  worktreeEntries,
+} from './revert-checks.ts';
 import {
   REMOVED_FOLDER_REASON,
   RevertConflictError,
@@ -25,7 +32,7 @@ import {
   restoreBackups,
 } from './run-changes.ts';
 import { runBaseUntil } from './run-base.ts';
-import { revertGitChanges, worktreeBlob } from './snapshot.ts';
+import { revertGitChanges, type GitEntry } from './snapshot.ts';
 import { gitRunBounds, runStates, type RunState } from './task-changes.ts';
 
 const REASONS = {
@@ -134,16 +141,25 @@ async function gitSource(
   const stacked = await branchesStackedOn(db, root);
   const base = await runBaseUntil(root, snapshotRef, bounds.until, stacked);
   const end = endRef ?? next?.snapshot.ref ?? null;
-  const original = await blobsAt(root, base, targets);
-  const ended = end ? await blobsAt(root, end, targets) : null;
-  const current = new Map<string, string | null>();
-  for (const target of targets) current.set(target.path, await worktreeBlob(root, target.path));
-  const source: GitSource = { kind: 'git', base, current, original, snapshotRef };
-  const restored = targets.every((t) => current.get(t.path) === original.get(t.path));
+  const original = await entriesAt(root, base, targets);
+  const ended = end ? await entriesAt(root, end, targets) : null;
+  const current = await worktreeEntries(root, targets);
+  const same = await sameEntryIn(root);
+  const at = (entries: ReadonlyMap<string, GitEntry | null>, relative: string) =>
+    entries.get(relative) ?? null;
+  const source: GitSource = {
+    kind: 'git',
+    base,
+    current: blobsOf(current),
+    original: blobsOf(original),
+    snapshotRef,
+  };
+  const restored = targets.every((t) => same(at(current, t.path), at(original, t.path)));
   if (restored) return { source, reason: REASONS.already };
   const moved = targets.some((target) => {
-    const expected = ended ? ended.get(target.path) : listedBlob(entry, target.path);
-    return expected !== undefined && current.get(target.path) !== expected;
+    if (ended) return !same(at(current, target.path), at(ended, target.path));
+    const expected = listedBlob(entry, target.path);
+    return expected !== undefined && (at(current, target.path)?.blob ?? null) !== expected;
   });
   return { source, reason: moved ? REASONS.changedAfter : null };
 }
