@@ -5,6 +5,7 @@ import {
   chatAskSchema,
   exchangesLine,
   fromChatLine,
+  SPARK_WRITTEN_MARK,
   sentToChatLine,
   startedThreadsLine,
   threadPieceSchema,
@@ -212,6 +213,12 @@ describe('line texts', () => {
   it('shows the first line of a received message', () => {
     expect(fromChatLine('Checkout rewrite', '  Use the v2 schema.\nDetails follow.')).toBe(
       'From Checkout rewrite: Use the v2 schema.',
+    );
+  });
+
+  it('labels a note Spark wrote as from Spark, not from a chat', () => {
+    expect(fromChatLine('another chat', `${SPARK_WRITTEN_MARK} Finish the report.`)).toBe(
+      'Note from Spark',
     );
   });
 

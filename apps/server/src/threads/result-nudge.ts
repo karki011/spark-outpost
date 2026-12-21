@@ -1,4 +1,4 @@
-import type { ChatAsk } from '@spark-outpost/contracts';
+import { SPARK_WRITTEN_MARK, type ChatAsk } from '@spark-outpost/contracts';
 import type { EndedAsk } from '../persistence/chat-asks.ts';
 import { chatTurn } from '../persistence/chat-turns.ts';
 import { sendInTransaction } from '../persistence/conversations.ts';
@@ -18,7 +18,7 @@ import { REPORT_SHAPE, replyStatesResult } from './report.ts';
 
 export const RESULT_NUDGES_MAX = 2;
 
-export const RESULT_NUDGE = `[Written by Spark, not by the user.] Your task turn ended without its report, so Spark could not tell whether the task is done. Finish it now and change nothing else. ${REPORT_SHAPE}`;
+export const RESULT_NUDGE = `${SPARK_WRITTEN_MARK} Your task turn ended without its report, so Spark could not tell whether the task is done. Finish it now and change nothing else. ${REPORT_SHAPE}`;
 
 export interface NudgeFacts {
   kind: ChatAsk['kind'];

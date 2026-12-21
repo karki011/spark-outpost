@@ -209,7 +209,10 @@ export function sentToChatLine(chat: string, body: string, state: ChatAskState |
   return `Asked ${chat}: ${firstLine(body)} · ${ASK_STATE_WORDS[state]}`;
 }
 
+export const SPARK_WRITTEN_MARK = '[Written by Spark, not by the user.]';
+
 export function fromChatLine(chat: string, body: string): string {
+  if (body.startsWith(SPARK_WRITTEN_MARK)) return 'Note from Spark';
   return `From ${chat}: ${firstLine(body)}`;
 }
 
