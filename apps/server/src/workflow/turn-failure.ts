@@ -2,6 +2,7 @@ import { ProviderError, UsageLimitError, type ProviderOutput } from '../provider
 import type { RunReports } from '../run-store/run-reports.ts';
 import { withWindowReset } from '../usage/plan-limits.ts';
 import { APPROVAL_TIMEOUT_MESSAGE } from './approval-gate.ts';
+import { errorDetails } from './model-guard.ts';
 import type { StopReason } from './run-control.ts';
 import type { UsageLimitStop } from './usage-wait.ts';
 
@@ -40,23 +41,25 @@ export function keptAfterCancel(output: ProviderOutput): boolean {
 }
 
 interface FailedTurn {
-  message: string;
-  usageLimit: UsageLimitStop | null;
+  error: string;
+  usageLimit?: UsageLimitStop;
 }
 
 export async function failedTurn(
-  reports: Pick<RunReports, 'limitedPlanWindow'>,
-  target: { workspaceId: string; provider: string },
+  reports: Pick<RunReports, 'limitedPlanWindow' | 'recordErrorDetails'>,
+  target: { runId: string; workspaceId: string; provider: string },
   failure: { error: unknown; reason: StopReason | null; worked: boolean },
 ): Promise<FailedTurn> {
-  const message = failureMessage(failure.error, failure.reason);
   const { error } = failure;
-  if (!(error instanceof UsageLimitError)) return { message, usageLimit: null };
+  const details = errorDetails(error);
+  if (details) await reports.recordErrorDetails(target.runId, details).catch(() => undefined);
+  const message = failureMessage(error, failure.reason);
+  if (!(error instanceof UsageLimitError)) return { error: message };
   const window = await reports
     .limitedPlanWindow(target.workspaceId, target.provider)
     .catch(() => null);
   return {
-    message: withWindowReset(error, window, message),
+    error: withWindowReset(error, window, message),
     usageLimit: {
       agentName: error.agentName,
       resetsAt: window?.resetsAt ?? null,

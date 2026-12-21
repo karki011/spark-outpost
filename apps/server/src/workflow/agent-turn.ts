@@ -32,7 +32,7 @@ import { openMemberInbox } from './member-inbox.ts';
 import { turnNotes } from '../threads/message-prompt.ts';
 import { createOutputQuiet } from './output-quiet.ts';
 import { watchTurn, type TurnWatchOptions } from './turn-watch.ts';
-import { errorDetails, guardedRun, modelSwitchEvents } from './model-guard.ts';
+import { guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
 import type { RunInput } from './run-input.ts';
 import { spendRecorder } from './run-metadata.ts';
@@ -483,12 +483,10 @@ export async function runAgentTurn(
     const reason = control.reason();
     if (reason === 'cancelled') return ended(result('cancelled'));
     if (reason === 'quit') return ended(result('cancelled', STOPPED_BY_QUIT));
-    const details = errorDetails(error);
-    if (details) await store.recordErrorDetails(lease.runId, details).catch(() => undefined);
     const worked = reply.result().messageId !== null || audit.toolCallCount() > 0;
-    const failed = await failedTurn(store, input, { error, reason, worked });
-    const limited = failed.usageLimit ? { usageLimit: failed.usageLimit } : {};
-    return ended({ ...result('failed', failed.message), ...limited });
+    const target = { ...input, runId: lease.runId };
+    const failed = await failedTurn(store, target, { error, reason, worked });
+    return ended({ ...result('failed'), ...failed });
   } finally {
     parking.release();
     await watcher.dispose();
