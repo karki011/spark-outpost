@@ -3,11 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { waitingAsksWithEndedTurn } from '../src/persistence/chat-asks.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
 import { threadRows } from '../src/persistence/threads.ts';
 import { NOT_A_TASK_TURN } from '../src/spark-mcp/tools/thread-result-tool.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
+import { sendReport } from '../src/threads/reports.ts';
 import { RESULT_NUDGE } from '../src/threads/result-nudge.ts';
 import { askNow, fakeTarget, finishTurn, turnsOf } from './chat-ask-fixtures.ts';
 import { recordedHooks, startSparkTools, type RecordedHooks } from './spark-mcp-support.ts';
@@ -139,6 +141,26 @@ describe('a task turn that ends without its report', () => {
     expect(report?.said).toContain('I added the route and its test.');
     expect(await askNow(t, api.askId)).toMatchObject({ state: 'replied' });
     expect(await asksOf(t, parent.id, 'report')).toHaveLength(1);
+  });
+
+  it('is asked once and not reported when passes run at the same time', async () => {
+    await finishTurn(t, api.runId, 'succeeded', 'I added the route.');
+
+    await Promise.all([pass(), pass(), pass()]);
+    await pass();
+
+    expect(await nudgeTurns()).toHaveLength(1);
+    expect(await asksOf(t, parent.id, 'report')).toEqual([]);
+    expect(await askNow(t, api.askId)).toMatchObject({ state: 'waiting' });
+  });
+
+  it('is not reported from a turn the task has moved on from', async () => {
+    await finishTurn(t, api.runId, 'succeeded', 'I added the route.');
+    const [stale] = await waitingAsksWithEndedTurn(t.db, ['task']);
+    await pass();
+
+    expect(await sendReport(t.db, stale!)).toBeNull();
+    expect(await asksOf(t, parent.id, 'report')).toEqual([]);
   });
 
   it('is reported once a nudge turn states the result', async () => {

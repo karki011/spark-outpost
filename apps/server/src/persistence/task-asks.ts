@@ -48,6 +48,23 @@ export async function taskAskProgress(db: Queryable, askId: string): Promise<Tas
   };
 }
 
+export async function lockChat(db: Queryable, conversationId: string): Promise<void> {
+  await db.query('SELECT id FROM conversations WHERE id = $1 FOR UPDATE', [conversationId]);
+}
+
+export async function taskAskUnchanged(
+  db: Queryable,
+  askId: string,
+  read: { runId: string; nudges: number },
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM chat_asks
+     WHERE id = $1 AND run_id = $2 AND result_nudges = $3 AND state = 'waiting'`,
+    [askId, read.runId, read.nudges],
+  );
+  return rowCount === 1;
+}
+
 export async function countNudge(
   db: Queryable,
   askId: string,

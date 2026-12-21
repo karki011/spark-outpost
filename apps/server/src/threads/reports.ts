@@ -111,7 +111,7 @@ export async function sendReport(
   if (!report) return null;
   const userStarted = await startedByUser(db, ask.to.id);
   const reportId = await withTransaction(db, async (client) => {
-    if (!(await settleChatAsk(client, ask.id, outcomeOf(report)))) return null;
+    if (!(await settleChatAsk(client, ask.id, outcomeOf(report), ask.runId))) return null;
     await saveThreadReport(client, ask.to.id, report, ask.runId);
     const workspaceId = await workspaceOf(client, ask.from.id);
     if (workspaceId === null) return null;

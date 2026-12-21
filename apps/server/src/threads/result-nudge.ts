@@ -7,7 +7,9 @@ import { newId } from '../persistence/ids.ts';
 import { chatSparkPaused } from '../persistence/spark-pause.ts';
 import {
   countNudge,
+  lockChat,
   moveTaskToTurn,
+  taskAskUnchanged,
   taskAskProgress,
   type TaskAskProgress,
 } from '../persistence/task-asks.ts';
@@ -37,7 +39,7 @@ async function freeForNudge(db: Queryable, conversationId: string): Promise<bool
        EXISTS (SELECT 1 FROM runs WHERE conversation_id = c.id AND ${chatTurn()}
                AND status IN ('queued', 'running', 'awaiting_approval')) AS busy,
        EXISTS (SELECT 1 FROM chat_queue q WHERE q.conversation_id = c.id) AS waiting
-     FROM conversations c WHERE c.id = $1 FOR UPDATE OF c`,
+     FROM conversations c WHERE c.id = $1`,
     [conversationId],
   );
   const chat = rows[0];
@@ -58,6 +60,8 @@ export async function nudgeForResult(
   const target = await resolveTarget(ask.to.id);
   const read = { runId: ask.runId, nudges: progress.nudges };
   return withTransaction(db, async (client) => {
+    await lockChat(client, ask.to.id);
+    if (!(await taskAskUnchanged(client, ask.id, read))) return true;
     if (!(await freeForNudge(client, ask.to.id))) return false;
     if (!(await countNudge(client, ask.id, read))) return true;
     const sent = await sendInTransaction(
