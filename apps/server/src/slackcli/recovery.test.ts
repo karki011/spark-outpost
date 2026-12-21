@@ -176,7 +176,7 @@ case "$1 $2" in
   "team info") echo success ;;
   "users info") echo '{"error":{"code":"missing_scope"}}' >&2; exit 3 ;;
   "users list") echo partial; echo '{"error":{"code":"auth_failed"}}' >&2; exit 4 ;;
-  "emoji list") echo '{"error":{"code":"auth_failed"}}' >&2; exit 5 ;;
+  "emoji list") printf '%20000s\\n' warning >&2; echo '{"error":{"code":"auth_failed"}}' >&2; exit 5 ;;
 esac
 `,
         { mode: 0o700 },

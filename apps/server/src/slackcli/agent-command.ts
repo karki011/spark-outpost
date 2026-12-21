@@ -1,5 +1,6 @@
 import type * as Loader from 'tsx/esm/api';
 import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
@@ -39,6 +40,19 @@ function refused(stderr: Buffer) {
   }
 }
 
+async function diagnosticTail(stream: NodeJS.ReadableStream) {
+  const limit = 16384;
+  let tail = Buffer.alloc(0);
+  for await (const chunk of stream) {
+    const data = Buffer.concat([tail, Buffer.from(chunk)]);
+    const split = Math.max(0, data.length - limit);
+    if (split && !process.stderr.write(data.subarray(0, split)))
+      await once(process.stderr, 'drain');
+    tail = data.subarray(split);
+  }
+  return tail;
+}
+
 async function read() {
   const child = spawn(file, args, { stdio: ['inherit', 'pipe', 'pipe'] });
   let output = false;
@@ -46,21 +60,11 @@ async function read() {
     output = true;
   });
   child.stdout.pipe(process.stdout, { end: false });
-  let diagnostic = Buffer.alloc(0);
-  const buffer = (data: Buffer) => {
-    diagnostic = Buffer.concat([diagnostic, data]);
-    if (diagnostic.length > 16384) {
-      child.stderr.off('data', buffer);
-      process.stderr.write(diagnostic);
-      diagnostic = Buffer.alloc(0);
-      child.stderr.pipe(process.stderr, { end: false });
-    }
-  };
-  child.stderr.on('data', buffer);
-  const code = await new Promise<number>((resolve, reject) => {
+  const closed = new Promise<number>((resolve, reject) => {
     child.once('error', reject);
     child.once('close', (code) => resolve(code ?? 1));
   });
+  const [code, diagnostic] = await Promise.all([closed, diagnosticTail(child.stderr)]);
   return { code, diagnostic, expired: code !== 0 && !output && refused(diagnostic) };
 }
 
