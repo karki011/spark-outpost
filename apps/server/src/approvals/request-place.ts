@@ -32,7 +32,8 @@ export function isReadableSecret(roots: readonly RequestRoot[], target: string):
 
 export function homeRelative(target: string, home: string): string {
   const inHome = path.relative(home, target);
-  const underHome = inHome !== '' && !inHome.startsWith('..') && !path.isAbsolute(inHome);
+  if (inHome === '') return '~';
+  const underHome = !inHome.startsWith('..') && !path.isAbsolute(inHome);
   return underHome ? `~/${inHome}` : target;
 }
 
