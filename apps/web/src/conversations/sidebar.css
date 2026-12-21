@@ -54,18 +54,6 @@
   transform: scale(0.9);
 }
 
-.side-top {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0 4px 10px;
-}
-
-.side-top .icon-btn[aria-disabled='true'] {
-  opacity: 0.5;
-}
-
 .side-note {
   margin: 4px 12px;
   color: var(--faint);

@@ -48,7 +48,7 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
 
   await expect(main.getByText('Recording').first()).toBeVisible();
   const railRecording = page
-    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('navigation', { name: 'Workspace' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ });
   await expect(railRecording).toContainText('Rec');
   const list = main.getByRole('list', { name: 'Meetings' });
@@ -81,7 +81,8 @@ test('a meeting is recorded, transcribed, written up, found by search and kept a
     expect(open!.width).toBeGreaterThan(side!.width);
   }).toPass({ timeout: 5000 });
   await page.setViewportSize(size);
-  await page.getByRole('button', { name: 'Show sidebar', exact: true }).click();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Control+Meta+s' : 'Control+Alt+s');
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
 
   const status = await (await page.request.get('/api/meetings/status')).json();
   const id = (status as { recordingId: string }).recordingId;
@@ -142,7 +143,7 @@ test('with no calendar connected, Today offers Connect calendar and Transcripts 
 
   await openDestination(page, 'Home');
   await page
-    .getByRole('navigation', { name: 'Camps' })
+    .getByRole('navigation', { name: 'Workspace' })
     .getByRole('button', { name: /^Recording .* Open transcript$/ })
     .click();
   await expect(main.getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(

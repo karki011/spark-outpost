@@ -35,9 +35,12 @@ export function RecentChats({
       .filter((chat) => chat.id !== id)
       .slice(0, current ? 4 : 5);
   }, [chats, id, narrow, current]);
+  if (!narrow && !current && !others.length) return null;
   return (
     <div className="recent-chats" role="group" aria-label="Recent chats">
-      <ReturnToChat current chat={current} leaders={leaders} onReturn={onReturn} />
+      {(current || narrow) && (
+        <ReturnToChat current chat={current} leaders={leaders} onReturn={onReturn} />
+      )}
       {others.map((chat) => (
         <ReturnToChat
           key={chat.id}
@@ -77,6 +80,7 @@ function ReturnToChat({
         type="button"
         className="icon-btn return-chat"
         aria-label={label}
+        data-current={current || undefined}
         data-status={status}
         {...triggerProps}
         onClick={onReturn}

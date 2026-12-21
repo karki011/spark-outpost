@@ -28,8 +28,13 @@ export async function openDestination(page: Page, item: string | RegExp): Promis
 }
 
 export async function clickSettings(page: Page) {
-  const sidebar = await openSidebar(page);
-  await sidebar.getByRole('button', { name: 'Settings', exact: true }).click();
+  const rail = page.locator('.rail');
+  await rail.waitFor();
+  if ((await rail.getAttribute('inert')) !== null) await page.locator('.side-collapse').click();
+  const gear = rail.getByRole('button', { name: 'Settings', exact: true });
+  if (await gear.isVisible()) return gear.click();
+  await rail.getByRole('button', { name: 'More' }).click();
+  await page.locator('.rail-sheet').getByRole('button', { name: 'Settings', exact: true }).click();
 }
 
 export async function openSettingsTab(page: Page, tab: string): Promise<void> {

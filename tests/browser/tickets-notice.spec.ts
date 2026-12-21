@@ -13,7 +13,7 @@ import { FAKE_GH_STATE } from './stub-config.ts';
 const SHOTS = process.env.SPARK_TICKET_SHOTS;
 
 const main = (page: Page) => page.getByRole('main', { name: 'Tickets' });
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Workspace' });
 const section = (page: Page, name: string) => main(page).getByRole('region', { name, exact: true });
 const row = (page: Page, key: string) => main(page).locator(`li[data-ticket$=":${key}"]`);
 const views = (page: Page) => main(page).getByRole('navigation', { name: 'Ticket views' });
@@ -57,7 +57,7 @@ test('failing checks stay in In review as a badge and are seen once the ticket i
   await expect(sidebar(page).getByLabel('2 tickets need attention')).toBeVisible();
   await expect(noticeDot(page)).toHaveAccessibleName('1 ticket update to look at');
 
-  await row(page, 'WEB-418').locator('.ir-main').click();
+  await row(page, 'WEB-418').locator('.ir-main .tk-key').click();
   const detail = detailOf(page, 'WEB-418');
   await expect(detail).toBeVisible();
   await expect(detail).not.toContainText('Why it needs attention');
@@ -201,6 +201,7 @@ test('the notice states have no accessibility issues and can be captured in ligh
     const results = await new AxeBuilder({ page })
       .include('main.tk')
       .include('nav[aria-label="Camps"]')
+      .include('nav[aria-label="Workspace"]')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     found.push(...results.violations.map((violation) => `${label}: ${violation.id}`));
@@ -218,7 +219,7 @@ test('the notice states have no accessibility issues and can be captured in ligh
     await check(`row ${theme}`);
     await shoot(`in-review-row-${theme}`);
   }
-  await row(page, 'WEB-418').locator('.ir-main').click();
+  await row(page, 'WEB-418').locator('.ir-main .tk-key').click();
   await expect(detailOf(page, 'WEB-418').getByText('Failed: unit')).toBeVisible();
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });

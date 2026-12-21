@@ -1,3 +1,4 @@
+import { MAX_PINS } from './navigation/use-navigation-pins.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -32,7 +33,7 @@ import { useSparkPause } from './pause/use-spark-pause.ts';
 import { SIDEBAR_LOCK_ICON } from './SidebarLock.tsx';
 import { preloadView } from './lazy-views.tsx';
 import { CommandClock } from './CommandClock.tsx';
-import { useNavigation } from './Navigation.tsx';
+import { useNavigation } from './navigation/navigation-context.ts';
 import {
   FEEDBACK_ICON,
   NEWS_ICON,
@@ -57,7 +58,7 @@ interface Command {
 function useCommands(text: string) {
   const client = useQueryClient();
   const nav = useNavigation();
-  const [pinFailed, setPinFailed] = useState(false);
+  const [pinFailed, setPinFailed] = useState('');
   const { remote } = useRemoteClient();
   const pause = useSparkPause();
   const lock = useLockAction();
@@ -176,8 +177,18 @@ function useCommands(text: string) {
       icon,
       hint,
       run: () => nav.onView(id),
-      ...(!['chats', 'threads'].includes(id)
-        ? { pin: () => setPinFailed(!nav.pin(id)), pinned: nav.pins.includes(id) }
+      ...(id !== 'chats'
+        ? {
+            pin: () =>
+              setPinFailed(
+                nav.pin(id)
+                  ? ''
+                  : !nav.pins.includes(id) && nav.pins.length >= MAX_PINS
+                    ? 'Remove a shortcut before adding another.'
+                    : 'Couldn’t save pins on this device.',
+              ),
+            pinned: nav.pins.includes(id),
+          }
         : {}),
     });
   }
@@ -372,7 +383,7 @@ export function CommandPalette({ close }: { close: () => void }) {
               </Fragment>
             ))}
           </div>
-          {pinFailed && <p role="alert">Couldn’t save pins on this device.</p>}
+          {pinFailed && <p role="alert">{pinFailed}</p>}
           {pin.isError && <p role="alert">Couldn’t update this pin. Try again.</p>}
           {loading && <Skeleton label="Searching…" shape="list" rows={3} />}
           {!commands.length && !loading && !failed && <p role="status">No matches</p>}

@@ -80,7 +80,7 @@ for (const height of [600, 700]) {
     await page.setViewportSize({ width: 1000, height });
     await page.clock.install({ time: AFTERNOON });
     await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Claude plan limits' })).toBeInViewport({
+    await expect(page.locator('.rail .plan-ring')).toBeInViewport({
       ratio: 1,
     });
     await openCommands(page);

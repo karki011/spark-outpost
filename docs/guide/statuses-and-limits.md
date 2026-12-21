@@ -105,7 +105,7 @@ Idle Claude chats badge the context ring; timers are estimates. Never during a t
 
 ## Limits
 
-A ring above **Pause** shows Claude plan use and resets past 70%; Terminal **Cost** shows **Usage limits**.
+Your profile ring shows only providers reporting usage and reset times. Terminal **Cost** shows **Usage limits**.
 
 | Limit                                | Value                                    |
 | ------------------------------------ | ---------------------------------------- |

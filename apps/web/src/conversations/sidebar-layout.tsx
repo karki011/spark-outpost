@@ -83,6 +83,18 @@ function readWidth(): number | null {
   }
 }
 
+export function shellClassName(layout: SidebarLayout, entering: boolean) {
+  return [
+    'app',
+    entering ? 'entering' : '',
+    layout.collapsed && !layout.floating ? 'collapsed' : '',
+    layout.floating && !layout.narrow ? 'side-float' : '',
+    layout.drawer ? 'drawer' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function saveWidth(width: number | null): void {
   try {
     if (width === null) localStorage.removeItem(WIDTH_KEY);
@@ -95,22 +107,32 @@ function saveWidth(width: number | null): void {
 function useEdgeSwipe(narrow: boolean, drawer: boolean, setDrawer: (open: boolean) => void) {
   useEffect(() => {
     if (!narrow) return;
-    let startX: number | null = null;
+    let start: Pick<Touch, 'identifier' | 'clientX' | 'clientY'> | null = null;
+    const reset = () => {
+      start = null;
+    };
     const onStart = (event: TouchEvent) => {
-      const x = event.touches[0]?.clientX ?? 0;
-      startX = x < EDGE_SWIPE_START || drawer ? x : null;
+      const touch = event.touches[0];
+      start =
+        touch && event.touches.length === 1 && (drawer || touch.clientX < EDGE_SWIPE_START)
+          ? { identifier: touch.identifier, clientX: touch.clientX, clientY: touch.clientY }
+          : null;
     };
     const onEnd = (event: TouchEvent) => {
-      if (startX === null) return;
-      const dx = (event.changedTouches[0]?.clientX ?? startX) - startX;
-      startX = null;
-      if (dx > SWIPE_DISTANCE && !drawer) setDrawer(true);
-      else if (dx < -SWIPE_DISTANCE && drawer) setDrawer(false);
+      const first = start;
+      reset();
+      const last = event.changedTouches[0];
+      if (!first || !last || first.identifier !== last.identifier) return;
+      const dx = last.clientX - first.clientX;
+      if (Math.abs(dx) <= Math.abs(last.clientY - first.clientY) * 1.5) return;
+      if (drawer ? dx < -SWIPE_DISTANCE : dx > SWIPE_DISTANCE) setDrawer(!drawer);
     };
     window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchcancel', reset);
     window.addEventListener('touchend', onEnd, { passive: true });
     return () => {
       window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchcancel', reset);
       window.removeEventListener('touchend', onEnd);
     };
   }, [narrow, drawer, setDrawer]);
@@ -211,7 +233,14 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   const { cramped, reportRoom } = useCrampedChat(width, closeDrawer);
   const floating = narrow || cramped;
   useEdgeSwipe(narrow, drawer, setDrawer);
-  useEscapeCloses(cramped && !narrow && drawer, closeDrawer);
+  const dismissDrawer = useCallback(() => {
+    focusAfterSwap = !!document.activeElement?.closest('nav.side');
+    closeDrawer();
+  }, [closeDrawer]);
+  useEscapeCloses(floating && drawer, dismissDrawer);
+  useLayoutEffect(() => {
+    focusAfterSwap = false;
+  }, [drawer, collapsed]);
   const peek = useSidebarPeek(collapsed && !floating && !onBrowser);
   const closePeek = peek.close;
   useEscapeCloses(peek.shown, closePeek);

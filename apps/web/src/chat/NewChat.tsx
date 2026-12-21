@@ -8,7 +8,7 @@ import { api, queryKeys } from '../api/client.ts';
 import { BlobScout } from '../brand/BlobScout.tsx';
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { ChevronIcon, SearchIcon } from '../ui/icons.tsx';
-import { useNavigation } from '../app/Navigation.tsx';
+import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { useProjects } from './project/use-chat-repos.ts';
 
 export function DraftHeading() {

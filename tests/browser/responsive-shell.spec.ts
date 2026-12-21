@@ -275,14 +275,15 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const phone = await openTouch(browser, PHONE, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }),
   );
-  await openSidebar(phone);
-  await mainNav(phone).locator('.rs-switch').click();
+  await phone.locator('.rail [aria-label="More"]').click();
+  await phone.locator('.rail-sheet .nav-user').click();
+  await phone.locator('.rs-switch').click();
   const group = phone.getByRole('menu', { name: 'Computers' });
   await expectInsideViewport(phone, group);
   const own = group.getByRole('menuitemradio');
   await expect(own).toBeVisible();
   await expect(own).toHaveAccessibleName(
-    (await mainNav(phone).locator('.rs-switch').getAttribute('aria-label')) ?? 'This computer',
+    (await phone.locator('.rs-switch').getAttribute('aria-label')) ?? 'This computer',
   );
   const link = group.getByRole('menuitem', { name: /Studio/ });
   await expect(link).toHaveAttribute('href', studio);
@@ -297,12 +298,8 @@ test('a paired device moves between computers by links, behind its switch', asyn
   const tablet = await openTouch(browser, TABLET, 'chats', (opened) =>
     asRemote(opened, { otherComputers: true }),
   );
-  await openSidebar(tablet);
-  await mainNav(tablet)
-    .getByRole('button', { name: /Computers|^\S/ })
-    .first()
-    .waitFor();
-  await mainNav(tablet).locator('.rs-switch').click();
+  await tablet.locator('.rail .nav-user').click();
+  await tablet.locator('.rs-switch').click();
   const menu = tablet.getByRole('menu', { name: 'Computers' });
   await expectInsideViewport(tablet, menu);
   await expect(menu.getByRole('menuitemradio')).toHaveAttribute('aria-checked', 'true');
@@ -316,8 +313,12 @@ test('a paired device moves between computers by links, behind its switch', asyn
   await tablet.close();
 
   const off = await openTouch(browser, PHONE, 'chats', (opened) => asRemote(opened));
-  await openSidebar(off);
-  await expect(mainNav(off).locator('.rs-switch')).toHaveCount(0);
+  await off.locator('.rail [aria-label="More"]').click();
+  await off.locator('.rail-sheet .nav-user').click();
+  const offProfile = off.getByRole('dialog', { name: 'Profile' });
+  await expect(offProfile).toBeVisible();
+  await expect(offProfile.locator('.rs-switch')).toHaveCount(0);
+  await off.keyboard.press('Escape');
   await expect(
     (await openCommands(off)).getByRole('button', { name: 'Remote control', exact: true }),
   ).toBeVisible();
@@ -328,7 +329,10 @@ test('a paired device moves between computers by links, behind its switch', asyn
   );
   await openSidebar(other);
   await expect(navButton(other, 'New chat')).toBeVisible();
-  await expect(mainNav(other).locator('.rs-switch')).toHaveCount(0);
+  await other.locator('.rail .nav-user').click();
+  const otherProfile = other.getByRole('dialog', { name: 'Profile' });
+  await expect(otherProfile).toBeVisible();
+  await expect(otherProfile.locator('.rs-switch')).toHaveCount(0);
   await other.close();
 });
 
@@ -351,7 +355,7 @@ test('the desktop sidebar prioritizes starting, searching and monitoring chats',
       .getByRole('button', { name: /^Search & commands/ }),
   ).toBeVisible();
   await expect(mainNav(page).locator('.workspace-action')).toHaveText([
-    /^New chat/,
+    /^Start chat in…/,
     /^Lookout/,
     /^History/,
   ]);

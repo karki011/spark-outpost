@@ -1,14 +1,7 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { providerName } from '@spark-outpost/contracts';
 import { tipText, useTooltip, type RichTip } from '../ui/Tooltip.tsx';
-import {
-  asOfText,
-  mostUsed,
-  NEAR_LIMIT,
-  planItems,
-  RING_SHOWN_FROM_PERCENT,
-  usePlanUsage,
-} from '../usage/plan-usage.ts';
+import { asOfText, mostUsed, NEAR_LIMIT, planItems, type ShownPlan } from '../usage/plan-usage.ts';
 import './plan-ring.css';
 
 const RADIUS = 8;
@@ -31,33 +24,89 @@ function Ring({ percent, full }: { percent: number; full: boolean }) {
   );
 }
 
-export function PlanRing() {
-  const { plans, now } = usePlanUsage();
-  const plan = plans.find((shown) => mostUsed(shown) >= RING_SHOWN_FROM_PERCENT) ?? null;
-  const tip: RichTip = plan
+export function PlanRing({
+  name,
+  open,
+  children,
+  readings,
+  now,
+}: {
+  name: string;
+  open: () => void;
+  children: ReactNode;
+  readings: ShownPlan[];
+  now: Date;
+}) {
+  const plan = readings[0];
+  const label = 'Your profile, ' + name;
+  if (!plan)
+    return (
+      <button
+        type="button"
+        className="nav-user"
+        aria-label={label}
+        aria-haspopup="dialog"
+        onClick={open}
+      >
+        {children}
+      </button>
+    );
+  return (
+    <UsageRing plan={plan} readings={readings} now={now} profile={label} open={open}>
+      {children}
+    </UsageRing>
+  );
+}
+function UsageRing({
+  plan,
+  readings,
+  now,
+  profile,
+  open,
+  children,
+}: {
+  plan: ShownPlan;
+  readings: ShownPlan[];
+  now: Date;
+  profile: string;
+  open: () => void;
+  children: ReactNode;
+}) {
+  const name = providerName(plan.provider);
+  const multiple = readings.length > 1;
+
+  const tip: RichTip = multiple
     ? {
-        lead: `${providerName(plan.provider)} plan`,
-        items: planItems(plan, now),
-        footer: asOfText(plan),
+        lead: name + ' · highest reported usage',
+        items: readings.map((current) => ({
+          label: providerName(current.provider),
+          percent: mostUsed(current),
+          text: [
+            ...planItems(current, now).map((item) => item.label + ' ' + item.text),
+            asOfText(current),
+          ].join('\n'),
+        })),
       }
-    : { items: [] };
-  const { triggerProps, tooltip, show } = useTooltip(tip, { side: 'top' });
+    : { lead: name + ' plan', items: planItems(plan, now), footer: asOfText(plan) };
+  const { triggerProps, tooltip } = useTooltip(tip, { side: 'top' });
   const textId = useId();
-  if (!plan) return null;
   const percent = mostUsed(plan);
-  const full = percent >= NEAR_LIMIT || plan.windows.some((window) => window.limited);
+  const full =
+    percent >= NEAR_LIMIT || readings.some((p) => p.windows.some((window) => window.limited));
   return (
     <>
       <button
         type="button"
-        className="nav-control plan-ring"
-        aria-label={`${providerName(plan.provider)} plan limits`}
+        className="nav-user plan-ring"
+        aria-label={profile}
+        aria-haspopup="dialog"
         {...triggerProps}
         aria-describedby={textId}
-        onClick={(event) => show(event.currentTarget)}
+        onClick={open}
       >
         <Ring percent={percent} full={full} />
-        {percent}%
+        {children}
+        <span hidden>{percent}%</span>
       </button>
       <span id={textId} hidden>
         {tipText(tip)}

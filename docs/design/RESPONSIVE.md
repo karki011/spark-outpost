@@ -6,7 +6,7 @@ One set of queries decides the layout. CSS has no custom media in this build (Vi
 
 | Name   | Query                                                              | Use                                                                 |
 | ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Phone  | `(max-width: 640px), (max-height: 500px) and (pointer: coarse)`    | The phone shell: bottom tab bar, chat drawer, sheets, tab-strip Settings. A phone on its side matches through the second half. |
+| Phone  | `(max-width: 640px), (max-height: 500px) and (pointer: coarse)`    | The bottom bar keeps Camps and More with one optional shortcut. Camps opens a full-width drawer. A phone on its side matches through the second half. |
 | Not phone | `not ((max-width: 640px) or ((max-height: 500px) and (pointer: coarse)))` | Desktop-only rules that must not reach a phone.                    |
 | Tablet | `(max-width: 899px)`                                               | Narrower than the Mac app can get (its window stops at 900px): stack two-column pages. |
 | Dock   | `(min-width: 1101px)`                                              | The Work panel may dock. Below 1280px it docks only while the chat sidebar is hidden; `tasks/work-panel-state.ts` decides and marks an overlaid panel with `.over`. |

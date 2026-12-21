@@ -11,7 +11,7 @@ import {
 } from './fake-updater.ts';
 import { clickSettings } from './command-menu.ts';
 
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Workspace' });
 
 test('Settings shows the version, channel, automatic downloads and Check now', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
@@ -414,7 +414,7 @@ test.describe('update preview flow', () => {
     await expect(sidebar(page)).not.toContainText('0.1.0-beta.1');
     await expect(sidebar(page)).not.toContainText('dev');
     await expect(sidebar(page).getByRole('button', { name: /^App version/ })).toHaveCount(0);
-    await expect(sidebar(page).locator('.nav-profile button').last()).toHaveAccessibleName(
+    await expect(sidebar(page).locator('.rail-bottom .rail-item').last()).toHaveAccessibleName(
       'Settings',
     );
     await railShot(page, 'sidebar-no-version');

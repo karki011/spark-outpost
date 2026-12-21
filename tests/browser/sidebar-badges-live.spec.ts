@@ -17,12 +17,12 @@ test('the Tickets badge updates live when tickets sync, without opening Tickets'
 }) => {
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Camps' })).toBeVisible();
-  await expect(sidebar(page).getByLabel(/tickets? need/)).toHaveCount(0);
+  await expect(page.locator('.rail').getByLabel(/tickets? need/)).toHaveCount(0);
 
   await connectTickets(page);
   await page.request.get('/api/tickets/inbox');
 
-  await expect(sidebar(page).getByLabel('2 tickets need attention')).toBeVisible({
+  await expect(page.locator('.rail').getByLabel('2 tickets need attention')).toBeVisible({
     timeout: 15_000,
   });
   await expect(sidebar(page).getByRole('button', { name: /^Lookout/ })).toHaveAttribute(

@@ -29,7 +29,7 @@ On Windows the rows say **PC** and **Unlock with Windows Hello**.
 
 **⇧⌘L** (Windows: **Ctrl+Shift+L**), **Spark Outpost → Lock Spark Outpost** (Windows: **File**) or a lock button locks at once.
 
-Lock from the sidebar, **Search & commands**, Settings or Spark Island. Windows: right-click the taskbar button.
+Lock from your profile, **Search & commands**, Settings or Spark Island. Windows: right-click the taskbar button.
 
 Unlock with Touch ID, Windows Hello on Windows, or your code. Five wrong codes wait a minute.
 

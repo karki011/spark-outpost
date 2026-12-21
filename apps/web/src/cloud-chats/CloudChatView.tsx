@@ -7,7 +7,7 @@ import {
   type HostedEntry,
 } from '@spark-outpost/contracts';
 import { RenameInput } from '../conversations/RenameInput.tsx';
-import { SidebarToggle } from '../conversations/sidebar-layout.tsx';
+import { SidebarToggle, useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import { RunCards, RunConversation } from '../hosted/RunConversation.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { requestSettings } from '../settings/settings-request.ts';
@@ -63,6 +63,7 @@ function useRename(id: string) {
 }
 
 export function CloudChatView({ id }: { id: string }) {
+  const layout = useSidebarLayout();
   const client = useQueryClient();
   const { page, change } = useCloudChat(id);
   const rename = useRename(id);
@@ -78,6 +79,10 @@ export function CloudChatView({ id }: { id: string }) {
   if (!data) {
     return (
       <main className="main cloud-chat" aria-label="Cloud chat">
+        <header className="head chat-head">
+          <SidebarToggle />
+          <h1 className="chat-title">Cloud chat</h1>
+        </header>
         <QueryWait query={page} what="this cloud chat">
           <Skeleton label="Loading the cloud chat" shape="lines" rows={4} />
         </QueryWait>
@@ -166,7 +171,7 @@ export function CloudChatView({ id }: { id: string }) {
               ? `Could not ${failedWhat(change.variables)}: ${change.error.message}`
               : null
           }
-          autoFocus
+          autoFocus={!layout?.drawer && !document.activeElement?.matches('.side-toggle')}
           onSend={(text, sent) => {
             const messageId = cloudMessageId(chat.id, text);
             void change.mutateAsync({ kind: 'send', text, messageId }).then(

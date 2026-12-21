@@ -19,6 +19,7 @@ const EDGE = 8;
 export type TooltipSide = 'top' | 'bottom' | 'right';
 
 export interface TipItem {
+  percent?: number;
   label: string;
   text: string;
 }
@@ -41,10 +42,24 @@ export function TipBody({ content }: { content: RichTip }) {
   return (
     <>
       {content.lead && <p className="tip-lead">{content.lead}</p>}
-      <ul className="tip-list">
+      <ul
+        className={
+          content.items.some((i) => i.percent !== undefined) ? 'tip-list tip-plans' : 'tip-list'
+        }
+      >
         {content.items.map((item) => (
           <li key={item.label}>
             <b>{item.label}</b> {item.text}
+            {item.percent !== undefined && (
+              <span aria-hidden="true" className="tip-track">
+                <span
+                  style={{
+                    width: Math.min(item.percent, 100) + '%',
+                    background: item.percent >= 90 ? 'var(--warn)' : 'var(--accent)',
+                  }}
+                />
+              </span>
+            )}
           </li>
         ))}
       </ul>

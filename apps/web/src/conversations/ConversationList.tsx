@@ -7,7 +7,7 @@ import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
 import './workspace-sidebar.css';
-import { PinnedDestinations, SidebarProfile, useNavigation } from '../app/Navigation.tsx';
+import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { FlatSessions, GroupSessions, PinnedChats } from './SidebarSections.tsx';
 import { OnScreenChat } from './on-screen.ts';
 import { memo, useContext, useEffect, useRef, useState } from 'react';
@@ -363,7 +363,6 @@ export const ConversationList = memo(function ConversationList({
               <div key={listing} className="list-in">
                 {listing === 'active' && (
                   <>
-                    <PinnedDestinations />
                     <PinnedChats chats={pinned} enabled={canDrag} renderRow={renderRow} />
                     <GroupSessions
                       value={group}
@@ -454,7 +453,7 @@ export const ConversationList = memo(function ConversationList({
           listing={listing}
           onToggle={() => changeTab(listing === 'history' ? 'active' : 'history')}
         />
-        <SidebarProfile />
+
         <ToastHost toaster={toaster} />
       </div>
       <SidebarResizer />

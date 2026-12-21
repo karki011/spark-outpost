@@ -167,6 +167,6 @@ export function MenuShell({
         {children}
       </div>
     </div>,
-    document.body,
+    anchor.focusBack?.closest('dialog[open]') ?? document.body,
   );
 }

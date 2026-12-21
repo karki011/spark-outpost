@@ -58,7 +58,7 @@ test('the name saves from Spark settings and Spark greets you by first name', as
   await expect(spark.locator('.spark-name')).toHaveAccessibleDescription(
     'Changes save automatically.',
   );
-  const profile = page.getByRole('navigation', { name: 'Camps' }).getByRole('button', {
+  const profile = page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', {
     name: 'Your profile, Ada Moss',
   });
   await expect(profile).toBeVisible();

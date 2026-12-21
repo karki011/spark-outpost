@@ -26,14 +26,14 @@
 }
 
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .side,
+  .app .side,
   .app.collapsed .side {
     position: fixed;
     z-index: 20;
     top: 0;
     bottom: 0;
     left: 0;
-    width: min(89vw, 352px);
+    width: 100%;
     opacity: 1;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -42,13 +42,14 @@
     transition: transform var(--panel-dur) var(--panel-ease);
   }
 
-  .side-in {
-    width: min(89vw, 352px);
+  .side .side-in {
+    width: 100%;
+    padding-inline: max(var(--space-3), env(safe-area-inset-left))
+      max(var(--space-3), env(safe-area-inset-right));
   }
 
   .app.drawer .side {
     transform: none;
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.25);
   }
 
   .app.drawer .scrim {
@@ -199,7 +200,7 @@
     animation: none;
   }
 
-  .side,
+  .app .side,
   .view > .main,
   .view > .cpanes > .cpane > .main {
     transition: none;
