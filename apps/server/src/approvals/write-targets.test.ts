@@ -111,6 +111,17 @@ describe('placedWriteTargets', () => {
     expect(placed('ln -sft/srv/out a')).toEqual({ known: ['/srv/out'], byLiteralPart: [] });
   });
 
+  it('uses the last target directory, as cp, mv, ln and install do', () => {
+    expect(placed('cp -t /tmp/first -t /etc/$X a')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('mv --target-directory=/srv/one -t /srv/two a')).toEqual({
+      known: ['/srv/two', '/repo/a'],
+      byLiteralPart: [],
+    });
+  });
+
   it('places a quoted redirect target', () => {
     expect(placed('echo x > "$HOME/notes.txt" && echo y >> "/etc/$X"')).toEqual({
       known: ['/home/notes.txt'],

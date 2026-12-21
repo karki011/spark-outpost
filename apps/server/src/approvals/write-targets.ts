@@ -73,13 +73,18 @@ function targetFlag(arg: string, next: string | undefined): TargetFlag | null {
 }
 
 function targetDirectory(args: readonly string[]): TargetDirectory | null {
+  let dir: string | null = null;
+  const rest: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const flag = targetFlag(args[index]!, args[index + 1]);
-    if (flag) {
-      return { dir: flag.dir, rest: [...args.slice(0, index), ...args.slice(index + flag.width)] };
+    if (!flag) {
+      rest.push(args[index]!);
+      continue;
     }
+    dir = flag.dir;
+    index += flag.width - 1;
   }
-  return null;
+  return dir === null ? null : { dir, rest };
 }
 
 function programWords(program: readonly string[]): string[] {
