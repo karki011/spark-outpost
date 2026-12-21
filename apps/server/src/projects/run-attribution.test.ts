@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { attribute, ownerOf, type Attribution } from './run-attribution.ts';
 
-function attribution(own: string[], others: string[], ranShell = false): Attribution {
-  return { own: new Set(own), others: new Set(others), ranShell };
+function attribution(
+  own: string[],
+  others: string[],
+  ranShell = false,
+  othersRanShell = false,
+): Attribution {
+  return { own: new Set(own), others: new Set(others), ranShell, othersRanShell };
 }
 
 describe('attributing changes in a shared checkout', () => {
@@ -17,6 +22,10 @@ describe('attributing changes in a shared checkout', () => {
     expect(ownerOf('theirs.txt', both)).toBe('other');
     expect(ownerOf('nobody.txt', both)).toBe('other');
     expect(ownerOf('nobody.txt', attribution([], [], true))).toBe('unsure');
+    expect(ownerOf('mine.txt', attribution(['mine.txt'], [], false, true))).toBe('unsure');
+    expect(ownerOf('both.txt', attribution(['both.txt'], ['both.txt'], false, true))).toBe(
+      'shared',
+    );
   });
 
   it('drops other chats’ files and flags unknown ones after shell commands', () => {

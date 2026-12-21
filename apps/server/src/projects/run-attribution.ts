@@ -5,12 +5,13 @@ import { overlappingRunsOnRoot, runWrites } from '../persistence/run-writes.ts';
 import { relativeInside } from './path-policy.ts';
 
 export const AMBIGUOUS_REASON =
-  'Another chat changed files in this folder while this run worked, and this run ran shell commands, so Spark cannot tell which changes are this run’s. Use Revert file on each file instead.';
+  'Another chat worked in this folder at the same time and commands ran that Spark cannot trace, so it cannot tell which changes are this run’s. Use Revert file on each file instead.';
 
 export interface Attribution {
   own: ReadonlySet<string>;
   others: ReadonlySet<string>;
   ranShell: boolean;
+  othersRanShell: boolean;
 }
 
 export type Owner = 'own' | 'shared' | 'other' | 'unsure';
@@ -41,6 +42,7 @@ export async function runAttribution(
       theirs.flatMap((writes) => writes.paths),
     ),
     ranShell: mine.ranShell,
+    othersRanShell: theirs.some((writes) => writes.ranShell),
   };
 }
 
@@ -48,7 +50,8 @@ export function ownerOf(relative: string, attribution: Attribution | null): Owne
   if (!attribution) return 'own';
   const own = attribution.own.has(relative);
   const other = attribution.others.has(relative);
-  if (own) return other ? 'shared' : 'own';
+  if (own && other) return 'shared';
+  if (own) return attribution.othersRanShell ? 'unsure' : 'own';
   if (other) return 'other';
   return attribution.ranShell ? 'unsure' : 'other';
 }
