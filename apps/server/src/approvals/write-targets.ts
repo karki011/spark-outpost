@@ -4,6 +4,10 @@ import { withoutHereText } from './inline-code.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
 const UNKNOWN_WORD = /\$|`/;
+const UNKNOWN_START = /^[$`]/;
+const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
+const UNKNOWN_SEGMENT = 'spark-unknown';
+const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
 const REDIRECT = /(?:^|[^<>&\d])\d?>>?(?!&)\s*([^\s;&|<>()]+)/g;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
@@ -85,16 +89,54 @@ export function inputTargets(command: string): Set<string> {
   return operatorTargets(command, INPUT_OPERATOR);
 }
 
-export function writeTargets(written: string, cwd: string, home: string): string[] | null {
+function writeWords(written: string): string[] | null {
   const command = withoutHereText(written);
   const tree = commandTree(command);
   if (tree.opaque) return null;
   const all = scripts(command);
   const inputs = new Set(all.flatMap((script) => [...inputWords(script)]));
-  const words = [
+  return [
     ...all.flatMap(redirectWords),
     ...tree.commands.flatMap(programWords).filter((word) => !inputs.has(word)),
   ].map(withTempVariable);
-  if (words.some((word) => UNKNOWN_WORD.test(word))) return null;
+}
+
+function resolvedAll(words: readonly string[], cwd: string, home: string): string[] {
   return [...new Set(words.map((word) => resolveCommandPath(word, cwd, home)))];
+}
+
+export function writeTargets(written: string, cwd: string, home: string): string[] | null {
+  const words = writeWords(written);
+  if (words === null || words.some((word) => UNKNOWN_WORD.test(word))) return null;
+  return resolvedAll(words, cwd, home);
+}
+
+interface PlacedWrites {
+  known: string[];
+  byLiteralPart: string[];
+}
+
+export function placedWriteTargets(
+  written: string,
+  cwd: string,
+  home: string,
+): PlacedWrites | null {
+  const words = writeWords(written)?.map(homeWord);
+  if (words === undefined) return null;
+  const known = words.filter((word) => !UNKNOWN_WORD.test(word));
+  const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
+  return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
+}
+
+function homeWord(word: string): string {
+  return word.replace(HOME_START, '~');
+}
+
+function placedWord(word: string): string[] {
+  if (UNKNOWN_START.test(word)) return [];
+  return [word.replace(UNKNOWN_PART, UNKNOWN_SEGMENT)];
+}
+
+export function placedPaths(words: readonly string[], cwd: string, home: string): string[] {
+  return resolvedAll(words.map(homeWord).flatMap(placedWord), cwd, home);
 }

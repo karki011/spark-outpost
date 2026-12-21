@@ -36,6 +36,7 @@ export interface AskRunOptions {
   onTimeout: () => void;
   observations?: RunObservations | undefined;
   researchCopies?: string | undefined;
+  steerNote?: ((note: string) => Promise<unknown>) | undefined;
 }
 
 export interface AskTurn {
@@ -43,6 +44,7 @@ export interface AskTurn {
   workflowStep?: boolean | undefined;
   testRun?: boolean | undefined;
   reviewRun?: boolean | undefined;
+  unattended?: boolean | undefined;
   stepEdits?: boolean | undefined;
   stepUpdatesBase?: boolean | undefined;
 }
@@ -84,6 +86,7 @@ function gateBasics(options: AskRunOptions) {
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     onTimeout: options.onTimeout,
     ...(options.observations ? { observations: options.observations } : {}),
+    ...(options.steerNote ? { steerNote: options.steerNote } : {}),
   };
 }
 
@@ -102,6 +105,7 @@ export function prepareAskRun(options: AskRunOptions, turn: AskTurn): ApprovalGa
     ...gateBasics(options),
     posture: 'read_only',
     askRun: true,
+    ...(turn.unattended ? { unattended: true } : {}),
     ...(turn.testRun ? { holdsSends: true } : {}),
     ...(turn.reviewRun
       ? { readsOnly: true, onRefused: stepRefusals(options), ...reviewReads(options) }
@@ -130,6 +134,7 @@ export function prepareSparkWorkRun(options: AskRunOptions, turn: AskTurn): Appr
     posture,
     changesProject: true,
     workRun: true,
+    ...(turn.unattended ? { unattended: true } : {}),
     ...(turn.testRun ? { holdsSends: true } : {}),
     backup: async () => undefined,
   });

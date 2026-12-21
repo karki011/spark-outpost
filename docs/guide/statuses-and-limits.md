@@ -107,12 +107,13 @@ Idle Claude chats badge the context ring; timers are estimates. Never during a t
 
 Your profile ring shows only providers reporting usage and reset times. Terminal **Cost** shows **Usage limits**.
 
-| Limit                                | Value                                    |
-| ------------------------------------ | ---------------------------------------- |
-| Approval card expiry                 | 30 minutes                               |
-| Open terminals, all chats            | 12, 5,000 lines each                     |
-| A Spark's standing instructions      | 2,000 characters                         |
-| Diff shown before **Load full file** | 2,000 lines; files over 1 MB stay folded |
-| Hold-to-confirm                      | 1.5 seconds; undo window 10 seconds      |
-| App logs kept                        | About 8 MB                               |
-| Ticket reads reused                  | 20 seconds; **Refresh** skips it         |
+| Limit                                              | Value                                    |
+| -------------------------------------------------- | ---------------------------------------- |
+| Approval card expiry                               | 30 minutes                               |
+| Refusals in a row before Spark redirects the agent | 3                                        |
+| Open terminals, all chats                          | 12, 5,000 lines each                     |
+| A Spark's standing instructions                    | 2,000 characters                         |
+| Diff shown before **Load full file**               | 2,000 lines; files over 1 MB stay folded |
+| Hold-to-confirm                                    | 1.5 seconds; undo window 10 seconds      |
+| App logs kept                                      | About 8 MB                               |
+| Ticket reads reused                                | 20 seconds; **Refresh** skips it         |

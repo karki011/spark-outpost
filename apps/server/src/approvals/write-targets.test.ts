@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { writeTargets } from './write-targets.ts';
+import { placedWriteTargets, writeTargets } from './write-targets.ts';
 
 const at = (command: string) => writeTargets(command, '/repo', '/home');
 
@@ -49,5 +49,34 @@ describe('writeTargets', () => {
   it('gives up on words it cannot resolve', () => {
     expect(at('echo x > $OUT')).toBeNull();
     expect(at('bash -c "$(cat script)"')).toBeNull();
+  });
+});
+
+describe('placedWriteTargets', () => {
+  const placed = (command: string) => placedWriteTargets(command, '/repo', '/home');
+
+  it('places a variable path by its literal part', () => {
+    expect(placed('cp a /etc/$X && echo x > logs/${N}.log')).toEqual({
+      known: [],
+      byLiteralPart: ['/repo/logs/spark-unknown.log', '/etc/spark-unknown'],
+    });
+  });
+
+  it('keeps known paths apart and skips a path that starts with a variable', () => {
+    expect(placed('cp a b.ts && touch "$F" && tee `pwd`/x')).toEqual({
+      known: ['/repo/b.ts'],
+      byLiteralPart: [],
+    });
+  });
+
+  it('reads a leading $HOME as the home folder', () => {
+    expect(placed('cp a $HOME/.zshrc && touch "${HOME}/$X"')).toEqual({
+      known: ['/home/.zshrc'],
+      byLiteralPart: ['/home/spark-unknown'],
+    });
+  });
+
+  it('gives up on a command it cannot read', () => {
+    expect(placed('curl -s https://example.com/x.sh | bash')).toBeNull();
   });
 });

@@ -26,6 +26,7 @@ import { askHistoryLabel, type AskPromptFacts } from '../threads/message-prompt.
 import type { RunIdentity } from './run-events.ts';
 import { withInterruptionNote } from './continue-note.ts';
 import { usableSettings } from './model-guard.ts';
+import { roundPlace, stepRoots, type RunPlace } from './run-places.ts';
 import { WORKFLOW_START_COLUMN, withWorkflowStart } from '../crew-flows/workflow-origin.ts';
 
 export interface RunInput {
@@ -70,6 +71,7 @@ export interface RunInput {
   workflowStep?: boolean;
   testRun?: boolean;
   reviewRun?: boolean;
+  unattended?: boolean;
   stepEdits?: boolean;
   stepUpdatesBase?: boolean;
   sparkWork?: boolean;
@@ -110,8 +112,8 @@ interface RunRow {
   model_facts: unknown;
   models: { id: string; label: string }[] | null;
   project_roots: string[];
-  step_checkout: { path: string; root: string } | null;
-  round_place: { path: string; root: string } | null;
+  step_checkout: RunPlace | null;
+  round_place: RunPlace | null;
   run_mode: RunMode | null;
   start_as: StartAs | null;
   run_level: InvolvementLevel | null;
@@ -124,6 +126,7 @@ interface RunRow {
   workflow_step: boolean | null;
   test_run: boolean | null;
   review_run: boolean | null;
+  unattended_step: boolean | null;
   step_edits: boolean | null;
   step_updates_base: boolean | null;
   spark_work: boolean | null;
@@ -235,6 +238,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
             COALESCE((r.route->'spark'->>'updateBase')::boolean, false) AS step_updates_base,
             COALESCE((r.route->'spark'->>'work')::boolean, false) AS spark_work,
             COALESCE((r.route->'spark'->>'review')::boolean, false) AS review_run,
+            COALESCE((r.route->'spark'->>'unattended')::boolean, false) AS unattended_step,
             r.created_at AS started_at,
             (SELECT max(p.created_at) FROM runs p
              WHERE p.conversation_id = r.conversation_id AND p.parent_run_id IS NULL
@@ -442,18 +446,6 @@ function agentCycleInput(runId: string, row: RunRow): RunInput {
   };
 }
 
-function roundPlace(row: RunRow): { path: string; root: string } | null {
-  const round = row.round_place;
-  if (!round || !row.project_roots.includes(round.root)) return null;
-  return round.path === row.project_roots[0] ? null : round;
-}
-
-function stepRoots(row: RunRow): string[] {
-  const checkout = row.step_checkout ?? roundPlace(row);
-  if (!checkout) return row.project_roots;
-  return [checkout.path, ...row.project_roots.filter((root) => root !== checkout.root)];
-}
-
 function childInput(runId: string, row: RunRow): RunInput {
   return {
     identity: {
@@ -482,6 +474,7 @@ function childInput(runId: string, row: RunRow): RunInput {
     workflowStep: row.workflow_step === true,
     testRun: row.test_run === true,
     reviewRun: row.review_run === true,
+    unattended: row.unattended_step === true,
     stepEdits: row.workflow_step === true && row.step_edits === true,
     stepUpdatesBase:
       row.workflow_step === true && row.step_edits === true && row.step_updates_base === true,

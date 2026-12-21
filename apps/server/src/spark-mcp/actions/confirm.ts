@@ -29,6 +29,7 @@ import type { Queryable } from '../../persistence/db.ts';
 import { LeaseLostError } from '../../persistence/run-events.ts';
 import { recordStepRefusal } from '../../crew-flows/step-results.ts';
 import { lastFailedAttempt, WAITING_RESULT } from '../../persistence/spark-results.ts';
+import { UNATTENDED_NEVER_WAITS } from '../../workflow/card-waits.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import type { SparkActionHooks, SparkScope } from '../deps.ts';
 import { SparkToolError, type SparkToolContext } from '../tool.ts';
@@ -198,6 +199,20 @@ export async function refuseInReview(
   );
 }
 
+export async function refuseUnattended(
+  db: Queryable,
+  run: ActionRun,
+  action: SparkAction,
+): Promise<never> {
+  const title = cardTitle(action);
+  const why = UNATTENDED_NEVER_WAITS;
+  await recordStepRefusal(db, run.runId, { what: `${action.action}: ${title}`, reason: why });
+  auditAction(run, action, { outcome: 'refused', reason: why, unattended: true });
+  throw new SparkToolError(
+    `Spark refused ${action.action} (“${title}”) without asking: ${why} Nobody is there to confirm it. Do not try again; carry on without it and say in your result what you left undone.`,
+  );
+}
+
 export async function postCard(
   db: Queryable,
   run: ActionRun,
@@ -205,6 +220,7 @@ export async function postCard(
   plan: CardPlan,
 ): Promise<Approval> {
   if (run.scope.reviewRun) await refuseInReview(db, run, action);
+  if (run.scope.unattended && plan.path === 'confirm') await refuseUnattended(db, run, action);
   const { path, requested, observed, secretSend } = plan;
   const card = await insertApproval(
     db,

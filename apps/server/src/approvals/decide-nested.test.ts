@@ -96,7 +96,7 @@ describe('decide() looks inside nested and wrapped commands', () => {
   it.each([
     'sh -c',
     'sh -c "rm -rf \'/tmp/x"',
-    'echo rm -rf /tmp | sh',
+    'echo rm -rf /tmp/x | sh',
     'sh -c "sh -c \\"sh -c \'sh -c ls\'\\""',
     '$CMD /tmp/x',
     'env -S "rm -rf /tmp/x"',

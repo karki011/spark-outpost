@@ -38,6 +38,7 @@ import { checkoutStepLine, reviewPlaceLine, type PullPlace } from './pr-checkout
 import type { BaseUpdate } from '../approvals/base-update.ts';
 import { chatBaseUpdate } from '../workflow/step-base.ts';
 import { stepPlaceFor } from './step-place-gather.ts';
+import { isUnattended } from './step-place.ts';
 import { settleStepResult, workflowStepResults, type StepResult } from './step-results.ts';
 import { removeReviewStepCopies } from '../chat-files/research-copies.ts';
 import { stepJobPrompt, type StepNote, type StepTicket } from './step-prompt.ts';
@@ -267,6 +268,9 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
             ...(access.updating ? { updateBase: true } : {}),
             ...work,
             ...(reviewRun ? { review: true } : {}),
+            ...(turn.run.kind === 'run' && isUnattended(turn.run.source)
+              ? { unattended: true }
+              : {}),
             ...settingsRoute(settings),
             ...(assigned ? { assigned } : {}),
           },

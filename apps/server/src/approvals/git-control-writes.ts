@@ -78,7 +78,7 @@ function uncertain(word: string): boolean {
   return UNKNOWN_WORD.test(word) || (GLOB.test(word) && NAMES_GIT_FOLDER.test(` ${word}`));
 }
 
-function writesSomething(command: string, words: readonly string[]): boolean {
+export function writesSomething(command: string, words: readonly string[]): boolean {
   return WRITER_WORD.test(command) || words.some((word) => !DISCARDED.has(word));
 }
 
