@@ -83,6 +83,13 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it('places a quoted redirect target', () => {
+    expect(placed('echo x > "$HOME/notes.txt" && echo y >> "/etc/$X"')).toEqual({
+      known: ['/home/notes.txt'],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+  });
+
   it('reads a leading $HOME as the home folder', () => {
     expect(placed('cp a $HOME/.zshrc && touch "${HOME}/$X"')).toEqual({
       known: ['/home/.zshrc'],

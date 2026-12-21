@@ -249,8 +249,8 @@ describe('decide() always asks, in every mode', () => {
     }
   });
 
-  it.each(['echo x > $DIR/../../etc/x', 'cp a $DIR/../../etc/x'])(
-    'asks when %s climbs above its leading variable',
+  it.each(['echo x > $DIR/../../etc/x', 'cp a $DIR/../../etc/x', 'echo x > "/etc/$X"'])(
+    'asks when %s leaves the camp by its literal part',
     (command) => {
       const input = run(command);
       for (const level of EVERY_MODE) {

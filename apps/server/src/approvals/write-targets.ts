@@ -10,7 +10,6 @@ const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
 const UNKNOWN_SEGMENT = 'spark-unknown';
 const ABOVE_UNKNOWN = `/${UNKNOWN_SEGMENT}-parent`;
 const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
-const REDIRECT = /(?:^|[^<>&\d])\d?>>?(?!&)\s*([^\s;&|<>()]+)/g;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
 const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()]+))/;
@@ -21,12 +20,6 @@ const IN_PLACE = /^-(?:i|I)|^--in-place/;
 
 function unquoted(script: string): string {
   return script.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (quoted) => ' '.repeat(quoted.length));
-}
-
-function redirectWords(script: string): string[] {
-  return [...unquoted(script).matchAll(REDIRECT)]
-    .map((match) => match[1]!)
-    .filter((word) => !DISCARDED.has(word));
 }
 
 function inputWords(script: string): Set<string> {
@@ -72,15 +65,21 @@ function scripts(command: string): string[] {
   return [command, ...nested];
 }
 
-function operatorTargets(command: string, operator: RegExp): Set<string> {
-  const targets = new Set<string>();
-  for (const script of scripts(command)) {
-    for (const match of unquoted(script).matchAll(operator)) {
-      const target = REDIRECT_TARGET.exec(script.slice(match.index + match[0].length));
-      if (target) targets.add(target[1] ?? target[2] ?? target[3]!);
-    }
+function operatorWords(script: string, operator: RegExp): string[] {
+  const words: string[] = [];
+  for (const match of unquoted(script).matchAll(operator)) {
+    const target = REDIRECT_TARGET.exec(script.slice(match.index + match[0].length));
+    if (target) words.push(target[1] ?? target[2] ?? target[3]!);
   }
-  return targets;
+  return words;
+}
+
+function redirectWords(script: string): string[] {
+  return operatorWords(script, REDIRECT_OPERATOR).filter((word) => !DISCARDED.has(word));
+}
+
+function operatorTargets(command: string, operator: RegExp): Set<string> {
+  return new Set(scripts(command).flatMap((script) => operatorWords(script, operator)));
 }
 
 export function redirectTargets(command: string): Set<string> {
