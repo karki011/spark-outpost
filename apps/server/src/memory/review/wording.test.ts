@@ -163,4 +163,10 @@ describe('lineToReplace', () => {
     expect(lineToReplace('Use 2-space indentation in TypeScript files', saved)).toBeNull();
     expect(lineToReplace('Use tabs', saved)).toBeNull();
   });
+
+  it('leaves a reworded line that keeps the same value', () => {
+    const saved = [{ id: 'wrap', text: 'Wrap lines at 80 characters' }];
+    expect(lineToReplace('At 80 characters, wrap lines', saved)).toBeNull();
+    expect(lineToReplace('Wrap every line at 80 characters', saved)).toBeNull();
+  });
 });

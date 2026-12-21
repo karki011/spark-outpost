@@ -110,11 +110,16 @@ function settingWords(text: string): Set<string> {
   return new Set(words);
 }
 
+function settingValues(text: string): string {
+  return [...new Set(subject(text).match(NUMBER) ?? [])].sort().join(' ');
+}
+
 function sameSettingNewValue(one: string, other: string): boolean {
   const left = settingWords(one);
   const right = settingWords(other);
   if (left.size < 2 || left.size !== right.size) return false;
-  return [...left].every((word) => right.has(word));
+  if (![...left].every((word) => right.has(word))) return false;
+  return settingValues(one) !== settingValues(other);
 }
 
 export interface SavedLine {
