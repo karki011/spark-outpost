@@ -1,10 +1,6 @@
 ALTER TABLE profiles ADD COLUMN check_threads boolean NOT NULL DEFAULT true;
 ALTER TABLE profiles ADD COLUMN thread_reviewer jsonb;
 
-ALTER TABLE chat_asks DROP CONSTRAINT IF EXISTS chat_asks_kind_check;
-ALTER TABLE chat_asks ADD CONSTRAINT chat_asks_kind_check
-  CHECK (kind IN ('task','message','reply','report','wrap_up','suggestion','check_findings'));
-
 CREATE TABLE thread_checks (
   id uuid PRIMARY KEY,
   workspace_id uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -14,6 +10,7 @@ CREATE TABLE thread_checks (
   state text NOT NULL CHECK (state IN ('pending','running','done','skipped','failed')),
   reviewer jsonb,
   run_id uuid REFERENCES runs(id) ON DELETE SET NULL,
+  fix_run_id uuid REFERENCES runs(id) ON DELETE SET NULL,
   chat_id uuid REFERENCES conversations(id) ON DELETE SET NULL,
   snapshot_ref text,
   base text,

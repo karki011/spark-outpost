@@ -11,6 +11,11 @@ import {
   SUGGESTION_TITLE_MAX,
   THREAD_SUGGESTIONS_MAX,
   THREAD_STATUS_WORDS,
+  CHECK_LABEL,
+  checkedFooter,
+  checkVerdictLine,
+  findingText,
+  type ReportCheck,
   type SuggestedThread,
   type ThreadPullRequest,
   type ThreadReport,
@@ -285,6 +290,12 @@ export function suggestionLines(
   });
 }
 
+function checkLines(check: ReportCheck | undefined): string[] {
+  if (!check) return [];
+  const listed = [...check.open, ...check.others].map((finding) => `- ${findingText(finding)}`);
+  return [`${CHECK_LABEL}: ${checkVerdictLine(check)}`, ...listed];
+}
+
 export const USER_STARTED_REPORT =
   'Started by: the user, from a suggestion; do not suggest or start it again';
 
@@ -298,6 +309,7 @@ export function reportText(
     `Status: ${statusWords({ ...report, status: reportStatus(report) }, reportBlocked(report))}`,
     `Changed: ${report.changed}`,
     `Proof: ${report.proof || NONE_STATED}`,
+    ...checkLines(report.check),
     `Branch and pull request: ${recordLine(report)}`,
     ...(userStarted ? [USER_STARTED_REPORT] : []),
     `Risks: ${report.risks}`,
@@ -306,6 +318,6 @@ export function reportText(
       ? [`${SUGGESTED_THREADS}:`, ...suggestionLines(suggested, suggestionIds)]
       : []),
     ...(report.said ? [`${ALSO_SAID}: ${report.said}`] : []),
-    REPORT_FOOTER,
+    checkedFooter(report.check, REPORT_FOOTER),
   ].join('\n');
 }

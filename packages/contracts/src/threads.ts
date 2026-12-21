@@ -151,7 +151,6 @@ export const chatAskKindSchema = z.enum([
   'report',
   'wrap_up',
   'suggestion',
-  'check_findings',
 ]);
 export type ChatAskKind = z.infer<typeof chatAskKindSchema>;
 

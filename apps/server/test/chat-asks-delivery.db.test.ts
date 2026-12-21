@@ -111,15 +111,7 @@ describe('delivering a message from another chat', () => {
   it('waits behind a running turn for every kind of ask', async () => {
     await turnIn(t, receiver, 'running');
     const ids: string[] = [];
-    for (const kind of [
-      'task',
-      'message',
-      'reply',
-      'report',
-      'wrap_up',
-      'suggestion',
-      'check_findings',
-    ]) {
+    for (const kind of ['task', 'message', 'reply', 'report', 'wrap_up', 'suggestion']) {
       const id = await messageAsk(t, sender, receiver, `A ${kind}.`);
       await t.db.query('UPDATE chat_asks SET kind = $2 WHERE id = $1', [id, kind]);
       expect(await deliverAsk(t.db, id, fakeTarget)).toBe('queued');

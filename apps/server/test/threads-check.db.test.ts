@@ -1,0 +1,252 @@
+import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { insertChatAsk, markChatAskDelivered } from '../src/persistence/chat-asks.ts';
+import { getThread } from '../src/persistence/threads.ts';
+import { runCommand } from '../src/setup/command.ts';
+import { memorySecretStore } from '../src/setup/secrets.ts';
+import { CHECK_STOPPED } from '../src/threads/checks/settle.ts';
+import { deliveryPass } from '../src/threads/delivery.ts';
+import { RESULT_NUDGES_MAX } from '../src/threads/result-nudge.ts';
+import { chatTarget } from '../src/workflow/queue-drain.ts';
+import { finishTurn, turnsOf } from './chat-ask-fixtures.ts';
+import { stackAtAutomatic, type Stack } from './stacked-thread-fixtures.ts';
+import { createTestDb, type TestDb } from './support.ts';
+import { asksOf } from './thread-report-fixtures.ts';
+import { connectAgents } from './turn-worker.ts';
+
+const REVIEWER = { provider: 'codex', model: 'gpt-6-astra' };
+const FIX_REPLY = [
+  'Fixed the day.',
+  'Result: done',
+  'Changed: notes.txt',
+  'Proof: read it back',
+  'Risks: None',
+  'Blockers: None',
+].join('\n');
+
+let t: TestDb;
+let base: string;
+
+beforeAll(async () => {
+  base = await realpath(await mkdtemp(path.join(tmpdir(), 'spark-thread-check-')));
+});
+
+afterAll(async () => {
+  await rm(base, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  t = await createTestDb({ workPlace: 'worktree' });
+  await connectAgents(t);
+  await profile({ thread_reviewer: JSON.stringify(REVIEWER) });
+});
+
+afterEach(async () => {
+  await t.cleanup();
+});
+
+async function profile(values: Record<string, unknown>): Promise<void> {
+  const [column] = Object.keys(values);
+  await t.db.query(
+    `INSERT INTO profiles (workspace_id, ${column}) VALUES ($1, $2)
+     ON CONFLICT (workspace_id) DO UPDATE SET ${column} = $2`,
+    [t.workspaceId, values[column!]],
+  );
+}
+
+function pass(): Promise<void> {
+  return deliveryPass(t.db, chatTarget(t.db), {
+    ship: {
+      db: t.db,
+      workspaceId: t.workspaceId,
+      secrets: memorySecretStore(),
+      runCommand,
+      fetch,
+      locateGh: async () => null,
+      branchPrefix: 'spark',
+    },
+  });
+}
+
+async function asTaskTurn(stack: Stack): Promise<{ api: string; runId: string; askId: string }> {
+  const api = stack.base.conversationId!;
+  const [turn] = await turnsOf(t, api);
+  const askId = randomUUID();
+  await insertChatAsk(t.db, {
+    id: askId,
+    workspaceId: t.workspaceId,
+    kind: 'task',
+    fromConversationId: stack.parent,
+    fromRunId: null,
+    fromTitle: 'Parent',
+    toConversationId: api,
+    body: 'Build the API.',
+    replyTo: null,
+    wantsReply: true,
+  });
+  await markChatAskDelivered(t.db, askId, 'turn', turn!.id);
+  await t.db.query('UPDATE chat_asks SET result_nudges = $2 WHERE id = $1', [
+    askId,
+    RESULT_NUDGES_MAX,
+  ]);
+  await t.db.query('UPDATE threads SET task_ask_id = $2 WHERE conversation_id = $1', [api, askId]);
+  return { api, runId: turn!.id, askId };
+}
+
+interface CheckRow {
+  round: string;
+  state: string;
+  run_id: string | null;
+  chat_id: string | null;
+  snapshot_ref: string | null;
+}
+
+async function checksOf(askId: string): Promise<CheckRow[]> {
+  const { rows } = await t.db.query<CheckRow>(
+    `SELECT round, state, run_id, chat_id, snapshot_ref FROM thread_checks
+     WHERE task_ask_id = $1 ORDER BY created_at`,
+    [askId],
+  );
+  return rows;
+}
+
+async function checkRunOf(row: CheckRow) {
+  const { rows } = await t.db.query<{
+    provider: string;
+    model: string;
+    mode: string;
+    review: boolean;
+    kind: string;
+    path: string;
+  }>(
+    `SELECT r.provider, r.model, r.mode, COALESCE((r.route->'spark'->>'review')::boolean, false)
+       AS review, c.kind, cw.path
+     FROM runs r JOIN conversations c ON c.id = r.conversation_id
+     JOIN chat_worktrees cw ON cw.conversation_id = c.id AND cw.removed_at IS NULL
+     WHERE r.id = $1`,
+    [row.run_id],
+  );
+  return rows[0]!;
+}
+
+async function started(chat: string): Promise<boolean> {
+  return (await getThread(t.db, chat))?.startedAt != null;
+}
+
+async function setUp(name: string) {
+  const stack = await stackAtAutomatic(t, base, name);
+  return { stack, ...(await asTaskTurn(stack)) };
+}
+
+describe('checking a thread before its report', { timeout: 120_000 }, () => {
+  it('has another model review a read-only copy of the work, then reports it passed', async () => {
+    const { stack, askId } = await setUp('passed');
+
+    await pass();
+    await pass();
+
+    const [check, ...more] = await checksOf(askId);
+    expect(more).toEqual([]);
+    expect(check).toMatchObject({ round: 'check', state: 'running' });
+    const run = await checkRunOf(check!);
+    expect(run).toMatchObject({ ...REVIEWER, mode: 'ask', review: true, kind: 'crew' });
+    expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: run.path }).toString().trim()).toBe(
+      check!.snapshot_ref,
+    );
+    expect(await asksOf(t, stack.parent, 'report')).toEqual([]);
+    expect(await started(stack.web)).toBe(false);
+
+    await finishTurn(t, check!.run_id!, 'succeeded', 'Looks right.\n\nVerdict: pass');
+    await pass();
+
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toMatchObject({
+      verdict: 'passed',
+      reviewer: { label: '6 Astra' },
+    });
+    expect(sent?.body).toContain('Check: Checked by 6 Astra · no blocking problems');
+    expect(sent?.body).toContain('checked by 6 Astra');
+    expect(existsSync(run.path)).toBe(false);
+    expect((await checksOf(askId))[0]).toMatchObject({ state: 'done', chat_id: null });
+    expect(await started(stack.web)).toBe(true);
+  });
+
+  it('sends one fix round for blocking problems, confirms it, and reports them fixed', async () => {
+    const { stack, api, askId, runId } = await setUp('fixed');
+    await pass();
+    const [check] = await checksOf(askId);
+    await finishTurn(
+      t,
+      check!.run_id!,
+      'succeeded',
+      '[High] notes.txt:1 Shows the wrong day.\n[Low] Rename x.\n\nVerdict: findings',
+    );
+
+    await pass();
+
+    const turns = await turnsOf(t, api);
+    const fix = turns.find((turn) => turn.id !== runId)!;
+    const { rows } = await t.db.query<{ content: string; spark_note: boolean; ask_run: string }>(
+      `SELECT m.content, r.spark_note, a.run_id AS ask_run FROM runs r
+       JOIN messages m ON m.id = r.user_message_id JOIN chat_asks a ON a.id = $2
+       WHERE r.id = $1`,
+      [fix.id, askId],
+    );
+    expect(rows[0]).toMatchObject({ spark_note: true, ask_run: fix.id });
+    expect(rows[0]?.content).toContain('- [High] notes.txt:1 Shows the wrong day.');
+    expect(rows[0]?.content).not.toContain('Rename x.');
+    await pass();
+    expect(await turnsOf(t, api)).toHaveLength(turns.length);
+    expect(await asksOf(t, stack.parent, 'report')).toEqual([]);
+
+    await finishTurn(t, fix.id, 'succeeded', FIX_REPLY);
+    await t.db.query('UPDATE runs SET snapshot_end_ref = $2 WHERE id = $1', [
+      fix.id,
+      check!.snapshot_ref,
+    ]);
+    await pass();
+    const confirm = (await checksOf(askId))[1];
+    expect(confirm).toMatchObject({ round: 'confirm', state: 'running' });
+    expect(await asksOf(t, stack.parent, 'report')).toEqual([]);
+
+    await finishTurn(t, confirm!.run_id!, 'succeeded', 'All settled.\n\nVerdict: pass');
+    await pass();
+
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toMatchObject({ verdict: 'fixed', found: 1, open: [] });
+    expect(sent?.body).toContain('Check: Checked by 6 Astra · 1 problem fixed in one round');
+    expect(sent?.body).toContain('- [Low] Rename x.');
+    expect(sent?.body).toContain('Changed: notes.txt');
+  });
+
+  it('reports the work as not checked when the check run is stopped', async () => {
+    const { stack, askId } = await setUp('stopped');
+    await pass();
+    const [check] = await checksOf(askId);
+
+    await finishTurn(t, check!.run_id!, 'cancelled');
+    await pass();
+
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toMatchObject({ verdict: 'not_checked', reason: CHECK_STOPPED });
+    expect(sent?.body).toContain(`Check: Not checked · ${CHECK_STOPPED}`);
+    expect(sent?.body).toContain('not checked by Spark');
+  });
+
+  it('reports as before when checks are turned off', async () => {
+    await profile({ check_threads: false });
+    const { stack, askId } = await setUp('off');
+
+    await pass();
+
+    expect(await checksOf(askId)).toEqual([]);
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toBeUndefined();
+    expect(sent?.body).not.toContain('Check:');
+  });
+});

@@ -1,4 +1,4 @@
-import type { ThreadReport } from '@spark-outpost/contracts';
+import type { ReportCheck, ThreadReport } from '@spark-outpost/contracts';
 import { redactText, storableText } from '../audit/redact.ts';
 import { recordKeptChanges } from '../outcomes/record.ts';
 import {
@@ -79,9 +79,10 @@ export async function reportOf(
   return buildReport({ ...turn, reply }, await reportFacts(db, row, read), stated);
 }
 
-async function taskReply(db: Queryable, ended: EndedAsk, nudges: number): Promise<string> {
-  if (nudges === 0) return ended.finalReply;
-  return (await taskTurnReplies(db, ended.ask.id)).join('\n\n');
+async function taskReply(db: Queryable, ended: EndedAsk, joined: boolean): Promise<string> {
+  if (!joined) return ended.finalReply;
+  const replies = await taskTurnReplies(db, ended.ask.id);
+  return replies.length > 0 ? replies.join('\n\n') : ended.finalReply;
 }
 
 function outcomeOf(report: ThreadReport): AskOutcome {
@@ -94,21 +95,40 @@ async function startedByUser(db: Queryable, conversationId: string): Promise<boo
   return (await userStartedThreadIds(db, [conversationId])).has(conversationId);
 }
 
-export async function sendReport(
-  db: Db,
+export async function taskReport(
+  db: Queryable,
   ended: EndedAsk,
   read?: ReadBranchWork,
-): Promise<string | null> {
+  fixed = false,
+): Promise<ThreadReport | null> {
   const { ask } = ended;
   const progress = await taskAskProgress(db, ask.id);
   const turn = {
     runId: ask.runId,
     status: ended.runStatus,
-    reply: await taskReply(db, ended, progress.nudges),
+    reply: await taskReply(db, ended, fixed || progress.nudges > 0),
     error: ended.error,
   };
-  const report = await reportOf(db, ask.to.id, turn, read, progress.stated);
-  if (!report) return null;
+  return reportOf(db, ask.to.id, turn, read, progress.stated);
+}
+
+function withCheck(report: ThreadReport, check: ReportCheck | undefined): ThreadReport {
+  if (!check) return report;
+  const reviewAsked = check.verdict === 'open' && report.status === 'done';
+  return { ...report, check, ...(reviewAsked ? { status: 'ready_for_review' } : {}) };
+}
+
+export async function sendReport(
+  db: Db,
+  ended: EndedAsk,
+  read?: ReadBranchWork,
+  check?: ReportCheck,
+): Promise<string | null> {
+  const { ask } = ended;
+  const fixed = check?.verdict === 'fixed' || check?.verdict === 'open';
+  const built = await taskReport(db, ended, read, fixed && check.found > 0);
+  if (!built) return null;
+  const report = withCheck(built, check);
   const userStarted = await startedByUser(db, ask.to.id);
   const reportId = await withTransaction(db, async (client) => {
     if (!(await settleChatAsk(client, ask.id, outcomeOf(report), ask.runId))) return null;

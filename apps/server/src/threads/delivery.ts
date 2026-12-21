@@ -16,6 +16,8 @@ import { removeMemberMessages } from '../persistence/member-messages.ts';
 import type { ShipDeps } from '../ship/prepare.ts';
 import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { auditAskEnd, endNoReply, NO_REPLY_REASONS, recordReply } from './asks.ts';
+import { checkBeforeReport } from './checks/run.ts';
+import { settleEndedRounds } from './checks/settle.ts';
 import { deliverAsk, errorName } from './deliver-ask.ts';
 import { TAKEN_FROM_TURN } from './message-prompt.ts';
 import { releaseHeld } from './release.ts';
@@ -87,7 +89,9 @@ async function settleOrReport(
 ): Promise<void> {
   if (!(await reportsToParent(db, ended))) return settle(db, ended);
   if (await nudgeForResult(db, ended, resolveTarget)) return;
-  await sendReport(db, ended, options.readWork);
+  const gate = await checkBeforeReport(db, ended, resolveTarget, options.readWork);
+  if (gate.wait) return;
+  await sendReport(db, ended, options.readWork, gate.check);
 }
 
 async function step(failure: string, work: () => Promise<unknown>): Promise<void> {
@@ -118,6 +122,7 @@ export async function deliveryPass(
     await asksWithUnknownSteer(db),
     (id) => endAsUnknown(db, id),
   );
+  await step('Thread checks were not settled', () => settleEndedRounds(db));
   await each(
     'A message between chats was not settled',
     await waitingAsksWithEndedTurn(db, ['task', 'message']),

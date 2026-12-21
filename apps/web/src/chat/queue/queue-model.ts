@@ -67,7 +67,6 @@ const THREAD_TAGS: Record<NonNullable<QueuedMessage['threadNote']>, string> = {
   report: 'Thread report',
   wrap_up: 'Threads wrap-up',
   suggestion: 'Thread suggestion',
-  check_findings: 'Problems from the check',
 };
 
 export function authorTag(item: Authored): string | null {
