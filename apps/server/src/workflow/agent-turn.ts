@@ -215,7 +215,13 @@ export async function runAgentTurn(
     input.mode === 'do'
       ? watchModeRequests(store, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
       : null;
-  const watcher = watchTurn({ runId: lease.runId, append, ...deps.turnWatch });
+  const watcher = watchTurn({
+    runId: lease.runId,
+    append,
+    ...deps.turnWatch,
+    steer: (text) => inbox?.note(text) ?? Promise.resolve(false),
+    secretValues,
+  });
   const inbox = input.assistant
     ? null
     : openMemberInbox(store, {
@@ -275,7 +281,7 @@ export async function runAgentTurn(
       onTimeout: () => control.stop('approval_timeout'),
       observations,
       researchCopies: deps.researchCopies,
-      steerNote: inbox ? (note: string) => inbox.steerNote(note) : undefined,
+      steerNote: inbox ? (note: string) => inbox.note(note) : undefined,
     };
     const asking = asksThroughGate(input);
     const approvals =

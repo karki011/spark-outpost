@@ -27,10 +27,11 @@ import { answerAction, outcomeUnknown } from './message-fate.ts';
 import { runEvents } from './run-events.ts';
 
 export const MESSAGE_HEADING = '## Message from the user';
+export const NOTE_HEADING = '## Note from Spark';
 
 export interface MemberInbox extends SteerRequests, TurnInbox {
   cannotSteer(): void;
-  steerNote(note: string): Promise<SteerOutcome>;
+  note(text: string): Promise<boolean>;
   dispose(stopped?: boolean): Promise<void>;
 }
 
@@ -393,15 +394,18 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     cannotSteer() {
       unsteerable = true;
     },
-    async steerNote(note) {
-      if (done || send === null) return false;
-      return send(note);
-    },
     attach(sender) {
       send = sender;
       return () => {
         send = null;
       };
+    },
+    async note(text) {
+      const sender = send;
+      if (done || sender === null) return false;
+      const answered = sender(text).catch((): SteerOutcome => false);
+      const first = await answerWithin(answered, steerTimeoutMs);
+      return first === true || first === 'overdue';
     },
     async take() {
       if (done) return null;

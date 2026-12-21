@@ -1,5 +1,6 @@
 import type { ApprovalStatus } from '@spark-outpost/contracts';
 import type { Decision } from '../approvals/decide.ts';
+import { NOTE_HEADING } from './member-inbox.ts';
 
 export const REVIEW_NEVER_WAITS = 'A review never waits on a card.';
 export const UNATTENDED_NEVER_WAITS =
@@ -23,7 +24,7 @@ export function noWaitRefusal(facts: NoWaitFacts): string | null {
 
 const DENIAL_STREAK = 3;
 export const DENIAL_STREAK_NOTE = [
-  '## Note from Spark',
+  NOTE_HEADING,
   'The user has refused your last three requests in a row. Stop trying variations of the same action. Explain what you were trying to do and why, or ask the user how they want to go on.',
 ].join('\n');
 
