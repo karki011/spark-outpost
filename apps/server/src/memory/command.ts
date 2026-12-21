@@ -9,7 +9,7 @@ import {
   type MemoryReason,
   type MemoryUndoResult,
 } from '@spark-outpost/contracts';
-import { addLine, removeLine } from '../about-me/store.ts';
+import { addLine, removeLine, updateLine } from '../about-me/store.ts';
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { lockMemoryReview } from '../persistence/memory-review.ts';
 import { newId } from '../persistence/ids.ts';
@@ -22,8 +22,15 @@ import {
   resultOf,
   type ReceiptRow,
 } from './receipts.ts';
+import { restoreReplaced } from './review/replace.ts';
 import { liftSuppression, suppressUndoneSuggestion, suppressionHash } from './review/suppress.ts';
-import { addSparkLine, lockSparkMemory, removeSparkLine } from './spark-lines.ts';
+import {
+  addSparkLine,
+  lockSparkMemory,
+  removeSparkLine,
+  replaceSparkLine,
+  type SparkLineEdit,
+} from './spark-lines.ts';
 
 export class MemoryOperationReusedError extends Error {
   constructor() {
@@ -47,6 +54,7 @@ export interface AppliedCommand {
   origin: { conversationId: string | null };
   runId?: string | null;
   messageId?: string | null;
+  replace?: { lineId: string };
 }
 
 interface Applied {
@@ -64,7 +72,15 @@ function inputHash(command: AppliedCommand): string {
       ? [target.sparkId, target.expectedName === null ? null : sparkNameKey(target.expectedName)]
       : [];
   return createHash('sha256')
-    .update(JSON.stringify([target.kind, named, command.text, command.origin.conversationId]))
+    .update(
+      JSON.stringify([
+        target.kind,
+        named,
+        command.text,
+        command.origin.conversationId,
+        ...(command.replace ? [command.replace.lineId] : []),
+      ]),
+    )
     .digest('hex');
 }
 
@@ -96,6 +112,13 @@ async function saveAboutMe(
   const target: MemoryDestination = { kind: 'about_me' };
   const problem = memoryLineProblem(command.text);
   if (problem) return refused(target, 'invalid', problem);
+  if (command.replace) {
+    const { lineId } = command.replace;
+    const outcome = await updateLine(db, workspaceId, lineId, memoryLineText(command.text));
+    if (outcome === 'missing') return refused(target, 'invalid');
+    if (outcome !== 'updated') return refused(target, outcome);
+    return { target, outcome, reason: null, lineId, lineRevision: null };
+  }
   const lineId = newId();
   const outcome = await addLine(db, workspaceId, {
     id: lineId,
@@ -105,6 +128,29 @@ async function saveAboutMe(
   });
   if (outcome !== 'added') return refused(target, outcome);
   return { target, outcome, reason: null, lineId, lineRevision: null };
+}
+
+const EDIT_OUTCOMES: Record<SparkLineEdit['outcome'], MemoryOutcome> = {
+  saved: 'updated',
+  conflict: 'invalid',
+  missing: 'invalid',
+  duplicate: 'duplicate',
+  full: 'full',
+  secret: 'secret',
+  invalid: 'invalid',
+};
+
+async function replaceForSpark(
+  db: Queryable,
+  workspaceId: string,
+  target: MemoryDestination & { kind: 'spark'; sparkId: string },
+  lineId: string,
+  text: string,
+): Promise<Applied> {
+  const edited = await replaceSparkLine(db, workspaceId, target.sparkId, { lineId, text });
+  const outcome = EDIT_OUTCOMES[edited.outcome];
+  if (outcome !== 'updated') return refused(target, outcome, edited.reason);
+  return { target, outcome, reason: null, lineId, lineRevision: edited.revision };
 }
 
 async function saveForSpark(
@@ -122,10 +168,12 @@ async function saveForSpark(
   const spark = rows[0];
   if (!spark)
     return refused({ kind: 'spark', sparkId: null, name: null }, 'target_mismatch', 'missing');
-  const target: MemoryDestination = { kind: 'spark', sparkId, name: spark.name };
+  const target = { kind: 'spark' as const, sparkId, name: spark.name };
   if (expectedName !== null && sparkNameKey(expectedName) !== sparkNameKey(spark.name)) {
     return refused(target, 'target_mismatch', 'renamed');
   }
+  if (command.replace)
+    return replaceForSpark(db, workspaceId, target, command.replace.lineId, command.text);
   const added = await addSparkLine(db, workspaceId, sparkId, {
     text: command.text,
     source: conversationId ? 'chat' : 'user',
@@ -178,7 +226,9 @@ export async function applyMemoryCommandIn(
     conversationId,
     runId: command.runId ?? null,
   });
-  if (applied.outcome === 'added') await liftFor(client, workspaceId, command);
+  if (applied.outcome === 'added' || applied.outcome === 'updated') {
+    await liftFor(client, workspaceId, command);
+  }
   const saved = await findReceipt(client, workspaceId, command.operationId);
   return resultOf(saved!);
 }
@@ -223,12 +273,14 @@ export function undoMemoryCommand(
     const receipt = await findReceipt(client, workspaceId, operationId);
     if (!receipt) return null;
     const done = (outcome: MemoryUndoResult['outcome']) => ({ operationId, outcome });
-    if (receipt.outcome !== 'added') return done('nothing');
+    if (receipt.outcome !== 'added' && receipt.outcome !== 'updated') return done('nothing');
     if (receipt.undone_at) return done('already_undone');
     if (receipt.expired) return done('expired');
     const removed =
-      (learned && (await undoLearned(client, workspaceId, operationId))) ||
-      (await removeCreated(client, workspaceId, receipt));
+      receipt.outcome === 'updated'
+        ? await restoreReplaced(client, workspaceId, receipt)
+        : (learned && (await undoLearned(client, workspaceId, operationId))) ||
+          (await removeCreated(client, workspaceId, receipt));
     if (!removed) return done('changed');
     await markUndone(client, workspaceId, operationId);
     await suppressUndoneSuggestion(client, workspaceId, operationId);

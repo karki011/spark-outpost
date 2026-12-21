@@ -11,6 +11,7 @@ import {
   reopenReview,
   setMemorySuggestions,
 } from '../memory/review/service.ts';
+import { StaleSuggestionError } from '../memory/review/replace.ts';
 import { acceptSuggestion, dismissSuggestion } from '../memory/review/suggestions.ts';
 import type { Db } from '../persistence/db.ts';
 import { memoryReviewSetting } from '../persistence/memory-review.ts';
@@ -35,7 +36,8 @@ export function memorySuggestionRoutes({ db, workspaceId }: MemorySuggestionRout
     const known =
       error instanceof MemorySuggestionsOffError ||
       error instanceof MemoryOperationReusedError ||
-      error instanceof MemoryOperationExpiredError;
+      error instanceof MemoryOperationExpiredError ||
+      error instanceof StaleSuggestionError;
     if (!known) throw error;
     res.status(409).json({ error: error.message });
   };

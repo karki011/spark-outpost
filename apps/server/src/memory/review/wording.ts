@@ -53,3 +53,15 @@ export function sameSubject(one: string, other: string): boolean {
 export function opposes(one: string, other: string): boolean {
   return refuses(one) !== refuses(other) && sameSubject(one, other);
 }
+
+export interface SavedLine {
+  id: string;
+  text: string;
+}
+
+export function lineToReplace(body: string, lines: readonly SavedLine[]): SavedLine | null {
+  const key = memoryLineKey(body);
+  return (
+    lines.find((line) => memoryLineKey(line.text) !== key && sameSubject(line.text, body)) ?? null
+  );
+}

@@ -12,6 +12,7 @@ import { looksSecret } from '../memory/line-text.ts';
 import { documentRefusal, fits, type DocumentRefusal } from './lines.ts';
 
 export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret';
+export type UpdateOutcome = Exclude<AddOutcome, 'added'> | 'updated' | 'missing';
 
 export interface ChatLine {
   id?: string;
@@ -61,7 +62,7 @@ export async function listLines(db: Queryable, workspaceId: string): Promise<Abo
   }));
 }
 
-async function serialized(db: Queryable, workspaceId: string): Promise<void> {
+export async function lockAboutMe(db: Queryable, workspaceId: string): Promise<void> {
   await db.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`about-me:${workspaceId}`]);
 }
 
@@ -106,7 +107,7 @@ export async function addLine(
   workspaceId: string,
   line: ChatLine,
 ): Promise<AddOutcome> {
-  await serialized(db, workspaceId);
+  await lockAboutMe(db, workspaceId);
   const key = textKey(line.text);
   if (await forgotten(db, workspaceId, key)) return 'forgotten';
   if (looksSecret(line.text)) return 'secret';
@@ -121,6 +122,30 @@ export async function addLine(
     [line.id ?? newId(), workspaceId, line.text, line.conversationId, line.messageId],
   );
   return 'added';
+}
+
+export async function updateLine(
+  db: Queryable,
+  workspaceId: string,
+  id: string,
+  text: string,
+): Promise<UpdateOutcome> {
+  await lockAboutMe(db, workspaceId);
+  const stored = await storedRows(db, workspaceId);
+  const line = stored.find((row) => row.id === id && !isHeading(row.text));
+  if (!line) return 'missing';
+  const key = textKey(text);
+  if (await forgotten(db, workspaceId, key)) return 'forgotten';
+  if (looksSecret(text)) return 'secret';
+  const others = stored.filter((row) => row.id !== id).map((row) => row.text);
+  if (textKey(line.text) === key) return 'duplicate';
+  if (others.some((other) => !isHeading(other) && textKey(other) === key)) return 'duplicate';
+  if (!fits(aboutMeUsedChars(others), text)) return 'full';
+  await db.query(
+    'UPDATE about_me_lines SET text = $3, updated_at = now() WHERE workspace_id = $1 AND id = $2',
+    [workspaceId, id, text],
+  );
+  return 'updated';
 }
 
 function firstLineByKey(stored: readonly StoredRow[]): Map<string, StoredRow> {
@@ -182,7 +207,7 @@ export async function replaceLines(
   typed: readonly string[],
   base?: readonly string[],
 ): Promise<'saved' | DocumentRefusal> {
-  await serialized(db, workspaceId);
+  await lockAboutMe(db, workspaceId);
   const stored = await storedRows(db, workspaceId);
   const rows = withLinesLearnedSince(typed, stored, base);
   const refused = documentRefusal(rows);
@@ -217,7 +242,7 @@ export async function removeLine(
   id: string,
   options: { forget: boolean; asSaved?: boolean },
 ): Promise<boolean> {
-  await serialized(db, workspaceId);
+  await lockAboutMe(db, workspaceId);
   const { rows } = await db.query<{ text: string }>(
     `DELETE FROM about_me_lines
      WHERE workspace_id = $1 AND id = $2 AND ($3::boolean IS NOT TRUE OR updated_at = created_at)

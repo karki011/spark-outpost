@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { environmentNoise, oneTimeRequest, opposes, sameSubject } from './wording.ts';
+import {
+  environmentNoise,
+  lineToReplace,
+  oneTimeRequest,
+  opposes,
+  sameSubject,
+} from './wording.ts';
 
 describe('oneTimeRequest', () => {
   it('spots a request for this one task', () => {
@@ -67,5 +73,22 @@ describe('sameSubject', () => {
   it('does not pair different subjects or empty ones', () => {
     expect(sameSubject('Use emoji', 'Keep summaries short')).toBe(false);
     expect(sameSubject('Never', 'Always')).toBe(false);
+  });
+});
+
+describe('lineToReplace', () => {
+  const lines = [
+    { id: 'a', text: 'Keep summaries short' },
+    { id: 'b', text: 'Never use emoji' },
+  ];
+
+  it('picks the saved line that says the same thing or the opposite', () => {
+    expect(lineToReplace('Always keep summaries short.', lines)?.id).toBe('a');
+    expect(lineToReplace('Please use emoji', lines)?.id).toBe('b');
+  });
+
+  it('leaves a new subject and an exact repeat alone', () => {
+    expect(lineToReplace('Answer in French', lines)).toBeNull();
+    expect(lineToReplace('keep summaries short.', lines)).toBeNull();
   });
 });
