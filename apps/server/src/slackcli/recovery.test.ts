@@ -103,13 +103,104 @@ esac
 `,
         { mode: 0o700 },
       );
-      const launcher = await agentLauncher(file, dir);
+      const rules = { user: join(dir, 'user'), managed: join(dir, 'managed') };
+      const launcher = await agentLauncher(file, dir, rules);
+      for (const effect of ['ask', 'deny']) {
+        await writeFile(
+          rules.managed,
+          JSON.stringify({ permissions: { [effect]: ['Slackcli(auth)'] } }),
+        );
+        await expect(
+          promisify(execFile)(launcher, ['messages', 'send', '--message', '--help']),
+        ).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('Settings') });
+        await expect(readFile(log)).rejects.toMatchObject({ code: 'ENOENT' });
+      }
+      await writeFile(
+        rules.managed,
+        JSON.stringify({ permissions: { allow: ['Slackcli(auth)'] } }),
+      );
       expect(slackcliUses(`"${launcher}" messages send --message hello`)).toEqual(['write']);
       expect(slackcliUses(`"${launcher}" auth login-auto`)).toEqual(['sign_in']);
       await expect(promisify(execFile)(launcher, send)).rejects.toMatchObject({ code: 7 });
       expect(await readFile(log, 'utf8')).toBe(
         'refresh\nmessages send --message hello --workspace T1\n',
       );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
+
+it('distinguishes operands, selectors and end of options', async () => {
+  for (const value of ['--workspace', '--workspace=other', '--', '--help', '-h']) {
+    const run = vi.fn().mockResolvedValue(JSON.stringify(ok));
+    const args = ['messages', 'send', '--message', value, '--workspace=T1'];
+    expect(await prepareSession('cli', args, run, vi.fn())).toEqual(args);
+    expect(run.mock.calls[0]?.[1]).toEqual(['auth', 'whoami', '--json', '--workspace', 'T1']);
+  }
+  const run = vi
+    .fn()
+    .mockResolvedValueOnce(JSON.stringify(failed))
+    .mockResolvedValueOnce(JSON.stringify(ok));
+  expect(await prepareSession('cli', [...send, '--', '--workspace'], run, vi.fn())).toEqual([
+    ...send,
+    '--workspace',
+    'T1',
+    '--',
+    '--workspace',
+  ]);
+  expect(
+    await prepareSession('cli', [...send, '--workspace=A', '--workspace=B'], run, vi.fn()),
+  ).toBeNull();
+});
+
+it.skipIf(process.platform === 'win32')(
+  'only retries a refused JSON read once after verified recovery',
+  async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'slack-read-'));
+    try {
+      const file = join(dir, 'cli');
+      const rules = { user: join(dir, 'user'), managed: join(dir, 'managed') };
+      await writeFile(
+        rules.managed,
+        JSON.stringify({ permissions: { allow: ['Slackcli(auth)'] } }),
+      );
+      await writeFile(
+        file,
+        `#!/bin/sh
+cd "$(dirname "$0")"
+echo "$*" >>calls
+case "$1 $2" in
+  "auth whoami") if test -f signed; then echo '${JSON.stringify(ok)}'; else echo '${JSON.stringify(failed)}'; exit 1; fi ;;
+  "auth login-auto") touch signed ;;
+  "team info") echo success ;;
+  "users info") echo '{"error":{"code":"missing_scope"}}' >&2; exit 3 ;;
+  "users list") echo partial; echo '{"error":{"code":"auth_failed"}}' >&2; exit 4 ;;
+  "emoji list") echo '{"error":{"code":"auth_failed"}}' >&2; exit 5 ;;
+esac
+`,
+        { mode: 0o700 },
+      );
+      const launcher = await agentLauncher(file, dir, rules);
+      const read = (group: string, verb: string) =>
+        promisify(execFile)(launcher, [group, verb, '--json']);
+      await expect(read('team', 'info')).resolves.toMatchObject({ stdout: 'success\n' });
+      await expect(read('users', 'info')).rejects.toMatchObject({
+        code: 3,
+        stderr: expect.stringContaining('missing_scope'),
+      });
+      await expect(read('users', 'list')).rejects.toMatchObject({ code: 4, stdout: 'partial\n' });
+      await expect(read('emoji', 'list')).rejects.toMatchObject({ code: 5 });
+      expect((await readFile(join(dir, 'calls'), 'utf8')).trim().split('\n')).toEqual([
+        'team info --json',
+        'users info --json',
+        'users list --json',
+        'emoji list --json',
+        'auth whoami --json',
+        'auth login-auto --headless --timeout 20',
+        'auth whoami --json',
+        'emoji list --json --workspace T1',
+      ]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

@@ -34,17 +34,38 @@ async function waitForLogin(lock: string) {
   }
 }
 
+const valueOptions = new Set(
+  'alias-for at blocks channel channel-id channels contains cursor description due emoji fields file filter format from handle in last latest limit login markdown-file max-conversations message message-file name oldest operation output page permalink profile recipient-id run secret-backend section sort sort-dir state status team thread-ts timeout timestamp title to token ts type types users workspace-name workspace-url xoxc xoxd'
+    .split(' ')
+    .map((name) => '--' + name),
+);
+
+function selectedWorkspace(args: string[]) {
+  let workspace: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i]!;
+    if (token === '--') return { workspace, stop: i };
+    if (valueOptions.has(token)) {
+      if (++i >= args.length) return null;
+      continue;
+    }
+    if (token !== '--workspace' && !token.startsWith('--workspace=')) continue;
+    if (workspace) return null;
+    workspace = token === '--workspace' ? args[++i] : token.slice(12);
+    if (!workspace || workspace.startsWith('-')) return null;
+  }
+  return { workspace, stop: args.length };
+}
+
 export async function prepareSession(
   file: string,
   args: string[],
   run: RunSlackcli,
   refresh: () => Promise<void>,
 ) {
-  const flags = args.filter((a) => a === '--workspace' || a.startsWith('--workspace='));
-  if (flags.length > 1) return null;
-  const flag = flags[0];
-  const workspace = flag === '--workspace' ? args[args.indexOf(flag) + 1] : flag?.slice(12);
-  if (flag && (!workspace || workspace.startsWith('-'))) return null;
+  const selection = selectedWorkspace(args);
+  if (!selection) return null;
+  const { workspace, stop } = selection;
   const who = async () =>
     identity(
       await run(file, [
@@ -71,5 +92,6 @@ export async function prepareSession(
     after.user_id !== before.user_id
   )
     return null;
-  return workspace ? args : [...args, '--workspace', before.workspace_id];
+  if (workspace) return args;
+  return args.toSpliced(stop, 0, '--workspace', before.workspace_id);
 }

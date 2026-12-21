@@ -1,38 +1,105 @@
 import { execFile, spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
-import { runSlackcli } from './account.ts';
-import { prepareSession, refreshOnce } from './recovery.ts';
+import { READS } from './operations.ts';
 
-async function main(file: string, dir: string, args: string[]) {
-  const local =
-    ['--help', '-h', '--version', '-V'].includes(args[0] ?? '') ||
-    ['--help', '-h'].includes(args.at(-1) ?? '') ||
-    ['auth', 'logs', 'update'].includes(args[0] ?? '');
-  const ready = local
-    ? args
-    : await prepareSession(file, args, runSlackcli, () =>
-        refreshOnce(dir, async () => {
-          await promisify(execFile)(file, ['auth', 'login-auto', '--headless', '--timeout', '20'], {
-            timeout: 30000,
-            env: { ...process.env, CI: '1' },
-          }).catch(() => undefined);
-        }),
-      );
-  if (!ready) {
-    console.error(
-      'Slack identity could not be verified. Command not sent. Check your connection or sign in again in Settings → Connectors → Slack.',
-    );
-    return 1;
-  }
-  const child = spawn(file, ready, { stdio: 'inherit' });
+const [file, dir, user, managed, anchor, ...args] = process.argv.slice(2) as [
+  string,
+  string,
+  string,
+  string,
+  string,
+  ...string[],
+];
+
+async function refreshAllowed() {
+  const { register } = createRequire(anchor)('tsx/esm/api') as typeof import('tsx/esm/api');
+  register();
+  const { floorRulesNow } = await import('../spark-rules/rules-store.ts');
+  const { floorEffect } = await import('../spark-rules/resolve.ts');
+  return floorEffect(await floorRulesNow({ user, managed }), 'Slackcli(auth)') === 'allow';
+}
+
+function dispatch(command: string[]) {
+  const child = spawn(file, command, { stdio: 'inherit' });
   return new Promise<number>((resolve, reject) => {
     child.once('error', reject);
     child.once('exit', (code) => resolve(code ?? 1));
   });
 }
-process.exitCode = await main(process.argv[2]!, process.argv[3]!, process.argv.slice(4)).catch(
-  () => {
-    console.error('Slack command failed. Verify delivery before retrying.');
+
+function refused(stderr: Buffer) {
+  const last = stderr.toString().trimEnd().split('\n').at(-1);
+  try {
+    return last && JSON.parse(last)?.error?.code === 'auth_failed';
+  } catch {
+    return false;
+  }
+}
+
+async function read() {
+  const child = spawn(file, args, { stdio: ['inherit', 'pipe', 'pipe'] });
+  let output = false;
+  child.stdout.once('data', () => {
+    output = true;
+  });
+  child.stdout.pipe(process.stdout, { end: false });
+  let diagnostic = Buffer.alloc(0);
+  const buffer = (data: Buffer) => {
+    diagnostic = Buffer.concat([diagnostic, data]);
+    if (diagnostic.length > 16384) {
+      child.stderr.off('data', buffer);
+      process.stderr.write(diagnostic);
+      diagnostic = Buffer.alloc(0);
+      child.stderr.pipe(process.stderr, { end: false });
+    }
+  };
+  child.stderr.on('data', buffer);
+  const code = await new Promise<number>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code) => resolve(code ?? 1));
+  });
+  return { code, diagnostic, expired: code !== 0 && !output && refused(diagnostic) };
+}
+
+async function main() {
+  const [group = '', verb = '', third = ''] = args;
+  if (['--help', '-h', '--version', '-V', 'auth', 'logs', 'update'].includes(group))
+    return dispatch(args);
+  const reads = Object.hasOwn(READS, group) ? READS[group] : undefined;
+  const fast =
+    args.includes('--json') &&
+    verb !== 'download' &&
+    (reads?.has(verb) || reads?.has(verb + ' ' + third));
+  const attempt = fast ? await read() : null;
+  if (attempt && !attempt.expired) {
+    process.stderr.write(attempt.diagnostic);
+    return attempt.code;
+  }
+  const { prepareSession, refreshOnce } = await import('./recovery.ts');
+  const { runSlackcli } = await import('./account.ts');
+  let refreshed = false;
+  const ready = await prepareSession(file, args, runSlackcli, async () => {
+    if (!(await refreshAllowed().catch(() => false))) throw new Error('Sign-in required');
+    await refreshOnce(dir, async () => {
+      await promisify(execFile)(file, ['auth', 'login-auto', '--headless', '--timeout', '20'], {
+        timeout: 30000,
+        env: { ...process.env, CI: '1' },
+      }).catch(() => undefined);
+    });
+    refreshed = true;
+  }).catch(() => null);
+  if (attempt && !refreshed) process.stderr.write(attempt.diagnostic);
+  if (!ready) {
+    console.error(
+      'Slack identity could not be verified. Check your connection or sign in again in Settings → Connectors → Slack.',
+    );
     return 1;
-  },
-);
+  }
+  if (attempt && !refreshed) return attempt.code;
+  return dispatch(ready);
+}
+process.exitCode = await main().catch(() => {
+  console.error('Slack command failed. Verify delivery before retrying.');
+  return 1;
+});
