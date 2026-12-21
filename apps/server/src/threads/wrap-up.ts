@@ -37,6 +37,10 @@ function oneLine(text: string): string {
 const PROOF_MAX = 600;
 const BODY_MAX = CHAT_MESSAGE_MAX - 200;
 const SEPARATOR = ' · ';
+const DETAIL_MIN = 40;
+const FINDINGS_MIN = 40;
+const MERGE_MAX = 4_000;
+const NOT_LISTED_MAX = 80;
 const PROOF_BUDGET = 6_000;
 
 function proofRoom(pieces: number): number {
@@ -72,25 +76,31 @@ function openFindings(check: ReportCheck, room: number): string[] {
   ];
 }
 
-function pieceLine(
-  piece: WrapUpPiece,
-  titles: ReadonlyMap<string, string>,
-  room: number,
-  perLine: number,
-): string {
+function headOf(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
   const reason = piece.reason === null ? null : oneLine(piece.reason);
   const stackedOn = piece.stackedOn === null ? undefined : titles.get(piece.stackedOn);
-  const head = [
+  return [
     `${quoted(piece.title)}: ${statusWords({ status: piece.status, reason })}`,
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
     ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof, room)}`]),
-  ].join(' · ');
-  if (!piece.check) return clipped(head, perLine);
-  const summary = checkSummary(piece.check);
-  const headRoom = Math.max(perLine - summary.length - 2 * SEPARATOR.length - 1, 1);
-  const line = [clipped(head, headRoom), summary, ...openFindings(piece.check, room)];
-  return clipped(line.join(SEPARATOR), perLine);
+  ].join(SEPARATOR);
+}
+
+function summaryCost(piece: WrapUpPiece): number {
+  return piece.check ? checkSummary(piece.check).length + SEPARATOR.length : 0;
+}
+
+function pieceLine(piece: WrapUpPiece, head: string, detail: number, room: number): string {
+  if (!piece.check) return clipped(head, detail);
+  const findings = openFindings(piece.check, room);
+  const findingsRoom = findings.length > 0 ? Math.floor(detail / 2) : 0;
+  const shownFindings =
+    findingsRoom > FINDINGS_MIN
+      ? [clipped(findings.join(''), findingsRoom - SEPARATOR.length)]
+      : [];
+  const headRoom = detail - (shownFindings.length > 0 ? findingsRoom : 0);
+  return [clipped(head, headRoom), checkSummary(piece.check), ...shownFindings].join(SEPARATOR);
 }
 
 function inOrder(pieces: readonly WrapUpPiece[]): WrapUpPiece[] {
@@ -117,22 +127,37 @@ export function mergeOrder(pieces: readonly WrapUpPiece[]): string[] {
 function mergeLine(pieces: readonly WrapUpPiece[]): string[] {
   const order = mergeOrder(pieces);
   if (order.length < 2) return [];
-  return [`Merge the stacked pull requests in this order: ${order.map(quoted).join(', then ')}.`];
+  const names = clipped(order.map(quoted).join(', then '), MERGE_MAX);
+  return [`Merge the stacked pull requests in this order: ${names}.`];
 }
 
-function lineRoom(pieces: readonly WrapUpPiece[], merge: readonly string[]): number {
-  const fixed = [OPENING, ...merge, RECORD, ASK].join('\n').length + pieces.length;
-  return Math.max(1, Math.floor((BODY_MAX - fixed) / Math.max(pieces.length, 1)));
+function listed(ordered: readonly WrapUpPiece[], room: number): number {
+  let used = 0;
+  for (const [index, piece] of ordered.entries()) {
+    used += summaryCost(piece) + DETAIL_MIN + 1;
+    if (used > room) return index;
+  }
+  return ordered.length;
+}
+
+function notListedLine(count: number): string[] {
+  return count > 0 ? [`${count} more threads are not listed here; see the Threads tab.`] : [];
 }
 
 export function wrapUpBody(pieces: readonly WrapUpPiece[]): string {
   const titles = new Map(pieces.map((piece) => [piece.id, piece.title]));
   const room = proofRoom(pieces.length);
   const merge = mergeLine(pieces);
-  const perLine = lineRoom(pieces, merge);
+  const ordered = inOrder(pieces);
+  const fixed = [OPENING, ...merge, RECORD, ASK].join('\n').length;
+  const free = BODY_MAX - fixed - NOT_LISTED_MAX;
+  const shown = ordered.slice(0, listed(ordered, free));
+  const reserved = shown.reduce((sum, piece) => sum + summaryCost(piece) + 1, 0);
+  const detail = Math.floor((free - reserved) / Math.max(shown.length, 1));
   return [
     OPENING,
-    ...inOrder(pieces).map((piece) => pieceLine(piece, titles, room, perLine)),
+    ...shown.map((piece) => pieceLine(piece, headOf(piece, titles, room), detail, room)),
+    ...notListedLine(ordered.length - shown.length),
     ...merge,
     RECORD,
     ASK,

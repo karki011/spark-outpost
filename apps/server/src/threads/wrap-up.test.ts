@@ -134,6 +134,12 @@ describe('the wrap-up Spark writes for a parent', () => {
     const text = wrapUpBody(many);
     expect(text.length).toBeLessThanOrEqual(CHAT_MESSAGE_MAX);
     expect(text.endsWith('This is a report and asks for no new work.')).toBe(true);
+    const listed = text.split('\n').filter((line) => line.startsWith('“T'));
+    expect(listed.length).toBeGreaterThan(0);
+    for (const line of listed) expect(line).toContain('5 problems still open · 2 more open');
+    expect(listed.length + Number(/(\d+) more threads are not listed/.exec(text)?.[1] ?? 0)).toBe(
+      300,
+    );
 
     const few = many.slice(0, 40);
     const lines = wrapUpBody(few)
@@ -141,6 +147,20 @@ describe('the wrap-up Spark writes for a parent', () => {
       .filter((line) => line.startsWith('“T'));
     expect(lines).toHaveLength(40);
     for (const line of lines) expect(line).toContain('5 problems still open · 2 more open');
+  });
+
+  it('keeps a long stack within one stored message, merge order included', () => {
+    const stack = Array.from({ length: 200 }, (_, index) =>
+      piece(`s${index}`, {
+        title: `S${index} ${'s'.repeat(100)}`,
+        position: index,
+        stackedOn: index === 0 ? null : `s${index - 1}`,
+      }),
+    );
+    const text = wrapUpBody(stack);
+    expect(text.length).toBeLessThanOrEqual(CHAT_MESSAGE_MAX);
+    expect(text).toContain('Merge the stacked pull requests in this order: “S0');
+    expect(text.endsWith('This is a report and asks for no new work.')).toBe(true);
   });
 
   it('gives the order to merge a stack, base first', () => {
