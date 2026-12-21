@@ -226,7 +226,7 @@ const LANE_HOLD_REFUSED = 'The workflow could not wait for the usage limit to re
 
 async function holdLane(h: Handoff, held: RunHold): Promise<'finished'> {
   await publishOrchestration(h);
-  if (await holdUntilReset(h.deps.db, h.lease, held)) return 'finished';
+  if (await holdUntilReset(h.deps.runStore, h.lease, held)) return 'finished';
   throw new Error(LANE_HOLD_REFUSED);
 }
 

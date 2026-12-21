@@ -48,7 +48,7 @@ import { recordFailedStepAgent } from './failed-step-agent.ts';
 import { resolveStepAgent, type StepAgentDeps } from './step-agent.ts';
 import { stepAgentDeps } from './step-agent-deps.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
-import { requeueWorkflowStep, usageWaitOf } from '../persistence/usage-waits.ts';
+import { requeueWorkflowStep } from '../persistence/usage-waits.ts';
 import type { RunHold } from '../workflow/usage-hold.ts';
 import {
   usageWaitUntil,
@@ -327,7 +327,7 @@ async function requeue(run: Running, id: string, stop: UsageLimitStop): Promise<
 
 async function laneWaits(h: Handoff): Promise<number | null> {
   if (h.input.workflowLane !== true || !waitsOutUsageLimits(h.input)) return null;
-  return (await usageWaitOf(h.deps.db, h.lease.runId)).waits;
+  return (await h.deps.runStore.usageWait(h.lease.runId)).waits;
 }
 
 function laterReset(held: UsageLimitStop | null, stop: UsageLimitStop): UsageLimitStop {

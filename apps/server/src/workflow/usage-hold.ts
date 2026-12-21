@@ -1,6 +1,5 @@
-import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import { holdForUsageLimit, usageWaitOf } from '../persistence/usage-waits.ts';
+import type { RunTurnRecords } from '../run-store/run-turn-records.ts';
 import type { Append, TurnResult } from './agent-turn.ts';
 import { closeMessage } from './execute-run.ts';
 import { runEvents } from './run-events.ts';
@@ -12,19 +11,21 @@ import {
   type UsageLimitStop,
 } from './usage-wait.ts';
 
+type HoldStore = Pick<RunTurnRecords, 'usageWait' | 'holdForUsageLimit'>;
+
 export interface RunHold {
   stop: UsageLimitStop;
   progressed: boolean;
 }
 
-async function untilFor(db: Db, runId: string, hold: RunHold): Promise<Date | null> {
-  const waits = hold.progressed ? 0 : (await usageWaitOf(db, runId)).waits;
+async function untilFor(store: HoldStore, runId: string, hold: RunHold): Promise<Date | null> {
+  const waits = hold.progressed ? 0 : (await store.usageWait(runId)).waits;
   return usageWaitUntil(hold.stop.resetsAt, waits, new Date());
 }
 
-async function hold(db: Db, lease: Lease, held: RunHold, until: Date): Promise<void> {
+async function hold(store: HoldStore, lease: Lease, held: RunHold, until: Date): Promise<void> {
   const line = usageWaitLine(held.stop.agentName);
-  await holdForUsageLimit(db, lease, {
+  await store.holdForUsageLimit(lease, {
     until,
     worked: held.stop.worked,
     progressed: held.progressed,
@@ -32,15 +33,19 @@ async function hold(db: Db, lease: Lease, held: RunHold, until: Date): Promise<v
   });
 }
 
-export async function holdUntilReset(db: Db, lease: Lease, held: RunHold): Promise<boolean> {
-  const until = await untilFor(db, lease.runId, held);
+export async function holdUntilReset(
+  store: HoldStore,
+  lease: Lease,
+  held: RunHold,
+): Promise<boolean> {
+  const until = await untilFor(store, lease.runId, held);
   if (!until) return false;
-  await hold(db, lease, held, until);
+  await hold(store, lease, held, until);
   return true;
 }
 
 export async function holdTurnOnUsageLimit(
-  db: Db,
+  store: HoldStore,
   lease: Lease,
   turn: { input: RunInput; reply: TurnResult; append: Append },
 ): Promise<boolean> {
@@ -48,9 +53,9 @@ export async function holdTurnOnUsageLimit(
   const stop = reply.usageLimit;
   if (reply.outcome !== 'failed' || !stop || !waitsOutUsageLimits(input)) return false;
   const held = { stop, progressed: false };
-  const until = await untilFor(db, lease.runId, held);
+  const until = await untilFor(store, lease.runId, held);
   if (!until) return false;
   await closeMessage(append, reply, true);
-  await hold(db, lease, held, until);
+  await hold(store, lease, held, until);
   return true;
 }

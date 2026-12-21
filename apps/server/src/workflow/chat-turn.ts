@@ -25,7 +25,6 @@ import { noteRevertedFiles } from './revert-note.ts';
 import type { RunInput } from './run-input.ts';
 import { holdTurnOnUsageLimit } from './usage-hold.ts';
 import { withUsageResumeNote } from './usage-wait.ts';
-import { usageWaitOf } from '../persistence/usage-waits.ts';
 
 type Start = Omit<ChatTurnContext, 'input'> & { hooks: ChatTurnHooks };
 
@@ -134,7 +133,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     if (handed === 'finished') return;
     const ready = await readyToWork(start, handed);
     if (!ready) return;
-    input = withUsageResumeNote(ready.input, await usageWaitOf(deps.db, lease.runId));
+    input = withUsageResumeNote(ready.input, await deps.runStore.usageWait(lease.runId));
     clock.mark('work place');
     const prompted = await withChatPrompt(deps, input, ready.prefs);
     const started = { chat: input.identity.threadId, provider: input.provider };
@@ -151,7 +150,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
       });
     const reply = await (input.assistant ? untilNextTurn(start, answer) : answer());
     await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
-    held = await holdTurnOnUsageLimit(deps.db, lease, { input, reply, append });
+    held = await holdTurnOnUsageLimit(deps.runStore, lease, { input, reply, append });
     if (held) return;
     if (reply.outcome === 'succeeded') await reverted.delivered();
     const turn = { deps: prompted, lease, input, append, control };
