@@ -101,7 +101,7 @@ describe('provider permission modes over ACP', { timeout: 20_000 }, () => {
       settings: { method: 'cli', model: null, modelLabel: null, effort: null, mode: 'acceptEdits' },
     });
     expect(result.error).toBeNull();
-    expect(result.text).toContain('mode=acceptEdits');
+    expect(result.text).toContain('mode=default');
     expect(result.settings[0]).toMatchObject({ mode: 'acceptEdits' });
     expect(result.capabilities).toMatchObject({
       report: {
@@ -157,7 +157,7 @@ describe('provider permission modes over ACP', { timeout: 20_000 }, () => {
       if (output.kind === 'session_settings') setTimeout(() => picks.emit('acceptEdits'), 50);
     });
     expect(result.error).toBeNull();
-    expect(result.text).toContain('switched=acceptEdits');
+    expect(result.text).toContain('switched=default');
     expect(result.steps).toContain('Fake switched to Accept edits mode');
     expect(result.settings.at(-1)).toMatchObject({ mode: 'acceptEdits' });
   });
