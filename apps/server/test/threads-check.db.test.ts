@@ -281,6 +281,18 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     expect(rowCount).toBe(0);
   });
 
+  it('checks a turn whose kept files are not recorded yet when its report is due', async () => {
+    const { api, askId } = await setUp('unrecorded');
+    await t.db.query(
+      'DELETE FROM task_outcomes WHERE run_id IN (SELECT id FROM runs WHERE conversation_id = $1)',
+      [api],
+    );
+
+    await pass();
+
+    expect(await checksOf(askId)).toMatchObject([{ round: 'check', state: 'running' }]);
+  });
+
   it('reports the work as not checked when the check run is stopped', async () => {
     const { stack, askId } = await setUp('stopped');
     await pass();

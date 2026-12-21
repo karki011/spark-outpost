@@ -4,6 +4,7 @@ import {
   type ThreadReviewer,
 } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
+import { runChanges } from '../../projects/run-changes.ts';
 
 export interface CheckContext {
   workspaceId: string;
@@ -35,6 +36,11 @@ interface ContextRow {
   base_commit: string | null;
   first_ref: string | null;
   changed: boolean;
+}
+
+async function changedIn(db: Queryable, workspaceId: string, runId: string): Promise<boolean> {
+  const changes = await runChanges(db, workspaceId, runId).catch(() => null);
+  return changes !== null && changes.revertedAt === null && changes.files.length > 0;
 }
 
 export async function checkContext(
@@ -72,6 +78,8 @@ export async function checkContext(
   const row = rows[0];
   if (!row) return null;
   const started = threadStartedWithSchema.safeParse(row.started_with).data;
+  const changedCode =
+    row.changed || (runId !== null && (await changedIn(db, row.workspace_id, runId)));
   return {
     workspaceId: row.workspace_id,
     title: row.title,
@@ -84,6 +92,6 @@ export async function checkContext(
     root: row.root_path,
     snapshot: row.snapshot_end_ref,
     base: row.base_commit ?? row.first_ref,
-    changedCode: row.changed,
+    changedCode,
   };
 }
