@@ -78,6 +78,10 @@ export function CloudChatView({ id }: { id: string }) {
   if (!data) {
     return (
       <main className="main cloud-chat" aria-label="Cloud chat">
+        <header className="head chat-head">
+          <SidebarToggle />
+          <h1 className="chat-title">Cloud chat</h1>
+        </header>
         <QueryWait query={page} what="this cloud chat">
           <Skeleton label="Loading the cloud chat" shape="lines" rows={4} />
         </QueryWait>
@@ -166,7 +170,7 @@ export function CloudChatView({ id }: { id: string }) {
               ? `Could not ${failedWhat(change.variables)}: ${change.error.message}`
               : null
           }
-          autoFocus
+          autoFocus={!document.activeElement?.matches('.side-toggle')}
           onSend={(text, sent) => {
             const messageId = cloudMessageId(chat.id, text);
             void change.mutateAsync({ kind: 'send', text, messageId }).then(

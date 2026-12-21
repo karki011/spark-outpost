@@ -94,7 +94,14 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
               className="rail-link"
               key={id}
               disabled={draft.length >= MAX_PINS}
-              onClick={() => setDraft([...draft, id])}
+              onClick={() => {
+                if (removed !== 'replace' && removed.has(id)) {
+                  const remaining = new Set(removed);
+                  remaining.delete(id);
+                  setRemoved(remaining);
+                }
+                setDraft([...draft, id]);
+              }}
             >
               {icon}
               {label}
