@@ -23,6 +23,10 @@ describe('unreadWriteTargets', () => {
     expect(at('X=/etc/y cp -f "$(pwd)/a" $OUT')).toEqual(['/repo/cp']);
   });
 
+  it('places a word that climbs above its leading variable outside every folder', () => {
+    expect(at('eval "$CMD" > "$(pwd)/../../etc/x"')).toContain('/spark-unknown-parent');
+  });
+
   it('finds nothing in a command that writes nothing', () => {
     expect(at('git log "$(git merge-base HEAD main)"..HEAD -- /etc')).toEqual([]);
     expect(at('echo "$(date)" > /dev/null')).toEqual([]);

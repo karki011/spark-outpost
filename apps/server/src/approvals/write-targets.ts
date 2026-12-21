@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { commandTree, SHELLS } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
 import { withoutHereText } from './inline-code.ts';
@@ -7,6 +8,7 @@ const UNKNOWN_WORD = /\$|`/;
 const UNKNOWN_START = /^[$`]/;
 const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
 const UNKNOWN_SEGMENT = 'spark-unknown';
+const ABOVE_UNKNOWN = `/${UNKNOWN_SEGMENT}-parent`;
 const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
 const REDIRECT = /(?:^|[^<>&\d])\d?>>?(?!&)\s*([^\s;&|<>()]+)/g;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
@@ -132,9 +134,17 @@ function homeWord(word: string): string {
   return word.replace(HOME_START, '~');
 }
 
+function climbsAboveStart(placed: string): boolean {
+  const slash = placed.indexOf('/');
+  if (slash < 0) return false;
+  const rest = path.posix.normalize(placed.slice(slash + 1));
+  return rest === '..' || rest.startsWith('../');
+}
+
 function placedWord(word: string): string[] {
-  if (UNKNOWN_START.test(word)) return [];
-  return [word.replace(UNKNOWN_PART, UNKNOWN_SEGMENT)];
+  const placed = word.replace(UNKNOWN_PART, UNKNOWN_SEGMENT);
+  if (!UNKNOWN_START.test(word)) return [placed];
+  return climbsAboveStart(placed) ? [ABOVE_UNKNOWN] : [];
 }
 
 export function placedPaths(words: readonly string[], cwd: string, home: string): string[] {

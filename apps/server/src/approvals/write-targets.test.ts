@@ -69,6 +69,20 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it('places a path that climbs above its leading variable outside every folder', () => {
+    const above = { known: [], byLiteralPart: ['/spark-unknown-parent'] };
+    expect(placed('echo x > $DIR/../../etc/x')).toEqual(above);
+    expect(placed('cp a $DIR/../../etc/x')).toEqual(above);
+    expect(placed('tee ${DIR}/a/../../x')).toEqual(above);
+  });
+
+  it('skips a path under its leading variable that does not climb above it', () => {
+    expect(placed('echo x > $DIR/a/../b && cp a $DIR/notes.txt')).toEqual({
+      known: [],
+      byLiteralPart: [],
+    });
+  });
+
   it('reads a leading $HOME as the home folder', () => {
     expect(placed('cp a $HOME/.zshrc && touch "${HOME}/$X"')).toEqual({
       known: ['/home/.zshrc'],
