@@ -147,6 +147,17 @@ describe('finished tool calls', () => {
 });
 
 describe('repeat note', () => {
+  it('names a repeated command by its command text, not the tool title', () => {
+    const terminal = call({ title: 'Terminal', target: '{"command":"cat does-not-exist.txt"}' });
+    const { repeats } = run([terminal, terminal, terminal]);
+    expect(repeats[2]?.title).toBe('cat does-not-exist.txt');
+    expect(repeatNote(repeats[2]!, LEAD_AGENT)).toContain(
+      'the same command 3 times: cat does-not-exist.txt,',
+    );
+    const unknown = call({ title: 'Terminal', target: '' });
+    expect(run([unknown, unknown, unknown]).repeats[2]?.title).toBe('Terminal');
+  });
+
   it('names the repeated call and asks for a change of approach', () => {
     const note = repeatNote(
       { shape: 'same', length: 1, count: 3, kind: 'execute', title: 'Run `pnpm test`' },

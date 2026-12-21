@@ -74,6 +74,23 @@ export function fingerprint(call: SeenCall): string {
   return JSON.stringify([call.kind, what, paths, call.failed ? 'failed' : 'done']);
 }
 
+const COMMAND_INPUT = /"command":("(?:[^"\\]|\\.)*")/;
+
+function commandOf(target: string): string | null {
+  const quoted = COMMAND_INPUT.exec(target)?.[1];
+  if (!quoted) return null;
+  try {
+    const command: unknown = JSON.parse(quoted);
+    return typeof command === 'string' && command.trim() !== '' ? tidy(command) : null;
+  } catch {
+    return null;
+  }
+}
+
+function callName(call: SeenCall): string {
+  return (call.kind === 'execute' ? commandOf(call.target) : null) ?? call.title;
+}
+
 function repeatsFrom(prints: readonly string[], length: number): number {
   const tail = prints.slice(-length);
   let count = 0;
@@ -94,7 +111,7 @@ function tailCycle(history: readonly Entry[]): Repeat | null {
     const count = repeatsFrom(prints, length);
     if (count < REPEATS_TO_FLAG) continue;
     const first = history[history.length - length]!.call;
-    return { shape: 'cycle', length, count, kind: first.kind, title: first.title };
+    return { shape: 'cycle', length, count, kind: first.kind, title: callName(first) };
   }
   return null;
 }
@@ -104,7 +121,7 @@ function sameCall(history: readonly Entry[]): Repeat | null {
   if (!last) return null;
   const count = history.filter((entry) => entry.print === last.print).length;
   if (count < REPEATS_TO_FLAG) return null;
-  return { shape: 'same', length: 1, count, kind: last.call.kind, title: last.call.title };
+  return { shape: 'same', length: 1, count, kind: last.call.kind, title: callName(last.call) };
 }
 
 export function seeCall(
