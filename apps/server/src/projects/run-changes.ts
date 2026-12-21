@@ -22,6 +22,7 @@ import {
 import { laneOfRun } from '../persistence/worktrees.ts';
 import { readBefore, type FileBefore } from './file-before.ts';
 import { relativeInside } from './path-policy.ts';
+import { AMBIGUOUS_REASON, attributeRunChanges } from './run-attribution.ts';
 import { liveRunBase, runBaseUntil } from './run-base.ts';
 import { gitChanges, isGitWorkTree, takeGitSnapshot } from './snapshot.ts';
 
@@ -184,10 +185,12 @@ function unrevertibleReason(run: {
   working: boolean;
   revertedAt: string | null;
   files: readonly RunChange[];
+  ambiguous: boolean;
 }): string | null {
   if (run.working) return 'The run is still working.';
   if (run.revertedAt) return 'This run was already reverted.';
   if (run.files.length === 0) return 'No files changed since the run started.';
+  if (run.ambiguous) return AMBIGUOUS_REASON;
   return null;
 }
 
@@ -218,20 +221,22 @@ export async function runChanges(
     const files = await changesWhilePresent(source.gitRoot, async () =>
       gitChanges(source.gitRoot, await runBaseUntil(source.gitRoot, ref, end, stacked), end),
     );
-    return removed(files ?? []);
+    return removed((await attributeRunChanges(db, runId, snapshot.root, files ?? [])).files);
   }
-  const files =
+  const listed =
     snapshot.kind === 'git' && ref
       ? await changesWhilePresent(snapshot.root, async () =>
           gitChanges(snapshot.root, await liveRunBase(snapshot.root, ref, stacked)),
         )
       : (await backupChanges(await listBackups(db, runId), snapshot.root)).map((c) => c.change);
-  if (files === null) return removed([]);
+  if (listed === null) return removed([]);
+  const { files, ambiguous } = await attributeRunChanges(db, runId, snapshot.root, listed);
   const status = runStatusSchema.parse(state.status);
   const reason = unrevertibleReason({
     working: !live && !isTerminalRunStatus(status),
     revertedAt,
     files,
+    ambiguous,
   });
   return { revertible: reason === null, revertedAt, files, reason };
 }

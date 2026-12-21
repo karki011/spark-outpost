@@ -24,6 +24,7 @@ import {
   type RunSnapshot,
 } from '../persistence/run-snapshots.ts';
 import { relativeInside } from './path-policy.ts';
+import { AMBIGUOUS_REASON, ownerOf, runAttribution, type Attribution } from './run-attribution.ts';
 import {
   changedSinceRun,
   entriesAt,
@@ -61,6 +62,7 @@ interface RevertPlan {
   restore: RunChange[];
   skipped: RunChange[];
   rows: NewFileRevert[];
+  ambiguous: boolean;
   apply(): Promise<void>;
 }
 
@@ -68,10 +70,18 @@ interface Sorted {
   restore: RunChange[];
   skipped: RunChange[];
   rows: NewFileRevert[];
+  ambiguous: boolean;
 }
 
 function emptySorted(): Sorted {
-  return { restore: [], skipped: [], rows: [] };
+  return { restore: [], skipped: [], rows: [], ambiguous: false };
+}
+
+function ownFate(sorted: Sorted, fate: FileFate, path: string, mine: Attribution | null): FileFate {
+  const owner = ownerOf(path, mine);
+  if (owner === 'other') return 'already';
+  if (owner === 'unsure' && fate !== 'already') sorted.ambiguous = true;
+  return owner === 'shared' && fate === 'restore' ? 'skip' : fate;
 }
 
 function sortInto(sorted: Sorted, fate: FileFate, file: RunChange, row: NewFileRevert): void {
@@ -87,6 +97,7 @@ async function gitPlan(
   root: string,
   ref: string,
   end: string,
+  mine: Attribution | null,
 ): Promise<RevertPlan | null> {
   const later = await laterRunsOnRoot(db, runId, root);
   const nextRef = later.find((other) => other.kind === 'git')?.ref ?? null;
@@ -108,7 +119,7 @@ async function gitPlan(
         beforeBlob: now?.blob ?? null,
         afterBlob: before?.blob ?? null,
       };
-      sortInto(sorted, fileFate(states, same), file, row);
+      sortInto(sorted, ownFate(sorted, fileFate(states, same), file.path, mine), file, row);
     }
     return { ...sorted, apply: () => revertGitChanges(root, base, sorted.restore) };
   });
@@ -124,6 +135,7 @@ async function filesPlan(
   runId: string,
   root: string,
   backups: readonly FileBackup[],
+  mine: Attribution | null,
 ): Promise<RevertPlan> {
   const laterRunIds = (await laterRunsOnRoot(db, runId, root)).map((other) => other.runId);
   const sorted = emptySorted();
@@ -138,12 +150,14 @@ async function filesPlan(
     const seen = new Map([[backup.path, current]]);
     const moved = await changedSinceRun(db, runId, laterRunIds, wanted, seen);
     const file = { path: relative, change: backupChange(backup, current) };
-    sortInto(sorted, moved ? 'skip' : 'restore', file, {
+    const fate = ownFate(sorted, moved ? 'skip' : 'restore', relative, mine);
+    if (fate === 'already') continue;
+    sortInto(sorted, fate, file, {
       path: relative,
       beforeBlob: null,
       afterBlob: null,
     });
-    if (!moved) restoring.push(backup);
+    if (fate === 'restore') restoring.push(backup);
   }
   return { ...sorted, apply: () => restoreBackups(restoring.map((backup) => ({ backup }))) };
 }
@@ -154,14 +168,15 @@ async function planFor(
   snapshot: RunSnapshot,
   endRef: string | null,
 ): Promise<RevertPlan | null | 'no-end'> {
+  const mine = await runAttribution(db, runId, snapshot.root);
   if (snapshot.kind === 'git' && snapshot.ref) {
     if (!endRef) return 'no-end';
-    return gitPlan(db, runId, snapshot.root, snapshot.ref, endRef);
+    return gitPlan(db, runId, snapshot.root, snapshot.ref, endRef, mine);
   }
   const backups = await listBackups(db, runId);
   const ends = await listBackupEnds(db, runId);
   if (ends.length < backups.length) return 'no-end';
-  return filesPlan(db, runId, snapshot.root, backups);
+  return filesPlan(db, runId, snapshot.root, backups, mine);
 }
 
 interface Planned {
@@ -199,6 +214,7 @@ async function planRunRevert(db: Queryable, workspaceId: string, runId: string):
   const plan = await planFor(db, runId, snapshot, state.endRef);
   if (plan === 'no-end') return refused(revertedAt, REASONS.noEnd);
   if (!plan) return refused(revertedAt, REMOVED_FOLDER_REASON);
+  if (plan.ambiguous) return refused(revertedAt, AMBIGUOUS_REASON);
   if (plan.restore.length === 0) {
     const reason = plan.skipped.length > 0 ? REASONS.allSkipped : REASONS.nothing;
     return refused(revertedAt, reason, plan);

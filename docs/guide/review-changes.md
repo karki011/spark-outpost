@@ -18,7 +18,7 @@ Keep or undo agent changes. About 2 minutes.
 
 ![The Changes drawer with the file list and a diff](images/chats-and-modes-diff-drawer-light.png)
 
-With several linked repos the list groups by repo and branch; **All repos** narrows it to one.
+With several repos, files group by repo and branch; **All repos** narrows to one.
 
 A file git isn't tracking yet shows **U** and **untracked**.
 
@@ -50,7 +50,7 @@ Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, 
 
 **Revert file** restores or deletes one file, refusing one changed since. Commits and pushes stay; the agent is told next turn.
 
-Only the agent's own edits count, not changes pulled from the main branch. Without git, a command's changes go unseen.
+Only the agent's own edits count: not changes from main, nor another chat's in the same folder. Without git, a command's changes go unseen.
 
 Writes elsewhere show under **Changed outside this chat's folders**, uncounted.
 

@@ -17,6 +17,8 @@ export interface Ops {
   link?: Record<string, string>;
   chmod?: Record<string, number>;
   writeAt?: Record<string, string>;
+  unannounced?: Record<string, string>;
+  shell?: boolean;
   fail?: string;
 }
 
@@ -27,6 +29,10 @@ async function apply(root: string, ops: Ops): Promise<void> {
       content,
     ]),
     ...Object.entries(ops.writeAt ?? {}),
+    ...Object.entries(ops.unannounced ?? {}).map(([name, content]): [string, string] => [
+      path.join(root, name),
+      content,
+    ]),
   ];
   for (const [target, content] of writes) {
     await mkdir(path.dirname(target), { recursive: true });
@@ -68,7 +74,9 @@ export function scriptedAgent(queue: Ops[]): Provider {
         turn.observe?.(seen);
         yield seen;
       }
-      const step = { name: 'Edit files', tool: true, toolKind: 'edit' };
+      const step = ops.shell
+        ? { name: 'Run a command', tool: true, toolKind: 'execute' }
+        : { name: 'Edit files', tool: true, toolKind: 'edit' };
       const started: ProviderOutput = { kind: 'step_started', ...step };
       turn.observe?.(started);
       yield started;
