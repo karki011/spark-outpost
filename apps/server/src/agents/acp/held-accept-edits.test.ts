@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
-import { createEditsHold, holdAcceptEdits } from './held-accept-edits.ts';
+import { UNGATED_TITLE, createEditsHold, holdAcceptEdits } from './held-accept-edits.ts';
 
 const SESSION = 's1';
 
@@ -35,6 +35,10 @@ function optionsUpdate(currentValue: string) {
   });
 }
 
+function sentBy(hold: ReturnType<typeof createEditsHold>, request: acp.AnyMessage) {
+  return hold.toAgent(request).message;
+}
+
 function at(value: unknown, path: string): unknown {
   return path
     .split('.')
@@ -44,7 +48,7 @@ function at(value: unknown, path: string): unknown {
 describe('createEditsHold', () => {
   it('runs Claude in default while Spark and the chat see Accept edits', () => {
     const hold = createEditsHold();
-    expect(at(hold.toAgent(setMode(1, 'acceptEdits')), 'params.modeId')).toBe('default');
+    expect(at(sentBy(hold, setMode(1, 'acceptEdits')), 'params.modeId')).toBe('default');
     const update = hold.fromAgent(modeUpdate('default'));
     expect(at(update.message, 'params.update.currentModeId')).toBe('acceptEdits');
     expect(update.send).toEqual([]);
@@ -55,12 +59,12 @@ describe('createEditsHold', () => {
 
   it('sends Manual and other modes as they are', () => {
     const hold = createEditsHold();
-    hold.toAgent(setMode(1, 'acceptEdits'));
-    expect(at(hold.toAgent(setMode(2, 'default')), 'params.modeId')).toBe('default');
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    expect(at(sentBy(hold, setMode(2, 'default')), 'params.modeId')).toBe('default');
     expect(at(hold.fromAgent(modeUpdate('default')).message, 'params.update.currentModeId')).toBe(
       'default',
     );
-    expect(at(hold.toAgent(setMode(3, 'plan')), 'params.modeId')).toBe('plan');
+    expect(at(sentBy(hold, setMode(3, 'plan')), 'params.modeId')).toBe('plan');
   });
 
   it('turns the mode back when Claude switches itself to Accept edits, once', () => {
@@ -79,7 +83,7 @@ describe('createEditsHold', () => {
     expect(hold.fromAgent(modeUpdate('acceptEdits')).send).toHaveLength(1);
   });
 
-  it('tries again when Claude refuses the reset, and again on its next Accept edits report', () => {
+  it('tries again when Claude refuses the reset, then stops the turn and the next prompt', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const hold = createEditsHold();
     let sent = hold.fromAgent(modeUpdate('acceptEdits')).send[0]!;
@@ -91,15 +95,34 @@ describe('createEditsHold', () => {
       expect(at(again.send[0]!, 'params.modeId')).toBe('default');
       sent = again.send[0]!;
     }
-    expect(refused(sent).send).toEqual([]);
+    const stopped = refused(sent);
+    expect(at(stopped.send[0]!, 'method')).toBe('session/cancel');
+    expect(at(stopped.message, 'params.update._meta.jetbrains.air.sessionFailure.title')).toBe(
+      UNGATED_TITLE,
+    );
     expect(errors).toHaveBeenCalledTimes(3);
-    expect(hold.fromAgent(modeUpdate('acceptEdits')).send).toHaveLength(1);
+    const prompt = message({ id: 9, method: 'session/prompt', params: { sessionId: SESSION } });
+    const blocked = hold.toAgent(prompt);
+    expect(at(blocked.message, 'params.modeId')).toBe('default');
+    expect(at(blocked.reply, 'error.message')).toBe(UNGATED_TITLE);
+    hold.fromAgent(message({ id: at(blocked.message, 'id'), result: {} }));
+    expect(hold.toAgent(prompt)).toEqual({ message: prompt, reply: null });
+    errors.mockRestore();
+  });
+
+  it('does not retry a refused reset once the chat has left Accept edits', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const hold = createEditsHold();
+    const sent = hold.fromAgent(modeUpdate('acceptEdits')).send[0]!;
+    sentBy(hold, setMode(2, 'plan'));
+    const late = hold.fromAgent(message({ id: at(sent, 'id'), error: { code: 1, message: 'no' } }));
+    expect(late).toEqual({ message: null, send: [] });
     errors.mockRestore();
   });
 
   it('lets go when Claude moves to another mode, such as Plan', () => {
     const hold = createEditsHold();
-    hold.toAgent(setMode(1, 'acceptEdits'));
+    sentBy(hold, setMode(1, 'acceptEdits'));
     expect(at(hold.fromAgent(modeUpdate('plan')).message, 'params.update.currentModeId')).toBe(
       'plan',
     );
@@ -110,7 +133,8 @@ describe('createEditsHold', () => {
 
   it('shows Accept edits in the answer to a mode change made through the config option', () => {
     const hold = createEditsHold();
-    const sent = hold.toAgent(
+    const sent = sentBy(
+      hold,
       message({
         id: 7,
         method: 'session/set_config_option',
@@ -129,7 +153,7 @@ describe('createEditsHold', () => {
 
   it('turns a session that opens in Accept edits back to default', () => {
     const hold = createEditsHold();
-    hold.toAgent(message({ id: 1, method: 'session/load', params: { sessionId: SESSION } }));
+    sentBy(hold, message({ id: 1, method: 'session/load', params: { sessionId: SESSION } }));
     const opened = hold.fromAgent(
       message({
         id: 1,

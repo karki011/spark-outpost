@@ -65,12 +65,52 @@ function shownAsHeld(result: Fields): Fields {
   };
 }
 
+interface Sent {
+  message: acp.AnyMessage;
+  reply: acp.AnyMessage | null;
+}
+
+export const UNGATED_TITLE =
+  'Claude would not leave its own Accept edits, so Spark stopped the turn before a command could run without asking. Send again to retry.';
+
+function stoppedTurn(sessionId: string): acp.AnyMessage {
+  const sessionFailure = { severity: 'error', title: UNGATED_TITLE, category: 'provider_error' };
+  return {
+    jsonrpc: '2.0',
+    method: acp.methods.client.session.update,
+    params: {
+      sessionId,
+      update: {
+        sessionUpdate: 'session_info_update',
+        _meta: { jetbrains: { air: { sessionFailure } } },
+      },
+    },
+  } as acp.AnyMessage;
+}
+
+function cancelTurn(sessionId: string): acp.AnyMessage {
+  return {
+    jsonrpc: '2.0',
+    method: acp.methods.agent.session.cancel,
+    params: { sessionId },
+  } as acp.AnyMessage;
+}
+
+function refusedPrompt(id: unknown): acp.AnyMessage {
+  return {
+    jsonrpc: '2.0',
+    id,
+    error: { code: -32603, message: UNGATED_TITLE },
+  } as acp.AnyMessage;
+}
+
 export function createEditsHold() {
   const held = new Set<string>();
   const inAgent = new Map<string, string>();
   const requests = new Map<string | number, string | null>();
   const resets = new Map<string, string>();
   const tries = new Map<string, number>();
+  const ungated = new Set<string>();
   let injected = 0;
 
   const runPlainly = (sessionId: string): acp.AnyMessage => {
@@ -89,11 +129,15 @@ export function createEditsHold() {
     const other = reported.find((mode) => mode !== HELD_MODE && mode !== RUN_MODE);
     if (other !== undefined && !switched) {
       held.delete(sessionId);
+      ungated.delete(sessionId);
       inAgent.set(sessionId, other);
       return [];
     }
     if (!switched) {
-      if (reported.length > 0) inAgent.set(sessionId, RUN_MODE);
+      if (reported.length > 0) {
+        inAgent.set(sessionId, RUN_MODE);
+        ungated.delete(sessionId);
+      }
       return [];
     }
     held.add(sessionId);
@@ -102,39 +146,47 @@ export function createEditsHold() {
     return [runPlainly(sessionId)];
   };
 
-  const resetAnswered = (id: string, error: unknown): acp.AnyMessage[] => {
+  const resetAnswered = (id: string, error: unknown): Passed => {
     const sessionId = resets.get(id);
     resets.delete(id);
-    if (sessionId === undefined) return [];
-    if (error === null) {
+    if (sessionId === undefined) return { message: null, send: [] };
+    if (error === null || !held.has(sessionId)) {
       tries.delete(sessionId);
-      return [];
+      if (error === null) ungated.delete(sessionId);
+      return { message: null, send: [] };
     }
     const tried = (tries.get(sessionId) ?? 0) + 1;
     tries.set(sessionId, tried);
     console.error(`Claude refused to leave Accept edits (try ${tried} of ${RESET_TRIES})`, error);
-    if (tried < RESET_TRIES) return [runPlainly(sessionId)];
-    inAgent.delete(sessionId);
+    if (tried < RESET_TRIES) return { message: null, send: [runPlainly(sessionId)] };
     tries.delete(sessionId);
-    return [];
+    inAgent.delete(sessionId);
+    ungated.add(sessionId);
+    return { message: stoppedTurn(sessionId), send: [cancelTurn(sessionId)] };
   };
 
-  const toAgent = (message: acp.AnyMessage): acp.AnyMessage => {
+  const toAgent = (message: acp.AnyMessage): Sent => {
     const fields = message as Fields;
     const method = text(fields.method);
-    if (method === null) return message;
+    if (method === null) return { message, reply: null };
     const params = objectFields(fields.params);
     const sessionId = text(params.sessionId);
+    if (method === acp.methods.agent.session.prompt && sessionId && ungated.has(sessionId)) {
+      inAgent.set(sessionId, HELD_MODE);
+      return { message: runPlainly(sessionId), reply: refusedPrompt(fields.id) };
+    }
     if ('id' in fields) requests.set(fields.id as string | number, sessionId);
     const mode = requestedMode(method, params);
-    if (sessionId === null || mode === null) return message;
+    if (sessionId === null || mode === null) return { message, reply: null };
     if (mode !== HELD_MODE) {
       held.delete(sessionId);
-      return message;
+      ungated.delete(sessionId);
+      return { message, reply: null };
     }
     held.add(sessionId);
     inAgent.set(sessionId, RUN_MODE);
-    return { ...fields, params: withRequestedMode(method, params, RUN_MODE) } as acp.AnyMessage;
+    const sent = { ...fields, params: withRequestedMode(method, params, RUN_MODE) };
+    return { message: sent as acp.AnyMessage, reply: null };
   };
 
   const fromAgent = (message: acp.AnyMessage): Passed => {
@@ -164,7 +216,7 @@ export function createEditsHold() {
     if (method !== null || !('id' in fields)) return { message, send: [] };
     const id = fields.id as string | number;
     if (typeof id === 'string' && id.startsWith(INJECTED_PREFIX)) {
-      return { message: null, send: resetAnswered(id, 'error' in fields ? fields.error : null) };
+      return resetAnswered(id, 'error' in fields ? fields.error : null);
     }
     const asked = requests.get(id);
     requests.delete(id);
@@ -182,8 +234,12 @@ export function createEditsHold() {
 export function holdAcceptEdits(stream: acp.Stream): acp.Stream {
   const hold = createEditsHold();
   const writer = stream.writable.getWriter();
+  let toClient: TransformStreamDefaultController<acp.AnyMessage> | null = null;
   const readable = stream.readable.pipeThrough(
     new TransformStream<acp.AnyMessage, acp.AnyMessage>({
+      start(controller) {
+        toClient = controller;
+      },
       async transform(message, controller) {
         const { message: passed, send } = hold.fromAgent(message);
         if (passed) controller.enqueue(passed);
@@ -192,7 +248,11 @@ export function holdAcceptEdits(stream: acp.Stream): acp.Stream {
     }),
   );
   const writable = new WritableStream<acp.AnyMessage>({
-    write: (message) => writer.write(hold.toAgent(message)),
+    async write(message) {
+      const { message: sent, reply } = hold.toAgent(message);
+      await writer.write(sent);
+      if (reply) toClient?.enqueue(reply);
+    },
     close: () => writer.close(),
     abort: (reason) => writer.abort(reason),
   });
