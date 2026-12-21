@@ -26,6 +26,7 @@ export interface RepeatWatchOptions {
 export interface RepeatWatcher {
   observe(output: ProviderOutput): void;
   settled(): Promise<void>;
+  finish(): Promise<void>;
 }
 
 interface Track {
@@ -71,10 +72,14 @@ export function watchRepeats(options: RepeatWatchOptions): RepeatWatcher {
     const call = withoutSecretValues(repeat.title, secrets).slice(0, 200);
     record({ repeating: true, what, count: repeat.count, call });
   };
+  const clear = (track: Track) => {
+    if (track.shown === null) return;
+    track.shown = null;
+    if (!anyShown()) record({ repeating: false });
+  };
   const progressed = (agent: string, track: Track) => {
-    const wasShown = track.shown !== null;
+    clear(track);
     tracks.set(agent, freshTrack());
-    if (wasShown && !anyShown()) record({ repeating: false });
   };
   return {
     observe(output) {
@@ -85,11 +90,16 @@ export function watchRepeats(options: RepeatWatchOptions): RepeatWatcher {
       const next = seeCall(track.loop, seen.call);
       if (next.progress) return progressed(seen.agent, track);
       track.loop = next.state;
-      if (!next.repeat) return;
+      if (!next.repeat) return clear(track);
       if (track.noted) return show(track, next.repeat);
       track.noted = true;
       note(next.repeat, seen.agent);
     },
     settled: () => work.then(() => undefined),
+    finish() {
+      if (anyShown()) record({ repeating: false });
+      for (const track of tracks.values()) track.shown = null;
+      return work.then(() => undefined);
+    },
   };
 }

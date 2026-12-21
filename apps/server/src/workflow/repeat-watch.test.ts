@@ -25,6 +25,22 @@ const edit: ProviderOutput = {
   toolKind: 'edit',
   diffs: [{ path: 'a.ts', oldText: 'a', newText: 'b' }],
 };
+const read = (path: string): ProviderOutput => ({
+  kind: 'step_finished',
+  name: `Read ${path}`,
+  tool: true,
+  toolKind: 'read',
+  target: path,
+  path,
+});
+const poll: ProviderOutput = {
+  kind: 'step_finished',
+  name: 'TaskOutput',
+  tool: true,
+  toolKind: 'other',
+  target: '{"task_id":"task-1"}',
+  waits: true,
+};
 const fromSubagent = (output: ProviderOutput): ProviderOutput =>
   ({
     ...output,
@@ -52,11 +68,12 @@ function watched(steer: SteerNote | null = async () => true) {
       return null;
     },
   });
+  const finish = () => watcher.finish();
   const see = (...outputs: ProviderOutput[]) => {
     for (const output of outputs) watcher.observe(output);
     return watcher.settled();
   };
-  return { see, records, notes, lines };
+  return { see, finish, records, notes, lines };
 }
 
 describe('repeat watch', () => {
@@ -83,6 +100,37 @@ describe('repeat watch', () => {
     expect(records.at(-1)).toEqual({ repeating: false });
     await see(test, test, test);
     expect(notes).toHaveLength(2);
+  });
+
+  it('clears the repeating state once the agent makes a different call', async () => {
+    const { see, records } = watched();
+    await see(test, test, test, test, read('b.ts'));
+    expect(records.at(-1)).toEqual({ repeating: false });
+    await see(read('c.ts'));
+    expect(records).toHaveLength(2);
+  });
+
+  it('clears a shown repeat when the turn finishes', async () => {
+    const { see, finish, records } = watched();
+    await see(test, test, test, test);
+    await finish();
+    expect(records.at(-1)).toEqual({ repeating: false });
+    await finish();
+    expect(records).toHaveLength(2);
+  });
+
+  it('records nothing at the end when nothing was shown', async () => {
+    const { see, finish, records } = watched();
+    await see(test, test, test);
+    await finish();
+    expect(records).toEqual([]);
+  });
+
+  it('never flags waits on sub-agents or background work', async () => {
+    const { see, notes, records } = watched();
+    await see(poll, poll, poll, poll, poll);
+    expect(notes).toEqual([]);
+    expect(records).toEqual([]);
   });
 
   it('does not clear for progress when nothing was shown', async () => {

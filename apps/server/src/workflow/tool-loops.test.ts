@@ -120,6 +120,13 @@ describe('finished tool calls', () => {
     });
   });
 
+  it('leaves out waits and sleeping polls', () => {
+    expect(finished({ toolKind: 'other', name: 'TaskOutput', waits: true })).toBeNull();
+    expect(finished({ toolKind: 'execute', target: 'sleep 60 && gh run view 1' })).toBeNull();
+    expect(finished({ toolKind: 'execute', target: 'cd app; sleep 30; gh pr checks' })).toBeNull();
+    expect(finished({ toolKind: 'execute', target: 'pnpm test:sleep 3' })).not.toBeNull();
+  });
+
   it('keeps a sub-agent apart from the lead', () => {
     expect(finished({ subagent: 'task-1' })?.agent).toBe('task-1');
   });

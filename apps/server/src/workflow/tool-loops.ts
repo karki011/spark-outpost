@@ -36,6 +36,7 @@ export interface LoopState {
 export const NO_LOOP: LoopState = { history: [] };
 
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
+const SLEEPS = /(^|[;&|(]\s*)sleep\s+\d/;
 
 function changesFile(diff: ProviderDiff): boolean {
   return 'withheld' in diff || diff.oldText !== diff.newText;
@@ -43,7 +44,9 @@ function changesFile(diff: ProviderDiff): boolean {
 
 export function seenCallOf(output: ProviderOutput): { agent: string; call: SeenCall } | null {
   if (output.kind !== 'step_finished' || output.tool !== true) return null;
+  if (output.waits === true) return null;
   const kind = output.toolKind ?? 'other';
+  if (kind === 'execute' && SLEEPS.test(output.target ?? output.name)) return null;
   const failed = output.failed === true;
   const diffPaths = (output.diffs ?? []).map((diff) => diff.path);
   const changedFile =

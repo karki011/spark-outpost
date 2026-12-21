@@ -142,7 +142,7 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
     },
     async dispose() {
       clearInterval(timer);
-      await repeats.settled();
+      await repeats.finish();
       if (flagged) record(false);
       flagged = false;
       await writing;
