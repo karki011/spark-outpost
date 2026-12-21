@@ -1,6 +1,7 @@
 import type { ChatAsk, ThreadReport } from '@spark-outpost/contracts';
 import { listChatAsks } from '../src/persistence/chat-asks.ts';
 import { getThread } from '../src/persistence/threads.ts';
+import { RESULT_NUDGES_MAX } from '../src/threads/result-nudge.ts';
 import { startHeldThread } from '../src/threads/start.ts';
 import { fakeTarget, finishTurn } from './chat-ask-fixtures.ts';
 import type { TestDb } from './support.ts';
@@ -41,6 +42,10 @@ export async function endTask(
   status: 'succeeded' | 'failed' | 'cancelled' = 'succeeded',
   reply: string = REPORT_REPLY,
 ): Promise<void> {
+  await t.db.query('UPDATE chat_asks SET result_nudges = $2 WHERE id = $1', [
+    task.askId,
+    RESULT_NUDGES_MAX,
+  ]);
   await finishTurn(t, task.runId, status, reply);
 }
 

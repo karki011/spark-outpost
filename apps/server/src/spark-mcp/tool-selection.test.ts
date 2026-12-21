@@ -20,6 +20,7 @@ const NOTHING: SparkAvailability = {
   chat_messages: false,
   threads: false,
   thread_stop: false,
+  thread_result: false,
   calendar_read: false,
   calendar_edit: false,
   meetings: false,
@@ -66,6 +67,7 @@ const GROUPS: [keyof SparkAvailability, string[]][] = [
   ['chat_messages', ['spark_send_to_chat']],
   ['threads', ['spark_threads']],
   ['thread_stop', ['spark_stop_chat']],
+  ['thread_result', ['spark_thread_result']],
   ['ticket_create', ['spark_create_ticket']],
   ['jira', ['spark_jira', 'spark_jira_edit']],
   ['servicenow', ['spark_servicenow', 'spark_servicenow_edit']],
@@ -81,6 +83,7 @@ const reviewNames = sparkToolsFor({ reviewRun: true }, EVERYTHING_AVAILABLE).map
 
 const WITHHELD_FROM_ASK_SPARK = [
   'spark_threads',
+  'spark_thread_result',
   'spark_push',
   'spark_pull_request',
   'spark_pr_follow_up',

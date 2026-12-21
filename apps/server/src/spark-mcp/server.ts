@@ -53,6 +53,7 @@ import { publishTools } from './tools/publish-tools.ts';
 import { runTool } from './tools/run-tool.ts';
 import { mcpServersTool } from './tools/mcp-tool.ts';
 import { threadsTool } from './tools/threads-tool.ts';
+import { threadResultTool } from './tools/thread-result-tool.ts';
 import { setupTools } from './tools/setup-tools.ts';
 import { taskTool } from './tools/task-tool.ts';
 import { teammatesTool } from './tools/teammates-tool.ts';
@@ -109,6 +110,7 @@ export const SPARK_TOOLS: readonly SparkTool[] = [
   ...mcpActionTools,
   prepareSetupTool,
   threadsTool,
+  threadResultTool,
   ...browserTools,
   macAppsTool,
   macReadTool,
@@ -230,6 +232,7 @@ export const CHAT_TURN_ONLY: ReadonlySet<string> = new Set([
   'spark_pr_follow_up_round',
   'spark_terminal_run',
   'spark_threads',
+  'spark_thread_result',
   'spark_browser_sign_in',
   'spark_artifact',
   'spark_map_note',

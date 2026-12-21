@@ -13,29 +13,31 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 | Part                                          | Comes from                                                              |
 | --------------------------------------------- | ----------------------------------------------------------------------- |
 | **Status**                                    | Spark. A failed, stopped or blocked thread reads **Needs you** with why |
-| **Changed**, **Result**                       | The thread's reply                                                      |
-| **Branch and pull request**                   | Spark's own record: branch, committed, pushed, pull request             |
-| **Risks**, **Blockers**                       | The thread's reply; **None stated** when it named none                  |
-| [**Suggested threads**](suggested-threads.md) | The thread's reply                                                      |
+| **Changed**, **Result**                       | Its `spark_thread_result` call, or its reply                            |
+| **Branch and pull request**                   | Spark's own record: committed, pushed, pull request                     |
+| **Risks**, **Blockers**                       | Its reply, or **None stated**                                           |
+| [**Suggested threads**](suggested-threads.md) | Its reply                                                               |
 | **Also said**                                 | The rest of its reply                                                   |
 
-The camp conversation shows a folded **Report** with the thread's current status, unfolded for **Needs you**; its words are unchecked.
+Request review reads **Ready for review**. With no result, Spark asks again, twice at most, unless stopped or failed.
 
-A report is for the parent chat's agent and [never your message](chat-messages.md): it starts a turn there after any running one and allows no push or pull request. There the agent may message and stop only its own threads.
+The camp conversation shows a folded **Report** with the thread's status, open for **Needs you**; its words are unchecked.
+
+A report is for the parent chat's agent and [never your message](chat-messages.md): it waits for any running turn and allows no push or pull request. There the agent may message and stop only its own threads.
 
 Typing in a thread updates its row only.
 
 ## When a Held thread starts
 
-| It waits for                    | Spark                                                              |
-| ------------------------------- | ------------------------------------------------------------------ |
-| Threads that all reported       | Starts it                                                          |
-| One that failed or was stopped  | Keeps it **Held** and says which one; **Start anyway** starts it   |
-| One you deleted or archived     | Stops waiting for that one                                         |
-| A thread it is stacked on       | First commits that chat's kept changes on its branch, never pushed |
-| Anything, while Spark is paused | Waits until you resume                                             |
+| It waits for                    | Spark                                                |
+| ------------------------------- | ---------------------------------------------------- |
+| Threads that all reported       | Starts it                                            |
+| One that failed or was stopped  | Keeps it **Held**; **Start anyway** starts it        |
+| One you deleted or archived     | Stops waiting for that one                           |
+| A thread it is stacked on       | First commits that chat's kept changes, never pushed |
+| Anything, while Spark is paused | Waits until you resume                               |
 
-If that commit can't be made, it stays **Held**, even after **Start anyway** (on its **Threads** tab row). See [Stacked pull requests](stacked-pull-requests.md).
+If that commit can't be made, it stays **Held**, even after **Start anyway**. See [Stacked pull requests](stacked-pull-requests.md).
 
 ## The wrap-up
 

@@ -16,6 +16,7 @@ const NOTHING_AVAILABLE: SparkAvailability = {
   chat_messages: true,
   threads: false,
   thread_stop: false,
+  thread_result: false,
   calendar_read: false,
   calendar_edit: false,
   meetings: false,

@@ -1,4 +1,5 @@
 import {
+  reportAsksForReview,
   reportBlocked,
   runStatusSchema,
   threadReportSchema,
@@ -70,9 +71,18 @@ function parentOf(row: ThreadSummaryRow): Pick<ThreadFields, 'parent' | 'formerP
   return { formerParent: { title } };
 }
 
+function storedReport(stored: unknown) {
+  return threadReportSchema.safeParse(stored).data ?? null;
+}
+
 function blockedBy(stored: unknown): boolean {
-  const report = threadReportSchema.safeParse(stored);
-  return report.success && reportBlocked(report.data);
+  const report = storedReport(stored);
+  return report !== null && reportBlocked(report);
+}
+
+function reviewRequestedBy(stored: unknown): boolean {
+  const report = storedReport(stored);
+  return report !== null && reportAsksForReview(report);
 }
 
 export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFields {
@@ -87,6 +97,7 @@ export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFiel
     pullRequest: threadPullStateSchema.safeParse(row.thread_pull_state).data ?? null,
     keptChanges: row.thread_kept_changes === true,
     blocked: blockedBy(row.thread_report),
+    reviewRequested: reviewRequestedBy(row.thread_report),
   });
   return { ...count, ...parentOf(row), thread: { position: row.thread_position, status } };
 }

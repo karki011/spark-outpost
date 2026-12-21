@@ -11,6 +11,7 @@ import {
 } from '../persistence/chat-asks.ts';
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
+import { taskAskProgress, taskTurnReplies } from '../persistence/task-asks.ts';
 import {
   insertSuggestions,
   newSuggestionIds,
@@ -25,6 +26,7 @@ import {
 } from '../persistence/threads.ts';
 import { auditAskEnd, storedMessage } from './asks.ts';
 import { reportFacts, type ReadBranchWork } from './report-facts.ts';
+import type { StatedResult } from './stated-result.ts';
 import {
   buildReport,
   recordLine,
@@ -68,12 +70,18 @@ export async function reportOf(
   conversationId: string,
   turn: EndedTurn,
   read?: ReadBranchWork,
+  stated: StatedResult | null = null,
 ): Promise<ThreadReport | null> {
   await keptChangesRecorded(db, conversationId, turn);
   const row = await threadRow(db, conversationId, true);
   if (!row) return null;
   const reply = storableText(redactText(turn.reply));
-  return buildReport({ ...turn, reply }, await reportFacts(db, row, read));
+  return buildReport({ ...turn, reply }, await reportFacts(db, row, read), stated);
+}
+
+async function taskReply(db: Queryable, ended: EndedAsk, nudges: number): Promise<string> {
+  if (nudges === 0) return ended.finalReply;
+  return (await taskTurnReplies(db, ended.ask.id)).join('\n\n');
 }
 
 function outcomeOf(report: ThreadReport): AskOutcome {
@@ -92,13 +100,14 @@ export async function sendReport(
   read?: ReadBranchWork,
 ): Promise<string | null> {
   const { ask } = ended;
+  const progress = await taskAskProgress(db, ask.id);
   const turn = {
     runId: ask.runId,
     status: ended.runStatus,
-    reply: ended.finalReply,
+    reply: await taskReply(db, ended, progress.nudges),
     error: ended.error,
   };
-  const report = await reportOf(db, ask.to.id, turn, read);
+  const report = await reportOf(db, ask.to.id, turn, read, progress.stated);
   if (!report) return null;
   const userStarted = await startedByUser(db, ask.to.id);
   const reportId = await withTransaction(db, async (client) => {
