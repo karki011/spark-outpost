@@ -65,6 +65,17 @@ function shownAsHeld(result: Fields): Fields {
   };
 }
 
+interface Switching {
+  sessionId: string;
+  held: boolean;
+  ungated: boolean;
+}
+
+function modeOption(result: Fields): boolean {
+  const options = Array.isArray(result.configOptions) ? result.configOptions : [];
+  return options.some((option) => objectFields(option).id === MODE_CONFIG);
+}
+
 interface Sent {
   message: acp.AnyMessage;
   reply: acp.AnyMessage | null;
@@ -98,20 +109,28 @@ export function createEditsHold() {
   const ungated = new Set<string>();
   const prompts = new Map<string | number, string>();
   const stopping = new Set<string>();
+  const byConfig = new Set<string>();
+  const switching = new Map<string | number, Switching>();
   let injected = 0;
 
   const runPlainly = (sessionId: string): acp.AnyMessage => {
     injected += 1;
     resets.set(`${INJECTED_PREFIX}${injected}`, sessionId);
-    return {
-      jsonrpc: '2.0',
-      id: `${INJECTED_PREFIX}${injected}`,
-      method: acp.methods.agent.session.setMode,
-      params: { sessionId, modeId: RUN_MODE },
-    } as acp.AnyMessage;
+    const request = byConfig.has(sessionId)
+      ? {
+          method: acp.methods.agent.session.setConfigOption,
+          params: { sessionId, configId: MODE_CONFIG, value: RUN_MODE },
+        }
+      : { method: acp.methods.agent.session.setMode, params: { sessionId, modeId: RUN_MODE } };
+    return { jsonrpc: '2.0', id: `${INJECTED_PREFIX}${injected}`, ...request } as acp.AnyMessage;
   };
 
-  const seen = (sessionId: string, reported: readonly string[]): acp.AnyMessage[] => {
+  const seen = (
+    sessionId: string,
+    reported: readonly string[],
+    viaConfig: boolean,
+  ): acp.AnyMessage[] => {
+    if (viaConfig && reported.length > 0) byConfig.add(sessionId);
     const switched = reported.includes(HELD_MODE);
     const other = reported.find((mode) => mode !== HELD_MODE && mode !== RUN_MODE);
     if (other !== undefined && !switched) {
@@ -131,6 +150,13 @@ export function createEditsHold() {
     if (inAgent.get(sessionId) === HELD_MODE) return [];
     inAgent.set(sessionId, HELD_MODE);
     return [runPlainly(sessionId)];
+  };
+
+  const restore = ({ sessionId, held: wasHeld, ungated: wasUngated }: Switching) => {
+    if (wasHeld) held.add(sessionId);
+    else held.delete(sessionId);
+    if (wasUngated) ungated.add(sessionId);
+    else ungated.delete(sessionId);
   };
 
   const resetAnswered = (id: string, error: unknown): Passed => {
@@ -171,6 +197,11 @@ export function createEditsHold() {
     }
     const mode = requestedMode(method, params);
     if (sessionId === null || mode === null) return { message, reply: null };
+    if (method === acp.methods.agent.session.setConfigOption) byConfig.add(sessionId);
+    if ('id' in fields) {
+      const before = { sessionId, held: held.has(sessionId), ungated: ungated.has(sessionId) };
+      switching.set(fields.id as string | number, before);
+    }
     if (mode !== HELD_MODE) {
       held.delete(sessionId);
       ungated.delete(sessionId);
@@ -196,7 +227,7 @@ export function createEditsHold() {
           : update.sessionUpdate === 'config_option_update'
             ? reportedModes(update)
             : [];
-      const send = seen(sessionId, reported);
+      const send = seen(sessionId, reported, update.sessionUpdate === 'config_option_update');
       if (!held.has(sessionId)) return { message, send };
       return {
         message: {
@@ -218,10 +249,13 @@ export function createEditsHold() {
     }
     const asked = requests.get(id);
     requests.delete(id);
+    const switched = switching.get(id);
+    switching.delete(id);
+    if (switched && 'error' in fields) restore(switched);
     const result = objectFields(fields.result);
     const sessionId = asked ?? text(result.sessionId);
     if (sessionId === null || !('result' in fields)) return { message, send: [] };
-    const send = seen(sessionId, reportedModes(result));
+    const send = seen(sessionId, reportedModes(result), modeOption(result));
     if (!held.has(sessionId)) return { message, send };
     return { message: { ...fields, result: shownAsHeld(result) } as acp.AnyMessage, send };
   };

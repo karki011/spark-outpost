@@ -57,6 +57,23 @@ describe('createEditsHold', () => {
     expect(at(options, 'params.update.configOptions.1.currentValue')).toBe('default');
   });
 
+  it('resets through the mode option when Claude reports its mode as one', () => {
+    const hold = createEditsHold();
+    const [reset] = hold.fromAgent(optionsUpdate('acceptEdits')).send;
+    expect(at(reset, 'method')).toBe('session/set_config_option');
+    expect(at(reset, 'params')).toEqual({ sessionId: SESSION, configId: 'mode', value: 'default' });
+  });
+
+  it('keeps holding Accept edits when Claude refuses to switch to another mode', () => {
+    const hold = createEditsHold();
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    hold.fromAgent(message({ id: 1, result: {} }));
+    sentBy(hold, setMode(2, 'plan'));
+    hold.fromAgent(message({ id: 2, error: { code: -32603, message: 'no' } }));
+    const shown = hold.fromAgent(modeUpdate('default')).message;
+    expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
+  });
+
   it('sends Manual and other modes as they are', () => {
     const hold = createEditsHold();
     sentBy(hold, setMode(1, 'acceptEdits'));
