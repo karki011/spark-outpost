@@ -23,6 +23,14 @@ describe('oneTimeRequest', () => {
     expect(oneTimeRequest('I prefer answers that start with the result')).toBe(false);
     expect(oneTimeRequest('From now on, use British spelling')).toBe(false);
   });
+
+  it('lets a lasting cue win over one-task wording', () => {
+    expect(oneTimeRequest('Always squash commits, even for this PR')).toBe(false);
+    expect(oneTimeRequest('Remember that I review right now, every morning')).toBe(false);
+    expect(oneTimeRequest('From now on, answer in bullets, not just for now')).toBe(false);
+    expect(oneTimeRequest('Every time, run the linter, not only this time')).toBe(false);
+    expect(oneTimeRequest('Remember to skip the changelog for this PR')).toBe(true);
+  });
 });
 
 describe('environmentNoise', () => {

@@ -3,8 +3,11 @@ import { memoryLineKey } from '@spark-outpost/contracts';
 const ONE_TIME =
   /\b(?:this time|this once|this one time|just once|just this once|only this time|for now|for today|today only|only today|right now|for the moment|in this chat|for this (?:one|task|change|pr|pull request|branch|ticket|session|chat|run|commit|bug|issue))\b/iu;
 
+const LASTING =
+  /\b(?:always|remember(?! to\b)|from now on|going forward|every time|each time|whenever)\b/iu;
+
 export function oneTimeRequest(text: string): boolean {
-  return ONE_TIME.test(text);
+  return ONE_TIME.test(text) && !LASTING.test(text);
 }
 
 const ENVIRONMENT = new RegExp(
