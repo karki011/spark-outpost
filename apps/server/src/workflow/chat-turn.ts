@@ -2,6 +2,8 @@ import type { RunChanges } from '@spark-outpost/contracts';
 import { prepareTurn } from '../compaction/prepare-turn.ts';
 import { placeChatOrStop } from '../orchestration/chat-place.ts';
 import { handToSparks } from '../orchestration/spark-handoff.ts';
+import type { Handoff } from '../orchestration/spark-child.ts';
+import type { UsageWait } from '../persistence/usage-waits.ts';
 import { withWorkflowReport, workflowTurn } from '../crew-flows/workflow-turn.ts';
 import { isWrapUp } from '../threads/user-asked.ts';
 import { replyToWrapUp } from '../threads/wrap-up-turn.ts';
@@ -93,6 +95,12 @@ async function runAgentCycle(
   await finishRun(append, input.identity, result, true);
 }
 
+async function handOff(h: Handoff, wait: UsageWait): Promise<RunInput | 'finished'> {
+  if (wait.prompt !== null) return { ...h.input, prompt: wait.prompt };
+  const input = await withWorkflowReport(h);
+  return handToSparks({ ...h, input });
+}
+
 const NO_LANE_RUN = 'This workflow run could not be found, so it did not start.';
 
 async function runWorkflowLane(start: Start, input: RunInput): Promise<boolean> {
@@ -133,12 +141,12 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
       const prompted = await withChatPrompt(deps, input);
       return await replyToWrapUp(prompted, lease, input, append, control);
     }
-    input = await withWorkflowReport({ deps, lease, input, append, control });
-    const handed = await handToSparks({ deps, lease, input, append, control });
+    const wait = await deps.runStore.usageWait(lease.runId);
+    const handed = await handOff({ deps, lease, input, append, control }, wait);
     if (handed === 'finished') return;
     const ready = await readyToWork(start, handed);
     if (!ready) return;
-    input = withUsageResumeNote(ready.input, await deps.runStore.usageWait(lease.runId));
+    input = withUsageResumeNote(ready.input, wait);
     clock.mark('work place');
     const prompted = await withChatPrompt(deps, input, ready.prefs);
     const started = { chat: input.identity.threadId, provider: input.provider };
@@ -155,7 +163,12 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
       });
     const reply = await (input.assistant ? untilNextTurn(start, answer) : answer());
     await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
-    held = await holdTurnOnUsageLimit(deps.runStore, lease, { input, reply, append });
+    held = await holdTurnOnUsageLimit(deps.runStore, lease, {
+      input,
+      prompt: handed.prompt,
+      reply,
+      append,
+    });
     if (held) return;
     if (reply.outcome === 'succeeded') await reverted.delivered();
     const turn = { deps: prompted, lease, input, append, control };

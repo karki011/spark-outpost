@@ -27,7 +27,12 @@ import {
 import { crewDrafts } from './builder-drafts.ts';
 import { PublishHoldNotFoundError } from './publish-holds.ts';
 import { listRunLog } from './run-log.ts';
-import { getWorkflowRun, getWorkflowRunOfTurn, listWorkflowRuns } from './run-records.ts';
+import {
+  getWorkflowRun,
+  getWorkflowRunOfTurn,
+  listWorkflowRuns,
+  settleStrandedRuns,
+} from './run-records.ts';
 import { deleteSchedule } from './schedule-records.ts';
 import { deleteTriggers } from './trigger-records.ts';
 import { SparkNotFoundError, startSparkTestRun, startWorkflowRun } from './start-run.ts';
@@ -213,7 +218,8 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
     const id = paramId(req);
     const run = await getWorkflowRun(db, workspaceId, id);
     if (!run || (run.kind === 'review' && isRemote(res))) throw new WorkflowRunNotFoundError();
-    if (run.status === 'running' && run.runId) await stopRun(db, run.runId);
+    const stopped = run.status === 'running' && run.runId ? await stopRun(db, run.runId) : null;
+    if (stopped?.outcome === 'stopped') await settleStrandedRuns(db);
     res.json((await getWorkflowRun(db, workspaceId, id)) ?? run);
   });
 

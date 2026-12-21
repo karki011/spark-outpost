@@ -60,3 +60,5 @@ Weather refreshes every two hours while the map is visible. Leaving Lookout clea
 | **Held**             | It has not started yet; see [when it starts](thread-reports.md) |
 | **Ready for review** | It finished with an open pull request or kept changes           |
 | **Done**             | Finished with nothing left to review, or archived               |
+
+A message to a thread waiting for a usage limit ends the wait.

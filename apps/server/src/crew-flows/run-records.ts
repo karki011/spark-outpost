@@ -17,6 +17,7 @@ import {
 import { storedFailedStepAgent } from './failed-step-agent.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { storedNotChecked, storedOutcome, storedRefusals } from './step-results.ts';
+import { usageWaitsOf, withUsageWait } from './run-usage-waits.ts';
 
 export const STEP_OUTCOME_UNKNOWN = 'Outcome unknown: the worker stopped while this step ran.';
 
@@ -252,15 +253,14 @@ async function spendOf(db: Queryable, ids: readonly string[]): Promise<SpendRow[
 }
 
 export async function assembleRuns(db: Queryable, rows: readonly RunRow[]): Promise<WorkflowRun[]> {
-  const steps = await stepsOf(
+  const ids = rows.map((row) => row.id);
+  const steps = await stepsOf(db, ids);
+  const spend = await spendOf(db, ids);
+  const waits = await usageWaitsOf(
     db,
-    rows.map((row) => row.id),
+    rows.map((row) => row.run_id),
   );
-  const spend = await spendOf(
-    db,
-    rows.map((row) => row.id),
-  );
-  return rows.map((row) => toRun(row, steps, spend));
+  return rows.map((row) => withUsageWait(toRun(row, steps, spend), waits));
 }
 
 export async function getWorkflowRun(

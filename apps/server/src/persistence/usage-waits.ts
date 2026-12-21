@@ -6,22 +6,29 @@ import { assertLeaseHeld, insertRunEvent } from './run-events.ts';
 export interface UsageWait {
   waits: number;
   resume: boolean;
+  prompt: string | null;
 }
 
 export interface UsageHold {
   until: Date;
   worked: boolean;
   progressed: boolean;
+  prompt: string | null;
   notes: readonly RunEvent[];
 }
 
 export async function usageWaitOf(db: Queryable, runId: string): Promise<UsageWait> {
-  const { rows } = await db.query<{ usage_waits: number; usage_wait_resume: boolean }>(
-    'SELECT usage_waits, usage_wait_resume FROM runs WHERE id = $1',
-    [runId],
-  );
+  const { rows } = await db.query<{
+    usage_waits: number;
+    usage_wait_resume: boolean;
+    usage_wait_prompt: string | null;
+  }>('SELECT usage_waits, usage_wait_resume, usage_wait_prompt FROM runs WHERE id = $1', [runId]);
   const row = rows[0];
-  return { waits: row?.usage_waits ?? 0, resume: row?.usage_wait_resume ?? false };
+  return {
+    waits: row?.usage_waits ?? 0,
+    resume: row?.usage_wait_resume ?? false,
+    prompt: row?.usage_wait_prompt ?? null,
+  };
 }
 
 export async function holdForUsageLimit(db: Db, lease: Lease, hold: UsageHold): Promise<void> {
@@ -31,9 +38,10 @@ export async function holdForUsageLimit(db: Db, lease: Lease, hold: UsageHold): 
     await client.query(
       `UPDATE runs SET status = 'queued',
          usage_waits = CASE WHEN $2 THEN 1 ELSE usage_waits + 1 END,
-         usage_wait_until = $3, usage_wait_resume = usage_wait_resume OR $4
+         usage_wait_until = $3, usage_wait_resume = usage_wait_resume OR $4,
+         usage_wait_prompt = COALESCE(usage_wait_prompt, $5)
        WHERE id = $1`,
-      [lease.runId, hold.progressed, hold.until, hold.worked],
+      [lease.runId, hold.progressed, hold.until, hold.worked, hold.prompt],
     );
     await client.query(
       `UPDATE jobs SET status = 'queued', lease_token = NULL, lease_expires_at = NULL,

@@ -62,13 +62,13 @@ describe('the note a resumed turn carries', () => {
   const input = { prompt: 'Build the importer.' } as RunInput;
 
   it('tells the agent to continue when it had already worked', () => {
-    expect(withUsageResumeNote(input, { waits: 1, resume: true }).prompt).toBe(
+    expect(withUsageResumeNote(input, { waits: 1, resume: true, prompt: null }).prompt).toBe(
       `${USAGE_RESUME_NOTE}\n\nBuild the importer.`,
     );
   });
 
   it('just starts the turn when nothing had run yet or it never waited', () => {
-    expect(withUsageResumeNote(input, { waits: 1, resume: false })).toBe(input);
-    expect(withUsageResumeNote(input, { waits: 0, resume: true })).toBe(input);
+    expect(withUsageResumeNote(input, { waits: 1, resume: false, prompt: null })).toBe(input);
+    expect(withUsageResumeNote(input, { waits: 0, resume: true, prompt: null })).toBe(input);
   });
 });

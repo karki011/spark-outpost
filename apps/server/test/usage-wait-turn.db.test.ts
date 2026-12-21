@@ -16,7 +16,14 @@ import { childEnvironment } from '../src/setup/environment.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { FAKE_ACP_LAUNCH as launch } from './fake-acp-support.ts';
 import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
-import { connectCliProvider, createTestDb, eventually, type TestDb } from './support.ts';
+import { newSpark } from './crew-workflow-support.ts';
+import {
+  connectCliProvider,
+  createTestDb,
+  eventTypes,
+  eventually,
+  type TestDb,
+} from './support.ts';
 
 const HOUR = 60 * 60 * 1000;
 const MAX = { kind: 'account' as const, label: 'Claude Max', plan: 'max' };
@@ -58,7 +65,7 @@ function limitFixture(reset: Date): string {
   return file;
 }
 
-function startClaude(fixture: string) {
+function startClaude(fixture: string, extraEnv: Record<string, string> = {}) {
   const provider = createAcpProvider({
     definition: { ...agentDefinitions.claude, ...FAKE_AGENT_MODES },
     launch,
@@ -67,6 +74,7 @@ function startClaude(fixture: string) {
       ...childEnvironment(process.env),
       FAKE_ACP_RATE_LIMIT: fixture,
       FAKE_ACP_AUTH_STATUS: JSON.stringify(AUTH_STATUS),
+      ...extraEnv,
     },
   });
   worker = startWorker({
@@ -147,5 +155,63 @@ describe('a thread task that reaches the usage limit', { timeout: 60_000 }, () =
 
     expect(run.status).toBe('failed');
     expect(run.usageWaitUntil).toBeUndefined();
+  });
+});
+
+async function repliesOf(runId: string): Promise<string[]> {
+  const { rows } = await t.db.query<{ text: string }>(
+    `SELECT COALESCE(final_reply, content) AS text FROM messages
+     WHERE run_id = $1 AND role = 'assistant' ORDER BY created_at, id`,
+    [runId],
+  );
+  return rows.map((row) => row.text);
+}
+
+async function makeAvailable(runId: string): Promise<void> {
+  await t.db.query(`UPDATE jobs SET available_at = now() - interval '1 second' WHERE run_id = $1`, [
+    runId,
+  ]);
+}
+
+describe('a held thread task after the reset', { timeout: 60_000 }, () => {
+  it('continues with the resume note and reports only the final reply', async () => {
+    const armed = join(folder, 'armed');
+    writeFileSync(armed, '');
+    const runId = await message('Write the summary #usagelimitonce', true);
+    startClaude(limitFixture(new Date(Date.now() + 2 * HOUR)), {
+      FAKE_ACP_USAGE_LIMIT_ONCE: armed,
+    });
+
+    await settled(runId, (current) => current.usageWaitUntil !== undefined);
+    expect(await repliesOf(runId)).toEqual([]);
+    await makeAvailable(runId);
+    const run = await settled(runId, (current) => current.finishedAt !== null);
+
+    expect(run.status).toBe('succeeded');
+    expect(await repliesOf(runId)).toEqual([
+      expect.stringContaining('Finished after the reset, resume note given.'),
+    ]);
+    const types = await eventTypes(t.db, runId);
+    expect(types.filter((type) => type === 'RUN_FINISHED')).toHaveLength(1);
+    expect(types).not.toContain('RUN_ERROR');
+  });
+
+  it('resumes from the saved prompt without handing off to a mentioned Spark again', async () => {
+    await newSpark(t, 'Pip');
+    const runId = await message('@Pip check the importer', true);
+    await t.db.query(`UPDATE runs SET usage_waits = 1, usage_wait_prompt = $2 WHERE id = $1`, [
+      runId,
+      'The saved prompt after the hand-off #usagelimitonce',
+    ]);
+    startClaude(limitFixture(new Date(Date.now() + 2 * HOUR)));
+
+    const run = await settled(runId, (current) => current.finishedAt !== null);
+
+    expect(run.status).toBe('succeeded');
+    const children = await t.db.query('SELECT 1 FROM runs WHERE parent_run_id = $1', [runId]);
+    expect(children.rowCount).toBe(0);
+    expect(await repliesOf(runId)).toEqual([
+      expect.stringContaining('Finished after the reset, resume note missing.'),
+    ]);
   });
 });

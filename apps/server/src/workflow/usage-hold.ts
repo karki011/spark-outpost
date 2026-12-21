@@ -23,12 +23,18 @@ async function untilFor(store: HoldStore, runId: string, hold: RunHold): Promise
   return usageWaitUntil(hold.stop.resetsAt, waits, new Date());
 }
 
-async function hold(store: HoldStore, lease: Lease, held: RunHold, until: Date): Promise<void> {
+async function hold(
+  store: HoldStore,
+  lease: Lease,
+  held: RunHold & { prompt: string | null },
+  until: Date,
+): Promise<void> {
   const line = usageWaitLine(held.stop.agentName);
   await store.holdForUsageLimit(lease, {
     until,
     worked: held.stop.worked,
     progressed: held.progressed,
+    prompt: held.prompt,
     notes: [runEvents.stepStarted(line), runEvents.stepFinished(line)],
   });
 }
@@ -40,22 +46,22 @@ export async function holdUntilReset(
 ): Promise<boolean> {
   const until = await untilFor(store, lease.runId, held);
   if (!until) return false;
-  await hold(store, lease, held, until);
+  await hold(store, lease, { ...held, prompt: null }, until);
   return true;
 }
 
 export async function holdTurnOnUsageLimit(
   store: HoldStore,
   lease: Lease,
-  turn: { input: RunInput; reply: TurnResult; append: Append },
+  turn: { input: RunInput; prompt: string; reply: TurnResult; append: Append },
 ): Promise<boolean> {
-  const { input, reply, append } = turn;
+  const { input, prompt, reply, append } = turn;
   const stop = reply.usageLimit;
   if (reply.outcome !== 'failed' || !stop || !waitsOutUsageLimits(input)) return false;
   const held = { stop, progressed: false };
   const until = await untilFor(store, lease.runId, held);
   if (!until) return false;
-  await closeMessage(append, reply, true);
-  await hold(store, lease, held, until);
+  await closeMessage(append, reply, false);
+  await hold(store, lease, { ...held, prompt }, until);
   return true;
 }

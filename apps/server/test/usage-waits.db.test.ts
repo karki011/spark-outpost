@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { claimNextJob, type Lease } from '../src/persistence/jobs.ts';
 import { LeaseLostError } from '../src/persistence/run-events.ts';
@@ -7,6 +8,8 @@ import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { recoverExpiredLeases } from '../src/workflow/recovery.ts';
 import { storeAppender } from '../src/workflow/run-appender.ts';
 import { runEvents } from '../src/workflow/run-events.ts';
+import { QueueError } from '../src/persistence/chat-queue.ts';
+import { sendNow } from '../src/workflow/queue-drain.ts';
 import { stopRun } from '../src/workflow/stop-run.ts';
 import { createTestDb, eventTypes, startChat, type TestDb } from './support.ts';
 
@@ -22,7 +25,7 @@ afterEach(async () => {
   await t.cleanup();
 });
 
-async function runningTurn(): Promise<{ runId: string; lease: Lease }> {
+async function runningTurn(): Promise<{ runId: string; lease: Lease; conversationId: string }> {
   const { conversationId, runId } = await startChat(t, 'Build the importer.');
   const lease = (await claimNextJob(t.db, 30))!;
   await storeAppender(pgRunStore(t.db), lease)(
@@ -31,7 +34,7 @@ async function runningTurn(): Promise<{ runId: string; lease: Lease }> {
       transition: { status: 'running' },
     },
   );
-  return { runId, lease };
+  return { runId, lease, conversationId };
 }
 
 function hold(until: Date, options: { worked?: boolean; progressed?: boolean } = {}) {
@@ -39,6 +42,7 @@ function hold(until: Date, options: { worked?: boolean; progressed?: boolean } =
     until,
     worked: options.worked ?? false,
     progressed: options.progressed ?? false,
+    prompt: 'Build the importer.',
     notes: [runEvents.stepStarted(WAIT_LINE), runEvents.stepFinished(WAIT_LINE)],
   };
 }
@@ -76,7 +80,11 @@ describe('holding a run until the usage limit resets', () => {
     expect(job.status).toBe('queued');
     expect(job.lease_token).toBeNull();
     expect(job.available_at.toISOString()).toBe(until.toISOString());
-    expect(await usageWaitOf(t.db, runId)).toEqual({ waits: 1, resume: true });
+    expect(await usageWaitOf(t.db, runId)).toEqual({
+      waits: 1,
+      resume: true,
+      prompt: 'Build the importer.',
+    });
     expect(await eventTypes(t.db, runId)).toEqual(['RUN_STARTED', 'STEP_STARTED', 'STEP_FINISHED']);
   });
 
@@ -127,7 +135,7 @@ describe('holding a run until the usage limit resets', () => {
       LeaseLostError,
     );
     expect((await getRun(t.db, runId))?.status).toBe('running');
-    expect(await usageWaitOf(t.db, runId)).toEqual({ waits: 0, resume: false });
+    expect(await usageWaitOf(t.db, runId)).toEqual({ waits: 0, resume: false, prompt: null });
   });
 
   it('counts waits in a row and starts again at one after progress', async () => {
@@ -157,5 +165,54 @@ describe('holding a run until the usage limit resets', () => {
     const types = await eventTypes(t.db, runId);
     expect(types.filter((type) => type === 'RUN_STARTED')).toHaveLength(1);
     expect(types.at(-1)).toBe('RUN_FINISHED');
+  });
+});
+
+describe('a message sent to a chat whose run waits for the usage limit', () => {
+  const target = async () => ({ provider: 'fake' });
+
+  async function turnFor(messageId: string) {
+    const { rows } = await t.db.query<{ id: string; status: string }>(
+      'SELECT id, status FROM runs WHERE user_message_id = $1',
+      [messageId],
+    );
+    return rows[0] ?? null;
+  }
+
+  it('ends the wait and starts the user’s turn at once', async () => {
+    const { runId, lease, conversationId } = await runningTurn();
+    await holdForUsageLimit(t.db, lease, hold(inMinutes(30)));
+    const id = randomUUID();
+
+    expect(await sendNow(t.db, conversationId, { id, content: 'Stop and do this' }, target)).toBe(
+      'sent',
+    );
+
+    expect((await getRun(t.db, runId))?.status).toBe('cancelled');
+    expect((await jobOf(runId)).status).toBe('done');
+    const turn = await turnFor(id);
+    expect(turn?.id).not.toBe(runId);
+    expect(turn?.status).toBe('queued');
+    const steered = await t.db.query('SELECT 1 FROM member_messages WHERE id = $1', [id]);
+    expect(steered.rowCount).toBe(0);
+  });
+
+  it('leaves the wait alone for a message from another chat', async () => {
+    const { runId, lease, conversationId } = await runningTurn();
+    await holdForUsageLimit(t.db, lease, hold(inMinutes(30)));
+    const request = { id: randomUUID(), content: 'A note', origin: 'chat' as const };
+
+    await expect(sendNow(t.db, conversationId, request, target)).rejects.toBeInstanceOf(QueueError);
+    expect((await getRun(t.db, runId))?.status).toBe('queued');
+  });
+
+  it('steers a run that is not waiting, as before', async () => {
+    const { runId, conversationId } = await runningTurn();
+    const id = randomUUID();
+
+    expect(await sendNow(t.db, conversationId, { id, content: 'Also this' }, target)).toBe(
+      'steering',
+    );
+    expect((await getRun(t.db, runId))?.status).toBe('running');
   });
 });
