@@ -100,10 +100,35 @@ describe('createEditsHold', () => {
     expect(at(shown, 'params.update.currentModeId')).toBe('plan');
   });
 
+  it('keeps holding while a switch to Manual is unanswered, and after it is refused', () => {
+    const hold = createEditsHold();
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    hold.fromAgent(message({ id: 1, result: {} }));
+    sentBy(hold, setMode(2, 'default'));
+    const pending = hold.fromAgent(modeUpdate('default')).message;
+    expect(at(pending, 'params.update.currentModeId')).toBe('acceptEdits');
+    hold.fromAgent(message({ id: 2, error: { code: 1, message: 'no' } }));
+    const refused = hold.fromAgent(modeUpdate('default')).message;
+    expect(at(refused, 'params.update.currentModeId')).toBe('acceptEdits');
+  });
+
+  it('ignores an older switch that succeeds after Accept edits was picked again', () => {
+    const hold = createEditsHold();
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    hold.fromAgent(message({ id: 1, result: {} }));
+    sentBy(hold, setMode(2, 'plan'));
+    sentBy(hold, setMode(3, 'acceptEdits'));
+    hold.fromAgent(message({ id: 2, result: {} }));
+    hold.fromAgent(message({ id: 3, result: {} }));
+    const shown = hold.fromAgent(modeUpdate('default')).message;
+    expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
+  });
+
   it('sends Manual and other modes as they are', () => {
     const hold = createEditsHold();
     sentBy(hold, setMode(1, 'acceptEdits'));
     expect(at(sentBy(hold, setMode(2, 'default')), 'params.modeId')).toBe('default');
+    hold.fromAgent(message({ id: 2, result: {} }));
     expect(at(hold.fromAgent(modeUpdate('default')).message, 'params.update.currentModeId')).toBe(
       'default',
     );

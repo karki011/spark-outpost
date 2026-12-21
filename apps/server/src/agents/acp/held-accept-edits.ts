@@ -67,6 +67,7 @@ function shownAsHeld(result: Fields): Fields {
 
 interface Switching {
   sessionId: string;
+  order: number;
   leaving: boolean;
   held: boolean;
   ungated: boolean;
@@ -114,6 +115,8 @@ export function createEditsHold() {
   const switching = new Map<string | number, Switching>();
   const leaving = new Map<string, number>();
   const targets = new Map<string, string>();
+  const latest = new Map<string, number>();
+  let switches = 0;
   let injected = 0;
 
   const runPlainly = (sessionId: string): acp.AnyMessage => {
@@ -135,7 +138,7 @@ export function createEditsHold() {
   ): acp.AnyMessage[] => {
     if (viaConfig && reported.length > 0) byConfig.add(sessionId);
     const target = targets.get(sessionId);
-    if (target !== undefined && reported.includes(target)) {
+    if (target !== undefined && target !== RUN_MODE && reported.includes(target)) {
       held.delete(sessionId);
       ungated.delete(sessionId);
     }
@@ -163,6 +166,7 @@ export function createEditsHold() {
 
   const switchAnswered = (switched: Switching, refused: boolean): acp.AnyMessage[] => {
     const { sessionId } = switched;
+    const newest = latest.get(sessionId) === switched.order;
     if (switched.leaving) {
       const open = (leaving.get(sessionId) ?? 1) - 1;
       if (open > 0) leaving.set(sessionId, open);
@@ -170,6 +174,7 @@ export function createEditsHold() {
         leaving.delete(sessionId);
         targets.delete(sessionId);
       }
+      if (!refused && !newest) return [];
       if (!refused) {
         held.delete(sessionId);
         ungated.delete(sessionId);
@@ -178,7 +183,7 @@ export function createEditsHold() {
       const stuck = held.has(sessionId) && inAgent.get(sessionId) === HELD_MODE;
       return stuck && !leaving.has(sessionId) ? [runPlainly(sessionId)] : [];
     }
-    if (!refused) return [];
+    if (!refused || !newest) return [];
     if (switched.held) held.add(sessionId);
     else held.delete(sessionId);
     if (switched.ungated) ungated.add(sessionId);
@@ -227,7 +232,9 @@ export function createEditsHold() {
     if (method === acp.methods.agent.session.setConfigOption) byConfig.add(sessionId);
     const leaves = mode !== HELD_MODE;
     if ('id' in fields) {
-      const before = { sessionId, leaving: leaves, held: held.has(sessionId) };
+      switches += 1;
+      latest.set(sessionId, switches);
+      const before = { sessionId, order: switches, leaving: leaves, held: held.has(sessionId) };
       switching.set(fields.id as string | number, { ...before, ungated: ungated.has(sessionId) });
       if (leaves) leaving.set(sessionId, (leaving.get(sessionId) ?? 0) + 1);
       if (leaves) targets.set(sessionId, mode);
