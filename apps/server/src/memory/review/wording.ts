@@ -30,19 +30,20 @@ const ENVIRONMENT = new RegExp(
 const STANDING_INSTRUCTION =
   /\b(?:if|when|whenever|in case|unless|every time|each time|ask|tell|stop|show|warn|let me know)\b/iu;
 
-const STANDING_CLAUSE =
-  /(?:^|[?!.,;:]\s*)(?:please\s+)?(?:always|never|ask|tell|stop|show|warn|let me know)\b/iu;
+const LATER_CLAUSE =
+  /[?!.,;:]\s*(?:please\s+)?(?:always|never|ask|tell|stop|show|warn|let me know)\b/iu;
 const STANDING_FROM_NOW = /\b(?:from now on|going forward)\b/iu;
 
-function standingInstruction(text: string, failureAt: number): boolean {
-  if (STANDING_INSTRUCTION.test(text.slice(0, failureAt))) return true;
-  return STANDING_CLAUSE.test(text) || STANDING_FROM_NOW.test(text);
+function standingInstruction(text: string, failure: RegExpExecArray): boolean {
+  if (STANDING_INSTRUCTION.test(text.slice(0, failure.index))) return true;
+  if (LATER_CLAUSE.test(text.slice(failure.index + failure[0].length))) return true;
+  return STANDING_FROM_NOW.test(text);
 }
 
 export function environmentNoise(text: string): boolean {
   const failure = ENVIRONMENT.exec(text);
   if (failure === null) return false;
-  return !standingInstruction(text, failure.index);
+  return !standingInstruction(text, failure);
 }
 
 const NEGATIVE = /\b(?:never|don't|dont|do not|stop|no longer|avoid|without)\b/giu;

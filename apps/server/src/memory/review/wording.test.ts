@@ -75,6 +75,9 @@ describe('environmentNoise', () => {
   it('still drops a failure report that only mentions a cue word in passing', () => {
     expect(environmentNoise('permission denied when I pushed')).toBe(true);
     expect(environmentNoise('It failed to show the page')).toBe(true);
+    expect(environmentNoise('Never mind, the build failed to start on CI')).toBe(true);
+    expect(environmentNoise('Always the same: the tests timed out')).toBe(true);
+    expect(environmentNoise('The build failed to always start')).toBe(true);
     expect(environmentNoise('The build failed to start, use port 3001 if needed')).toBe(true);
   });
 });
