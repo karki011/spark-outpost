@@ -129,10 +129,13 @@ describe('decide() for a command that only changes camp files in Accept edits', 
     const shell = await parseShell('cp -r web out');
     const hiding: FileLister = { ...files, hidden: (target) => target === `${ROOT}/web` };
     const options = { shell, files: hiding, sparkRules: { rules: userRules('{}'), once: [] } };
-    expect(await decide('edits', run('cp -r web out'), NO_RUN_RULES, [], options)).toEqual({
-      verdict: 'ask',
-      reason: HIDDEN_FILES_REASON,
-    });
+    for (const agentAsks of [false, true]) {
+      const asked = { ...options, agentAsks };
+      expect(await decide('edits', run('cp -r web out'), NO_RUN_RULES, [], asked)).toEqual({
+        verdict: 'ask',
+        reason: HIDDEN_FILES_REASON,
+      });
+    }
   });
 
   it('leaves a command the agent asked about with its own reason to the card', async () => {

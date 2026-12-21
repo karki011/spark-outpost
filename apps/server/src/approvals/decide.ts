@@ -437,11 +437,12 @@ function byMode(
     campFilesAsEdit(posture, request, files, (edit) =>
       ruledDecide(posture, edit, runRules, [], { ...options, ...AS_EDIT }),
     );
+  const campEdit = asEdit();
   if (options.agentAsks && posture !== 'full_access' && request.kind !== 'other') {
-    return (options.agentAsksPlainly && asEdit()) || agentAsked(request, view, allowlist, options);
+    const asked = campEdit?.verdict === 'ask' || options.agentAsksPlainly;
+    return (asked && campEdit) || agentAsked(request, view, allowlist, options);
   }
   const pushes = request.command !== null && isGitPush(request.command);
-  const campEdit = asEdit();
   if (campEdit) return campEdit;
   if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
   if (readsAtOnce(request, view, options)) {
