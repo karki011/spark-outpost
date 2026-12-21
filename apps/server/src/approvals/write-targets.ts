@@ -46,55 +46,91 @@ function sedFiles(args: readonly string[]): string[] {
   return scripted ? words : words.slice(1);
 }
 
-const TARGET_DIRECTORY_PROGRAMS = new Set(['cp', 'mv', 'ln', 'install']);
-const SHORT_TARGET = /^-[a-zA-Z]*t$/;
-const ATTACHED_TARGET = /^-[a-zA-Z]*?t(.+)$/;
+interface ShortOptions {
+  plain: string;
+  valued: string;
+}
+
+const TARGET_DIRECTORY_PROGRAMS: ReadonlyMap<string, ShortOptions> = new Map([
+  ['cp', { plain: 'abdfHilLnPpRrsTuvxZ', valued: 'S' }],
+  ['mv', { plain: 'bfinTuvZ', valued: 'S' }],
+  ['ln', { plain: 'bdFfiLnPrsTv', valued: 'S' }],
+  ['install', { plain: 'bCcDdpsTvZ', valued: 'gmoS' }],
+]);
+const LAST_OPERAND_WRITERS = new Set(['cp', 'ln', 'install']);
 const LONG_TARGET = '--target-directory';
 
 interface TargetDirectory {
   dir: string;
   rest: string[];
+  sure: boolean;
 }
 
 interface TargetFlag {
   dir: string;
   width: number;
+  sure: boolean;
 }
 
-function targetFlag(arg: string, next: string | undefined): TargetFlag | null {
-  if (arg.startsWith(`${LONG_TARGET}=`)) {
-    return { dir: arg.slice(LONG_TARGET.length + 1), width: 1 };
+function shortTarget(arg: string, next: string | undefined, options: ShortOptions) {
+  let sure = true;
+  for (let index = 1; index < arg.length; index += 1) {
+    const letter = arg[index]!;
+    if (letter === 't') {
+      const attached = arg.slice(index + 1);
+      if (attached) return { dir: attached, width: 1, sure };
+      return next === undefined ? null : { dir: next, width: 2, sure };
+    }
+    if (options.valued.includes(letter)) return null;
+    if (!options.plain.includes(letter)) sure = false;
   }
-  if (arg.startsWith('--'))
-    return arg === LONG_TARGET && next !== undefined ? { dir: next, width: 2 } : null;
-  if (SHORT_TARGET.test(arg)) return next === undefined ? null : { dir: next, width: 2 };
-  const attached = ATTACHED_TARGET.exec(arg);
-  return attached ? { dir: attached[1]!, width: 1 } : null;
+  return null;
 }
 
-function targetDirectory(args: readonly string[]): TargetDirectory | null {
-  let dir: string | null = null;
+function targetFlag(
+  arg: string,
+  next: string | undefined,
+  options: ShortOptions,
+): TargetFlag | null {
+  if (arg.startsWith(`${LONG_TARGET}=`)) {
+    return { dir: arg.slice(LONG_TARGET.length + 1), width: 1, sure: true };
+  }
+  if (arg === LONG_TARGET) return next === undefined ? null : { dir: next, width: 2, sure: true };
+  if (!arg.startsWith('-') || arg.startsWith('--')) return null;
+  return shortTarget(arg, next, options);
+}
+
+function targetDirectory(args: readonly string[], options: ShortOptions): TargetDirectory | null {
+  let found: TargetFlag | null = null;
+  let sure = true;
   const rest: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
-    const flag = targetFlag(args[index]!, args[index + 1]);
+    const flag = targetFlag(args[index]!, args[index + 1], options);
     if (!flag) {
       rest.push(args[index]!);
       continue;
     }
-    dir = flag.dir;
+    found = flag;
+    sure &&= flag.sure;
     index += flag.width - 1;
   }
-  return dir === null ? null : { dir, rest };
+  return found === null ? null : { dir: found.dir, rest, sure };
+}
+
+function withTarget(name: string, target: TargetDirectory): string[] {
+  const named = operands(target.rest);
+  if (name === 'mv') return [target.dir, ...named];
+  return target.sure ? [target.dir] : [target.dir, ...named.slice(-1)];
 }
 
 function programWords(program: readonly string[]): string[] {
   const name = programName(program);
   const args = program.slice(1);
   if (name === 'sed') return sedFiles(args);
-  const target = TARGET_DIRECTORY_PROGRAMS.has(name) ? targetDirectory(args) : null;
-  if (target && name === 'mv') return [target.dir, ...operands(target.rest)];
-  if (target) return [target.dir];
-  if (name === 'cp') return operands(args).slice(-1);
+  const options = TARGET_DIRECTORY_PROGRAMS.get(name);
+  const target = options ? targetDirectory(args, options) : null;
+  if (target) return withTarget(name, target);
+  if (LAST_OPERAND_WRITERS.has(name)) return operands(args).slice(-1);
   if (WRITERS.has(name)) return operands(args);
   return [];
 }

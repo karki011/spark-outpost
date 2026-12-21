@@ -111,6 +111,28 @@ describe('placedWriteTargets', () => {
     expect(placed('ln -sft/srv/out a')).toEqual({ known: ['/srv/out'], byLiteralPart: [] });
   });
 
+  it('reads a t inside another option’s value as that value, not as -t', () => {
+    expect(placed('cp -Sxt a /etc/$X')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('install -m0755t a /etc/$X')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('install -ot /srv/x /etc/$X')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+  });
+
+  it('keeps the last operand too when a flag cluster is not understood', () => {
+    expect(placed('cp -Qt/srv/out a /etc/$X')).toEqual({
+      known: ['/srv/out'],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+  });
+
   it('uses the last target directory, as cp, mv, ln and install do', () => {
     expect(placed('cp -t /tmp/first -t /etc/$X a')).toEqual({
       known: [],
