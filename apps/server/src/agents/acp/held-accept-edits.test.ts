@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { createEditsHold, holdAcceptEdits } from './held-accept-edits.ts';
 
@@ -77,6 +77,24 @@ describe('createEditsHold', () => {
       'acceptEdits',
     );
     expect(hold.fromAgent(modeUpdate('acceptEdits')).send).toHaveLength(1);
+  });
+
+  it('tries again when Claude refuses the reset, and again on its next Accept edits report', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const hold = createEditsHold();
+    let sent = hold.fromAgent(modeUpdate('acceptEdits')).send[0]!;
+    const refused = (request: acp.AnyMessage) =>
+      hold.fromAgent(message({ id: at(request, 'id'), error: { code: -32603, message: 'no' } }));
+    for (let attempt = 1; attempt < 3; attempt += 1) {
+      const again = refused(sent);
+      expect(again.message).toBeNull();
+      expect(at(again.send[0]!, 'params.modeId')).toBe('default');
+      sent = again.send[0]!;
+    }
+    expect(refused(sent).send).toEqual([]);
+    expect(errors).toHaveBeenCalledTimes(3);
+    expect(hold.fromAgent(modeUpdate('acceptEdits')).send).toHaveLength(1);
+    errors.mockRestore();
   });
 
   it('lets go when Claude moves to another mode, such as Plan', () => {

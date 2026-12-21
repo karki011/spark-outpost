@@ -5,6 +5,7 @@ export const HELD_MODE = 'acceptEdits';
 const RUN_MODE = 'default';
 const MODE_CONFIG = 'mode';
 const INJECTED_PREFIX = 'spark-held-mode-';
+const RESET_TRIES = 3;
 
 type Fields = Record<string, unknown>;
 
@@ -68,10 +69,13 @@ export function createEditsHold() {
   const held = new Set<string>();
   const inAgent = new Map<string, string>();
   const requests = new Map<string | number, string | null>();
+  const resets = new Map<string, string>();
+  const tries = new Map<string, number>();
   let injected = 0;
 
   const runPlainly = (sessionId: string): acp.AnyMessage => {
     injected += 1;
+    resets.set(`${INJECTED_PREFIX}${injected}`, sessionId);
     return {
       jsonrpc: '2.0',
       id: `${INJECTED_PREFIX}${injected}`,
@@ -96,6 +100,23 @@ export function createEditsHold() {
     if (inAgent.get(sessionId) === HELD_MODE) return [];
     inAgent.set(sessionId, HELD_MODE);
     return [runPlainly(sessionId)];
+  };
+
+  const resetAnswered = (id: string, error: unknown): acp.AnyMessage[] => {
+    const sessionId = resets.get(id);
+    resets.delete(id);
+    if (sessionId === undefined) return [];
+    if (error === null) {
+      tries.delete(sessionId);
+      return [];
+    }
+    const tried = (tries.get(sessionId) ?? 0) + 1;
+    tries.set(sessionId, tried);
+    console.error(`Claude refused to leave Accept edits (try ${tried} of ${RESET_TRIES})`, error);
+    if (tried < RESET_TRIES) return [runPlainly(sessionId)];
+    inAgent.delete(sessionId);
+    tries.delete(sessionId);
+    return [];
   };
 
   const toAgent = (message: acp.AnyMessage): acp.AnyMessage => {
@@ -142,8 +163,9 @@ export function createEditsHold() {
     }
     if (method !== null || !('id' in fields)) return { message, send: [] };
     const id = fields.id as string | number;
-    if (typeof id === 'string' && id.startsWith(INJECTED_PREFIX))
-      return { message: null, send: [] };
+    if (typeof id === 'string' && id.startsWith(INJECTED_PREFIX)) {
+      return { message: null, send: resetAnswered(id, 'error' in fields ? fields.error : null) };
+    }
     const asked = requests.get(id);
     requests.delete(id);
     const result = objectFields(fields.result);
