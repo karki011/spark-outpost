@@ -124,6 +124,20 @@ describe('createEditsHold', () => {
     expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
   });
 
+  it('resets when a switch away is refused after Claude went back to Accept edits by itself', () => {
+    const hold = createEditsHold();
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    hold.fromAgent(message({ id: 1, result: {} }));
+    sentBy(hold, setMode(2, 'plan'));
+    hold.fromAgent(message({ id: 2, result: {} }));
+    sentBy(hold, setMode(3, 'plan'));
+    hold.fromAgent(modeUpdate('acceptEdits'));
+    const refused = hold.fromAgent(message({ id: 3, error: { code: 1, message: 'no' } }));
+    expect(at(refused.send[0], 'params.modeId')).toBe('default');
+    const shown = hold.fromAgent(modeUpdate('default')).message;
+    expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
+  });
+
   it('sends Manual and other modes as they are', () => {
     const hold = createEditsHold();
     sentBy(hold, setMode(1, 'acceptEdits'));
