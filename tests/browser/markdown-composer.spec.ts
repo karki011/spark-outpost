@@ -382,11 +382,11 @@ test('Exit code block closes once and keeps typing in the same draft', async ({ 
   await openChats(page);
   const input = page.getByRole('textbox', { name: 'Message' });
   const exit = page.getByRole('button', { name: 'Exit code block' });
-  await input.fill('~~~~js\nconst x = 1;');
+  await input.fill('Example:\n~~~~js\nconst x = 1;');
   await expect(exit).toBeVisible();
   await exit.click();
   await expect(input).toBeFocused();
-  await expect(input).toHaveValue('~~~~js\nconst x = 1;\n~~~~\n');
+  await expect(input).toHaveValue('Example:\n~~~~js\nconst x = 1;\n~~~~\n');
   await expect(exit).toHaveCount(0);
   await input.pressSequentially('Below');
   await input.press('ArrowUp');
@@ -394,6 +394,6 @@ test('Exit code block closes once and keeps typing in the same draft', async ({ 
   await expect(exit).toBeVisible();
   await exit.click();
   await input.pressSequentially('Text ');
-  await expect(input).toHaveValue('~~~~js\nconst x = 1;\n~~~~\nText Below');
+  await expect(input).toHaveValue('Example:\n~~~~js\nconst x = 1;\n~~~~\nText Below');
   expect(bodies).toEqual([]);
 });

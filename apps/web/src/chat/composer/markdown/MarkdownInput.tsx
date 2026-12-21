@@ -216,6 +216,10 @@ export function MarkdownInput({
             onPaste?.(event);
             pasteMarkdown(event);
           }}
+          onChange={(event) => {
+            if (allowCodeExit) track(event.currentTarget);
+            textareaProps.onChange?.(event);
+          }}
           onSelect={(event) => {
             track(event.currentTarget);
             onSelect?.(event);
