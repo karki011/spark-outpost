@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 const OLD = 'Never use emoji';
-const NEW = 'Please use emoji';
+const NEW = 'Always use emoji';
 
 async function save(target: 'about_me' | 'spark', text: string) {
   return applyMemoryCommand(t.db, t.workspaceId, {
