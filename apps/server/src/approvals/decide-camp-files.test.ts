@@ -12,7 +12,7 @@ const files: FileLister = {
   glob: () => [],
   walk: () => [],
   script: () => null,
-  linked: () => false,
+  hidden: () => false,
 };
 
 function run(command: string): ApprovalRequest {

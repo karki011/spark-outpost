@@ -105,9 +105,9 @@ describe('diskFiles on Windows', () => {
   });
 });
 
-describe('diskFiles.linked', () => {
-  it('finds a nested repository or a symlink at or below a path', async () => {
-    const linked = diskFiles.linked!;
+describe('diskFiles.hidden', () => {
+  it('finds a nested repository, node_modules or a symlink at or below a path', async () => {
+    const hidden = diskFiles.hidden!;
     await mkdir(join(root, 'repoA', '.git', 'hooks'), { recursive: true });
     await mkdir(join(root, 'plain', 'deep'), { recursive: true });
     await writeFile(join(root, 'plain', 'deep', 'a.txt'), '');
@@ -116,12 +116,16 @@ describe('diskFiles.linked', () => {
     await mkdir(join(root, 'vendor', 'lib'), { recursive: true });
     await symlink('/etc', join(root, 'vendor', 'lib', 'out'));
     await symlink('/etc/hosts', join(root, 'hosts'));
-    expect(await linked(gate(join(root, 'repoA')), true)).toBe(true);
-    expect(await linked(gate(join(root, 'repoA')), false)).toBe(false);
-    expect(await linked(gate(join(root, 'worktree')), true)).toBe(true);
-    expect(await linked(gate(join(root, 'vendor')), true)).toBe(true);
-    expect(await linked(gate(join(root, 'hosts')), false)).toBe(true);
-    expect(await linked(gate(join(root, 'plain')), true)).toBe(false);
-    expect(await linked(gate(join(root, 'missing', 'x')), false)).toBe(false);
+    expect(await hidden(gate(join(root, 'repoA')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'repoA')), false)).toBe(false);
+    expect(await hidden(gate(join(root, 'worktree')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'vendor')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'hosts')), false)).toBe(true);
+    expect(await hidden(gate(join(root, 'plain')), true)).toBe(false);
+    await mkdir(join(root, 'web', 'node_modules', 'pkg'), { recursive: true });
+    await writeFile(join(root, 'web', 'node_modules', 'pkg', '.env'), 'KEY=1\n');
+    expect(await hidden(gate(join(root, 'web')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'web', 'node_modules')), false)).toBe(true);
+    expect(await hidden(gate(join(root, 'missing', 'x')), false)).toBe(false);
   });
 });

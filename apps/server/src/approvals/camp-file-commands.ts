@@ -126,11 +126,11 @@ function plainOnDisk(
   resolved: readonly string[],
   files: FileLister,
 ): boolean {
-  const linked = files.linked;
-  if (!linked) return false;
+  const hidden = files.hidden;
+  if (!hidden) return false;
   const steps = new Set(resolved.flatMap((target) => withinCamp(roots, target)));
-  if ([...steps].some((step) => linked(step, false) !== false)) return false;
-  return treeTargets(command, resolved).every((target) => linked(target, true) === false);
+  if ([...steps].some((step) => hidden(step, false) !== false)) return false;
+  return treeTargets(command, resolved).every((target) => hidden(target, true) === false);
 }
 
 function walkedTargets(command: FileCommand, resolved: readonly string[]): string[] {

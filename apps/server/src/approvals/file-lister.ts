@@ -22,14 +22,14 @@ export interface FileLister {
   glob: (pattern: string, cwd: string) => string[] | null;
   walk: (target: string) => string[] | null;
   script: (target: string) => ScriptFile | null;
-  linked?: (target: string, below: boolean) => boolean | null;
+  hidden?: (target: string, below: boolean) => boolean | null;
 }
 
 export interface FileSource {
   glob: (pattern: string, cwd: string) => Promise<string[] | null>;
   walk: (target: string) => Promise<string[] | null>;
   script: (target: string) => Promise<ScriptFile | null>;
-  linked?: (target: string, below: boolean) => Promise<boolean | null>;
+  hidden?: (target: string, below: boolean) => Promise<boolean | null>;
 }
 
 function unlisted(): never {
@@ -134,11 +134,11 @@ async function globFiles(pattern: string, cwd: string): Promise<string[] | null>
   }
 }
 
-function linkOrRepo(name: string, symbolic: boolean): boolean {
-  return symbolic || name.toLowerCase() === '.git';
+function hidesFiles(name: string, symbolic: boolean): boolean {
+  return symbolic || SKIPPED_DIRS.has(name.toLowerCase());
 }
 
-async function linkedBelow(dir: string): Promise<boolean | null> {
+async function hiddenBelow(dir: string): Promise<boolean | null> {
   let seen = 0;
   const pending = [dir];
   while (pending.length > 0) {
@@ -146,20 +146,20 @@ async function linkedBelow(dir: string): Promise<boolean | null> {
     for (const entry of await entriesOf(next)) {
       seen += 1;
       if (seen > MAX_ENTRIES) return null;
-      if (linkOrRepo(entry.name, entry.isSymbolicLink())) return true;
+      if (hidesFiles(entry.name, entry.isSymbolicLink())) return true;
       if (entry.isDirectory()) pending.push(`${next.replace(/\/+$/, '')}/${entry.name}`);
     }
   }
   return false;
 }
 
-async function linkedAt(target: string, below: boolean): Promise<boolean | null> {
+async function hiddenAt(target: string, below: boolean): Promise<boolean | null> {
   const native = nativeOrNull(target);
   if (native === null) return null;
   try {
     const stats = await lstat(native);
-    if (linkOrRepo(path.basename(target), stats.isSymbolicLink())) return true;
-    return below && stats.isDirectory() ? await linkedBelow(target) : false;
+    if (hidesFiles(path.basename(target), stats.isSymbolicLink())) return true;
+    return below && stats.isDirectory() ? await hiddenBelow(target) : false;
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === 'ENOENT' ? false : null;
   }
@@ -174,5 +174,5 @@ export const diskFiles: FileSource = {
     return directory ? walkTree(target) : [target];
   },
   script: readScript,
-  linked: linkedAt,
+  hidden: hiddenAt,
 };

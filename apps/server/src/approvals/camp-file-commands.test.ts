@@ -14,14 +14,30 @@ const TREES: Record<string, string[]> = {
   [`${CAMP}/src`]: [`${CAMP}/src/a.ts`, `${CAMP}/src/b.ts`],
   [`${CAMP}/s`]: [`${CAMP}/s/rules/x.mdc`],
   [`${CAMP}/kit`]: [`${CAMP}/kit/hooks/pre-commit`],
+  [`${CAMP}/web`]: [`${CAMP}/web/index.ts`],
+  [`${CAMP}/node_modules/pkg`]: [`${CAMP}/node_modules/pkg/index.js`],
 };
 const LINKS = new Set([`${CAMP}/link`, `${CAMP}/notes/link`]);
 const HOLDS_LINK_OR_REPO = new Set([`${CAMP}/repoA`, `${CAMP}/vendor`]);
+const UNWALKED = [
+  `${CAMP}/web/node_modules/pkg/.env`,
+  `${CAMP}/web/node_modules/pkg/AGENTS.md`,
+  `${CAMP}/node_modules/pkg/.env`,
+  `${CAMP}/node_modules/pkg/AGENTS.md`,
+];
+const SKIPPED = /(?:^|\/)(?:node_modules|\.git)(?:\/|$)/;
+
+function hidden(target: string, below: boolean): boolean {
+  if (LINKS.has(target) || SKIPPED.test(target.slice(CAMP.length))) return true;
+  if (!below) return false;
+  const holds = UNWALKED.some((file) => file.startsWith(`${target}/`));
+  return HOLDS_LINK_OR_REPO.has(target) || holds;
+}
 const files: FileLister = {
   glob: () => [],
   walk: (target) => TREES[target] ?? [],
   script: () => null,
-  linked: (target, below) => LINKS.has(target) || (below && HOLDS_LINK_OR_REPO.has(target)),
+  hidden,
 };
 const unlisted: FileLister = { ...files, walk: () => null };
 
@@ -182,6 +198,11 @@ describe('campFileCommand', () => {
     ['cp -r vendor out', 'copies a folder holding a symlink'],
     ['cp pre-commit repoA/.git/hooks/pre-commit', 'writes into a nested .git'],
     ['mkdir sub/.GIT', 'names a .git folder'],
+    ['cp -r web out', 'copies a folder holding node_modules'],
+    ['mv web lib', 'moves a folder holding node_modules'],
+    ['chmod -R +x web', 'changes a folder holding node_modules'],
+    ['cp -r node_modules/pkg out', 'copies from inside node_modules'],
+    ['mv node_modules/pkg lib', 'moves from inside node_modules'],
     ['chmod +x link', 'changes a symlink'],
     ['cp a.txt link', 'writes through a symlink'],
     ['mkdir -p link/x', 'creates below a symlink'],
@@ -198,7 +219,7 @@ describe('campFileCommand', () => {
   it('asks when Spark cannot look at the files on disk', () => {
     const blind: FileLister = { glob: files.glob, walk: files.walk, script: files.script };
     expect(changes('touch a.txt', blind)).toBeNull();
-    expect(changes('touch a.txt', { ...files, linked: () => null })).toBeNull();
+    expect(changes('touch a.txt', { ...files, hidden: () => null })).toBeNull();
   });
 
   it('checks where a copied or moved file lands', () => {
