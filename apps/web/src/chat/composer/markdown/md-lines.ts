@@ -73,10 +73,11 @@ export function lineAt(lines: readonly Line[], offset: number): number {
   return low;
 }
 
-export function inCodeBlock(text: string, caret: number): boolean {
+export function codePosition(text: string, caret: number) {
   const lines = scanLines(text);
   const block = lines[lineAt(lines, caret)]?.block;
-  return block === 'code' || block === 'fence-open' || block === 'fence-close';
+  if (block === 'fence-close') return 'closing';
+  return block === 'code' || block === 'fence-open' ? 'inside' : null;
 }
 
 export function marksAt(text: string, offset: number): ReadonlySet<Mark> {

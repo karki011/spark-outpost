@@ -1,5 +1,8 @@
+import type { KeyboardEvent } from 'react';
+import { applyEdit } from './apply-edit.ts';
+import { exitCodeBlock } from './md-block-format.ts';
 import type { InlineFormat } from './md-format.ts';
-import { inCodeBlock } from './md-lines.ts';
+import { codePosition } from './md-lines.ts';
 
 export type FormatAction = InlineFormat | 'link';
 
@@ -47,13 +50,27 @@ export function ariaShortcut(action: FormatAction, mac: boolean): string | undef
   return `${mac ? 'Meta' : 'Control'}+${shortcut.shift ? 'Shift+' : ''}${shortcut.label}`;
 }
 
-export type CodeEnter = 'newline' | 'send' | null;
+export type CodeEnter = 'newline' | 'exit' | 'send' | null;
 
 export function codeBlockEnter(
   press: KeyPress,
   textarea: Pick<HTMLTextAreaElement, 'value' | 'selectionStart'>,
 ): CodeEnter {
   if (press.key !== 'Enter' || press.shiftKey || press.altKey) return null;
-  if (!inCodeBlock(textarea.value, textarea.selectionStart)) return null;
-  return press.metaKey || press.ctrlKey ? 'send' : 'newline';
+  const position = codePosition(textarea.value, textarea.selectionStart);
+  if (!position) return null;
+  if (press.metaKey || press.ctrlKey) return 'send';
+  return position === 'closing' ? 'exit' : 'newline';
+}
+
+export function handleCodeEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
+  const input = event.currentTarget;
+  const action = codeBlockEnter(event, input);
+  if (action === 'exit') {
+    event.preventDefault();
+    const edit = exitCodeBlock(input.value, input.selectionStart);
+    if (edit) applyEdit(input, edit);
+    return 'continue';
+  }
+  return action === 'newline' ? 'continue' : action;
 }

@@ -397,3 +397,32 @@ test('Exit code block closes once and keeps typing in the same draft', async ({ 
   await expect(input).toHaveValue('Example:\n~~~~js\nconst x = 1;\n~~~~\nText Below');
   expect(bodies).toEqual([]);
 });
+
+test('Enter preserves a closing marker and Exit checks the live caret', async ({ page }) => {
+  const input = await newChat(page);
+  const draft = 'Intro\n```js\nx\n```\nBelow';
+  await input.fill(draft);
+  const close = draft.lastIndexOf('```');
+  for (const length of [0, 1]) {
+    await input.evaluate(
+      (box: HTMLTextAreaElement, [start, end]: [number, number]) => {
+        box.setSelectionRange(start, end);
+      },
+      [close + 1, close + 1 + length] as [number, number],
+    );
+    await input.press('Enter');
+    await expect(input).toHaveValue(draft);
+    expect(await input.evaluate((box: HTMLTextAreaElement) => box.selectionStart)).toBe(close + 4);
+  }
+  await input.press('ArrowUp');
+  const exit = page.getByRole('button', { name: 'Exit code block' });
+  await expect(exit).toBeVisible();
+  await exit.evaluate((button: HTMLButtonElement) => {
+    const box = document.querySelector<HTMLTextAreaElement>('.composer textarea')!;
+    box.setSelectionRange(0, 0);
+    button.click();
+  });
+  await expect(exit).toHaveCount(0);
+  expect(await input.evaluate((box: HTMLTextAreaElement) => box.selectionStart)).toBe(0);
+  await expect(input).toHaveValue(draft);
+});

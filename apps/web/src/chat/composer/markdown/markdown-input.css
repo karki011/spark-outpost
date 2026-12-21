@@ -116,14 +116,11 @@
   color: var(--text);
 }
 
-.mdf-exit {
-  display: block;
-  margin: 0 8px 4px auto;
-  padding: 5px 8px;
-  border-radius: 6px;
+.btn.mdf-exit {
+  display: flex;
+  margin: 0 var(--space-2) var(--space-1) auto;
   background: var(--raise);
   color: var(--muted);
-  font-size: 12px;
 }
 
 .mdf-exit:hover,

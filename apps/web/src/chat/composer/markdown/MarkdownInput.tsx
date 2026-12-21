@@ -242,12 +242,15 @@ export function MarkdownInput({
       {exit && (
         <button
           type="button"
-          className="mdf-exit"
+          className="btn xs mdf-exit"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
-            if (!ref.current) return;
-            applyEdit(ref.current, exit);
-            track(ref.current);
+            const textarea = ref.current;
+            if (!textarea) return;
+            const { start, end } = selectionOf(textarea);
+            const current = start === end ? exitCodeBlock(textarea.value, start) : null;
+            if (current) applyEdit(textarea, current);
+            track(textarea);
           }}
         >
           Exit code block <span aria-hidden="true">↵</span>

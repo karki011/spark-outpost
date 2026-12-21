@@ -61,7 +61,7 @@ describe('Enter in a code block', () => {
 
   it('continues below the closing fence and sends on the following line', () => {
     for (const text of ['```ts\na\n```', '~~~~\na\n~~~~  ']) {
-      expect(codeBlockEnter(enter(), box(text, text.length))).toBe('newline');
+      expect(codeBlockEnter(enter(), box(text, text.length))).toBe('exit');
       expect(codeBlockEnter(enter({ metaKey: true }), box(text, text.length))).toBe('send');
       expect(codeBlockEnter(enter(), box(text + '\n', text.length + 1))).toBeNull();
     }
