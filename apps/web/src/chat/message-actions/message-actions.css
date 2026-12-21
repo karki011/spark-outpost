@@ -67,7 +67,7 @@
 }
 .turn-foot > .revert-confirm,
 .turn-foot > .revert-done,
-.turn-foot > .revert-skipped {
+.turn-foot > .revert-done-line > .quiet-line {
   flex-basis: 100%;
 }
 .turn-foot > .fb {

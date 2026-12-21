@@ -2,7 +2,8 @@ import './result-block.css';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Run } from '@spark-outpost/contracts';
-import { ChevronIcon, RestoreIcon } from '../../ui/icons.tsx';
+import { FoldButton } from '../../ui/FoldButton.tsx';
+import { RestoreIcon } from '../../ui/icons.tsx';
 import { RevertRun } from '../approvals/RevertRun.tsx';
 import { FilesChanged } from '../changes/FilesChanged.tsx';
 import {
@@ -14,7 +15,13 @@ import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
 import { RowIcon } from '../rows/RowIcon.tsx';
 import { BringChanges } from './BringChanges.tsx';
 import type { KeepCardHost } from './feedback-host.ts';
-import { keptAtLine, keptLine, pullReferences } from './result-model.ts';
+import { keptAtLine, keptLine, pullReferences, revertedLine } from './result-model.ts';
+
+interface FolderNowProps {
+  taskId: string;
+  runIds: readonly string[];
+  conversationId: string;
+}
 
 interface ResultBlockProps {
   approval: CheckpointApproval;
@@ -50,9 +57,22 @@ function PullReferences({ conversationId }: { conversationId: string }) {
   );
 }
 
+function FolderNow({ taskId, runIds, conversationId }: FolderNowProps) {
+  const headingId = useId();
+  return (
+    <section className="result-now" aria-labelledby={headingId}>
+      <p id={headingId} className="result-now-h">
+        In this folder now
+      </p>
+      <FilesChanged taskId={taskId} runIds={runIds} />
+      <BringChanges conversationId={conversationId} />
+    </section>
+  );
+}
+
 function StoredFiles({ approval }: { approval: CheckpointApproval }) {
   return (
-    <ul className="result-files" aria-label="Changed files">
+    <ul className="result-files" aria-label="Kept files">
       {approval.payload.checkpoint.files.map((file) => (
         <li key={file.path}>
           <code>{file.path}</code> <small>{file.change}</small>
@@ -85,21 +105,21 @@ export function ResultBlock({
       <div className="turn-line result-line">
         <RowIcon name="files" />
         {kept ? (
-          <button
-            type="button"
+          <FoldButton
+            open={open}
+            controls={moreId}
             className="result-toggle"
-            aria-expanded={open}
-            aria-controls={open ? moreId : undefined}
-            onClick={() => setOpen(!open)}
+            onToggle={() => setOpen(!open)}
           >
             <span>{line}</span>
-            <ChevronIcon />
-          </button>
+          </FoldButton>
         ) : (
-          <p className="revert-done" role="status">
-            <RestoreIcon />
-            {who}
-          </p>
+          !revertible?.revertedAt && (
+            <p className="revert-done" role="status">
+              <RestoreIcon />
+              {revertedLine(approval)}
+            </p>
+          )
         )}
         {kept && onReview && (
           <button type="button" className="linkish" onClick={onReview}>
@@ -122,12 +142,12 @@ export function ResultBlock({
           )}
           {commit && <code className="result-fact">{commit}</code>}
           <PullReferences conversationId={conversationId} />
+          <StoredFiles approval={approval} />
           {taskId ? (
-            <FilesChanged taskId={taskId} runIds={runIds} />
+            <FolderNow taskId={taskId} runIds={runIds} conversationId={conversationId} />
           ) : (
-            <StoredFiles approval={approval} />
+            <BringChanges conversationId={conversationId} />
           )}
-          <BringChanges conversationId={conversationId} />
         </div>
       )}
     </section>

@@ -289,12 +289,6 @@
 .appr-det:hover {
   color: var(--text);
 }
-.appr-det .chev {
-  transition: transform 0.15s var(--out);
-}
-.appr-det[aria-expanded='true'] .chev {
-  transform: rotate(90deg);
-}
 .appr-det-body {
   margin-top: 10px;
   padding-top: 2px;
@@ -367,9 +361,6 @@
   .appr.resolved .appr-busy,
   .spark-step-line .appr-busy {
     animation: none;
-  }
-  .appr-det .chev {
-    transition: none;
   }
 }
 @media (prefers-contrast: more) {

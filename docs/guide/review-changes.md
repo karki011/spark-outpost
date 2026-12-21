@@ -39,18 +39,18 @@ Notes stay, marked **In message**, to check the fix against. **Resolve** removes
 
 Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, pull request.
 
-| To                                   | Select                                                      |
-| ------------------------------------ | ----------------------------------------------------------- |
-| Undo a run                           | **Revert to before this run**, on a turn that changed files |
-| Undo one file                        | **Revert file**, above its diff                             |
-| Copy kept changes into your checkout | **Bring changes into** _branch_, expanded                   |
-| Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)              |
+| To                                   | Select                                           |
+| ------------------------------------ | ------------------------------------------------ |
+| Undo a run                           | **Revert to before this run**, on a changed turn |
+| Undo one file                        | **Revert file**, above its diff                  |
+| Copy kept changes into your checkout | **Bring changes into** _branch_, expanded        |
+| Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)   |
 
 **Revert to before this run** restores the run's own files still as it left them. Ones changed since show as **Skipped**. Without a recorded end, use **Revert file**.
 
 **Revert file** restores or deletes one file, refusing one changed since. Commits and pushes stay; the agent is told next turn.
 
-Only the agent's own edits count: not changes from main, nor another chat's in the same folder. Without git, a command's changes go unseen.
+Only the agent's own edits count, not main's or another chat's; **In this folder now** shows their current state. Without git, a command's changes go unseen.
 
 Writes elsewhere show under **Changed outside this chat's folders**, uncounted.
 

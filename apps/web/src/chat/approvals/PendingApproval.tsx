@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent, type ReactNode } from 'react';
 import {
   friendlyStep,
   holdsToConfirm,
@@ -10,6 +10,7 @@ import {
   type Project,
 } from '@spark-outpost/contracts';
 import { HoldToConfirm } from '../../ui/HoldToConfirm.tsx';
+import { WarnIcon } from '../../ui/icons.tsx';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { Breakout } from '../breakout/Breakout.tsx';
 import { CardPlan } from '../plans/CardPlan.tsx';
@@ -23,6 +24,7 @@ import { askerName } from './ask-reason.ts';
 import { cardKeyAction, keyTarget } from './card-keys.ts';
 import { CommandPreview } from './CommandPreview.tsx';
 import { DiffCount, DiffFigure, DiffView } from './DiffView.tsx';
+import './approval-calm.css';
 import { ObservedNote } from './ObservedNote.tsx';
 import { useDiffModel } from './use-diff-model.ts';
 import { useWaitingPlace } from './use-waiting-place.ts';
@@ -87,6 +89,15 @@ function releasedHint(approval: Approval): string {
   return 'Released early. Nothing was sent.';
 }
 
+function CautionLine({ children }: { children: ReactNode }) {
+  return (
+    <p className="appr-reason appr-caution">
+      <WarnIcon />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 function EditDiffs({ approval, single }: { approval: Approval; single: boolean }) {
   const { diffs, paths } = approval.payload;
   if (diffs.length === 0) {
@@ -108,6 +119,7 @@ function EditDiffs({ approval, single }: { approval: Approval; single: boolean }
 
 export function PendingApproval({ approval, agent, repo, onDecided }: PendingApprovalProps) {
   const headingId = useId();
+  const waitingId = useId();
   const titleRef = useArrivalFocus<HTMLDivElement>();
   const place = useWaitingPlace(approval.id);
   const checkoutBranch = useProjectBranch(repo?.id ?? null);
@@ -118,6 +130,9 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
   const choices = answerChoices(approval);
   const { allow, deny } = choices;
   const command = approval.payload.command;
+  const title = cardTitle(approval);
+  const preview = command !== null && title.code !== command ? command : null;
+  const caution = held || approval.reason !== null;
   const plan = approval.payload.plan ?? null;
   const subjectLine = otherSubject(approval);
   const isEdit = approval.kind === 'edit';
@@ -160,21 +175,25 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
   return (
     <Breakout>
       <div
-        className="appr"
+        className={caution ? 'appr calm caution' : 'appr calm'}
         role="group"
         aria-labelledby={headingId}
+        aria-describedby={waitingId}
         id={approvalAnchor(approval.id)}
         onKeyDown={onKeyDown}
       >
+        <span id={waitingId} className="sr-only">
+          Waiting for your answer.
+        </span>
         <ApprovalTitle
           ref={titleRef}
           approval={approval}
-          title={cardTitle(approval)}
+          title={title}
           headingId={headingId}
           meta={singleDiff || place ? meta : null}
         />
         {request && <p className="appr-sub">{request}</p>}
-        {command && <CommandPreview command={command} />}
+        {preview && <CommandPreview command={preview} />}
         {subjectLine && <CommandPreview command={subjectLine} />}
         {plan && <CardPlan plan={plan} approvalId={approval.id} />}
         {singleDiff && (
@@ -188,14 +207,14 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
         {isEdit && <EditDiffs approval={approval} single={singleDiff !== null} />}
         {approval.payload.truncated && <p>The diff was cut to 64 KB.</p>}
         {approval.reason !== null && (
-          <p className="appr-reason">{approval.reason}, whatever your permissions.</p>
+          <CautionLine>{approval.reason}, whatever your permissions.</CautionLine>
         )}
         <ObservedNote observed={approval.payload.observed} sendsTo={approval.payload.sendsTo} />
         {approval.payload.gitControl && (
-          <p className="appr-reason">
+          <CautionLine>
             Git runs hooks and settings from .git on every commit, outside Spark&apos;s control and
             approvals. Allow this once only if you have read the change.
-          </p>
+          </CautionLine>
         )}
         <StepUpLine place={where} />
         {where.onMac && <AnswerOnMac reason={where.onMac} />}
@@ -210,7 +229,9 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
           />
         )}
         <div className="appr-acts">
-          {!where.onMac && <AnswerButtons choices={choices} busy={busy} keys onAnswer={answer} />}
+          {!where.onMac && (
+            <AnswerButtons choices={choices} busy={busy} keys size="xs" onAnswer={answer} />
+          )}
           {details.toggle}
         </div>
         {details.panel}

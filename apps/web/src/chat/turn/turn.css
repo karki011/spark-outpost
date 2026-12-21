@@ -197,8 +197,7 @@
   margin: 0;
 }
 
-.turn-line .revert-confirm,
-.turn-line .revert-skipped {
+.turn-line .revert-confirm {
   flex-basis: 100%;
   margin: 4px 0 8px;
 }

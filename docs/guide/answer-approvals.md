@@ -9,7 +9,7 @@ summary: Allow or deny what an agent asks about, hold to confirm risky ones, and
 Answer an agent waiting for your permission. About 1 minute.
 
 1. Find the card at the end of the turn, or press **⌘⇧Y**.
-2. Read the command or diff; **Details** shows where it runs and why. A sub-agent's card names it.
+2. Read the command in the title, in full below it when long, or the diff; **Details** shows where it runs and why. A warning sign marks a change Spark always asks about, such as one outside the camp folders. A sub-agent's card names it.
 
    ![An approval card asking to run a command](images/approvals-command-light.png)
 

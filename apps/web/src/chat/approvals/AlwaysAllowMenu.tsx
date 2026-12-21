@@ -7,6 +7,7 @@ import type { AlwaysChoice } from './answer-choices.ts';
 interface AlwaysAllowProps {
   choices: readonly AlwaysChoice[];
   label: string;
+  size: 'xs' | 'sm';
   disabled: boolean;
   onChoose: (choice: AlwaysChoice) => void;
 }
@@ -28,6 +29,7 @@ function DownIcon() {
 
 function AlwaysButton({
   choice,
+  size,
   disabled,
   onChoose,
 }: Omit<AlwaysAllowProps, 'choices' | 'label'> & {
@@ -36,7 +38,7 @@ function AlwaysButton({
   return (
     <button
       type="button"
-      className="btn line sm"
+      className={`btn line ${size}`}
       disabled={disabled || Boolean(choice.unavailableReason)}
       title={choice.unavailableReason}
       onClick={() => onChoose(choice)}
@@ -46,12 +48,12 @@ function AlwaysButton({
   );
 }
 
-export function AlwaysAllow({ choices, label, disabled, onChoose }: AlwaysAllowProps) {
+export function AlwaysAllow({ choices, label, size, disabled, onChoose }: AlwaysAllowProps) {
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const [only] = choices;
   if (!only) return null;
   if (choices.length === 1) {
-    return <AlwaysButton choice={only} disabled={disabled} onChoose={onChoose} />;
+    return <AlwaysButton choice={only} size={size} disabled={disabled} onChoose={onChoose} />;
   }
   const close = () => {
     menu?.focusBack?.focus();
@@ -61,7 +63,7 @@ export function AlwaysAllow({ choices, label, disabled, onChoose }: AlwaysAllowP
     <>
       <button
         type="button"
-        className="btn line sm appr-always"
+        className={`btn line ${size} appr-always`}
         aria-haspopup="menu"
         aria-expanded={menu !== null}
         disabled={disabled}
