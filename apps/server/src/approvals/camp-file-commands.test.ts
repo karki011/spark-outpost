@@ -15,10 +15,13 @@ const TREES: Record<string, string[]> = {
   [`${CAMP}/s`]: [`${CAMP}/s/rules/x.mdc`],
   [`${CAMP}/kit`]: [`${CAMP}/kit/hooks/pre-commit`],
 };
+const LINKS = new Set([`${CAMP}/link`, `${CAMP}/notes/link`]);
+const HOLDS_LINK_OR_REPO = new Set([`${CAMP}/repoA`, `${CAMP}/vendor`]);
 const files: FileLister = {
   glob: () => [],
   walk: (target) => TREES[target] ?? [],
   script: () => null,
+  linked: (target, below) => LINKS.has(target) || (below && HOLDS_LINK_OR_REPO.has(target)),
 };
 const unlisted: FileLister = { ...files, walk: () => null };
 
@@ -169,6 +172,33 @@ describe('campFileCommand', () => {
     ['cp a.txt b.txt; mv b.txt c.txt', 'moves something it just made'],
   ])('asks for %s, which %s', (command) => {
     expect(changes(command)).toBeNull();
+  });
+
+  it.each([
+    ['chmod -R +x repoA', 'changes a nested repository'],
+    ['cp -r kit repoA', 'copies into a nested repository'],
+    ['mv src repoA', 'moves into a nested repository'],
+    ['mv repoA old', 'moves a nested repository'],
+    ['cp -r vendor out', 'copies a folder holding a symlink'],
+    ['cp pre-commit repoA/.git/hooks/pre-commit', 'writes into a nested .git'],
+    ['mkdir sub/.GIT', 'names a .git folder'],
+    ['chmod +x link', 'changes a symlink'],
+    ['cp a.txt link', 'writes through a symlink'],
+    ['mkdir -p link/x', 'creates below a symlink'],
+    ['touch notes/link/a.txt', 'creates below a symlink'],
+  ])('asks for %s, which %s', (command) => {
+    expect(changes(command)).toBeNull();
+  });
+
+  it('checks only the path, not the tree, of a command that changes one file', () => {
+    expect(changes('chmod +x repoA/run.sh')).toEqual([`${CAMP}/repoA/run.sh`]);
+    expect(changes('cp a.txt vendor')).not.toBeNull();
+  });
+
+  it('asks when Spark cannot look at the files on disk', () => {
+    const blind: FileLister = { glob: files.glob, walk: files.walk, script: files.script };
+    expect(changes('touch a.txt', blind)).toBeNull();
+    expect(changes('touch a.txt', { ...files, linked: () => null })).toBeNull();
   });
 
   it('checks where a copied or moved file lands', () => {

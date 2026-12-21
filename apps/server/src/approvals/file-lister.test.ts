@@ -104,3 +104,24 @@ describe('diskFiles on Windows', () => {
     expect(await diskFiles.glob('*.env', '/server/share/repo')).toBeNull();
   });
 });
+
+describe('diskFiles.linked', () => {
+  it('finds a nested repository or a symlink at or below a path', async () => {
+    const linked = diskFiles.linked!;
+    await mkdir(join(root, 'repoA', '.git', 'hooks'), { recursive: true });
+    await mkdir(join(root, 'plain', 'deep'), { recursive: true });
+    await writeFile(join(root, 'plain', 'deep', 'a.txt'), '');
+    await mkdir(join(root, 'worktree'));
+    await writeFile(join(root, 'worktree', '.git'), 'gitdir: /elsewhere\n');
+    await mkdir(join(root, 'vendor', 'lib'), { recursive: true });
+    await symlink('/etc', join(root, 'vendor', 'lib', 'out'));
+    await symlink('/etc/hosts', join(root, 'hosts'));
+    expect(await linked(gate(join(root, 'repoA')), true)).toBe(true);
+    expect(await linked(gate(join(root, 'repoA')), false)).toBe(false);
+    expect(await linked(gate(join(root, 'worktree')), true)).toBe(true);
+    expect(await linked(gate(join(root, 'vendor')), true)).toBe(true);
+    expect(await linked(gate(join(root, 'hosts')), false)).toBe(true);
+    expect(await linked(gate(join(root, 'plain')), true)).toBe(false);
+    expect(await linked(gate(join(root, 'missing', 'x')), false)).toBe(false);
+  });
+});

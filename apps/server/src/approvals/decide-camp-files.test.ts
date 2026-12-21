@@ -8,7 +8,12 @@ import type { FileLister } from './file-lister.ts';
 import { parseShell } from './shell-parse.ts';
 
 const ROOT = '/work/app';
-const files: FileLister = { glob: () => [], walk: () => [], script: () => null };
+const files: FileLister = {
+  glob: () => [],
+  walk: () => [],
+  script: () => null,
+  linked: () => false,
+};
 
 function run(command: string): ApprovalRequest {
   return {

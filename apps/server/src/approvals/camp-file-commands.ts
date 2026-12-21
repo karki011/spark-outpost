@@ -103,7 +103,34 @@ function readableWord(word: string): boolean {
 function changeable(roots: readonly RequestRoot[], target: string): boolean {
   const { relative, root } = place(roots, target);
   if (relative === null || !root) return false;
+  if (relative.split('/').some((segment) => segment.toLowerCase() === '.git')) return false;
   return protectedPath(relative) === null && refusalFor(relative, 'write', root.ignore) === null;
+}
+
+function withinCamp(roots: readonly RequestRoot[], target: string): string[] {
+  const { relative, root } = place(roots, target);
+  if (relative === null || !root) return [target];
+  const segments = relative.split('/');
+  return segments.map((_segment, index) => path.join(root.path, ...segments.slice(0, index + 1)));
+}
+
+function treeTargets(command: FileCommand, resolved: readonly string[]): string[] {
+  const walked = walkedTargets(command, resolved);
+  const movesTrees = command.name === 'mv' || (command.name === 'cp' && command.recursive);
+  return movesTrees ? [...walked, resolved.at(-1)!] : walked;
+}
+
+function plainOnDisk(
+  roots: readonly RequestRoot[],
+  command: FileCommand,
+  resolved: readonly string[],
+  files: FileLister,
+): boolean {
+  const linked = files.linked;
+  if (!linked) return false;
+  const steps = new Set(resolved.flatMap((target) => withinCamp(roots, target)));
+  if ([...steps].some((step) => linked(step, false) !== false)) return false;
+  return treeTargets(command, resolved).every((target) => linked(target, true) === false);
 }
 
 function walkedTargets(command: FileCommand, resolved: readonly string[]): string[] {
@@ -166,6 +193,7 @@ export function campFileCommand(
     if (holdsEarlierChange(walkedTargets(read, resolved), changed)) return null;
     const landed = landedPaths(read, resolved, files);
     if (landed === null || !landed.every((target) => changeable(roots, target))) return null;
+    if (!plainOnDisk(roots, read, resolved, files)) return null;
     changed.push(...landed);
   }
   return [...new Set(changed)];
