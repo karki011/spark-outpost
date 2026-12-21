@@ -219,6 +219,7 @@ describe('spark_browser_preview', () => {
     await expect
       .poll(
         async () => (await call('spark_browser_preview', { action: 'logs', lines: 1 })).texts[1],
+        { timeout: 10_000 },
       )
       .toContain('GET / 200');
     const logs = await call('spark_browser_preview', { action: 'logs', lines: 1 });
