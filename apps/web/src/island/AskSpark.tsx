@@ -54,14 +54,21 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
-  const [dictated, setDictated] = useState(false);
+  const heard = useRef<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const secrets = useSecretGuard(text);
   const detail = assistant.detail;
-  const voiceDraft = useDictationDraft(text, setText, assistant.id ?? 'ask', () => {
-    setDictated(true);
-    inputRef.current?.focus({ preventScroll: true });
-  });
+  const voiceDraft = useDictationDraft(
+    text,
+    (value) => {
+      heard.current = value.trim();
+      setText(value);
+    },
+    assistant.id ?? 'ask',
+    () => {
+      inputRef.current?.focus({ preventScroll: true });
+    },
+  );
   const run = detail?.conversation.latestRun;
   const thinking = run?.status === 'queued' || run?.status === 'running';
 
@@ -79,6 +86,8 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
     onSuccess: (view) => {
+      heard.current = null;
+      setSpokenId(null);
       keepSettingsReply(queryClient, view);
       void queryClient.invalidateQueries({ queryKey: assistantKeys.history });
       if (view.conversationId) {
@@ -90,14 +99,16 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     },
   });
 
+  const [spokenId, setSpokenId] = useState<string | null>(null);
+  const readId = useRef<string | null>(null);
   const submit = () => {
     const question = text.trim();
     if (voiceDraft.dictation.active || !question || secrets.blocks(text)) return;
     setText('');
-    const spoken = heard.current === question || dictated;
+    const spoken = heard.current === question;
     heard.current = null;
-    setDictated(false);
-    send(question, spoken);
+    const id = send(question, spoken);
+    setSpokenId(spoken ? id : null);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -107,11 +118,11 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   };
 
   const { speak } = useSpeechSeeds();
-  const spokenQuestion = useRef<string | null>(null);
-  const heard = useRef<string | null>(null);
   const seed = useSeed(
     'ask',
     (next) => {
+      setSpokenId(null);
+      heard.current = null;
       if (next.answer) {
         session.add(next.question, next.answer.text, next.answer.chats);
         return;
@@ -120,10 +131,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       setText(next.question);
       inputRef.current?.focus({ preventScroll: true });
     },
-    () => {
-      spokenQuestion.current = text.trim();
-      submit();
-    },
+    submit,
   );
 
   const identity = useAssistantIdentity();
@@ -131,11 +139,11 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const rows = askRows(pages ?? [], session.answers, asks, now);
   const latest = lastExchange(rows);
   useEffect(() => {
-    if (!latest?.answer || latest.live || !spokenQuestion.current) return;
-    if (latest.question.trim() !== spokenQuestion.current) return;
-    spokenQuestion.current = null;
+    if (!latest?.answer || latest.live || latest.key !== spokenId || readId.current === spokenId)
+      return;
+    readId.current = spokenId;
     speak(plainLine(latest.answer));
-  }, [latest, speak]);
+  }, [latest, speak, spokenId]);
   const cheer = useCheer(thinking, latest?.answer ? latest.key : null);
   const step = run?.step ? plainLine(run.step) : null;
   const cards = assistantCards(detail);
@@ -201,7 +209,10 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
           rows={1}
           placeholder="Ask about your chats, tickets, spend, calendar…"
           value={voiceDraft.value}
-          onChange={(event) => voiceDraft.change(event.target.value)}
+          onChange={(event) => {
+            voiceDraft.change(event.target.value);
+            heard.current = null;
+          }}
           onKeyDown={onKeyDown}
         />
         <div className="isl-qc-bar">

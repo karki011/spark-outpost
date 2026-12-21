@@ -50,7 +50,9 @@ final class Microphone {
         guard format.sampleRate > 0, format.channelCount > 0,
               let converter = AVAudioConverter(from: format, to: target)
         else { return .noInputDevice }
-        input.installTap(onBus: 0, bufferSize: 4_096, format: format) { buffer, _ in
+        let frameDuration = Double(ListenRules.frameSamples) / target.sampleRate
+        let tapFrames = AVAudioFrameCount((format.sampleRate * frameDuration).rounded(.up))
+        input.installTap(onBus: 0, bufferSize: tapFrames, format: format) { buffer, _ in
             let converted = convert(buffer, with: converter)
             if !converted.isEmpty { queue.async { onFrames(converted) } }
         }

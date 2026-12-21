@@ -129,6 +129,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
     arch: z.enum(['arm64', 'x64']),
     systemAudio: z.boolean().optional(),
     accessibility: z.boolean().optional(),
+    fnWatching: z.boolean().optional(),
   }),
   z.object({ id, event: z.literal('meeting_started') }),
   z.object({ id, event: z.literal('meeting_system'), on: z.boolean() }),
@@ -209,6 +210,7 @@ export interface VoiceStatus {
   accessibility: boolean;
   fnSetting: VoiceFnSetting;
   fnActive: boolean;
+  fnPressedAt?: number;
   fnTaken: boolean;
   shortcutFailed: boolean;
   model: VoiceModelState;

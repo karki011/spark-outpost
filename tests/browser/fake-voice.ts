@@ -11,6 +11,7 @@ export interface FakeVoiceOptions {
   downloadStepMs?: number;
   accessibility?: boolean;
   tapFails?: boolean;
+  islandOff?: boolean;
 }
 
 export interface VoiceCall {
@@ -86,10 +87,15 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
       voiceCalls: calls,
       voiceRouting: routing,
       openedChats: opened,
+      voiceFnPress: () =>
+        changes.forEach((change) => change({ ...status(), fnPressedAt: Date.now() })),
       voiceEmit: (event: unknown) => listeners.forEach((listener) => listener(event)),
       sparkDesktop: {
         platform: 'darwin',
-        companion: { get: async () => null, onChange: none },
+        companion: {
+          get: async () => (settings.islandOff ? { enabled: false } : null),
+          onChange: none,
+        },
         updates: { get: async () => null, onChange: none },
         island: {
           geometry: async () => ({

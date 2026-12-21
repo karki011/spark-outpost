@@ -36,6 +36,8 @@ public struct ListenRules: Sendable {
     public var meetingSegmentLimit: Double = 15
     public var meetingSoftLimit: Double = 10
     public var preRoll: Double = 0.3
+    public var liveEvery: Double = 0.224
+    public var liveMinimum: Double = 0.32
     public var interimEvery: Double = 0.5
     public var interimMinimum: Double = 0.6
 
@@ -51,7 +53,7 @@ public final class ListenSession {
     private var segment: [Float] = []
     private var interimAt = 0
     private var recent: [Float] = []
-    private var quietSeconds: Double = 0
+    private var quietFrames = 0
     private var sinceSpeech: Double = 0
 
     public init(purpose: Purpose, rules: ListenRules = ListenRules()) {
@@ -79,11 +81,11 @@ public final class ListenSession {
         Int(seconds * Double(ListenRules.sampleRate))
     }
 
-    public func feed(frame: [Float], probability: Float) -> [SessionAction] {
+    public func feed(frame: [Float], probability: Float, canDraft: Bool = true) -> [SessionAction] {
         guard !ended else { return [] }
         var actions: [SessionAction] = [.level(Self.level(frame))]
         if inSpeech {
-            actions += continueSpeech(frame: frame, probability: probability)
+            actions += continueSpeech(frame: frame, probability: probability, canDraft: canDraft)
         } else if probability >= rules.speechThreshold {
             actions += startSpeech(frame: frame)
         } else {
@@ -96,8 +98,9 @@ public final class ListenSession {
         return actions
     }
 
-    public func stop() -> [SessionAction] {
+    public func stop(tail: [Float] = []) -> [SessionAction] {
         guard !ended else { return [] }
+        if inSpeech { segment += tail }
         return closeSegment() + [finish(.stopped)]
     }
 
@@ -110,7 +113,7 @@ public final class ListenSession {
 
     private func startSpeech(frame: [Float]) -> [SessionAction] {
         inSpeech = true
-        quietSeconds = 0
+        quietFrames = 0
         sinceSpeech = 0
         segment = recent + frame
         recent = []
@@ -118,16 +121,16 @@ public final class ListenSession {
         return heardSpeech ? [] : [.speech]
     }
 
-    private func continueSpeech(frame: [Float], probability: Float) -> [SessionAction] {
+    private func continueSpeech(frame: [Float], probability: Float, canDraft: Bool) -> [SessionAction] {
         segment += frame
         if probability < rules.silenceThreshold {
-            quietSeconds += frameSeconds
+            quietFrames += 1
         } else {
-            quietSeconds = 0
+            quietFrames = 0
         }
         let pause = purpose.endsOnPause ? rules.commandPause : rules.dictationPause
-        if quietSeconds >= pause {
-            let quiet = quietSeconds
+        if quietFrames >= Int((pause / frameSeconds).rounded()) {
+            let quiet = Double(quietFrames) * frameSeconds
             let closed = closeSegment()
             sinceSpeech = quiet
             return purpose.endsOnPause ? closed + [finish(.paused)] : closed
@@ -138,12 +141,12 @@ public final class ListenSession {
             interimAt = 0
             return [cut]
         }
-        return quietSeconds == 0 ? interimIfDue() : []
+        return canDraft && quietFrames == 0 ? interimIfDue() : []
     }
 
     private func interimIfDue() -> [SessionAction] {
-        guard segment.count >= samples(rules.interimMinimum),
-              segment.count - interimAt >= samples(rules.interimEvery)
+        guard segment.count >= samples(rules.liveMinimum),
+              segment.count - interimAt >= samples(rules.liveEvery)
         else { return [] }
         interimAt = segment.count
         return [.interim(segment)]
@@ -151,7 +154,7 @@ public final class ListenSession {
 
     private func closeSegment() -> [SessionAction] {
         inSpeech = false
-        quietSeconds = 0
+        quietFrames = 0
         interimAt = 0
         let closed = segment
         segment = []

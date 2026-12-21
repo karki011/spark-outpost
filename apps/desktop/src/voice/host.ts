@@ -6,6 +6,7 @@ import {
   globalShortcut,
   ipcMain,
   net,
+  powerMonitor,
   shell,
   systemPreferences,
   webContents,
@@ -282,6 +283,8 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     }, undefined),
   );
 
+  const resume = () => void voice.resumeKeys();
+  powerMonitor.on('resume', resume);
   void voice.start();
 
   const stopLockWatch = appLockGate.onLockedChange((locked) => {
@@ -291,6 +294,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     meetings,
     shortcut: () => voice.shortcut(),
     dispose() {
+      powerMonitor.off('resume', resume);
       stopLockWatch();
       for (const channel of INVOKE) ipcMain.removeHandler(channel);
       voice.dispose();

@@ -55,6 +55,7 @@ public struct HelperStatus: Equatable, Sendable {
     public var arch: String
     public var systemAudio: Bool
     public var accessibility: Bool
+    public var fnWatching = false
 
     public init(
         mic: String, inputMonitoring: Bool, model: Bool, fnSetting: String, arch: String,
@@ -160,6 +161,7 @@ public func encode(id: String?, _ message: Message) -> String {
         object["arch"] = status.arch
         object["systemAudio"] = status.systemAudio
         object["accessibility"] = status.accessibility
+        object["fnWatching"] = status.fnWatching
     case .loaded: object["event"] = "loaded"
     case .level(let level):
         object["event"] = "level"
