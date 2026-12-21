@@ -19,7 +19,7 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 
 Request review reads **Ready for review**. With no result, Spark asks again, twice at most, unless stopped or failed.
 
-The camp conversation shows a folded **Report** with the thread's status, open for **Needs you**; its words are unchecked.
+The camp conversation shows a folded **Report** with the thread's status, open for **Needs you**. A [check](thread-checks.md) adds a verdict.
 
 A report is for the parent chat's agent and [never your message](chat-messages.md): it waits for any running turn and allows no push or pull request. There the agent may message and stop only its own threads.
 

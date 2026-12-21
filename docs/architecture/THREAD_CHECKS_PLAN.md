@@ -10,26 +10,26 @@ Today a thread's report says "Written by the thread's agent, not checked by Spar
 
 ## Owner decisions
 
-| Topic           | Decision                                                                                       |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| Reviewer model  | Always a different model from the one the thread used. Never the same model in a new session.  |
-| Default         | On, for threads whose task changed code. Threads that changed nothing are not checked.          |
-| Fix rounds      | One. Then a confirming check of the same findings, which never starts another fix round.        |
-| Merging         | Unchanged: Spark never merges and there is no one-pull-request mode.                            |
-| Progress view   | A live card in the camp conversation with a sheet for detail, on the Mac and on phones.         |
+| Topic          | Decision                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Reviewer model | Always a different model from the one the thread used. Never the same model in a new session. |
+| Default        | On, for threads whose task changed code. Threads that changed nothing are not checked.        |
+| Fix rounds     | One. Then a confirming check of the same findings, which never starts another fix round.      |
+| Merging        | Unchanged: Spark never merges and there is no one-pull-request mode.                          |
+| Progress view  | A live card in the camp conversation with a sheet for detail, on the Mac and on phones.       |
 
 ## Decided in planning (owner to confirm)
 
-| Topic                    | Decision                                                                                                                                                                                                                                                                                                             | Why                                                                                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Report timing            | The camp conversation gets one report, after the check settles, with the verdict in it. While checking, the thread is not yet "reported".                                                                                                                                                                            | One report per task, never a report and then a correction. Dependants never build on work that is about to change.                         |
-| Held and stacked threads | Wait for the check, including the fix round, before they start.                                                                                                                                                                                                                                                      | A stacked thread branches from its parent's head; starting it before the fix round would miss the fix.                                    |
-| Status while checking    | **Working**, with the line "Checking with <model>". No sixth status.                                                                                                                                                                                                                                                 | The status vocabulary is shared by every surface (THREADS.md §9); the line says what kind of work.                                       |
-| What is checked          | The run's own end snapshot (the end ref `projects/snapshot.ts` already writes), diffed against the thread's base commit. Uncommitted work is included.                                                                                                                                                              | Threads often have no commit or pull request yet; the snapshot is fixed, so the reviewer never races the user or the fix round.          |
-| Where it runs            | A read-only review run in a hidden chat, on a detached worktree at that snapshot, through the same route flag as Reviews page runs (`reviewRun`: asks become refusals, no user MCP servers, plugins or saved sign-ins).                                                                                             | Reuses the review gate that already exists instead of a second one.                                                                       |
-| Blocking findings        | `[Critical]` and `[High]` in the existing findings format (`REVIEW_FINDINGS_ASK`). `[Medium]` and `[Low]` are listed in the report and never sent back.                                                                                                                                                             | The fix round is for what should block merging, not style.                                                                                 |
-| When the check can't run | The report goes out as today, with "Not checked" and the reason. A check never blocks a thread forever.                                                                                                                                                                                                              | The check adds confidence; it must never cost the user their report.                                                                       |
-| Cost                     | Shown on the card, in the sheet and in the report. No budget or cap.                                                                                                                                                                                                                                                 | Consistent with "measured and shown, never capped".                                                                                        |
+| Topic                    | Decision                                                                                                                                                                                                                | Why                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Report timing            | The camp conversation gets one report, after the check settles, with the verdict in it. While checking, the thread is not yet "reported".                                                                               | One report per task, never a report and then a correction. Dependants never build on work that is about to change.              |
+| Held and stacked threads | Wait for the check, including the fix round, before they start.                                                                                                                                                         | A stacked thread branches from its parent's head; starting it before the fix round would miss the fix.                          |
+| Status while checking    | **Working**, with the line "Checking with <model>". No sixth status.                                                                                                                                                    | The status vocabulary is shared by every surface (THREADS.md §9); the line says what kind of work.                              |
+| What is checked          | The run's own end snapshot (the end ref `projects/snapshot.ts` already writes), diffed against the thread's base commit. Uncommitted work is included.                                                                  | Threads often have no commit or pull request yet; the snapshot is fixed, so the reviewer never races the user or the fix round. |
+| Where it runs            | A read-only review run in a hidden chat, on a detached worktree at that snapshot, through the same route flag as Reviews page runs (`reviewRun`: asks become refusals, no user MCP servers, plugins or saved sign-ins). | Reuses the review gate that already exists instead of a second one.                                                             |
+| Blocking findings        | `[Critical]` and `[High]` in the existing findings format (`REVIEW_FINDINGS_ASK`). `[Medium]` and `[Low]` are listed in the report and never sent back.                                                                 | The fix round is for what should block merging, not style.                                                                      |
+| When the check can't run | The report goes out as today, with "Not checked" and the reason. A check never blocks a thread forever.                                                                                                                 | The check adds confidence; it must never cost the user their report.                                                            |
+| Cost                     | Shown on the card, in the sheet and in the report. No budget or cap.                                                                                                                                                    | Consistent with "measured and shown, never capped".                                                                             |
 
 ## How it works
 
@@ -76,12 +76,12 @@ When there are blocking findings:
 
 The report gains a **Check** part (`threadReportSchema.check`, optional):
 
-| Verdict             | Report line                                                  | Row line               |
-| ------------------- | ------------------------------------------------------------ | ---------------------- |
-| Passed              | "Checked by GPT-5.2 · no blocking problems"                  | ✓ Checked              |
-| Passed after fixes  | "Checked by GPT-5.2 · 2 problems fixed in one round"         | ✓ Checked · 2 fixed    |
-| Open findings       | "Checked by GPT-5.2 · 1 problem still open" and the finding  | ⚠ 1 open               |
-| Not checked         | "Not checked · <reason>"                                     | — Not checked          |
+| Verdict            | Report line                                                 | Row line            |
+| ------------------ | ----------------------------------------------------------- | ------------------- |
+| Passed             | "Checked by GPT-5.2 · no blocking problems"                 | ✓ Checked           |
+| Passed after fixes | "Checked by GPT-5.2 · 2 problems fixed in one round"        | ✓ Checked · 2 fixed |
+| Open findings      | "Checked by GPT-5.2 · 1 problem still open" and the finding | ⚠ 1 open            |
+| Not checked        | "Not checked · <reason>"                                    | — Not checked       |
 
 Non-blocking findings follow as a short list. The footer becomes "Written by the thread's agent. Checked by <model>." (or stays as today when not checked). The wrap-up adds each thread's verdict and lists open findings first. A thread with open findings is **Ready for review**, not Needs you: the pull request is where the user decides.
 
@@ -95,20 +95,20 @@ Non-blocking findings follow as a short list. The footer becomes "Written by the
 
 Migration `thread_checks`:
 
-| Column                         | Notes                                                                       |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| `id`                           | Primary key.                                                                |
-| `conversation_id`              | The thread. Foreign key, cascade on delete.                                 |
-| `task_ask_id`                  | The task this check belongs to. Unique with `round`.                        |
-| `round`                        | `check` or `confirm`.                                                       |
-| `state`                        | `pending`, `running`, `done`, `skipped`, `failed`.                          |
-| `reviewer`                     | jsonb: provider, model, label.                                              |
-| `run_id`, `chat_id`            | The review run and its hidden chat.                                         |
-| `snapshot_ref`, `base`         | What was checked.                                                           |
-| `findings`                     | jsonb, validated with the contracts schema on read.                         |
-| `verdict`, `reason`            | `pass`, `findings`, `fixed`, `open`, `not_checked`; the reason text.        |
-| `tokens`, `cost_usd`           | Summed from the run when it settles.                                        |
-| `created_at`, `finished_at`    |                                                                             |
+| Column                      | Notes                                                                |
+| --------------------------- | -------------------------------------------------------------------- |
+| `id`                        | Primary key.                                                         |
+| `conversation_id`           | The thread. Foreign key, cascade on delete.                          |
+| `task_ask_id`               | The task this check belongs to. Unique with `round`.                 |
+| `round`                     | `check` or `confirm`.                                                |
+| `state`                     | `pending`, `running`, `done`, `skipped`, `failed`.                   |
+| `reviewer`                  | jsonb: provider, model, label.                                       |
+| `run_id`, `chat_id`         | The review run and its hidden chat.                                  |
+| `snapshot_ref`, `base`      | What was checked.                                                    |
+| `findings`                  | jsonb, validated with the contracts schema on read.                  |
+| `verdict`, `reason`         | `pass`, `findings`, `fixed`, `open`, `not_checked`; the reason text. |
+| `tokens`, `cost_usd`        | Summed from the run when it settles.                                 |
+| `created_at`, `finished_at` |                                                                      |
 
 Also: `profiles.check_threads boolean DEFAULT true` and `profiles.thread_reviewer jsonb NULL` (null means Automatic), following the `suggest_as_you_type` pattern; `chat_asks.kind` gains `check_findings` (the CHECK constraint needs the migration); `threadReportSchema` gains the optional `check` part.
 
@@ -182,3 +182,11 @@ One pull request, in this order so each step is testable alone:
 - Checking chats the user started, Ask turns, or threads that changed no code.
 - A per-camp or per-thread budget for checks.
 - Reusing the Reviews page's `github_reviews` table: thread checks are keyed to the task, not to a GitHub head.
+
+## Built differently from this plan
+
+- The fix round is not a `check_findings` ask: it is a Spark note sent in the thread like the completion nudge (`moveTaskToTurn`), so the task ask stays waiting on the fix run and no new ask kind is needed. Every ask kind is already queued since `ALWAYS_QUEUED` was removed.
+- Concurrency follows delivery's own pattern: the unique (`task_ask_id`, `round`) key with `ON CONFLICT DO NOTHING` and compare-and-set updates, not `FOR UPDATE SKIP LOCKED`.
+- The reviewer is chosen from the provider card's `review` and the model card's tier; measured stats are not used.
+- The live card is the camp conversation's **Threads** tab: each thread row shows its stage as its why line and **Skip check** while a round runs. The transcript card and detail sheet were not built.
+- Settings search matches the row labels **Check each thread** and **Reviewer for thread checks**; it has no keyword list.

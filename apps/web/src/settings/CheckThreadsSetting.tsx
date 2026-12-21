@@ -9,7 +9,7 @@ export const CHECK_THREADS_LABEL = 'Check each thread';
 export const THREAD_REVIEWER_LABEL = 'Reviewer for thread checks';
 
 const AUTOMATIC = 'automatic';
-const DOC = { page: 'thread-reports', heading: 'check-each-thread' } as const;
+const DOC = { page: 'thread-checks' } as const;
 
 function choiceId(reviewer: ThreadReviewer): string {
   return `${reviewer.provider}:${reviewer.model}`;
