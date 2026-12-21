@@ -62,6 +62,20 @@ describe('environmentNoise', () => {
     expect(environmentNoise('Tell me when a test timed out')).toBe(false);
     expect(environmentNoise('Whenever CI is flaky again, rerun it once')).toBe(false);
   });
+
+  it('keeps a standing instruction that comes after the failure', () => {
+    expect(environmentNoise('Tests timed out? Tell me')).toBe(false);
+    expect(environmentNoise('npm install failed to resolve peers; use pnpm from now on')).toBe(
+      false,
+    );
+    expect(environmentNoise('The dev server is down today; always ask first')).toBe(false);
+  });
+
+  it('still drops a failure report that only mentions a cue word in passing', () => {
+    expect(environmentNoise('permission denied when I pushed')).toBe(true);
+    expect(environmentNoise('It failed to show the page')).toBe(true);
+    expect(environmentNoise('The build failed to start, use port 3001 if needed')).toBe(true);
+  });
 });
 
 describe('opposes', () => {
