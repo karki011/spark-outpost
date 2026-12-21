@@ -29,7 +29,7 @@ function session() {
       return [...commands.see(update), ...turn.map(update)];
     });
   }
-  return { send, work };
+  return { send, work, map };
 }
 
 describe('v2 session updates through Spark’s v1 consumers', () => {
@@ -351,10 +351,12 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
   });
 
   it('reopens a finished child that runs again and shows its later steps', () => {
-    const { send } = session();
+    const { send, map } = session();
     const idle = { sessionId: 'c', state: { state: 'idle', stopReason: 'end_turn' } };
     send('subagent_update', { sessionId: 'c', title: 'Builder', description: 'Build' });
+    expect(map.workerId('c')).toBe('c');
     send('subagent_update', idle);
+    expect(map.workerId('c')).toBeNull();
     expect(send('subagent_update', { sessionId: 'c', state: { state: 'running' } })).toContainEqual(
       {
         kind: 'subagent_started',
@@ -364,6 +366,8 @@ describe('v2 session updates through Spark’s v1 consumers', () => {
         task: 'Build',
       },
     );
+    expect(map.workerId('c')).toBeNull();
+    expect(map.workerId('c:generation:2')).toBe('c');
     const call = { toolCallId: 't', name: 'Read', kind: 'read' };
     expect(send('tool_call_update', call, 'c')).toContainEqual(
       expect.objectContaining({ kind: 'tool_started', id: 't', subagent: 'c:generation:2' }),

@@ -23,10 +23,12 @@ describe('the line under the turn that started threads', () => {
     const open = vi.fn();
     render(
       <OpenThreadsContext value={open}>
-        <StartedLines starts={[START]} runIds={[RUN]} />
+        <StartedLines onOpenChat={vi.fn()} starts={[START]} runIds={[RUN]} />
       </OpenThreadsContext>,
     );
-    expect(screen.getByText('Started 2 threads: Payments API, E2E tests')).toBeTruthy();
+    expect(screen.getByText(/^Started 2 threads/).textContent).toBe(
+      'Started 2 threads: Payments API, E2E tests',
+    );
     expect(screen.getByText('Held until what they wait for has reported: E2E tests')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe(
       'Not started: Docs. Its project folder is missing.',
@@ -37,13 +39,32 @@ describe('the line under the turn that started threads', () => {
     expect(open).toHaveBeenCalledOnce();
   });
 
+  it('opens the selected chat directly by id, even when two threads share a title', () => {
+    const openChat = vi.fn();
+    const openTab = vi.fn();
+    const threads = START.threads.map((chat) => ({ ...chat, title: 'Payments' }));
+    render(
+      <OpenThreadsContext value={openTab}>
+        <StartedLines starts={[{ ...START, threads }]} runIds={[RUN]} onOpenChat={openChat} />
+      </OpenThreadsContext>,
+    );
+    const links = screen.getAllByRole('button', { name: 'Open thread chat: Payments' });
+    fireEvent.click(links[1]!);
+    expect(openChat).toHaveBeenCalledExactlyOnceWith(threads[1]!.id);
+    expect(openTab).not.toHaveBeenCalled();
+  });
+
   it('shows nothing under another turn', () => {
-    const { container } = render(<StartedLines starts={[START]} runIds={[OTHER_RUN]} />);
+    const { container } = render(
+      <StartedLines onOpenChat={vi.fn()} starts={[START]} runIds={[OTHER_RUN]} />,
+    );
     expect(container.textContent).toBe('');
   });
 
   it('says only what did not start when nothing did', () => {
-    render(<StartedLines starts={[{ ...START, threads: [] }]} runIds={[RUN]} />);
+    render(
+      <StartedLines onOpenChat={vi.fn()} starts={[{ ...START, threads: [] }]} runIds={[RUN]} />,
+    );
     expect(screen.queryByText(/^Started/)).toBeNull();
     expect(screen.getByRole('status')).toBeTruthy();
   });

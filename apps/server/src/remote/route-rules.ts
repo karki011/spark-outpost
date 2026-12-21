@@ -120,6 +120,7 @@ POST /api/conversations/:id/threads/:threadChatId/start
 POST /api/conversations/:id/thread-suggestions/:suggestionId/start
 POST /api/conversations/:id/queue/:itemId/send-now
 POST /api/conversations/:id/queue/send-now
+POST /api/runs/:id/subagents/:subagentId/messages
 PUT /api/conversations/:id/queue/order
 POST /api/conversations/:id/steers/:itemId/resend
 DELETE /api/conversations/:id/steers/:itemId

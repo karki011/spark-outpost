@@ -16,6 +16,17 @@ export const backgroundTasksApi = {
     request(backgroundOutputSchema, at(runId, taskId, 'output'), signal ? { signal } : {}),
   stop: (runId: string, taskId: string): Promise<{ requested: boolean }> =>
     request(stopResponseSchema, at(runId, taskId, 'stop'), { method: 'POST', body: '{}' }),
+  message: async (runId: string, childId: string, text: string): Promise<'direct' | 'relay'> => {
+    const result = await request(
+      z.object({ accepted: z.literal(true), route: z.enum(['direct', 'relay']) }),
+      `/runs/${runId}/subagents/${encodeURIComponent(childId)}/messages`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ id: crypto.randomUUID(), text }),
+      },
+    );
+    return result.route;
+  },
   stopSubagent: (runId: string, subagentId: string): Promise<{ requested: boolean }> =>
     request(stopResponseSchema, `/runs/${runId}/subagents/${encodeURIComponent(subagentId)}/stop`, {
       method: 'POST',

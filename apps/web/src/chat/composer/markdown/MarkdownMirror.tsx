@@ -1,5 +1,5 @@
 import { memo, useMemo, type RefObject } from 'react';
-import { lineSpans, scanLines, type Block } from './md-lines.ts';
+import { lineSpans, scanLines, type Block, type Line } from './md-lines.ts';
 
 interface MirrorLineProps {
   text: string;
@@ -29,6 +29,27 @@ const MirrorLine = memo(function MirrorLine({ text, block, ghost }: MirrorLinePr
   );
 });
 
+const CHUNK_SIZE = 64;
+
+const MirrorChunk = memo(
+  function MirrorChunk({ lines, ghost }: { lines: Line[]; ghost: string | null }) {
+    return lines.map((line, index) => (
+      <MirrorLine
+        key={index}
+        text={line.text}
+        block={line.block}
+        ghost={index === lines.length - 1 ? ghost : null}
+      />
+    ));
+  },
+  (prev, next) =>
+    prev.ghost === next.ghost &&
+    prev.lines.length === next.lines.length &&
+    prev.lines.every(
+      (line, i) => line.text === next.lines[i]?.text && line.block === next.lines[i]?.block,
+    ),
+);
+
 interface MarkdownMirrorProps {
   text: string;
   mirrorRef: RefObject<HTMLDivElement | null>;
@@ -40,16 +61,16 @@ export const MarkdownMirror = memo(function MarkdownMirror({
   mirrorRef,
   ghost,
 }: MarkdownMirrorProps) {
-  const lines = useMemo(() => scanLines(text), [text]);
+  const chunks = useMemo(() => {
+    const lines = scanLines(text);
+    const groups: Line[][] = [];
+    for (let i = 0; i < lines.length; i += CHUNK_SIZE) groups.push(lines.slice(i, i + CHUNK_SIZE));
+    return groups;
+  }, [text]);
   return (
     <div ref={mirrorRef} className="mdf-mirror" aria-hidden="true">
-      {lines.map((line, index) => (
-        <MirrorLine
-          key={index}
-          text={line.text}
-          block={line.block}
-          ghost={index === lines.length - 1 ? ghost : null}
-        />
+      {chunks.map((chunk, index) => (
+        <MirrorChunk key={index} lines={chunk} ghost={index === chunks.length - 1 ? ghost : null} />
       ))}
     </div>
   );

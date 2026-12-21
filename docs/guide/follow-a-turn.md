@@ -19,8 +19,8 @@ About 2 minutes.
 6. Edits show **+N −M**; open as diffs.
 7. Done to-dos fold.
 8. Sidebar blobs show **Agent TV**.
-9. Only active blobs appear. Reply footer → **Agents** shows history.
-10. **Message** opens that chat’s composer; **Ask lead to redirect** drafts in that chat.
+9. **Agents working** → task → **Send**. Agents report back automatically. **Esc** returns.
+10. Under **Started**, click a thread title to message it directly.
 
 **Open in terminal** shows failures in a [dock tab](terminals.md#watch-an-agents-command).
 

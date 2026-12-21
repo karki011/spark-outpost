@@ -128,6 +128,7 @@ export function suggestSpark<T extends MatchableSpark>(
   draft: string,
   sparks: readonly T[],
 ): T | null {
+  if (!sparks.length) return null;
   const text = draft.trim();
   if (!text || text.startsWith('/') || findSparkMentions(text, sparks).length > 0) return null;
   const words = stems(text);

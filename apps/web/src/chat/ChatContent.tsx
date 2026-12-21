@@ -45,6 +45,7 @@ import { Composer } from './Composer.tsx';
 import { useAgentCommands } from './composer/use-agent-commands.ts';
 import { ComposerTop } from './now-band/ComposerTop.tsx';
 import { ChatContexts } from './ChatContexts.tsx';
+import { AgentConversation } from './subagents/AgentConversation.tsx';
 import { useChatAgents } from './subagents/use-chat-agents.ts';
 import { createStatusStore } from './status/status-store.ts';
 import { providerName } from './provider-name.ts';
@@ -138,7 +139,8 @@ export function ChatContent({
     running?.id ?? null,
   );
   const pane = useChatPane();
-  useEscapeStop(running !== null && pane.focused, stop.stop);
+  const agents = useChatAgents();
+  useEscapeStop(!agents.selection && running !== null && pane.focused, stop.stop);
   const waitingOn = running ? (detail.data?.conversation.latestRun?.waitingOn ?? 0) : 0;
   usePreviewDockTab(conversationId);
   const queue = useChatQueue(conversationId, detail.data?.queue);
@@ -163,7 +165,6 @@ export function ChatContent({
   const mainRef = useRef<HTMLElement>(null);
   const roomy = useRoomy(mainRef);
   const wideLayout = setup.data?.profile.wideWindow ?? DEFAULT_WIDE_WINDOW;
-  const agents = useChatAgents();
   const terminalChat = detail.data?.conversation.sessionType === 'terminal';
   const hasThreads = (detail.data?.conversation.threadCount ?? 0) > 0;
   const panel = useTaskPanel(
@@ -287,7 +288,7 @@ export function ChatContent({
           className={rail.className}
           data-welcome={welcome || undefined}
           data-chat-links={conversationId + pane.idSuffix}
-          {...(terminalSession || terminalDraft ? {} : drop.handlers)}
+          {...(terminalSession || terminalDraft || agents.selection ? {} : drop.handlers)}
         >
           <header className="head chat-head">
             {!pane.docked && <SidebarToggle />}
@@ -438,6 +439,7 @@ export function ChatContent({
             <TerminalDock chatId={conversationId} preload={repos.length > 0} />
           )}
           <DropOverlay visible={drop.dragging} />
+          <AgentConversation agents={agents} />
         </Landmark>
         {panel.available && (
           <WorkPanel

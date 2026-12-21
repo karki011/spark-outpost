@@ -1,11 +1,10 @@
 import './subagents-line.css';
 import { createContext, use, useId, useState } from 'react';
 import type { SubagentRow } from '@spark-outpost/contracts';
-import { ChatFace } from '../../brand/ChatFace.tsx';
-import { workerIdentity, workerModelLabel, workerRole } from '../../crew/worker-identity.ts';
+import { workerModelLabel } from '../../crew/worker-identity.ts';
 import { AgentCards } from './AgentCards.tsx';
 import type { AgentFocus } from './agent-board.ts';
-import { agentCounts, agentsLine } from './agent-cards.ts';
+import { agentCounts, agentPurpose, agentsLine } from './agent-cards.ts';
 
 export const OpenAgentsContext = createContext<((runId: string, workerId?: string) => void) | null>(
   null,
@@ -20,20 +19,19 @@ function Workers({ rows, onPick }: WorkersProps) {
   return (
     <ul className="sl-workers" aria-label="Agent progress">
       {rows.map((row) => {
-        const role = workerRole(row.name);
+        const task = agentPurpose(row.task, row.name) || row.name;
         const model = workerModelLabel(row.usage);
-        const described = [row.name, model, 'Working'].filter(Boolean).join(', ');
+        const described = [task, model, 'Working'].filter(Boolean).join(', ');
         return (
           <li key={row.id} className="sl-worker" data-worker-id={row.id} data-state={row.state}>
             <button
               type="button"
-              className="sl-face"
+              className="sl-task"
               aria-label={described}
               title={[row.name, model, row.task].filter(Boolean).join(' · ')}
               onClick={() => onPick(row.id)}
             >
-              <ChatFace chatId={workerIdentity(row.id)} size="row" state="working" />
-              <span className="sl-name">{role ?? row.name}</span>
+              <span className="sl-name">{task}</span>
             </button>
           </li>
         );

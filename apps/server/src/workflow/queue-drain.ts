@@ -179,6 +179,47 @@ const STEER_REFUSALS: Record<NonNullable<QueuedMessage['origin']>, string> = {
   workflow: 'A workflow’s report starts when this chat is free.',
 };
 
+export async function relayWorkerMessage(
+  db: Db,
+  conversationId: string,
+  runId: string,
+  id: string,
+  agentId: string,
+  text: string,
+) {
+  return withTransaction(db, async (client) => {
+    if (
+      (await lockChat(client, conversationId))?.archived !== false ||
+      (await activeTurn(client, conversationId)) !== runId
+    )
+      return false;
+    const active = await client.query(
+      "SELECT 1 FROM runs WHERE id=$1 AND status='running' AND cancel_requested_at IS NULL FOR UPDATE",
+      [runId],
+    );
+    if (!active.rowCount) return false;
+    const body = `Relay this user message immediately to your existing delegated worker with agent ID ${agentId} via collaboration.send_message (or send_input). If it has finished, use collaboration.followup_task on that same worker. Wait for its response and report it back here automatically. Do not answer on its behalf or create another worker. If you cannot reach this exact worker, say so.
+
+${text}`;
+    await assertMessageOwner(client, conversationId, id);
+    if (
+      (await alreadySent(client, id)) ||
+      (await client.query('SELECT 1 FROM chat_queue WHERE id=$1', [id])).rowCount
+    )
+      return false;
+    const stored = await insertMemberMessage(client, {
+      id,
+      conversationId,
+      runId,
+      body,
+      urgency: 'now',
+    });
+    if (stored.runId !== runId || stored.body !== body) return false;
+    await rememberRemoteMessage(client, id);
+    return true;
+  });
+}
+
 export async function sendNow(
   db: Db,
   conversationId: string,
