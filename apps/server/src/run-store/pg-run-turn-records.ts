@@ -4,6 +4,7 @@ import { noteEndedTurn } from '../crew-flows/trigger-events.ts';
 import { recordKeptChanges } from '../outcomes/record.ts';
 import type { Db } from '../persistence/db.ts';
 import { sparkPreferences } from '../persistence/setup.ts';
+import { holdForUsageLimit, usageWaitOf } from '../persistence/usage-waits.ts';
 import { linkTicketForReply } from '../tickets/chat-link.ts';
 import { runChanges } from '../projects/run-changes.ts';
 import { keepChatFiles } from '../workflow/chat-folder.ts';
@@ -24,5 +25,7 @@ export function pgRunTurnRecords(db: Db): RunTurnRecords {
     noteEndedTurn: (turn, changed) => noteEndedTurn(db, turn, changed),
     linkTicketForReply: (turn) => linkTicketForReply(db, turn),
     captureAboutMe: (workspaceId, runId) => captureFromChatTurn(db, workspaceId, runId),
+    usageWait: (runId) => usageWaitOf(db, runId),
+    holdForUsageLimit: (lease, hold) => holdForUsageLimit(db, lease, hold),
   };
 }

@@ -10,7 +10,7 @@ import {
 } from '@spark-outpost/contracts';
 import { terminalMood } from '../terminal/native-state.ts';
 import type { ChatFaceState } from '../brand/chat-face.ts';
-import { runStep } from '../chat/wait-label.ts';
+import { USAGE_WAIT_LABEL, runStep, usageWaitLine } from '../chat/wait-label.ts';
 import { nameInParent } from './thread-tree.ts';
 
 export type RowTone = 'running' | 'permission' | 'asking' | 'done' | 'error' | 'idle';
@@ -94,6 +94,9 @@ export function rowState(chat: ConversationSummary, open: boolean): RowState {
   if (!run) return IDLE;
   switch (run.status) {
     case 'queued':
+      if (run.usageWaitUntil) {
+        return { tone: 'running', label: USAGE_WAIT_LABEL, sub: usageWaitLine(run.usageWaitUntil) };
+      }
       return { tone: 'running', label: 'Running', sub: 'Starting' };
     case 'running':
       if (chat.planPhase === 'planning') return PLANNING;

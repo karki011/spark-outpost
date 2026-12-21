@@ -165,7 +165,7 @@ export function RunLogList(props: RunLogListProps) {
                 <span className="wf-log-where" title={words.where}>
                   {words.where}
                 </span>
-                <RunState status={row.run.status} />
+                <RunState status={row.run.status} usageWaitUntil={row.run.usageWaitUntil} />
                 <span className="wf-runs-end">
                   <span>{words.when}</span>
                   <span>{words.took}</span>

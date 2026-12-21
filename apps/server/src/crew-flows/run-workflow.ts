@@ -49,6 +49,13 @@ import { recordFailedStepAgent } from './failed-step-agent.ts';
 import { resolveStepAgent, type StepAgentDeps } from './step-agent.ts';
 import { stepAgentDeps } from './step-agent-deps.ts';
 import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
+import { requeueWorkflowStep } from '../persistence/usage-waits.ts';
+import type { RunHold } from '../workflow/usage-hold.ts';
+import {
+  usageWaitUntil,
+  waitsOutUsageLimits,
+  type UsageLimitStop,
+} from '../workflow/usage-wait.ts';
 
 export const SPARK_GONE = 'This step’s Spark no longer exists.';
 export const STEP_CRASHED = 'The step stopped with an unexpected error.';
@@ -60,12 +67,17 @@ interface StepEnd {
   id: string;
   state: Settled | 'lease_lost';
   note: string | null;
+  held?: UsageLimitStop;
 }
 
 export interface WorkflowEnd {
   status: Exclude<WorkflowRunStatus, 'running'>;
   stoppedBy: string | null;
   steps: StepNote[];
+}
+
+export interface WorkflowHeld {
+  held: RunHold;
 }
 
 export interface ReviewOptions {
@@ -93,10 +105,22 @@ interface Running {
   states: Record<string, WorkflowStepState>;
   prompted: Set<string>;
   notes: Map<string, string | null>;
+  waits: number | null;
+  progressed: boolean;
+  held: UsageLimitStop | null;
 }
 
-function endOf(id: string, result: TurnResult): StepEnd {
+function waitsOut(run: Running, stop: UsageLimitStop | undefined): stop is UsageLimitStop {
+  if (!stop || run.waits === null) return false;
+  const waits = run.progressed ? 0 : run.waits;
+  return usageWaitUntil(stop.resetsAt, waits, new Date()) !== null;
+}
+
+function endOf(run: Running, id: string, result: TurnResult): StepEnd {
   if (result.outcome === 'lease_lost') return { id, state: 'lease_lost', note: null };
+  if (result.outcome === 'failed' && waitsOut(run, result.usageLimit)) {
+    return { id, state: 'failed', note: result.error, held: result.usageLimit };
+  }
   if (result.outcome === 'succeeded') return { id, state: 'succeeded', note: result.text };
   if (result.outcome === 'cancelled') return { id, state: 'cancelled', note: null };
   return { id, state: 'failed', note: result.error ?? (result.text || null) };
@@ -281,7 +305,7 @@ async function launch(run: Running, step: WorkflowStep, index: number): Promise<
         return startStep(h.deps.db, turn.run.id, step.id, runId);
       },
     );
-    return endOf(step.id, result);
+    return endOf(run, step.id, result);
   } catch (error) {
     console.error(`Workflow step ${step.id} failed unexpectedly`, error);
     return { id: step.id, state: 'failed', note: STEP_CRASHED };
@@ -295,6 +319,25 @@ async function dropStepCopies(h: Handoff, stepRunId: string): Promise<void> {
   await removeReviewStepCopies(h.deps.researchCopies, stepRunId).catch((error: unknown) => {
     console.error(`Could not remove the repo copies of review step run ${stepRunId}`, error);
   });
+}
+
+async function requeue(run: Running, id: string, stop: UsageLimitStop): Promise<void> {
+  run.states[id] = 'waiting';
+  run.notes.set(id, null);
+  run.prompted.delete(id);
+  run.held = laterReset(run.held, stop);
+  await requeueWorkflowStep(run.h.deps.db, run.turn.run.id, id);
+}
+
+async function laneWaits(h: Handoff): Promise<number | null> {
+  if (h.input.workflowLane !== true || !waitsOutUsageLimits(h.input)) return null;
+  return (await h.deps.runStore.usageWait(h.lease.runId)).waits;
+}
+
+function laterReset(held: UsageLimitStop | null, stop: UsageLimitStop): UsageLimitStop {
+  if (held?.resetsAt == null) return stop;
+  if (stop.resetsAt === null) return held;
+  return stop.resetsAt > held.resetsAt ? stop : held;
 }
 
 async function settle(run: Running, id: string, state: Settled, note: string | null) {
@@ -335,7 +378,7 @@ export async function runWorkflow(
   h: Handoff,
   turn: TurnWorkflowRun,
   options: RunOptions = {},
-): Promise<WorkflowEnd | 'lease_lost'> {
+): Promise<WorkflowEnd | WorkflowHeld | 'lease_lost'> {
   const { steps } = turn.workflow;
   const inChat = await runsInChat(h.deps.db, turn);
   const run: Running = {
@@ -360,6 +403,9 @@ export async function runWorkflow(
     states: startingStates(turn),
     prompted: new Set(turn.run.steps.flatMap((step) => (step.runId ? [step.stepId] : []))),
     notes: new Map(turn.run.steps.map((step) => [step.stepId, step.note])),
+    waits: await laneWaits(h),
+    progressed: false,
+    held: null,
   };
   for (const step of turn.run.steps) {
     if (step.state === 'running') await settle(run, step.stepId, 'failed', STEP_OUTCOME_UNKNOWN);
@@ -368,10 +414,12 @@ export async function runWorkflow(
   let leaseLost = false;
 
   for (;;) {
-    const stopping = leaseLost || h.control.signal.aborted;
+    const aborted = h.control.signal.aborted;
+    const stopping = leaseLost || aborted || run.held !== null;
     const waiting = steps.filter((step) => run.states[step.id] === 'waiting');
+    const keepsWaiting = leaseLost || (run.held !== null && !aborted);
     const plan = stopping
-      ? { start: [], skip: leaseLost ? [] : waiting.map((step) => step.id) }
+      ? { start: [], skip: keepsWaiting ? [] : waiting.map((step) => step.id) }
       : planWorkflow(steps, run.states);
     for (const id of plan.skip) await settle(run, id, 'skipped', null);
     for (const id of plan.start) {
@@ -386,11 +434,19 @@ export async function runWorkflow(
       leaseLost = true;
       continue;
     }
+    if (ended.held) {
+      await requeue(run, ended.id, ended.held);
+      continue;
+    }
+    if (ended.state === 'succeeded') run.progressed = true;
     await settle(run, ended.id, ended.state, ended.note);
     await publishOrchestration(h).catch(() => undefined);
   }
 
   if (leaseLost || h.control.reason() === 'lease_lost') return 'lease_lost';
+  if (run.held && !h.control.signal.aborted) {
+    return { held: { stop: run.held, progressed: run.progressed } };
+  }
   const status = h.control.signal.aborted ? 'cancelled' : workflowOutcome(steps, run.states);
   const stoppedBy = status === 'failed' ? planWorkflow(steps, run.states).stoppedBy : null;
   await finishWorkflowRun(h.deps.db, turn.run.id, status, stoppedBy);

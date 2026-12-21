@@ -42,6 +42,15 @@ describe('rowState', () => {
     });
   });
 
+  it('says a run waits for the usage limit and when it resumes', () => {
+    const until = new Date();
+    until.setHours(23, 59, 0, 0);
+    const waiting = { ...run('queued')!, usageWaitUntil: until.toISOString() };
+    const state = rowState(chat({ latestRun: waiting }), false);
+    expect(state).toMatchObject({ tone: 'running', label: 'Waiting for usage limit' });
+    expect(state.sub).toMatch(/^Waiting for usage limit · resumes at \S/);
+  });
+
   it('shows the running step, or a starting hint', () => {
     expect(rowState(chat({ latestRun: run('queued') }), false).sub).toBe('Starting');
     expect(rowState(chat({ latestRun: run('running', { step: 'Reading files' }) }), false)).toEqual(

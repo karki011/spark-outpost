@@ -18,7 +18,8 @@ import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
 import { markRuleRetry } from '../persistence/spark-rules.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
-import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
+import { withTransaction, type Db, type DbClient, type Queryable } from '../persistence/db.ts';
+import { stopUsageWait } from './stop-run.ts';
 import {
   getMemberMessage,
   insertMemberMessage,
@@ -179,6 +180,16 @@ const STEER_REFUSALS: Record<NonNullable<QueuedMessage['origin']>, string> = {
   workflow: 'A workflow’s report starts when this chat is free.',
 };
 
+async function turnToSteer(
+  client: DbClient,
+  conversationId: string,
+  fromUser: boolean,
+): Promise<string | null> {
+  const running = await activeTurn(client, conversationId);
+  if (running && fromUser && (await stopUsageWait(client, running))) return null;
+  return running;
+}
+
 export async function sendNow(
   db: Db,
   conversationId: string,
@@ -197,8 +208,8 @@ export async function sendNow(
     const attachmentIds = queued?.attachmentIds ?? request.attachmentIds;
     const annotations = queued?.annotations ?? request.annotations;
     await validateQueuedAttachments(client, conversationId, request.id, attachmentIds, annotations);
-    const running = await activeTurn(client, conversationId);
     const origin = queued?.origin ?? request.origin;
+    const running = await turnToSteer(client, conversationId, !origin && !queued?.sparkRuleCardId);
     if (origin && running) throw new QueueError(409, STEER_REFUSALS[origin]);
     if (queued?.sparkRuleCardId && running) {
       throw new QueueError(409, 'A retry from a Spark rules card starts when this chat is free.');

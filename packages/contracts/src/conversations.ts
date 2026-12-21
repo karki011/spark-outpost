@@ -130,6 +130,7 @@ export const conversationSummarySchema = z.object({
       waitingOn: z.number().int().positive().optional(),
       background: backgroundWaitSchema.optional(),
       finishedAt: z.string().nullable().optional(),
+      usageWaitUntil: z.string().optional(),
     })
     .nullable(),
   archivedAt: z.string().nullable(),

@@ -47,7 +47,8 @@ import { createCommandRecorder } from './command-recorder.ts';
 import { sparkCommandScope } from './command-scope.ts';
 import { createTurnEvents } from './turn-events.ts';
 import { backgroundTaskBridge } from './background-task-bridge.ts';
-import { failureMessage, keptAfterCancel, withPlanReset } from './turn-failure.ts';
+import { failedTurn, keptAfterCancel } from './turn-failure.ts';
+import type { UsageLimitStop } from './usage-wait.ts';
 import { createLiveCost } from '../usage/live-cost.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { turnSessionFor, type TurnSession } from './turn-session.ts';
@@ -113,6 +114,7 @@ export interface TurnResult {
   messageId: string | null;
   finalReply?: string | null;
   agentMessages?: AgentMessageRef[];
+  usageLimit?: UsageLimitStop;
 }
 
 export async function runAgentTurn(
@@ -483,9 +485,10 @@ export async function runAgentTurn(
     if (reason === 'quit') return ended(result('cancelled', STOPPED_BY_QUIT));
     const details = errorDetails(error);
     if (details) await store.recordErrorDetails(lease.runId, details).catch(() => undefined);
-    const failed = failureMessage(error, reason);
-    const shown = await withPlanReset(store, input, error, failed).catch(() => failed);
-    return ended(result('failed', shown));
+    const worked = reply.result().messageId !== null || audit.toolCallCount() > 0;
+    const failed = await failedTurn(store, input, { error, reason, worked });
+    const limited = failed.usageLimit ? { usageLimit: failed.usageLimit } : {};
+    return ended({ ...result('failed', failed.message), ...limited });
   } finally {
     parking.release();
     await watcher.dispose();
