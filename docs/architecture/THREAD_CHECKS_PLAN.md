@@ -131,6 +131,17 @@ Shown in the camp conversation's transcript where the lead started threads (it r
 - **Sheet**: tapping the card opens the detail sheet, the same on the Mac (a trailing panel) and on phones (a bottom sheet): each thread's stages with times, reviewer, findings count and cost; **Skip check** on a thread that is waiting for or running its check.
 - **Accessibility**: status is never colour alone. The stage dots each carry their word in the accessible name, and the card's own text ("2 checking · 1 needs you") carries the meaning. The card is one live region with polite announcements only when a stage changes.
 
+## Messages between agents, shown as one quiet line
+
+Every message an agent or Spark sends into a chat during this flow renders as one collapsed line in the transcript, the way Claude Code shows "Received message from subagent ›", and expands in place on click or Return:
+
+- In the camp conversation: "Received report from **Thread completion** · Checked · 2 fixed ›". Expanded, it is today's report block.
+- In the thread: "Received 2 problems from **Check (GPT-5.2)** ›" for the `check_findings` ask, and "Sent report to **Camp conversation** ›" after its turn.
+- The line has the sender's icon, the verb, the sender's name in bold, the verdict as an icon plus a word, and a chevron. It is a button with `aria-expanded`; the expanded body keeps today's "From another chat · not your message" labelling for the agent.
+- A line that needs the user (open findings, blocked) is not collapsed: it shows expanded with its reason first.
+
+This also applies to the existing report, reply and wrap-up asks, so every message from another agent looks the same.
+
 ## Settings
 
 **Settings → Chats & autonomy → Check each thread**:
