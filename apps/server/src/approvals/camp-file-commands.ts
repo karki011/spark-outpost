@@ -1,7 +1,7 @@
 import type { ModePosture } from '@spark-outpost/contracts';
 import { protectedPath, refusalFor } from '../projects/path-policy.ts';
 import { resolveCommandPath, splitCommandLine } from './commands.ts';
-import type { ApprovalRequest, RequestRoot } from './decide.ts';
+import type { ApprovalRequest, Decision, RequestRoot } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
 import { gatePaths as path } from './gate-path.ts';
 import { commandCwd, place } from './request-place.ts';
@@ -120,6 +120,12 @@ function treeTargets(command: FileCommand, resolved: readonly string[]): string[
   return movesTrees ? [...walked, resolved.at(-1)!] : walked;
 }
 
+function arrivals(command: FileCommand, resolved: readonly string[]): string[] {
+  if (command.name !== 'mv' && command.name !== 'cp') return [];
+  const destination = resolved.at(-1)!;
+  return resolved.slice(0, -1).map((source) => path.join(destination, path.basename(source)));
+}
+
 function plainOnDisk(
   roots: readonly RequestRoot[],
   command: FileCommand,
@@ -128,9 +134,11 @@ function plainOnDisk(
 ): boolean {
   const hidden = files.hidden;
   if (!hidden) return false;
-  const steps = new Set(resolved.flatMap((target) => withinCamp(roots, target)));
-  if ([...steps].some((step) => hidden(step, false) !== false)) return false;
-  return treeTargets(command, resolved).every((target) => hidden(target, true) === false);
+  const named = [...resolved, ...arrivals(command, resolved)];
+  const steps = new Set(named.flatMap((target) => withinCamp(roots, target)));
+  const shallow = [...steps].map((step) => hidden(step, false));
+  const deep = treeTargets(command, resolved).map((target) => hidden(target, true));
+  return [...shallow, ...deep].every((answer) => answer === false);
 }
 
 function walkedTargets(command: FileCommand, resolved: readonly string[]): string[] {
@@ -145,23 +153,22 @@ function landedPaths(
   resolved: readonly string[],
   files: FileLister,
 ): string[] | null {
-  const touched = [...resolved];
-  const copies = command.name === 'mv' || command.name === 'cp';
-  const destination = copies ? resolved.at(-1)! : null;
-  for (const source of copies ? resolved.slice(0, -1) : []) {
-    touched.push(path.join(destination!, path.basename(source)));
-  }
-  for (const source of walkedTargets(command, resolved)) {
-    const below = files.walk(source);
-    if (below === null) return null;
-    for (const file of below) {
-      touched.push(file);
+  const tree = files.tree;
+  if (!tree) return null;
+  const sources = walkedTargets(command, resolved);
+  const trees = sources.map((source) => tree(source));
+  if (trees.some((below) => below === null)) return null;
+  const destination = command.name === 'mv' || command.name === 'cp' ? resolved.at(-1)! : null;
+  const touched = [...resolved, ...arrivals(command, resolved)];
+  sources.forEach((source, index) => {
+    for (const entry of trees[index]!) {
+      touched.push(entry);
       if (destination === null) continue;
-      const inside = path.relative(source, file);
+      const inside = path.relative(source, entry);
       touched.push(path.join(destination, inside));
       touched.push(path.join(destination, path.basename(source), inside));
     }
-  }
+  });
   return touched;
 }
 
@@ -174,6 +181,20 @@ function holdsEarlierChange(sources: readonly string[], earlier: readonly string
   );
 }
 
+function readParts(command: string): FileCommand[] | null {
+  if (UNREADABLE_TEXT.test(command) || LONE_AMPERSAND.test(command)) return null;
+  const parts = splitCommandLine(command);
+  if (parts.length === 0) return null;
+  const reads: FileCommand[] = [];
+  for (const part of parts) {
+    if (part.stdin !== null || part.fragment || part.redirected.length > 0) return null;
+    const read = readCommand(part.tokens);
+    if (!read || !read.paths.every(readableWord)) return null;
+    reads.push(read);
+  }
+  return reads;
+}
+
 export function campFileCommand(
   command: string,
   cwd: string,
@@ -181,35 +202,34 @@ export function campFileCommand(
   roots: readonly RequestRoot[],
   files: FileLister,
 ): string[] | null {
-  if (UNREADABLE_TEXT.test(command) || LONE_AMPERSAND.test(command)) return null;
-  const parts = splitCommandLine(command);
-  if (parts.length === 0) return null;
+  const reads = readParts(command);
+  if (reads === null) return null;
   const changed: string[] = [];
-  for (const part of parts) {
-    if (part.stdin !== null || part.fragment || part.redirected.length > 0) return null;
-    const read = readCommand(part.tokens);
-    if (!read || !read.paths.every(readableWord)) return null;
+  let known = true;
+  for (const read of reads) {
     const resolved = read.paths.map((word) => resolveCommandPath(word, cwd, home));
     if (holdsEarlierChange(walkedTargets(read, resolved), changed)) return null;
     const landed = landedPaths(read, resolved, files);
-    if (landed === null || !landed.every((target) => changeable(roots, target))) return null;
-    if (!plainOnDisk(roots, read, resolved, files)) return null;
-    changed.push(...landed);
+    const plain = plainOnDisk(roots, read, resolved, files);
+    const placed = landed ?? [...resolved, ...arrivals(read, resolved)];
+    if (!placed.every((target) => changeable(roots, target))) return null;
+    known &&= landed !== null && plain;
+    changed.push(...placed);
   }
-  return [...new Set(changed)];
+  return known ? [...new Set(changed)] : null;
 }
 
-export function editsRunCampFiles(
+export function campFilesAsEdit(
   posture: ModePosture,
   request: ApprovalRequest,
   files: FileLister,
-  allowsEdit: (edit: ApprovalRequest) => boolean,
-): boolean {
-  if (posture !== 'edits' || request.kind !== 'execute' || !request.command) return false;
+  decideEdit: (edit: ApprovalRequest) => Decision,
+): Decision | null {
+  if (posture !== 'edits' || request.kind !== 'execute' || !request.command) return null;
   const cwd = commandCwd(request);
   const paths = campFileCommand(request.command, cwd, request.home, request.roots, files);
-  if (paths === null) return false;
-  return allowsEdit({
+  if (paths === null) return null;
+  const decided = decideEdit({
     ...request,
     kind: 'edit',
     toolKind: 'edit',
@@ -217,4 +237,5 @@ export function editsRunCampFiles(
     paths,
     diffs: [],
   });
+  return decided.verdict === 'ask' ? null : decided;
 }

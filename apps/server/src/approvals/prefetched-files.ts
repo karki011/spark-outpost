@@ -25,6 +25,11 @@ function answering(
       if (!hidden) return null;
       return lookup(`hidden\0${below}\0${target}`, () => hidden(target, below));
     },
+    tree: (target) => {
+      const tree = source.tree;
+      if (!tree) return null;
+      return lookup(`tree\0${target}`, () => tree(target));
+    },
   };
 }
 

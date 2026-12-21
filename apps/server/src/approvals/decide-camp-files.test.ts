@@ -3,7 +3,13 @@ import type { ModePosture } from '@spark-outpost/contracts';
 import { RECOMMENDED_RULES, userRules } from '../spark-rules/recommended.ts';
 import type { SparkRuleSet } from '../spark-rules/resolve.ts';
 import { ASK_RUN_REASON } from './ask-run.ts';
-import { NO_RUN_RULES, decide, type ApprovalRequest, type DecideOptions } from './decide.ts';
+import {
+  NO_RUN_RULES,
+  RUN_REJECTED_REASON,
+  decide,
+  type ApprovalRequest,
+  type DecideOptions,
+} from './decide.ts';
 import type { FileLister } from './file-lister.ts';
 import { parseShell } from './shell-parse.ts';
 
@@ -13,6 +19,7 @@ const files: FileLister = {
   walk: () => [],
   script: () => null,
   hidden: () => false,
+  tree: () => [],
 };
 
 function run(command: string): ApprovalRequest {
@@ -81,6 +88,21 @@ describe('decide() for a command that only changes camp files in Accept edits', 
   it('keeps a rule that denies a secret file change', async () => {
     const rules = userRules('{"permissions":{"deny":["SecretFile(edit)"]}}');
     expect((await decided('edits', 'cp notes.txt .env', rules)).verdict).toBe('reject');
+  });
+
+  it('refuses it the way the run refuses edits', async () => {
+    const shell = await parseShell('mkdir x');
+    const options = {
+      shell,
+      files,
+      browserData: null,
+      sparkRules: { rules: userRules('{}'), once: [] },
+    };
+    const rejectEdits = { allow: [], reject: [{ kind: 'edit' as const }] };
+    expect(decide('edits', run('mkdir x'), rejectEdits, [], options)).toEqual({
+      verdict: 'reject',
+      reason: RUN_REJECTED_REASON,
+    });
   });
 
   it('still refuses a file command in an Ask turn', async () => {

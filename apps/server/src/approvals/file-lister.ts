@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import type { Dirent } from 'node:fs';
 import { glob, lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import {
   gatePaths as path,
@@ -23,6 +24,7 @@ export interface FileLister {
   walk: (target: string) => string[] | null;
   script: (target: string) => ScriptFile | null;
   hidden?: (target: string, below: boolean) => boolean | null;
+  tree?: (target: string) => string[] | null;
 }
 
 export interface FileSource {
@@ -30,6 +32,7 @@ export interface FileSource {
   walk: (target: string) => Promise<string[] | null>;
   script: (target: string) => Promise<ScriptFile | null>;
   hidden?: (target: string, below: boolean) => Promise<boolean | null>;
+  tree?: (target: string) => Promise<string[] | null>;
 }
 
 function unlisted(): never {
@@ -138,31 +141,62 @@ function hidesFiles(name: string, symbolic: boolean): boolean {
   return symbolic || SKIPPED_DIRS.has(name.toLowerCase());
 }
 
-async function hiddenBelow(dir: string): Promise<boolean | null> {
-  let seen = 0;
+async function readableEntries(dir: string) {
+  const native = nativeOrNull(dir);
+  if (native === null) return null;
+  try {
+    return await readdir(native, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+}
+
+async function everyEntryBelow(dir: string, stopAt: (entry: Dirent) => boolean) {
+  const found: string[] = [];
   const pending = [dir];
   while (pending.length > 0) {
     const next = pending.pop()!;
-    for (const entry of await entriesOf(next)) {
-      seen += 1;
-      if (seen > MAX_ENTRIES) return null;
-      if (hidesFiles(entry.name, entry.isSymbolicLink())) return true;
-      if (entry.isDirectory()) pending.push(`${next.replace(/\/+$/, '')}/${entry.name}`);
+    const entries = await readableEntries(next);
+    if (entries === null) return null;
+    for (const entry of entries) {
+      const full = `${next.replace(/\/+$/, '')}/${entry.name}`;
+      found.push(full);
+      if (found.length > MAX_ENTRIES || stopAt(entry)) return { found, stopped: true };
+      if (entry.isDirectory()) pending.push(full);
     }
   }
-  return false;
+  return { found, stopped: false };
 }
 
-async function hiddenAt(target: string, below: boolean): Promise<boolean | null> {
+async function lstatOrMissing(target: string) {
   const native = nativeOrNull(target);
   if (native === null) return null;
   try {
-    const stats = await lstat(native);
-    if (hidesFiles(path.basename(target), stats.isSymbolicLink())) return true;
-    return below && stats.isDirectory() ? await hiddenBelow(target) : false;
+    return await lstat(native);
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? false : null;
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : null;
   }
+}
+
+async function hiddenAt(target: string, below: boolean): Promise<boolean | null> {
+  const stats = await lstatOrMissing(target);
+  if (stats === null) return null;
+  if (stats === 'missing') return false;
+  if (hidesFiles(path.basename(target), stats.isSymbolicLink())) return true;
+  if (!below || !stats.isDirectory()) return false;
+  const walked = await everyEntryBelow(target, (entry) =>
+    hidesFiles(entry.name, entry.isSymbolicLink()),
+  );
+  return walked === null || walked.found.length > MAX_ENTRIES ? null : walked.stopped;
+}
+
+async function treeAt(target: string): Promise<string[] | null> {
+  const stats = await lstatOrMissing(target);
+  if (stats === null) return null;
+  if (stats === 'missing') return [];
+  if (!stats.isDirectory()) return [target];
+  const walked = await everyEntryBelow(target, () => false);
+  return walked === null || walked.stopped ? null : walked.found;
 }
 
 export const diskFiles: FileSource = {
@@ -175,4 +209,5 @@ export const diskFiles: FileSource = {
   },
   script: readScript,
   hidden: hiddenAt,
+  tree: treeAt,
 };

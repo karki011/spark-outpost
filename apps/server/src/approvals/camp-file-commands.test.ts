@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { campFileCommand, safeChmodMode } from './camp-file-commands.ts';
-import type { FileLister } from './file-lister.ts';
+import type { FileLister, FileSource } from './file-lister.ts';
+import { withPrefetchedFiles } from './prefetched-files.ts';
 
 const CAMP = '/work/app';
 const OTHER_CAMP = '/work/lib';
@@ -14,10 +15,11 @@ const TREES: Record<string, string[]> = {
   [`${CAMP}/src`]: [`${CAMP}/src/a.ts`, `${CAMP}/src/b.ts`],
   [`${CAMP}/s`]: [`${CAMP}/s/rules/x.mdc`],
   [`${CAMP}/kit`]: [`${CAMP}/kit/hooks/pre-commit`],
+  [`${CAMP}/s2`]: [`${CAMP}/s2/rules`],
   [`${CAMP}/web`]: [`${CAMP}/web/index.ts`],
   [`${CAMP}/node_modules/pkg`]: [`${CAMP}/node_modules/pkg/index.js`],
 };
-const LINKS = new Set([`${CAMP}/link`, `${CAMP}/notes/link`]);
+const LINKS = new Set([`${CAMP}/link`, `${CAMP}/notes/link`, `${CAMP}/out/a.txt`]);
 const HOLDS_LINK_OR_REPO = new Set([`${CAMP}/repoA`, `${CAMP}/vendor`]);
 const UNWALKED = [
   `${CAMP}/web/node_modules/pkg/.env`,
@@ -35,11 +37,12 @@ function hidden(target: string, below: boolean): boolean {
 }
 const files: FileLister = {
   glob: () => [],
-  walk: (target) => TREES[target] ?? [],
+  walk: () => [],
+  tree: (target) => TREES[target] ?? [],
   script: () => null,
   hidden,
 };
-const unlisted: FileLister = { ...files, walk: () => null };
+const unlisted: FileLister = { ...files, tree: () => null };
 
 function changes(command: string, lister: FileLister = files): string[] | null {
   return campFileCommand(command, CAMP, '/Users/me', ROOTS, lister);
@@ -203,6 +206,9 @@ describe('campFileCommand', () => {
     ['chmod -R +x web', 'changes a folder holding node_modules'],
     ['cp -r node_modules/pkg out', 'copies from inside node_modules'],
     ['mv node_modules/pkg lib', 'moves from inside node_modules'],
+    ['cp a.txt out', 'lands on a symlink in the destination'],
+    ['mv a.txt out', 'lands on a symlink in the destination'],
+    ['mv s2 .cursor', 'lands an empty folder as .cursor/rules'],
     ['chmod +x link', 'changes a symlink'],
     ['cp a.txt link', 'writes through a symlink'],
     ['mkdir -p link/x', 'creates below a symlink'],
@@ -216,8 +222,23 @@ describe('campFileCommand', () => {
     expect(changes('cp a.txt vendor')).not.toBeNull();
   });
 
+  it('looks up every path of a long chain in one round', async () => {
+    const names = Array.from({ length: 40 }, (_name, index) => `f${index}.txt`);
+    const command = names.map((name) => `touch ${name}`).join(' && ');
+    const source: FileSource = {
+      glob: () => Promise.resolve([]),
+      walk: () => Promise.resolve([]),
+      script: () => Promise.resolve(null),
+      hidden: (target, below) => Promise.resolve(hidden(target, below)),
+      tree: (target) => Promise.resolve(TREES[target] ?? []),
+    };
+    const decided = await withPrefetchedFiles(source, (lister) => changes(command, lister), null);
+    expect(decided).toHaveLength(40);
+  });
+
   it('asks when Spark cannot look at the files on disk', () => {
     const blind: FileLister = { glob: files.glob, walk: files.walk, script: files.script };
+    expect(changes('touch a.txt', { ...blind, hidden })).toBeNull();
     expect(changes('touch a.txt', blind)).toBeNull();
     expect(changes('touch a.txt', { ...files, hidden: () => null })).toBeNull();
   });
@@ -228,7 +249,7 @@ describe('campFileCommand', () => {
       `${CAMP}/notes`,
       `${CAMP}/notes/a.txt`,
     ]);
-    expect(changes('mkdir out && cp a.txt out')).not.toBeNull();
+    expect(changes('mkdir dest && cp a.txt dest')).not.toBeNull();
   });
 
   it('asks when the files inside a folder it moves or copies are not listed', () => {

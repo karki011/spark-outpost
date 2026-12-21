@@ -25,7 +25,7 @@ import {
   sparkRuleRefusal,
 } from './gh-rule-decisions.ts';
 import { modeAllows } from './mode-allows.ts';
-import { editsRunCampFiles } from './camp-file-commands.ts';
+import { campFilesAsEdit } from './camp-file-commands.ts';
 import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
 import { slackAsked, slackcliDecision } from './slackcli-rules.ts';
@@ -435,12 +435,11 @@ function byMode(
     return agentAsked(request, view, allowlist, options);
   }
   const pushes = request.command !== null && isGitPush(request.command);
-  const allowsEdit = (edit: ApprovalRequest) =>
-    ruledDecide(posture, edit, NO_RUN_RULES, [], { ...options, shell: null, readAs: null })
-      .verdict === 'allow';
-  if (modeAllows(posture, request) || editsRunCampFiles(posture, request, files, allowsEdit)) {
-    return { verdict: 'allow', by: 'level' };
-  }
+  const asEdit = campFilesAsEdit(posture, request, files, (edit) =>
+    ruledDecide(posture, edit, runRules, [], { ...options, shell: null, readAs: null }),
+  );
+  if (asEdit) return asEdit;
+  if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
   if (readsAtOnce(request, view, options)) {
     return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
   }

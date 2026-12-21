@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -127,5 +127,27 @@ describe('diskFiles.hidden', () => {
     expect(await hidden(gate(join(root, 'web')), true)).toBe(true);
     expect(await hidden(gate(join(root, 'web', 'node_modules')), false)).toBe(true);
     expect(await hidden(gate(join(root, 'missing', 'x')), false)).toBe(false);
+  });
+
+  it.skipIf(process.getuid?.() === 0)('asks about a folder it cannot read', async () => {
+    const locked = join(root, 'locked');
+    await mkdir(join(locked, 'inner'), { recursive: true });
+    await chmod(locked, 0o000);
+    try {
+      expect(await diskFiles.hidden!(gate(locked), true)).toBeNull();
+      expect(await diskFiles.tree!(gate(locked))).toBeNull();
+    } finally {
+      await chmod(locked, 0o755);
+    }
+  });
+
+  it('lists folders as well as files below a path', async () => {
+    await mkdir(join(root, 'kit', '.claude'), { recursive: true });
+    await writeFile(join(root, 'kit', 'a.txt'), '');
+    expect((await diskFiles.tree!(gate(join(root, 'kit'))))?.sort()).toEqual([
+      gate(join(root, 'kit', '.claude')),
+      gate(join(root, 'kit', 'a.txt')),
+    ]);
+    expect(await diskFiles.tree!(gate(join(root, 'missing')))).toEqual([]);
   });
 });
