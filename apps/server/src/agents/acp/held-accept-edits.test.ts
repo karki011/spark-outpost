@@ -74,6 +74,32 @@ describe('createEditsHold', () => {
     expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
   });
 
+  it('holds a refused reset while a switch away is unanswered, and resets once the switch fails', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const hold = createEditsHold();
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    hold.fromAgent(message({ id: 1, result: {} }));
+    const [reset] = hold.fromAgent(modeUpdate('acceptEdits')).send;
+    sentBy(hold, setMode(2, 'plan'));
+    const refused = message({ id: at(reset, 'id'), error: { code: 1, message: 'no' } });
+    expect(hold.fromAgent(refused).send).toEqual([]);
+    const failed = hold.fromAgent(message({ id: 2, error: { code: 1, message: 'no' } }));
+    expect(at(failed.send[0], 'params.modeId')).toBe('default');
+    const shown = hold.fromAgent(modeUpdate('default')).message;
+    expect(at(shown, 'params.update.currentModeId')).toBe('acceptEdits');
+    errors.mockRestore();
+  });
+
+  it('does not reset an Accept edits report that arrives while a switch away is unanswered', () => {
+    const hold = createEditsHold();
+    sentBy(hold, setMode(1, 'acceptEdits'));
+    sentBy(hold, setMode(2, 'plan'));
+    expect(hold.fromAgent(modeUpdate('acceptEdits')).send).toEqual([]);
+    expect(hold.fromAgent(message({ id: 2, result: {} })).send).toEqual([]);
+    const shown = hold.fromAgent(modeUpdate('plan')).message;
+    expect(at(shown, 'params.update.currentModeId')).toBe('plan');
+  });
+
   it('sends Manual and other modes as they are', () => {
     const hold = createEditsHold();
     sentBy(hold, setMode(1, 'acceptEdits'));

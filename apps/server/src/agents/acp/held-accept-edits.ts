@@ -67,6 +67,7 @@ function shownAsHeld(result: Fields): Fields {
 
 interface Switching {
   sessionId: string;
+  leaving: boolean;
   held: boolean;
   ungated: boolean;
 }
@@ -111,6 +112,8 @@ export function createEditsHold() {
   const stopping = new Set<string>();
   const byConfig = new Set<string>();
   const switching = new Map<string | number, Switching>();
+  const leaving = new Map<string, number>();
+  const targets = new Map<string, string>();
   let injected = 0;
 
   const runPlainly = (sessionId: string): acp.AnyMessage => {
@@ -131,6 +134,11 @@ export function createEditsHold() {
     viaConfig: boolean,
   ): acp.AnyMessage[] => {
     if (viaConfig && reported.length > 0) byConfig.add(sessionId);
+    const target = targets.get(sessionId);
+    if (target !== undefined && reported.includes(target)) {
+      held.delete(sessionId);
+      ungated.delete(sessionId);
+    }
     const switched = reported.includes(HELD_MODE);
     const other = reported.find((mode) => mode !== HELD_MODE && mode !== RUN_MODE);
     if (other !== undefined && !switched) {
@@ -149,21 +157,40 @@ export function createEditsHold() {
     held.add(sessionId);
     if (inAgent.get(sessionId) === HELD_MODE) return [];
     inAgent.set(sessionId, HELD_MODE);
+    if (leaving.has(sessionId)) return [];
     return [runPlainly(sessionId)];
   };
 
-  const restore = ({ sessionId, held: wasHeld, ungated: wasUngated }: Switching) => {
-    if (wasHeld) held.add(sessionId);
+  const switchAnswered = (switched: Switching, refused: boolean): acp.AnyMessage[] => {
+    const { sessionId } = switched;
+    if (switched.leaving) {
+      const open = (leaving.get(sessionId) ?? 1) - 1;
+      if (open > 0) leaving.set(sessionId, open);
+      else {
+        leaving.delete(sessionId);
+        targets.delete(sessionId);
+      }
+      if (!refused) {
+        held.delete(sessionId);
+        ungated.delete(sessionId);
+        return [];
+      }
+      const stuck = held.has(sessionId) && inAgent.get(sessionId) === HELD_MODE;
+      return stuck && !leaving.has(sessionId) ? [runPlainly(sessionId)] : [];
+    }
+    if (!refused) return [];
+    if (switched.held) held.add(sessionId);
     else held.delete(sessionId);
-    if (wasUngated) ungated.add(sessionId);
+    if (switched.ungated) ungated.add(sessionId);
     else ungated.delete(sessionId);
+    return [];
   };
 
   const resetAnswered = (id: string, error: unknown): Passed => {
     const sessionId = resets.get(id);
     resets.delete(id);
     if (sessionId === undefined) return { message: null, send: [] };
-    if (error === null || !held.has(sessionId)) {
+    if (error === null || !held.has(sessionId) || leaving.has(sessionId)) {
       tries.delete(sessionId);
       if (error === null) ungated.delete(sessionId);
       return { message: null, send: [] };
@@ -198,13 +225,18 @@ export function createEditsHold() {
     const mode = requestedMode(method, params);
     if (sessionId === null || mode === null) return { message, reply: null };
     if (method === acp.methods.agent.session.setConfigOption) byConfig.add(sessionId);
+    const leaves = mode !== HELD_MODE;
     if ('id' in fields) {
-      const before = { sessionId, held: held.has(sessionId), ungated: ungated.has(sessionId) };
-      switching.set(fields.id as string | number, before);
+      const before = { sessionId, leaving: leaves, held: held.has(sessionId) };
+      switching.set(fields.id as string | number, { ...before, ungated: ungated.has(sessionId) });
+      if (leaves) leaving.set(sessionId, (leaving.get(sessionId) ?? 0) + 1);
+      if (leaves) targets.set(sessionId, mode);
     }
-    if (mode !== HELD_MODE) {
-      held.delete(sessionId);
-      ungated.delete(sessionId);
+    if (leaves) {
+      if (!('id' in fields)) {
+        held.delete(sessionId);
+        ungated.delete(sessionId);
+      }
       return { message, reply: null };
     }
     held.add(sessionId);
@@ -251,11 +283,11 @@ export function createEditsHold() {
     requests.delete(id);
     const switched = switching.get(id);
     switching.delete(id);
-    if (switched && 'error' in fields) restore(switched);
+    const retried = switched ? switchAnswered(switched, !('result' in fields)) : [];
     const result = objectFields(fields.result);
     const sessionId = asked ?? text(result.sessionId);
-    if (sessionId === null || !('result' in fields)) return { message, send: [] };
-    const send = seen(sessionId, reportedModes(result), modeOption(result));
+    if (sessionId === null || !('result' in fields)) return { message, send: retried };
+    const send = [...retried, ...seen(sessionId, reportedModes(result), modeOption(result))];
     if (!held.has(sessionId)) return { message, send };
     return { message: { ...fields, result: shownAsHeld(result) } as acp.AnyMessage, send };
   };
