@@ -3,7 +3,7 @@ export interface RunPlace {
   root: string;
 }
 
-export interface RunPlaces {
+interface RunPlaces {
   project_roots: string[];
   step_checkout: RunPlace | null;
   round_place: RunPlace | null;

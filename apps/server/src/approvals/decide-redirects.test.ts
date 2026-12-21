@@ -114,6 +114,19 @@ describe('decide() reads file commands with variable paths by their literal part
     },
   );
 
+  it.each(['cp a $HOME/.npm-notes', 'cp a "${HOME}/x"'])(
+    'asks for a path under $HOME: %s',
+    async (command) => {
+      for (const posture of ['auto', 'full_access'] as const) {
+        expect(await parsed(posture, command)).toMatchObject({
+          verdict: 'ask',
+          reason: expect.stringMatching(/^This changes ~\/.+, which is outside the camp folders$/),
+          outsideWrite: true,
+        });
+      }
+    },
+  );
+
   it.each([
     'cp a src/$X',
     'echo x > logs/$N.log',

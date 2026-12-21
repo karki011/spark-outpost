@@ -7,6 +7,7 @@ const UNKNOWN_WORD = /\$|`/;
 const UNKNOWN_START = /^[$`]/;
 const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
 const UNKNOWN_SEGMENT = 'spark-unknown';
+const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
 const REDIRECT = /(?:^|[^<>&\d])\d?>>?(?!&)\s*([^\s;&|<>()]+)/g;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
@@ -110,7 +111,7 @@ export function writeTargets(written: string, cwd: string, home: string): string
   return resolvedAll(words, cwd, home);
 }
 
-export interface PlacedWrites {
+interface PlacedWrites {
   known: string[];
   byLiteralPart: string[];
 }
@@ -120,8 +121,8 @@ export function placedWriteTargets(
   cwd: string,
   home: string,
 ): PlacedWrites | null {
-  const words = writeWords(written);
-  if (words === null) return null;
+  const words = writeWords(written)?.map((word) => word.replace(HOME_START, '~'));
+  if (words === undefined) return null;
   const known = words.filter((word) => !UNKNOWN_WORD.test(word));
   const placed = words
     .filter((word) => UNKNOWN_WORD.test(word) && !UNKNOWN_START.test(word))

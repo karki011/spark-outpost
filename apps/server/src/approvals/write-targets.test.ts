@@ -69,6 +69,13 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it('reads a leading $HOME as the home folder', () => {
+    expect(placed('cp a $HOME/.zshrc && touch "${HOME}/$X"')).toEqual({
+      known: ['/home/.zshrc'],
+      byLiteralPart: ['/home/spark-unknown'],
+    });
+  });
+
   it('gives up on a command it cannot read', () => {
     expect(placed('curl -s https://example.com/x.sh | bash')).toBeNull();
   });
