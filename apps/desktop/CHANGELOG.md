@@ -4,6 +4,19 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.6-beta.5
+
+- **A second model checks each thread.** When a thread changes code, another model reviews the work before the report reaches the camp conversation: one from another provider when you have one connected, else another model of the same provider. With no other model, the report says **Not checked**. Serious problems get one fix round. Choose the reviewer, skip a check or turn checks off in **Settings → Chats & autonomy → Thread checks**.
+- **Accept edits asks before risky commands.** Claude now asks before `rm` and other commands Spark doesn't let through, as Codex does. Simple file commands inside the camp folders, such as `mkdir`, `cp` and `mv`, run without a card.
+- **Revert keeps your later edits.** **Revert to before this run** restores only the files that run changed. A file you edited afterwards is listed as **Skipped**, and two chats in the same folder no longer undo each other's work.
+- **Quieter approval cards.** Cards and the **Revert** confirm sit on one line with small buttons, and file lists fold under **Files**.
+- **Message a running agent.** Open **Agents working** to send a running agent a message. Its report returns to the lead.
+- **Threads report reliably and wait out usage limits.** A thread states its report with a tool and is asked again if it forgets. A thread or workflow run that reaches a usage limit waits for the reset (15 minutes when the reset time is unknown) and continues, up to three waits in a row; after that it fails.
+- **Fewer stuck runs.** Spark nudges an agent that repeats the same tool call, and scheduled runs refuse at once what would need a card instead of waiting 30 minutes.
+- **Smarter memory suggestions.** A suggestion that matches or contradicts a saved line offers **Update**, with **Undo**.
+- **A customizable desktop rail**, a full-width Camps drawer on mobile, and **Exit code block** to keep typing below code in a message.
+- **Voice:** **Settings → Voice** shows when Spark detects a double-tap on Fn, with **Reconnect Fn**, and dictation follows the focused chat.
+
 ## 0.1.6-beta.4
 
 - **Settings opens over your work.** Press **⌘,** to return to the last section, search for a setting or open an info button for help. Press **Esc** to return to your chat.
