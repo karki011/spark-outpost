@@ -8,7 +8,7 @@ export interface UsageWait {
   resume: boolean;
 }
 
-export interface UsageHold {
+interface UsageHold {
   until: Date;
   worked: boolean;
   progressed: boolean;

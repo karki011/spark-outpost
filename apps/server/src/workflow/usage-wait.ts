@@ -1,7 +1,7 @@
 import type { UsageWait } from '../persistence/usage-waits.ts';
 import type { RunInput } from './run-input.ts';
 
-export const USAGE_WAITS_IN_A_ROW = 3;
+const USAGE_WAITS_IN_A_ROW = 3;
 export const UNKNOWN_RESET_WAIT_MS = 15 * 60 * 1000;
 
 export const USAGE_RESUME_NOTE =

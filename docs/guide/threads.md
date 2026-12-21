@@ -56,7 +56,7 @@ Weather refreshes every two hours while the map is visible. Leaving Lookout clea
 | Status               | Means                                                           |
 | -------------------- | --------------------------------------------------------------- |
 | **Needs you**        | A card or question waits, or its last turn failed               |
-| **Working**          | A turn is running or about to start                             |
+| **Working**          | A turn is running, about to start, or waiting for a usage limit |
 | **Held**             | It has not started yet; see [when it starts](thread-reports.md) |
 | **Ready for review** | It finished with an open pull request or kept changes           |
 | **Done**             | Finished with nothing left to review, or archived               |

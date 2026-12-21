@@ -39,7 +39,7 @@ export function keptAfterCancel(output: ProviderOutput): boolean {
   return KEPT_AFTER_CANCEL.has(output.kind) && !droppedAfterCancel(output);
 }
 
-export interface FailedTurn {
+interface FailedTurn {
   message: string;
   usageLimit: UsageLimitStop | null;
 }

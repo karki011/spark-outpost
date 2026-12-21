@@ -352,7 +352,7 @@ Handled:
 - **Failed tools** close their step and add a `Failed: {step}` step. The web work log folds that into the tool row and shows it as failed, live and after reload.
 - **Cancel.** `finish(true)` leaves unfinished tool and plan steps open, so the work log shows them as not finished.
 - **Plan updates** replace the whole plan. Entries that disappear are closed, `in_progress` entries stay open.
-- **Rate limits** (code or status 429, or rate-limit text in the message, error data, or session failure) read "{Agent} is rate limited. Try again in a minute."
+- **Rate limits** (code or status 429, or rate-limit text in the message, error data, or session failure) read "{Agent} is rate limited. Try again in a minute." Usage and rate limits are both a `UsageLimitError`; a thread's task run or a workflow run waits for the reset instead of failing (see "What Spark deliberately does not do" in [DELEGATION.md](DELEGATION.md)).
 - **Resource links** with an `http` or `https` URI are written as markdown links; a `ui://spark/<chat>/<id>` link becomes an artifact link (`artifact-links.ts`, [ARTIFACTS.md](ARTIFACTS.md)).
 - **Work without text.** `didWork()` is true after a tool call or a declined permission, so the provider can avoid the sign-in hint.
 

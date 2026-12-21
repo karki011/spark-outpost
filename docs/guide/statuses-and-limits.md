@@ -110,6 +110,7 @@ Your profile ring shows only providers reporting usage and reset times. Terminal
 | Limit                                | Value                                    |
 | ------------------------------------ | ---------------------------------------- |
 | Approval card expiry                 | 30 minutes                               |
+| Usage limit wait                     | Until reset, or 15 min; 3 in a row       |
 | Open terminals, all chats            | 12, 5,000 lines each                     |
 | A Spark's standing instructions      | 2,000 characters                         |
 | Diff shown before **Load full file** | 2,000 lines; files over 1 MB stay folded |
