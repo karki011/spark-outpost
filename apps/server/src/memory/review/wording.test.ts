@@ -1,16 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { oneTimeRequest, opposes } from './wording.ts';
+import { environmentNoise, oneTimeRequest, opposes, sameSubject } from './wording.ts';
 
 describe('oneTimeRequest', () => {
   it('spots a request for this one task', () => {
     expect(oneTimeRequest('Just this once, write a long summary')).toBe(true);
     expect(oneTimeRequest('Use tabs for this PR')).toBe(true);
     expect(oneTimeRequest('Skip the changelog for now')).toBe(true);
+    expect(oneTimeRequest('Only this time, answer in French')).toBe(true);
+    expect(oneTimeRequest('Keep it brief right now')).toBe(true);
+    expect(oneTimeRequest('Use the staging database for this session')).toBe(true);
+    expect(oneTimeRequest('Answer in bullets in this chat')).toBe(true);
   });
 
   it('leaves a lasting preference alone', () => {
     expect(oneTimeRequest('Always keep pull request summaries short')).toBe(false);
     expect(oneTimeRequest('I prefer answers that start with the result')).toBe(false);
+    expect(oneTimeRequest('From now on, use British spelling')).toBe(false);
+  });
+});
+
+describe('environmentNoise', () => {
+  it('spots environment failures, errors and install workarounds', () => {
+    expect(environmentNoise('The build failed to start, use port 3001')).toBe(true);
+    expect(environmentNoise('git push gave permission denied')).toBe(true);
+    expect(environmentNoise('pnpm: command not found, use npx')).toBe(true);
+    expect(environmentNoise('Docker is not installed here')).toBe(true);
+    expect(environmentNoise('The request timed out, retry it')).toBe(true);
+    expect(environmentNoise('We got rate limited by GitHub')).toBe(true);
+    expect(environmentNoise("The cache fix didn't work")).toBe(true);
+    expect(environmentNoise('CI is flaky again')).toBe(true);
+    expect(environmentNoise('ENOENT on the config file')).toBe(true);
+    expect(environmentNoise('Install with --legacy-peer-deps')).toBe(true);
+  });
+
+  it('leaves lasting instructions and preferences alone', () => {
+    expect(environmentNoise('Run tests before committing')).toBe(false);
+    expect(environmentNoise('I prefer short answers')).toBe(false);
+    expect(environmentNoise('Never use sudo')).toBe(false);
+    expect(environmentNoise('Prefer real fixes over workarounds')).toBe(false);
+    expect(environmentNoise('Call me Sam')).toBe(false);
   });
 });
 
@@ -26,5 +54,18 @@ describe('opposes', () => {
     expect(opposes('Never use emoji', "Don't use emoji")).toBe(false);
     expect(opposes('Never use emoji', 'Always keep summaries short')).toBe(false);
     expect(opposes('Never', 'Always')).toBe(false);
+  });
+});
+
+describe('sameSubject', () => {
+  it('pairs lines about the same thing, said the same way or the opposite way', () => {
+    expect(sameSubject('Always keep summaries short', 'Keep summaries short')).toBe(true);
+    expect(sameSubject('Please use emoji', 'Never use emoji')).toBe(true);
+    expect(sameSubject('Add tests', 'Adding tests')).toBe(true);
+  });
+
+  it('does not pair different subjects or empty ones', () => {
+    expect(sameSubject('Use emoji', 'Keep summaries short')).toBe(false);
+    expect(sameSubject('Never', 'Always')).toBe(false);
   });
 });

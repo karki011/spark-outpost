@@ -40,6 +40,7 @@ summary: The optional parts of Insights and Memory where a model reads your chat
 | Suggests             | A line for **About me** or for the chat's Spark, with the messages it came from            |
 | **Accept**, **Edit** | Saves the line as if you had typed it, with **Undo**                                       |
 | **Dismiss**          | Not offered again, until **Offer them again**                                              |
+| Leaves out           | Guesses about you, one-task requests, errors, install workarounds and fixes that failed    |
 | Keeps                | Up to 20 suggestions, each for 30 days. A line you removed or undid is not suggested again |
 | **Review now**       | Reads now. [Pausing Spark](pause-spark.md) holds the daily read                            |
 

@@ -21,7 +21,7 @@ import { startLearning, type Learning } from '../learned/learn.ts';
 import { looksSecret } from '../line-text.ts';
 import { loadSuppressions, suppressionHash, type Suppressions } from './suppress.ts';
 import { sweepSuggestions } from './sweep.ts';
-import { oneTimeRequest } from './wording.ts';
+import { environmentNoise, oneTimeRequest } from './wording.ts';
 
 const PAGE = 500;
 const OVERLAP_MS = 10 * 60_000;
@@ -160,7 +160,8 @@ async function loadKnown(db: Queryable, workspaceId: string): Promise<Known> {
 }
 
 function worthKeeping(text: string): string | null {
-  if (looksSecret(text) || loosensSafety(text) || oneTimeRequest(text)) return null;
+  if (looksSecret(text) || loosensSafety(text)) return null;
+  if (oneTimeRequest(text) || environmentNoise(text)) return null;
   const body = memoryLineText(text);
   return memoryLineProblem(body) || looksSecret(body) ? null : body;
 }

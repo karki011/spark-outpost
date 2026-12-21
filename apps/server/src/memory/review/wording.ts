@@ -1,10 +1,31 @@
 import { memoryLineKey } from '@spark-outpost/contracts';
 
 const ONE_TIME =
-  /\b(?:this time|this once|just once|just this once|for now|for today|today only|only today|for this (?:one|task|change|pr|pull request|branch|ticket))\b/iu;
+  /\b(?:this time|this once|this one time|just once|just this once|only this time|for now|for today|today only|only today|right now|for the moment|in this chat|for this (?:one|task|change|pr|pull request|branch|ticket|session|chat|run|commit|bug|issue))\b/iu;
 
 export function oneTimeRequest(text: string): boolean {
   return ONE_TIME.test(text);
+}
+
+const ENVIRONMENT = new RegExp(
+  [
+    '\\b(?:failed|fails) to\\b',
+    '\\bpermission denied\\b',
+    '\\bcommand not found\\b',
+    '\\bnot installed\\b',
+    '\\btimed out\\b',
+    '\\brate limited\\b',
+    "\\b(?:didn't|didnt|doesn't|doesnt|does not|did not|won't|wont) work\\b",
+    '\\bis (?:broken|down|flaky) (?:again|today|right now)\\b',
+    '\\bstack trace\\b',
+    '\\b(?:ENOENT|EACCES|EADDRINUSE|ECONNREFUSED|ETIMEDOUT)\\b',
+    '--legacy-peer-deps\\b',
+  ].join('|'),
+  'iu',
+);
+
+export function environmentNoise(text: string): boolean {
+  return ENVIRONMENT.test(text);
 }
 
 const NEGATIVE = /\b(?:never|don't|dont|do not|stop|no longer|avoid|without)\b/giu;
@@ -24,8 +45,11 @@ function subject(text: string): string {
     .trim();
 }
 
-export function opposes(one: string, other: string): boolean {
-  if (refuses(one) === refuses(other)) return false;
+export function sameSubject(one: string, other: string): boolean {
   const about = subject(one);
   return about !== '' && about === subject(other);
+}
+
+export function opposes(one: string, other: string): boolean {
+  return refuses(one) !== refuses(other) && sameSubject(one, other);
 }
