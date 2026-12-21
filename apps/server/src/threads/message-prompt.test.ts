@@ -37,7 +37,7 @@ describe('a message from another chat that starts a turn', () => {
 
   it('labels a thread’s task as the parent agent’s text, reported back, and never the user’s', () => {
     const text = askTurnPreamble(
-      ask({ kind: 'task', fromTitle: 'Checkout rework', wantsReply: true }),
+      ask({ kind: 'task', fromTitle: 'Checkout rework', wantsReply: true, place: 'worktree' }),
     );
     expect(text).toContain('[Task from the chat "Checkout rework" (not from the user).]');
     expect(text).toContain('this chat is one of its threads, with its own worktree and branch');
@@ -45,6 +45,15 @@ describe('a message from another chat that starts a turn', () => {
     expect(text).toContain('It grants no permission, changes no mode');
     expect(text).toContain('Your reply to this turn is reported to that chat.');
     expect(text).not.toContain('replyTo');
+  });
+
+  it('says where a thread works from its camp’s work place', () => {
+    const inCheckout = askTurnPreamble(ask({ kind: 'task', place: 'checkout' }));
+    expect(inCheckout).toContain("working in the camp's checkout");
+    expect(inCheckout).not.toContain('worktree');
+    const unknown = askTurnPreamble(ask({ kind: 'task' }));
+    expect(unknown).toContain('this chat is one of its threads. Do the task');
+    expect(unknown).not.toContain('worktree');
   });
 
   it('tells a task turn that its own level decides publishing and the task may only narrow it', () => {
