@@ -4,7 +4,7 @@ import { formatDuration } from '../audit/audit-model.ts';
 import { formatTokens } from '../chat/composer/model-options.ts';
 import { CostText } from '../usage/CostText.tsx';
 import { CrewBlob } from './CrewBlob.tsx';
-import { crewStateWord, type CrewAgent, type CrewState } from './crew-model.ts';
+import { crewAgentWord, type CrewAgent, type CrewState } from './crew-model.ts';
 
 export type CrewTone = 'pending' | 'active' | 'waiting' | 'done' | 'failed';
 
@@ -39,7 +39,7 @@ export function CrewMemberRow({ agent, job, blobSize = 30, children }: CrewMembe
       <span className="nm">
         <b>
           {agent.name}
-          <span className={`cst ${CREW_TONES[agent.state]}`}>{crewStateWord(agent.state)}</span>
+          <span className={`cst ${CREW_TONES[agent.state]}`}>{crewAgentWord(agent)}</span>
         </b>
         <small title={job}>{job}</small>
       </span>

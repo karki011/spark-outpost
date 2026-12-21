@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { CrewBlob } from '../../crew/CrewBlob.tsx';
-import { crewStateWord, roleLabel, type CrewAgent } from '../../crew/crew-model.ts';
+import { crewAgentWord, roleLabel, type CrewAgent } from '../../crew/crew-model.ts';
 import { CrewName } from './CrewHint.tsx';
 
 const SETTLED = new Set<CrewAgent['state']>(['done', 'failed', 'stopped']);
@@ -43,7 +43,7 @@ export function ParallelGroup({ agents, labels, renderMember }: ParallelGroupPro
               <CrewName name={agent.name} />
               <span className="agent-role">{labels.get(agent.id) ?? roleLabel(agent)}</span>
             </span>
-            <span className={`agent-state ${agent.state}`}>{crewStateWord(agent.state)}</span>
+            <span className={`agent-state ${agent.state}`}>{crewAgentWord(agent)}</span>
           </button>
         ))}
       </div>

@@ -76,6 +76,10 @@ export function crewStateWord(state: CrewState): string {
   return STATE_WORDS[state];
 }
 
+export function crewAgentWord(agent: Pick<CrewAgent, 'state' | 'usageWait'>): string {
+  return agent.usageWait ? 'Waiting' : crewStateWord(agent.state);
+}
+
 export function isBusy(state: CrewState): boolean {
   return state === 'working' || state === 'thinking';
 }
