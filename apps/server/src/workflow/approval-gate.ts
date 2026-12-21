@@ -92,6 +92,7 @@ export interface GateDeps {
   posture?: ModePosture;
   changesProject?: boolean;
   askRun?: boolean;
+  askRunReason?: string;
   askEdits?: boolean;
   readsOnly?: boolean;
   unattended?: boolean;
@@ -392,6 +393,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     const options: DecideOptions = {
       changesProject: deps.changesProject === true,
       askRun: deps.askRun === true,
+      ...(deps.askRunReason ? { askRunReason: deps.askRunReason } : {}),
       askEdits: deps.askEdits === true,
       readsOnly: deps.readsOnly === true,
       baseUpdate: facts.baseUpdate,

@@ -141,6 +141,7 @@ export interface DecideOptions {
   changesProject?: boolean;
   files?: FileLister;
   askRun?: boolean;
+  askRunReason?: string;
   askEdits?: boolean;
   readsOnly?: boolean;
   baseUpdate?: BaseUpdate | null;
@@ -231,7 +232,7 @@ function fixedRefusal(
     (options.askEdits === true && stepEditInside(request)) || updating?.kind === 'allow';
   const reviewing = options.readsOnly === true && request.kind === 'execute';
   const asking = options.askRun && !editing && !reviewing ? askRunChange(request, view) : null;
-  if (asking) return asking;
+  if (asking) return options.askRunReason ?? asking;
   const reviewed = options.readsOnly
     ? reviewReadRefusal(request, view, options.shell ?? null)
     : null;
