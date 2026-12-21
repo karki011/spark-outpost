@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Check each thread</title>
+<style>
+:root{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--raise:#eef0f3;--line:#e2e5ea;--text:#16191e;--muted:#495160;--faint:#575f6a;--accent:#067a67;--accent-text:#006a57;--accent-soft:rgba(6,122,103,.11);--user:#e8f3f0;--danger:#bb3430;--warn:#8a4a00;--warn-soft:rgba(138,74,0,.09);--success:#007460;--code:#f5f6f8;--r:16px;--r-sm:10px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0f12;--panel:#12161a;--raise:#1a1f25;--line:#232a31;--text:#e7eaee;--muted:#a3aebc;--faint:#909aa7;--accent:#34c3a3;--accent-text:#34c3a3;--accent-soft:rgba(52,195,163,.13);--user:#172a2a;--danger:#f06b63;--warn:#e8b04b;--warn-soft:rgba(232,176,75,.11);--success:#34c3a3;--code:#0e1215}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1200px}
+svg{flex:none;width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+code{font:12px/1.5 "Geist Mono",ui-monospace,Menlo,monospace}
+h1{font-size:20px;margin:0 0 4px}
+.lede{margin:0 0 22px;color:var(--muted);max-width:940px}
+.cap{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.cap b{font-size:14px}.cap span{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin-bottom:28px;align-items:start}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.muted{color:var(--muted)}
+.btn{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;color:var(--text);background:var(--panel);white-space:nowrap}
+.link{color:var(--accent-text);font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.user{background:var(--user);border-radius:14px;padding:8px 12px;margin:0 0 14px auto;max-width:78%;width:fit-content}
+.reply p{margin:0 0 10px}
+.card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.head{padding:12px 14px 10px;display:grid;gap:2px}
+.head .t{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.head .t .chev{margin-left:auto;color:var(--faint)}
+.head .meta{color:var(--muted);font-size:12px}
+.stage{padding:8px 14px;border-top:1px solid var(--line);background:var(--raise);display:flex;align-items:center;gap:10px;font-size:12px}
+.stage b{font-size:12px}
+.stage .count{color:var(--muted);font-variant-numeric:tabular-nums}
+.stage .next{margin-left:auto;color:var(--muted)}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:14px;height:5px;border-radius:3px;background:var(--line)}
+.dots i.ok{background:var(--success)}.dots i.run{background:var(--accent)}.dots i.warn{background:var(--warn)}
+.row{border-top:1px solid var(--line);padding:9px 14px;display:flex;align-items:center;gap:10px;min-width:0}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap;min-width:118px}
+.st.run{color:var(--accent-text)}.st.ok{color:var(--success)}.st.warn{color:var(--warn)}.st.wait{color:var(--muted)}
+.title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.line{color:var(--muted);font-size:12px;white-space:nowrap;margin-left:auto}
+.phone{width:390px;margin:0 auto;border:1px solid var(--line);border-radius:34px;background:var(--bg);padding:12px;position:relative;height:780px;overflow:hidden}
+.phone .behind{opacity:.45;padding:8px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:10px 16px 20px;height:610px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sh-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sh-top b{font-size:15px}.sh-top .x{margin-left:auto}
+.th{border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;margin-top:10px;display:grid;gap:6px}
+.th .l1{display:flex;align-items:center;gap:8px}
+.steps{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;font-size:12px;color:var(--muted)}
+.steps .done{color:var(--success)}.steps .now{color:var(--accent-text);font-weight:600}.steps .wait{color:var(--faint)}
+.steps .tm{font-variant-numeric:tabular-nums;text-align:right}
+.report{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;display:grid;gap:8px}
+.report h4{margin:0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.check{border-left:3px solid var(--success);padding:2px 0 2px 10px}
+.check.warn{border-color:var(--warn)}
+.finding{font-size:12px;display:flex;gap:8px}
+.finding .sev{font-weight:600;color:var(--warn);white-space:nowrap}
+.finding .sev.fixed{color:var(--success)}
+.foot{font-size:12px;color:var(--muted)}
+.set{display:grid;gap:10px}
+.set .r{display:flex;align-items:center;gap:12px}
+.switch{width:38px;height:22px;border-radius:11px;background:var(--accent);position:relative;flex:none}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.select{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;display:inline-flex;align-items:center;gap:8px;min-width:220px;justify-content:space-between}
+.hint{color:var(--muted);font-size:12px;max-width:520px}
+</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="run" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="split" viewBox="0 0 24 24"><path d="M6 3v6a6 6 0 0 0 6 6h6M18 15l-3-3M18 15l-3 3M6 21v-6"/></symbol>
+</svg>
+
+<h1>Check each thread</h1>
+<p class="lede">When a thread's task changed code, a different model reviews it before the camp conversation gets the report. Blocking problems go back to the thread for one fix round, then the reviewer confirms. The camp conversation shows the job as one live card: Build → Check → Fix. Status is always an icon plus a word.</p>
+
+<div class="grid">
+  <div>
+    <div class="cap"><b>A. Camp conversation, mid-check</b><span>The card replaces "Started N threads" for this turn</span></div>
+    <div class="frame">
+      <div class="user">Split the Hermes borrowings into threads and ship them.</div>
+      <div class="reply"><p>Started five threads, one per area. Each gets its own branch and pull request.</p></div>
+      <div class="card" role="group" aria-label="Hermes borrowings, 5 threads: 2 checked, 1 checking, 1 fixing, 1 building">
+        <div class="head">
+          <div class="t"><svg><use href="#split"/></svg>Hermes borrowings<svg class="chev"><use href="#chev"/></svg></div>
+          <div class="meta">5 threads · 3 working · 24m · 1.9M tokens · $4.12</div>
+        </div>
+        <div class="stage">
+          <b>Check</b><span class="count">2 of 5 checked</span>
+          <span class="dots" aria-hidden="true"><i class="ok"></i><i class="ok"></i><i class="run"></i><i class="warn"></i><i></i></span>
+          <span class="next">Up next: Fix</span>
+        </div>
+        <div class="row"><span class="st ok"><svg><use href="#ok"/></svg>Checked</span><span class="title">Approval gate fixes</span><span class="line">no blocking problems</span></div>
+        <div class="row"><span class="st ok"><svg><use href="#ok"/></svg>Checked</span><span class="title">Whole-run revert</span><span class="line">2 fixed in one round</span></div>
+        <div class="row"><span class="st run"><svg><use href="#run"/></svg>Checking</span><span class="title">Memory suggestions</span><span class="line">with GPT-5.2 · 3m</span></div>
+        <div class="row"><span class="st warn"><svg><use href="#warn"/></svg>Fixing</span><span class="title">Thread completion</span><span class="line">1 problem · 2m</span></div>
+        <div class="row"><span class="st run"><svg><use href="#run"/></svg>Building</span><span class="title">Usage-limit waits</span><span class="line">Claude Opus · 11m</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cap"><b>B. Phone, detail sheet</b><span>Tap the card; same content as the Mac's trailing panel</span></div>
+    <div class="phone">
+      <div class="behind"><div class="user">Split the Hermes borrowings…</div></div>
+      <div class="sheet" role="dialog" aria-label="Hermes borrowings progress">
+        <div class="grab"></div>
+        <div class="sh-top"><b>Hermes borrowings</b><span class="btn x" aria-label="Close"><svg><use href="#x"/></svg></span></div>
+        <div class="muted" style="font-size:12px">Check · 2 of 5 checked · Up next: Fix<br>24m · 1.9M tokens · $4.12</div>
+        <div class="th">
+          <div class="l1"><span class="st warn"><svg><use href="#warn"/></svg>Fixing</span><span class="title">Thread completion</span></div>
+          <div class="steps">
+            <span class="done">✓ Build</span><span>Claude Opus</span><span class="tm">14m</span>
+            <span class="done">✓ Check</span><span>GPT-5.2 · 1 blocking, 2 minor</span><span class="tm">4m</span>
+            <span class="now">● Fix</span><span>1 problem</span><span class="tm">2m</span>
+            <span class="wait">○ Confirm</span><span></span><span class="tm"></span>
+          </div>
+          <div style="display:flex;gap:8px"><span class="btn">Open thread</span></div>
+        </div>
+        <div class="th">
+          <div class="l1"><span class="st run"><svg><use href="#run"/></svg>Checking</span><span class="title">Memory suggestions</span></div>
+          <div class="steps">
+            <span class="done">✓ Build</span><span>Claude Opus</span><span class="tm">9m</span>
+            <span class="now">● Check</span><span>GPT-5.2</span><span class="tm">3m</span>
+          </div>
+          <div style="display:flex;gap:8px"><span class="btn">Open thread</span><span class="btn">Skip check</span></div>
+        </div>
+        <div class="th">
+          <div class="l1"><span class="st ok"><svg><use href="#ok"/></svg>Checked</span><span class="title">Whole-run revert</span><span class="line">2 fixed</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <div class="cap"><b>C. The report's Check part</b><span>In the camp conversation and the Threads tab</span></div>
+    <div class="frame">
+      <div class="report">
+        <div><b>Thread completion</b> · <span class="muted">Ready for review · PR #692</span></div>
+        <h4>Result</h4><div>Done. The nudge and <code>spark_thread_result</code> are in, with tests.</div>
+        <h4>Check</h4>
+        <div class="check warn">
+          <div><b>Checked by GPT-5.2 · 1 problem still open</b></div>
+          <div class="finding"><span class="sev fixed">✓ Fixed</span><span>Nudge could send twice after a restart (<code>threads/nudge.ts:41</code>)</span></div>
+          <div class="finding"><span class="sev">⚠ Open</span><span>Request review not shown on phones (<code>ThreadsPane.tsx:88</code>) — the thread disagreed; reviewer kept it</span></div>
+          <div class="finding muted"><span class="sev" style="color:var(--muted)">Minor</span><span>Two non-blocking notes</span></div>
+        </div>
+        <div class="foot">Written by the thread's agent. Checked by GPT-5.2 · 6m · $0.48.</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="cap"><b>D. Settings → Chats &amp; autonomy</b><span>On by default</span></div>
+    <div class="frame set">
+      <div class="r"><div class="switch" role="switch" aria-checked="true" aria-label="Check each thread"></div><b>Check each thread</b></div>
+      <div class="hint">Before a thread reports, a different model reviews code it changed. Problems that should block merging go back to the thread for one fix round.</div>
+      <div class="r"><span style="min-width:70px">Reviewer</span><span class="select">Automatic<svg><use href="#chev"/></svg></span></div>
+      <div class="hint">Automatic picks a model from another connected provider, else another model of the same provider. A thread is never checked by the model that built it.</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
