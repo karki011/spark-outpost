@@ -103,6 +103,14 @@ describe('placedWriteTargets', () => {
     expect(placed('cp -t/srv/out a')).toEqual({ known: ['/srv/out'], byLiteralPart: [] });
   });
 
+  it('places a target directory attached to combined short flags', () => {
+    expect(placed('cp -vt/etc/$X a')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('ln -sft/srv/out a')).toEqual({ known: ['/srv/out'], byLiteralPart: [] });
+  });
+
   it('places a quoted redirect target', () => {
     expect(placed('echo x > "$HOME/notes.txt" && echo y >> "/etc/$X"')).toEqual({
       known: ['/home/notes.txt'],

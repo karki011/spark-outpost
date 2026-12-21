@@ -48,7 +48,7 @@ function sedFiles(args: readonly string[]): string[] {
 
 const TARGET_DIRECTORY_PROGRAMS = new Set(['cp', 'mv', 'ln', 'install']);
 const SHORT_TARGET = /^-[a-zA-Z]*t$/;
-const ATTACHED_TARGET = /^-t(.+)$/;
+const ATTACHED_TARGET = /^-[a-zA-Z]*?t(.+)$/;
 const LONG_TARGET = '--target-directory';
 
 interface TargetDirectory {
@@ -56,18 +56,27 @@ interface TargetDirectory {
   rest: string[];
 }
 
+interface TargetFlag {
+  dir: string;
+  width: number;
+}
+
+function targetFlag(arg: string, next: string | undefined): TargetFlag | null {
+  if (arg.startsWith(`${LONG_TARGET}=`)) {
+    return { dir: arg.slice(LONG_TARGET.length + 1), width: 1 };
+  }
+  if (arg.startsWith('--'))
+    return arg === LONG_TARGET && next !== undefined ? { dir: next, width: 2 } : null;
+  if (SHORT_TARGET.test(arg)) return next === undefined ? null : { dir: next, width: 2 };
+  const attached = ATTACHED_TARGET.exec(arg);
+  return attached ? { dir: attached[1]!, width: 1 } : null;
+}
+
 function targetDirectory(args: readonly string[]): TargetDirectory | null {
   for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index]!;
-    const rest = (skip: number) => [...args.slice(0, index), ...args.slice(index + skip)];
-    if (arg.startsWith(`${LONG_TARGET}=`)) {
-      return { dir: arg.slice(LONG_TARGET.length + 1), rest: rest(1) };
-    }
-    const attached = ATTACHED_TARGET.exec(arg);
-    if (attached) return { dir: attached[1]!, rest: rest(1) };
-    const next = args[index + 1];
-    if ((arg === LONG_TARGET || SHORT_TARGET.test(arg)) && next !== undefined) {
-      return { dir: next, rest: rest(2) };
+    const flag = targetFlag(args[index]!, args[index + 1]);
+    if (flag) {
+      return { dir: flag.dir, rest: [...args.slice(0, index), ...args.slice(index + flag.width)] };
     }
   }
   return null;
