@@ -86,9 +86,9 @@ async function saveProbe() {
   ]);
 }
 
-async function triggeredIn(conversationId: string) {
+async function triggeredIn(conversationId: string, source: StartRun['source'] = 'trigger') {
   harness = startTurnWorker(t);
-  const run = await startWorkflowRun(deps(), start({ source: 'trigger', conversationId }));
+  const run = await startWorkflowRun(deps(), start({ source, conversationId }));
   const { asked } = await driveToEnd(t, conversationId, run.runId!, allowOnce, 120_000);
   return { asked, record: await recordOf(t, run.runId!) };
 }
@@ -120,13 +120,24 @@ describe('a Spark on Default agent and Default mode in a chat', () => {
     });
   }, 240_000);
 
-  it('still asks in a Manual chat', async () => {
+  it('still asks in a Manual chat when the chat’s agent started the run', async () => {
+    await saveProbe();
+    const conversationId = await chatIn('default');
+
+    const { asked, record } = await triggeredIn(conversationId, 'agent');
+
+    expect(asked.map((card) => card.runId)).toEqual([record!.steps[0]!.runId]);
+    expect(await stepReply(t, record, 'push')).toContain('permission=no');
+  }, 240_000);
+
+  it('refuses at once in a Manual chat when a trigger started the run', async () => {
     await saveProbe();
     const conversationId = await chatIn('default');
 
     const { asked, record } = await triggeredIn(conversationId);
 
-    expect(asked.map((card) => card.runId)).toEqual([record!.steps[0]!.runId]);
+    expect(asked).toEqual([]);
+    expect(await stepReply(t, record, 'look')).toContain('permission=no');
     expect(await stepReply(t, record, 'push')).toContain('permission=no');
   }, 240_000);
 });
