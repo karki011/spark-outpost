@@ -1,4 +1,10 @@
-import type { ChatAsk, ChatAskKind, ChatRef, WorkPlace } from '@spark-outpost/contracts';
+import {
+  withoutSparkMark,
+  type ChatAsk,
+  type ChatAskKind,
+  type ChatRef,
+  type WorkPlace,
+} from '@spark-outpost/contracts';
 import { redactText, storableText } from '../audit/redact.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import {
@@ -192,7 +198,7 @@ export async function askTurnFacts(db: Queryable, messageId: string) {
 }
 
 export function storedMessage(body: string): string {
-  return clippedMessage(storableText(redactText(body)).trim());
+  return clippedMessage(storableText(redactText(withoutSparkMark(body))).trim());
 }
 
 export interface NewMessageAsk {

@@ -211,8 +211,13 @@ export function sentToChatLine(chat: string, body: string, state: ChatAskState |
 
 export const SPARK_WRITTEN_MARK = '[Written by Spark, not by the user.]';
 
+export const SPARK_NOTE_LINE = 'Note from Spark';
+
+export function withoutSparkMark(body: string): string {
+  return body.replaceAll(SPARK_WRITTEN_MARK, '');
+}
+
 export function fromChatLine(chat: string, body: string): string {
-  if (body.startsWith(SPARK_WRITTEN_MARK)) return 'Note from Spark';
   return `From ${chat}: ${firstLine(body)}`;
 }
 

@@ -154,6 +154,7 @@ function TurnBody({
             <ChatTurnStart
               detail={detail}
               fromChat={run.fromChat}
+              sparkNote={run.sparkNote === true}
               message={userMessage}
               onOpenChat={onOpenChat}
             />

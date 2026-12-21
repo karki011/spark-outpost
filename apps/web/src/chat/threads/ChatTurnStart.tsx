@@ -1,4 +1,9 @@
-import { fromChatLine, type ConversationDetail, type Message } from '@spark-outpost/contracts';
+import {
+  SPARK_NOTE_LINE,
+  fromChatLine,
+  type ConversationDetail,
+  type Message,
+} from '@spark-outpost/contracts';
 import { useThreadStatus, useThreads } from '../../tasks/use-threads.ts';
 import { SentBySpark } from '../automated/AutomatedTurn.tsx';
 import { receivedLabel, turnStartAsk } from './ask-lines.ts';
@@ -28,11 +33,18 @@ function ThreadTask({ detail, parentTitle, task }: ThreadTaskProps) {
 interface ChatTurnStartProps {
   detail: ConversationDetail;
   fromChat: string;
+  sparkNote: boolean;
   message: Message;
   onOpenChat: (conversationId: string) => void;
 }
 
-export function ChatTurnStart({ detail, fromChat, message, onOpenChat }: ChatTurnStartProps) {
+export function ChatTurnStart({
+  detail,
+  fromChat,
+  sparkNote,
+  message,
+  onOpenChat,
+}: ChatTurnStartProps) {
   const ask = turnStartAsk(detail.asks, detail.conversation.id, message.id);
   const status = useThreadStatus(ask?.to.id, ask?.kind === 'report' ? ask.from.id : null);
   if (ask?.kind === 'task') {
@@ -60,8 +72,7 @@ export function ChatTurnStart({ detail, fromChat, message, onOpenChat }: ChatTur
       />
     );
   }
-  const label = ask
-    ? receivedLabel(ask, detail.asks ?? [])
-    : `${fromChatLine(fromChat, message.content)} · not your message`;
+  const line = sparkNote ? SPARK_NOTE_LINE : fromChatLine(fromChat, message.content);
+  const label = ask ? receivedLabel(ask, detail.asks ?? []) : `${line} · not your message`;
   return <SentBySpark text={message.content} label={label} />;
 }

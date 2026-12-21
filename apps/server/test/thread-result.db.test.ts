@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { waitingAsksWithEndedTurn } from '../src/persistence/chat-asks.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
+import { getRun } from '../src/persistence/runs.ts';
 import { threadRows } from '../src/persistence/threads.ts';
 import { NOT_A_TASK_TURN } from '../src/spark-mcp/tools/thread-result-tool.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
@@ -121,6 +122,8 @@ describe('a task turn that ends without its report', () => {
     const [first, ...more] = await nudgeTurns();
     expect(more).toEqual([]);
     expect(first?.content).toBe(RESULT_NUDGE);
+    expect(await getRun(t.db, first!.id)).toMatchObject({ sparkNote: true });
+    expect((await getRun(t.db, api.runId))?.sparkNote).toBeUndefined();
     expect((await turnsOf(t, api.id)).at(-1)).toMatchObject({ source: 'chat' });
     expect(await askNow(t, api.askId)).toMatchObject({ state: 'waiting', runId: first!.id });
     expect(await asksOf(t, parent.id, 'report')).toEqual([]);

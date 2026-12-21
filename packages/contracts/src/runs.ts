@@ -93,6 +93,7 @@ export const runSchema = z.object({
   typedByUser: z.boolean().optional(),
   queuedPlanChange: z.boolean().optional(),
   fromChat: z.string().optional(),
+  sparkNote: z.boolean().optional(),
 });
 export type Run = z.infer<typeof runSchema>;
 

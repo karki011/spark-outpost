@@ -78,6 +78,10 @@ export async function countNudge(
   return rowCount === 1;
 }
 
+export async function markSparkNote(db: Queryable, runId: string): Promise<void> {
+  await db.query('UPDATE runs SET spark_note = true WHERE id = $1', [runId]);
+}
+
 export async function moveTaskToTurn(db: Queryable, askId: string, runId: string): Promise<void> {
   await db.query('UPDATE chat_asks SET run_id = $2 WHERE id = $1', [askId, runId]);
 }

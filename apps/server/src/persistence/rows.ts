@@ -65,6 +65,7 @@ export interface RunRow {
   queued_plan_change?: boolean;
   route?: unknown;
   from_chat?: string | null;
+  spark_note?: boolean;
   quiet_tick?: unknown;
   todo?: unknown;
   status: RunStatus;
@@ -214,6 +215,7 @@ export function toRun(row: RunRow): Run {
     ...(row.source === 'ui' ? { typedByUser: true } : {}),
     ...(row.queued_plan_change ? { queuedPlanChange: true } : {}),
     ...(row.source === 'chat' ? { fromChat: row.from_chat ?? 'another chat' } : {}),
+    ...(row.spark_note ? { sparkNote: true } : {}),
   };
 }
 

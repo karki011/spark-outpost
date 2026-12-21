@@ -8,6 +8,7 @@ import { chatSparkPaused } from '../persistence/spark-pause.ts';
 import {
   countNudge,
   lockChat,
+  markSparkNote,
   moveTaskToTurn,
   taskAskUnchanged,
   taskAskProgress,
@@ -70,6 +71,7 @@ export async function nudgeForResult(
       { id: newId(), content: RESULT_NUDGE, source: 'chat', attachmentIds: [], annotations: [] },
       target,
     );
+    await markSparkNote(client, sent.run.id);
     await moveTaskToTurn(client, ask.id, sent.run.id);
     return true;
   });
