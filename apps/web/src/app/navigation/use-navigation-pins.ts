@@ -36,9 +36,13 @@ export function useNavigationPins(phone: boolean, destinations: typeof VIEWS) {
   const savePins = useStableCallback((next: AppView[]) => {
     if (next.some((id) => id === 'chats' || !available.has(id)) || next.length > limit)
       return false;
+    const saved = [...next];
+    for (const [index, id] of (lists[key] ?? []).entries()) {
+      if (!available.has(id)) saved.splice(index, 0, id);
+    }
     try {
-      localStorage.setItem(key, JSON.stringify(next));
-      setLists((prev) => ({ ...prev, [key]: next }));
+      localStorage.setItem(key, JSON.stringify(saved));
+      setLists((prev) => ({ ...prev, [key]: saved }));
       return true;
     } catch {
       return false;

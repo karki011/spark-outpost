@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { seedPins } from './command-menu.ts';
+import { withDesktopBrowser } from './desktop-browser.ts';
 import { seedChats } from './sidebar-seed.ts';
 import { shot } from './responsive-kit.ts';
 
@@ -84,7 +84,14 @@ test('Camps announces pending chats and keeps an open sidebar visible', async ({
   await expect(page.locator('nav.side')).toBeInViewport();
 });
 test('unavailable shortcuts do not displace the sixth visible pin', async ({ page }) => {
-  await seedPins(page, 'browser', 'tickets', 'docs', 'analytics', 'today', 'github', 'sparks');
+  await page.addInitScript(() => {
+    const key = 'spark-outpost.navigation.pins';
+    if (!localStorage.getItem(key))
+      localStorage.setItem(
+        key,
+        JSON.stringify(['browser', 'tickets', 'docs', 'analytics', 'today', 'github', 'sparks']),
+      );
+  });
   await page.goto('/');
   const rail = page.locator('.rail');
   await expect(rail.locator('[data-view="sparks"]')).toBeVisible();
@@ -95,4 +102,8 @@ test('unavailable shortcuts do not displace the sixth visible pin', async ({ pag
   await sheet.getByRole('button', { name: /^Home/ }).click();
   await sheet.getByText('Save').click();
   await expect(rail.locator('[data-view="home"]')).toBeVisible();
+  await withDesktopBrowser(page);
+  await page.reload();
+  await expect(rail.locator('[data-view="browser"]')).toBeVisible();
+  await expect(rail.locator('[data-view="sparks"]')).toHaveCount(0);
 });
