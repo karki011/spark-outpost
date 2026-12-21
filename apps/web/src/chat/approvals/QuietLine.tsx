@@ -22,7 +22,7 @@ export function QuietLine({
   const [open, setOpen] = useState(false);
   const foldId = useId();
   return (
-    <div className={className ? `quiet ${className}` : 'quiet'}>
+    <div className={className ? `quiet-block ${className}` : 'quiet-block'}>
       <div className="quiet-line">
         <span className="quiet-ic" aria-hidden="true">
           {icon}
