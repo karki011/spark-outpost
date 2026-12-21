@@ -242,3 +242,33 @@ export async function listBackupEnds(db: Queryable, runId: string): Promise<Back
   );
   return rows.map((row) => ({ path: row.path, content: row.end_content }));
 }
+
+interface LaterRun {
+  runId: string;
+  kind: SnapshotKind;
+  ref: string | null;
+}
+
+export async function laterRunsOnRoot(
+  db: Queryable,
+  runId: string,
+  root: string,
+): Promise<LaterRun[]> {
+  const { rows } = await db.query<{
+    id: string;
+    snapshot_kind: SnapshotKind;
+    snapshot_ref: string | null;
+  }>(
+    `SELECT later.id, later.snapshot_kind, later.snapshot_ref
+     FROM runs r
+     JOIN conversations c ON c.id = r.conversation_id
+     JOIN conversations lc ON lc.workspace_id = c.workspace_id
+     JOIN runs later ON later.conversation_id = lc.id
+     WHERE r.id = $1 AND later.snapshot_root = $2 AND later.snapshot_kind IS NOT NULL
+       AND later.parent_run_id IS NULL
+       AND (later.created_at, later.id) > (r.created_at, r.id)
+     ORDER BY later.created_at, later.id`,
+    [runId, root],
+  );
+  return rows.map((row) => ({ runId: row.id, kind: row.snapshot_kind, ref: row.snapshot_ref }));
+}

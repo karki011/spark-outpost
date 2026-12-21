@@ -141,18 +141,20 @@ export async function writeKeptRecord(
   await deps.append(runEvents.approvalDecided(kept));
 }
 
-export async function recordOtherRootEnds(
+export async function recordRunEnds(
   db: Queryable,
   workspaceId: string,
   runId: string,
 ): Promise<void> {
   const state = await listRootSnapshots(db, workspaceId, runId);
   const roots = state?.roots ?? [];
-  const primaryFiles = roots.some((root) => root.position === 0 && root.kind === 'files');
-  const otherFiles = roots.some((root) => root.position > 0 && root.kind === 'files');
-  if (otherFiles && !primaryFiles) await recordFilesEnd(db, runId);
+  if (roots.some((root) => root.kind === 'files')) await recordFilesEnd(db, runId);
   for (const root of roots) {
-    if (root.position === 0 || root.kind !== 'git' || !root.ref) continue;
+    if (root.kind !== 'git' || !root.ref) continue;
+    if (root.position === 0) {
+      if (!root.endRef) await recordRunEnd(db, runId, root.root, root.ref);
+      continue;
+    }
     const name = `${runId}-${root.position}`;
     const end = await takeGitEndSnapshot(root.root, runId, root.ref, name).catch(() => null);
     if (end) await saveRootSnapshotEnd(db, runId, root.position, end);

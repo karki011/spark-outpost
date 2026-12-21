@@ -23,6 +23,7 @@ GET /api/analytics/rollups
 GET /api/analytics/spend
 GET /api/analytics/outcomes
 GET /api/runs/:id/changes
+GET /api/runs/:id/revert-check
 POST /api/approvals/:id/decision
 POST /api/approvals/:id/hold
 POST /api/approvals/:id/retry

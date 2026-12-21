@@ -3,7 +3,6 @@ import path from 'node:path';
 import {
   isTerminalRunStatus,
   runStatusSchema,
-  type RevertRunResponse,
   type RunChange,
   type RunChanges,
 } from '@spark-outpost/contracts';
@@ -11,10 +10,8 @@ import { toNativePath } from '../approvals/gate-path.ts';
 import { branchesStackedOn } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import {
-  clearReverted,
   getSnapshot,
   listBackups,
-  markReverted,
   saveBackup,
   saveRootSnapshot,
   saveSnapshot,
@@ -26,7 +23,7 @@ import { laneOfRun } from '../persistence/worktrees.ts';
 import { readBefore, type FileBefore } from './file-before.ts';
 import { relativeInside } from './path-policy.ts';
 import { liveRunBase, runBaseUntil } from './run-base.ts';
-import { gitChanges, isGitWorkTree, revertGitChanges, takeGitSnapshot } from './snapshot.ts';
+import { gitChanges, isGitWorkTree, takeGitSnapshot } from './snapshot.ts';
 
 export class RunNotFoundError extends Error {
   constructor() {
@@ -237,35 +234,6 @@ export async function runChanges(
     files,
   });
   return { revertible: reason === null, revertedAt, files, reason };
-}
-
-export async function revertRun(
-  db: Queryable,
-  workspaceId: string,
-  runId: string,
-  live = false,
-): Promise<RevertRunResponse> {
-  const changes = await runChanges(db, workspaceId, runId, live);
-  if (!changes.revertible) {
-    throw new RevertConflictError(changes.reason ?? 'This run cannot be reverted.');
-  }
-  const { snapshot } = await loadState(db, workspaceId, runId);
-  if (!snapshot) throw new RevertConflictError('This run made no snapshot.');
-  const revertedAt = await markReverted(db, runId);
-  if (!revertedAt) throw new RevertConflictError('This run was already reverted.');
-  try {
-    if (snapshot.kind === 'git' && snapshot.ref) {
-      const stacked = await branchesStackedOn(db, snapshot.root);
-      const base = await liveRunBase(snapshot.root, snapshot.ref, stacked);
-      await revertGitChanges(snapshot.root, base, changes.files);
-    } else {
-      await restoreBackups(await backupChanges(await listBackups(db, runId), snapshot.root));
-    }
-  } catch (error) {
-    await clearReverted(db, runId);
-    throw error;
-  }
-  return { restored: changes.files, revertedAt: revertedAt.toISOString() };
 }
 
 export async function restoreBackups(changes: readonly { backup: FileBackup }[]): Promise<void> {

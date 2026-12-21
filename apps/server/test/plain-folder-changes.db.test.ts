@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NO_PULL_REQUEST } from '../src/orchestration/no-pull-request.ts';
 import { listBackups } from '../src/persistence/run-snapshots.ts';
-import { revertRun } from '../src/projects/run-changes.ts';
+import { revertRun } from '../src/projects/run-revert.ts';
 import type { Provider, ProviderOutput } from '../src/providers/provider.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestDb, type TestDb } from './support.ts';

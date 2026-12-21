@@ -18,7 +18,7 @@ import type { ProviderOutput } from '../providers/provider.ts';
 import { createAuditRecorder } from '../workflow/audit-recorder.ts';
 import { createCommandRecorder } from '../workflow/command-recorder.ts';
 import { closeMessage } from '../workflow/execute-run.ts';
-import { recordOtherRootEnds, writeKeptRecord } from '../workflow/kept-record-writer.ts';
+import { recordRunEnds, writeKeptRecord } from '../workflow/kept-record-writer.ts';
 import { pgCommandSteps, pgRunStore } from '../run-store/pg-run-store.ts';
 import { startRailFlags } from '../workflow/rail-flags.ts';
 import { createReplyText } from '../workflow/reply-text.ts';
@@ -165,7 +165,7 @@ export async function startChatRecord(
       await observations.settled();
       await audit.close();
       if (!snapshot) return;
-      await recordOtherRootEnds(db, input.workspaceId, runId).catch(() => undefined);
+      await recordRunEnds(db, input.workspaceId, runId).catch(() => undefined);
       const changes = await runChanges(db, input.workspaceId, runId, true);
       await writeKeptRecord(
         { db, cards: pgRunStore(db), append },

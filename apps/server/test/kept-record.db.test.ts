@@ -9,7 +9,7 @@ import {
 import { chatTickets } from '../src/persistence/chat-tickets.ts';
 import { saveTicketConnection } from '../src/persistence/ticket-connections.ts';
 import { cacheTickets, ticketsForTask } from '../src/persistence/tickets.ts';
-import { revertRun } from '../src/projects/run-changes.ts';
+import { revertRun } from '../src/projects/run-revert.ts';
 import { KEPT_RECORD_TITLE } from '../src/workflow/kept-record-writer.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestDb, type TestDb } from './support.ts';
