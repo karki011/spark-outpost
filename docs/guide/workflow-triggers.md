@@ -41,7 +41,7 @@ With **Hold the publish while Critical or High findings are open**, steps mark f
 
 With **Triggered and scheduled runs may change files**, Claude steps may leave uncommitted edits in the chat's worktree. Commits, pushes and installs stay refused.
 
-> **Important:** A triggered run isn't your message and never waits on a card: no push, pull request or Spark action.
+> **Important:** A triggered run isn't your message and never waits on a card: no push, pull request or Spark action that would ask.
 
 Paired devices need [**Change settings**](use-your-phone.md).
 

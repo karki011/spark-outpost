@@ -166,6 +166,8 @@ describe('decide() asks before a file command it cannot read', () => {
     'cp a "build/$(date +%s)"',
     'echo "$(date)" > notes.txt',
     'echo rm -rf /tmp/x | sh',
+    'cp a "build/$(date +%s)" 2>/dev/null',
+    'wc -l < /etc/hosts | tee "out/$(date +%s).txt"',
   ])('follows the mode when it writes nothing outside: %s', async (command) => {
     for (const posture of ['auto', 'full_access'] as const) {
       expect(await parsed(posture, command)).toEqual({ verdict: 'allow', by: 'level' });

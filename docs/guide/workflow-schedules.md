@@ -36,7 +36,7 @@ While the schedule is on, Spark doesn't archive that chat.
 
 A finished run is an update, unless quiet is on and it found nothing. Home shows one line per schedule, such as "Pre-PR review: 12 runs today, 1 failed".
 
-> **Important:** A scheduled run isn't your message and never waits on a card: no push, pull request or Spark action.
+> **Important:** A scheduled run isn't your message and never waits on a card: no push, pull request or Spark action that would ask.
 
 Paired devices need [**Change settings**](use-your-phone.md).
 

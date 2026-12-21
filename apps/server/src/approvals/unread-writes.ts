@@ -1,10 +1,11 @@
 import { writesSomething } from './git-control-writes.ts';
 import { withoutHereText } from './inline-code.ts';
-import { placedPaths, redirectTargets } from './write-targets.ts';
+import { inputTargets, placedPaths, redirectTargets } from './write-targets.ts';
 
 const BREAKS = new Set([' ', '\t', '\n', ';', '&', '|', '<', '>', '(', ')']);
 const QUOTES = new Set(['"', "'", '`']);
 const NOT_A_PATH = /^-|^\w+=/;
+const DISCARDED = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 
 function shellWords(script: string): string[] {
   const words: string[] = [];
@@ -44,8 +45,10 @@ function shellWords(script: string): string[] {
 export function unreadWriteTargets(command: string, cwd: string, home: string): string[] {
   const script = withoutHereText(command);
   if (!writesSomething(script, [...redirectTargets(script)])) return [];
+  const read = inputTargets(script);
   const words = shellWords(script)
+    .filter((word) => !read.has(word))
     .map((word) => word.replace(/["']/g, ''))
-    .filter((word) => word !== '' && !NOT_A_PATH.test(word));
+    .filter((word) => word !== '' && !NOT_A_PATH.test(word) && !DISCARDED.has(word));
   return placedPaths(words, cwd, home);
 }
