@@ -61,7 +61,7 @@ test('a ticket shows its status badge, reporter, created date and pull requests'
   await expect(chip).toBeFocused();
   await expect(page.getByRole('complementary')).toHaveCount(0);
 
-  await row(page, 'API-77').locator('.ir-main').click();
+  await row(page, 'API-77').locator('.ir-main .tk-key').click();
   const detail = detailOf(page, 'API-77');
   await expect(field(page, 'API-77', 'Status').locator('.fchip.in_review')).toHaveText(
     'Code Review',
@@ -99,7 +99,7 @@ test('the detail pane resizes by keyboard and drag, remembers its width and fits
 }) => {
   await openInbox(page);
   await page.setViewportSize({ width: 1660, height: 900 });
-  await row(page, 'API-77').locator('.ir-main').click();
+  await row(page, 'API-77').locator('.ir-main .tk-key').click();
   await expect(detailOf(page, 'API-77')).toBeVisible();
   expect(await paneWidth(page, 'API-77')).toBe(500);
 
@@ -120,7 +120,7 @@ test('the detail pane resizes by keyboard and drag, remembers its width and fits
   await expect(handle).toHaveAttribute('aria-valuenow', '604');
 
   await page.reload();
-  await row(page, 'API-77').locator('.ir-main').click({ timeout: 15_000 });
+  await row(page, 'API-77').locator('.ir-main .tk-key').click({ timeout: 15_000 });
   await expect.poll(() => paneWidth(page, 'API-77')).toBe(604);
 
   await handle.focus();
