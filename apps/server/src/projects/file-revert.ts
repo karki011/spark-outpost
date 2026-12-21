@@ -31,7 +31,7 @@ import {
   readIfPresent,
   restoreBackups,
 } from './run-changes.ts';
-import { runBaseUntil } from './run-base.ts';
+import { revertBase, runBaseUntil } from './run-base.ts';
 import { revertGitChanges, type GitEntry } from './snapshot.ts';
 import { gitRunBounds, runStates, type RunState } from './task-changes.ts';
 
@@ -139,8 +139,10 @@ async function gitSource(
     return { source: null, reason: REMOVED_FOLDER_REASON };
   const root = run.snapshot.root;
   const stacked = await branchesStackedOn(db, root);
-  const base = await runBaseUntil(root, snapshotRef, bounds.until, stacked);
   const end = endRef ?? next?.snapshot.ref ?? null;
+  const base = end
+    ? await revertBase(root, snapshotRef, bounds.until, end, stacked)
+    : await runBaseUntil(root, snapshotRef, bounds.until, stacked);
   const original = await entriesAt(root, base, targets);
   const ended = end ? await entriesAt(root, end, targets) : null;
   const current = await worktreeEntries(root, targets);

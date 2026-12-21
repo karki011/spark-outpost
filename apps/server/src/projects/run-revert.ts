@@ -42,7 +42,7 @@ import {
   restoreBackups,
   snapshotSource,
 } from './run-changes.ts';
-import { runBaseUntil } from './run-base.ts';
+import { revertBase } from './run-base.ts';
 import { gitChanges, revertGitChanges } from './snapshot.ts';
 
 const REASONS = {
@@ -92,7 +92,7 @@ async function gitPlan(
   const nextRef = later.find((other) => other.kind === 'git')?.ref ?? null;
   const stacked = await branchesStackedOn(db, root);
   return changesWhilePresent(root, async () => {
-    const base = await runBaseUntil(root, ref, nextRef, stacked);
+    const base = await revertBase(root, ref, nextRef, end, stacked);
     const files = await gitChanges(root, base, end);
     const original = await entriesAt(root, base, files);
     const ended = await entriesAt(root, end, files);

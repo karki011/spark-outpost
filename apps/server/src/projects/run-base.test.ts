@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { liveRunBase } from './run-base.ts';
-import { gitChanges, revertGitChanges, takeGitSnapshot } from './snapshot.ts';
+import { liveRunBase, revertBase } from './run-base.ts';
+import { gitChanges, revertGitChanges, takeGitEndSnapshot, takeGitSnapshot } from './snapshot.ts';
 
 let scratch: string;
 let upstream: string;
@@ -264,3 +264,66 @@ describe(
     });
   },
 );
+
+describe('what a revert restores when main is pulled in', { timeout: 30_000 }, () => {
+  async function revertView(ref: string, end: string) {
+    const base = await revertBase(clone, ref, null, end);
+    const changes = await gitChanges(clone, base, end);
+    return {
+      paths: changes.map((change) => `${change.change} ${change.path}`).sort(),
+      app: git(clone, 'show', `${base}:app.ts`),
+    };
+  }
+
+  async function pullMain(): Promise<void> {
+    git(clone, 'fetch', '-q', 'origin');
+    git(clone, 'merge', '-q', '--no-edit', 'origin/main');
+  }
+
+  it('still leaves out main pulled in during the run', async () => {
+    const ref = await takeGitSnapshot(clone, 'revert-during');
+    await landUpstream();
+    git(clone, 'fetch', '-q', 'origin');
+    git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+    await write(clone, 'app.ts', 'two\n');
+    const end = await takeGitEndSnapshot(clone, 'revert-during', ref);
+    expect((await revertView(ref, end)).paths).toEqual(['modified app.ts']);
+  });
+
+  it('restores the run’s files to before the run after main is pulled in later', async () => {
+    const ref = await takeGitSnapshot(clone, 'revert-after');
+    await write(clone, 'app.ts', 'two\n');
+    const end = await takeGitEndSnapshot(clone, 'revert-after', ref);
+    await commitAll(clone, 'agent work');
+    await write(upstream, 'app.ts', 'upstream\n');
+    await landUpstream();
+    git(clone, 'fetch', '-q', 'origin');
+    git(clone, 'merge', '-q', '--no-edit', '-X', 'ours', 'origin/main');
+    expect(await revertView(ref, end)).toEqual({ paths: ['modified app.ts'], app: 'one' });
+  });
+
+  it('leaves out a later import that was itself reverted', async () => {
+    const ref = await takeGitSnapshot(clone, 'revert-undone');
+    await write(clone, 'app.ts', 'two\n');
+    const end = await takeGitEndSnapshot(clone, 'revert-undone', ref);
+    await commitAll(clone, 'agent work');
+    await landUpstream();
+    await pullMain();
+    git(clone, 'revert', '--no-edit', '-m', '1', 'HEAD');
+    expect((await revertView(ref, end)).paths).toEqual(['modified app.ts']);
+  });
+
+  it('keeps main pulled in during the run when more of main arrives later', async () => {
+    const ref = await takeGitSnapshot(clone, 'revert-both');
+    await landUpstream();
+    git(clone, 'fetch', '-q', 'origin');
+    git(clone, 'merge', '-q', '--ff-only', 'origin/main');
+    await write(clone, 'app.ts', 'two\n');
+    const end = await takeGitEndSnapshot(clone, 'revert-both', ref);
+    await commitAll(clone, 'agent work');
+    await write(upstream, 'later.ts', 'export const later = 1;\n');
+    await commitAll(upstream, 'even newer main');
+    await pullMain();
+    expect((await revertView(ref, end)).paths).toEqual(['modified app.ts']);
+  });
+});
