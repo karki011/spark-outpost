@@ -220,6 +220,16 @@ describe('rowStatusText', () => {
     expect(rowStatusText(flagged, false, NOW)).toBe('Flagged by Spark · Sent data after reading');
   });
 
+  it('says a usage-limit wait once', () => {
+    const until = new Date(NOW + 15 * 60_000).toISOString();
+    const held = sub('held-limit', 'working', {
+      latestRun: run('queued', { usageWaitUntil: until }),
+    });
+    const text = rowStatusText(held, false, NOW);
+    expect(text).toMatch(/^Working · Waiting for usage limit · resumes at /);
+    expect(text.split('Waiting for usage limit')).toHaveLength(2);
+  });
+
   it('says a plan is being written without repeating itself', () => {
     const planning = chat('planning', { planPhase: 'planning', latestRun: run('running') });
     expect(rowStatusText(planning, false, NOW)).toMatch(/^Planning · [^·]+$/);

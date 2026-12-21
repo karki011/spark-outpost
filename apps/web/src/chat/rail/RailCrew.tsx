@@ -31,7 +31,8 @@ function usageParts(agent: CrewAgent): UsagePart[] {
   const parts: UsagePart[] = [];
   if (agent.tokens !== null)
     parts.push({ id: 'tokens', node: `${formatTokens(agent.tokens)} tok` });
-  if (agent.state === 'queued' && agent.costUsd === null)
+  if (agent.usageWait) parts.push({ id: 'cost', node: agent.usageWait });
+  else if (agent.state === 'queued' && agent.costUsd === null)
     parts.push({ id: 'cost', node: 'not started' });
   else if (agent.costUsd !== null || agent.tokens !== null)
     parts.push({

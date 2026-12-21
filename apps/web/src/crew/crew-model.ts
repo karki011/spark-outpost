@@ -32,6 +32,7 @@ export interface CrewAgent {
   worker?: boolean;
   blobId?: string;
   routeNote?: string;
+  usageWait?: string;
   spark?: { id: string; role: string } & SparkSettings;
 }
 

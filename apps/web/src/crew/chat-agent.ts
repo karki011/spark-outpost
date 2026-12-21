@@ -3,7 +3,7 @@ import { timedOut, WAITED_LABEL } from '../chat/approvals/timed-out.ts';
 import { AGENT_DEFAULT } from '../chat/composer/model-options.ts';
 import { providerName } from '../chat/provider-name.ts';
 import type { LeadStep } from '../chat/turn/live-label.ts';
-import { waitLabel } from '../chat/wait-label.ts';
+import { usageWaitLine, waitLabel } from '../chat/wait-label.ts';
 import { prettyModelId } from '../tasks/model-names.ts';
 import { CHAT_AGENT_ROLE, type CrewAgent, type CrewState } from './crew-model.ts';
 import { onAgentDefaultName } from '../chat/composer/shown-model.ts';
@@ -100,5 +100,8 @@ export function chatAgent(
     costUsd: run.usage?.costUsd ?? null,
     costSource: run.usage?.costSource ?? null,
     durationMs: durationMs(run),
+    ...(state === 'queued' && run.usageWaitUntil
+      ? { usageWait: usageWaitLine(run.usageWaitUntil) }
+      : {}),
   };
 }
