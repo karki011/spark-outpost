@@ -4,8 +4,9 @@ const PATH_MIN = 3;
 const LINE_MIN = 4;
 
 export function lastToken(text: string): string {
-  const match = /(\S+)$/.exec(text);
-  return match?.[1] ?? '';
+  let start = text.length;
+  while (start > 0 && !/\s/.test(text.charAt(start - 1))) start--;
+  return text.slice(start);
 }
 
 export function looksLikePath(token: string): boolean {
