@@ -12,6 +12,8 @@ const TREES: Record<string, string[]> = {
   [`${CAMP}/docs`]: [`${CAMP}/docs/intro.md`, `${CAMP}/docs/CLAUDE.md`],
   [`${CAMP}/config`]: [`${CAMP}/config/app.json`, `${CAMP}/config/.env`],
   [`${CAMP}/src`]: [`${CAMP}/src/a.ts`, `${CAMP}/src/b.ts`],
+  [`${CAMP}/s`]: [`${CAMP}/s/rules/x.mdc`],
+  [`${CAMP}/kit`]: [`${CAMP}/kit/hooks/pre-commit`],
 };
 const files: FileLister = {
   glob: () => [],
@@ -31,14 +33,18 @@ describe('campFileCommand', () => {
       `${CAMP}/src/new/x.ts`,
     ]);
     expect(changes('chmod +x scripts/a.sh')).toEqual([`${CAMP}/scripts/a.sh`]);
-    expect(changes('cp a.txt b.txt; mv b.txt "notes/c d.txt"')).toEqual([
+    expect(changes('cp a.txt b.txt; mv c.txt "notes/c d.txt"')).toEqual([
       `${CAMP}/a.txt`,
       `${CAMP}/b.txt`,
+      `${CAMP}/b.txt/a.txt`,
+      `${CAMP}/c.txt`,
       `${CAMP}/notes/c d.txt`,
+      `${CAMP}/notes/c d.txt/c.txt`,
     ]);
     expect(changes('cp README.md ../lib/README.md')).toEqual([
       `${CAMP}/README.md`,
       `${OTHER_CAMP}/README.md`,
+      `${OTHER_CAMP}/README.md/README.md`,
     ]);
   });
 
@@ -151,12 +157,45 @@ describe('campFileCommand', () => {
     expect(changes(command)).toBeNull();
   });
 
+  it.each([
+    ['mv s .cursor', 'lands a file in .cursor/rules'],
+    ['cp -r s .cursor', 'lands a file in .cursor/rules'],
+    ['cp copilot-instructions.md .github', 'lands the Copilot instructions file'],
+    ['mv notes.md private', 'lands a file in a .sparkignore folder'],
+    ['cp -r kit/. .git', 'lands a hook in .git'],
+    ['mkdir -p t/rules && touch t/rules/x.mdc && mv t .cursor', 'moves a folder it just filled'],
+    ['touch t/AGENTS.md; mv t docs', 'moves a folder it just filled'],
+    ['touch t/x && chmod -R +x t', 'changes a folder it just filled'],
+    ['cp a.txt b.txt; mv b.txt c.txt', 'moves something it just made'],
+  ])('asks for %s, which %s', (command) => {
+    expect(changes(command)).toBeNull();
+  });
+
+  it('checks where a copied or moved file lands', () => {
+    expect(changes('mv a.txt notes')).toEqual([
+      `${CAMP}/a.txt`,
+      `${CAMP}/notes`,
+      `${CAMP}/notes/a.txt`,
+    ]);
+    expect(changes('mkdir out && cp a.txt out')).not.toBeNull();
+  });
+
   it('asks when the files inside a folder it moves or copies are not listed', () => {
     expect(changes('mv src lib', unlisted)).toBeNull();
     expect(changes('cp -r src out', unlisted)).toBeNull();
     expect(changes('chmod -R +x src', unlisted)).toBeNull();
     expect(changes('chmod +x src/a.ts', unlisted)).toEqual([`${CAMP}/src/a.ts`]);
-    expect(changes('mv src lib')).toEqual([`${CAMP}/src`, `${CAMP}/lib`]);
+    expect(changes('mv src lib')).toEqual([
+      `${CAMP}/src`,
+      `${CAMP}/lib`,
+      `${CAMP}/lib/src`,
+      `${CAMP}/src/a.ts`,
+      `${CAMP}/lib/a.ts`,
+      `${CAMP}/lib/src/a.ts`,
+      `${CAMP}/src/b.ts`,
+      `${CAMP}/lib/b.ts`,
+      `${CAMP}/lib/src/b.ts`,
+    ]);
   });
 });
 

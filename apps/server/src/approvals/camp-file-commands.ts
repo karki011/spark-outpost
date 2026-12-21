@@ -3,6 +3,7 @@ import { protectedPath, refusalFor } from '../projects/path-policy.ts';
 import { resolveCommandPath, splitCommandLine } from './commands.ts';
 import type { ApprovalRequest, RequestRoot } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
+import { gatePaths as path } from './gate-path.ts';
 import { commandCwd, place } from './request-place.ts';
 
 interface ProgramFlags {
@@ -112,15 +113,38 @@ function walkedTargets(command: FileCommand, resolved: readonly string[]): strin
   return command.name === 'chmod' && command.recursive ? [...resolved] : [];
 }
 
-function everythingBelowChangeable(
-  roots: readonly RequestRoot[],
-  targets: readonly string[],
+function landedPaths(
+  command: FileCommand,
+  resolved: readonly string[],
   files: FileLister,
-): boolean {
-  return targets.every((target) => {
-    const below = files.walk(target);
-    return below !== null && below.every((file) => changeable(roots, file));
-  });
+): string[] | null {
+  const touched = [...resolved];
+  const copies = command.name === 'mv' || command.name === 'cp';
+  const destination = copies ? resolved.at(-1)! : null;
+  for (const source of copies ? resolved.slice(0, -1) : []) {
+    touched.push(path.join(destination!, path.basename(source)));
+  }
+  for (const source of walkedTargets(command, resolved)) {
+    const below = files.walk(source);
+    if (below === null) return null;
+    for (const file of below) {
+      touched.push(file);
+      if (destination === null) continue;
+      const inside = path.relative(source, file);
+      touched.push(path.join(destination, inside));
+      touched.push(path.join(destination, path.basename(source), inside));
+    }
+  }
+  return touched;
+}
+
+function holdsEarlierChange(sources: readonly string[], earlier: readonly string[]): boolean {
+  return sources.some((source) =>
+    earlier.some((changed) => {
+      const inside = path.relative(source, changed);
+      return inside === '' || (!inside.startsWith('..') && !path.isAbsolute(inside));
+    }),
+  );
 }
 
 export function campFileCommand(
@@ -139,9 +163,10 @@ export function campFileCommand(
     const read = readCommand(part.tokens);
     if (!read || !read.paths.every(readableWord)) return null;
     const resolved = read.paths.map((word) => resolveCommandPath(word, cwd, home));
-    if (!resolved.every((target) => changeable(roots, target))) return null;
-    if (!everythingBelowChangeable(roots, walkedTargets(read, resolved), files)) return null;
-    changed.push(...resolved);
+    if (holdsEarlierChange(walkedTargets(read, resolved), changed)) return null;
+    const landed = landedPaths(read, resolved, files);
+    if (landed === null || !landed.every((target) => changeable(roots, target))) return null;
+    changed.push(...landed);
   }
   return [...new Set(changed)];
 }
