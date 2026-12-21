@@ -212,6 +212,7 @@ export function SoloTurn({
     sparks: workingSparks(detail.orchestrations?.[run.id]),
     outputAt: stream.lastAt ?? seenAt,
     writing: stream.writing,
+    repeating: stream.repeating,
   });
   const stops = useLineStops(detail, run);
   const cardFocus = useWorkflowCardFocus();

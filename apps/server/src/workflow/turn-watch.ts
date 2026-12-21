@@ -7,6 +7,7 @@ import {
 import type { ProviderOutput } from '../providers/provider.ts';
 import type { Append } from './agent-turn.ts';
 import { runEvents } from './run-events.ts';
+import { watchRepeats, type SteerNote } from './repeat-watch.ts';
 
 export const TURN_WATCH_TICK_MS = 15_000;
 export const PARKED_RECORD_MS = 5 * 60_000;
@@ -25,6 +26,8 @@ export interface TurnWatchOptions {
   parkedEveryMs?: number;
   now?: () => number;
   log?: (line: string) => void;
+  steer?: SteerNote | undefined;
+  secretValues?: readonly string[] | undefined;
 }
 
 interface Parked {
@@ -76,6 +79,13 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
   let writes = 0;
   let recordedAt = now();
   let writing: Promise<unknown> = Promise.resolve();
+  const repeats = watchRepeats({
+    runId,
+    append,
+    steer: options.steer,
+    secretValues: options.secretValues,
+    log,
+  });
 
   const record = (quiet: boolean) => {
     recordedAt = now();
@@ -122,6 +132,7 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
 
   return {
     observe(output) {
+      repeats.observe(output);
       if (output.kind !== 'background_work') return heard();
       const parked = parkedBy(output);
       facts.parked = parked ? { ...parked, since: facts.parked?.since ?? now() } : null;
@@ -131,6 +142,7 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
     },
     async dispose() {
       clearInterval(timer);
+      await repeats.settled();
       if (flagged) record(false);
       flagged = false;
       await writing;

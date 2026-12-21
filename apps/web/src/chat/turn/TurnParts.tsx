@@ -2,7 +2,7 @@ import './turn.css';
 import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Run } from '@spark-outpost/contracts';
 import { AgentMark as AgentTile } from '../../brand/ProviderMark.tsx';
-import { ChevronIcon } from '../../ui/icons.tsx';
+import { ChevronIcon, WarnIcon } from '../../ui/icons.tsx';
 import { formatTokens } from '../composer/model-options.ts';
 import { providerName } from '../provider-name.ts';
 import { ActivityScout } from '../../brand/ActivityMark.tsx';
@@ -54,6 +54,15 @@ function WorkingNow({ step, clock }: { step: LeadStep; clock: string | null }) {
       <b>{step.label}</b>
       {clock && <span className="turn-working-meta"> · {clock}</span>}
       <QuietNote since={step.quietSince} className="turn-working-meta" prefix=" · " />
+      {step.repeating && (
+        <>
+          {' · '}
+          <span className="turn-working-repeat">
+            <WarnIcon />
+            {step.repeating}
+          </span>
+        </>
+      )}
     </>
   );
 }

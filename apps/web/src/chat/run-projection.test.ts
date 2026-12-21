@@ -335,6 +335,36 @@ describe("the agent's to-do during a run", () => {
   });
 });
 
+describe('a run that repeats a tool call', () => {
+  const repeat = (content: unknown): RunEvent => ({
+    type: EventType.ACTIVITY_SNAPSHOT,
+    messageId: 'tool_repeat',
+    activityType: 'tool_repeat',
+    content: content as Record<string, unknown>,
+    replace: true,
+  });
+
+  it('shows the latest count and clears once a file changed', () => {
+    expect(initialRunProjection.repeating).toBeNull();
+    const shown = { repeating: true, what: 'same command', count: 4, call: 'Run `pnpm test`' };
+    const state = replay([
+      [1, repeat(shown)],
+      [2, repeat({ ...shown, count: 5 })],
+    ]);
+    expect(state.repeating).toBe('Repeating · same command 5 times');
+    expect(
+      replay([
+        [1, repeat(shown)],
+        [2, repeat({ repeating: false })],
+      ]).repeating,
+    ).toBeNull();
+  });
+
+  it('ignores a malformed record', () => {
+    expect(replay([[1, repeat({ repeating: 'yes' })]]).repeating).toBeNull();
+  });
+});
+
 describe('viewSteps', () => {
   it('folds a failure note into the step it names and keeps open steps open', () => {
     expect(

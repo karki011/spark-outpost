@@ -12,6 +12,7 @@ export interface LeadStep {
   quietSince?: number;
   repeatsRow?: true;
   onSparks?: true;
+  repeating?: string;
 }
 
 export interface LeadInput {
@@ -22,6 +23,7 @@ export interface LeadInput {
   sparks?: readonly string[];
   outputAt?: number | null;
   writing?: boolean;
+  repeating?: string | null;
 }
 
 function liveThought(step: Pick<RunStep, 'name' | 'thought'>): { thought?: string } {
@@ -57,7 +59,7 @@ export function backgroundStep(
   };
 }
 
-export function leadStep({
+function currentStep({
   subagents,
   commands,
   steps,
@@ -98,4 +100,9 @@ export function leadStep({
   if (sparks.length > 0) return { label: waitingOn(sparks), since: null, onSparks: true };
   if (publishing) return { label: 'Publishing', since: publishing.since };
   return { label: 'Thinking', since: null, ...quietFrom(outputAt) };
+}
+
+export function leadStep(input: LeadInput): LeadStep {
+  const step = currentStep(input);
+  return input.repeating ? { ...step, repeating: input.repeating } : step;
 }

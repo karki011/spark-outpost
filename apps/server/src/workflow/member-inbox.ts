@@ -30,6 +30,7 @@ export const MESSAGE_HEADING = '## Message from the user';
 
 export interface MemberInbox extends SteerRequests, TurnInbox {
   cannotSteer(): void;
+  note(text: string): Promise<boolean>;
   dispose(stopped?: boolean): Promise<void>;
 }
 
@@ -397,6 +398,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       return () => {
         send = null;
       };
+    },
+    async note(text) {
+      const sender = send;
+      if (done || sender === null) return false;
+      const answered = sender(text).catch((): SteerOutcome => false);
+      const first = await answerWithin(answered, steerTimeoutMs);
+      return first === true || first === 'overdue';
     },
     async take() {
       if (done) return null;
