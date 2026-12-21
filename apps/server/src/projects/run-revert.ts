@@ -5,6 +5,7 @@ import {
   type RunChange,
   type RunRevertCheck,
 } from '@spark-outpost/contracts';
+import { hostedCheckoutAt } from '../hosted/checkout/layout.ts';
 import { branchesStackedOn } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { saveFileReverts, type NewFileRevert } from '../persistence/file-reverts.ts';
@@ -33,6 +34,7 @@ import { gitChanges, revertGitChanges, worktreeBlob } from './snapshot.ts';
 const REASONS = {
   noSnapshot: 'This run made no snapshot.',
   working: 'The run is still working.',
+  hosted: 'A hosted run’s files are changed only by its agent.',
   reverted: 'This run was already reverted.',
   nothing: 'The files this run changed are already as they were before it.',
   allSkipped:
@@ -152,6 +154,7 @@ async function planRunRevert(db: Queryable, workspaceId: string, runId: string):
   if (!isTerminalRunStatus(runStatusSchema.parse(state.status))) {
     return refused(revertedAt, REASONS.working);
   }
+  if (hostedCheckoutAt(snapshot.root)) return refused(revertedAt, REASONS.hosted);
   if ((await snapshotSource(db, runId, snapshot.root)).gone) {
     return refused(revertedAt, REMOVED_FOLDER_REASON);
   }
