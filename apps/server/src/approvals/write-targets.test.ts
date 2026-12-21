@@ -161,7 +161,16 @@ describe('placedWriteTargets', () => {
   });
 
   it('places the destdir of BSD install -D as a write root', () => {
-    expect(placed('install -D/etc/$X -d local')?.byLiteralPart).toContain('/etc/spark-unknown');
+    expect(placed('install -D/etc/$X -d local')).toEqual({
+      known: ['/repo/local'],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(at('install -D/etc/x -d .git/hooks a b')).toEqual([
+      '/repo/.git/hooks',
+      '/repo/a',
+      '/repo/b',
+      '/etc/x',
+    ]);
     expect(placed('install -D /etc/$X -d local')).toEqual({
       known: ['/repo/local'],
       byLiteralPart: ['/etc/spark-unknown'],
@@ -172,10 +181,19 @@ describe('placedWriteTargets', () => {
   it('places an install long option it does not know outside the camp', () => {
     expect(placed('install --dir /etc/$X local')).toEqual({
       known: ['/repo/local', '/spark-unknown-parent'],
-      byLiteralPart: [],
+      byLiteralPart: ['/etc/spark-unknown'],
     });
     expect(at('install --verbose --directory build')).toEqual(['/repo/build']);
-    expect(at('install --verb a.txt dist')).toEqual(['/repo/dist', '/spark-unknown-parent']);
+    expect(at('install --verb a.txt dist')).toEqual([
+      '/repo/a.txt',
+      '/repo/dist',
+      '/spark-unknown-parent',
+    ]);
+    expect(at('install --dir .git/hooks pre-commit')).toEqual([
+      '/repo/.git/hooks',
+      '/repo/pre-commit',
+      '/spark-unknown-parent',
+    ]);
   });
 
   it('uses the last target directory, as cp, mv, ln and install do', () => {

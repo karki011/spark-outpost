@@ -125,6 +125,12 @@ describe('decide() for a write into the git hooks folder', () => {
     });
   });
 
+  it('holds an install with a long option it does not know that names the hooks folder', async () => {
+    expect(
+      await decided('full_access', 'install --dir .git/hooks pre-commit', RECOMMENDED_RULES),
+    ).toEqual({ verdict: 'ask', reason: GIT_CONTROL_REASON, gitControl: ['.git/hooks'] });
+  });
+
   it.each(INTO_HOOKS)('%s is flagged only while GitConfig is set', async (command, label) => {
     expect(await crossed(command, RECOMMENDED_RULES)).toEqual([
       { rail: 'git_control', paths: [label] },

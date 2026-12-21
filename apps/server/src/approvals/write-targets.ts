@@ -55,7 +55,7 @@ const TARGET_DIRECTORY_PROGRAMS: ReadonlyMap<string, ShortOptions> = new Map([
   ['cp', { plain: 'abdfHilLnPpRrsTuvxZ', valued: 'S' }],
   ['mv', { plain: 'bfinTuvZ', valued: 'S' }],
   ['ln', { plain: 'bdFfiLnPrsTv', valued: 'S' }],
-  ['install', { plain: 'bCcDdpsTvZ', valued: 'gmoS' }],
+  ['install', { plain: 'bCcdpsTvZ', valued: 'gmoSD' }],
 ]);
 const LAST_OPERAND_WRITERS = new Set(['cp', 'ln']);
 const INSTALL_VALUED = 'gmoStD';
@@ -163,6 +163,7 @@ function clusterHas(arg: string, letter: string, options: ShortOptions): boolean
 interface InstallArgs {
   operands: string[];
   roots: string[];
+  unknown: boolean;
 }
 
 function installCluster(arg: string, next: string | undefined, found: InstallArgs): number {
@@ -179,12 +180,12 @@ function installCluster(arg: string, next: string | undefined, found: InstallArg
 
 function installLong(arg: string, found: InstallArgs): number {
   const [option, value] = arg.split(/=(.*)/s);
-  if (!INSTALL_LONG.has(option!)) found.roots.push(ABOVE_UNKNOWN);
+  if (!INSTALL_LONG.has(option!)) found.unknown = true;
   return value === undefined && INSTALL_LONG_VALUED.has(option!) ? 1 : 0;
 }
 
 function installArgs(args: readonly string[]): InstallArgs {
-  const found: InstallArgs = { operands: [], roots: [] };
+  const found: InstallArgs = { operands: [], roots: [], unknown: false };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]!;
     if (arg === '--') {
@@ -199,8 +200,10 @@ function installArgs(args: readonly string[]): InstallArgs {
   return found;
 }
 
-function installWords(args: readonly string[], options: ShortOptions): string[] {
+export function installWords(args: readonly string[]): string[] {
+  const options = TARGET_DIRECTORY_PROGRAMS.get('install')!;
   const found = installArgs(args);
+  if (found.unknown) return [...found.operands, ...found.roots, ABOVE_UNKNOWN];
   const target = targetDirectory(args, options);
   if (target) return [...withTarget('install', target), ...found.roots];
   if (directoryMode(args, options)) return [...found.operands, ...found.roots];
@@ -212,7 +215,7 @@ function programWords(program: readonly string[]): string[] {
   const args = program.slice(1);
   if (name === 'sed') return sedFiles(args);
   const options = TARGET_DIRECTORY_PROGRAMS.get(name);
-  if (name === 'install' && options) return installWords(args, options);
+  if (name === 'install') return installWords(args);
   const target = options ? targetDirectory(args, options) : null;
   if (target) return withTarget(name, target);
   if (LAST_OPERAND_WRITERS.has(name)) return operands(args).slice(-1);
