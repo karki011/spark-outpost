@@ -1,5 +1,7 @@
+import type * as Loader from 'tsx/esm/api';
 import { execFile, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
 import { READS } from './operations.ts';
 
@@ -13,7 +15,7 @@ const [file, dir, user, managed, anchor, ...args] = process.argv.slice(2) as [
 ];
 
 async function refreshAllowed() {
-  const { register } = createRequire(anchor)('tsx/esm/api') as typeof import('tsx/esm/api');
+  const { register } = createRequire(anchor)('tsx/esm/api') as typeof Loader;
   register();
   const { floorRulesNow } = await import('../spark-rules/rules-store.ts');
   const { floorEffect } = await import('../spark-rules/resolve.ts');
@@ -63,7 +65,17 @@ async function read() {
 }
 
 async function main() {
+  if (![user, managed, anchor].every((value) => value && isAbsolute(value))) {
+    console.error('Slack launcher is out of date. Start a new chat to reconnect.');
+    return 1;
+  }
   const [group = '', verb = '', third = ''] = args;
+  if (
+    args.length <= 4 &&
+    ['--help', '-h'].includes(args.at(-1) ?? '') &&
+    args.slice(0, -1).every((word) => /^[a-z][a-z-]*$/.test(word))
+  )
+    return dispatch(args);
   if (['--help', '-h', '--version', '-V', 'auth', 'logs', 'update'].includes(group))
     return dispatch(args);
   const reads = Object.hasOwn(READS, group) ? READS[group] : undefined;
