@@ -62,7 +62,7 @@ function FolderNow({ taskId, runIds, conversationId }: FolderNowProps) {
   return (
     <section className="result-now" aria-labelledby={headingId}>
       <p id={headingId} className="result-now-h">
-        In this folder now
+        Its files now
       </p>
       <FilesChanged taskId={taskId} runIds={runIds} />
       <BringChanges conversationId={conversationId} />

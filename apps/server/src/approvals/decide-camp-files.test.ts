@@ -3,6 +3,7 @@ import type { ModePosture } from '@spark-outpost/contracts';
 import { RECOMMENDED_RULES, userRules } from '../spark-rules/recommended.ts';
 import type { SparkRuleSet } from '../spark-rules/resolve.ts';
 import { ASK_RUN_REASON } from './ask-run.ts';
+import { HIDDEN_FILES_REASON } from './camp-file-commands.ts';
 import {
   NO_RUN_RULES,
   RUN_REJECTED_REASON,
@@ -109,6 +110,28 @@ describe('decide() for a command that only changes camp files in Accept edits', 
     expect(await decided('edits', 'mkdir x', userRules('{}'), { askRun: true })).toEqual({
       verdict: 'reject',
       reason: ASK_RUN_REASON,
+    });
+  });
+
+  it('runs a camp file command the agent asked about only with its generic line', async () => {
+    const plainly = { agentAsks: true, agentAsksPlainly: true };
+    for (const command of ALLOWED) {
+      expect(await decided('edits', command, userRules('{}'), plainly)).toEqual({
+        verdict: 'allow',
+        by: 'level',
+      });
+    }
+    expect((await decided('edits', 'rm notes.txt', userRules('{}'), plainly)).verdict).toBe('ask');
+    expect((await decided('asks', 'mkdir x', userRules('{}'), plainly)).verdict).toBe('ask');
+  });
+
+  it('asks with a reason for a camp file command that reaches node_modules or a link', async () => {
+    const shell = await parseShell('cp -r web out');
+    const hiding: FileLister = { ...files, hidden: (target) => target === `${ROOT}/web` };
+    const options = { shell, files: hiding, sparkRules: { rules: userRules('{}'), once: [] } };
+    expect(await decide('edits', run('cp -r web out'), NO_RUN_RULES, [], options)).toEqual({
+      verdict: 'ask',
+      reason: HIDDEN_FILES_REASON,
     });
   });
 

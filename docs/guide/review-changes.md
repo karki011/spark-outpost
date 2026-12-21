@@ -50,7 +50,7 @@ Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, 
 
 **Revert file** restores or deletes one file, refusing one changed since. Commits and pushes stay; the agent is told next turn.
 
-Only the agent's own edits count, not main's or another chat's; **In this folder now** shows their current state. Without git, a command's changes go unseen.
+Only the agent's own edits count, not main's or another chat's; **Its files now** shows them now. Without git, a command's changes go unseen.
 
 Writes elsewhere show under **Changed outside this chat's folders**, uncounted.
 

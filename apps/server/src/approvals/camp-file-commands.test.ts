@@ -44,7 +44,7 @@ const files: FileLister = {
 };
 const unlisted: FileLister = { ...files, tree: () => null };
 
-function changes(command: string, lister: FileLister = files): string[] | null {
+function changes(command: string, lister: FileLister = files) {
   return campFileCommand(command, CAMP, '/Users/me', ROOTS, lister);
 }
 
@@ -189,6 +189,9 @@ describe('campFileCommand', () => {
     ['touch t/AGENTS.md; mv t docs', 'moves a folder it just filled'],
     ['touch t/x && chmod -R +x t', 'changes a folder it just filled'],
     ['cp a.txt b.txt; mv b.txt c.txt', 'moves something it just made'],
+    ['cp pre-commit repoA/.git/hooks/pre-commit', 'writes into a nested .git'],
+    ['mkdir sub/.GIT', 'names a .git folder'],
+    ['mv s2 .cursor', 'lands an empty folder as .cursor/rules'],
   ])('asks for %s, which %s', (command) => {
     expect(changes(command)).toBeNull();
   });
@@ -199,8 +202,6 @@ describe('campFileCommand', () => {
     ['mv src repoA', 'moves into a nested repository'],
     ['mv repoA old', 'moves a nested repository'],
     ['cp -r vendor out', 'copies a folder holding a symlink'],
-    ['cp pre-commit repoA/.git/hooks/pre-commit', 'writes into a nested .git'],
-    ['mkdir sub/.GIT', 'names a .git folder'],
     ['cp -r web out', 'copies a folder holding node_modules'],
     ['mv web lib', 'moves a folder holding node_modules'],
     ['chmod -R +x web', 'changes a folder holding node_modules'],
@@ -208,13 +209,12 @@ describe('campFileCommand', () => {
     ['mv node_modules/pkg lib', 'moves from inside node_modules'],
     ['cp a.txt out', 'lands on a symlink in the destination'],
     ['mv a.txt out', 'lands on a symlink in the destination'],
-    ['mv s2 .cursor', 'lands an empty folder as .cursor/rules'],
     ['chmod +x link', 'changes a symlink'],
     ['cp a.txt link', 'writes through a symlink'],
     ['mkdir -p link/x', 'creates below a symlink'],
     ['touch notes/link/a.txt', 'creates below a symlink'],
   ])('asks for %s, which %s', (command) => {
-    expect(changes(command)).toBeNull();
+    expect(changes(command)).toBe('hidden');
   });
 
   it('checks only the path, not the tree, of a command that changes one file', () => {

@@ -15,11 +15,11 @@ Answer an agent waiting for your permission. About 1 minute.
 
 3. Select a button; labels vary by agent.
 
-| Button           | Does                                                        |
-| ---------------- | ----------------------------------------------------------- |
-| **Allow** (⏎)    | Runs it this once.                                          |
-| **Always allow** | For the rest of this run, or **Always allow in this camp**. |
-| **Deny** (Esc)   | Doesn't run it; the agent tries another way.                |
+| Button           | Does                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| **Allow** (⏎)    | Runs it this once.                                                                                 |
+| **Always allow** | For the rest of this run, or **Always allow in this camp** (not for a card that says why it asks). |
+| **Deny** (Esc)   | Doesn't run it; the agent tries another way.                                                       |
 
 ## Hold to confirm
 

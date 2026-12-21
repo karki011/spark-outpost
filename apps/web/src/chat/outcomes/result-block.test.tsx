@@ -61,13 +61,13 @@ describe('Kept line', () => {
     show('kept', null, '00000000-0000-4000-8000-000000000003');
     const toggle = screen.getByRole('button', { name: /^Kept · 1 file/ });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('region', { name: 'In this folder now' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Its files now' })).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(toggle.getAttribute('aria-controls')).toBeTruthy();
     const own = screen.getByRole('list', { name: 'Kept files' });
     expect(own.textContent).toBe('notes.txt modified');
-    const now = screen.getByRole('region', { name: 'In this folder now' });
+    const now = screen.getByRole('region', { name: 'Its files now' });
     expect(now.contains(own)).toBe(false);
     expect(within(now).queryByRole('list', { name: 'Kept files' })).toBeNull();
   });
@@ -76,7 +76,7 @@ describe('Kept line', () => {
     show('kept', null, null);
     fireEvent.click(screen.getByRole('button', { name: /^Kept · 1 file/ }));
     expect(screen.getByRole('list', { name: 'Kept files' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'In this folder now' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Its files now' })).toBeNull();
   });
 
   it('says a mode-kept turn reverted later was reverted, once, with no keep wording', () => {

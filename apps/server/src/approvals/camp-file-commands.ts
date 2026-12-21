@@ -58,6 +58,11 @@ interface FileCommand {
   mode: string | null;
 }
 
+const HIDDEN = 'hidden';
+export const HIDDEN_FILES_REASON =
+  'A file command that reaches a link, a nested repository or node_modules always asks';
+export const PLAIN_AGENT_ASK = 'This command requires approval';
+
 export function safeChmodMode(mode: string): boolean {
   if (OCTAL_MODE.test(mode)) {
     const bits = parseInt(mode, 8);
@@ -131,14 +136,16 @@ function plainOnDisk(
   command: FileCommand,
   resolved: readonly string[],
   files: FileLister,
-): boolean {
+): boolean | null {
   const hidden = files.hidden;
-  if (!hidden) return false;
+  if (!hidden) return null;
   const named = [...resolved, ...arrivals(command, resolved)];
   const steps = new Set(named.flatMap((target) => withinCamp(roots, target)));
   const shallow = [...steps].map((step) => hidden(step, false));
   const deep = treeTargets(command, resolved).map((target) => hidden(target, true));
-  return [...shallow, ...deep].every((answer) => answer === false);
+  const answers = [...shallow, ...deep];
+  if (answers.includes(true)) return false;
+  return answers.every((answer) => answer === false) ? true : null;
 }
 
 function walkedTargets(command: FileCommand, resolved: readonly string[]): string[] {
@@ -201,11 +208,12 @@ export function campFileCommand(
   home: string,
   roots: readonly RequestRoot[],
   files: FileLister,
-): string[] | null {
+): string[] | typeof HIDDEN | null {
   const reads = readParts(command);
   if (reads === null) return null;
   const changed: string[] = [];
   let known = true;
+  let hides = false;
   for (const read of reads) {
     const resolved = read.paths.map((word) => resolveCommandPath(word, cwd, home));
     if (holdsEarlierChange(walkedTargets(read, resolved), changed)) return null;
@@ -213,9 +221,11 @@ export function campFileCommand(
     const plain = plainOnDisk(roots, read, resolved, files);
     const placed = landed ?? [...resolved, ...arrivals(read, resolved)];
     if (!placed.every((target) => changeable(roots, target))) return null;
-    known &&= landed !== null && plain;
+    known &&= landed !== null && plain === true;
+    hides ||= plain === false;
     changed.push(...placed);
   }
+  if (hides) return HIDDEN;
   return known ? [...new Set(changed)] : null;
 }
 
@@ -229,6 +239,7 @@ export function campFilesAsEdit(
   const cwd = commandCwd(request);
   const paths = campFileCommand(request.command, cwd, request.home, request.roots, files);
   if (paths === null) return null;
+  if (paths === HIDDEN) return { verdict: 'ask', reason: HIDDEN_FILES_REASON };
   const decided = decideEdit({
     ...request,
     kind: 'edit',

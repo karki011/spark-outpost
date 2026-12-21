@@ -14,6 +14,7 @@ import { baseUpdateRoot } from '../approvals/base-update.ts';
 import { defaultBranch } from '../projects/chat-worktrees.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
 import { diskFiles } from '../approvals/file-lister.ts';
+import { PLAIN_AGENT_ASK } from '../approvals/camp-file-commands.ts';
 import { HELD_REASON, heldCommand, type Held } from '../crew-flows/held-sends.ts';
 import { withPrefetchedFiles } from '../approvals/prefetched-files.ts';
 import { readGrantedCommand } from '../approvals/readable-real.ts';
@@ -408,6 +409,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       outsideWriteGrant: facts.outsideWriteGrant,
       shell: request.kind === 'execute' ? await parseShell(judged.command) : null,
       agentAsks: Boolean(request.agentReason),
+      agentAsksPlainly: request.agentReason === PLAIN_AGENT_ASK,
       powershell: reading.unreadable,
       readAs,
       sparkRules: facts.sparkRules,

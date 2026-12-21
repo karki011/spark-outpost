@@ -157,6 +157,7 @@ export interface DecideOptions {
   outsideWriteGrant?: boolean;
   shell?: ShellScript | null;
   agentAsks?: boolean;
+  agentAsksPlainly?: boolean;
   powershell?: boolean;
   readAs?: string | null;
   publish?: PublishContext;
@@ -267,6 +268,7 @@ function matchesRule(request: ApprovalRequest, rule: RunRule): boolean {
 }
 
 const ASK: Decision = { verdict: 'ask', reason: null };
+const AS_EDIT: DecideOptions = { shell: null, readAs: null, agentAsks: false };
 
 export const POWERSHELL_REASON =
   "Spark can't read PowerShell commands yet, so on Windows it asks before each Codex command";
@@ -431,14 +433,16 @@ function byMode(
   if (request.kind === 'other' && request.title === ENTER_PLAN_MODE_TITLE) {
     return { verdict: 'allow', by: 'level', why: ENTER_PLAN_MODE_WHY };
   }
+  const asEdit = () =>
+    campFilesAsEdit(posture, request, files, (edit) =>
+      ruledDecide(posture, edit, runRules, [], { ...options, ...AS_EDIT }),
+    );
   if (options.agentAsks && posture !== 'full_access' && request.kind !== 'other') {
-    return agentAsked(request, view, allowlist, options);
+    return (options.agentAsksPlainly && asEdit()) || agentAsked(request, view, allowlist, options);
   }
   const pushes = request.command !== null && isGitPush(request.command);
-  const asEdit = campFilesAsEdit(posture, request, files, (edit) =>
-    ruledDecide(posture, edit, runRules, [], { ...options, shell: null, readAs: null }),
-  );
-  if (asEdit) return asEdit;
+  const campEdit = asEdit();
+  if (campEdit) return campEdit;
   if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
   if (readsAtOnce(request, view, options)) {
     return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
