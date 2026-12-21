@@ -123,6 +123,19 @@ function withTarget(name: string, target: TargetDirectory): string[] {
   return target.sure ? [target.dir] : [target.dir, ...named.slice(-1)];
 }
 
+function directoryMode(args: readonly string[], options: ShortOptions): boolean {
+  return args.some((arg) => arg === '--directory' || clusterHas(arg, 'd', options));
+}
+
+function clusterHas(arg: string, letter: string, options: ShortOptions): boolean {
+  if (!/^-[^-]/.test(arg)) return false;
+  for (const flag of arg.slice(1)) {
+    if (flag === letter) return true;
+    if (options.valued.includes(flag)) return false;
+  }
+  return false;
+}
+
 function programWords(program: readonly string[]): string[] {
   const name = programName(program);
   const args = program.slice(1);
@@ -130,6 +143,7 @@ function programWords(program: readonly string[]): string[] {
   const options = TARGET_DIRECTORY_PROGRAMS.get(name);
   const target = options ? targetDirectory(args, options) : null;
   if (target) return withTarget(name, target);
+  if (name === 'install' && options && directoryMode(args, options)) return operands(args);
   if (LAST_OPERAND_WRITERS.has(name)) return operands(args).slice(-1);
   if (WRITERS.has(name)) return operands(args);
   return [];

@@ -133,6 +133,23 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it('places every directory install -d creates', () => {
+    expect(placed('install -d /etc/$X src/out')).toEqual({
+      known: ['/repo/src/out'],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('install -m 0755 -d /srv/$X build')?.byLiteralPart).toEqual([
+      '/srv/spark-unknown',
+    ]);
+    expect(placed('install --directory /opt/$X lib')?.byLiteralPart).toEqual([
+      '/opt/spark-unknown',
+    ]);
+    expect(placed('install -md0755 a /etc/$X')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+  });
+
   it('uses the last target directory, as cp, mv, ln and install do', () => {
     expect(placed('cp -t /tmp/first -t /etc/$X a')).toEqual({
       known: [],
