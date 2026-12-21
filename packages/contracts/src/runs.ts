@@ -84,6 +84,7 @@ export const runSchema = z.object({
   interruptionChoice: interruptionChoiceSchema.nullable().optional(),
   modelSwitch: modelSwitchSchema.nullable().optional(),
   errorDetails: z.string().nullable().optional(),
+  usageWaitUntil: z.string().optional(),
   agentCycle: z.boolean().optional(),
   prFollowUp: z.boolean().optional(),
   workflowLane: z.boolean().optional(),

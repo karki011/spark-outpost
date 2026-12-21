@@ -13,7 +13,7 @@ import { resolveRunTarget } from '../api/run-target.ts';
 import { BadRequestError, paramId, parseBody, parseQuery } from '../api/validation.ts';
 import type { Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
-import { requestCancel } from '../persistence/runs.ts';
+import { stopRun } from '../workflow/stop-run.ts';
 import { isRemote } from '../remote/principal.ts';
 import { sparkUsage } from '../persistence/spark-usage.ts';
 import {
@@ -213,7 +213,7 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Router {
     const id = paramId(req);
     const run = await getWorkflowRun(db, workspaceId, id);
     if (!run || (run.kind === 'review' && isRemote(res))) throw new WorkflowRunNotFoundError();
-    if (run.status === 'running' && run.runId) await requestCancel(db, run.runId);
+    if (run.status === 'running' && run.runId) await stopRun(db, run.runId);
     res.json((await getWorkflowRun(db, workspaceId, id)) ?? run);
   });
 

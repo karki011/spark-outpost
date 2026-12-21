@@ -91,7 +91,12 @@ async function runGate(gate: Gate, workflowId: string): Promise<GateEnd | 'stopp
     await updateOrchestration(db, h.lease.runId, { phase: 'finished' });
     await publishOrchestration(h);
   }
-  if (end === 'lease_lost' || end.status === 'cancelled' || h.control.signal.aborted) {
+  if (
+    end === 'lease_lost' ||
+    'held' in end ||
+    end.status === 'cancelled' ||
+    h.control.signal.aborted
+  ) {
     return 'stopped';
   }
   await recordBlocking(db, id, countFindings(end));

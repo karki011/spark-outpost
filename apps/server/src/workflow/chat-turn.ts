@@ -23,6 +23,9 @@ import { runEvents } from './run-events.ts';
 import { createStartClock, startsReply } from './start-clock.ts';
 import { noteRevertedFiles } from './revert-note.ts';
 import type { RunInput } from './run-input.ts';
+import { holdTurnOnUsageLimit } from './usage-hold.ts';
+import { withUsageResumeNote } from './usage-wait.ts';
+import { usageWaitOf } from '../persistence/usage-waits.ts';
 
 type Start = Omit<ChatTurnContext, 'input'> & { hooks: ChatTurnHooks };
 
@@ -108,6 +111,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
   const seen: { changes?: RunChanges } = {};
   const clock = createStartClock();
   let input = await deps.runStore.runInput(lease.runId);
+  let held = false;
   try {
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });
     input = await withChatFolder(deps.chatFolders, input);
@@ -130,7 +134,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     if (handed === 'finished') return;
     const ready = await readyToWork(start, handed);
     if (!ready) return;
-    input = ready.input;
+    input = withUsageResumeNote(ready.input, await usageWaitOf(deps.db, lease.runId));
     clock.mark('work place');
     const prompted = await withChatPrompt(deps, input, ready.prefs);
     const started = { chat: input.identity.threadId, provider: input.provider };
@@ -147,6 +151,8 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
       });
     const reply = await (input.assistant ? untilNextTurn(start, answer) : answer());
     await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
+    held = await holdTurnOnUsageLimit(deps.db, lease, { input, reply, append });
+    if (held) return;
     if (reply.outcome === 'succeeded') await reverted.delivered();
     const turn = { deps: prompted, lease, input, append, control };
     const result = await untilNextTurn(start, () => afterReply(turn, hooks, reply, seen));
@@ -157,7 +163,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     await failSafely(append, error);
   } finally {
     control.dispose();
-    if (input.mode === 'do' && !input.chatFolder) {
+    if (input.mode === 'do' && !input.chatFolder && !held) {
       await deps.runStore.recordKeptChanges(input.workspaceId, lease.runId, seen.changes);
     }
   }

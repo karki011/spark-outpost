@@ -21,7 +21,8 @@ import {
   workflowRunForTurn,
   type TurnWorkflowRun,
 } from './run-records.ts';
-import { runWorkflow, type WorkflowEnd } from './run-workflow.ts';
+import { runWorkflow, type WorkflowEnd, type WorkflowHeld } from './run-workflow.ts';
+import { holdUntilReset, type RunHold } from '../workflow/usage-hold.ts';
 import { runnableWorkflow } from './runnable.ts';
 import {
   checkoutChanges,
@@ -126,7 +127,8 @@ async function pullPlaceOf(h: Handoff, turn: TurnWorkflowRun): Promise<PullPlace
 }
 
 type Placed =
-  { end: WorkflowEnd | 'lease_lost'; checkout: string | null } | { end: 'blocked'; line: string };
+  | { end: WorkflowEnd | WorkflowHeld | 'lease_lost'; checkout: string | null }
+  | { end: 'blocked'; line: string };
 
 async function runOnPlace(
   h: Handoff,
@@ -141,14 +143,14 @@ async function runOnPlace(
     return { end: 'blocked', line: pullBlockedLine(turn.workflow.name, pull.pull, read.reason) };
   }
   const pullMaterial = read.kind === 'read' ? read.material : null;
-  let end: WorkflowEnd | 'lease_lost';
+  let end: WorkflowEnd | WorkflowHeld | 'lease_lost';
   try {
     end = await runWorkflow(h, turn, { ...options, pull, pullMaterial });
   } catch (error) {
     if (pull.kind === 'checkout') await removeRunCheckout(h.deps.db, turn.run.id);
     throw error;
   }
-  if (end === 'lease_lost') return { end, checkout: null };
+  if (end === 'lease_lost' || 'held' in end) return { end, checkout: null };
   const changed = pull.kind === 'checkout' ? await checkoutChanges(pull.path) : [];
   if (pull.kind === 'checkout') await removeRunCheckout(h.deps.db, turn.run.id);
   return { end, checkout: checkoutNote(pull, changed, pullMaterial !== null) };
@@ -220,6 +222,14 @@ async function finishLane(
   );
 }
 
+const LANE_HOLD_REFUSED = 'The workflow could not wait for the usage limit to reset.';
+
+async function holdLane(h: Handoff, held: RunHold): Promise<'finished'> {
+  await publishOrchestration(h);
+  if (await holdUntilReset(h.deps.db, h.lease, held)) return 'finished';
+  throw new Error(LANE_HOLD_REFUSED);
+}
+
 export async function withWorkflowReport(h: Handoff): Promise<RunInput> {
   if (!h.input.workflowStarted || h.input.workflowLane) return h.input;
   const report = await reportNoteOfTurn(h.deps.db, h.lease.runId);
@@ -257,6 +267,7 @@ export async function workflowTurn(
   }
   const { end, checkout } = placed;
   if (end === 'lease_lost') return 'finished';
+  if ('held' in end) return holdLane(h, end.held);
   if (review !== undefined) await settleReviewOfWorkflowRun(deps.db, turn.run.id);
   await keepStepEdits(h, prepared);
   const continues = !input.workflowLane && turn.continues && end.status !== 'cancelled';

@@ -1,6 +1,7 @@
 import { placeChatOrFailure } from '../orchestration/chat-place.ts';
 import type { Handoff } from '../orchestration/spark-child.ts';
 import { runChanges } from '../projects/run-changes.ts';
+import { savedSnapshot } from '../persistence/run-snapshots.ts';
 import { takeSnapshot } from '../workflow/do-run.ts';
 import { writeKeptRecord } from '../workflow/kept-record-writer.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
@@ -33,7 +34,8 @@ export async function prepareStepEdits(
     await planNote(h.append, turn.edits ? EDITS_OFF_NOTE : UPDATE_OFF_NOTE);
     return { ...turn, edits: false, updateBase: false };
   }
-  await takeSnapshot(h.deps.db, h.lease.runId, copy);
+  const saved = await savedSnapshot(h.deps.db, h.lease.runId, copy);
+  if (!saved) await takeSnapshot(h.deps.db, h.lease.runId, copy);
   return turn;
 }
 

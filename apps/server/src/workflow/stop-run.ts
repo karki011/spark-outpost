@@ -55,11 +55,16 @@ async function cancelUnclaimed(db: Db, runId: string): Promise<void> {
     );
     const threadId = rows[0]!.conversation_id;
     const parentRunId = rows[0]!.parent_run_id;
-    await insertRunEvent(
-      client,
+    const started = await client.query('SELECT 1 FROM run_events WHERE run_id = $1 LIMIT 1', [
       runId,
-      runEvents.started({ runId, threadId, ...(parentRunId ? { parentRunId } : {}) }),
-    );
+    ]);
+    if (started.rowCount === 0) {
+      await insertRunEvent(
+        client,
+        runId,
+        runEvents.started({ runId, threadId, ...(parentRunId ? { parentRunId } : {}) }),
+      );
+    }
     await insertRunEvent(client, runId, runEvents.cancelled({ runId, threadId }));
     await client.query('UPDATE conversations SET updated_at = now() WHERE id = $1', [threadId]);
     await client.query(`SELECT pg_notify('run_events', $1)`, [runId]);

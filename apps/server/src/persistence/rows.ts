@@ -103,6 +103,7 @@ export interface RunRow {
   interruption_choice?: InterruptionChoice | null;
   model_switch?: unknown;
   error_details?: string | null;
+  usage_wait_until?: Date | null;
 }
 
 export interface ConversationSummaryRow extends PendingApprovalRow, ThreadSummaryRow {
@@ -140,6 +141,7 @@ export interface ConversationSummaryRow extends PendingApprovalRow, ThreadSummar
   run_chat?: boolean;
   seen_at?: Date | null;
   latest_run_finished_at?: Date | null;
+  latest_run_usage_wait_until?: Date | null;
   waiting_since?: Date | null;
   needs_input: boolean;
   pull_request?: string | null;
@@ -201,6 +203,9 @@ export function toRun(row: RunRow): Run {
     interruptionChoice: row.interruption_choice ?? null,
     modelSwitch: modelSwitchSchema.safeParse(row.model_switch).data ?? null,
     errorDetails: row.error_details ?? null,
+    ...(row.status === 'queued' && row.usage_wait_until
+      ? { usageWaitUntil: row.usage_wait_until.toISOString() }
+      : {}),
     ...(row.source === 'agent_cycle' ? { agentCycle: true } : {}),
     ...(row.source === 'pr_follow_up' ? { prFollowUp: true } : {}),
     ...(row.source === 'workflow' ? { workflowStarted: true } : {}),
@@ -292,6 +297,11 @@ function latestStep(row: ConversationSummaryRow): string | null {
   return row.latest_run_step === null ? null : friendlyStep(row.latest_run_step);
 }
 
+function usageWaitOfLatest(row: ConversationSummaryRow): { usageWaitUntil?: string } {
+  const until = row.latest_run_usage_wait_until;
+  return row.latest_run_status === 'queued' && until ? { usageWaitUntil: until.toISOString() } : {};
+}
+
 export function toConversationSummary(row: ConversationSummaryRow): ConversationSummary {
   return {
     id: row.id,
@@ -313,6 +323,7 @@ export function toConversationSummary(row: ConversationSummaryRow): Conversation
             needsYou: needsYouLines(row.latest_run_asking_reply ?? '')[0] ?? null,
             ...latestWait(row),
             finishedAt: iso(row.latest_run_finished_at ?? null),
+            ...usageWaitOfLatest(row),
           }
         : null,
     archivedAt: iso(row.archived_at),
