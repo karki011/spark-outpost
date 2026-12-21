@@ -68,7 +68,7 @@ describe('a three-piece plan on the fake provider', { timeout: 60_000 }, () => {
     expect(await startedAt(page)).not.toBeNull();
     expect(await startedAt(docs)).not.toBeNull();
     for (const chat of [api, page, docs]) {
-      expect((await turnsOf(t, chat)).map((turn) => turn.source)).toEqual(['chat']);
+      expect((await turnsOf(t, chat)).map((turn) => turn.source)).toEqual(['chat', 'chat', 'chat']);
     }
 
     const turn = await eventually(async () => {

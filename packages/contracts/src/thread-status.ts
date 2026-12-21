@@ -22,6 +22,7 @@ export const threadFactsSchema = z.object({
   pullRequest: threadPullStateSchema.nullable(),
   keptChanges: z.boolean(),
   blocked: z.boolean().optional(),
+  reviewRequested: z.boolean().optional(),
 });
 export type ThreadFacts = z.infer<typeof threadFactsSchema>;
 
@@ -55,7 +56,8 @@ function isWorking(facts: ThreadFacts): boolean {
 
 function hasWorkToReview(facts: ThreadFacts): boolean {
   if (facts.runStatus !== 'succeeded') return false;
-  return facts.pullRequest === 'open' || (facts.keptChanges && facts.pullRequest === null);
+  if (facts.pullRequest === 'open') return true;
+  return facts.pullRequest === null && (facts.keptChanges || facts.reviewRequested === true);
 }
 
 export function threadStatus(facts: ThreadFacts): ThreadStatus {

@@ -14,6 +14,7 @@ import { turnsOf } from './chat-ask-fixtures.ts';
 import { stackAtAutomatic, uncommitted, type Stack } from './stacked-thread-fixtures.ts';
 import { asksOf } from './thread-report-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
+import { RESULT_NUDGES_MAX } from '../src/threads/result-nudge.ts';
 import { connectAgents } from './turn-worker.ts';
 
 let t: TestDb;
@@ -67,6 +68,10 @@ async function asTaskTurn(stack: Stack): Promise<{ api: string; runId: string }>
     wantsReply: true,
   });
   await markChatAskDelivered(t.db, askId, 'turn', turn!.id);
+  await t.db.query('UPDATE chat_asks SET result_nudges = $2 WHERE id = $1', [
+    askId,
+    RESULT_NUDGES_MAX,
+  ]);
   await t.db.query('UPDATE threads SET task_ask_id = $2 WHERE conversation_id = $1', [api, askId]);
   return { api, runId: turn!.id };
 }

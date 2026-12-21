@@ -52,7 +52,7 @@ export const threadPullRequestSchema = z.object({
 });
 export type ThreadPullRequest = z.infer<typeof threadPullRequestSchema>;
 
-export const threadResultSchema = z.enum(['done', 'partial', 'blocked']);
+export const threadResultSchema = z.enum(['done', 'partial', 'blocked', 'request_review']);
 export type ThreadResult = z.infer<typeof threadResultSchema>;
 
 export const threadReportSchema = z.object({
@@ -92,6 +92,10 @@ export function reportBlocked(
 ): boolean {
   if (report.result !== null) return report.result === 'blocked';
   return saysNothing(report.changed) && !saysNothing(report.blockers);
+}
+
+export function reportAsksForReview(stored: Pick<ThreadReport, 'reason' | 'result'>): boolean {
+  return stored.reason === null && stored.result === 'request_review';
 }
 
 export function reportStatus(

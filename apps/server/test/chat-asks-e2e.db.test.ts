@@ -7,7 +7,6 @@ import { createFakeProvider } from '../src/providers/fake.ts';
 import type { Provider } from '../src/providers/provider.ts';
 import { askDelivery, type AskDelivery } from '../src/threads/delivery.ts';
 import { TAKEN_FROM_TURN } from '../src/threads/message-prompt.ts';
-import { STEERED_ASK_OBSERVATION } from '../src/threads/steered-ask.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { askNow, fakeTarget, messageAsk, turnsOf, type TurnRow } from './chat-ask-fixtures.ts';
 import { emptyChat } from './thread-fixtures.ts';
@@ -146,7 +145,7 @@ describe('two chats on the fake provider exchange an ask and a reply', () => {
     expect(turns[1]?.user_message_id).toBe(id);
   });
 
-  it('when the receiving agent takes the steer: what it wrote afterwards comes back', async () => {
+  it('when the receiving agent could take a steer: the ask still waits for its own turn', async () => {
     const busy = await userTurn(receiver, `Export the totals ${TAKES_STEERS}`);
     await eventually(async () => {
       const { rowCount } = await t.db.query(
@@ -157,18 +156,20 @@ describe('two chats on the fake provider exchange an ask and a reply', () => {
     });
     const id = await messageAsk(t, sender, receiver, 'Which column do you read?', true);
 
-    const reply = await replyDeliveredToSender(id);
+    await eventually(async () => (await listQueue(t.db, receiver))[0]?.id === id);
+    expect((await askNow(t, id)).state).toBe('waiting');
+    expect(steered).toHaveLength(0);
 
-    expect(reply).toBe(`${AFTER_STEER}\n\n${TAKEN_FROM_TURN}`);
-    expect(steered).toHaveLength(1);
-    expect(steered[0]).toContain('## Message from the chat "Orders API" (not from the user)');
-    expect(steered[0]).toContain(`Answer with spark_send_to_chat, replyTo ${id}.`);
-    expect(await askNow(t, id)).toMatchObject({ deliveredAs: 'steer', runId: busy });
-    expect(await turnsOf(t, receiver)).toHaveLength(1);
-    const { rows } = await t.db.query<{ payload: { params?: { label?: string } } }>(
-      `SELECT payload FROM run_protocol_log WHERE run_id = $1 AND method = 'spark/observed'`,
-      [busy],
-    );
-    expect(rows.map((row) => row.payload.params?.label)).toContain(STEERED_ASK_OBSERVATION.label);
+    release();
+    await replyDeliveredToSender(id);
+
+    expect(steered).toHaveLength(0);
+    const turns = await turnsOf(t, receiver);
+    expect(await askNow(t, id)).toMatchObject({ deliveredAs: 'turn', runId: turns[1]?.id });
+    expect(turns.map((turn) => [turn.id === busy, turn.source, turn.status])).toEqual([
+      [true, 'ui', 'succeeded'],
+      [false, 'chat', 'succeeded'],
+    ]);
+    expect(turns[1]?.user_message_id).toBe(id);
   });
 });

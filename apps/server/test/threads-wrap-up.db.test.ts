@@ -263,6 +263,7 @@ describe('the wrap-up Spark sends a parent', () => {
     expect(await threadNeeds(t.db, { conversationId: parent, runId })).toEqual({
       threads: false,
       thread_stop: false,
+      thread_result: false,
     });
   });
 });

@@ -18,7 +18,14 @@ import { userText } from '../src/threads/user-asked.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { drainQueue, drainWaiting, sendNow } from '../src/workflow/queue-drain.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
-import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
+import {
+  askNow,
+  fakeTarget,
+  finishTurn,
+  messageAsk,
+  steeredBeforeUpgrade,
+  turnsOf,
+} from './chat-ask-fixtures.ts';
 import { emptyChat, turnIn } from './thread-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
@@ -84,9 +91,44 @@ describe('delivering a message from another chat', () => {
     expect(input.history[0]?.content).toContain('Rebase on main.');
   });
 
-  it('steers into a running turn with its own wrapper and records the untrusted read', async () => {
+  it('waits in the queue behind a running turn instead of steering into it', async () => {
     const runId = await turnIn(t, receiver, 'running');
     const id = await messageAsk(t, sender, receiver, 'Which column do you read?', true);
+
+    expect(await deliverAsk(t.db, id, fakeTarget)).toBe('queued');
+    expect(await getMemberMessage(t.db, id)).toBeNull();
+    expect((await queueOf(receiver)).map((item) => item.id)).toEqual([id]);
+    expect(await askNow(t, id)).toMatchObject({ deliveredAs: null, state: 'waiting' });
+
+    await finishTurn(t, runId, 'succeeded', 'Done.');
+    expect(await drainQueue(t.db, receiver, fakeTarget)).toBe('sent');
+
+    const turns = await turnsOf(t, receiver);
+    expect(turns[1]).toMatchObject({ source: 'chat', user_message_id: id });
+    expect(await askNow(t, id)).toMatchObject({ deliveredAs: 'turn', runId: turns[1]!.id });
+  });
+
+  it('waits behind a running turn for every kind of ask', async () => {
+    await turnIn(t, receiver, 'running');
+    const ids: string[] = [];
+    for (const kind of ['task', 'message', 'reply', 'report', 'wrap_up', 'suggestion']) {
+      const id = await messageAsk(t, sender, receiver, `A ${kind}.`);
+      await t.db.query('UPDATE chat_asks SET kind = $2 WHERE id = $1', [id, kind]);
+      expect(await deliverAsk(t.db, id, fakeTarget)).toBe('queued');
+      ids.push(id);
+    }
+
+    expect((await queueOf(receiver)).map((item) => item.id)).toEqual(ids);
+    const { rows } = await t.db.query('SELECT 1 FROM member_messages WHERE conversation_id = $1', [
+      receiver,
+    ]);
+    expect(rows).toEqual([]);
+  });
+
+  it('still steers an ask handed to a running turn before the upgrade, with its own wrapper', async () => {
+    const runId = await turnIn(t, receiver, 'running');
+    const id = await messageAsk(t, sender, receiver, 'Which column do you read?', true);
+    await steeredBeforeUpgrade(t, id, runId);
 
     expect(await deliverAsk(t.db, id, fakeTarget)).toBe('steered');
     expect(await getMemberMessage(t.db, id)).toMatchObject({ urgency: 'now', runId });
@@ -120,7 +162,7 @@ describe('delivering a message from another chat', () => {
     const typed = randomUUID();
     await addToQueue(t.db, receiver, { id: typed, content: 'Typed by the user' });
     const id = await messageAsk(t, sender, receiver, 'Which column do you read?', true);
-    await deliverAsk(t.db, id, fakeTarget);
+    await steeredBeforeUpgrade(t, id, runId);
 
     const inbox = inboxFor(runId);
     inbox.attach(async () => false);
@@ -144,7 +186,7 @@ describe('delivering a message from another chat', () => {
   it('queues instead of stopping the turn when the agent cannot be steered at all', async () => {
     const runId = await turnIn(t, receiver, 'running');
     const id = await messageAsk(t, sender, receiver, 'FYI: the schema changed.');
-    await deliverAsk(t.db, id, fakeTarget);
+    await steeredBeforeUpgrade(t, id, runId);
 
     const inbox = inboxFor(runId);
     inbox.cannotSteer();
@@ -160,7 +202,7 @@ describe('delivering a message from another chat', () => {
   it('starts the next turn from a steer the ended turn never claimed, as a chat’s message', async () => {
     const runId = await turnIn(t, receiver, 'running');
     const id = await messageAsk(t, sender, receiver, 'FYI: the schema changed.');
-    await deliverAsk(t.db, id, fakeTarget);
+    await steeredBeforeUpgrade(t, id, runId);
     await finishTurn(t, runId, 'succeeded', 'Done.');
 
     expect(await drainQueue(t.db, receiver, fakeTarget)).toBe('sent');
@@ -173,7 +215,7 @@ describe('delivering a message from another chat', () => {
   it('puts a steer the stopped turn never read back in the queue, where the stop holds it', async () => {
     const runId = await turnIn(t, receiver, 'running');
     const id = await messageAsk(t, sender, receiver, 'Which column do you read?', true);
-    await deliverAsk(t.db, id, fakeTarget);
+    await steeredBeforeUpgrade(t, id, runId);
     const inbox = inboxFor(runId);
     inbox.attach(async () => true);
     await expect.poll(async () => (await askNow(t, id)).deliveredAs).toBe('steer');
@@ -209,7 +251,7 @@ describe('delivering a message from another chat', () => {
   });
 
   it('delivers after a restart what was recorded but never handed over, and nothing twice', async () => {
-    const runId = await turnIn(t, receiver, 'running');
+    await turnIn(t, receiver, 'running');
     const unhanded = await messageAsk(t, sender, receiver, 'First.');
     const handed = await messageAsk(t, sender, receiver, 'Second.');
     await deliverAsk(t.db, handed, fakeTarget);
@@ -217,12 +259,11 @@ describe('delivering a message from another chat', () => {
     await deliveryPass(t.db, fakeTarget);
     await deliveryPass(t.db, fakeTarget);
 
-    expect(await getMemberMessage(t.db, unhanded)).toMatchObject({ runId, status: 'queued' });
+    expect((await queueOf(receiver)).map((item) => item.id)).toEqual([handed, unhanded]);
     const { rows } = await t.db.query('SELECT 1 FROM member_messages WHERE conversation_id = $1', [
       receiver,
     ]);
-    expect(rows).toHaveLength(2);
-    expect(await queueOf(receiver)).toEqual([]);
+    expect(rows).toEqual([]);
   });
 
   it('holds the message in the queue while Spark is paused, and sends it on resume', async () => {
