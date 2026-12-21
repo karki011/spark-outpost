@@ -65,6 +65,21 @@ describe('the wrap-up Spark writes for a parent', () => {
     expect(text).not.toContain('@');
   });
 
+  it('adds each thread’s check verdict and its open problems', () => {
+    const check = {
+      verdict: 'open' as const,
+      reviewer: { provider: 'codex', model: 'gpt', label: 'GPT-5.2' },
+      found: 1,
+      open: [{ severity: 'high' as const, path: 'api.ts', line: 4, text: 'Drops retries.' }],
+      others: [],
+      reason: null,
+    };
+    const text = wrapUpBody([piece('Orders API', { check })]);
+    expect(text).toContain(
+      'check: Checked by GPT-5.2 · 1 problem still open · open: [High] api.ts:4 Drops retries.',
+    );
+  });
+
   it('gives the order to merge a stack, base first', () => {
     expect(wrapUpBody(PLAN)).toContain(
       'Merge the stacked pull requests in this order: “Orders API”, then “Orders page”.',

@@ -2,12 +2,17 @@ import './threads.css';
 import { useId, useState } from 'react';
 import {
   ALSO_SAID,
+  CHECK_LABEL,
+  checkedFooter,
+  checkVerdictLine,
+  findingText,
   NONE_STATED,
   REPORT_FOOTER,
   REPORT_FOR,
   reportStatus,
   shownChatTitle,
   SUGGESTED_THREADS,
+  type ReportCheck,
   type ThreadReport,
   type ThreadStatus,
   type ThreadSuggestion,
@@ -45,6 +50,22 @@ function BranchRecord({ report }: { report: ThreadReport }) {
         pullRequestFact(null)
       )}
     </p>
+  );
+}
+
+function CheckPart({ check }: { check: ReportCheck | undefined }) {
+  if (!check) return null;
+  const listed = [...check.open, ...check.others];
+  return (
+    <>
+      <dt>{CHECK_LABEL}</dt>
+      <dd>
+        <p>{checkVerdictLine(check)}</p>
+        {listed.length > 0 && (
+          <ReviewMarkdown text={listed.map((finding) => `- ${findingText(finding)}`).join('\n')} />
+        )}
+      </dd>
+    </>
   );
 }
 
@@ -146,6 +167,7 @@ export function ReportBlock({
           {report.reason && <Section label="What happened" text={report.reason} />}
           <Section label="Changed" text={report.changed} />
           {report.proof?.trim() && <Section label="Proof" text={report.proof} />}
+          <CheckPart check={report.check} />
           <dt>Branch and pull request</dt>
           <dd>
             <BranchRecord report={report} />
@@ -160,7 +182,7 @@ export function ReportBlock({
           />
           {report.said.trim() && <Section label={ALSO_SAID} text={report.said} />}
         </dl>
-        <p className="sc-card-f">{REPORT_FOOTER}</p>
+        <p className="sc-card-f">{checkedFooter(report.check, REPORT_FOOTER)}</p>
       </div>
     </section>
   );

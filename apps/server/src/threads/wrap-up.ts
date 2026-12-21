@@ -1,4 +1,11 @@
-import { stackOrder, type ThreadReport, type ThreadStatus } from '@spark-outpost/contracts';
+import {
+  checkVerdictLine,
+  findingText,
+  stackOrder,
+  type ReportCheck,
+  type ThreadReport,
+  type ThreadStatus,
+} from '@spark-outpost/contracts';
 import { recordLine, statusWords } from './report.ts';
 
 export interface WrapUpPiece {
@@ -10,6 +17,7 @@ export interface WrapUpPiece {
   record: Pick<ThreadReport, 'branch' | 'committed' | 'pushed' | 'pullRequest'> | null;
   stackedOn: string | null;
   proof?: string | null;
+  check?: ReportCheck | undefined;
 }
 
 export const WRAP_UP_FROM = 'Spark';
@@ -42,6 +50,12 @@ function quoted(title: string): string {
   return `“${oneLine(title)}”`;
 }
 
+function checkWords(check: ReportCheck | undefined): string[] {
+  if (!check) return [];
+  const open = check.open.map((finding) => `open: ${oneLine(findingText(finding))}`);
+  return [`check: ${checkVerdictLine(check)}`, ...open];
+}
+
 function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
   const reason = piece.reason === null ? null : oneLine(piece.reason);
   const stackedOn = piece.stackedOn === null ? undefined : titles.get(piece.stackedOn);
@@ -50,6 +64,7 @@ function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
     ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof, room)}`]),
+    ...checkWords(piece.check),
   ].join(' · ');
 }
 

@@ -18,6 +18,7 @@ async function wrapUpPiece(db: Db, row: ThreadRow, read?: ReadBranchWork): Promi
     record: row.status === 'held' ? null : await reportFacts(db, row, read),
     stackedOn: row.stackedOn?.id ?? null,
     proof: row.report?.proof ?? null,
+    check: row.report?.check,
   };
 }
 

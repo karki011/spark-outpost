@@ -393,7 +393,7 @@ async function rowsOf(
         title: chat.title,
         position: piece.position,
         status: chat.thread.status,
-        why: whyNeedsUser(chat) ?? held.get(piece.conversationId) ?? null,
+        why: whyNeedsUser(chat) ?? chat.thread.stage ?? held.get(piece.conversationId) ?? null,
         task: piece.task,
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,
@@ -406,6 +406,7 @@ async function rowsOf(
         startedAt: piece.startedAt ? piece.startedAt.toISOString() : null,
         report: piece.report,
         reportedAt: piece.reportedAt ? piece.reportedAt.toISOString() : null,
+        ...(chat.thread.checkRunning ? { checkRunning: true } : {}),
       },
     ];
   });

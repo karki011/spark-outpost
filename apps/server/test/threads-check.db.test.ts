@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { insertChatAsk, markChatAskDelivered } from '../src/persistence/chat-asks.ts';
-import { getThread } from '../src/persistence/threads.ts';
+import { getThread, threadRows } from '../src/persistence/threads.ts';
 import { runCommand } from '../src/setup/command.ts';
 import { memorySecretStore } from '../src/setup/secrets.ts';
 import { CHECK_STOPPED } from '../src/threads/checks/settle.ts';
+import { SKIPPED_BY_YOU, skipCheck } from '../src/threads/checks/skip.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { RESULT_NUDGES_MAX } from '../src/threads/result-nudge.ts';
 import { chatTarget } from '../src/workflow/queue-drain.ts';
@@ -236,6 +237,29 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     expect(sent?.report?.check).toMatchObject({ verdict: 'not_checked', reason: CHECK_STOPPED });
     expect(sent?.body).toContain(`Check: Not checked · ${CHECK_STOPPED}`);
     expect(sent?.body).toContain('not checked by Spark');
+  });
+
+  it('shows the thread working while it is checked, and Skip check sends it unchecked', async () => {
+    const { stack, api, askId } = await setUp('skipped');
+    await pass();
+    const row = (await threadRows(t.db, stack.parent)).find((entry) => entry.id === api);
+    expect(row).toMatchObject({
+      status: 'working',
+      why: 'Checking with 6 Astra',
+      checkRunning: true,
+    });
+    const run = await checkRunOf((await checksOf(askId))[0]!);
+
+    await skipCheck(t.db, t.workspaceId, api);
+    await pass();
+
+    expect(existsSync(run.path)).toBe(false);
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toMatchObject({ verdict: 'not_checked', reason: SKIPPED_BY_YOU });
+    const after = (await threadRows(t.db, stack.parent)).find((entry) => entry.id === api);
+    expect(after?.checkRunning).toBeUndefined();
+    expect(after?.status).not.toBe('working');
+    await expect(skipCheck(t.db, t.workspaceId, api)).rejects.toThrow('not being checked');
   });
 
   it('reports as before when checks are turned off', async () => {

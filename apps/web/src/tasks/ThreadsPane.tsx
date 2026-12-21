@@ -15,7 +15,7 @@ import {
   threadGroups,
   type ThreadGroup,
 } from './threads-pane.ts';
-import { useStartAnyway, useThreads } from './use-threads.ts';
+import { useSkipCheck, useStartAnyway, useThreads } from './use-threads.ts';
 
 interface RowProps {
   row: ThreadRow;
@@ -23,6 +23,8 @@ interface RowProps {
   starting: boolean;
   onOpenChat: (conversationId: string) => void;
   onStart: (threadChatId: string) => void;
+  skipping: boolean;
+  onSkipCheck: (threadChatId: string) => void;
 }
 
 function PullRequestFact({ row }: { row: ThreadRow }) {
@@ -43,7 +45,15 @@ function PullRequestFact({ row }: { row: ThreadRow }) {
   );
 }
 
-function ThreadCard({ row, modelName, starting, onOpenChat, onStart }: RowProps) {
+function ThreadCard({
+  row,
+  modelName,
+  starting,
+  onOpenChat,
+  onStart,
+  skipping,
+  onSkipCheck,
+}: RowProps) {
   const title = shownChatTitle(row.title);
   const placement = placementFact(row);
   const model = threadModelText(row.agent, modelName);
@@ -81,6 +91,19 @@ function ThreadCard({ row, modelName, starting, onOpenChat, onStart }: RowProps)
             </button>
           )}
         </p>
+      )}
+      {row.checkRunning && (
+        <div className="scp-acts">
+          <Button
+            tone="line"
+            small
+            disabled={skipping}
+            aria-label={`Skip check: ${title}`}
+            onClick={() => onSkipCheck(row.id)}
+          >
+            Skip check
+          </Button>
+        </div>
       )}
       {canStartAnyway(row) && (
         <div className="scp-acts">
@@ -129,6 +152,7 @@ interface ThreadsPaneProps {
 export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPaneProps) {
   const threads = useThreads(conversationId, open);
   const start = useStartAnyway(conversationId);
+  const skip = useSkipCheck(conversationId);
   const rows = threads.data ?? [];
   const modelName = useModelNamer(
     rows.flatMap((row) => (row.agent.provider ? [row.agent.provider] : [])),
@@ -154,11 +178,13 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
           starting={start.isPending}
           onOpenChat={onOpenChat}
           onStart={start.mutate}
+          skipping={skip.isPending}
+          onSkipCheck={skip.mutate}
         />
       ))}
-      {start.isError && (
+      {(start.error ?? skip.error) && (
         <p className="wnote bad" role="alert">
-          {start.error.message}
+          {(start.error ?? skip.error)?.message}
         </p>
       )}
       <p className="wnote">{THREADS_FOOTER}</p>

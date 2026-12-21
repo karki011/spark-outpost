@@ -128,6 +128,7 @@ export const threadRowSchema = z.object({
   startedAt: z.string().nullable(),
   report: threadReportSchema.nullable(),
   reportedAt: z.string().nullable(),
+  checkRunning: z.boolean().optional(),
 });
 export type ThreadRow = z.infer<typeof threadRowSchema>;
 
@@ -140,6 +141,8 @@ export type ThreadsStart = z.infer<typeof threadsStartSchema>;
 export const threadLinkSchema = z.object({
   position: z.number().int().nonnegative(),
   status: threadStatusSchema,
+  stage: z.string().optional(),
+  checkRunning: z.boolean().optional(),
 });
 
 export const formerParentSchema = z.object({ title: z.string() });

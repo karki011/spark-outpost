@@ -22,6 +22,12 @@ const threadsApi = {
       `/conversations/${conversationId}/threads/${threadChatId}/start`,
       { method: 'POST', body: '{}' },
     ),
+  skipCheck: (conversationId: string, threadChatId: string): Promise<ThreadsResponse> =>
+    request(
+      threadsResponseSchema,
+      `/conversations/${conversationId}/threads/${threadChatId}/skip-check`,
+      { method: 'POST', body: '{}' },
+    ),
   startSuggestion: (
     conversationId: string,
     suggestionId: string,
@@ -56,6 +62,14 @@ export function useStartAnyway(parentId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (threadChatId: string) => threadsApi.start(parentId, threadChatId),
+    onSuccess: (response) => client.setQueryData(threadKeys.of(parentId), response),
+  });
+}
+
+export function useSkipCheck(parentId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (threadChatId: string) => threadsApi.skipCheck(parentId, threadChatId),
     onSuccess: (response) => client.setQueryData(threadKeys.of(parentId), response),
   });
 }

@@ -6,6 +6,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { CheckRound, CheckState } from '../threads/checks/step.ts';
 import type { Queryable } from './db.ts';
+import { notifyThreadsChanged } from './threads.ts';
 
 export type RoundName = 'check' | 'confirm';
 
@@ -82,12 +83,24 @@ export async function roundsOf(
   return { check: found('check'), confirm: found('confirm') };
 }
 
+async function announce(db: Queryable, rows: readonly { conversation_id: string }[]) {
+  const threadId = rows[0]?.conversation_id;
+  if (!threadId) return false;
+  const { rows: parents } = await db.query<{ parent: string | null }>(
+    'SELECT parent_conversation_id AS parent FROM threads WHERE conversation_id = $1',
+    [threadId],
+  );
+  await notifyThreadsChanged(db, threadId);
+  if (parents[0]?.parent) await notifyThreadsChanged(db, parents[0].parent);
+  return true;
+}
+
 export async function claimRound(db: Queryable, round: NewRound): Promise<boolean> {
-  const { rowCount } = await db.query(
+  const { rows } = await db.query<{ conversation_id: string }>(
     `INSERT INTO thread_checks
        (id, workspace_id, conversation_id, task_ask_id, round, state, reviewer, snapshot_ref, base)
      VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8)
-     ON CONFLICT (task_ask_id, round) DO NOTHING`,
+     ON CONFLICT (task_ask_id, round) DO NOTHING RETURNING conversation_id`,
     [
       round.id,
       round.workspaceId,
@@ -99,7 +112,7 @@ export async function claimRound(db: Queryable, round: NewRound): Promise<boolea
       round.base,
     ],
   );
-  return rowCount === 1;
+  return announce(db, rows);
 }
 
 export async function markRoundRunning(
@@ -107,12 +120,12 @@ export async function markRoundRunning(
   id: string,
   run: { runId: string; chatId: string },
 ): Promise<boolean> {
-  const { rowCount } = await db.query(
+  const { rows } = await db.query<{ conversation_id: string }>(
     `UPDATE thread_checks SET state = 'running', run_id = $2, chat_id = $3
-     WHERE id = $1 AND state = 'pending'`,
+     WHERE id = $1 AND state = 'pending' RETURNING conversation_id`,
     [id, run.runId, run.chatId],
   );
-  return rowCount === 1;
+  return announce(db, rows);
 }
 
 export async function settleRound(
@@ -120,10 +133,10 @@ export async function settleRound(
   id: string,
   settlement: RoundSettlement,
 ): Promise<boolean> {
-  const { rowCount } = await db.query(
+  const { rows } = await db.query<{ conversation_id: string }>(
     `UPDATE thread_checks SET state = $2, findings = $3, reason = $4, tokens = $5,
        cost_usd = $6, finished_at = now()
-     WHERE id = $1 AND state IN ('pending', 'running')`,
+     WHERE id = $1 AND state IN ('pending', 'running') RETURNING conversation_id`,
     [
       id,
       settlement.state,
@@ -133,15 +146,16 @@ export async function settleRound(
       settlement.costUsd,
     ],
   );
-  return rowCount === 1;
+  return announce(db, rows);
 }
 
 export async function markFixSent(db: Queryable, id: string, fixRunId: string): Promise<boolean> {
-  const { rowCount } = await db.query(
-    `UPDATE thread_checks SET fix_run_id = $2 WHERE id = $1 AND fix_run_id IS NULL`,
+  const { rows } = await db.query<{ conversation_id: string }>(
+    `UPDATE thread_checks SET fix_run_id = $2 WHERE id = $1 AND fix_run_id IS NULL
+     RETURNING conversation_id`,
     [id, fixRunId],
   );
-  return rowCount === 1;
+  return announce(db, rows);
 }
 
 export async function endedRounds(db: Queryable): Promise<RunningRound[]> {
@@ -196,4 +210,17 @@ export async function usageOfChat(
     tokens: row?.tokens == null ? null : Number(row.tokens),
     costUsd: row?.cost == null ? null : Number(row.cost),
   };
+}
+
+export async function openRoundsOf(
+  db: Queryable,
+  threadId: string,
+): Promise<{ id: string; chatId: string | null }[]> {
+  const { rows } = await db.query<{ id: string; chat_id: string | null }>(
+    `SELECT k.id, k.chat_id FROM thread_checks k
+     JOIN chat_asks a ON a.id = k.task_ask_id AND a.state = 'waiting'
+     WHERE k.conversation_id = $1 AND k.state IN ('pending', 'running')`,
+    [threadId],
+  );
+  return rows.map((row) => ({ id: row.id, chatId: row.chat_id }));
 }
