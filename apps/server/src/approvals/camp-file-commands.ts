@@ -58,7 +58,6 @@ interface FileCommand {
   mode: string | null;
 }
 
-const HIDDEN = 'hidden';
 export const HIDDEN_FILES_REASON =
   'A file command that reaches a link, a nested repository or node_modules always asks';
 export const PLAIN_AGENT_ASK = 'This command requires approval';
@@ -202,13 +201,18 @@ function readParts(command: string): FileCommand[] | null {
   return reads;
 }
 
+interface CampFiles {
+  paths: string[];
+  hidden: boolean;
+}
+
 export function campFileCommand(
   command: string,
   cwd: string,
   home: string,
   roots: readonly RequestRoot[],
   files: FileLister,
-): string[] | typeof HIDDEN | null {
+): CampFiles | null {
   const reads = readParts(command);
   if (reads === null) return null;
   const changed: string[] = [];
@@ -227,8 +231,9 @@ export function campFileCommand(
     known &&= placed.every((target) => changeable(roots, target));
     changed.push(...placed);
   }
-  if (hides) return HIDDEN;
-  return known ? [...new Set(changed)] : null;
+  const paths = [...new Set(changed)];
+  if (hides) return { paths, hidden: true };
+  return known ? { paths, hidden: false } : null;
 }
 
 export function campFilesAsEdit(
@@ -239,16 +244,17 @@ export function campFilesAsEdit(
 ): Decision | null {
   if (posture !== 'edits' || request.kind !== 'execute' || !request.command) return null;
   const cwd = commandCwd(request);
-  const paths = campFileCommand(request.command, cwd, request.home, request.roots, files);
-  if (paths === null) return null;
-  if (paths === HIDDEN) return { verdict: 'ask', reason: HIDDEN_FILES_REASON };
+  const found = campFileCommand(request.command, cwd, request.home, request.roots, files);
+  if (found === null) return null;
   const decided = decideEdit({
     ...request,
     kind: 'edit',
     toolKind: 'edit',
     command: null,
-    paths,
+    paths: found.paths,
     diffs: [],
   });
+  if (decided.verdict === 'reject') return decided;
+  if (found.hidden) return { verdict: 'ask', reason: HIDDEN_FILES_REASON };
   return decided.verdict === 'ask' ? null : decided;
 }

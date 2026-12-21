@@ -138,6 +138,15 @@ describe('decide() for a command that only changes camp files in Accept edits', 
     }
   });
 
+  it('refuses a hidden-file command as it refuses the edit, when the run rejects edits', async () => {
+    const shell = await parseShell('cp -r web out');
+    const hiding: FileLister = { ...files, hidden: (target) => target === `${ROOT}/web` };
+    const options = { shell, files: hiding, sparkRules: { rules: userRules('{}'), once: [] } };
+    const rejecting = { allow: [], reject: [{ kind: 'edit' as const }] };
+    const decided = await decide('edits', run('cp -r web out'), rejecting, [], options);
+    expect(decided.verdict).toBe('reject');
+  });
+
   it('leaves a command the agent asked about with its own reason to the card', async () => {
     expect(await decided('edits', 'mkdir x', userRules('{}'), { agentAsks: true })).toEqual({
       verdict: 'ask',

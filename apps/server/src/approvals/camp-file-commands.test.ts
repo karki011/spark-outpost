@@ -47,7 +47,9 @@ const files: FileLister = {
 const unlisted: FileLister = { ...files, tree: () => null };
 
 function changes(command: string, lister: FileLister = files) {
-  return campFileCommand(command, CAMP, '/Users/me', ROOTS, lister);
+  const found = campFileCommand(command, CAMP, '/Users/me', ROOTS, lister);
+  if (found === null) return null;
+  return found.hidden ? 'hidden' : found.paths;
 }
 
 describe('campFileCommand', () => {
