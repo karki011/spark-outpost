@@ -45,7 +45,7 @@ Plain folders offer **Make it a git repository**.
 
 **Sent** confirms receipt; **Retry** reuses the message ID.
 
-Markdown styles as you type; select text or open **+ → Formatting** ([keys](keyboard-shortcuts.md#chats)). Agent setup is in **…** under the box.
+Select text or open **+ → Formatting** for [Markdown shortcuts](keyboard-shortcuts.md#chats). **Exit code block** continues below. Find **Agent setup** under **…**.
 
 A folder with hooks or MCP servers asks **Trust this folder?**: **Trust**, **Not now** or **Review**.
 

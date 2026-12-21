@@ -10,6 +10,8 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 
 ## Chats
 
+Start code with three backticks on a line. Choose **Exit code block** or type three backticks on their own line and press **Enter** to continue below.
+
 | Keys                            | Action                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------ |
 | **⌘N** (desktop), **⇧⌘O** (web) | New chat                                                                 |
@@ -28,7 +30,7 @@ On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** 
 | **/** mid-message, **Tab**      | Pick a repo skill, `/model`, `/effort`, `/mcp` or `/fresh`               |
 | **@** / **/**                   | Add a file / run a command                                               |
 | **⌘B** / **⌘I** / **⌘⇧X**       | Bold / italic / strikethrough                                            |
-| **Enter** / **⌘Enter**          | Code block: new line / send                                              |
+| **Enter** / **⌘Enter**          | In a code block or on its closing line, add a line / send                |
 | **⌘⇧Y**                         | Jump to the card that waits for you                                      |
 | **⌘D**                          | Open the **Changes** drawer                                              |
 | **⌘⇧A**                         | Add selected text to the chat or prompt                                  |

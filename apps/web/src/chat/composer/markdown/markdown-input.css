@@ -116,6 +116,21 @@
   color: var(--text);
 }
 
+.mdf-exit {
+  display: block;
+  margin: 0 8px 4px auto;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--raise);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mdf-exit:hover,
+.mdf-exit:focus-visible {
+  color: var(--accent-text);
+}
+
 .mdf-bar {
   display: flex;
   align-items: center;

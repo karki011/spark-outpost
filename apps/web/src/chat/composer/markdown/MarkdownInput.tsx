@@ -17,6 +17,7 @@ import type { ToolAction } from './format-tools.tsx';
 import { LinkEditor } from './LinkEditor.tsx';
 import { MarkdownMirror } from './MarkdownMirror.tsx';
 import {
+  exitCodeBlock,
   linkEdit,
   linkTarget,
   toggleCodeBlock,
@@ -38,6 +39,7 @@ interface MarkdownInputProps extends TextareaProps {
   ref: RefObject<HTMLTextAreaElement | null>;
   value: string;
   formatting: boolean;
+  allowCodeExit?: boolean;
   ghost?: string | null;
 }
 
@@ -75,6 +77,7 @@ export function MarkdownInput({
   ref,
   value,
   formatting,
+  allowCodeExit = false,
   ghost = null,
   id,
   onKeyDown,
@@ -96,6 +99,10 @@ export function MarkdownInput({
   const caret = selection.end > selection.start ? selection.start + 1 : selection.start;
   const showFloat = focused && !formatting && link === null && selection.end > selection.start;
   const showMarks = formatting || showFloat;
+  const exit = useMemo(
+    () => (allowCodeExit && selection.start === selection.end ? exitCodeBlock(value, caret) : null),
+    [allowCodeExit, value, caret, selection.start, selection.end],
+  );
   const active = useMemo(
     () => (showMarks ? marksAt(value, caret) : NO_MARKS),
     [value, caret, showMarks],
@@ -228,6 +235,20 @@ export function MarkdownInput({
           }}
         />
       </div>
+      {exit && (
+        <button
+          type="button"
+          className="mdf-exit"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (!ref.current) return;
+            applyEdit(ref.current, exit);
+            track(ref.current);
+          }}
+        >
+          Exit code block <span aria-hidden="true">↵</span>
+        </button>
+      )}
       {showFloat && <SelectionToolbar toolbarRef={floatRef} active={active} onAction={run} />}
       {link && (
         <LinkEditor

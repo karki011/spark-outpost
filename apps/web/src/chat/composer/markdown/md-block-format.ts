@@ -1,3 +1,4 @@
+import { FENCE } from '../../markdown/markdown-blocks.ts';
 import { codeFence } from './backticks.ts';
 import type { Edit } from './md-format.ts';
 import { lineAt, scanLines } from './md-lines.ts';
@@ -63,7 +64,8 @@ export function toggleLinePrefix(
   return { ...range, insert, selectStart: range.start, selectEnd: range.start + insert.length };
 }
 
-function enclosingFence(text: string, caret: number): LineRange | null {
+function enclosingFence(text: string, caret: number) {
+  if (!text.includes('```') && !text.includes('~~~')) return null;
   const lines = scanLines(text);
   const index = lineAt(lines, caret);
   const block = lines[index]?.block;
@@ -73,14 +75,34 @@ function enclosingFence(text: string, caret: number): LineRange | null {
   let close = open + 1;
   while (close < lines.length && lines[close]!.block !== 'fence-close') close += 1;
   const last = lines[Math.min(close, lines.length - 1)]!;
-  return { start: lines[open]!.start, end: last.start + last.text.length };
+  const first = lines[open]!;
+  return {
+    start: first.start,
+    end: last.start + last.text.length,
+    closed: close < lines.length,
+    opener: first.text,
+  };
+}
+
+export function exitCodeBlock(text: string, caret: number): Edit | null {
+  const fence = enclosingFence(text, caret);
+  if (!fence) return null;
+  const { end, closed, opener } = fence;
+  const marker = FENCE.exec(opener)![1]!;
+  const insert = closed
+    ? end === text.length
+      ? '\n'
+      : ''
+    : (text.endsWith('\n') ? '' : '\n') + marker + '\n';
+  const next = end + (insert.length || 1);
+  return { start: end, end, insert, selectStart: next, selectEnd: next };
 }
 
 export function toggleCodeBlock(text: string, start: number, end: number): Edit {
   const fence = enclosingFence(text, start);
   if (fence) {
     const lines = text.slice(fence.start, fence.end).split('\n');
-    const closed = lines.length > 1 && /^ {0,3}(`{3,}|~{3,})\s*$/.test(lines.at(-1)!);
+    const { closed } = fence;
     const insert = lines.slice(1, closed ? -1 : undefined).join('\n');
     return { ...fence, insert, selectStart: fence.start, selectEnd: fence.start + insert.length };
   }

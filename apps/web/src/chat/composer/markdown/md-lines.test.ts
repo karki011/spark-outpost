@@ -69,6 +69,13 @@ describe('inline styling', () => {
 });
 
 describe('lines', () => {
+  it('keeps a same-line triple backtick span inline', () => {
+    const text = '```hello```\nnormal';
+    expect(scanLines(text).map((line) => line.block)).toEqual(['text', 'text']);
+    expect(inCodeBlock(text, text.length)).toBe(false);
+    expect(inline('```hello```')).toBe('[marker:```][code:hello][marker:```]');
+  });
+
   it('tracks fenced code blocks, including one left open', () => {
     const text = 'intro\n```ts\nconst a = 1;\n```\n> quote\n- item\n1. first\n# Title\n~~~\nopen';
     expect(scanLines(text).map((line) => line.block)).toEqual([
@@ -99,12 +106,12 @@ describe('lines', () => {
     expect(show(lineSpans('## Plan', 'heading'))).toBe('[marker:##] [strong:Plan]');
   });
 
-  it('says when the caret is inside a code block or on its opening fence', () => {
+  it('says when the caret is inside a code block or on either fence', () => {
     const text = 'a\n```\ncode\n```\nb';
     expect(inCodeBlock(text, 0)).toBe(false);
     expect(inCodeBlock(text, 5)).toBe(true);
     expect(inCodeBlock(text, 8)).toBe(true);
-    expect(inCodeBlock(text, 14)).toBe(false);
+    expect(inCodeBlock(text, 14)).toBe(true);
     expect(inCodeBlock(text, text.length)).toBe(false);
     expect(inCodeBlock('```\nstill open', 14)).toBe(true);
   });

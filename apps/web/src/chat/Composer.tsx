@@ -461,6 +461,7 @@ export function Composer({
         />
       )}
       <MarkdownInput
+        allowCodeExit
         ref={textareaRef}
         formatting={formatting}
         ghost={suggestion.ghost}
