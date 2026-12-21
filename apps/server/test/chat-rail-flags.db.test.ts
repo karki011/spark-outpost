@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { sentOutParts } from '@spark-outpost/contracts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { decideRailFlag } from '../src/projects/rail-flag-decision.ts';
 import { OUTSIDE_FILE } from './fake-acp-rails.ts';
@@ -168,13 +169,15 @@ describe('Spark moderates Bypass permissions', { timeout: 120_000 }, () => {
     expect(detail!.railFlags ?? []).toEqual([
       expect.objectContaining({
         rail: 'sent_out',
-        title: expect.stringMatching(/sent data to collect\.example\.net after reading .*\.env$/),
+        title: expect.stringContaining('sent data to collect.example.net after reading '),
         paths: ['to collect.example.net'],
         inside: false,
         status: 'open',
         turnRunId: runId,
       }),
     ]);
+    const read = sentOutParts(detail!.railFlags![0]!.title)?.read?.split(', ');
+    expect(read).toContain('.env');
     const cards = await t.db.query(
       `SELECT 1 FROM approvals a JOIN runs r ON r.id = a.run_id
        WHERE r.conversation_id = $1 AND a.decided_by NOT IN ('level', 'allowlist', 'run_rule')`,
