@@ -16,7 +16,7 @@ import {
 } from './request-place.ts';
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
-import { writeTargets } from './write-targets.ts';
+import { placedWriteTargets, writeTargets } from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
 export const OUTSIDE_WRITE_REASON = 'Changing files outside the repo always asks';
@@ -84,7 +84,9 @@ function outsideWrites(request: ApprovalRequest): string[] | null {
   const cwd = commandCwd(request);
   const added = worktreeAdds(request.command, cwd, request.home);
   if (added === null) return null;
-  const written = writeTargets(request.command, cwd, request.home) ?? [];
+  const placed = placedWriteTargets(request.command, cwd, request.home);
+  if (placed?.byLiteralPart.some((target) => leavesProject(request, target))) return null;
+  const written = placed?.known ?? [];
   return unique([...written, ...added]).filter((target) => leavesProject(request, target));
 }
 
