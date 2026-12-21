@@ -177,7 +177,7 @@ export function WorkflowViewBody(props: WorkflowViewBodyProps) {
                 >
                   <span className="wf-runs-when">{runWhen(run)}</span>
                   <span className="wf-runs-note">{sourceLine(run)}</span>
-                  <RunState status={run.status} />
+                  <RunState status={run.status} usageWaitUntil={run.usageWaitUntil} />
                 </button>
               </li>
             ))}

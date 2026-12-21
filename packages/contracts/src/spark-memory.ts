@@ -45,6 +45,7 @@ export type MemoryCommand = z.infer<typeof memoryCommandSchema>;
 
 export const memoryOutcomeSchema = z.enum([
   'added',
+  'updated',
   'duplicate',
   'full',
   'secret',

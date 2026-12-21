@@ -7,13 +7,27 @@ describe('the note about reverted files', () => {
   it('groups paths by the run they were reverted from', () => {
     expect(
       revertNote([
-        { runNumber: 1, path: 'a.ts' },
-        { runNumber: 1, path: 'b.ts' },
-        { runNumber: 3, path: 'c.ts' },
+        { runNumber: 1, path: 'a.ts', skipped: false },
+        { runNumber: 1, path: 'b.ts', skipped: false },
+        { runNumber: 3, path: 'c.ts', skipped: false },
       ]),
     ).toBe(
       'The user reverted these files to how they were before run 1: a.ts, b.ts.\n' +
         'The user reverted these files to how they were before run 3: c.ts.\n' +
+        'Re-read them before editing.',
+    );
+  });
+
+  it('names the files a whole-run revert left because they changed after the run', () => {
+    expect(
+      revertNote([
+        { runNumber: 2, path: 'a.ts', skipped: false },
+        { runNumber: 2, path: 'b.ts', skipped: true },
+        { runNumber: 2, path: 'c.ts', skipped: true },
+      ]),
+    ).toBe(
+      'The user reverted these files to how they were before run 2: a.ts.\n' +
+        'These files changed after run 2 and were left as they are: b.ts, c.ts.\n' +
         'Re-read them before editing.',
     );
   });

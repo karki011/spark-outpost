@@ -55,50 +55,74 @@ async function commitsMadeHere(root: string): Promise<Set<string>> {
   return made;
 }
 
-async function newestImportedCommit(
+async function importedCommits(
   root: string,
   start: string,
   head: string,
   stacked: readonly string[],
-): Promise<string | null> {
+): Promise<string[]> {
   const arrived = lines(await maybe(root, ['rev-list', '--topo-order', head, '--not', start]));
-  if (arrived.length === 0) return null;
+  if (arrived.length === 0) return [];
   const shared = await sharedRefExclusions(root, stacked);
   const own = new Set(lines(await maybe(root, ['rev-list', head, '--not', start, ...shared])));
   const madeHere = await commitsMadeHere(root);
-  return arrived.find((commit) => !own.has(commit) && !madeHere.has(commit)) ?? null;
+  return arrived.filter((commit) => !own.has(commit) && !madeHere.has(commit));
 }
 
 async function treeOf(root: string, commit: string): Promise<string | null> {
   return maybe(root, ['rev-parse', '--verify', '-q', `${commit}^{tree}`]);
 }
 
-async function startWorkOnto(
-  root: string,
-  start: string,
-  snapshot: string,
-  imported: string,
-): Promise<string> {
-  if ((await treeOf(root, start)) === (await treeOf(root, snapshot))) return imported;
+async function mergedTree(root: string, ours: string, theirs: string, base?: string) {
+  const forced = base ? [`--merge-base=${base}`] : [];
   try {
     const { stdout } = await run(
       'git',
-      [
-        '-C',
-        root,
-        'merge-tree',
-        '--write-tree',
-        '--no-messages',
-        `--merge-base=${start}`,
-        imported,
-        snapshot,
-      ],
+      ['-C', root, 'merge-tree', '--write-tree', '--no-messages', ...forced, ours, theirs],
       { env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } },
     );
-    return stdout.split('\n')[0]!.trim() || imported;
+    return stdout.split('\n')[0]!.trim() || null;
   } catch {
-    return imported;
+    return null;
   }
+}
+
+const MERGE_PROBES = 8;
+const REFLOG_ROW = /^([0-9a-f]+)\tHEAD@\{(\d+)\}$/;
+
+async function headWhen(root: string, commit: string): Promise<string | null> {
+  const time = Number(await maybe(root, ['show', '-s', '--format=%ct', commit]));
+  if (!Number.isFinite(time)) return null;
+  const rows = lines(await maybe(root, ['log', '-g', '--format=%H%x09%gd', '--date=unix', 'HEAD']));
+  for (const row of rows) {
+    const match = REFLOG_ROW.exec(row);
+    const at = Number(match?.[2]);
+    if (at === time) return null;
+    if (at < time) return match![1]!;
+  }
+  return null;
+}
+
+async function newestImportIn(
+  root: string,
+  start: string,
+  end: string,
+  imports: readonly string[],
+): Promise<string | null> {
+  const headAtEnd = await headWhen(root, end);
+  if (headAtEnd) {
+    const reached = new Set(lines(await maybe(root, ['rev-list', headAtEnd, '--not', start])));
+    return imports.find((commit) => reached.has(commit)) ?? null;
+  }
+  const endTree = await treeOf(root, end);
+  for (const imported of imports.slice(0, MERGE_PROBES)) {
+    if ((await mergedTree(root, end, imported)) === endTree) return imported;
+  }
+  return null;
+}
+
+async function startWorkOnto(root: string, snapshot: string, imported: string): Promise<string> {
+  return (await mergedTree(root, imported, snapshot)) ?? imported;
 }
 
 async function runBase(
@@ -106,13 +130,15 @@ async function runBase(
   snapshot: string,
   head: string | null,
   stacked: readonly string[],
+  end: string | null = null,
 ): Promise<string> {
   if (!head) return snapshot;
   const start = await maybe(root, ['rev-parse', '--verify', '-q', `${snapshot}^1`]);
   if (!start || start === head) return snapshot;
-  const imported = await newestImportedCommit(root, start, head, stacked);
+  const imports = await importedCommits(root, start, head, stacked);
+  const imported = end ? await newestImportIn(root, start, end, imports) : (imports[0] ?? null);
   if (!imported) return snapshot;
-  return startWorkOnto(root, start, snapshot, imported);
+  return startWorkOnto(root, snapshot, imported);
 }
 
 export async function liveRunBase(
@@ -132,4 +158,17 @@ export async function runBaseUntil(
   if (!until) return liveRunBase(root, snapshot, stacked);
   const head = await maybe(root, ['rev-parse', '--verify', '-q', `${until}^1`]);
   return runBase(root, snapshot, head, stacked);
+}
+
+export async function revertBase(
+  root: string,
+  snapshot: string,
+  until: string | null,
+  end: string,
+  stacked: readonly string[] = [],
+): Promise<string> {
+  const head = until
+    ? await maybe(root, ['rev-parse', '--verify', '-q', `${until}^1`])
+    : await headCommit(root);
+  return runBase(root, snapshot, head, stacked, end);
 }

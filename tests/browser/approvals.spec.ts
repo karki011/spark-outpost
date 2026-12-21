@@ -121,7 +121,7 @@ test('asks before a command and runs it after Allow, from the keyboard', async (
   await send(page, 'Run the tests #approve');
   const approval = card(page, /^Run .+\?$/);
   await expect(approval).toBeVisible({ timeout: 15_000 });
-  await expect(approval.locator('pre')).toHaveText('pnpm lint -- groupMessages');
+  await expect(approval.locator('.appr-h code')).toHaveText('pnpm lint -- groupMessages');
   await expect(approval).not.toContainText("It isn't on the camp's allowlist yet");
   await approval.getByRole('button', { name: 'Details' }).click();
   await expect(approval).toContainText("It isn't on the camp's allowlist yet");
@@ -268,10 +268,11 @@ test('reverts an allowed edit after one confirmation', async ({ page }) => {
   await page.getByRole('button', { name: 'Revert to before this run' }).click();
   const confirm = page.getByRole('group', { name: 'Revert to before this run' });
   await expect(confirm).toContainText('Revert 1 file?');
-  await expect(confirm.getByRole('listitem')).toHaveText('notes.txt changed');
   await expect(confirm.getByRole('button', { name: 'Revert', exact: true })).toBeFocused();
+  await confirm.getByRole('button', { name: 'Files' }).press('Enter');
+  await expect(confirm.getByRole('listitem')).toHaveText('notes.txt changed');
   await shot(page, 'revert-confirm');
-  await page.keyboard.press('Enter');
+  await confirm.getByRole('button', { name: 'Revert', exact: true }).press('Enter');
   await expect(page.getByText('Reverted 1 file.')).toBeVisible();
   expect(readFileSync(notes(), 'utf8')).toBe('Remember the milk\n');
 });

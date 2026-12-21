@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { modeKind, modePosture, type AgentModeOption } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
+import { STEP_ASK_RUN_REASON } from '../approvals/ask-run.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
 import { saveSnapshot, savedSnapshot, type RunSnapshot } from '../persistence/run-snapshots.ts';
 import { backupBeforeEdit, snapshotOtherRoots, snapshotRun } from '../projects/run-changes.ts';
@@ -36,6 +37,7 @@ export interface AskRunOptions {
   onTimeout: () => void;
   observations?: RunObservations | undefined;
   researchCopies?: string | undefined;
+  steerNote?: ((note: string) => Promise<unknown>) | undefined;
 }
 
 export interface AskTurn {
@@ -43,6 +45,7 @@ export interface AskTurn {
   workflowStep?: boolean | undefined;
   testRun?: boolean | undefined;
   reviewRun?: boolean | undefined;
+  unattended?: boolean | undefined;
   stepEdits?: boolean | undefined;
   stepUpdatesBase?: boolean | undefined;
 }
@@ -84,6 +87,7 @@ function gateBasics(options: AskRunOptions) {
     ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     onTimeout: options.onTimeout,
     ...(options.observations ? { observations: options.observations } : {}),
+    ...(options.steerNote ? { steerNote: options.steerNote } : {}),
   };
 }
 
@@ -102,10 +106,12 @@ export function prepareAskRun(options: AskRunOptions, turn: AskTurn): ApprovalGa
     ...gateBasics(options),
     posture: 'read_only',
     askRun: true,
+    ...(turn.unattended ? { unattended: true } : {}),
     ...(turn.testRun ? { holdsSends: true } : {}),
     ...(turn.reviewRun
       ? { readsOnly: true, onRefused: stepRefusals(options), ...reviewReads(options) }
       : {}),
+    ...(turn.workflowStep ? { askRunReason: STEP_ASK_RUN_REASON } : {}),
     ...(turn.workflowStep && turn.stepEdits ? { askEdits: true } : {}),
     ...(turn.workflowStep && turn.stepUpdatesBase ? { askBaseUpdate: true } : {}),
     askAuto: async () =>
@@ -130,6 +136,7 @@ export function prepareSparkWorkRun(options: AskRunOptions, turn: AskTurn): Appr
     posture,
     changesProject: true,
     workRun: true,
+    ...(turn.unattended ? { unattended: true } : {}),
     ...(turn.testRun ? { holdsSends: true } : {}),
     backup: async () => undefined,
   });

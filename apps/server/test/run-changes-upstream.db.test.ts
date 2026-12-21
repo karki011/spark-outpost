@@ -16,6 +16,7 @@ import {
 import { getRun } from '../src/persistence/runs.ts';
 import { snapshotRun } from '../src/projects/run-changes.ts';
 import { createFakeProvider } from '../src/providers/fake.ts';
+import { recordRunEnds } from '../src/workflow/kept-record-writer.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
@@ -121,6 +122,7 @@ describe(
       git(clone, 'fetch', '-q', 'origin');
       git(clone, 'merge', '-q', '--ff-only', 'origin/main');
       await write(clone, 'app.ts', 'two\n');
+      await recordRunEnds(t.db, t.workspaceId, runId);
 
       expect(await runFiles(runId)).toEqual(['modified app.ts']);
       const task = taskChangesSchema.parse(

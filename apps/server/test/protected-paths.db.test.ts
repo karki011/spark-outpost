@@ -188,6 +188,22 @@ describe('agent instruction files', () => {
   });
 });
 
+describe('a command card with a reason', () => {
+  it('is never allowed for the whole camp', async () => {
+    const run = await doRun(t, root, 'go', 'hands-off');
+    const stop = new AbortController();
+    const request = { ...commandRequest(root, 'echo hi >> AGENTS.md'), options: OPTIONS };
+    const asked = gateFor(run.runId).gate.review(request, stop.signal);
+    const id = await pendingFor(run.runId);
+    const campWide = { optionId: 'allow', scope: 'project' } as const;
+    await expect(decideApproval(t.db, t.workspaceId, id, campWide)).rejects.toThrow(
+      'A command that always asks is allowed one at a time.',
+    );
+    stop.abort();
+    expect(await asked).toMatchObject({ outcome: 'cancelled' });
+  });
+});
+
 describe('git hooks and git config', () => {
   it('asks in Full auto, allows once only, and never for the chat', async () => {
     const run = await doRun(t, root, 'go', 'full-auto');

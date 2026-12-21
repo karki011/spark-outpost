@@ -52,7 +52,7 @@ export const threadPullRequestSchema = z.object({
 });
 export type ThreadPullRequest = z.infer<typeof threadPullRequestSchema>;
 
-export const threadResultSchema = z.enum(['done', 'partial', 'blocked']);
+export const threadResultSchema = z.enum(['done', 'partial', 'blocked', 'request_review']);
 export type ThreadResult = z.infer<typeof threadResultSchema>;
 
 export const threadReportSchema = z.object({
@@ -92,6 +92,10 @@ export function reportBlocked(
 ): boolean {
   if (report.result !== null) return report.result === 'blocked';
   return saysNothing(report.changed) && !saysNothing(report.blockers);
+}
+
+export function reportAsksForReview(stored: Pick<ThreadReport, 'reason' | 'result'>): boolean {
+  return stored.reason === null && stored.result === 'request_review';
 }
 
 export function reportStatus(
@@ -206,6 +210,14 @@ export function startedThreadsLine(titles: readonly string[]): string {
 export function sentToChatLine(chat: string, body: string, state: ChatAskState | null): string {
   if (state === null) return `Sent to ${chat}: ${firstLine(body)}`;
   return `Asked ${chat}: ${firstLine(body)} · ${ASK_STATE_WORDS[state]}`;
+}
+
+export const SPARK_WRITTEN_MARK = '[Written by Spark, not by the user.]';
+
+export const SPARK_NOTE_LINE = 'Note from Spark';
+
+export function withoutSparkMark(body: string): string {
+  return body.replaceAll(SPARK_WRITTEN_MARK, '');
 }
 
 export function fromChatLine(chat: string, body: string): string {

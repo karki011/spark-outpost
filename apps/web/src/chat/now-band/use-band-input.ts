@@ -14,6 +14,7 @@ import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
 import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
 import { hideSecrets } from '../status/status-text.ts';
+import { usageWaitLine } from '../wait-label.ts';
 import { stepKind, UNNAMED_COMMAND } from '../status/step-activity.ts';
 import { latestWork, type LiveReport, type StatusStore } from '../status/status-store.ts';
 import { activeRun, topLevelRuns } from '../turns.ts';
@@ -92,6 +93,11 @@ function hasShownWork(detail: ConversationDetail, runId: string): boolean {
   );
 }
 
+function usageWait(detail: ConversationDetail, runId: string): string | null {
+  const run = detail.runs.find((candidate) => candidate.id === runId);
+  return run?.status === 'queued' && run.usageWaitUntil ? usageWaitLine(run.usageWaitUntil) : null;
+}
+
 function startedAt(run: Run): number | null {
   const at = Date.parse(run.startedAt ?? run.createdAt);
   return Number.isFinite(at) ? at : null;
@@ -149,7 +155,7 @@ function workflowFact(
       turnRunId,
       workflowRunId: run.id,
       name: run.workflowName,
-      step: currentStep(run, stepMembers(detail, turnRunId)),
+      step: usageWait(detail, turnRunId) ?? currentStep(run, stepMembers(detail, turnRunId)),
       run,
     },
   ];
@@ -192,9 +198,9 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
     turnRun && reportOf(turnRun.id)?.ended !== true
       ? {
           runId: turnRun.id,
-          doing: turnDoing(leadLabel(leads, turnRun.id), work),
+          doing: usageWait(detail, turnRun.id) ?? turnDoing(leadLabel(leads, turnRun.id), work),
           since: startedAt(turnRun),
-          quietSince: quietOf(leads, turnRun.id, work),
+          quietSince: usageWait(detail, turnRun.id) ? null : quietOf(leads, turnRun.id, work),
           stepped: hasShownWork(detail, turnRun.id),
           waitingOn: waitingOn(detail, turnRun),
         }

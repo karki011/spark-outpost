@@ -3,9 +3,9 @@ import { MEMORY_LINE_MAX_LENGTH, type MemorySuggestion } from '@spark-outpost/co
 import { ApiError } from '../../../api/client.ts';
 import { memorySuggestionsApi } from '../../../api/memory-suggestions.ts';
 import type { ReceiptFacts } from '../../../memory/MemoryReceipt.tsx';
-import { WarnIcon } from '../../../ui/icons.tsx';
+import { RefreshIcon, WarnIcon } from '../../../ui/icons.tsx';
 import { targetName } from '../history/history-words.ts';
-import { conflictWords, notSavedWords, offeredUntil } from './suggestion-words.ts';
+import { conflictWords, notSavedWords, offeredUntil, replacesWords } from './suggestion-words.ts';
 import { useAcceptSuggestion, useSuggestionsChange } from './use-memory-suggestions.ts';
 
 interface SuggestionCardProps {
@@ -26,7 +26,9 @@ export function SuggestionCard({ suggestion, onOpenChat, onSaved, onGone }: Sugg
   const dismiss = useSuggestionsChange(memorySuggestionsApi.dismiss);
   const busy = accept.isPending || dismiss.isPending;
   const conflict = conflictWords(suggestion);
+  const replaces = replacesWords(suggestion);
   const where = targetName(suggestion.target);
+  const acceptText = replaces ? 'Update' : 'Accept';
 
   const save = (text: string) => {
     if (attempt.current?.text !== text) {
@@ -68,6 +70,12 @@ export function SuggestionCard({ suggestion, onOpenChat, onSaved, onGone }: Sugg
       <p id={textId} className="mh-candidate-text">
         {suggestion.text}
       </p>
+      {replaces && (
+        <p className="mh-saved">
+          <RefreshIcon />
+          <span>{replaces}</span>
+        </p>
+      )}
       {conflict && (
         <p className="mh-warn">
           <WarnIcon />
@@ -94,11 +102,11 @@ export function SuggestionCard({ suggestion, onOpenChat, onSaved, onGone }: Sugg
           <button
             type="button"
             className="btn primary sm"
-            aria-label={`Accept for ${where}: ${suggestion.text}`}
+            aria-label={`${acceptText} for ${where}: ${suggestion.text}`}
             disabled={busy}
             onClick={() => save(suggestion.text)}
           >
-            Accept
+            {acceptText}
           </button>
           <button
             type="button"
@@ -122,7 +130,7 @@ export function SuggestionCard({ suggestion, onOpenChat, onSaved, onGone }: Sugg
       ) : (
         <form className="ms-edit" onSubmit={submit}>
           <label className="mh-sub" htmlFor={editId}>
-            Line to save for {where}
+            {replaces ? `New words for the line in ${where}` : `Line to save for ${where}`}
           </label>
           <input
             id={editId}

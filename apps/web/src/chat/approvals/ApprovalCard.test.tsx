@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Approval } from '@spark-outpost/contracts';
 import { ApprovalCard } from './ApprovalCard.tsx';
 import { approval, buttonNames } from './test-approval.ts';
@@ -102,13 +102,76 @@ describe('ApprovalCard', () => {
     expect(screen.queryByRole('group')).toBeNull();
   });
 
-  it('asks the question in its title and shows the command once', () => {
+  it('asks the question in its title and shows a short command once', () => {
     const card = show(approval);
     expect(within(card).getByText('pnpm test', { selector: 'code' })).toBeTruthy();
-    expect(within(card).getByText('pnpm test', { selector: 'pre' })).toBeTruthy();
+    expect(card.querySelector('pre')).toBeNull();
     expect(card.textContent).not.toContain('wants to run');
     expect(buttonNames(card)).toEqual(['Yes', 'Always allow in this camp', 'No', 'Details']);
     expect(within(card).queryByRole('status')).toBeNull();
+  });
+
+  it('is a quiet row that says it waits for an answer, with small buttons', () => {
+    const card = show(approval);
+    expect(card.classList.contains('calm')).toBe(true);
+    expect(card.classList.contains('caution')).toBe(false);
+    const described = document.getElementById(card.getAttribute('aria-describedby') ?? '');
+    expect(described?.textContent).toBe('Waiting for your answer.');
+    const yes = within(card).getByRole('button', { name: /^Yes/ });
+    expect(yes.className).toBe('btn soft xs');
+    expect(yes.getAttribute('aria-keyshortcuts')).toBe('Enter');
+    expect(within(card).getByRole('button', { name: /^No/ }).className).toContain('xs');
+  });
+
+  it('shows the whole command under the title when the title shortens it', () => {
+    const command = 'cd web && pnpm test -- --run src/chat/approvals/ApprovalCard.test.tsx';
+    const card = show(
+      { ...approval, title: command, payload: { ...approval.payload, command } },
+      /^Run pnpm test/,
+    );
+    expect(within(card).getByText(command, { selector: 'pre' })).toBeTruthy();
+  });
+
+  it('marks a card outside the camp with a warning icon beside its reason', () => {
+    const command = 'chmod +x ~/scripts/a.sh';
+    const card = show(
+      {
+        ...approval,
+        title: command,
+        payload: { ...approval.payload, command, outsideWrite: '~/scripts/a.sh' },
+        reason: 'This changes ~/scripts/a.sh, which is outside the camp folders',
+        options: [
+          { optionId: 'once', name: 'Allow once', kind: 'allow_once' },
+          { optionId: 'no', name: 'Deny', kind: 'reject_once' },
+        ],
+      },
+      /^Run chmod \+x ~\/scripts\/a\.sh\?$/,
+    );
+    expect(card.classList.contains('caution')).toBe(true);
+    const reason = card.querySelector('.appr-caution');
+    expect(reason?.querySelector('svg')).toBeTruthy();
+    expect(reason?.textContent).toBe(
+      'This changes ~/scripts/a.sh, which is outside the camp folders, whatever your permissions.',
+    );
+    expect(buttonNames(card)).toEqual(['Allow once', 'Allow for this session', 'Deny', 'Details']);
+  });
+
+  it('answers from the keyboard: Enter allows and Escape denies', async () => {
+    const decided: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        decided.push(`${String(url)} ${String(init?.body)}`);
+        return new Response('{}', { status: 500 });
+      }),
+    );
+    const card = show(approval);
+    const heading = card.querySelector<HTMLElement>('.appr-h')!;
+    expect(heading.tabIndex).toBe(0);
+    heading.focus();
+    fireEvent.keyDown(heading, { key: 'Escape' });
+    await waitFor(() => expect(decided.join()).toContain('"optionId":"no"'));
+    vi.unstubAllGlobals();
   });
 
   it('keeps the folder and the allowlist note folded under Details', () => {

@@ -69,6 +69,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.turn-working-repeat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--warn);
+}
+
+.turn-working-repeat svg {
+  flex: none;
+}
+
 .turn-working-stop {
   margin-left: auto;
   font-size: 12px;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PrWatch } from '@spark-outpost/contracts';
-import { keptAtLine, keptLine, pullReferences } from './result-model.ts';
+import { CHECKPOINT_OPTION, type Approval, type PrWatch } from '@spark-outpost/contracts';
+import { keptAtLine, keptLine, pullReferences, revertedLine } from './result-model.ts';
 
 const watch = (number: number, via: PrWatch['opened']['via'], at: string, draft = false) =>
   ({
@@ -39,5 +39,19 @@ describe('result line', () => {
     expect(keptAtLine({ branch: 'spark/notes-1', commit: null })).toBe(
       'spark/notes-1 · not committed',
     );
+  });
+
+  it('says a turn kept by its mode and reverted later was reverted, not kept', () => {
+    const decided = (decisionOptionId: string, decidedBy: Approval['decidedBy']) =>
+      ({
+        status: 'allowed',
+        decidedBy,
+        decisionOptionId,
+        payload: { checkpoint: { kind: 'accept', keptBy: 'full-auto' } },
+      }) as unknown as Approval;
+    expect(revertedLine(decided(CHECKPOINT_OPTION.keep, 'level'))).toBe(
+      'Reverted to before this run.',
+    );
+    expect(revertedLine(decided(CHECKPOINT_OPTION.revert, 'user'))).toBe('Reverted the changes.');
   });
 });

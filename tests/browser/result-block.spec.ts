@@ -82,8 +82,11 @@ test('Full auto → PR ends in one result line with a PR reference and no publis
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const more = page.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`);
   await expect(more).toContainText('Kept by Full auto → PR.');
-  await expect(more.getByRole('button', { name: 'Open the diff of notes.txt' })).toBeVisible();
-  await expect(more.getByRole('button', { name: 'Bring changes into main' })).toBeVisible();
+  await expect(more.getByRole('list', { name: 'Kept files' })).toHaveText('notes.txt modified');
+  const now = more.getByRole('region', { name: 'Its files now' });
+  await expect(now.getByRole('button', { name: 'Open the diff of notes.txt' })).toBeVisible();
+  await expect(now.getByRole('button', { name: 'Bring changes into main' })).toBeVisible();
+  await expect(now.getByRole('list', { name: 'Kept files' })).toHaveCount(0);
   await expect(more.getByRole('link', { name: 'Pull request #1, Open' })).toHaveText(
     'PR #1 · Open',
   );

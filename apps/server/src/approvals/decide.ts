@@ -25,6 +25,7 @@ import {
   sparkRuleRefusal,
 } from './gh-rule-decisions.ts';
 import { modeAllows } from './mode-allows.ts';
+import { campFilesAsEdit } from './camp-file-commands.ts';
 import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
 import { slackAsked, slackcliDecision } from './slackcli-rules.ts';
@@ -49,9 +50,9 @@ import {
   touchesSparkRules,
 } from './browser-data.ts';
 import { changesCrewFolders, CREW_FOLDER_REASON } from './crew-folders.ts';
-import { place, placedLabel } from './request-place.ts';
+import { place } from './request-place.ts';
 import { readsSparkData, SPARK_DATA_READ_REASON } from './spark-data-reads.ts';
-import { alwaysAsk, type RailFound } from './rails.ts';
+import { alwaysAsk, railAsked } from './rails.ts';
 import type { ShellScript } from './shell-parse.ts';
 import { withResolvedVariables } from './shell-variables.ts';
 import { isFloorRuleId, type FloorRuleId } from '../spark-rules/rule-ids.ts';
@@ -141,6 +142,7 @@ export interface DecideOptions {
   changesProject?: boolean;
   files?: FileLister;
   askRun?: boolean;
+  askRunReason?: string;
   askEdits?: boolean;
   readsOnly?: boolean;
   baseUpdate?: BaseUpdate | null;
@@ -155,6 +157,7 @@ export interface DecideOptions {
   outsideWriteGrant?: boolean;
   shell?: ShellScript | null;
   agentAsks?: boolean;
+  agentAsksPlainly?: boolean;
   powershell?: boolean;
   readAs?: string | null;
   publish?: PublishContext;
@@ -231,7 +234,7 @@ function fixedRefusal(
     (options.askEdits === true && stepEditInside(request)) || updating?.kind === 'allow';
   const reviewing = options.readsOnly === true && request.kind === 'execute';
   const asking = options.askRun && !editing && !reviewing ? askRunChange(request, view) : null;
-  if (asking) return asking;
+  if (asking) return options.askRunReason ?? asking;
   const reviewed = options.readsOnly
     ? reviewReadRefusal(request, view, options.shell ?? null)
     : null;
@@ -265,6 +268,7 @@ function matchesRule(request: ApprovalRequest, rule: RunRule): boolean {
 }
 
 const ASK: Decision = { verdict: 'ask', reason: null };
+const AS_EDIT: DecideOptions = { shell: null, readAs: null, agentAsks: false };
 
 export const POWERSHELL_REASON =
   "Spark can't read PowerShell commands yet, so on Windows it asks before each Codex command";
@@ -429,10 +433,17 @@ function byMode(
   if (request.kind === 'other' && request.title === ENTER_PLAN_MODE_TITLE) {
     return { verdict: 'allow', by: 'level', why: ENTER_PLAN_MODE_WHY };
   }
+  const asEdit = () =>
+    campFilesAsEdit(posture, request, files, (edit) =>
+      ruledDecide(posture, edit, runRules, [], { ...options, ...AS_EDIT }),
+    );
+  const campEdit = asEdit();
   if (options.agentAsks && posture !== 'full_access' && request.kind !== 'other') {
-    return agentAsked(request, view, allowlist, options);
+    const asked = campEdit?.verdict !== 'allow' || options.agentAsksPlainly;
+    return (asked && campEdit) || agentAsked(request, view, allowlist, options);
   }
   const pushes = request.command !== null && isGitPush(request.command);
+  if (campEdit) return campEdit;
   if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
   if (readsAtOnce(request, view, options)) {
     return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
@@ -462,15 +473,6 @@ function byMode(
     return unapproved(posture);
   }
   return unapproved(posture);
-}
-
-function railAsked(request: ApprovalRequest, asked: RailFound): Decision {
-  if (asked.rail === 'outside_write') {
-    return { verdict: 'ask', reason: asked.reason, outsideWrite: true };
-  }
-  if (asked.rail !== 'secret') return { verdict: 'ask', reason: asked.reason };
-  const secretFiles = asked.paths.map((target) => placedLabel(request.roots, request.home, target));
-  return { verdict: 'ask', reason: asked.reason, secretFiles: [...new Set(secretFiles)] };
 }
 
 function agentAsked(

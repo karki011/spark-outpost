@@ -42,6 +42,7 @@ export type SparkToolNeed =
   | 'chat_messages'
   | 'threads'
   | 'thread_stop'
+  | 'thread_result'
   | 'calendar_read'
   | 'calendar_edit'
   | 'meetings'

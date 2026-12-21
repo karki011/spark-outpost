@@ -16,7 +16,7 @@ With no [rules](#spark-rules), the default, the mode decides all of this but out
 | **Files in `.sparkignore`**  | Anything you [list](sparkignore.md)                                                                                                      | Reading asks too.                                                                                                       |
 | **Agent instruction files**  | `AGENTS.md`, `CLAUDE.md` at any depth, `.github/copilot-instructions.md`, `.agents/`, `.claude/`, `.codex/`, `.cursor/rules/`, `.spark/` | **Allow once** or **Allow for this chat**.                                                                              |
 | **Git hooks and config**     | Writes into `.git/hooks`, `.git/config`, deleting `.git`, `git config` writes, `--global`                                                | Hold to confirm, in worktrees too. Other `.git` files can't change.                                                     |
-| **Outside the camp folders** | Changes or deletes outside them                                                                                                          | Asks; **Allow for this session** covers later changes, not deletes. Reads, `/tmp`: your mode.                           |
+| **Outside the camp folders** | Changes or deletes outside them, variable paths included                                                                                 | Asks; **Allow for this session** covers later changes, not deletes. Reads, `/tmp`: your mode.                           |
 | **Force pushes**             | `git push --force-with-lease` to a named, non-default branch                                                                             | Hold to confirm; no "always" option. Claude can't, even in **Bypass permissions**.                                      |
 | **Sending a secret value**   | A push, `gh` upload, or site address or text holding a secret file's value                                                               | Hold to confirm, naming the file.                                                                                       |
 
@@ -57,7 +57,7 @@ Rules go in `permissions.allow`, `ask` or `deny`; deny wins, then ask. Unlisted 
 
 Fixed: Spark's ports, the [always refused](#what-is-always-refused) list and the Mac control, Browser pane, Calendar and web address rules.
 
-**Settings → Spark rules** (Mac) sets each rule in your file; **Use recommended rules** adds the table's choices. A refusal shows a [card](cards.md#around-the-result).
+**Settings → Spark rules** (Mac) sets each rule; **Use recommended rules** adds the table's choices. A refusal shows a [card](cards.md#around-the-result).
 
 `spark_rules_edit` asks on the Mac. **Allow for this session**: one file, that chat, your turns, same agent and mode. Outside edits wait for **Review**.
 

@@ -177,12 +177,13 @@ export async function settleChatAsk(
   db: Queryable,
   id: string,
   outcome: AskOutcome,
+  ofRun: string | null = null,
 ): Promise<boolean> {
   return changed(
     db,
     `UPDATE chat_asks SET state = $2, no_reply_reason = $3, settled_at = now()
-     WHERE id = $1 AND state = 'waiting'`,
-    [id, outcome.state, outcome.state === 'no_reply' ? outcome.reason : null],
+     WHERE id = $1 AND state = 'waiting' AND ($4::uuid IS NULL OR run_id = $4)`,
+    [id, outcome.state, outcome.state === 'no_reply' ? outcome.reason : null, ofRun],
   );
 }
 

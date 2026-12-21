@@ -7,7 +7,7 @@ order: 330
 summary: Read the diff in the Changes drawer, undo a run or one file, and bring kept changes into your own checkout.
 ---
 
-Read what the agent changed and keep or undo it. About 2 minutes.
+Keep or undo agent changes. About 2 minutes.
 
 ## Read the diff
 
@@ -18,7 +18,7 @@ Read what the agent changed and keep or undo it. About 2 minutes.
 
 ![The Changes drawer with the file list and a diff](images/chats-and-modes-diff-drawer-light.png)
 
-With several linked repos the list groups by repo and branch; **All repos** narrows it to one.
+With several repos, files group by repo and branch; **All repos** narrows to one.
 
 A file git isn't tracking yet shows **U** and **untracked**.
 
@@ -31,7 +31,7 @@ Big, generated and binary files stay folded until **Load full file** or **Show d
 3. Repeat in any file. **Notes** lists them, with **Edit** and **Delete**.
 4. Select **Add 2 to message**, then send.
 
-The agent gets each file, its lines, code and your note when you send.
+The agent gets each file, line, code and note on send.
 
 Notes stay, marked **In message**, to check the fix against. **Resolve** removes one; editing requeues it.
 
@@ -39,17 +39,19 @@ Notes stay, marked **In message**, to check the fix against. **Resolve** removes
 
 Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, pull request.
 
-| To                                   | Select                                                      |
-| ------------------------------------ | ----------------------------------------------------------- |
-| Undo a run                           | **Revert to before this run**, on a turn that changed files |
-| Undo one file                        | **Revert file**, above its diff                             |
-| Copy kept changes into your checkout | **Bring changes into** _branch_, expanded                   |
-| Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)              |
+| To                                   | Select                                           |
+| ------------------------------------ | ------------------------------------------------ |
+| Undo a run                           | **Revert to before this run**, on a changed turn |
+| Undo one file                        | **Revert file**, above its diff                  |
+| Copy kept changes into your checkout | **Bring changes into** _branch_, expanded        |
+| Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)   |
 
-**Revert file** restores one file, or deletes one the run created. It refuses a file changed since; commits and pushes stay. The agent is told next turn.
+**Revert to before this run** restores the run's own files still as it left them. Ones changed since show as **Skipped**. Without a recorded end, use **Revert file**.
 
-Only the agent's own edits here count and revert, not changes pulled from the main branch. Without git, only its edit tools' changes count; a command's go unseen.
+**Revert file** restores or deletes one file, refusing one changed since. Commits and pushes stay; the agent is told next turn.
 
-Files it wrote elsewhere are listed under **Changed outside this chat's folders**, uncounted.
+Only the agent's own edits count, not main's or another chat's; **Its files now** shows them now. Without git, a command's changes go unseen.
+
+Writes elsewhere show under **Changed outside this chat's folders**, uncounted.
 
 **Next:** [Manage a long chat](compaction.md)

@@ -8,7 +8,7 @@ import {
   decide,
   type ApprovalRequest,
 } from './decide.ts';
-import { ASK_RUN_REASON } from './ask-run.ts';
+import { ASK_RUN_REASON, STEP_ASK_RUN_REASON } from './ask-run.ts';
 
 const ROOT = '/work/app';
 
@@ -72,6 +72,16 @@ describe('decide() in an Ask run', () => {
     'gh pr create',
   ])('refuses a command that changes files: %s', (command) => {
     expect(asking(command)).toEqual({ verdict: 'reject', reason: ASK_RUN_REASON });
+  });
+
+  it('gives a workflow step its own reason, not Ask mode', () => {
+    const step = { askRun: true, askRunReason: STEP_ASK_RUN_REASON };
+    const command = 'X=wf; echo hi > "$HOME/out-$X.txt"';
+    expect(decide('read_only', run(command), NO_RUN_RULES, [], step)).toEqual({
+      verdict: 'reject',
+      reason: STEP_ASK_RUN_REASON,
+    });
+    expect(STEP_ASK_RUN_REASON).not.toContain('Ask mode');
   });
 
   it('refuses edits, moves and deletes', () => {

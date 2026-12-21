@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import type { Approval } from '@spark-outpost/contracts';
-import { ChevronIcon } from '../../ui/icons.tsx';
+import { FoldButton } from '../../ui/FoldButton.tsx';
 import { askReason, fromSandbox } from './ask-reason.ts';
 
 interface DetailsProps {
@@ -75,16 +75,9 @@ export function useApprovalDetails(props: DetailsProps) {
   const lines = detailLines(props);
   const toggle =
     lines.length === 0 ? null : (
-      <button
-        type="button"
-        className="appr-det"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen(!open)}
-      >
+      <FoldButton open={open} controls={id} className="appr-det" onToggle={() => setOpen(!open)}>
         Details
-        <ChevronIcon />
-      </button>
+      </FoldButton>
     );
   const panel = open && lines.length > 0 && (
     <div id={id} className="appr-det-body">

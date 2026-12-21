@@ -264,3 +264,31 @@ it('stops only the Sparks or the whole turn from the line', () => {
   rerender(<TurnActivity {...props} lead={{ label: 'Thinking', since: null }} />);
   expect(document.querySelector('.turn-working-stop')?.textContent).toBe('Esc to stop');
 });
+
+it('shows a usage-limit wait on the working line instead of a ticking turn clock', () => {
+  const stop = vi.fn();
+  const until = new Date(Date.now() + 15 * 60_000).toISOString();
+  const waiting = { ...run, status: 'queued', usageWaitUntil: until } as Run;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TurnActivity
+        run={waiting}
+        subagents={[]}
+        tasks={[]}
+        working
+        waiting={false}
+        background={null}
+        lead={{ label: 'Thinking', since: null }}
+        stops={{ turn: { label: 'Stop the turn', stopping: false, stop }, sparks: null }}
+      />
+    </QueryClientProvider>,
+  );
+  const line = document.querySelector('.turn-working')!;
+  expect(line.querySelector('.turn-working-now')?.textContent).toMatch(
+    /^Waiting for usage limit · resumes at /,
+  );
+  expect(line.textContent).not.toContain('Thinking');
+  expect(line.querySelector('.turn-working-turn')?.hasAttribute('hidden')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Esc to stop' }));
+  expect(stop).toHaveBeenCalledOnce();
+});

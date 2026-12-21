@@ -2,16 +2,16 @@ import { commandDirs, commandTree, findRoots } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
 import { withoutHereText } from './inline-code.ts';
 import { withTempVariable } from './temp-dirs.ts';
-import { redirectTargets } from './write-targets.ts';
+import { installWords, redirectTargets } from './write-targets.ts';
 
 export interface GitControlWrites {
   targets: string[];
   unknown: boolean;
 }
 
-const LAST_IS_DESTINATION = new Set(['cp', 'install', 'ln', 'rsync']);
+const LAST_IS_DESTINATION = new Set(['cp', 'ln', 'rsync']);
 const ALL_WRITTEN = new Set(['mv', 'rm', 'rmdir', 'unlink', 'shred', 'touch', 'tee', 'truncate']);
-const WRITERS = new Set([...LAST_IS_DESTINATION, ...ALL_WRITTEN, 'tar', 'dd']);
+const WRITERS = new Set([...LAST_IS_DESTINATION, ...ALL_WRITTEN, 'install', 'tar', 'dd']);
 const TARGET_DIRECTORY = /^--target-directory=(.+)$/;
 const TAR_DIRECTORY = /^--directory=(.+)$/;
 const TAR_EXTRACTS = /^(?:--extract|--get|-[A-Za-z]*x[A-Za-z]*|[A-Za-z]*x[A-Za-z]*)$/;
@@ -66,6 +66,7 @@ function writtenWords(program: readonly string[]): string[] {
   const name = programName(program);
   const args = program.slice(1);
   if (name === 'mv') return [...targetDirectories(args), ...operands(args)];
+  if (name === 'install') return installWords(args);
   if (LAST_IS_DESTINATION.has(name)) return destinationWords(name, args);
   if (ALL_WRITTEN.has(name)) return operands(args);
   if (name === 'tar') return tarDirectories(args);
@@ -78,7 +79,7 @@ function uncertain(word: string): boolean {
   return UNKNOWN_WORD.test(word) || (GLOB.test(word) && NAMES_GIT_FOLDER.test(` ${word}`));
 }
 
-function writesSomething(command: string, words: readonly string[]): boolean {
+export function writesSomething(command: string, words: readonly string[]): boolean {
   return WRITER_WORD.test(command) || words.some((word) => !DISCARDED.has(word));
 }
 

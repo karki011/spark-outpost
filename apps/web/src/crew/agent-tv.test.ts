@@ -181,6 +181,13 @@ describe('Agent TV caption', () => {
     expect(tvCaption([working])).toEqual({ lead: 'Claude', text: 'edit notes.txt' });
   });
 
+  it('says when a chat agent held by a usage limit resumes', () => {
+    const until = new Date(Date.now() + 15 * 60_000).toISOString();
+    const held = chatAgent(run({ status: 'queued', usageWaitUntil: until }));
+    expect(held.usageWait).toMatch(/^Waiting for usage limit · resumes at /);
+    expect(chatAgent(run({ status: 'queued' })).usageWait).toBeUndefined();
+  });
+
   it('falls back to how the chat’s agent ended', () => {
     expect(tvCaption([chatAgent(run({ status: 'succeeded' }))])).toEqual({
       lead: 'Claude',

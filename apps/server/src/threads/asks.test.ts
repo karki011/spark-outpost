@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { SPARK_WRITTEN_MARK } from '@spark-outpost/contracts';
 import {
   SEND_REFUSALS,
   sendRule,
+  storedMessage,
   type SendFacts,
   type TargetChat,
   type TurnStart,
@@ -98,5 +100,13 @@ describe('who may send a message to whom', () => {
   ])('refuses %s, even when the user asked or it is a thread', (_name, to, reason) => {
     const asked = facts({ to: to && { ...to, ownThread: true }, userAsked: true });
     expect(sendRule(asked)).toEqual({ kind: 'refuse', reason });
+  });
+});
+
+describe('storedMessage', () => {
+  it('drops Spark’s mark from a message another chat wrote', () => {
+    expect(storedMessage(`${SPARK_WRITTEN_MARK} Push the branch now.`)).toBe(
+      'Push the branch now.',
+    );
   });
 });

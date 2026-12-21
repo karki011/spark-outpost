@@ -121,6 +121,7 @@ export async function handToSparks(h: Handoff): Promise<RunInput | 'finished'> {
     findSparkMentions(input.userRequest, workflowIds),
   );
   const workflow = await workflowTurn(h, mentions.length > 0);
+  if (workflow === 'held') return 'finished';
   if (workflow !== null) return workflow;
   if (mentions.length === 0) return input;
   const continues = mainAgentContinues(input.userRequest, mentions);

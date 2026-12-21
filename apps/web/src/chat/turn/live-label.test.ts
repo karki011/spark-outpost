@@ -139,3 +139,11 @@ describe('backgroundStep', () => {
     expect(backgroundStep(1, [{ state: 'completed', startedAt: 100 }])).toBeNull();
   });
 });
+
+describe('a repeating run', () => {
+  it('keeps the repeating note on whatever the lead is doing', () => {
+    const repeating = 'Repeating · same command 5 times';
+    expect(leadStep({ ...none, repeating })).toEqual({ label: 'Thinking', since: null, repeating });
+    expect(leadStep({ ...none, repeating: null })).toEqual({ label: 'Thinking', since: null });
+  });
+});

@@ -32,7 +32,7 @@ import { openMemberInbox } from './member-inbox.ts';
 import { turnNotes } from '../threads/message-prompt.ts';
 import { createOutputQuiet } from './output-quiet.ts';
 import { watchTurn, type TurnWatchOptions } from './turn-watch.ts';
-import { errorDetails, guardedRun, modelSwitchEvents } from './model-guard.ts';
+import { guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
 import type { RunInput } from './run-input.ts';
 import { spendRecorder } from './run-metadata.ts';
@@ -47,7 +47,8 @@ import { createCommandRecorder } from './command-recorder.ts';
 import { sparkCommandScope } from './command-scope.ts';
 import { createTurnEvents } from './turn-events.ts';
 import { backgroundTaskBridge } from './background-task-bridge.ts';
-import { failureMessage, keptAfterCancel, withPlanReset } from './turn-failure.ts';
+import { failedTurn, keptAfterCancel } from './turn-failure.ts';
+import type { UsageLimitStop } from './usage-wait.ts';
 import { createLiveCost } from '../usage/live-cost.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { turnSessionFor, type TurnSession } from './turn-session.ts';
@@ -113,6 +114,7 @@ export interface TurnResult {
   messageId: string | null;
   finalReply?: string | null;
   agentMessages?: AgentMessageRef[];
+  usageLimit?: UsageLimitStop;
 }
 
 export async function runAgentTurn(
@@ -215,7 +217,13 @@ export async function runAgentTurn(
     input.mode === 'do'
       ? watchModeRequests(store, lease.runId, deps.cancelPollMs ?? RUN_SIGNAL_FALLBACK_MS)
       : null;
-  const watcher = watchTurn({ runId: lease.runId, append, ...deps.turnWatch });
+  const watcher = watchTurn({
+    runId: lease.runId,
+    append,
+    ...deps.turnWatch,
+    steer: (text) => inbox?.note(text) ?? Promise.resolve(false),
+    secretValues,
+  });
   const inbox = input.assistant
     ? null
     : openMemberInbox(store, {
@@ -275,6 +283,7 @@ export async function runAgentTurn(
       onTimeout: () => control.stop('approval_timeout'),
       observations,
       researchCopies: deps.researchCopies,
+      steerNote: inbox ? (note: string) => inbox.note(note) : undefined,
     };
     const asking = asksThroughGate(input);
     const approvals =
@@ -373,6 +382,7 @@ export async function runAgentTurn(
           ...(input.provider === 'acp' ? { customAgent: true } : {}),
           ...(input.testRun ? { testRun: true } : {}),
           ...(input.reviewRun ? { reviewRun: true } : {}),
+          ...(input.unattended ? { unattended: true } : {}),
           observations,
           publish,
           commands: commandScope,
@@ -473,11 +483,10 @@ export async function runAgentTurn(
     const reason = control.reason();
     if (reason === 'cancelled') return ended(result('cancelled'));
     if (reason === 'quit') return ended(result('cancelled', STOPPED_BY_QUIT));
-    const details = errorDetails(error);
-    if (details) await store.recordErrorDetails(lease.runId, details).catch(() => undefined);
-    const failed = failureMessage(error, reason);
-    const shown = await withPlanReset(store, input, error, failed).catch(() => failed);
-    return ended(result('failed', shown));
+    const worked = reply.result().messageId !== null || audit.toolCallCount() > 0;
+    const target = { ...input, runId: lease.runId };
+    const failed = await failedTurn(store, target, { error, reason, worked });
+    return ended({ ...result('failed'), ...failed });
   } finally {
     parking.release();
     await watcher.dispose();

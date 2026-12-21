@@ -3,7 +3,6 @@ import path from 'node:path';
 import {
   isTerminalRunStatus,
   runStatusSchema,
-  type RevertRunResponse,
   type RunChange,
   type RunChanges,
 } from '@spark-outpost/contracts';
@@ -11,10 +10,8 @@ import { toNativePath } from '../approvals/gate-path.ts';
 import { branchesStackedOn } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
 import {
-  clearReverted,
   getSnapshot,
   listBackups,
-  markReverted,
   saveBackup,
   saveRootSnapshot,
   saveSnapshot,
@@ -25,8 +22,9 @@ import {
 import { laneOfRun } from '../persistence/worktrees.ts';
 import { readBefore, type FileBefore } from './file-before.ts';
 import { relativeInside } from './path-policy.ts';
+import { AMBIGUOUS_REASON, attributeRunChanges } from './run-attribution.ts';
 import { liveRunBase, runBaseUntil } from './run-base.ts';
-import { gitChanges, isGitWorkTree, revertGitChanges, takeGitSnapshot } from './snapshot.ts';
+import { gitChanges, isGitWorkTree, takeGitSnapshot } from './snapshot.ts';
 
 export class RunNotFoundError extends Error {
   constructor() {
@@ -187,10 +185,12 @@ function unrevertibleReason(run: {
   working: boolean;
   revertedAt: string | null;
   files: readonly RunChange[];
+  ambiguous: boolean;
 }): string | null {
   if (run.working) return 'The run is still working.';
   if (run.revertedAt) return 'This run was already reverted.';
   if (run.files.length === 0) return 'No files changed since the run started.';
+  if (run.ambiguous) return AMBIGUOUS_REASON;
   return null;
 }
 
@@ -221,51 +221,24 @@ export async function runChanges(
     const files = await changesWhilePresent(source.gitRoot, async () =>
       gitChanges(source.gitRoot, await runBaseUntil(source.gitRoot, ref, end, stacked), end),
     );
-    return removed(files ?? []);
+    return removed((await attributeRunChanges(db, runId, snapshot.root, files ?? [])).files);
   }
-  const files =
+  const listed =
     snapshot.kind === 'git' && ref
       ? await changesWhilePresent(snapshot.root, async () =>
           gitChanges(snapshot.root, await liveRunBase(snapshot.root, ref, stacked)),
         )
       : (await backupChanges(await listBackups(db, runId), snapshot.root)).map((c) => c.change);
-  if (files === null) return removed([]);
+  if (listed === null) return removed([]);
+  const { files, ambiguous } = await attributeRunChanges(db, runId, snapshot.root, listed);
   const status = runStatusSchema.parse(state.status);
   const reason = unrevertibleReason({
     working: !live && !isTerminalRunStatus(status),
     revertedAt,
     files,
+    ambiguous,
   });
   return { revertible: reason === null, revertedAt, files, reason };
-}
-
-export async function revertRun(
-  db: Queryable,
-  workspaceId: string,
-  runId: string,
-  live = false,
-): Promise<RevertRunResponse> {
-  const changes = await runChanges(db, workspaceId, runId, live);
-  if (!changes.revertible) {
-    throw new RevertConflictError(changes.reason ?? 'This run cannot be reverted.');
-  }
-  const { snapshot } = await loadState(db, workspaceId, runId);
-  if (!snapshot) throw new RevertConflictError('This run made no snapshot.');
-  const revertedAt = await markReverted(db, runId);
-  if (!revertedAt) throw new RevertConflictError('This run was already reverted.');
-  try {
-    if (snapshot.kind === 'git' && snapshot.ref) {
-      const stacked = await branchesStackedOn(db, snapshot.root);
-      const base = await liveRunBase(snapshot.root, snapshot.ref, stacked);
-      await revertGitChanges(snapshot.root, base, changes.files);
-    } else {
-      await restoreBackups(await backupChanges(await listBackups(db, runId), snapshot.root));
-    }
-  } catch (error) {
-    await clearReverted(db, runId);
-    throw error;
-  }
-  return { restored: changes.files, revertedAt: revertedAt.toISOString() };
 }
 
 export async function restoreBackups(changes: readonly { backup: FileBackup }[]): Promise<void> {

@@ -45,6 +45,12 @@ export function rememberedWords(target: MemoryDestination): string {
     : `Remembered for ${sparkNameOf(target)}`;
 }
 
+export function updatedWords(target: MemoryDestination): string {
+  return target.kind === 'about_me'
+    ? 'Updated a line about you'
+    : `Updated a line for ${sparkNameOf(target)}`;
+}
+
 export function fullWords(target: MemoryDestination): string {
   return target.kind === 'about_me'
     ? ABOUT_ME_FULL

@@ -207,6 +207,7 @@ export const workflowRunSchema = z.object({
   spend: workflowRunSpendSchema,
   startedAt: z.iso.datetime({ offset: true }),
   finishedAt: z.iso.datetime({ offset: true }).nullable(),
+  usageWaitUntil: z.iso.datetime({ offset: true }).optional(),
 });
 export type WorkflowRun = z.infer<typeof workflowRunSchema>;
 

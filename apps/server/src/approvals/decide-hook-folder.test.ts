@@ -64,6 +64,7 @@ const INTO_HOOKS: [string, string][] = [
   ['cp --target-directory=.git/hooks pre-commit', '.git/hooks'],
   ['mv x .git/hooks/', '.git/hooks'],
   ['install -m 755 pre-commit .git/hooks', '.git/hooks'],
+  ['install -m $MODE -d .git/hooks', '.git/hooks'],
   ['ln -s ../../tools/pre-commit .git/hooks', '.git/hooks'],
   ['ln -s ../../tools/pre-commit .git/hooks/pre-commit', '.git/hooks/pre-commit'],
   ['rsync -a hooks/ .git/hooks/', '.git/hooks'],
@@ -122,6 +123,12 @@ describe('decide() for a write into the git hooks folder', () => {
       reason: GIT_CONTROL_REASON,
       gitControl: [label],
     });
+  });
+
+  it('holds an install with a long option it does not know that names the hooks folder', async () => {
+    expect(
+      await decided('full_access', 'install --dir .git/hooks pre-commit', RECOMMENDED_RULES),
+    ).toEqual({ verdict: 'ask', reason: GIT_CONTROL_REASON, gitControl: ['.git/hooks'] });
   });
 
   it.each(INTO_HOOKS)('%s is flagged only while GitConfig is set', async (command, label) => {

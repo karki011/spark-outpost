@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -102,5 +102,54 @@ describe('diskFiles on Windows', () => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     expect(await diskFiles.walk('/server/share/repo')).toBeNull();
     expect(await diskFiles.glob('*.env', '/server/share/repo')).toBeNull();
+  });
+});
+
+describe('diskFiles.hidden', () => {
+  it('finds a nested repository, node_modules or a symlink at or below a path', async () => {
+    const hidden = diskFiles.hidden!;
+    await mkdir(join(root, 'repoA', '.git', 'hooks'), { recursive: true });
+    await mkdir(join(root, 'plain', 'deep'), { recursive: true });
+    await writeFile(join(root, 'plain', 'deep', 'a.txt'), '');
+    await mkdir(join(root, 'worktree'));
+    await writeFile(join(root, 'worktree', '.git'), 'gitdir: /elsewhere\n');
+    await mkdir(join(root, 'vendor', 'lib'), { recursive: true });
+    await symlink('/etc', join(root, 'vendor', 'lib', 'out'));
+    await symlink('/etc/hosts', join(root, 'hosts'));
+    expect(await hidden(gate(join(root, 'repoA')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'repoA')), false)).toBe(false);
+    expect(await hidden(gate(join(root, 'worktree')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'vendor')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'hosts')), false)).toBe(true);
+    expect(await hidden(gate(join(root, 'plain')), true)).toBe(false);
+    await mkdir(join(root, 'web', 'node_modules', 'pkg'), { recursive: true });
+    await writeFile(join(root, 'web', 'node_modules', 'pkg', '.env'), 'KEY=1\n');
+    expect(await hidden(gate(join(root, 'web')), true)).toBe(true);
+    expect(await hidden(gate(join(root, 'web', 'node_modules')), false)).toBe(true);
+    expect(await hidden(gate(join(root, 'missing', 'x')), false)).toBe(false);
+    expect(await hidden(gate(join(root, 'plain', 'deep', 'a.txt', 'a.txt')), false)).toBe(false);
+    expect(await diskFiles.tree!(gate(join(root, 'plain', 'deep', 'a.txt', 'x')))).toEqual([]);
+  });
+
+  it.skipIf(process.getuid?.() === 0)('asks about a folder it cannot read', async () => {
+    const locked = join(root, 'locked');
+    await mkdir(join(locked, 'inner'), { recursive: true });
+    await chmod(locked, 0o000);
+    try {
+      expect(await diskFiles.hidden!(gate(locked), true)).toBeNull();
+      expect(await diskFiles.tree!(gate(locked))).toBeNull();
+    } finally {
+      await chmod(locked, 0o755);
+    }
+  });
+
+  it('lists folders as well as files below a path', async () => {
+    await mkdir(join(root, 'kit', '.claude'), { recursive: true });
+    await writeFile(join(root, 'kit', 'a.txt'), '');
+    expect((await diskFiles.tree!(gate(join(root, 'kit'))))?.sort()).toEqual([
+      gate(join(root, 'kit', '.claude')),
+      gate(join(root, 'kit', 'a.txt')),
+    ]);
+    expect(await diskFiles.tree!(gate(join(root, 'missing')))).toEqual([]);
   });
 });

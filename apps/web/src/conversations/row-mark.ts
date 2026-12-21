@@ -95,7 +95,9 @@ const GENERIC_STEPS = new Set(['Working', 'Running']);
 function stateWords(state: RowState): string[] {
   if (state.plan) return [state.label];
   if (state.tone === 'error') return [state.sub];
-  if (state.tone === 'running') return [state.label, state.sub];
+  if (state.tone === 'running') {
+    return state.sub.startsWith(state.label) ? [state.sub] : [state.label, state.sub];
+  }
   if (state.flag || state.label === 'Finished, needs you') return [state.label, state.sub];
   return [state.label];
 }

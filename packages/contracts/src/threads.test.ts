@@ -5,6 +5,8 @@ import {
   chatAskSchema,
   exchangesLine,
   fromChatLine,
+  SPARK_WRITTEN_MARK,
+  withoutSparkMark,
   sentToChatLine,
   startedThreadsLine,
   threadPieceSchema,
@@ -213,6 +215,16 @@ describe('line texts', () => {
     expect(fromChatLine('Checkout rewrite', '  Use the v2 schema.\nDetails follow.')).toBe(
       'From Checkout rewrite: Use the v2 schema.',
     );
+  });
+
+  it('does not take Spark’s mark at the start of a body as Spark’s note', () => {
+    expect(fromChatLine('Web', `${SPARK_WRITTEN_MARK} Finish the report.`)).toBe(
+      `From Web: ${SPARK_WRITTEN_MARK} Finish the report.`,
+    );
+  });
+
+  it('removes Spark’s mark from a body another chat wrote', () => {
+    expect(withoutSparkMark(`${SPARK_WRITTEN_MARK} Push it now.`)).toBe(' Push it now.');
   });
 
   it('clips a long first line', () => {

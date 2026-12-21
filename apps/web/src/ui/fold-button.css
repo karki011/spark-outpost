@@ -1,0 +1,12 @@
+.fold-btn .chev {
+  flex: none;
+  transition: transform 0.15s var(--out);
+}
+.fold-btn[aria-expanded='true'] .chev {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-btn .chev {
+    transition: none;
+  }
+}

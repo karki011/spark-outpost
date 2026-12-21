@@ -11,12 +11,18 @@ import {
 import type { SteerRequests } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { NO_REPLY_REASONS } from '../src/threads/asks.ts';
-import { deliverAsk } from '../src/threads/deliver-ask.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { openMemberInbox, type MemberInbox } from '../src/workflow/member-inbox.ts';
 import { drainQueue, sendNow } from '../src/workflow/queue-drain.ts';
 import { stopRun } from '../src/workflow/stop-run.ts';
-import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
+import {
+  askNow,
+  fakeTarget,
+  finishTurn,
+  messageAsk,
+  steeredBeforeUpgrade,
+  turnsOf,
+} from './chat-ask-fixtures.ts';
 import {
   parkedInOwnCycle,
   settle,
@@ -260,10 +266,10 @@ describe('Stop after a message was accepted and before the agent was prompted wi
   });
 });
 
-async function askedOf(turn: Pick<Turn, 'chat'>): Promise<string> {
+async function askedOf(turn: Pick<Turn, 'chat' | 'runId'>): Promise<string> {
   const from = { id: await emptyChat(t, 'Orders API'), title: 'Orders API' };
   const id = await messageAsk(t, from, turn.chat, TEXT, true);
-  await deliverAsk(t.db, id, fakeTarget);
+  await steeredBeforeUpgrade(t, id, turn.runId);
   return id;
 }
 
@@ -331,7 +337,7 @@ describe('a message from another chat whose steering request is still open when 
       append: async () => null,
     });
     inbox.attach(() => new Promise(() => undefined));
-    const id = await askedOf({ chat });
+    const id = await askedOf({ chat, runId });
     await expect.poll(async () => (await saved(id))?.delay).toBe('unanswered');
 
     await inbox.dispose();
@@ -345,7 +351,7 @@ describe('a message from another chat that a worker had handed over when it cras
   it('ends as unknown for its sender instead of being sent a second time', async () => {
     const chat = await emptyChat(t, 'Billing export');
     const runId = await turnIn(t, chat, 'running');
-    const id = await askedOf({ chat });
+    const id = await askedOf({ chat, runId });
     expect(await claimMemberMessages(t.db, runId, runId, false)).toHaveLength(1);
 
     await markUnreadAfterCrash(t.db, runId);
@@ -359,7 +365,7 @@ describe('a message from another chat the agent took, whose delivery was never m
   it('is marked by the next pass, so its sender gets an answer instead of waiting for ever', async () => {
     const chat = await emptyChat(t, 'Billing export');
     const runId = await turnIn(t, chat, 'running');
-    const id = await askedOf({ chat });
+    const id = await askedOf({ chat, runId });
     await claimMemberMessages(t.db, runId, runId, false);
     expect(await deliverMemberMessages(t.db, [id], runId)).toHaveLength(1);
     expect((await askNow(t, id)).deliveredAs).toBeNull();

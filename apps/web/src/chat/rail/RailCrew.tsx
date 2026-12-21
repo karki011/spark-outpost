@@ -4,7 +4,7 @@ import { formatDuration } from '../../audit/audit-model.ts';
 import { openAgentTv } from '../../crew/agent-tv-store.ts';
 import { CrewBlob } from '../../crew/CrewBlob.tsx';
 import { CREW_TONES, type CrewTone } from '../../crew/CrewMemberRow.tsx';
-import { crewStateWord, type CrewAgent } from '../../crew/crew-model.ts';
+import { crewAgentWord, type CrewAgent } from '../../crew/crew-model.ts';
 import { CheckIcon, XIcon } from '../../ui/icons.tsx';
 import { CostText } from '../../usage/CostText.tsx';
 import { formatTokens } from '../composer/model-options.ts';
@@ -31,7 +31,8 @@ function usageParts(agent: CrewAgent): UsagePart[] {
   const parts: UsagePart[] = [];
   if (agent.tokens !== null)
     parts.push({ id: 'tokens', node: `${formatTokens(agent.tokens)} tok` });
-  if (agent.state === 'queued' && agent.costUsd === null)
+  if (agent.usageWait) parts.push({ id: 'cost', node: agent.usageWait });
+  else if (agent.state === 'queued' && agent.costUsd === null)
     parts.push({ id: 'cost', node: 'not started' });
   else if (agent.costUsd !== null || agent.tokens !== null)
     parts.push({
@@ -62,7 +63,7 @@ function RailAgent({ agent, solo }: { agent: CrewAgent; solo: boolean }) {
             <span className="crail-agent-mark" aria-hidden="true">
               <ToneMark tone={tone} />
             </span>
-            {crewStateWord(agent.state)}
+            {crewAgentWord(agent)}
           </span>
         )}
       </span>

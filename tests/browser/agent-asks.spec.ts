@@ -38,9 +38,10 @@ test('in Auto, runs what the mode allows and explains a sandbox request', async 
   await chatInMode(page, 'Auto');
   await send(page, 'Run the tests and check the package #approve #sandbox');
   const asked = card(page, /^Run .+\?$/);
-  await expect(asked.locator('pre')).toHaveText('npm view left-pad version', {
+  await expect(asked.locator('.appr-h code')).toHaveText('npm view left-pad version', {
     timeout: 15_000,
   });
+  await expect(asked.locator('pre')).toHaveCount(0);
   await expect(card(page, /^Run .+\?$/)).toHaveCount(1);
   await asked.getByRole('button', { name: 'Details' }).click();
   await expect(asked.locator('.appr-det-body')).toContainText(

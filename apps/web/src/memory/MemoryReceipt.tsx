@@ -12,7 +12,7 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { BookIcon, WarnIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { memoryApi, sparkMemoryKey } from './memory-api.ts';
-import { fullWords, rememberedWords, sparkNameOf } from './memory-words.ts';
+import { fullWords, rememberedWords, sparkNameOf, updatedWords } from './memory-words.ts';
 import { canOpenMemory, openMemory } from './open-memory.ts';
 
 export type ReceiptFacts = Pick<
@@ -30,10 +30,34 @@ const UNDO_WORDS: Record<UndoOutcome, string> = {
   nothing: 'Nothing to undo',
 };
 
+const UPDATE_UNDO_WORDS: Record<UndoOutcome, string> = {
+  ...UNDO_WORDS,
+  undone: 'Change undone',
+  already_undone: 'Change undone',
+  changed: 'Edited since, not changed back',
+};
+
 const STILL_THERE: ReadonlySet<UndoOutcome> = new Set(['changed', 'expired']);
+
+function saved(receipt: ReceiptFacts): boolean {
+  return receipt.outcome === 'added' || receipt.outcome === 'updated';
+}
+
+function undoLabel(receipt: ReceiptFacts): string {
+  const { target } = receipt;
+  if (receipt.outcome === 'updated') {
+    return target.kind === 'about_me'
+      ? 'Undo the change about you'
+      : `Undo the change for ${sparkNameOf(target)}`;
+  }
+  return target.kind === 'about_me'
+    ? 'Undo remembering about you'
+    : `Undo remembering for ${sparkNameOf(target)}`;
+}
 
 function words(receipt: ReceiptFacts): string {
   if (receipt.outcome === 'added') return rememberedWords(receipt.target);
+  if (receipt.outcome === 'updated') return updatedWords(receipt.target);
   return receipt.outcome === 'duplicate' ? 'Already remembered' : fullWords(receipt.target);
 }
 
@@ -77,27 +101,24 @@ export function MemoryReceipt({ receipt, conversationId }: MemoryReceiptProps) {
   const undoable =
     canAct &&
     settled === null &&
-    receipt.outcome === 'added' &&
+    saved(receipt) &&
     receipt.undoUntil !== null &&
     Date.parse(receipt.undoUntil) > now;
   const viewable =
     canAct && canOpenMemory(receipt.target) && (settled === null || STILL_THERE.has(settled));
   const full = receipt.outcome === 'full';
   const view = viewWords(receipt.target, full && settled === null);
-  const told = settled ? UNDO_WORDS[settled] : words(receipt);
+  const undoWords = receipt.outcome === 'updated' ? UPDATE_UNDO_WORDS : UNDO_WORDS;
+  const told = settled ? undoWords[settled] : words(receipt);
   return (
     <p ref={note} className="memory-note" role="status" tabIndex={-1}>
       {full ? <WarnIcon /> : <BookIcon />}
-      {settled === null && receipt.outcome === 'added' ? <b>{told}</b> : <span>{told}</span>}
+      {settled === null && saved(receipt) ? <b>{told}</b> : <span>{told}</span>}
       {undoable && (
         <button
           type="button"
           className="btn line xs"
-          aria-label={
-            receipt.target.kind === 'about_me'
-              ? 'Undo remembering about you'
-              : `Undo remembering for ${sparkNameOf(receipt.target)}`
-          }
+          aria-label={undoLabel(receipt)}
           disabled={undo.isPending}
           onClick={() => undo.mutate()}
         >

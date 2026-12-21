@@ -10,7 +10,7 @@ import {
   saveFileReverts,
   type NewFileRevert,
 } from '../persistence/file-reverts.ts';
-import { listBackupEnds, listBackups, type FileBackup } from '../persistence/run-snapshots.ts';
+import { listBackups, type FileBackup } from '../persistence/run-snapshots.ts';
 import { getTaskDetail } from '../persistence/task-views.ts';
 import { TaskNotFoundError } from '../persistence/tasks.ts';
 import { findEntry, type ChangeSet, type SetEntry } from './change-sets.ts';
@@ -18,13 +18,21 @@ import { isInsideGitFolder, isSecretPath, protectedPath, relativeInside } from '
 import { readIgnore } from './project-fs.ts';
 import { publishedState } from './published-state.ts';
 import {
+  blobsOf,
+  changedSinceRun,
+  entriesAt,
+  sameContent,
+  sameEntryIn,
+  worktreeEntries,
+} from './revert-checks.ts';
+import {
   REMOVED_FOLDER_REASON,
   RevertConflictError,
   readIfPresent,
   restoreBackups,
 } from './run-changes.ts';
-import { runBaseUntil } from './run-base.ts';
-import { blobAt, revertGitChanges, worktreeBlob } from './snapshot.ts';
+import { revertBase, runBaseUntil } from './run-base.ts';
+import { revertGitChanges, type GitEntry } from './snapshot.ts';
 import { gitRunBounds, runStates, type RunState } from './task-changes.ts';
 
 const REASONS = {
@@ -116,14 +124,6 @@ function listedBlob(entry: SetEntry, relative: string): string | null | undefine
   return relative === entry.listed.file.path ? blobs.after : null;
 }
 
-async function blobsAt(root: string, ref: string | null, targets: readonly RunChange[]) {
-  const blobs = new Map<string, string | null>();
-  for (const target of targets) {
-    blobs.set(target.path, ref ? await blobAt(root, ref, target.path) : null);
-  }
-  return blobs;
-}
-
 async function gitSource(
   db: Queryable,
   entry: SetEntry,
@@ -139,18 +139,29 @@ async function gitSource(
     return { source: null, reason: REMOVED_FOLDER_REASON };
   const root = run.snapshot.root;
   const stacked = await branchesStackedOn(db, root);
-  const base = await runBaseUntil(root, snapshotRef, bounds.until, stacked);
   const end = endRef ?? next?.snapshot.ref ?? null;
-  const original = await blobsAt(root, base, targets);
-  const ended = end ? await blobsAt(root, end, targets) : null;
-  const current = new Map<string, string | null>();
-  for (const target of targets) current.set(target.path, await worktreeBlob(root, target.path));
-  const source: GitSource = { kind: 'git', base, current, original, snapshotRef };
-  const restored = targets.every((t) => current.get(t.path) === original.get(t.path));
+  const base = end
+    ? await revertBase(root, snapshotRef, bounds.until, end, stacked)
+    : await runBaseUntil(root, snapshotRef, bounds.until, stacked);
+  const original = await entriesAt(root, base, targets);
+  const ended = end ? await entriesAt(root, end, targets) : null;
+  const current = await worktreeEntries(root, targets);
+  const same = await sameEntryIn(root);
+  const at = (entries: ReadonlyMap<string, GitEntry | null>, relative: string) =>
+    entries.get(relative) ?? null;
+  const source: GitSource = {
+    kind: 'git',
+    base,
+    current: blobsOf(current),
+    original: blobsOf(original),
+    snapshotRef,
+  };
+  const restored = targets.every((t) => same(at(current, t.path), at(original, t.path)));
   if (restored) return { source, reason: REASONS.already };
   const moved = targets.some((target) => {
-    const expected = ended ? ended.get(target.path) : listedBlob(entry, target.path);
-    return expected !== undefined && current.get(target.path) !== expected;
+    if (ended) return !same(at(current, target.path), at(ended, target.path));
+    const expected = listedBlob(entry, target.path);
+    return expected !== undefined && (at(current, target.path)?.blob ?? null) !== expected;
   });
   return { source, reason: moved ? REASONS.changedAfter : null };
 }
@@ -172,31 +183,9 @@ async function filesSource(
   );
   const source: FilesSource = { kind: 'files', backups };
   if (restored) return { source, reason: REASONS.already };
-  const moved = await changedSinceRun(db, run.runId, later, wanted, current);
+  const laterRunIds = later.map((other) => other.runId);
+  const moved = await changedSinceRun(db, run.runId, laterRunIds, wanted, current);
   return { source, reason: moved ? REASONS.changedAfter : null };
-}
-
-function sameContent(left: Buffer | null, right: Buffer | null): boolean {
-  if (left === null || right === null) return left === right;
-  return left.equals(right);
-}
-
-async function changedSinceRun(
-  db: Queryable,
-  runId: string,
-  later: readonly RunState[],
-  wanted: ReadonlySet<string>,
-  current: ReadonlyMap<string, Buffer | null>,
-): Promise<boolean> {
-  const ends = (await listBackupEnds(db, runId)).filter((end) => wanted.has(end.path));
-  if (ends.length === wanted.size) {
-    return ends.some((end) => !sameContent(current.get(end.path) ?? null, end.content));
-  }
-  for (const other of later) {
-    const touched = (await listBackups(db, other.runId)).some((backup) => wanted.has(backup.path));
-    if (touched) return true;
-  }
-  return false;
 }
 
 const folderExists = (target: string) =>

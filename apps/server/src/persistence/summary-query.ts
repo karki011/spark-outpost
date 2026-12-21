@@ -20,6 +20,7 @@ export const summaryQuery = `
     r.mode AS latest_run_mode, r.request AS latest_run_request,
     c.kind = 'chat' AND c.session_type = 'chat' AS ordinary_chat,
     r.interruption_choice AS latest_run_interruption_choice,
+    r.usage_wait_until AS latest_run_usage_wait_until,
     CASE WHEN r.status IN ('queued', 'running') THEN (
       SELECT jsonb_build_object(
         'done', count(*) FILTER (WHERE entry->>'status' = 'completed'),
@@ -90,7 +91,7 @@ export const summaryQuery = `
   LEFT JOIN teammates tm ON tm.id = c.teammate_id
   ${THREAD_JOINS}
   LEFT JOIN LATERAL (
-    SELECT id, status, error, finished_at, provider, task_id, interruption_choice,
+    SELECT id, status, error, finished_at, provider, task_id, interruption_choice, usage_wait_until,
       COALESCE(used_mode, agent_mode) AS agent_mode, mode,
       (SELECT left(btrim(um.content, E' \\n\\t\\r'), 8) FROM messages um
        WHERE um.id = runs.user_message_id) AS request

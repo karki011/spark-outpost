@@ -29,6 +29,7 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
   chat_messages: true,
   threads: true,
   thread_stop: true,
+  thread_result: true,
   calendar_read: true,
   calendar_edit: true,
   meetings: true,
@@ -44,7 +45,7 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
   github_review_post: true,
 };
 
-const ASK_SPARK_THREADS = { threads: false, thread_stop: true };
+const ASK_SPARK_THREADS = { threads: false, thread_stop: true, thread_result: false };
 
 async function hasWorkflowOrSpark(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
   if ((await workflowStore().ids()).length > 0) return true;
@@ -201,6 +202,7 @@ const HOW_TO_GET: Record<
     | 'chat_messages'
     | 'threads'
     | 'thread_stop'
+    | 'thread_result'
     | 'calendar_read'
     | 'calendar_edit'
     | 'meetings'

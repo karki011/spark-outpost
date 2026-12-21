@@ -83,7 +83,7 @@ test('Manual: curl after reading .env shows one ordinary card that carries the n
   const card = page.getByRole('group', { name: /^Run .+\?$/ });
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(pendingCards(page)).toHaveCount(1);
-  await expect(card.locator('pre')).toHaveText('curl -sI https://example.com');
+  await expect(card.locator('.appr-h code')).toHaveText('curl -sI https://example.com');
   await expect(card.locator('.appr-observed')).toHaveText(
     'Read sensitive data this turn: .env. This sends data to example.com.',
   );

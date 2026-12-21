@@ -4,6 +4,7 @@ import {
   STEP_END_PREFIXES,
   ORCHESTRATION_ACTIVITY,
   TODO_ACTIVITY,
+  TOOL_REPEAT_ACTIVITY,
   applyBackgroundTaskEvent,
   applySubagentEvent,
   emptySubagentRoster,
@@ -12,6 +13,8 @@ import {
   orchestrationSchema,
   stepMark,
   todoActivitySchema,
+  toolRepeatSchema,
+  toolRepeatText,
   type Approval,
   type ModelSwitch,
   type Orchestration,
@@ -228,6 +231,7 @@ export interface RunProjection extends ReplyStream {
   subagents: SubagentRoster;
   backgroundTasks: readonly BackgroundTask[];
   todo: readonly PlanEntry[] | null;
+  repeating: string | null;
 }
 
 export const initialRunProjection: RunProjection = {
@@ -247,6 +251,7 @@ export const initialRunProjection: RunProjection = {
   subagents: emptySubagentRoster,
   backgroundTasks: [],
   todo: null,
+  repeating: null,
 };
 
 function withApprovalAt(
@@ -333,6 +338,10 @@ export function applyRunEvent(state: RunProjection, seq: number, event: RunEvent
       if (event.activityType === TODO_ACTIVITY) {
         const list = todoActivitySchema.safeParse(event.content);
         return list.success ? { ...next, todo: list.data.entries } : next;
+      }
+      if (event.activityType === TOOL_REPEAT_ACTIVITY) {
+        const repeat = toolRepeatSchema.safeParse(event.content);
+        return repeat.success ? { ...next, repeating: toolRepeatText(repeat.data) } : next;
       }
       if (event.activityType !== ORCHESTRATION_ACTIVITY) return next;
       const parsed = orchestrationSchema.safeParse(event.content);

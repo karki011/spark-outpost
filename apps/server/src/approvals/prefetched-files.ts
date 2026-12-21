@@ -20,6 +20,16 @@ function answering(
     glob: (pattern, cwd) => lookup(`glob\0${cwd}\0${pattern}`, () => source.glob(pattern, cwd)),
     walk: (target) => lookup(`walk\0${target}`, () => source.walk(target)),
     script: (target) => lookup(`script\0${target}`, () => source.script(target)),
+    hidden: (target, below) => {
+      const hidden = source.hidden;
+      if (!hidden) return null;
+      return lookup(`hidden\0${below}\0${target}`, () => hidden(target, below));
+    },
+    tree: (target) => {
+      const tree = source.tree;
+      if (!tree) return null;
+      return lookup(`tree\0${target}`, () => tree(target));
+    },
   };
 }
 

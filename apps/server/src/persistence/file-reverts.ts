@@ -25,7 +25,7 @@ export async function listFileReverts(
     reverted_at: Date;
   }>(
     `SELECT run_id, root_position, path, before_blob, after_blob, reverted_at FROM run_file_reverts
-     WHERE run_id = ANY($1::uuid[]) ORDER BY reverted_at, path`,
+     WHERE run_id = ANY($1::uuid[]) AND NOT skipped ORDER BY reverted_at, path`,
     [runIds],
   );
   return rows.map((row) => ({
@@ -49,7 +49,7 @@ export async function saveFileReverts(
       `INSERT INTO run_file_reverts (run_id, root_position, path, before_blob, after_blob)
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (run_id, root_position, path) DO UPDATE SET before_blob = EXCLUDED.before_blob,
-         after_blob = EXCLUDED.after_blob, reverted_at = now(), noted_at = NULL
+         after_blob = EXCLUDED.after_blob, reverted_at = now(), noted_at = NULL, skipped = false
        RETURNING reverted_at`,
       [run.runId, run.position, revert.path, revert.beforeBlob, revert.afterBlob],
     );
@@ -58,10 +58,25 @@ export async function saveFileReverts(
   return revertedAt;
 }
 
+export async function saveSkippedReverts(
+  db: Queryable,
+  run: { runId: string; position: number },
+  paths: readonly string[],
+): Promise<void> {
+  for (const path of paths) {
+    await db.query(
+      `INSERT INTO run_file_reverts (run_id, root_position, path, skipped) VALUES ($1, $2, $3, true)
+       ON CONFLICT (run_id, root_position, path) DO NOTHING`,
+      [run.runId, run.position, path],
+    );
+  }
+}
+
 export interface UnnotedRevert {
   runId: string;
   runNumber: number;
   path: string;
+  skipped: boolean;
   revertedAt: Date;
 }
 
@@ -73,13 +88,15 @@ export async function unnotedReverts(
     run_id: string;
     run_number: number;
     path: string;
+    skipped: boolean;
     reverted_at: Date;
   }>(
     `WITH turns AS (
        SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id)::int AS run_number
        FROM runs WHERE conversation_id = $1 AND parent_run_id IS NULL
      )
-     SELECT f.run_id, t.run_number, f.path, f.reverted_at FROM run_file_reverts f JOIN turns t ON t.id = f.run_id
+     SELECT f.run_id, t.run_number, f.path, f.skipped, f.reverted_at
+     FROM run_file_reverts f JOIN turns t ON t.id = f.run_id
      WHERE f.noted_at IS NULL ORDER BY t.run_number, f.path`,
     [conversationId],
   );
@@ -87,6 +104,7 @@ export async function unnotedReverts(
     runId: row.run_id,
     runNumber: row.run_number,
     path: row.path,
+    skipped: row.skipped,
     revertedAt: row.reverted_at,
   }));
 }

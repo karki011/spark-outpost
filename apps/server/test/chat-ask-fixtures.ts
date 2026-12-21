@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getChatAsk } from '../src/persistence/chat-asks.ts';
+import { insertMemberMessage } from '../src/persistence/member-messages.ts';
 import { createMessageAsk } from '../src/threads/asks.ts';
 import type { TestDb } from './support.ts';
 
@@ -23,6 +24,17 @@ export async function messageAsk(
     wantsReply,
   });
   return id;
+}
+
+export async function steeredBeforeUpgrade(t: TestDb, askId: string, runId: string) {
+  const ask = await askNow(t, askId);
+  await insertMemberMessage(t.db, {
+    id: ask.id,
+    conversationId: ask.to.id,
+    runId,
+    body: ask.body,
+    urgency: 'now',
+  });
 }
 
 export async function askNow(t: TestDb, id: string) {

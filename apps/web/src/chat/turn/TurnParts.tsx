@@ -2,7 +2,7 @@ import './turn.css';
 import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Run } from '@spark-outpost/contracts';
 import { AgentMark as AgentTile } from '../../brand/ProviderMark.tsx';
-import { ChevronIcon } from '../../ui/icons.tsx';
+import { ChevronIcon, WarnIcon } from '../../ui/icons.tsx';
 import { formatTokens } from '../composer/model-options.ts';
 import { providerName } from '../provider-name.ts';
 import { ActivityScout } from '../../brand/ActivityMark.tsx';
@@ -13,6 +13,7 @@ import { clockText } from '../status/status-text.ts';
 import { thoughtText } from '../thought-text.ts';
 import { useNow } from '../status/use-status-line.ts';
 import { usePaneId } from '../split/chat-pane.ts';
+import { usageWaitLine } from '../wait-label.ts';
 import type { LeadStep } from './live-label.ts';
 import type { LineStops } from './use-line-stops.ts';
 
@@ -54,6 +55,15 @@ function WorkingNow({ step, clock }: { step: LeadStep; clock: string | null }) {
       <b>{step.label}</b>
       {clock && <span className="turn-working-meta"> · {clock}</span>}
       <QuietNote since={step.quietSince} className="turn-working-meta" prefix=" · " />
+      {step.repeating && (
+        <>
+          {' · '}
+          <span className="turn-working-repeat">
+            <WarnIcon />
+            {step.repeating}
+          </span>
+        </>
+      )}
     </>
   );
 }
@@ -118,12 +128,16 @@ export function WorkingLine({
   const sparkStop = step.onSparks ? (stops?.sparks ?? null) : null;
   const stopError = sparkStop?.error ?? stops?.turn.error ?? null;
   const hint = sparkStop ? 'stops the turn' : 'to stop';
+  const usageWait =
+    run.status === 'queued' && run.usageWaitUntil ? usageWaitLine(run.usageWaitUntil) : null;
   return (
     <>
       <div className="turn-working" ref={setLine} tabIndex={-1} {...track}>
         <span className="turn-working-main">
           {!crew && <ActivityScout action={scoutAction(step)} />}
-          {thought ? (
+          {usageWait ? (
+            <span className="turn-working-now">{usageWait}</span>
+          ) : thought ? (
             <button
               type="button"
               className="turn-working-now turn-working-toggle"
@@ -139,7 +153,7 @@ export function WorkingLine({
               <WorkingNow step={step} clock={stepClock} />
             </span>
           )}
-          <span className="turn-working-turn">
+          <span className="turn-working-turn" hidden={usageWait !== null}>
             {turnClock && (step.since === null || Math.abs(step.since - startedAt) >= 1000) && (
               <> · Turn {turnClock}</>
             )}

@@ -13,7 +13,7 @@ import {
   type ApprovalRequest,
   type RunRule,
 } from './decide.ts';
-import { outsideDeleteReason } from './rails.ts';
+import { OUTSIDE_WRITE_REASON, outsideDeleteReason } from './rails.ts';
 import type { FileLister } from './file-lister.ts';
 import { SPARK_DATA_READ_REASON } from './spark-data-reads.ts';
 
@@ -246,6 +246,22 @@ describe('decide() always asks, in every mode', () => {
       expect(
         decide(level, input, allowing(ruleFor(input)!), ['git', 'rm', 'cat', 'find', 'echo']),
       ).toEqual({ verdict: 'ask', reason });
+    }
+  });
+
+  it.each([
+    'echo x > $DIR/../../etc/x',
+    'cp a $DIR/../../etc/x',
+    'echo x > "/etc/$X"',
+    'cp -t /etc/$X a',
+  ])('asks when %s leaves the camp by its literal part', (command) => {
+    const input = run(command);
+    for (const level of EVERY_MODE) {
+      expect(decide(level, input, allowing(ruleFor(input)!), ['cp', 'echo'])).toEqual({
+        verdict: 'ask',
+        reason: OUTSIDE_WRITE_REASON,
+        outsideWrite: true,
+      });
     }
   });
 

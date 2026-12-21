@@ -32,6 +32,7 @@ export interface CrewAgent {
   worker?: boolean;
   blobId?: string;
   routeNote?: string;
+  usageWait?: string;
   spark?: { id: string; role: string } & SparkSettings;
 }
 
@@ -73,6 +74,10 @@ export function crewExpression(state: CrewState): BlobExpression {
 
 export function crewStateWord(state: CrewState): string {
   return STATE_WORDS[state];
+}
+
+export function crewAgentWord(agent: Pick<CrewAgent, 'state' | 'usageWait'>): string {
+  return agent.usageWait ? 'Waiting' : crewStateWord(agent.state);
 }
 
 export function isBusy(state: CrewState): boolean {

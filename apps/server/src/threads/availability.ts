@@ -1,4 +1,5 @@
 import type { Queryable } from '../persistence/db.ts';
+import { taskAskOfTurn } from '../persistence/task-asks.ts';
 import { coordinatesOwnThreads, turnStart } from './asks.ts';
 
 export interface ChatSession {
@@ -9,9 +10,10 @@ export interface ChatSession {
 export interface ThreadNeeds {
   threads: boolean;
   thread_stop: boolean;
+  thread_result: boolean;
 }
 
-const NEITHER: ThreadNeeds = { threads: false, thread_stop: false };
+const NEITHER: ThreadNeeds = { threads: false, thread_stop: false, thread_result: false };
 
 const OWN_TURN = `FROM runs r JOIN conversations c ON c.id = r.conversation_id
   WHERE r.id = $2 AND c.id = $1 AND r.parent_run_id IS NULL
@@ -53,8 +55,11 @@ export async function threadNeeds(db: Queryable, session: ChatSession): Promise<
   if (!row) return NEITHER;
   const startedBy = await turnStart(db, session.runId);
   const ownTurnOrOwnThreads = startedBy === null || coordinatesOwnThreads(startedBy);
+  const taskTurn =
+    row.thread && (await taskAskOfTurn(db, session.conversationId, session.runId)) !== null;
   return {
     threads: row.camp && !row.thread && ownTurnOrOwnThreads,
     thread_stop: row.parent && ownTurnOrOwnThreads,
+    thread_result: taskTurn,
   };
 }

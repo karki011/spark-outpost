@@ -225,6 +225,45 @@ export async function worktreeBlob(root: string, relative: string): Promise<stri
   }
 }
 
+export interface GitEntry {
+  mode: string;
+  blob: string;
+}
+
+export const EXECUTABLE_MODE = '100755';
+export const REGULAR_MODE = '100644';
+const LINK_MODE = '120000';
+
+function treeOfFolder(ref: string, folder: string): string {
+  return folder === '.' ? `${ref}:./` : `${ref}:./${folder}`;
+}
+
+export async function entryAt(
+  root: string,
+  ref: string,
+  relative: string,
+): Promise<GitEntry | null> {
+  const name = path.posix.basename(relative);
+  const tree = treeOfFolder(ref, path.posix.dirname(relative));
+  const listing = await git(root, ['ls-tree', '-z', tree]).catch(() => '');
+  for (const row of listing.split('\0')) {
+    const tab = row.indexOf('\t');
+    if (tab < 0 || row.slice(tab + 1) !== name) continue;
+    const [mode, , blob] = row.slice(0, tab).split(' ');
+    return mode && blob ? { mode, blob } : null;
+  }
+  return null;
+}
+
+export async function worktreeEntry(root: string, relative: string): Promise<GitEntry | null> {
+  const blob = await worktreeBlob(root, relative);
+  if (blob === null) return null;
+  const stats = await lstat(path.join(root, relative)).catch(() => null);
+  if (stats === null) return null;
+  if (stats.isSymbolicLink()) return { mode: LINK_MODE, blob };
+  return { mode: (stats.mode & 0o111) !== 0 ? EXECUTABLE_MODE : REGULAR_MODE, blob };
+}
+
 const CHANGE_CODES: Record<string, RunChange['change']> = {
   A: 'added',
   M: 'modified',

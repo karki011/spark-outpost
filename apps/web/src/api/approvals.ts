@@ -4,6 +4,7 @@ import {
   railFlagSchema,
   revertRunResponseSchema,
   runChangesSchema,
+  runRevertCheckSchema,
   type Approval,
   type ApprovalDecisionRequest,
   type Project,
@@ -11,11 +12,13 @@ import {
   type RailFlagDecision,
   type RevertRunResponse,
   type RunChanges,
+  type RunRevertCheck,
 } from '@spark-outpost/contracts';
 import { request } from './client.ts';
 
 export const approvalKeys = {
   changes: (runId: string) => ['run-changes', runId] as const,
+  revertCheck: (runId: string) => ['run-revert-check', runId] as const,
 };
 
 export const approvalsApi = {
@@ -30,6 +33,8 @@ export const approvalsApi = {
     request(approvalSchema, `/approvals/${id}/hold`, { method: 'POST', body: '{}' }),
   changes: (runId: string): Promise<RunChanges> =>
     request(runChangesSchema, `/runs/${runId}/changes`),
+  revertCheck: (runId: string): Promise<RunRevertCheck> =>
+    request(runRevertCheckSchema, `/runs/${runId}/revert-check`),
   revert: (runId: string): Promise<RevertRunResponse> =>
     request(revertRunResponseSchema, `/runs/${runId}/revert`, { method: 'POST', body: '{}' }),
   decideFlag: (id: string, decision: RailFlagDecision): Promise<RailFlag> =>

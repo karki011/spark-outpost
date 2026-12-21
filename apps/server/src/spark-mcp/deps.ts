@@ -64,6 +64,7 @@ export interface SparkScope {
   customAgent?: boolean;
   testRun?: boolean;
   reviewRun?: boolean;
+  unattended?: boolean;
   actions?: SparkActionHooks;
   observations?: RunObservations | undefined;
   publish?: PublishScope | null | undefined;

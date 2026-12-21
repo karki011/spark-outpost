@@ -11,13 +11,13 @@ The agent's mode is the provider's own setting, under its names. To change them,
 
 ## Agent modes
 
-| What it allows                  | Claude, Z.ai, custom   | Codex                | Cards you see                                                                         |
-| ------------------------------- | ---------------------- | -------------------- | ------------------------------------------------------------------------------------- |
-| Reads only                      | **Plan**               | **Read-only**        | None.                                                                                 |
-| Asks before edits and commands  | **Manual**             | **Ask every time**   | One per edit and command.                                                             |
-| Edits freely, asks for commands | **Accept edits**       | **Workspace access** | One per command (Workspace access: only outside the camp folders or for the network). |
-| Decides what to ask             | **Auto**               | **Auto review**      | What the agent asks about.                                                            |
-| Never asks                      | **Bypass permissions** | **Full access**      | None from the agent.                                                                  |
+| What it allows                  | Claude, Z.ai, custom   | Codex                | Cards you see                                                                                                              |
+| ------------------------------- | ---------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Reads only                      | **Plan**               | **Read-only**        | None.                                                                                                                      |
+| Asks before edits and commands  | **Manual**             | **Ask every time**   | One per edit and command.                                                                                                  |
+| Edits freely, asks for commands | **Accept edits**       | **Workspace access** | One per command but `mkdir`, `touch`, `cp`, `mv`, `chmod` in camp folders (Workspace access: only outside them or online). |
+| Decides what to ask             | **Auto**               | **Auto review**      | What the agent asks about.                                                                                                 |
+| Never asks                      | **Bypass permissions** | **Full access**      | None from the agent.                                                                                                       |
 
 | Provider              | Default mode    | Default effort |
 | --------------------- | --------------- | -------------- |
@@ -35,7 +35,7 @@ The agent's mode is the provider's own setting, under its names. To change them,
 | A mode Spark doesn't recognise                                                 | The agent decides when to ask.                                                                              |
 | Every mode                                                                     | Enforces the [protected paths](protected-paths.md).                                                         |
 
-Spark checks the mode at each call, so a switch mid-turn or after a plan approval counts at once, and a waiting read card closes when the new mode reads without asking.
+Spark checks the mode at each call: a switch mid-turn or after a plan approval counts at once, and a waiting read card closes when the new mode reads without asking.
 
 ## Agent tools
 
@@ -75,4 +75,4 @@ A step in a camp is told what started the run, the repository, the branch and it
 
 A run about another pull request, such as one linked in your message, runs its steps on a temporary copy of that pull request's code. Your chat's folder and branch stay as they are.
 
-Spark deletes the copy when the run ends, with any changes steps made there, and the run's note says so. A pull request in a repository the chat hasn't linked isn't copied: Spark gives steps its GitHub diff.
+Spark deletes the copy and its changes when the run ends; the run's note says so. A pull request in a repository the chat hasn't linked isn't copied: Spark gives steps its GitHub diff.

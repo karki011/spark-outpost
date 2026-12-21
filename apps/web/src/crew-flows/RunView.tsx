@@ -136,7 +136,7 @@ function Loaded({
       </header>
       <div className="wf-run-status">
         <span className="wf-run-live" role="status">
-          <RunState status={run.status} />
+          <RunState status={run.status} usageWaitUntil={run.usageWaitUntil} />
           <span>{done}</span>
           {askingIds.size > 0 && <span>{askingIds.size} waiting for your answer</span>}
         </span>

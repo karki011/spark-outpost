@@ -38,6 +38,7 @@ See also [Workflow steps](modes-and-levels.md#workflow-steps).
 
 - **Stop** cancels working steps and skips the rest.
 - **Outcome unknown**: Spark stopped mid-run. Read the chat before rerunning.
+- **Waiting for usage limit · resumes at …**: a step hit a limit and reruns after the reset. **Stop** ends the wait.
 - **History** opens **Runs** for that workflow. Filter by Spark, workflow, state, type or source. Search for a chat, camp, branch or pull request.
 - **Runs** includes Spark jobs, temporary tests until discarded, and pull request reviews on the computer.
 - Open a row, then expand **Run details** for IDs and times. New records include the starting camp and branch when known. **Export metadata** saves JSON without transcripts or command output.

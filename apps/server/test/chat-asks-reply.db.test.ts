@@ -21,7 +21,14 @@ import { userText } from '../src/threads/user-asked.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { createTestApp, localClient } from './app-support.ts';
-import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
+import {
+  askNow,
+  fakeTarget,
+  finishTurn,
+  messageAsk,
+  steeredBeforeUpgrade,
+  turnsOf,
+} from './chat-ask-fixtures.ts';
 import { emptyChat, turnIn } from './thread-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
@@ -64,7 +71,7 @@ async function askedInOwnTurn(question: string): Promise<{ id: string; runId: st
 async function steeredAsk(question: string, replySoFar: string) {
   const runId = await turnIn(t, receiver, 'running');
   const id = await messageAsk(t, sender, receiver, question, true);
-  await deliverAsk(t.db, id, fakeTarget);
+  await steeredBeforeUpgrade(t, id, runId);
   const inbox = openMemberInbox(pgRunStore(t.db), {
     conversationId: receiver,
     runId,

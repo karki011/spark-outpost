@@ -1,10 +1,15 @@
+import path from 'node:path';
 import { commandTree, SHELLS } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
 import { withoutHereText } from './inline-code.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
 const UNKNOWN_WORD = /\$|`/;
-const REDIRECT = /(?:^|[^<>&\d])\d?>>?(?!&)\s*([^\s;&|<>()]+)/g;
+const UNKNOWN_START = /^[$`]/;
+const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
+const UNKNOWN_SEGMENT = 'spark-unknown';
+const ABOVE_UNKNOWN = `/${UNKNOWN_SEGMENT}-parent`;
+const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
 const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()]+))/;
@@ -15,12 +20,6 @@ const IN_PLACE = /^-(?:i|I)|^--in-place/;
 
 function unquoted(script: string): string {
   return script.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (quoted) => ' '.repeat(quoted.length));
-}
-
-function redirectWords(script: string): string[] {
-  return [...unquoted(script).matchAll(REDIRECT)]
-    .map((match) => match[1]!)
-    .filter((word) => !DISCARDED.has(word));
 }
 
 function inputWords(script: string): Set<string> {
@@ -47,11 +46,179 @@ function sedFiles(args: readonly string[]): string[] {
   return scripted ? words : words.slice(1);
 }
 
+interface ShortOptions {
+  plain: string;
+  valued: string;
+}
+
+const TARGET_DIRECTORY_PROGRAMS: ReadonlyMap<string, ShortOptions> = new Map([
+  ['cp', { plain: 'abdfHilLnPpRrsTuvxZ', valued: 'S' }],
+  ['mv', { plain: 'bfinTuvZ', valued: 'S' }],
+  ['ln', { plain: 'bdFfiLnPrsTv', valued: 'S' }],
+  ['install', { plain: 'bCcdpsTvZ', valued: 'gmoSD' }],
+]);
+const LAST_OPERAND_WRITERS = new Set(['cp', 'ln']);
+const INSTALL_VALUED = 'gmoStD';
+const INSTALL_LONG_VALUED = new Set([
+  '--group',
+  '--mode',
+  '--owner',
+  '--strip-program',
+  '--suffix',
+  '--target-directory',
+]);
+const INSTALL_LONG = new Set([
+  ...INSTALL_LONG_VALUED,
+  '--backup',
+  '--compare',
+  '--context',
+  '--debug',
+  '--directory',
+  '--help',
+  '--no-target-directory',
+  '--preserve-context',
+  '--preserve-timestamps',
+  '--strip',
+  '--verbose',
+  '--version',
+]);
+const LONG_TARGET = '--target-directory';
+
+interface TargetDirectory {
+  dir: string;
+  rest: string[];
+  sure: boolean;
+}
+
+interface TargetFlag {
+  dir: string;
+  width: number;
+  sure: boolean;
+}
+
+function shortTarget(arg: string, next: string | undefined, options: ShortOptions) {
+  let sure = true;
+  for (let index = 1; index < arg.length; index += 1) {
+    const letter = arg[index]!;
+    if (letter === 't') {
+      const attached = arg.slice(index + 1);
+      if (attached) return { dir: attached, width: 1, sure };
+      return next === undefined ? null : { dir: next, width: 2, sure };
+    }
+    if (options.valued.includes(letter)) return null;
+    if (!options.plain.includes(letter)) sure = false;
+  }
+  return null;
+}
+
+function targetFlag(
+  arg: string,
+  next: string | undefined,
+  options: ShortOptions,
+): TargetFlag | null {
+  if (arg.startsWith(`${LONG_TARGET}=`)) {
+    return { dir: arg.slice(LONG_TARGET.length + 1), width: 1, sure: true };
+  }
+  if (arg === LONG_TARGET) return next === undefined ? null : { dir: next, width: 2, sure: true };
+  if (!arg.startsWith('-') || arg.startsWith('--')) return null;
+  return shortTarget(arg, next, options);
+}
+
+function targetDirectory(args: readonly string[], options: ShortOptions): TargetDirectory | null {
+  let found: TargetFlag | null = null;
+  let sure = true;
+  const rest: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const flag = targetFlag(args[index]!, args[index + 1], options);
+    if (!flag) {
+      rest.push(args[index]!);
+      continue;
+    }
+    found = flag;
+    sure &&= flag.sure;
+    index += flag.width - 1;
+  }
+  return found === null ? null : { dir: found.dir, rest, sure };
+}
+
+function withTarget(name: string, target: TargetDirectory): string[] {
+  const named = operands(target.rest);
+  if (name === 'mv') return [target.dir, ...named];
+  return target.sure ? [target.dir] : [target.dir, ...named.slice(-1)];
+}
+
+function directoryMode(args: readonly string[], options: ShortOptions): boolean {
+  return args.some((arg) => arg === '--directory' || clusterHas(arg, 'd', options));
+}
+
+function clusterHas(arg: string, letter: string, options: ShortOptions): boolean {
+  if (!/^-[^-]/.test(arg)) return false;
+  for (const flag of arg.slice(1)) {
+    if (flag === letter) return true;
+    if (options.valued.includes(flag)) return false;
+  }
+  return false;
+}
+
+interface InstallArgs {
+  operands: string[];
+  roots: string[];
+  unknown: boolean;
+}
+
+function installCluster(arg: string, next: string | undefined, found: InstallArgs): number {
+  for (let index = 1; index < arg.length; index += 1) {
+    const letter = arg[index]!;
+    if (!INSTALL_VALUED.includes(letter)) continue;
+    const attached = arg.slice(index + 1);
+    const value = attached || next;
+    if (letter === 'D' && value !== undefined) found.roots.push(value);
+    return attached ? 0 : 1;
+  }
+  return 0;
+}
+
+function installLong(arg: string, found: InstallArgs): number {
+  const [option, value] = arg.split(/=(.*)/s);
+  if (!INSTALL_LONG.has(option!)) found.unknown = true;
+  return value === undefined && INSTALL_LONG_VALUED.has(option!) ? 1 : 0;
+}
+
+function installArgs(args: readonly string[]): InstallArgs {
+  const found: InstallArgs = { operands: [], roots: [], unknown: false };
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (arg === '--') {
+      found.operands.push(...args.slice(index + 1));
+      break;
+    }
+    if (arg.startsWith('--')) index += installLong(arg, found);
+    else if (arg.startsWith('-') && arg !== '-')
+      index += installCluster(arg, args[index + 1], found);
+    else found.operands.push(arg);
+  }
+  return found;
+}
+
+export function installWords(args: readonly string[]): string[] {
+  const options = TARGET_DIRECTORY_PROGRAMS.get('install')!;
+  const found = installArgs(args);
+  if (found.unknown) return [...found.operands, ...found.roots, ABOVE_UNKNOWN];
+  const target = targetDirectory(args, options);
+  if (target) return [...withTarget('install', target), ...found.roots];
+  if (directoryMode(args, options)) return [...found.operands, ...found.roots];
+  return [...found.operands.slice(-1), ...found.roots];
+}
+
 function programWords(program: readonly string[]): string[] {
   const name = programName(program);
   const args = program.slice(1);
   if (name === 'sed') return sedFiles(args);
-  if (name === 'cp') return operands(args).slice(-1);
+  const options = TARGET_DIRECTORY_PROGRAMS.get(name);
+  if (name === 'install') return installWords(args);
+  const target = options ? targetDirectory(args, options) : null;
+  if (target) return withTarget(name, target);
+  if (LAST_OPERAND_WRITERS.has(name)) return operands(args).slice(-1);
   if (WRITERS.has(name)) return operands(args);
   return [];
 }
@@ -66,15 +233,21 @@ function scripts(command: string): string[] {
   return [command, ...nested];
 }
 
-function operatorTargets(command: string, operator: RegExp): Set<string> {
-  const targets = new Set<string>();
-  for (const script of scripts(command)) {
-    for (const match of unquoted(script).matchAll(operator)) {
-      const target = REDIRECT_TARGET.exec(script.slice(match.index + match[0].length));
-      if (target) targets.add(target[1] ?? target[2] ?? target[3]!);
-    }
+function operatorWords(script: string, operator: RegExp): string[] {
+  const words: string[] = [];
+  for (const match of unquoted(script).matchAll(operator)) {
+    const target = REDIRECT_TARGET.exec(script.slice(match.index + match[0].length));
+    if (target) words.push(target[1] ?? target[2] ?? target[3]!);
   }
-  return targets;
+  return words;
+}
+
+function redirectWords(script: string): string[] {
+  return operatorWords(script, REDIRECT_OPERATOR).filter((word) => !DISCARDED.has(word));
+}
+
+function operatorTargets(command: string, operator: RegExp): Set<string> {
+  return new Set(scripts(command).flatMap((script) => operatorWords(script, operator)));
 }
 
 export function redirectTargets(command: string): Set<string> {
@@ -85,16 +258,62 @@ export function inputTargets(command: string): Set<string> {
   return operatorTargets(command, INPUT_OPERATOR);
 }
 
-export function writeTargets(written: string, cwd: string, home: string): string[] | null {
+function writeWords(written: string): string[] | null {
   const command = withoutHereText(written);
   const tree = commandTree(command);
   if (tree.opaque) return null;
   const all = scripts(command);
   const inputs = new Set(all.flatMap((script) => [...inputWords(script)]));
-  const words = [
+  return [
     ...all.flatMap(redirectWords),
     ...tree.commands.flatMap(programWords).filter((word) => !inputs.has(word)),
   ].map(withTempVariable);
-  if (words.some((word) => UNKNOWN_WORD.test(word))) return null;
+}
+
+function resolvedAll(words: readonly string[], cwd: string, home: string): string[] {
   return [...new Set(words.map((word) => resolveCommandPath(word, cwd, home)))];
+}
+
+export function writeTargets(written: string, cwd: string, home: string): string[] | null {
+  const words = writeWords(written);
+  if (words === null || words.some((word) => UNKNOWN_WORD.test(word))) return null;
+  return resolvedAll(words, cwd, home);
+}
+
+interface PlacedWrites {
+  known: string[];
+  byLiteralPart: string[];
+}
+
+export function placedWriteTargets(
+  written: string,
+  cwd: string,
+  home: string,
+): PlacedWrites | null {
+  const words = writeWords(written)?.map(homeWord);
+  if (words === undefined) return null;
+  const known = words.filter((word) => !UNKNOWN_WORD.test(word));
+  const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
+  return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
+}
+
+function homeWord(word: string): string {
+  return word.replace(HOME_START, '~');
+}
+
+function climbsAboveStart(placed: string): boolean {
+  const slash = placed.indexOf('/');
+  if (slash < 0) return false;
+  const rest = path.posix.normalize(placed.slice(slash + 1));
+  return rest === '..' || rest.startsWith('../');
+}
+
+function placedWord(word: string): string[] {
+  const placed = word.replace(UNKNOWN_PART, UNKNOWN_SEGMENT);
+  if (!UNKNOWN_START.test(word)) return [placed];
+  return climbsAboveStart(placed) ? [ABOVE_UNKNOWN] : [];
+}
+
+export function placedPaths(words: readonly string[], cwd: string, home: string): string[] {
+  return resolvedAll(words.map(homeWord).flatMap(placedWord), cwd, home);
 }

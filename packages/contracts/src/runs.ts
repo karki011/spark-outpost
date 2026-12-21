@@ -84,6 +84,7 @@ export const runSchema = z.object({
   interruptionChoice: interruptionChoiceSchema.nullable().optional(),
   modelSwitch: modelSwitchSchema.nullable().optional(),
   errorDetails: z.string().nullable().optional(),
+  usageWaitUntil: z.string().optional(),
   agentCycle: z.boolean().optional(),
   prFollowUp: z.boolean().optional(),
   workflowLane: z.boolean().optional(),
@@ -92,6 +93,7 @@ export const runSchema = z.object({
   typedByUser: z.boolean().optional(),
   queuedPlanChange: z.boolean().optional(),
   fromChat: z.string().optional(),
+  sparkNote: z.boolean().optional(),
 });
 export type Run = z.infer<typeof runSchema>;
 

@@ -1,4 +1,10 @@
-import type { ChatAsk, ChatAskKind, ChatRef } from '@spark-outpost/contracts';
+import {
+  withoutSparkMark,
+  type ChatAsk,
+  type ChatAskKind,
+  type ChatRef,
+  type WorkPlace,
+} from '@spark-outpost/contracts';
 import { redactText, storableText } from '../audit/redact.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
 import {
@@ -8,6 +14,7 @@ import {
   settleChatAsk,
 } from '../persistence/chat-asks.ts';
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
+import { placeChoice } from '../persistence/chat-worktrees.ts';
 import { newId } from '../persistence/ids.ts';
 import { clippedMessage, type AskPromptFacts } from './message-prompt.ts';
 
@@ -40,6 +47,15 @@ export const NO_REPLY_REASONS = {
 
 export class AskError extends Error {}
 
+async function threadPlace(db: Queryable, conversationId: string): Promise<WorkPlace> {
+  const { rows } = await db.query<{ project_id: string | null }>(
+    `SELECT project_id FROM conversation_projects WHERE conversation_id = $1
+     ORDER BY position, created_at LIMIT 1`,
+    [conversationId],
+  );
+  return (await placeChoice(db, conversationId, rows[0]?.project_id ?? null)).place;
+}
+
 export async function askPromptFacts(db: Queryable, ask: ChatAsk): Promise<AskPromptFacts> {
   const answers = ask.kind === 'reply' && ask.replyTo ? await getChatAsk(db, ask.replyTo) : null;
   return {
@@ -48,6 +64,7 @@ export async function askPromptFacts(db: Queryable, ask: ChatAsk): Promise<AskPr
     fromTitle: ask.from.title,
     wantsReply: ask.state === 'waiting',
     noReply: ask.kind === 'reply' && answers?.state !== 'replied',
+    ...(ask.kind === 'task' ? { place: await threadPlace(db, ask.to.id) } : {}),
   };
 }
 
@@ -181,7 +198,7 @@ export async function askTurnFacts(db: Queryable, messageId: string) {
 }
 
 export function storedMessage(body: string): string {
-  return clippedMessage(storableText(redactText(body)).trim());
+  return clippedMessage(storableText(redactText(withoutSparkMark(body))).trim());
 }
 
 export interface NewMessageAsk {

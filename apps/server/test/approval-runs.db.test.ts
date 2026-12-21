@@ -275,7 +275,7 @@ describe('revert to before the run', () => {
     expect((await getRun(t.db, runId))?.revertedAt).not.toBeNull();
   });
 
-  it('restores only files changed during the run in git, leaving the index alone', async () => {
+  it('restores only files the run changed in git, leaving the index and later files alone', async () => {
     const git = (...args: string[]) =>
       execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
     git('init', '-q');
@@ -292,7 +292,8 @@ describe('revert to before the run', () => {
     ]);
     await post(`/api/runs/${runId}/revert`).expect(200);
     expect(await readFile(join(root, FAKE_EDIT_FILE), 'utf8')).toBe('original\n');
-    expect(git('status', '--porcelain')).toBe('A  staged.txt\n');
+    expect(await readFile(join(root, 'added-by-run.txt'), 'utf8')).toBe('new\n');
+    expect(git('status', '--porcelain')).toBe('A  staged.txt\n?? added-by-run.txt\n');
     expect(git('for-each-ref', '--format=%(refname)')).toContain(
       `refs/spark-outpost/runs/${runId}`,
     );

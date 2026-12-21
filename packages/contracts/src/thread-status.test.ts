@@ -48,6 +48,14 @@ describe('thread status', () => {
     expect(statusOf({ keptChanges: true })).toBe('ready_for_review');
   });
 
+  it('is Ready for review when the thread asked for a review, until its pull request closes', () => {
+    expect(statusOf({ reviewRequested: true })).toBe('ready_for_review');
+    expect(statusOf({ reviewRequested: true, pullRequest: 'merged' })).toBe('done');
+    expect(statusOf({ reviewRequested: true, runStatus: 'running' })).toBe('working');
+    expect(statusOf({ reviewRequested: true, blocked: true })).toBe('needs_you');
+    expect(statusOf({ reviewRequested: true, archived: true })).toBe('done');
+  });
+
   it('is Done when the pull request is merged or closed, or nothing is left to review', () => {
     expect(statusOf({ pullRequest: 'merged', keptChanges: true })).toBe('done');
     expect(statusOf({ pullRequest: 'closed', keptChanges: true })).toBe('done');

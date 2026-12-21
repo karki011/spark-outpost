@@ -7,15 +7,29 @@ import {
 import { startsWithCommand, withAgentNote } from './agent-note.ts';
 import type { RunInput } from './run-input.ts';
 
-export function revertNote(reverts: readonly Pick<UnnotedRevert, 'runNumber' | 'path'>[]): string {
+type NotedRevert = Pick<UnnotedRevert, 'runNumber' | 'path' | 'skipped'>;
+
+function pathsByRun(reverts: readonly NotedRevert[]): Map<number, string[]> {
   const byRun = new Map<number, string[]>();
   for (const revert of reverts) {
     byRun.set(revert.runNumber, [...(byRun.get(revert.runNumber) ?? []), revert.path]);
   }
-  const lines = [...byRun].map(
-    ([runNumber, paths]) =>
-      `The user reverted these files to how they were before run ${runNumber}: ${paths.join(', ')}.`,
-  );
+  return byRun;
+}
+
+export function revertNote(reverts: readonly NotedRevert[]): string {
+  const restored = pathsByRun(reverts.filter((revert) => !revert.skipped));
+  const skipped = pathsByRun(reverts.filter((revert) => revert.skipped));
+  const lines = [
+    ...[...restored].map(
+      ([runNumber, paths]) =>
+        `The user reverted these files to how they were before run ${runNumber}: ${paths.join(', ')}.`,
+    ),
+    ...[...skipped].map(
+      ([runNumber, paths]) =>
+        `These files changed after run ${runNumber} and were left as they are: ${paths.join(', ')}.`,
+    ),
+  ];
   return `${lines.join('\n')}\nRe-read them before editing.`;
 }
 

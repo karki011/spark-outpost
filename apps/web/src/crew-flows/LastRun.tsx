@@ -23,7 +23,7 @@ export function LastRun({ workflowId, name, onOpen }: LastRunProps) {
       aria-label={`Open the last run of ${name}`}
       onClick={() => onOpen(last)}
     >
-      <RunState status={last.status} />
+      <RunState status={last.status} usageWaitUntil={last.usageWaitUntil} />
       <span>{relativeTime(last.startedAt)}</span>
     </button>
   );

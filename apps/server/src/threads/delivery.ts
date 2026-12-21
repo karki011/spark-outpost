@@ -21,6 +21,7 @@ import { TAKEN_FROM_TURN } from './message-prompt.ts';
 import { releaseHeld } from './release.ts';
 import type { ReadBranchWork } from './report-facts.ts';
 import { refreshReports, reportsToParent, sendReport } from './reports.ts';
+import { nudgeForResult } from './result-nudge.ts';
 import { queueWrapUps } from './wrap-ups.ts';
 
 export interface PassOptions {
@@ -78,9 +79,15 @@ async function settle(db: Db, ended: EndedAsk): Promise<void> {
   if (end.settled) await auditAskEnd(db, ended.ask, 'no_reply', reason);
 }
 
-async function settleOrReport(db: Db, ended: EndedAsk, options: PassOptions): Promise<void> {
-  if (await reportsToParent(db, ended)) await sendReport(db, ended, options.readWork);
-  else await settle(db, ended);
+async function settleOrReport(
+  db: Db,
+  ended: EndedAsk,
+  resolveTarget: ResolveTarget,
+  options: PassOptions,
+): Promise<void> {
+  if (!(await reportsToParent(db, ended))) return settle(db, ended);
+  if (await nudgeForResult(db, ended, resolveTarget)) return;
+  await sendReport(db, ended, options.readWork);
 }
 
 async function step(failure: string, work: () => Promise<unknown>): Promise<void> {
@@ -114,7 +121,7 @@ export async function deliveryPass(
   await each(
     'A message between chats was not settled',
     await waitingAsksWithEndedTurn(db, ['task', 'message']),
-    (ended) => settleOrReport(db, ended, options),
+    (ended) => settleOrReport(db, ended, resolveTarget, options),
   );
   await step('Thread reports were not refreshed', () => refreshReports(db, options.readWork));
   await step('Held threads were not released', () =>

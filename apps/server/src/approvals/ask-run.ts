@@ -10,6 +10,9 @@ import { writeTargets } from './write-targets.ts';
 export const ASK_RUN_REASON =
   "Ask mode doesn't change files — ask for the change in a message, or switch the agent's mode";
 
+export const STEP_ASK_RUN_REASON =
+  "A workflow step changes no files by command, and edits files inside the camp only when the workflow's “Triggered and scheduled runs may change files” is on — report what should change instead";
+
 export const WORK_RUN_REASON =
   'A Spark working in this chat never pushes, opens or changes a pull request, writes to GitHub or changes remotes or git config. Leave the commits on the branch and say what is ready to publish';
 

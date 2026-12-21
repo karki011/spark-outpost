@@ -297,6 +297,9 @@ function validateDecision(approval: Approval, decision: UserDecision): ApprovalO
   if (decision.scope === 'project' && (approval.kind !== 'execute' || !approval.payload.command)) {
     throw new ApprovalInputError('Only commands can be allowed for the whole camp.');
   }
+  if (decision.scope === 'project' && approval.reason !== null) {
+    throw new ApprovalInputError('A command that always asks is allowed one at a time.');
+  }
   if (approval.kind === SPARK_ACTION_KIND) validateSparkDecision(approval, option, decision);
   else if (decision.edits) throw new ApprovalInputError('Only Spark actions take edits.');
   if (decision.answers && !approval.payload.form) {

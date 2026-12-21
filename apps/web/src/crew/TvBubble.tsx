@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { QuietNote } from '../chat/status/QuietNote.tsx';
 import { StepName } from '../chat/WorkLog.tsx';
-import { crewStateWord, headerMeta, type CrewAgent } from './crew-model.ts';
+import { crewAgentWord, headerMeta, type CrewAgent } from './crew-model.ts';
 import type { BubbleBox } from './tv-layout.ts';
 import { roleTitle, type TvAsk } from './tv-scene.ts';
 
@@ -59,7 +59,7 @@ export function DetailBubble({ id, box, agent, ask, onGo, onAsk }: DetailProps) 
       </p>
       <p className="tv-bub-state" data-state={agent.state}>
         <i aria-hidden="true" />
-        <span>{crewStateWord(agent.state)}</span>
+        <span>{crewAgentWord(agent)}</span>
         {meta && <span className="tv-bub-m">{meta}</span>}
       </p>
       {agent.line && (

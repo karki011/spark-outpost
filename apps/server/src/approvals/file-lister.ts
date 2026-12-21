@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
-import { glob, readdir, readFile, realpath, stat } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
+import { glob, lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import {
   gatePaths as path,
   gateRelative,
@@ -22,12 +23,16 @@ export interface FileLister {
   glob: (pattern: string, cwd: string) => string[] | null;
   walk: (target: string) => string[] | null;
   script: (target: string) => ScriptFile | null;
+  hidden?: (target: string, below: boolean) => boolean | null;
+  tree?: (target: string) => string[] | null;
 }
 
 export interface FileSource {
   glob: (pattern: string, cwd: string) => Promise<string[] | null>;
   walk: (target: string) => Promise<string[] | null>;
   script: (target: string) => Promise<ScriptFile | null>;
+  hidden?: (target: string, below: boolean) => Promise<boolean | null>;
+  tree?: (target: string) => Promise<string[] | null>;
 }
 
 function unlisted(): never {
@@ -132,6 +137,69 @@ async function globFiles(pattern: string, cwd: string): Promise<string[] | null>
   }
 }
 
+function hidesFiles(name: string, symbolic: boolean): boolean {
+  return symbolic || SKIPPED_DIRS.has(name.toLowerCase());
+}
+
+async function readableEntries(dir: string) {
+  const native = nativeOrNull(dir);
+  if (native === null) return null;
+  try {
+    return await readdir(native, { withFileTypes: true });
+  } catch {
+    return null;
+  }
+}
+
+async function everyEntryBelow(dir: string, stopAt: (entry: Dirent) => boolean) {
+  const found: string[] = [];
+  const pending = [dir];
+  while (pending.length > 0) {
+    const next = pending.pop()!;
+    const entries = await readableEntries(next);
+    if (entries === null) return null;
+    for (const entry of entries) {
+      const full = `${next.replace(/\/+$/, '')}/${entry.name}`;
+      found.push(full);
+      if (found.length > MAX_ENTRIES || stopAt(entry)) return { found, stopped: true };
+      if (entry.isDirectory()) pending.push(full);
+    }
+  }
+  return { found, stopped: false };
+}
+
+async function lstatOrMissing(target: string) {
+  const native = nativeOrNull(target);
+  if (native === null) return null;
+  try {
+    return await lstat(native);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : null;
+  }
+}
+
+async function hiddenAt(target: string, below: boolean): Promise<boolean | null> {
+  const stats = await lstatOrMissing(target);
+  if (stats === null) return null;
+  if (stats === 'missing') return false;
+  if (hidesFiles(path.basename(target), stats.isSymbolicLink())) return true;
+  if (!below || !stats.isDirectory()) return false;
+  const walked = await everyEntryBelow(target, (entry) =>
+    hidesFiles(entry.name, entry.isSymbolicLink()),
+  );
+  return walked === null || walked.found.length > MAX_ENTRIES ? null : walked.stopped;
+}
+
+async function treeAt(target: string): Promise<string[] | null> {
+  const stats = await lstatOrMissing(target);
+  if (stats === null) return null;
+  if (stats === 'missing') return [];
+  if (!stats.isDirectory()) return [target];
+  const walked = await everyEntryBelow(target, () => false);
+  return walked === null || walked.stopped ? null : walked.found;
+}
+
 export const diskFiles: FileSource = {
   glob: globFiles,
   walk: async (target) => {
@@ -141,4 +209,6 @@ export const diskFiles: FileSource = {
     return directory ? walkTree(target) : [target];
   },
   script: readScript,
+  hidden: hiddenAt,
+  tree: treeAt,
 };

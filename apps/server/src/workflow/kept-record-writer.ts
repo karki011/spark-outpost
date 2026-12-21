@@ -19,9 +19,10 @@ import { readIfPresent } from '../projects/run-changes.ts';
 import { changedFiles, currentBranch } from '../projects/chat-worktrees.ts';
 import { liveRunBase } from '../projects/run-base.ts';
 import {
-  gitDiffSince,
+  gitDiffBetween,
   headCommit,
   takeGitEndSnapshot,
+  workingTree,
   type FileStat,
 } from '../projects/snapshot.ts';
 import type { Append } from './agent-turn.ts';
@@ -76,8 +77,15 @@ export function lineTotals(stats: readonly FileStat[]): ChangedLines {
   };
 }
 
-async function linesSince(root: string, ref: string): Promise<ChangedLines> {
-  const diff = await gitDiffSince(root, await liveRunBase(root, ref)).catch(() => null);
+async function linesSince(
+  root: string,
+  ref: string,
+  files: readonly RunChange[],
+): Promise<ChangedLines> {
+  const paths = files.map((file) => file.path);
+  const diff = await liveRunBase(root, ref)
+    .then(async (base) => gitDiffBetween(root, base, await workingTree(root), paths))
+    .catch(() => null);
   return diff ? lineTotals(diff.stats) : null;
 }
 
@@ -112,6 +120,7 @@ async function recordFilesEnd(db: Queryable, runId: string): Promise<void> {
 async function whereKept(
   db: Queryable,
   run: KeptRun,
+  files: readonly RunChange[],
 ): Promise<Pick<KeptFacts, 'lines' | 'keptAt'>> {
   const state = await getSnapshot(db, run.workspaceId, run.runId);
   const snapshot = state?.snapshot;
@@ -119,7 +128,7 @@ async function whereKept(
   if (!snapshot || snapshot.kind !== 'git' || !snapshot.ref) return { lines: null, keptAt: null };
   await recordRunEnd(db, run.runId, snapshot.root, snapshot.ref);
   const [lines, keptAt] = await Promise.all([
-    linesSince(snapshot.root, snapshot.ref),
+    linesSince(snapshot.root, snapshot.ref, files),
     keptAtIn(snapshot.root).catch(() => null),
   ]);
   return { lines, keptAt };
@@ -131,7 +140,7 @@ export async function writeKeptRecord(
   changes: Pick<RunChanges, 'files'>,
 ): Promise<void> {
   if (changes.files.length === 0) return;
-  const where = await whereKept(deps.db, run);
+  const where = await whereKept(deps.db, run, changes.files);
   const card = keptCard({ files: changes.files, level: run.level, ...where });
   const kept = await deps.cards.insertCard(
     checkpointApproval(run.runId, card, KEPT_RECORD_SEQUENCE),
@@ -141,18 +150,20 @@ export async function writeKeptRecord(
   await deps.append(runEvents.approvalDecided(kept));
 }
 
-export async function recordOtherRootEnds(
+export async function recordRunEnds(
   db: Queryable,
   workspaceId: string,
   runId: string,
 ): Promise<void> {
   const state = await listRootSnapshots(db, workspaceId, runId);
   const roots = state?.roots ?? [];
-  const primaryFiles = roots.some((root) => root.position === 0 && root.kind === 'files');
-  const otherFiles = roots.some((root) => root.position > 0 && root.kind === 'files');
-  if (otherFiles && !primaryFiles) await recordFilesEnd(db, runId);
+  if (roots.some((root) => root.kind === 'files')) await recordFilesEnd(db, runId);
   for (const root of roots) {
-    if (root.position === 0 || root.kind !== 'git' || !root.ref) continue;
+    if (root.kind !== 'git' || !root.ref) continue;
+    if (root.position === 0) {
+      if (!root.endRef) await recordRunEnd(db, runId, root.root, root.ref);
+      continue;
+    }
     const name = `${runId}-${root.position}`;
     const end = await takeGitEndSnapshot(root.root, runId, root.ref, name).catch(() => null);
     if (end) await saveRootSnapshotEnd(db, runId, root.position, end);

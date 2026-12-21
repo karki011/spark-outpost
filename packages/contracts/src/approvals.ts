@@ -234,8 +234,18 @@ export const runChangesSchema = z.object({
 });
 export type RunChanges = z.infer<typeof runChangesSchema>;
 
+export const runRevertCheckSchema = z.object({
+  revertible: z.boolean(),
+  revertedAt: z.string().nullable(),
+  restore: z.array(runChangeSchema),
+  skipped: z.array(runChangeSchema),
+  reason: z.string().nullable(),
+});
+export type RunRevertCheck = z.infer<typeof runRevertCheckSchema>;
+
 export const revertRunResponseSchema = z.object({
   restored: z.array(runChangeSchema),
+  skipped: z.array(runChangeSchema),
   revertedAt: z.string(),
 });
 export type RevertRunResponse = z.infer<typeof revertRunResponseSchema>;

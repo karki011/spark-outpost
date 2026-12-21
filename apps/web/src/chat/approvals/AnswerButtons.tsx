@@ -8,17 +8,18 @@ interface AnswerButtonsProps {
   choices: AnswerChoices;
   busy: boolean;
   keys: boolean;
+  size?: 'xs' | 'sm';
   onAnswer: (optionId: string, scope?: ApprovalScope) => void;
 }
 
-export function AnswerButtons({ choices, busy, keys, onAnswer }: AnswerButtonsProps) {
+export function AnswerButtons({ choices, busy, keys, size = 'sm', onAnswer }: AnswerButtonsProps) {
   const { allow, deny } = choices;
   return (
     <>
       {allow && (
         <Button
           tone="soft"
-          small
+          className={size}
           aria-keyshortcuts={keys ? 'Enter' : undefined}
           disabled={busy || Boolean(allow.unavailableReason)}
           title={allow.unavailableReason}
@@ -31,13 +32,14 @@ export function AnswerButtons({ choices, busy, keys, onAnswer }: AnswerButtonsPr
       <AlwaysAllow
         choices={choices.always}
         label={choices.alwaysLabel}
+        size={size}
         disabled={busy}
         onChoose={(choice) => onAnswer(choice.optionId, choice.scope)}
       />
       {deny && (
         <button
           type="button"
-          className="btn line sm deny"
+          className={`btn line ${size} deny`}
           aria-keyshortcuts={keys ? 'Escape' : undefined}
           disabled={busy}
           onClick={() => onAnswer(deny.optionId)}
@@ -50,7 +52,7 @@ export function AnswerButtons({ choices, busy, keys, onAnswer }: AnswerButtonsPr
         <button
           key={option.optionId}
           type="button"
-          className="btn ghost sm deny"
+          className={`btn ghost ${size} deny`}
           disabled={busy}
           onClick={() => onAnswer(option.optionId)}
         >
