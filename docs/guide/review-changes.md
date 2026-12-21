@@ -7,7 +7,7 @@ order: 330
 summary: Read the diff in the Changes drawer, undo a run or one file, and bring kept changes into your own checkout.
 ---
 
-Keep or undo what the agent changed. About 2 minutes.
+Keep or undo agent changes. About 2 minutes.
 
 ## Read the diff
 
@@ -31,7 +31,7 @@ Big, generated and binary files stay folded until **Load full file** or **Show d
 3. Repeat in any file. **Notes** lists them, with **Edit** and **Delete**.
 4. Select **Add 2 to message**, then send.
 
-The agent gets each file, its lines, code and your note when you send.
+The agent gets each file, line, code and note on send.
 
 Notes stay, marked **In message**, to check the fix against. **Resolve** removes one; editing requeues it.
 
@@ -46,12 +46,12 @@ Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, 
 | Copy kept changes into your checkout | **Bring changes into** _branch_, expanded                   |
 | Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)              |
 
-**Revert to before this run** restores the run's own files still as it left them. Ones changed since show as **Skipped**.
+**Revert to before this run** restores the run's own files still as it left them. Ones changed since show as **Skipped**. Without a recorded end, use **Revert file**.
 
 **Revert file** restores or deletes one file, refusing one changed since. Commits and pushes stay; the agent is told next turn.
 
 Only the agent's own edits count, not changes pulled from the main branch. Without git, a command's changes go unseen.
 
-Files it wrote elsewhere show under **Changed outside this chat's folders**, uncounted.
+Writes elsewhere show under **Changed outside this chat's folders**, uncounted.
 
 **Next:** [Manage a long chat](compaction.md)

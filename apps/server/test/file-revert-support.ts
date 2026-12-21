@@ -16,6 +16,7 @@ export interface Ops {
   move?: [string, string][];
   link?: Record<string, string>;
   writeAt?: Record<string, string>;
+  fail?: string;
 }
 
 async function apply(root: string, ops: Ops): Promise<void> {
@@ -67,19 +68,24 @@ export function scriptedAgent(queue: Ops[]): Provider {
       turn.observe?.(started);
       yield started;
       await apply(root, ops);
+      if (ops.fail) throw new Error(ops.fail);
       yield { kind: 'step_finished', ...step };
       yield { kind: 'text_delta', delta: 'Done.' };
     },
   };
 }
 
-export async function runTurn(t: TestDb, conversationId: string): Promise<string> {
+export async function runTurn(
+  t: TestDb,
+  conversationId: string,
+  status: 'succeeded' | 'failed' = 'succeeded',
+): Promise<string> {
   const runId = await sendMessage(t, conversationId, 'Make the change.', {
     permission: 'do',
     agentMode: 'bypassPermissions',
   });
   const { run } = await driveToEnd(t, conversationId, runId);
-  expect(run.status).toBe('succeeded');
+  expect(run.status).toBe(status);
   return runId;
 }
 

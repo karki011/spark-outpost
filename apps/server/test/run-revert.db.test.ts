@@ -38,7 +38,7 @@ afterEach(async () => {
 
 async function turnIn(conversationId: string, ops: Ops) {
   queue.push(ops);
-  const runId = await runTurn(t, conversationId);
+  const runId = await runTurn(t, conversationId, ops.fail ? 'failed' : 'succeeded');
   return { runId, ...(await runFacts(t, runId)) };
 }
 
@@ -91,7 +91,43 @@ describe('reverting a whole run in git', { timeout: 60_000 }, () => {
     expect(await exists(path.join(root, 'new.txt'))).toBe(false);
     expect(await read(root, 'notes.txt')).toBe('my own edit\n');
     expect(await read(root, 'mine.txt')).toBe('only mine\n');
-    expect((await unnotedReverts(t.db, conversationId)).map((r) => r.path)).toEqual(['new.txt']);
+    expect((await unnotedReverts(t.db, conversationId)).map((r) => [r.path, r.skipped])).toEqual([
+      ['new.txt', false],
+      ['notes.txt', true],
+    ]);
+  });
+
+  it('keeps later edits after a run that failed part way', async () => {
+    const conversationId = await openChat(t, { root: repo });
+    const { runId, root } = await turnIn(conversationId, {
+      write: { 'notes.txt': 'agent notes\n', 'new.txt': 'new\n' },
+      fail: 'The agent stopped.',
+    });
+    await writeFile(path.join(root, 'notes.txt'), 'my own edit\n');
+    await writeFile(path.join(root, 'mine.txt'), 'only mine\n');
+
+    const done = await revertRun(t.db, t.workspaceId, runId);
+
+    expect(done.restored).toEqual([{ path: 'new.txt', change: 'added' }]);
+    expect(done.skipped).toEqual([{ path: 'notes.txt', change: 'modified' }]);
+    expect(await read(root, 'notes.txt')).toBe('my own edit\n');
+    expect(await read(root, 'mine.txt')).toBe('only mine\n');
+  });
+
+  it('refuses when Spark has no record of where the run ended', async () => {
+    const conversationId = await openChat(t, { root: repo });
+    const { runId, root } = await turnIn(conversationId, {
+      write: { 'notes.txt': 'agent notes\n' },
+    });
+    await t.db.query('UPDATE runs SET snapshot_end_ref = NULL WHERE id = $1', [runId]);
+    await writeFile(path.join(root, 'mine.txt'), 'only mine\n');
+
+    const check = await runRevertCheck(t.db, t.workspaceId, runId);
+    expect(check).toMatchObject({ revertible: false, restore: [], skipped: [] });
+    expect(check.reason).toMatch(/did not record where this run ended/);
+    await expect(revertRun(t.db, t.workspaceId, runId)).rejects.toThrow(/did not record/);
+    expect(await read(root, 'notes.txt')).toBe('agent notes\n');
+    expect(await read(root, 'mine.txt')).toBe('only mine\n');
   });
 
   it('leaves a later run’s files and skips a run file the later run changed', async () => {
@@ -160,6 +196,21 @@ describe('reverting a whole run outside git', { timeout: 60_000 }, () => {
     expect(await exists(path.join(folder, 'new.txt'))).toBe(false);
     expect(await read(folder, 'notes.txt')).toBe('my own edit\n');
     expect(await read(folder, 'other.txt')).toBe('mine\n');
+  });
+
+  it('keeps later edits after a run that failed part way', async () => {
+    const conversationId = await openChat(t, { root: folder });
+    const { runId } = await turnIn(conversationId, {
+      write: { 'notes.txt': 'final\n', 'new.txt': 'added\n' },
+      fail: 'The agent stopped.',
+    });
+    await writeFile(path.join(folder, 'notes.txt'), 'my own edit\n');
+
+    const done = await revertRun(t.db, t.workspaceId, runId);
+
+    expect(done.restored).toEqual([{ path: 'new.txt', change: 'added' }]);
+    expect(done.skipped).toEqual([{ path: 'notes.txt', change: 'modified' }]);
+    expect(await read(folder, 'notes.txt')).toBe('my own edit\n');
   });
 
   it('restores every backup of a run nothing touched since', async () => {

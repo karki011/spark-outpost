@@ -8,14 +8,20 @@ import {
 import { hostedCheckoutAt } from '../hosted/checkout/layout.ts';
 import { branchesStackedOn } from '../persistence/chat-worktrees.ts';
 import type { Queryable } from '../persistence/db.ts';
-import { saveFileReverts, type NewFileRevert } from '../persistence/file-reverts.ts';
+import {
+  saveFileReverts,
+  saveSkippedReverts,
+  type NewFileRevert,
+} from '../persistence/file-reverts.ts';
 import {
   clearReverted,
   getSnapshot,
   laterRunsOnRoot,
+  listBackupEnds,
   listBackups,
   markReverted,
   type FileBackup,
+  type RunSnapshot,
 } from '../persistence/run-snapshots.ts';
 import { relativeInside } from './path-policy.ts';
 import { blobsAt, changedSinceRun, fileFate, sameContent, type FileFate } from './revert-checks.ts';
@@ -39,6 +45,8 @@ const REASONS = {
   nothing: 'The files this run changed are already as they were before it.',
   allSkipped:
     'Every file this run changed was changed again after it, so nothing was reverted. Revert them by hand if you need to.',
+  noEnd:
+    'Spark did not record where this run ended, so it cannot tell its changes from later edits. Use Revert file on each file instead.',
 };
 
 interface RevertPlan {
@@ -70,17 +78,16 @@ async function gitPlan(
   runId: string,
   root: string,
   ref: string,
-  endRef: string | null,
+  end: string,
 ): Promise<RevertPlan | null> {
   const later = await laterRunsOnRoot(db, runId, root);
   const nextRef = later.find((other) => other.kind === 'git')?.ref ?? null;
   const stacked = await branchesStackedOn(db, root);
-  const end = endRef ?? nextRef;
   return changesWhilePresent(root, async () => {
     const base = await runBaseUntil(root, ref, nextRef, stacked);
     const files = await gitChanges(root, base, end);
     const original = await blobsAt(root, base, files);
-    const ended = end ? await blobsAt(root, end, files) : null;
+    const ended = await blobsAt(root, end, files);
     const sorted = emptySorted();
     for (const file of files) {
       const current = await worktreeBlob(root, file.path);
@@ -88,7 +95,7 @@ async function gitPlan(
       const states = {
         current,
         original: before,
-        ended: ended ? (ended.get(file.path) ?? null) : undefined,
+        ended: ended.get(file.path) ?? null,
       };
       const fate = fileFate(states, (left, right) => left === right);
       sortInto(sorted, fate, file, { path: file.path, beforeBlob: current, afterBlob: before });
@@ -102,11 +109,16 @@ function backupChange(backup: FileBackup, current: Buffer | null): RunChange['ch
   return current === null ? 'deleted' : 'modified';
 }
 
-async function filesPlan(db: Queryable, runId: string, root: string): Promise<RevertPlan> {
+async function filesPlan(
+  db: Queryable,
+  runId: string,
+  root: string,
+  backups: readonly FileBackup[],
+): Promise<RevertPlan> {
   const laterRunIds = (await laterRunsOnRoot(db, runId, root)).map((other) => other.runId);
   const sorted = emptySorted();
   const restoring: FileBackup[] = [];
-  for (const backup of await listBackups(db, runId)) {
+  for (const backup of backups) {
     const relative = relativeInside(root, backup.path);
     if (!relative) continue;
     const current = await readIfPresent(backup.path);
@@ -124,6 +136,22 @@ async function filesPlan(db: Queryable, runId: string, root: string): Promise<Re
     if (!moved) restoring.push(backup);
   }
   return { ...sorted, apply: () => restoreBackups(restoring.map((backup) => ({ backup }))) };
+}
+
+async function planFor(
+  db: Queryable,
+  runId: string,
+  snapshot: RunSnapshot,
+  endRef: string | null,
+): Promise<RevertPlan | null | 'no-end'> {
+  if (snapshot.kind === 'git' && snapshot.ref) {
+    if (!endRef) return 'no-end';
+    return gitPlan(db, runId, snapshot.root, snapshot.ref, endRef);
+  }
+  const backups = await listBackups(db, runId);
+  const ends = await listBackupEnds(db, runId);
+  if (ends.length < backups.length) return 'no-end';
+  return filesPlan(db, runId, snapshot.root, backups);
 }
 
 interface Planned {
@@ -158,10 +186,8 @@ async function planRunRevert(db: Queryable, workspaceId: string, runId: string):
   if ((await snapshotSource(db, runId, snapshot.root)).gone) {
     return refused(revertedAt, REMOVED_FOLDER_REASON);
   }
-  const plan =
-    snapshot.kind === 'git' && snapshot.ref
-      ? await gitPlan(db, runId, snapshot.root, snapshot.ref, state.endRef)
-      : await filesPlan(db, runId, snapshot.root);
+  const plan = await planFor(db, runId, snapshot, state.endRef);
+  if (plan === 'no-end') return refused(revertedAt, REASONS.noEnd);
   if (!plan) return refused(revertedAt, REMOVED_FOLDER_REASON);
   if (plan.restore.length === 0) {
     const reason = plan.skipped.length > 0 ? REASONS.allSkipped : REASONS.nothing;
@@ -191,6 +217,8 @@ export async function revertRun(
   try {
     await plan.apply();
     await saveFileReverts(db, { runId, position: 0 }, plan.rows);
+    const skippedPaths = plan.skipped.map((file) => file.path);
+    await saveSkippedReverts(db, { runId, position: 0 }, skippedPaths);
   } catch (error) {
     await clearReverted(db, runId);
     throw error;

@@ -52,10 +52,8 @@ async function afterReply(
   const { deps, lease, input } = turn;
   if (input.mode === 'do' && reply.outcome !== 'lease_lost') {
     await deps.runStore
-      .recordOtherRootEnds(input.workspaceId, lease.runId)
-      .catch((error: unknown) =>
-        console.error('Could not record where the other projects ended', error),
-      );
+      .recordRunEnds(input.workspaceId, lease.runId)
+      .catch((error: unknown) => console.error('Could not record where the run ended', error));
   }
   if (reply.outcome !== 'succeeded') return reply;
   await hooks.replied?.(turn);

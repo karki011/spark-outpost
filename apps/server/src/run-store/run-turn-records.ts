@@ -10,7 +10,7 @@ export interface RunTurnRecords {
   runInput(runId: string): Promise<RunInput>;
   preferences(workspaceId: string): Promise<SparkPreferences>;
   runChanges(workspaceId: string, runId: string): Promise<RunChanges>;
-  recordOtherRootEnds(workspaceId: string, runId: string): Promise<void>;
+  recordRunEnds(workspaceId: string, runId: string): Promise<void>;
   recordKeptChanges(workspaceId: string, runId: string, known?: RunChanges): Promise<void>;
   keepChatFiles(base: string | undefined, input: RunInput, lease: Lease): Promise<void>;
   artifactActivity(
