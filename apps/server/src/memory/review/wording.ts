@@ -73,6 +73,47 @@ export function opposes(one: string, other: string): boolean {
   return refuses(one) !== refuses(other) && sameSubject(one, other);
 }
 
+const NUMBER = /\d+(?:[.,]\d+)?/gu;
+const SETTING_FILLER = new Set([
+  'a',
+  'all',
+  'an',
+  'and',
+  'any',
+  'every',
+  'for',
+  'forward',
+  'from',
+  'going',
+  'in',
+  'no',
+  'not',
+  'now',
+  'of',
+  'on',
+  'or',
+  'the',
+  'time',
+  'to',
+  'with',
+]);
+
+function settingWords(text: string): Set<string> {
+  const words = subject(text)
+    .replace(NUMBER, ' ')
+    .split(/[^\p{L}]+/u)
+    .map((word) => word.replace(/^(\p{L}{3,}?)(?:ing|s)$/u, '$1'))
+    .filter((word) => word !== '' && !SETTING_FILLER.has(word));
+  return new Set(words);
+}
+
+function sameSettingNewValue(one: string, other: string): boolean {
+  const left = settingWords(one);
+  const right = settingWords(other);
+  if (left.size < 2 || left.size !== right.size) return false;
+  return [...left].every((word) => right.has(word));
+}
+
 export interface SavedLine {
   id: string;
   text: string;
@@ -81,6 +122,10 @@ export interface SavedLine {
 export function lineToReplace(body: string, lines: readonly SavedLine[]): SavedLine | null {
   const key = memoryLineKey(body);
   return (
-    lines.find((line) => memoryLineKey(line.text) !== key && sameSubject(line.text, body)) ?? null
+    lines.find(
+      (line) =>
+        memoryLineKey(line.text) !== key &&
+        (sameSubject(line.text, body) || sameSettingNewValue(line.text, body)),
+    ) ?? null
   );
 }

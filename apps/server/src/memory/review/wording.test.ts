@@ -137,4 +137,25 @@ describe('lineToReplace', () => {
     expect(lineToReplace('Answer in French', lines)).toBeNull();
     expect(lineToReplace('keep summaries short.', lines)).toBeNull();
   });
+
+  it('picks a saved line that sets the same thing to another number', () => {
+    const saved = [{ id: 'indent', text: 'Use 2-space indentation in TypeScript files.' }];
+    const newer = 'From now on use 4-space indentation in all TypeScript files, not 2 spaces';
+    expect(lineToReplace(newer, saved)?.id).toBe('indent');
+    expect(
+      lineToReplace('Wrap lines at 100 characters', [
+        { id: 'w', text: 'Wrap lines at 80 characters' },
+      ])?.id,
+    ).toBe('w');
+  });
+
+  it('leaves lines that share words but set different things', () => {
+    const saved = [
+      { id: 'python', text: 'Use tabs in Python files' },
+      { id: 'reviewers', text: 'Ask 2 reviewers on every pull request' },
+    ];
+    expect(lineToReplace('Use tabs in Go files', saved)).toBeNull();
+    expect(lineToReplace('Use 2-space indentation in TypeScript files', saved)).toBeNull();
+    expect(lineToReplace('Use tabs', saved)).toBeNull();
+  });
 });
