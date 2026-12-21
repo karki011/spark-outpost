@@ -32,6 +32,7 @@ interface ContextRow {
   root_path: string | null;
   run_provider: string | null;
   used_model: string | null;
+  run_model: string | null;
   snapshot_end_ref: string | null;
   base_commit: string | null;
   first_ref: string | null;
@@ -50,7 +51,7 @@ export async function checkContext(
 ): Promise<CheckContext | null> {
   const { rows } = await db.query<ContextRow>(
     `SELECT c.workspace_id, c.title, t.task, t.started_with, pf.check_threads, pf.thread_reviewer,
-       place.id AS project_id, place.root_path, r.provider AS run_provider, r.used_model, r.snapshot_end_ref,
+       place.id AS project_id, place.root_path, r.provider AS run_provider, r.used_model, r.model AS run_model, r.snapshot_end_ref,
        (SELECT cw.base_commit FROM chat_worktrees cw
         WHERE cw.conversation_id = c.id AND cw.removed_at IS NULL AND NOT cw.in_place
           AND cw.project_id = place.id
@@ -87,7 +88,7 @@ export async function checkContext(
     enabled: row.check_threads ?? true,
     chosen: threadReviewerSchema.safeParse(row.thread_reviewer).data ?? null,
     provider: row.run_provider ?? started?.provider ?? '',
-    model: row.used_model ?? started?.model ?? null,
+    model: row.used_model ?? row.run_model ?? started?.model ?? null,
     projectId: row.project_id,
     root: row.root_path,
     snapshot: row.snapshot_end_ref,

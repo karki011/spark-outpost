@@ -24,6 +24,7 @@ import { releaseHeld } from './release.ts';
 import type { ReadBranchWork } from './report-facts.ts';
 import { refreshReports, reportsToParent, sendReport } from './reports.ts';
 import { nudgeForResult } from './result-nudge.ts';
+import { nextCheckDeadline } from '../persistence/thread-checks.ts';
 import { queueWrapUps } from './wrap-ups.ts';
 
 export interface PassOptions {
@@ -144,6 +145,8 @@ export interface AskDelivery {
   close(): Promise<void>;
 }
 
+const DEADLINE_SLACK_MS = 1_000;
+
 const WAKES: ReadonlySet<AppEvent['kind']> = new Set(['threads_changed', 'run', 'spark_pause']);
 
 export function askDelivery(
@@ -154,6 +157,16 @@ export function askDelivery(
   let running: Promise<void> | null = null;
   let again = false;
   let closed = false;
+  let deadline: NodeJS.Timeout | null = null;
+
+  async function armDeadline(): Promise<void> {
+    if (deadline) clearTimeout(deadline);
+    deadline = null;
+    const at = await nextCheckDeadline(db).catch(() => null);
+    if (!at || closed) return;
+    deadline = setTimeout(wake, Math.max(at.getTime() - Date.now(), 0) + DEADLINE_SLACK_MS);
+    deadline.unref();
+  }
 
   async function passes(): Promise<void> {
     do {
@@ -162,6 +175,7 @@ export function askDelivery(
         console.error(`Messages between chats were not delivered (${errorName(error)}).`),
       );
     } while (again && !closed);
+    await armDeadline();
     running = null;
   }
 
@@ -181,6 +195,7 @@ export function askDelivery(
     },
     async close() {
       closed = true;
+      if (deadline) clearTimeout(deadline);
       await running;
     },
   };

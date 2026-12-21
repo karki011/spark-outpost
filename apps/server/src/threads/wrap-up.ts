@@ -40,20 +40,32 @@ function proofRoom(pieces: number): number {
   return Math.min(PROOF_MAX, Math.floor(PROOF_BUDGET / Math.max(pieces, 1)));
 }
 
+function clipped(words: string, room: number): string {
+  return words.length <= room ? words : `${words.slice(0, room - 1)}…`;
+}
+
 function proofWords(proof: string | null, room: number): string {
   const words = oneLine(proof ?? '');
-  if (words === '') return 'none';
-  return words.length <= room ? words : `${words.slice(0, room - 1)}…`;
+  return words === '' ? 'none' : clipped(words, room);
 }
 
 function quoted(title: string): string {
   return `“${oneLine(title)}”`;
 }
 
-function checkWords(check: ReportCheck | undefined): string[] {
+const OPEN_SHOWN = 3;
+
+function checkWords(check: ReportCheck | undefined, room: number): string[] {
   if (!check) return [];
-  const open = check.open.map((finding) => `open: ${oneLine(findingText(finding))}`);
-  return [`check: ${checkVerdictLine(check)}`, ...open];
+  const shown = check.open.slice(0, OPEN_SHOWN);
+  const open = shown.map((finding) => `open: ${oneLine(findingText(finding))}`);
+  const more = check.open.length - shown.length;
+  const words = [
+    `check: ${checkVerdictLine(check)}`,
+    ...open,
+    ...(more > 0 ? [`${more} more open`] : []),
+  ];
+  return [clipped(oneLine(words.join(' · ')), room)];
 }
 
 function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
@@ -64,7 +76,7 @@ function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
     ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof, room)}`]),
-    ...checkWords(piece.check),
+    ...checkWords(piece.check, room),
   ].join(' · ');
 }
 

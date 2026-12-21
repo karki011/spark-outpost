@@ -42,7 +42,7 @@ async function hiddenChat(db: Db, start: RoundStart, chatId: string): Promise<vo
 
 async function snapshotCopy(db: Db, start: RoundStart, chatId: string): Promise<void> {
   await createCopy(
-    { db, branchPrefix: 'spark' },
+    { db, branchPrefix: 'spark', prepareLater: () => undefined },
     { conversationId: chatId, projectId: start.projectId, root: start.root },
     {
       source: { kind: 'new', branch: `${CHECK_BRANCH_PREFIX}${chatId}`, from: start.snapshot },

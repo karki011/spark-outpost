@@ -151,7 +151,8 @@ export async function settleRound(
 
 export async function markFixSent(db: Queryable, id: string, fixRunId: string): Promise<boolean> {
   const { rows } = await db.query<{ conversation_id: string }>(
-    `UPDATE thread_checks SET fix_run_id = $2 WHERE id = $1 AND fix_run_id IS NULL
+    `UPDATE thread_checks SET fix_run_id = $2
+     WHERE id = $1 AND fix_run_id IS NULL AND reason IS NULL
      RETURNING conversation_id`,
     [id, fixRunId],
   );
@@ -249,7 +250,7 @@ export async function fixBlocker(
 ): Promise<'archived' | 'stale' | null> {
   const { rows } = await db.query<{ archived: boolean; stale: boolean }>(
     `SELECT c.archived_at IS NOT NULL AS archived,
-       COALESCE(k.finished_at < now() - interval '10 minutes', false) AS stale
+       COALESCE(k.finished_at < now() - make_interval(mins => ${STALE_PENDING_MINUTES}), false) AS stale
      FROM thread_checks k JOIN conversations c ON c.id = k.conversation_id
      WHERE k.id = $1`,
     [roundId],
@@ -274,4 +275,24 @@ export async function holdUnsentFix(
     [threadId, reason],
   );
   return announce(db, rows);
+}
+
+export async function nextCheckDeadline(db: Queryable): Promise<Date | null> {
+  const { rows } = await db.query<{ at: Date | null }>(
+    `SELECT min(CASE WHEN k.state = 'pending' THEN k.created_at ELSE k.finished_at END
+                + make_interval(mins => ${STALE_PENDING_MINUTES})) AS at
+     FROM thread_checks k JOIN chat_asks a ON a.id = k.task_ask_id AND a.state = 'waiting'
+     WHERE k.state = 'pending'
+        OR (k.state = 'done' AND k.round = 'check' AND k.fix_run_id IS NULL AND k.reason IS NULL
+            AND k.findings @? '$[*] ? (@.severity == "critical" || @.severity == "high")')`,
+  );
+  return rows[0]?.at ?? null;
+}
+
+export async function chatOfRound(db: Queryable, roundId: string): Promise<string | null> {
+  const { rows } = await db.query<{ chat_id: string | null }>(
+    'SELECT chat_id FROM thread_checks WHERE id = $1',
+    [roundId],
+  );
+  return rows[0]?.chat_id ?? null;
 }

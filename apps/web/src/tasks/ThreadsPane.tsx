@@ -177,9 +177,15 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
           modelName={modelName}
           starting={start.isPending}
           onOpenChat={onOpenChat}
-          onStart={start.mutate}
+          onStart={(id) => {
+            skip.reset();
+            start.mutate(id);
+          }}
           skipping={skip.isPending}
-          onSkipCheck={skip.mutate}
+          onSkipCheck={(id) => {
+            start.reset();
+            skip.mutate(id);
+          }}
         />
       ))}
       {(start.error ?? skip.error) && (

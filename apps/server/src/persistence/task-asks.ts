@@ -105,3 +105,7 @@ export async function taskTurnReplies(db: Queryable, askId: string): Promise<str
   );
   return rows.map((row) => row.reply).filter((reply) => reply.trim() !== '');
 }
+
+export async function clearStatedResult(db: Queryable, askId: string): Promise<void> {
+  await db.query('UPDATE chat_asks SET stated_result = NULL WHERE id = $1', [askId]);
+}

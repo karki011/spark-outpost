@@ -7,6 +7,7 @@ import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { insertChatAsk, markChatAskDelivered } from '../src/persistence/chat-asks.ts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
+import { nextCheckDeadline } from '../src/persistence/thread-checks.ts';
 import { getThread, threadRows } from '../src/persistence/threads.ts';
 import { runCommand } from '../src/setup/command.ts';
 import { memorySecretStore } from '../src/setup/secrets.ts';
@@ -215,6 +216,8 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
       [fix.id, askId],
     );
     expect(rows[0]).toMatchObject({ spark_note: true, ask_run: fix.id });
+    const stated = await t.db.query('SELECT stated_result FROM chat_asks WHERE id = $1', [askId]);
+    expect(stated.rows[0]).toEqual({ stated_result: null });
     expect(rows[0]?.content).toContain('- [High] notes.txt:1 Shows the wrong day.');
     expect(rows[0]?.content).not.toContain('Rename x.');
     await pass();
@@ -276,6 +279,11 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     );
     await pass();
     expect((await turnsOf(t, api)).map((turn) => turn.id)).toEqual([runId]);
+    const [waiting] = await threadRows(t.db, stack.parent).then((rows) =>
+      rows.filter((row) => row.id === api),
+    );
+    expect(waiting).toMatchObject({ checkRunning: true, why: 'Waiting to fix 1 problem' });
+    expect(await nextCheckDeadline(t.db)).not.toBeNull();
 
     expect(await endOpenChecks(t.db, t.workspaceId, api, CHECK_STOPPED)).toBe(true);
     await pass();

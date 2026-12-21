@@ -80,6 +80,23 @@ describe('the wrap-up Spark writes for a parent', () => {
     );
   });
 
+  it('keeps a thread’s check within its share, with the reason when the second look did not finish', () => {
+    const finding = { severity: 'high' as const, path: 'a.ts', line: 1, text: 'x'.repeat(2_000) };
+    const check = {
+      verdict: 'open' as const,
+      reviewer: { provider: 'codex', model: 'gpt', label: 'GPT-5.2' },
+      found: 5,
+      open: Array.from({ length: 5 }, () => finding),
+      others: [],
+      reason: 'The check did not finish',
+    };
+    const line = wrapUpBody([piece('Orders API', { check })])
+      .split('\n')
+      .find((entry) => entry.includes('check:'))!;
+    expect(line).toContain('5 problems still open · The check did not finish');
+    expect(line.length).toBeLessThan(1_000);
+  });
+
   it('gives the order to merge a stack, base first', () => {
     expect(wrapUpBody(PLAN)).toContain(
       'Merge the stacked pull requests in this order: “Orders API”, then “Orders page”.',

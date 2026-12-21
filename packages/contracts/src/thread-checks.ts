@@ -45,7 +45,8 @@ export function checkVerdictLine(check: ReportCheck): string {
   const by = `Checked by ${check.reviewer?.label ?? 'another model'}`;
   if (check.verdict === 'passed') return `${by} · no blocking problems`;
   if (check.verdict === 'fixed') return `${by} · ${problems(check.found)} fixed in one round`;
-  return `${by} · ${problems(check.open.length)} still open`;
+  const open = `${by} · ${problems(check.open.length)} still open`;
+  return check.reason ? `${open} · ${check.reason}` : open;
 }
 
 export function findingText(finding: CheckFinding): string {

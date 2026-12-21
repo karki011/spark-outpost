@@ -5,6 +5,7 @@ import { withTransaction, type Db } from '../../persistence/db.ts';
 import { newId } from '../../persistence/ids.ts';
 import { chatSparkPaused } from '../../persistence/spark-pause.ts';
 import {
+  clearStatedResult,
   lockChat,
   markSparkNote,
   moveTaskToTurn,
@@ -136,6 +137,12 @@ async function confirm(checking: Checking, check: StoredRound): Promise<CheckGat
   return WAIT;
 }
 
+class FixHeld extends Error {
+  constructor() {
+    super('The fix round was sent or held before this pass could send it.');
+  }
+}
+
 async function fix(
   checking: Checking,
   check: StoredRound,
@@ -163,11 +170,12 @@ async function fix(
       },
       target,
     );
-    if (!(await markFixSent(client, check.id, sent.run.id))) {
-      throw new Error('The fix round was already sent.');
-    }
+    if (!(await markFixSent(client, check.id, sent.run.id))) throw new FixHeld();
     await markSparkNote(client, sent.run.id);
     await moveTaskToTurn(client, ask.id, sent.run.id);
+    await clearStatedResult(client, ask.id);
+  }).catch((error: unknown) => {
+    if (!(error instanceof FixHeld)) throw error;
   });
   return WAIT;
 }

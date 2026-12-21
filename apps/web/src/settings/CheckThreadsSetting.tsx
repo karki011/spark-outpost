@@ -1,5 +1,12 @@
 import { useId } from 'react';
-import type { Profile, ProviderSetup, ThreadReviewer } from '@spark-outpost/contracts';
+import { useQueries } from '@tanstack/react-query';
+import type {
+  Profile,
+  ProviderCapabilities,
+  ProviderSetup,
+  ThreadReviewer,
+} from '@spark-outpost/contracts';
+import { capabilitiesQuery } from '../api/client.ts';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import { ProfileSwitchSetting } from './ProfileSwitchSetting.tsx';
 import { SettingRow } from './SettingRow.tsx';
@@ -15,14 +22,29 @@ function choiceId(reviewer: ThreadReviewer): string {
   return `${reviewer.provider}:${reviewer.model}`;
 }
 
-function reviewerChoices(providers: readonly ProviderSetup[]): PickerChoice[] {
+type Capabilities = ReadonlyMap<string, ProviderCapabilities | undefined>;
+
+function modelsOf(provider: ProviderSetup, capabilities: Capabilities) {
+  const connection = provider.connection;
+  if (!connection) return [];
+  if (connection.method !== 'cli') return connection.models;
+  return (capabilities.get(provider.id)?.models ?? []).map((model) => ({
+    id: model.id,
+    label: model.label ?? model.id,
+  }));
+}
+
+function reviewerChoices(
+  providers: readonly ProviderSetup[],
+  capabilities: Capabilities,
+): PickerChoice[] {
   const automatic = {
     id: AUTOMATIC,
     label: 'Automatic',
     description: 'A strong model from another provider, else another model of the same one.',
   };
   const models = providers.flatMap((provider) =>
-    (provider.connection?.models ?? []).map((model) => ({
+    modelsOf(provider, capabilities).map((model) => ({
       id: choiceId({ provider: provider.id, model: model.id }),
       label: `${provider.name} · ${model.label}`,
     })),
@@ -45,7 +67,10 @@ function ReviewerSetting({
 }) {
   const hintId = useId();
   const setting = useProfileSetting(saved, (value) => ({ threadReviewer: value }));
-  const choices = reviewerChoices(providers);
+  const cli = providers.filter((provider) => provider.connection?.method === 'cli');
+  const loaded = useQueries({ queries: cli.map((provider) => capabilitiesQuery(provider.id)) });
+  const capabilities = new Map(cli.map((provider, index) => [provider.id, loaded[index]?.data]));
+  const choices = reviewerChoices(providers, capabilities);
   const current = setting.value ? choiceId(setting.value) : AUTOMATIC;
   const known = choices.some((choice) => choice.id === current);
   return (
