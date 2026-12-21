@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inlineSpans, type Span } from './md-inline.ts';
-import { inCodeBlock, lineSpans, marksAt, scanLines } from './md-lines.ts';
+import { codePosition, lineSpans, marksAt, scanLines } from './md-lines.ts';
 
 function show(spans: readonly Span[]): string {
   return spans
@@ -69,6 +69,13 @@ describe('inline styling', () => {
 });
 
 describe('lines', () => {
+  it('keeps a same-line triple backtick span inline', () => {
+    const text = '```hello```\nnormal';
+    expect(scanLines(text).map((line) => line.block)).toEqual(['text', 'text']);
+    expect(codePosition(text, text.length)).toBe(null);
+    expect(inline('```hello```')).toBe('[marker:```][code:hello][marker:```]');
+  });
+
   it('tracks fenced code blocks, including one left open', () => {
     const text = 'intro\n```ts\nconst a = 1;\n```\n> quote\n- item\n1. first\n# Title\n~~~\nopen';
     expect(scanLines(text).map((line) => line.block)).toEqual([
@@ -99,14 +106,14 @@ describe('lines', () => {
     expect(show(lineSpans('## Plan', 'heading'))).toBe('[marker:##] [strong:Plan]');
   });
 
-  it('says when the caret is inside a code block or on its opening fence', () => {
+  it('says when the caret is inside a code block or on either fence', () => {
     const text = 'a\n```\ncode\n```\nb';
-    expect(inCodeBlock(text, 0)).toBe(false);
-    expect(inCodeBlock(text, 5)).toBe(true);
-    expect(inCodeBlock(text, 8)).toBe(true);
-    expect(inCodeBlock(text, 14)).toBe(false);
-    expect(inCodeBlock(text, text.length)).toBe(false);
-    expect(inCodeBlock('```\nstill open', 14)).toBe(true);
+    expect(codePosition(text, 0)).toBe(null);
+    expect(codePosition(text, 5)).toBe('inside');
+    expect(codePosition(text, 8)).toBe('inside');
+    expect(codePosition(text, 14)).toBe('closing');
+    expect(codePosition(text, text.length)).toBe(null);
+    expect(codePosition('```\nstill open', 14)).toBe('inside');
   });
 
   it('reports the styles at the caret', () => {

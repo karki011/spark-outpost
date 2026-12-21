@@ -58,7 +58,7 @@ import { enterAction } from './queue/send-choice.ts';
 import { useComposerBusy } from './composer/use-composer-busy.ts';
 import { usePlanReply } from './plans/use-plan-reply.ts';
 import { MarkdownInput } from './composer/markdown/MarkdownInput.tsx';
-import { codeBlockEnter } from './composer/markdown/md-keys.ts';
+import { handleCodeEnter } from './composer/markdown/md-keys.ts';
 import { QuoteChips } from './quotes/QuoteChips.tsx';
 import { sendLabel } from './quotes/quote-text.ts';
 import type { ComposerProps } from './composer/composer-props.ts';
@@ -297,8 +297,8 @@ export function Composer({
     if (mention.handleKey(event)) return;
     if (suggestion.handleKey(event)) return;
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-      const inCode = codeBlockEnter(event, event.currentTarget);
-      if (inCode === 'newline') return;
+      const inCode = handleCodeEnter(event);
+      if (inCode === 'continue') return;
       event.preventDefault();
       submit(inCode === 'send' ? busyEnter : enterAction(event, busyEnter));
     }
@@ -461,6 +461,7 @@ export function Composer({
         />
       )}
       <MarkdownInput
+        allowCodeExit
         ref={textareaRef}
         formatting={formatting}
         ghost={suggestion.ghost}

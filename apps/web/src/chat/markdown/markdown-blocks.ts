@@ -5,6 +5,12 @@ export function withoutClarifyBlock(text: string): string {
 }
 
 export const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+
+export function openingFence(line: string): string | null {
+  const match = FENCE.exec(line);
+  if (!match || (match[1]!.startsWith('`') && line.includes('`', match[0].length))) return null;
+  return match[1]!;
+}
 export const LIST_ITEM = /^ {0,3}([-*+]|\d{1,9}[.)])(\s|$)/;
 const REFERENCE_DEFINITION = /^ {0,3}\[[^\]]+\]:/m;
 const INLINE_CODE = /(`+)[\s\S]*?\1/g;
@@ -79,7 +85,7 @@ export function splitBlocks(text: string): string[] {
       const [html, stillInComment] = withoutHtmlComments(line, inComment);
       inComment = stillInComment;
       htmlDepth = Math.max(0, htmlDepth + htmlDepthChange(html, htmlDepth));
-      fence = FENCE.exec(line)?.[1] ?? null;
+      fence = openingFence(line);
     } else if (closesFence(line, fence)) fence = null;
     afterBlank = fence === null && isBlank(line);
   }

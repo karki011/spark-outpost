@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  exitCodeBlock,
   linkEdit,
   linkTarget,
   toggleCodeBlock,
@@ -131,4 +132,18 @@ describe('links', () => {
     );
     expect(apply(text, unlinkEdit(target))).toBe('See [the ticket] now');
   });
+});
+
+it('exits the matching block without dropping code or adding duplicate fences', () => {
+  for (const [sample, result] of [
+    ['```js\nfoo|', '```js\nfoo\n```\n|'],
+    ['```\nfoo\n|', '```\nfoo\n```\n|'],
+    ['~~~~\na|\n~~~', '~~~~\na\n~~~\n~~~~\n|'],
+    ['````\n```|\n````', '````\n```\n````\n|'],
+    ['```\nx|\n```\ny', '```\nx\n```\n|y'],
+  ] as const) {
+    const { text, start } = marked(sample);
+    expect(apply(text, exitCodeBlock(text, start)!)).toBe(result);
+  }
+  expect(exitCodeBlock('plain', 2)).toBeNull();
 });

@@ -181,7 +181,7 @@ test('the selection toolbar and the Aa bar format without taking the focus', asy
   );
 });
 
-test('Enter adds a line inside a code block and sends once the block is closed', async ({
+test('Enter after a closing fence continues in normal Markdown without sending', async ({
   page,
 }) => {
   const bodies = sentBodies(page);
@@ -195,7 +195,12 @@ test('Enter adds a line inside a code block and sends once the block is closed',
   await expect(page.locator('.composer .mdl-code')).toHaveText('const a = 1;');
   expect(bodies).toEqual([]);
   await input.press('Enter');
-  await expect.poll(() => bodies).toEqual(['```\nconst a = 1;\n```']);
+  await expect(input).toHaveValue('```\nconst a = 1;\n```\n');
+  await input.pressSequentially('Please **review**');
+  await expect(mirror(page).locator('.mdm-strong')).toHaveText('review');
+  expect(bodies).toEqual([]);
+  await input.press('Enter');
+  await expect.poll(() => bodies).toEqual(['```\nconst a = 1;\n```\nPlease **review**']);
   await expect(page.locator('.msg.ai').last()).toContainText('You wrote:', { timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
 
@@ -369,4 +374,55 @@ test('editing a long draft keeps the styled layer aligned across sections', asyn
   await input.fill('```\n' + 'row\n'.repeat(149) + '**end**');
   await expect(styled.locator('.mdl').last()).toHaveClass(/mdl-code/);
   await expect(styled.locator('.mdm-strong')).toHaveCount(0);
+});
+
+test('Exit code block closes once and keeps typing in the same draft', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const bodies = sentBodies(page);
+  await openChats(page);
+  const input = page.getByRole('textbox', { name: 'Message' });
+  const exit = page.getByRole('button', { name: 'Exit code block' });
+  await input.fill('Example:\n~~~~js\nconst x = 1;');
+  await expect(exit).toBeVisible();
+  await exit.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('Example:\n~~~~js\nconst x = 1;\n~~~~\n');
+  await expect(exit).toHaveCount(0);
+  await input.pressSequentially('Below');
+  await input.press('ArrowUp');
+  await input.press('ArrowUp');
+  await expect(exit).toBeVisible();
+  await exit.click();
+  await input.pressSequentially('Text ');
+  await expect(input).toHaveValue('Example:\n~~~~js\nconst x = 1;\n~~~~\nText Below');
+  expect(bodies).toEqual([]);
+});
+
+test('Enter preserves a closing marker and Exit checks the live caret', async ({ page }) => {
+  const input = await newChat(page);
+  const draft = 'Intro\n```js\nx\n```\nBelow';
+  await input.fill(draft);
+  const close = draft.lastIndexOf('```');
+  for (const length of [0, 1]) {
+    await input.evaluate(
+      (box: HTMLTextAreaElement, [start, end]: [number, number]) => {
+        box.setSelectionRange(start, end);
+      },
+      [close + 1, close + 1 + length] as [number, number],
+    );
+    await input.press('Enter');
+    await expect(input).toHaveValue(draft);
+    expect(await input.evaluate((box: HTMLTextAreaElement) => box.selectionStart)).toBe(close + 4);
+  }
+  await input.press('ArrowUp');
+  const exit = page.getByRole('button', { name: 'Exit code block' });
+  await expect(exit).toBeVisible();
+  await exit.evaluate((button: HTMLButtonElement) => {
+    const box = document.querySelector<HTMLTextAreaElement>('.composer textarea')!;
+    box.setSelectionRange(0, 0);
+    button.click();
+  });
+  await expect(exit).toHaveCount(0);
+  expect(await input.evaluate((box: HTMLTextAreaElement) => box.selectionStart)).toBe(0);
+  await expect(input).toHaveValue(draft);
 });

@@ -48,7 +48,7 @@ test('the app runs under its content security policy with no violations @package
   const input = page.getByRole('textbox', { name: 'Message' });
   const marker = `Policy check ${Date.now()}`;
   await input.fill(`${marker}\n\n\`\`\`ts\nconst answer = 42;\n\`\`\``);
-  await input.press('Enter');
+  await input.press('ControlOrMeta+Enter');
   await expect(page.locator('.md', { hasText: `You wrote: "${marker}` })).toBeVisible({
     timeout: 15_000,
   });

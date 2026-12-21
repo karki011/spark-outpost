@@ -59,9 +59,17 @@ describe('Enter in a code block', () => {
     expect(codeBlockEnter(enter({ ctrlKey: true }), box(text, text.length))).toBe('send');
   });
 
+  it('continues below the closing fence and sends on the following line', () => {
+    for (const text of ['```ts\na\n```', '~~~~\na\n~~~~  ']) {
+      expect(codeBlockEnter(enter(), box(text, text.length))).toBe('exit');
+      expect(codeBlockEnter(enter({ metaKey: true }), box(text, text.length))).toBe('send');
+      expect(codeBlockEnter(enter(), box(text + '\n', text.length + 1))).toBeNull();
+    }
+  });
+
   it('leaves Enter alone outside a block and for Shift+Enter', () => {
     expect(codeBlockEnter(enter(), box('plain', 5))).toBeNull();
-    expect(codeBlockEnter(enter(), box('```\na\n```', 9))).toBeNull();
+
     expect(codeBlockEnter(enter({ shiftKey: true }), box('```\na', 5))).toBeNull();
     expect(codeBlockEnter(press('KeyA'), box('```\na', 5))).toBeNull();
   });

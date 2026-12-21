@@ -1,4 +1,4 @@
-import { closesFence, FENCE } from '../../markdown/markdown-blocks.ts';
+import { closesFence, openingFence } from '../../markdown/markdown-blocks.ts';
 import { inlineSpans, type Mark, type Span } from './md-inline.ts';
 
 export type Block = 'text' | 'quote' | 'list' | 'heading' | 'fence-open' | 'fence-close' | 'code';
@@ -30,7 +30,7 @@ export function scanLines(text: string): Line[] {
       block = closesFence(line, fence) ? 'fence-close' : 'code';
       if (block === 'fence-close') fence = null;
     } else {
-      fence = FENCE.exec(line)?.[1] ?? null;
+      fence = openingFence(line);
       block = fence === null ? textBlock(line) : 'fence-open';
     }
     lines.push({ text: line, start, block });
@@ -73,10 +73,11 @@ export function lineAt(lines: readonly Line[], offset: number): number {
   return low;
 }
 
-export function inCodeBlock(text: string, caret: number): boolean {
+export function codePosition(text: string, caret: number) {
   const lines = scanLines(text);
   const block = lines[lineAt(lines, caret)]?.block;
-  return block === 'code' || block === 'fence-open';
+  if (block === 'fence-close') return 'closing';
+  return block === 'code' || block === 'fence-open' ? 'inside' : null;
 }
 
 export function marksAt(text: string, offset: number): ReadonlySet<Mark> {
