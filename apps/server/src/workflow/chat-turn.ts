@@ -95,12 +95,14 @@ async function runAgentCycle(
 
 const NO_LANE_RUN = 'This workflow run could not be found, so it did not start.';
 
-async function runWorkflowLane(start: Start, input: RunInput): Promise<void> {
+async function runWorkflowLane(start: Start, input: RunInput): Promise<boolean> {
   const { deps, lease, append, control } = start;
   const placed = await placeChatOrStop(deps, input, append, false);
-  if (!placed) return;
+  if (!placed) return false;
   const ended = await workflowTurn({ deps, lease, input: placed.input, append, control }, false);
+  if (ended === 'held') return true;
   if (ended !== 'finished') await failSafely(append, new Error(NO_LANE_RUN));
+  return false;
 }
 
 async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): Promise<void> {
@@ -115,7 +117,10 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });
     input = await withChatFolder(deps.chatFolders, input);
     if (input.agentCycle) return await runAgentCycle(start, input, seen);
-    if (input.workflowLane) return await runWorkflowLane(start, input);
+    if (input.workflowLane) {
+      held = await runWorkflowLane(start, input);
+      return;
+    }
     input = await noteProjectMove(deps.db, input, append, deps.chatFolders);
     const placed = await placeChatOrStop(deps, input, append, false);
     if (!placed) return;

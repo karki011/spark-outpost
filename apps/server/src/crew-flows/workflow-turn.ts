@@ -224,9 +224,9 @@ async function finishLane(
 
 const LANE_HOLD_REFUSED = 'The workflow could not wait for the usage limit to reset.';
 
-async function holdLane(h: Handoff, held: RunHold): Promise<'finished'> {
+async function holdLane(h: Handoff, held: RunHold): Promise<'held'> {
   await publishOrchestration(h);
-  if (await holdUntilReset(h.deps.runStore, h.lease, held)) return 'finished';
+  if (await holdUntilReset(h.deps.runStore, h.lease, held)) return 'held';
   throw new Error(LANE_HOLD_REFUSED);
 }
 
@@ -239,7 +239,7 @@ export async function withWorkflowReport(h: Handoff): Promise<RunInput> {
 export async function workflowTurn(
   h: Handoff,
   sparkMentioned: boolean,
-): Promise<RunInput | 'finished' | null> {
+): Promise<RunInput | 'finished' | 'held' | null> {
   const { deps, input, lease } = h;
   const started = await workflowRunForTurn(deps.db, lease.runId);
   const turn = started ?? (sparkMentioned ? null : await startByMention(h));
