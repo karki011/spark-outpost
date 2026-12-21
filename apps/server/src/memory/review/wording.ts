@@ -12,7 +12,7 @@ export function oneTimeRequest(text: string): boolean {
 
 const ENVIRONMENT = new RegExp(
   [
-    '\\b(?:failed|fails) to\\b',
+    '\\b(?:failed|fails) (?:to|here|with|on)\\b',
     '\\bpermission denied\\b',
     '\\bcommand not found\\b',
     '\\bnot installed\\b',
@@ -21,7 +21,8 @@ const ENVIRONMENT = new RegExp(
     "\\b(?:didn't|didnt|doesn't|doesnt|does not|did not|won't|wont) work\\b",
     '\\bis (?:broken|down|flaky) (?:again|today|right now)\\b',
     '\\bstack trace\\b',
-    '\\b(?:ENOENT|EACCES|EADDRINUSE|ECONNREFUSED|ETIMEDOUT)\\b',
+    '\\b(?:ENOENT|EACCES|EPERM|EADDRINUSE|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|ERESOLVE|ELIFECYCLE|E404|EINTEGRITY)\\b',
+    '\\bnpm ERR!',
     '--legacy-peer-deps\\b',
   ].join('|'),
   'iu',

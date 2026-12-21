@@ -46,6 +46,17 @@ describe('environmentNoise', () => {
     expect(environmentNoise('CI is flaky again')).toBe(true);
     expect(environmentNoise('ENOENT on the config file')).toBe(true);
     expect(environmentNoise('Install with --legacy-peer-deps')).toBe(true);
+    expect(
+      environmentNoise(
+        'npm install failed here with an ERESOLVE peer dependency error, so use pnpm install instead of npm in this folder',
+      ),
+    ).toBe(true);
+    expect(
+      environmentNoise(
+        'In this folder, use pnpm install instead of npm install, because npm fails with an ERESOLVE error',
+      ),
+    ).toBe(true);
+    expect(environmentNoise('The deploy failed on CI with EPERM')).toBe(true);
   });
 
   it('leaves lasting instructions and preferences alone', () => {
@@ -62,6 +73,7 @@ describe('environmentNoise', () => {
     expect(environmentNoise('When a command fails to run, show me the error')).toBe(false);
     expect(environmentNoise('Tell me when a test timed out')).toBe(false);
     expect(environmentNoise('Whenever CI is flaky again, rerun it once')).toBe(false);
+    expect(environmentNoise('If npm fails with ERESOLVE, use pnpm instead')).toBe(false);
   });
 
   it('keeps a standing instruction that comes after the failure', () => {
