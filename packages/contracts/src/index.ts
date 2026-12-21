@@ -129,6 +129,7 @@ export * from './spark-assignment.ts';
 export * from './send-to-chat-action.ts';
 export * from './start-threads-action.ts';
 export * from './threads.ts';
+export * from './thread-checks.ts';
 export * from './thread-suggestions.ts';
 export * from './thread-status.ts';
 export * from './camp-thread-status.ts';

@@ -11,7 +11,9 @@ import {
   type ProviderModel,
   type ProviderSetup,
   type SetupState,
+  threadReviewerSchema,
   type SparkSessionPrefs,
+  type ThreadReviewer,
   type UpdateProfileRequest,
 } from '@spark-outpost/contracts';
 import { sendableTexts } from '../about-me/store.ts';
@@ -99,6 +101,11 @@ function connectedIds(rows: ConnectionRow[]): ProviderId[] {
   return rows.filter((row) => !row.disconnected_at).map((row) => row.provider);
 }
 
+function savedReviewer(value: unknown): ThreadReviewer | null {
+  const parsed = threadReviewerSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 export async function getSetupState(db: Queryable, workspaceId: string): Promise<SetupState> {
   const [profile, rows, advisors, readyAgent] = await Promise.all([
     ensureProfile(db, workspaceId),
@@ -168,6 +175,8 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     suggestAsYouType: profile.suggest_as_you_type,
     compactIdleConversations: profile.compact_idle_conversations,
     claudeAiConnectors: profile.claude_ai_connectors,
+    checkThreads: profile.check_threads,
+    threadReviewer: savedReviewer(profile.thread_reviewer),
   };
   return { profile: result, providers, advisors };
 }
@@ -237,6 +246,8 @@ export async function updateProfile(
        compact_cold_cache = COALESCE($39, compact_cold_cache),
        acp_v2 = COALESCE($40, acp_v2),
        claude_ai_connectors = COALESCE($41, claude_ai_connectors),
+       check_threads = COALESCE($42, check_threads),
+       thread_reviewer = CASE WHEN $43 THEN $44::jsonb ELSE thread_reviewer END,
        updated_at = now()
      WHERE workspace_id = $1`,
     [
@@ -281,6 +292,9 @@ export async function updateProfile(
       update.compactColdCache ?? null,
       update.acpV2 ?? null,
       update.claudeAiConnectors ?? null,
+      update.checkThreads ?? null,
+      update.threadReviewer !== undefined,
+      update.threadReviewer ? JSON.stringify(update.threadReviewer) : null,
     ],
   );
 }

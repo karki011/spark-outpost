@@ -45,6 +45,7 @@ import { ARCHIVE_LABEL } from './BrowserArchiveSetting.tsx';
 import { LINKS_IN_LABEL } from './BrowserLinksSetting.tsx';
 import { SEARCH_ENGINE_LABEL } from './BrowserSearchSetting.tsx';
 import { ChatsSection } from './ChatsSection.tsx';
+import { CHECK_THREADS_LABEL, THREAD_REVIEWER_LABEL } from './CheckThreadsSetting.tsx';
 import { REPOS_FOLDERS_LABEL } from './ReposFoldersSetting.tsx';
 import { COMPANION_LABEL } from './CompanionSetting.tsx';
 import { islandRows } from './DesktopCompanionSetting.tsx';
@@ -265,6 +266,8 @@ export const SETTINGS_SECTIONS = [
       WIDE_WINDOW_LABEL,
       COLLAPSE_TURNS_LABEL,
       ARCHIVE_INACTIVE_LABEL,
+      CHECK_THREADS_LABEL,
+      THREAD_REVIEWER_LABEL,
       CODE_MODE_LABEL,
       ACP_V2_LABEL,
       CLAUDE_CONNECTORS_LABEL,
@@ -272,7 +275,8 @@ export const SETTINGS_SECTIONS = [
       TERMINAL_RECORD_LABEL,
       PLUGINS_LABEL,
     ],
-    render: ({ setup }) => setup && <ChatsSection profile={setup.profile} />,
+    render: ({ setup }) =>
+      setup && <ChatsSection profile={setup.profile} providers={setup.providers} />,
   },
   {
     id: 'pulls',

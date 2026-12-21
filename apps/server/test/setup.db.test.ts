@@ -69,6 +69,20 @@ describe('setup state', () => {
     expect(body.profile.displayName).toBe('Ada Morgan');
     await app.send('patch', '/api/profile', { onboardingCompleted: true }).expect(400);
   });
+
+  it('saves thread checks and the reviewer, and clears the reviewer back to Automatic', async () => {
+    const app = appWith();
+    const reviewer = { provider: 'codex', model: 'gpt-5.5' };
+    const chosen = await app
+      .send('patch', '/api/profile', { checkThreads: false, threadReviewer: reviewer })
+      .expect(200);
+    expect(chosen.body.profile).toMatchObject({ checkThreads: false, threadReviewer: reviewer });
+    const kept = await app.send('patch', '/api/profile', { displayName: 'Ada' }).expect(200);
+    expect(kept.body.profile).toMatchObject({ checkThreads: false, threadReviewer: reviewer });
+    const cleared = await app.send('patch', '/api/profile', { threadReviewer: null }).expect(200);
+    expect(cleared.body.profile.threadReviewer).toBeNull();
+    await app.send('patch', '/api/profile', { threadReviewer: { provider: 'codex' } }).expect(400);
+  });
 });
 
 describe('API key verification', () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reportCheckSchema } from './thread-checks.ts';
 import { chatRefSchema } from './chat-ref.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
 import { prChecksSchema } from './pr-follow-up.ts';
@@ -69,6 +70,7 @@ export const threadReportSchema = z.object({
   committed: z.boolean(),
   pushed: z.boolean(),
   pullRequest: threadPullRequestSchema.nullable(),
+  check: reportCheckSchema.optional(),
 });
 export type ThreadReport = z.infer<typeof threadReportSchema>;
 
@@ -149,6 +151,7 @@ export const chatAskKindSchema = z.enum([
   'report',
   'wrap_up',
   'suggestion',
+  'check_findings',
 ]);
 export type ChatAskKind = z.infer<typeof chatAskKindSchema>;
 

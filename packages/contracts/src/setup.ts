@@ -136,6 +136,12 @@ export const DEFAULT_AUTO_CONTINUE_SECONDS = 60;
 export const AUTO_CONTINUE_CHOICES: readonly (number | null)[] = [30, 60, 120, 300, null];
 export const AUTO_CONTINUE_CUSTOM_MIN_SECONDS = 5;
 export const AUTO_CONTINUE_MAX_SECONDS = 600;
+export const threadReviewerSchema = z.object({
+  provider: z.string().min(1),
+  model: z.string().min(1),
+});
+export type ThreadReviewer = z.infer<typeof threadReviewerSchema>;
+
 export const autoContinueSecondsSchema = z
   .number()
   .int()
@@ -200,6 +206,8 @@ export const profileSchema = z.object({
   suggestAsYouType: z.boolean().default(true),
   compactIdleConversations: z.boolean().default(false),
   claudeAiConnectors: z.boolean().default(false),
+  checkThreads: z.boolean().default(true),
+  threadReviewer: threadReviewerSchema.nullable().default(null),
   codeModeUnavailable: z.boolean().optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
@@ -263,6 +271,8 @@ export const updateProfileRequestSchema = z
     suggestAsYouType: z.boolean(),
     compactIdleConversations: z.boolean(),
     claudeAiConnectors: z.boolean(),
+    checkThreads: z.boolean(),
+    threadReviewer: threadReviewerSchema.nullable(),
   })
   .partial();
 export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;

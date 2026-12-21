@@ -32,7 +32,7 @@ function suggestedLine(titles: readonly string[] | null | undefined): string | n
   return titles?.length ? `Suggested threads: ${titles.join(', ')}` : null;
 }
 
-const THREAD_NOTES = new Set(['report', 'wrap_up', 'suggestion']);
+const THREAD_NOTES = new Set(['report', 'wrap_up', 'suggestion', 'check_findings']);
 
 function threadNote(row: QueueRow): QueuedMessage['threadNote'] {
   return row.ask_kind && THREAD_NOTES.has(row.ask_kind)
