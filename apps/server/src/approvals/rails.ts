@@ -2,7 +2,7 @@ import { gatePaths as path } from './gate-path.ts';
 import { isSecretPath } from '../projects/path-policy.ts';
 import { commandTree, deleteTargets, treeWords, type CommandTree } from './command-tree.ts';
 import { resolveCommandPath } from './commands.ts';
-import type { ApprovalRequest } from './decide.ts';
+import type { ApprovalRequest, Decision } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
 import { readConcern } from './file-reads.ts';
 import { worktreeAdds, worktreeRemoves } from './git-worktrees.ts';
@@ -300,4 +300,13 @@ export function alwaysAsk(
     if (asked) return found(asked);
   }
   return found(kept(redirectRail(view, reading, wanted)) ?? kept(editRail(request, wanted)));
+}
+
+export function railAsked(request: ApprovalRequest, asked: RailFound): Decision {
+  if (asked.rail === 'outside_write') {
+    return { verdict: 'ask', reason: asked.reason, outsideWrite: true };
+  }
+  if (asked.rail !== 'secret') return { verdict: 'ask', reason: asked.reason };
+  const secretFiles = asked.paths.map((target) => placedLabel(request.roots, request.home, target));
+  return { verdict: 'ask', reason: asked.reason, secretFiles: [...new Set(secretFiles)] };
 }

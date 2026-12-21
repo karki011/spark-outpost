@@ -1,0 +1,167 @@
+import type { ModePosture } from '@spark-outpost/contracts';
+import { protectedPath, refusalFor } from '../projects/path-policy.ts';
+import { resolveCommandPath, splitCommandLine } from './commands.ts';
+import type { ApprovalRequest, RequestRoot } from './decide.ts';
+import type { FileLister } from './file-lister.ts';
+import { commandCwd, place } from './request-place.ts';
+
+interface ProgramFlags {
+  letters: string;
+  long: ReadonlySet<string>;
+}
+
+const PROGRAMS: ReadonlyMap<string, ProgramFlags> = new Map([
+  ['mkdir', { letters: 'pv', long: new Set(['--parents', '--verbose']) }],
+  ['touch', { letters: 'acm', long: new Set(['--no-create']) }],
+  [
+    'cp',
+    {
+      letters: 'afinpRrv',
+      long: new Set([
+        '--archive',
+        '--force',
+        '--interactive',
+        '--no-clobber',
+        '--recursive',
+        '--verbose',
+      ]),
+    },
+  ],
+  [
+    'mv',
+    { letters: 'finv', long: new Set(['--force', '--interactive', '--no-clobber', '--verbose']) },
+  ],
+  [
+    'chmod',
+    {
+      letters: 'Rfv',
+      long: new Set(['--changes', '--quiet', '--recursive', '--silent', '--verbose']),
+    },
+  ],
+]);
+
+const MIN_PATHS: Readonly<Record<string, number>> = { cp: 2, mv: 2 };
+const RECURSIVE_LETTERS = 'aRr';
+const RECURSIVE_LONG = new Set(['--archive', '--recursive']);
+const UNREADABLE_TEXT = /[$`<>|(){}[\]*?#!\\\n\r]/;
+const LONE_AMPERSAND = /(?<!&)&(?!&)/;
+const SYMBOLIC_CLAUSE = /^[ugoa]*(?:[-+=][rwxXt]*)+$/;
+const OCTAL_MODE = /^[0-7]+$/;
+const SET_ID_BITS = 0o6000;
+const HIGHEST_MODE = 0o7777;
+
+interface FileCommand {
+  name: string;
+  paths: string[];
+  recursive: boolean;
+  mode: string | null;
+}
+
+export function safeChmodMode(mode: string): boolean {
+  if (OCTAL_MODE.test(mode)) {
+    const bits = parseInt(mode, 8);
+    return bits <= HIGHEST_MODE && (bits & SET_ID_BITS) === 0;
+  }
+  return mode.split(',').every((clause) => SYMBOLIC_CLAUSE.test(clause));
+}
+
+function readFlag(arg: string, flags: ProgramFlags, found: FileCommand): boolean {
+  if (arg.startsWith('--')) {
+    found.recursive ||= RECURSIVE_LONG.has(arg);
+    return flags.long.has(arg);
+  }
+  const letters = arg.slice(1);
+  found.recursive ||= [...letters].some((letter) => RECURSIVE_LETTERS.includes(letter));
+  return letters !== '' && [...letters].every((letter) => flags.letters.includes(letter));
+}
+
+function readCommand(tokens: readonly string[]): FileCommand | null {
+  const name = tokens[0] ?? '';
+  const flags = PROGRAMS.get(name);
+  if (!flags) return null;
+  const found: FileCommand = { name, paths: [], recursive: false, mode: null };
+  let ended = false;
+  for (const arg of tokens.slice(1)) {
+    const modeFirst = name === 'chmod' && found.mode === null;
+    if (!ended && arg === '--') ended = true;
+    else if (!ended && modeFirst && arg.startsWith('-') && safeChmodMode(arg)) found.mode = arg;
+    else if (!ended && arg.startsWith('-') && arg !== '-') {
+      if (!readFlag(arg, flags, found)) return null;
+    } else if (modeFirst) found.mode = arg;
+    else found.paths.push(arg);
+  }
+  if (name === 'chmod' && (found.mode === null || !safeChmodMode(found.mode))) return null;
+  return found.paths.length >= (MIN_PATHS[name] ?? 1) ? found : null;
+}
+
+function readableWord(word: string): boolean {
+  if (word === '' || word === '-') return false;
+  return !word.startsWith('~') || word === '~' || word.startsWith('~/');
+}
+
+function changeable(roots: readonly RequestRoot[], target: string): boolean {
+  const { relative, root } = place(roots, target);
+  if (relative === null || !root) return false;
+  return protectedPath(relative) === null && refusalFor(relative, 'write', root.ignore) === null;
+}
+
+function walkedTargets(command: FileCommand, resolved: readonly string[]): string[] {
+  if (command.name === 'mv' || (command.name === 'cp' && command.recursive)) {
+    return resolved.slice(0, -1);
+  }
+  return command.name === 'chmod' && command.recursive ? [...resolved] : [];
+}
+
+function everythingBelowChangeable(
+  roots: readonly RequestRoot[],
+  targets: readonly string[],
+  files: FileLister,
+): boolean {
+  return targets.every((target) => {
+    const below = files.walk(target);
+    return below !== null && below.every((file) => changeable(roots, file));
+  });
+}
+
+export function campFileCommand(
+  command: string,
+  cwd: string,
+  home: string,
+  roots: readonly RequestRoot[],
+  files: FileLister,
+): string[] | null {
+  if (UNREADABLE_TEXT.test(command) || LONE_AMPERSAND.test(command)) return null;
+  const parts = splitCommandLine(command);
+  if (parts.length === 0) return null;
+  const changed: string[] = [];
+  for (const part of parts) {
+    if (part.stdin !== null || part.fragment || part.redirected.length > 0) return null;
+    const read = readCommand(part.tokens);
+    if (!read || !read.paths.every(readableWord)) return null;
+    const resolved = read.paths.map((word) => resolveCommandPath(word, cwd, home));
+    if (!resolved.every((target) => changeable(roots, target))) return null;
+    if (!everythingBelowChangeable(roots, walkedTargets(read, resolved), files)) return null;
+    changed.push(...resolved);
+  }
+  return [...new Set(changed)];
+}
+
+export function editsRunCampFiles(
+  posture: ModePosture,
+  request: ApprovalRequest,
+  files: FileLister,
+  allowsEdit: (edit: ApprovalRequest) => boolean,
+): boolean {
+  if (posture !== 'edits' || request.kind !== 'execute' || !request.command) return false;
+  const cwd = commandCwd(request);
+  const paths = campFileCommand(request.command, cwd, request.home, request.roots, files);
+  if (paths === null) return false;
+  return allowsEdit({
+    ...request,
+    kind: 'edit',
+    toolKind: 'edit',
+    command: null,
+    paths,
+    diffs: [],
+  });
+}

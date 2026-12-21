@@ -25,6 +25,7 @@ import {
   sparkRuleRefusal,
 } from './gh-rule-decisions.ts';
 import { modeAllows } from './mode-allows.ts';
+import { editsRunCampFiles } from './camp-file-commands.ts';
 import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
 import { slackAsked, slackcliDecision } from './slackcli-rules.ts';
@@ -49,9 +50,9 @@ import {
   touchesSparkRules,
 } from './browser-data.ts';
 import { changesCrewFolders, CREW_FOLDER_REASON } from './crew-folders.ts';
-import { place, placedLabel } from './request-place.ts';
+import { place } from './request-place.ts';
 import { readsSparkData, SPARK_DATA_READ_REASON } from './spark-data-reads.ts';
-import { alwaysAsk, type RailFound } from './rails.ts';
+import { alwaysAsk, railAsked } from './rails.ts';
 import type { ShellScript } from './shell-parse.ts';
 import { withResolvedVariables } from './shell-variables.ts';
 import { isFloorRuleId, type FloorRuleId } from '../spark-rules/rule-ids.ts';
@@ -434,7 +435,12 @@ function byMode(
     return agentAsked(request, view, allowlist, options);
   }
   const pushes = request.command !== null && isGitPush(request.command);
-  if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
+  const allowsEdit = (edit: ApprovalRequest) =>
+    ruledDecide(posture, edit, NO_RUN_RULES, [], { ...options, shell: null, readAs: null })
+      .verdict === 'allow';
+  if (modeAllows(posture, request) || editsRunCampFiles(posture, request, files, allowsEdit)) {
+    return { verdict: 'allow', by: 'level' };
+  }
   if (readsAtOnce(request, view, options)) {
     return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
   }
@@ -463,15 +469,6 @@ function byMode(
     return unapproved(posture);
   }
   return unapproved(posture);
-}
-
-function railAsked(request: ApprovalRequest, asked: RailFound): Decision {
-  if (asked.rail === 'outside_write') {
-    return { verdict: 'ask', reason: asked.reason, outsideWrite: true };
-  }
-  if (asked.rail !== 'secret') return { verdict: 'ask', reason: asked.reason };
-  const secretFiles = asked.paths.map((target) => placedLabel(request.roots, request.home, target));
-  return { verdict: 'ask', reason: asked.reason, secretFiles: [...new Set(secretFiles)] };
 }
 
 function agentAsked(
