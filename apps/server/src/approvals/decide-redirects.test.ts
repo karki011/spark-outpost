@@ -141,3 +141,34 @@ describe('decide() reads file commands with variable paths by their literal part
     }
   });
 });
+
+describe('decide() asks before a file command it cannot read', () => {
+  it.each([
+    'cp a "$HOME/.zshrc.$(date +%s)"',
+    'cp a "$HOME/$(date +%s).bak"',
+    'echo "$(date)" > "$HOME/notes.txt"',
+    'cp a "/etc/hosts.$(whoami)" && echo "$(date)"',
+    'echo rm -rf /tmp | sh',
+  ])('asks: %s', async (command) => {
+    for (const posture of ['auto', 'full_access'] as const) {
+      expect(await parsed(posture, command)).toEqual({
+        verdict: 'ask',
+        reason: 'Changing files outside the repo always asks',
+        outsideWrite: true,
+      });
+    }
+  });
+
+  it.each([
+    'git log "$(git merge-base HEAD origin/main)"..HEAD',
+    'echo "$(gh auth token)" | pbcopy',
+    'echo "$(date)" > /dev/null',
+    'cp a "build/$(date +%s)"',
+    'echo "$(date)" > notes.txt',
+    'echo rm -rf /tmp/x | sh',
+  ])('follows the mode when it writes nothing outside: %s', async (command) => {
+    for (const posture of ['auto', 'full_access'] as const) {
+      expect(await parsed(posture, command)).toEqual({ verdict: 'allow', by: 'level' });
+    }
+  });
+});

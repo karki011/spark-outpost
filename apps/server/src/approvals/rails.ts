@@ -16,6 +16,7 @@ import {
 } from './request-place.ts';
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
+import { unreadWriteTargets } from './unread-writes.ts';
 import { placedWriteTargets, writeTargets } from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
@@ -79,15 +80,19 @@ function outsideDeletes(request: ApprovalRequest, tree: CommandTree | null): str
   );
 }
 
+function outside(request: ApprovalRequest) {
+  return (target: string) => leavesProject(request, target);
+}
+
 function outsideWrites(request: ApprovalRequest): string[] | null {
   if (!request.command) return [];
   const cwd = commandCwd(request);
   const added = worktreeAdds(request.command, cwd, request.home);
   if (added === null) return null;
   const placed = placedWriteTargets(request.command, cwd, request.home);
-  if (placed?.byLiteralPart.some((target) => leavesProject(request, target))) return null;
-  const written = placed?.known ?? [];
-  return unique([...written, ...added]).filter((target) => leavesProject(request, target));
+  const unknown = placed?.byLiteralPart ?? unreadWriteTargets(request.command, cwd, request.home);
+  if (unknown.some(outside(request))) return null;
+  return unique([...(placed?.known ?? []), ...added]).filter(outside(request));
 }
 
 const READ_TOOL_KINDS = new Set(['read', 'search']);

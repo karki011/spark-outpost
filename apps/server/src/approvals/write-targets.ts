@@ -121,11 +121,22 @@ export function placedWriteTargets(
   cwd: string,
   home: string,
 ): PlacedWrites | null {
-  const words = writeWords(written)?.map((word) => word.replace(HOME_START, '~'));
+  const words = writeWords(written)?.map(homeWord);
   if (words === undefined) return null;
   const known = words.filter((word) => !UNKNOWN_WORD.test(word));
-  const placed = words
-    .filter((word) => UNKNOWN_WORD.test(word) && !UNKNOWN_START.test(word))
-    .map((word) => word.replace(UNKNOWN_PART, UNKNOWN_SEGMENT));
+  const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
   return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
+}
+
+function homeWord(word: string): string {
+  return word.replace(HOME_START, '~');
+}
+
+function placedWord(word: string): string[] {
+  if (UNKNOWN_START.test(word)) return [];
+  return [word.replace(UNKNOWN_PART, UNKNOWN_SEGMENT)];
+}
+
+export function placedPaths(words: readonly string[], cwd: string, home: string): string[] {
+  return resolvedAll(words.map(homeWord).flatMap(placedWord), cwd, home);
 }
