@@ -46,6 +46,14 @@ describe('environmentNoise', () => {
     expect(environmentNoise('Prefer real fixes over workarounds')).toBe(false);
     expect(environmentNoise('Call me Sam')).toBe(false);
   });
+
+  it('keeps standing instructions about what to do when something fails', () => {
+    expect(environmentNoise("If something doesn't work, stop and ask me")).toBe(false);
+    expect(environmentNoise('If a tool is not installed, ask before installing it')).toBe(false);
+    expect(environmentNoise('When a command fails to run, show me the error')).toBe(false);
+    expect(environmentNoise('Tell me when a test timed out')).toBe(false);
+    expect(environmentNoise('Whenever CI is flaky again, rerun it once')).toBe(false);
+  });
 });
 
 describe('opposes', () => {

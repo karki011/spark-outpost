@@ -24,8 +24,13 @@ const ENVIRONMENT = new RegExp(
   'iu',
 );
 
+const STANDING_INSTRUCTION =
+  /\b(?:if|when|whenever|in case|unless|every time|each time|ask|tell|stop|show|warn|let me know)\b/iu;
+
 export function environmentNoise(text: string): boolean {
-  return ENVIRONMENT.test(text);
+  const failure = ENVIRONMENT.exec(text);
+  if (failure === null) return false;
+  return !STANDING_INSTRUCTION.test(text.slice(0, failure.index));
 }
 
 const NEGATIVE = /\b(?:never|don't|dont|do not|stop|no longer|avoid|without)\b/giu;
