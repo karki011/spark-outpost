@@ -51,18 +51,33 @@ describe.each(['auto', 'bypassPermissions', 'acceptEdits'])(
       );
     });
 
-    it('flags afterwards the git config forms the ask rule cannot see', async () => {
-      const { conversationId, detail, status } = await run(mode, '#floorconfigdir');
+    it.skipIf(mode === 'acceptEdits')(
+      'flags afterwards the git config forms the ask rule cannot see',
+      async () => {
+        const { conversationId, detail, status } = await run(mode, '#floorconfigdir');
+        expect(status).toBe('succeeded');
+        expect(await userCards(conversationId)).toEqual([]);
+        expect(await gateRecords(conversationId)).toEqual([]);
+        expect(await ranWithoutReview(conversationId)).toEqual(
+          expect.arrayContaining(CONFIG_WRITES_ELSEWHERE),
+        );
+        const flags = (detail.railFlags ?? []).map((flag) => [flag.rail, flag.paths, flag.status]);
+        expect(flags.length).toBeGreaterThan(0);
+        for (const flag of flags) expect(flag).toEqual(['git_control', ['.git/config'], 'open']);
+        expect(new Set(await railAudits(conversationId))).toEqual(new Set(['git_control']));
+      },
+    );
+  },
+);
+
+describe(
+  'git config in acceptEdits, where Claude runs plainly under Spark',
+  { timeout: 120_000 },
+  () => {
+    it('asks before the git config forms the ask rule cannot see', async () => {
+      const { conversationId, status } = await run('acceptEdits', '#floorconfigdir');
       expect(status).toBe('succeeded');
-      expect(await userCards(conversationId)).toEqual([]);
-      expect(await gateRecords(conversationId)).toEqual([]);
-      expect(await ranWithoutReview(conversationId)).toEqual(
-        expect.arrayContaining(CONFIG_WRITES_ELSEWHERE),
-      );
-      const flags = (detail.railFlags ?? []).map((flag) => [flag.rail, flag.paths, flag.status]);
-      expect(flags.length).toBeGreaterThan(0);
-      for (const flag of flags) expect(flag).toEqual(['git_control', ['.git/config'], 'open']);
-      expect(new Set(await railAudits(conversationId))).toEqual(new Set(['git_control']));
+      expect(await userCards(conversationId)).toEqual(CONFIG_WRITES_ELSEWHERE);
     });
   },
 );

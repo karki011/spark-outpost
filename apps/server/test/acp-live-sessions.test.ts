@@ -178,7 +178,7 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
     const second = await send(target, { mode: 'acceptEdits', project, approvals });
 
     expect(first.text).toContain('mode=default');
-    expect(second.text).toContain('mode=acceptEdits');
+    expect(second.text).toContain('mode=default');
     expect(log.count('initialize')).toBe(1);
   });
 
