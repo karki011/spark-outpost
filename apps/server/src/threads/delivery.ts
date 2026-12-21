@@ -16,12 +16,15 @@ import { removeMemberMessages } from '../persistence/member-messages.ts';
 import type { ShipDeps } from '../ship/prepare.ts';
 import { chatTarget, type ResolveTarget } from '../workflow/queue-drain.ts';
 import { auditAskEnd, endNoReply, NO_REPLY_REASONS, recordReply } from './asks.ts';
+import { checkBeforeReport } from './checks/run.ts';
+import { removeStrayCheckChats, settleEndedRounds } from './checks/settle.ts';
 import { deliverAsk, errorName } from './deliver-ask.ts';
 import { TAKEN_FROM_TURN } from './message-prompt.ts';
 import { releaseHeld } from './release.ts';
 import type { ReadBranchWork } from './report-facts.ts';
 import { refreshReports, reportsToParent, sendReport } from './reports.ts';
 import { nudgeForResult } from './result-nudge.ts';
+import { nextCheckDeadline } from '../persistence/thread-checks.ts';
 import { queueWrapUps } from './wrap-ups.ts';
 
 export interface PassOptions {
@@ -87,7 +90,9 @@ async function settleOrReport(
 ): Promise<void> {
   if (!(await reportsToParent(db, ended))) return settle(db, ended);
   if (await nudgeForResult(db, ended, resolveTarget)) return;
-  await sendReport(db, ended, options.readWork);
+  const gate = await checkBeforeReport(db, ended, resolveTarget, options.readWork);
+  if (gate.wait) return;
+  await sendReport(db, ended, options.readWork, gate.check);
 }
 
 async function step(failure: string, work: () => Promise<unknown>): Promise<void> {
@@ -118,6 +123,8 @@ export async function deliveryPass(
     await asksWithUnknownSteer(db),
     (id) => endAsUnknown(db, id),
   );
+  await step('Thread checks were not settled', () => settleEndedRounds(db));
+  await step('Stray thread check chats were not removed', () => removeStrayCheckChats(db));
   await each(
     'A message between chats was not settled',
     await waitingAsksWithEndedTurn(db, ['task', 'message']),
@@ -138,6 +145,8 @@ export interface AskDelivery {
   close(): Promise<void>;
 }
 
+const DEADLINE_SLACK_MS = 1_000;
+
 const WAKES: ReadonlySet<AppEvent['kind']> = new Set(['threads_changed', 'run', 'spark_pause']);
 
 export function askDelivery(
@@ -148,6 +157,16 @@ export function askDelivery(
   let running: Promise<void> | null = null;
   let again = false;
   let closed = false;
+  let deadline: NodeJS.Timeout | null = null;
+
+  async function armDeadline(): Promise<void> {
+    if (deadline) clearTimeout(deadline);
+    deadline = null;
+    const at = await nextCheckDeadline(db).catch(() => null);
+    if (!at || closed) return;
+    deadline = setTimeout(wake, Math.max(at.getTime() - Date.now(), 0) + DEADLINE_SLACK_MS);
+    deadline.unref();
+  }
 
   async function passes(): Promise<void> {
     do {
@@ -156,6 +175,7 @@ export function askDelivery(
         console.error(`Messages between chats were not delivered (${errorName(error)}).`),
       );
     } while (again && !closed);
+    await armDeadline();
     running = null;
   }
 
@@ -175,6 +195,7 @@ export function askDelivery(
     },
     async close() {
       closed = true;
+      if (deadline) clearTimeout(deadline);
       await running;
     },
   };

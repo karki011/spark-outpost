@@ -7,6 +7,7 @@ import {
 import { listAllThreads } from '../persistence/all-threads.ts';
 import { ConversationNotFoundError } from '../persistence/conversations.ts';
 import { getThread, ThreadError, threadRows } from '../persistence/threads.ts';
+import { skipCheck } from '../threads/checks/skip.ts';
 import { stackedOnWorkCommitted } from '../threads/stacked-parent-work.ts';
 import { NOT_THIS_CHATS_THREAD, startHeldThread } from '../threads/start.ts';
 import { startSuggestion } from '../threads/suggestion-start.ts';
@@ -83,6 +84,17 @@ export function threadRoutes(deps: ThreadRouteDeps): Router {
       threadChatId,
       STARTED_BY_USER,
     );
+    const body: ThreadsResponse = { threads: await threadRows(db, id) };
+    res.json(body);
+  });
+
+  router.post('/conversations/:id/threads/:threadChatId/skip-check', async (req, res) => {
+    const id = paramId(req);
+    const threadChatId = paramId(req, 'threadChatId');
+    await known(id);
+    const thread = await getThread(db, threadChatId);
+    if (thread?.parentConversationId !== id) throw new ThreadError(NOT_THIS_CHATS_THREAD);
+    await skipCheck(db, workspaceId, threadChatId);
     const body: ThreadsResponse = { threads: await threadRows(db, id) };
     res.json(body);
   });

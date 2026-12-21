@@ -31,6 +31,11 @@ afterAll(async () => {
 beforeEach(async () => {
   t = await createTestDb({ workPlace: 'worktree' });
   await connectAgents(t);
+  await t.db.query(
+    `INSERT INTO profiles (workspace_id, check_threads) VALUES ($1, false)
+     ON CONFLICT (workspace_id) DO UPDATE SET check_threads = false`,
+    [t.workspaceId],
+  );
 });
 
 afterEach(async () => {

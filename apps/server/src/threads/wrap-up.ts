@@ -1,4 +1,12 @@
-import { stackOrder, type ThreadReport, type ThreadStatus } from '@spark-outpost/contracts';
+import {
+  CHAT_MESSAGE_MAX,
+  checkVerdictLine,
+  findingText,
+  stackOrder,
+  type ReportCheck,
+  type ThreadReport,
+  type ThreadStatus,
+} from '@spark-outpost/contracts';
 import { recordLine, statusWords } from './report.ts';
 
 export interface WrapUpPiece {
@@ -10,6 +18,7 @@ export interface WrapUpPiece {
   record: Pick<ThreadReport, 'branch' | 'committed' | 'pushed' | 'pullRequest'> | null;
   stackedOn: string | null;
   proof?: string | null;
+  check?: ReportCheck | undefined;
 }
 
 export const WRAP_UP_FROM = 'Spark';
@@ -26,23 +35,48 @@ function oneLine(text: string): string {
 }
 
 const PROOF_MAX = 600;
+const BODY_MAX = CHAT_MESSAGE_MAX - 200;
+const SEPARATOR = ' · ';
+const DETAIL_MIN = 40;
+const FINDINGS_MIN = 40;
+const MERGE_MAX = 4_000;
+const NOT_LISTED_MAX = 80;
 const PROOF_BUDGET = 6_000;
 
 function proofRoom(pieces: number): number {
   return Math.min(PROOF_MAX, Math.floor(PROOF_BUDGET / Math.max(pieces, 1)));
 }
 
+function clipped(words: string, room: number): string {
+  return words.length <= room ? words : `${words.slice(0, room - 1)}…`;
+}
+
 function proofWords(proof: string | null, room: number): string {
   const words = oneLine(proof ?? '');
-  if (words === '') return 'none';
-  return words.length <= room ? words : `${words.slice(0, room - 1)}…`;
+  return words === '' ? 'none' : clipped(words, room);
 }
 
 function quoted(title: string): string {
   return `“${oneLine(title)}”`;
 }
 
-function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
+const OPEN_SHOWN = 3;
+
+function checkSummary(check: ReportCheck): string {
+  const more = check.open.length - Math.min(check.open.length, OPEN_SHOWN);
+  const verdict = `check: ${oneLine(checkVerdictLine(check))}`;
+  return more > 0 ? `${verdict} · ${more} more open` : verdict;
+}
+
+function openFindings(check: ReportCheck, room: number): string[] {
+  const shown = check.open.slice(0, OPEN_SHOWN);
+  if (shown.length === 0) return [];
+  return [
+    clipped(shown.map((finding) => `open: ${oneLine(findingText(finding))}`).join(' · '), room),
+  ];
+}
+
+function headOf(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room: number): string {
   const reason = piece.reason === null ? null : oneLine(piece.reason);
   const stackedOn = piece.stackedOn === null ? undefined : titles.get(piece.stackedOn);
   return [
@@ -50,7 +84,23 @@ function pieceLine(piece: WrapUpPiece, titles: ReadonlyMap<string, string>, room
     ...(piece.record ? [recordLine(piece.record)] : []),
     ...(stackedOn === undefined ? [] : [`stacked on ${quoted(stackedOn)}`]),
     ...(piece.proof === undefined ? [] : [`proof reported: ${proofWords(piece.proof, room)}`]),
-  ].join(' · ');
+  ].join(SEPARATOR);
+}
+
+function summaryCost(piece: WrapUpPiece): number {
+  return piece.check ? checkSummary(piece.check).length + SEPARATOR.length : 0;
+}
+
+function pieceLine(piece: WrapUpPiece, head: string, detail: number, room: number): string {
+  if (!piece.check) return clipped(head, detail);
+  const findings = openFindings(piece.check, room);
+  const findingsRoom = findings.length > 0 ? Math.floor(detail / 2) : 0;
+  const shownFindings =
+    findingsRoom > FINDINGS_MIN
+      ? [clipped(findings.join(''), findingsRoom - SEPARATOR.length)]
+      : [];
+  const headRoom = detail - (shownFindings.length > 0 ? findingsRoom : 0);
+  return [clipped(head, headRoom), checkSummary(piece.check), ...shownFindings].join(SEPARATOR);
 }
 
 function inOrder(pieces: readonly WrapUpPiece[]): WrapUpPiece[] {
@@ -77,16 +127,38 @@ export function mergeOrder(pieces: readonly WrapUpPiece[]): string[] {
 function mergeLine(pieces: readonly WrapUpPiece[]): string[] {
   const order = mergeOrder(pieces);
   if (order.length < 2) return [];
-  return [`Merge the stacked pull requests in this order: ${order.map(quoted).join(', then ')}.`];
+  const names = clipped(order.map(quoted).join(', then '), MERGE_MAX);
+  return [`Merge the stacked pull requests in this order: ${names}.`];
+}
+
+function listed(ordered: readonly WrapUpPiece[], room: number): number {
+  let used = 0;
+  for (const [index, piece] of ordered.entries()) {
+    used += summaryCost(piece) + DETAIL_MIN + 1;
+    if (used > room) return index;
+  }
+  return ordered.length;
+}
+
+function notListedLine(count: number): string[] {
+  return count > 0 ? [`${count} more threads are not listed here; see the Threads tab.`] : [];
 }
 
 export function wrapUpBody(pieces: readonly WrapUpPiece[]): string {
   const titles = new Map(pieces.map((piece) => [piece.id, piece.title]));
   const room = proofRoom(pieces.length);
+  const merge = mergeLine(pieces);
+  const ordered = inOrder(pieces);
+  const fixed = [OPENING, ...merge, RECORD, ASK].join('\n').length;
+  const free = BODY_MAX - fixed - NOT_LISTED_MAX;
+  const shown = ordered.slice(0, listed(ordered, free));
+  const reserved = shown.reduce((sum, piece) => sum + summaryCost(piece) + 1, 0);
+  const detail = Math.floor((free - reserved) / Math.max(shown.length, 1));
   return [
     OPENING,
-    ...inOrder(pieces).map((piece) => pieceLine(piece, titles, room)),
-    ...mergeLine(pieces),
+    ...shown.map((piece) => pieceLine(piece, headOf(piece, titles, room), detail, room)),
+    ...notListedLine(ordered.length - shown.length),
+    ...merge,
     RECORD,
     ASK,
   ].join('\n');

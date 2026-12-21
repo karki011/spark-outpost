@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reportCheckSchema } from './thread-checks.ts';
 import { chatRefSchema } from './chat-ref.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
 import { prChecksSchema } from './pr-follow-up.ts';
@@ -69,6 +70,7 @@ export const threadReportSchema = z.object({
   committed: z.boolean(),
   pushed: z.boolean(),
   pullRequest: threadPullRequestSchema.nullable(),
+  check: reportCheckSchema.optional(),
 });
 export type ThreadReport = z.infer<typeof threadReportSchema>;
 
@@ -126,6 +128,7 @@ export const threadRowSchema = z.object({
   startedAt: z.string().nullable(),
   report: threadReportSchema.nullable(),
   reportedAt: z.string().nullable(),
+  checkRunning: z.boolean().optional(),
 });
 export type ThreadRow = z.infer<typeof threadRowSchema>;
 
@@ -138,6 +141,8 @@ export type ThreadsStart = z.infer<typeof threadsStartSchema>;
 export const threadLinkSchema = z.object({
   position: z.number().int().nonnegative(),
   status: threadStatusSchema,
+  stage: z.string().optional(),
+  checkRunning: z.boolean().optional(),
 });
 
 export const formerParentSchema = z.object({ title: z.string() });

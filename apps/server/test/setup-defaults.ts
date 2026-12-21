@@ -39,4 +39,6 @@ export const NEW_PROFILE = {
   suggestAsYouType: true,
   compactIdleConversations: false,
   claudeAiConnectors: false,
+  checkThreads: true,
+  threadReviewer: null,
 };

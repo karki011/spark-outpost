@@ -5,6 +5,8 @@ import { startThreadsWithSuggestions } from '../../threads/suggestions.ts';
 import { stopRun } from '../../workflow/stop-run.ts';
 import type { SparkToolContext } from '../tool.ts';
 import type { Performed } from './performed.ts';
+import { CHECK_STOPPED } from '../../threads/checks/settle.ts';
+import { endOpenChecks } from '../../threads/checks/skip.ts';
 import { chatTurn } from '../../persistence/chat-turns.ts';
 
 export async function performStartThreads(
@@ -45,13 +47,25 @@ async function activeTurn(context: SparkToolContext, action: StopThreadAction) {
   return rows[0].run_id;
 }
 
+async function stopCheck(context: SparkToolContext, action: StopThreadAction): Promise<Performed> {
+  const { db } = context.deps;
+  const { workspaceId } = context.scope;
+  if (await endOpenChecks(db, workspaceId, action.thread.id, CHECK_STOPPED)) {
+    return { message: `Stopped the check of “${action.thread.title}”.`, url: null };
+  }
+  return { message: `Nothing was running in “${action.thread.title}”.`, url: null };
+}
+
 export async function performStopThread(
   context: SparkToolContext,
   action: StopThreadAction,
 ): Promise<Performed> {
   const { db } = context.deps;
   const runId = await activeTurn(context, action);
-  if (!runId) return { message: `Nothing was running in “${action.thread.title}”.`, url: null };
+  if (!runId) return stopCheck(context, action);
+  await endOpenChecks(db, context.scope.workspaceId, action.thread.id, CHECK_STOPPED).catch(
+    (error: unknown) => console.error('A thread check was not stopped', error),
+  );
   await stopRun(db, runId);
   const payload = { event: 'turn_stopped', thread: action.thread, by: action.parent };
   await insertFinishedRunEntries(db, runId, [

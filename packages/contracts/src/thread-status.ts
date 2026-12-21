@@ -23,6 +23,7 @@ export const threadFactsSchema = z.object({
   keptChanges: z.boolean(),
   blocked: z.boolean().optional(),
   reviewRequested: z.boolean().optional(),
+  checking: z.boolean().optional(),
 });
 export type ThreadFacts = z.infer<typeof threadFactsSchema>;
 
@@ -51,7 +52,8 @@ function needsUser(facts: ThreadFacts): boolean {
 }
 
 function isWorking(facts: ThreadFacts): boolean {
-  return facts.taskQueued || (facts.runStatus !== null && IN_PROGRESS.has(facts.runStatus));
+  if (facts.taskQueued || facts.checking === true) return true;
+  return facts.runStatus !== null && IN_PROGRESS.has(facts.runStatus);
 }
 
 function hasWorkToReview(facts: ThreadFacts): boolean {

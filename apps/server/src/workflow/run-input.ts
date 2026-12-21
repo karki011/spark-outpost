@@ -347,6 +347,7 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
     assistantSent: row.assistant_sent === true,
     workflowStarted: row.workflow_started === true,
     workflowLane: row.workflow_lane === true,
+    reviewRun: row.review_run === true,
     chatAsk: await askTurnFacts(db, row.user_message_id),
     turnTimes: {
       startedAt: row.started_at.toISOString(),

@@ -7,6 +7,7 @@ import {
   threadStatus,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
+import { CHAT_CHECK_STAGE, checkRunning, checkStageLine } from '../threads/checks/stage.ts';
 
 export const CHAT_TASK_QUEUED = `(
       EXISTS (SELECT 1 FROM chat_queue waiting WHERE waiting.conversation_id = c.id)
@@ -38,6 +39,7 @@ export const THREAD_COLUMNS = `sc.position AS thread_position,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_TASK_QUEUED} END AS thread_task_queued,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_PULL_STATE} END AS thread_pull_state,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_KEPT_CHANGES} END AS thread_kept_changes,
+    CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_CHECK_STAGE} END AS thread_check_stage,
     ${THREAD_REPORT},
     (SELECT count(*)::int FROM threads piece
      WHERE piece.parent_conversation_id = c.id) AS thread_count`;
@@ -54,6 +56,7 @@ export interface ThreadSummaryRow {
   thread_pull_state?: string | null;
   thread_kept_changes?: boolean | null;
   thread_report?: unknown;
+  thread_check_stage?: unknown;
   thread_count?: number | null;
 }
 
@@ -88,6 +91,7 @@ function reviewRequestedBy(stored: unknown): boolean {
 export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFields {
   const count = row.thread_count ? { threadCount: row.thread_count } : {};
   if (row.thread_position === null || row.thread_position === undefined) return count;
+  const stage = checkStageLine(row.thread_check_stage);
   const status = threadStatus({
     started: row.thread_started === true,
     archived: chat.archived,
@@ -98,6 +102,13 @@ export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFiel
     keptChanges: row.thread_kept_changes === true,
     blocked: blockedBy(row.thread_report),
     reviewRequested: reviewRequestedBy(row.thread_report),
+    checking: stage !== null,
   });
-  return { ...count, ...parentOf(row), thread: { position: row.thread_position, status } };
+  const thread = {
+    position: row.thread_position,
+    status,
+    ...(stage ? { stage } : {}),
+    ...(checkRunning(row.thread_check_stage) ? { checkRunning: true } : {}),
+  };
+  return { ...count, ...parentOf(row), thread };
 }

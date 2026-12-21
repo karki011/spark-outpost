@@ -3,7 +3,7 @@ title: Use Claude plugins
 section: Connections
 type: how-to
 order: 880
-summary: Turn on Claude Code plugins you installed for Claude chats, check what they run first, and use their commands from the / menu.
+summary: Turn on Claude Code plugins you installed, check what they run, and use their commands.
 ---
 
 Load a Claude Code plugin in Claude chats. About 3 minutes.

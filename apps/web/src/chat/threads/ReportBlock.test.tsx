@@ -54,6 +54,27 @@ describe('a thread’s report', () => {
     expect(block.textContent).toContain(REPORT_FOR);
   });
 
+  it('shows the check verdict, its findings and a checked footer', () => {
+    const check = {
+      verdict: 'open' as const,
+      reviewer: { provider: 'codex', model: 'gpt', label: 'GPT-5.2' },
+      found: 1,
+      open: [{ severity: 'high' as const, path: 'api.ts', line: 4, text: 'Drops retries.' }],
+      others: [{ severity: 'low' as const, path: null, line: null, text: 'Rename x.' }],
+      reason: null,
+    };
+    render(<ReportBlock from={from} report={{ ...REPORT, check }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Report' }));
+    const block = screen.getByRole('region', { name: 'Report from Payments API v2' });
+    const terms = [...block.querySelectorAll('dt')].map((term) => term.textContent);
+    expect(terms).toContain('Check');
+    expect(block.textContent).toContain('Checked by GPT-5.2 · 1 problem still open');
+    expect(block.textContent).toContain('[High] api.ts:4 Drops retries.');
+    expect(block.textContent).toContain('[Low] Rename x.');
+    expect(block.textContent).toContain('checked by GPT-5.2');
+    expect(block.textContent).not.toContain(REPORT_FOOTER);
+  });
+
   it('starts folded to its header and unfolds from the Report button', () => {
     render(<ReportBlock from={from} report={REPORT} />);
     const toggle = screen.getByRole('button', { name: 'Report' });

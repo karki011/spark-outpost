@@ -34,7 +34,7 @@ export function nudgeDue(facts: NudgeFacts): boolean {
   return !replyStatesResult(facts.reply);
 }
 
-async function freeForNudge(db: Queryable, conversationId: string): Promise<boolean> {
+export async function freeForNudge(db: Queryable, conversationId: string): Promise<boolean> {
   const { rows } = await db.query<{ archived: boolean; busy: boolean; waiting: boolean }>(
     `SELECT c.archived_at IS NOT NULL AS archived,
        EXISTS (SELECT 1 FROM runs WHERE conversation_id = c.id AND ${chatTurn()}
