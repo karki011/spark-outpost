@@ -112,6 +112,10 @@ export function isScheduled(source: WorkflowRunSource): boolean {
   return source === 'schedule' || source === 'catch_up';
 }
 
+export function isUnattended(source: WorkflowRunSource): boolean {
+  return isScheduled(source) || source === 'trigger';
+}
+
 function value(text: string): string {
   return clipAtWord(text.replace(/[\p{Cc}\s]+/gu, ' '), VALUE_MAX);
 }

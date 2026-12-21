@@ -275,6 +275,7 @@ export async function runAgentTurn(
       onTimeout: () => control.stop('approval_timeout'),
       observations,
       researchCopies: deps.researchCopies,
+      steerNote: inbox ? (note: string) => inbox.steerNote(note) : undefined,
     };
     const asking = asksThroughGate(input);
     const approvals =

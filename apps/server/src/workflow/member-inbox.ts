@@ -30,6 +30,7 @@ export const MESSAGE_HEADING = '## Message from the user';
 
 export interface MemberInbox extends SteerRequests, TurnInbox {
   cannotSteer(): void;
+  steerNote(note: string): Promise<SteerOutcome>;
   dispose(stopped?: boolean): Promise<void>;
 }
 
@@ -391,6 +392,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   return {
     cannotSteer() {
       unsteerable = true;
+    },
+    async steerNote(note) {
+      if (done || send === null) return false;
+      return send(note);
     },
     attach(sender) {
       send = sender;

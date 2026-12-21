@@ -41,6 +41,7 @@ import { runEvents } from './run-events.ts';
 import { approvalPayload, displayTitle, refusedSubject, subject } from './approval-payload.ts';
 import { parseShell } from '../approvals/shell-parse.ts';
 import { blockedNote, policyDenial } from '../approvals/policy-blocked.ts';
+import { denialStreak, neverWaits, noWaitRefusal } from './card-waits.ts';
 import {
   allowOption,
   askedOptions,
@@ -57,12 +58,6 @@ interface Weighed {
   rule: string | null;
   secretReads: string[];
   held?: Held;
-}
-
-function neverAskInReview(decision: Decision): Decision {
-  if (decision.verdict !== 'ask') return decision;
-  const why = decision.reason ? ` It would have asked: ${decision.reason}` : '';
-  return { verdict: 'reject', reason: `A review never waits on a card.${why}` };
 }
 
 const UNDECIDED: Weighed = {
@@ -99,6 +94,8 @@ export interface GateDeps {
   askRun?: boolean;
   askEdits?: boolean;
   readsOnly?: boolean;
+  unattended?: boolean;
+  steerNote?: (note: string) => Promise<unknown>;
   askBaseUpdate?: boolean;
   workRun?: boolean;
   askAuto?: () => Promise<string | null>;
@@ -146,6 +143,8 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
   const store = deps.runStore;
   const codexOnWindows = deps.provider === 'codex' && process.platform === 'win32';
   const grants = new Set<string>();
+  const settled = deps.steerNote ? denialStreak(deps.steerNote) : () => undefined;
+  const noWait = noWaitRefusal(deps);
   let waiting = 0;
 
   const newApproval = (
@@ -287,6 +286,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
         optionId: rejectOption(request.options)?.optionId ?? null,
       });
       if (expired) {
+        settled('expired');
         await emit(runEvents.approvalDecided(expired));
         deps.onTimeout();
         return reject(request, `Declined: ${what} (${APPROVAL_TIMEOUT_MESSAGE.toLowerCase()})`);
@@ -298,6 +298,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       runEvents.approvalDecided(result),
       waiting === 0 ? { transition: { status: 'running' } } : undefined,
     );
+    settled(result.status);
     const note = userNote(result, what);
     if (result.status !== 'allowed' || !result.decisionOptionId) {
       return reject(request, note, result.id, result.decisionOptionId);
@@ -431,7 +432,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
     );
     if (weighed.held) await store.recordHeldSend(deps.runId, weighed.held);
     const { rule, secretReads } = weighed;
-    const decision = deps.readsOnly ? neverAskInReview(weighed.decision) : weighed.decision;
+    const decision = noWait ? neverWaits(weighed.decision, noWait) : weighed.decision;
     if (decision.verdict === 'ask') {
       const { outsideWrite, ...asked } = decision;
       const session = outsideWrite ? await store.outsideWriteSession(deps.runId) : null;

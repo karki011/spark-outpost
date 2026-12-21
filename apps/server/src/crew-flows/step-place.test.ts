@@ -5,6 +5,7 @@ import {
   PLACE_FILES_MAX,
   PLACE_HEADER,
   PLACE_TEST_COPY,
+  isUnattended,
   startedBy,
   stepPlaceBlock,
   type PlaceFile,
@@ -217,5 +218,16 @@ describe('startedBy', () => {
     expect(startedBy('run', 'mention', null)).toContain('@');
     expect(startedBy('run', 'agent', null)).toContain('spark_workflow');
     expect(startedBy('run', 'catch_up', null)).toContain('catching up');
+  });
+});
+
+describe('isUnattended', () => {
+  it('holds for schedules, catch-ups and triggers, not for runs a person started', () => {
+    expect(
+      ['schedule', 'catch_up', 'trigger'].every((source) => isUnattended(source as never)),
+    ).toBe(true);
+    for (const source of ['manual', 'mention', 'agent', 'assistant', 'github_page'] as const) {
+      expect(isUnattended(source)).toBe(false);
+    }
   });
 });
