@@ -19,6 +19,7 @@ import type { Queryable } from './db.ts';
 import { toConversationSummary, type ConversationSummaryRow } from './rows.ts';
 import { planOf } from './thread-plans.ts';
 import { summaryQuery } from './summary-query.ts';
+import { CHAT_CHECK_STAGE } from '../threads/checks/stage.ts';
 import { THREAD_REPORT } from './thread-facts.ts';
 
 export class ThreadError extends Error {}
@@ -269,7 +270,7 @@ async function summariesOf(
   withoutReport = false,
 ): Promise<Map<string, ConversationSummary>> {
   const query = withoutReport
-    ? summaryQuery.replace(THREAD_REPORT, 'NULL AS thread_report')
+    ? summaryQuery.replace(THREAD_REPORT, 'NULL AS thread_report').replace(CHAT_CHECK_STAGE, 'NULL')
     : summaryQuery;
   const { rows } = await db.query<ConversationSummaryRow>(`${query} WHERE c.id = ANY($1::uuid[])`, [
     ids,

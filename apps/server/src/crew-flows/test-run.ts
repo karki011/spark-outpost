@@ -31,6 +31,8 @@ import { heldSendsOf } from './held-sends.ts';
 import { getWorkflowRun, insertWorkflowRun } from './run-records.ts';
 
 const TEST_BRANCH_PREFIX = 'spark/test-run-';
+export const CHECK_BRANCH_PREFIX = 'spark/thread-check-';
+const THROWAWAY_BRANCHES = [TEST_BRANCH_PREFIX, CHECK_BRANCH_PREFIX];
 const NOT_A_REPO =
   'A test run needs a camp that is a git repository, so Spark can make a throw-away copy. Pick another camp, or run it with no camp.';
 const COPY_FAILED = 'Spark couldn’t make a throw-away copy of this camp.';
@@ -113,7 +115,7 @@ async function removeCopies(db: Queryable, conversationId: string): Promise<void
   for (const record of await chatWorktreesOf(db, conversationId)) {
     if (!record.inPlace) {
       await removeWorktreeDir(record.repoRoot, worktreePath(record.repoRoot, record.id));
-      if (record.branch.startsWith(TEST_BRANCH_PREFIX)) {
+      if (THROWAWAY_BRANCHES.some((prefix) => record.branch.startsWith(prefix))) {
         await deleteBranch(record.repoRoot, record.branch);
       }
     }

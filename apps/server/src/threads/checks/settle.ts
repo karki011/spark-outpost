@@ -10,7 +10,7 @@ import {
 } from '../../persistence/thread-checks.ts';
 import { CHECK_INTERRUPTED } from './step.ts';
 import { reviewOutcome } from './prompt.ts';
-import { CHECK_BRANCH_PREFIX } from './start.ts';
+import { CHECK_BRANCH_PREFIX } from '../../crew-flows/test-run.ts';
 
 export const CHECK_STOPPED = 'The check was stopped';
 export const CHECK_NO_LONGER_NEEDED = 'The thread no longer waits for this check';

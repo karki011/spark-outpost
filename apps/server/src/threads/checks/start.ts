@@ -1,5 +1,5 @@
 import { PERMISSION_ASK, TEST_RUN_CHAT_KIND, type CheckReviewer } from '@spark-outpost/contracts';
-import { removeChat } from '../../crew-flows/test-run.ts';
+import { CHECK_BRANCH_PREFIX, removeChat } from '../../crew-flows/test-run.ts';
 import { createCopy } from '../../orchestration/chat-place.ts';
 import { createConversation, sendInTransaction } from '../../persistence/conversations.ts';
 import { withTransaction, type Db, type Queryable } from '../../persistence/db.ts';
@@ -11,7 +11,6 @@ import {
   type RoundName,
 } from '../../persistence/thread-checks.ts';
 
-export const CHECK_BRANCH_PREFIX = 'spark/thread-check-';
 export const COULD_NOT_START = 'The check could not start';
 
 export interface RoundStart {

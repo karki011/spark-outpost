@@ -160,6 +160,9 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: run.path }).toString().trim()).toBe(
       check!.snapshot_ref,
     );
+    const repo = execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: run.path })
+      .toString()
+      .trim();
     expect(await asksOf(t, stack.parent, 'report')).toEqual([]);
     expect(await started(stack.web)).toBe(false);
 
@@ -173,7 +176,16 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     });
     expect(sent?.body).toContain('Check: Checked by 6 Astra · no blocking problems');
     expect(sent?.body).toContain('checked by 6 Astra');
+    expect(sent?.report?.status).not.toBe('working');
     expect(existsSync(run.path)).toBe(false);
+    const branches = execFileSync('git', [
+      '--git-dir',
+      repo,
+      'branch',
+      '--list',
+      'spark/thread-check-*',
+    ]);
+    expect(branches.toString().trim()).toBe('');
     expect((await checksOf(askId))[0]).toMatchObject({ state: 'done', chat_id: null });
     expect(await started(stack.web)).toBe(true);
   });
