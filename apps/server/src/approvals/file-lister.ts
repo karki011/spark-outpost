@@ -174,7 +174,8 @@ async function lstatOrMissing(target: string) {
   try {
     return await lstat(native);
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : null;
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : null;
   }
 }
 

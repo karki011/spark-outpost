@@ -127,6 +127,8 @@ describe('diskFiles.hidden', () => {
     expect(await hidden(gate(join(root, 'web')), true)).toBe(true);
     expect(await hidden(gate(join(root, 'web', 'node_modules')), false)).toBe(true);
     expect(await hidden(gate(join(root, 'missing', 'x')), false)).toBe(false);
+    expect(await hidden(gate(join(root, 'plain', 'deep', 'a.txt', 'a.txt')), false)).toBe(false);
+    expect(await diskFiles.tree!(gate(join(root, 'plain', 'deep', 'a.txt', 'x')))).toEqual([]);
   });
 
   it.skipIf(process.getuid?.() === 0)('asks about a folder it cannot read', async () => {
