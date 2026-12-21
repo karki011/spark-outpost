@@ -25,11 +25,12 @@ describe('oneTimeRequest', () => {
   });
 
   it('lets a lasting cue win over one-task wording', () => {
-    expect(oneTimeRequest('Always squash commits, even for this PR')).toBe(false);
+    expect(oneTimeRequest('Squash commits going forward, even for this PR')).toBe(false);
     expect(oneTimeRequest('Remember that I review right now, every morning')).toBe(false);
     expect(oneTimeRequest('From now on, answer in bullets, not just for now')).toBe(false);
     expect(oneTimeRequest('Every time, run the linter, not only this time')).toBe(false);
     expect(oneTimeRequest('Remember to skip the changelog for this PR')).toBe(true);
+    expect(oneTimeRequest('Always write long summaries for this PR')).toBe(true);
   });
 });
 
