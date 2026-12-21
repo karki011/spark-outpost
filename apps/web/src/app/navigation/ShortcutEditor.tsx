@@ -8,6 +8,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
   const { destinations, pins, savePins } = useNavigation();
   const [selected, setDraft] = useState(pins);
   const draft = selected.filter((id) => destinations.some((d) => d.id === id));
+  const [reset, setReset] = useState(false);
   const [failed, setFailed] = useState(false);
   const choices = destinations.filter((d) => d.id !== 'chats');
   function move(id: AppView, delta: number) {
@@ -101,14 +102,21 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
       )}
       {failed && <p role="alert">Couldn’t save pins on this device.</p>}
       <footer>
-        <button type="button" className="btn" onClick={() => setDraft(defaults(phone))}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setReset(true);
+            setDraft(defaults(phone));
+          }}
+        >
           Reset
         </button>
         <button
           type="button"
           className="btn primary"
           onClick={() => {
-            if (savePins(draft)) close();
+            if (savePins(draft, reset ? 'replace' : undefined)) close();
             else setFailed(true);
           }}
         >

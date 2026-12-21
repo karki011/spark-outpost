@@ -186,7 +186,7 @@ export function NavigationRail({ children }: { children: ReactNode }) {
               </button>
             </header>
             {panel === 'Customize navigation' ? (
-              <ShortcutEditor phone={phone} close={close} />
+              <ShortcutEditor key={phone ? 'phone' : 'desktop'} phone={phone} close={close} />
             ) : panel === 'Profile' ? (
               <RailProfile details onSelect={close} />
             ) : (
