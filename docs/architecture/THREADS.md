@@ -230,7 +230,7 @@ Three stored states, for messages sent with `reply: true` and for tasks:
 | Replied  | A reply was recorded (rules 1 to 3).                                                                                                                                                                                         |
 | No reply | The receiving turn failed or was stopped, the queued message was removed, the receiver was deleted, a steered turn ended with nothing after the offset, or Spark could not tell whether a steered message reached the agent. |
 
-A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `reply_to` set; the notice's body is "No reply: <reason>" and the original ask's state tells them apart. Either is delivered to the sender by the same delivery rules: steered when the sender is mid-turn, otherwise it starts a turn. Deleting a chat writes a "No reply: That chat was deleted." notice to each chat with a Waiting ask to it. Only asks of kind `message` are settled from their turn; a task is settled by its report. There is no waiting tool call and no deadline.
+A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `reply_to` set; the notice's body is "No reply: <reason>" and the original ask's state tells them apart. Either is delivered to the sender by the same delivery rules: it waits in the queue while the sender is mid-turn, otherwise it starts a turn. Deleting a chat writes a "No reply: That chat was deleted." notice to each chat with a Waiting ask to it. Only asks of kind `message` are settled from their turn; a task is settled by its report. There is no waiting tool call and no deadline.
 
 ### The pass
 
