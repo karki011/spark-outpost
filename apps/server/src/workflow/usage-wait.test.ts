@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  laterUsageStop,
   UNKNOWN_RESET_WAIT_MS,
   USAGE_RESUME_NOTE,
   usageWaitUntil,
@@ -55,6 +56,29 @@ describe('when a held run resumes', () => {
   it('stops waiting after three waits in a row', () => {
     expect(usageWaitUntil(null, 2, NOW)).not.toBeNull();
     expect(usageWaitUntil(null, 3, NOW)).toBeNull();
+  });
+});
+
+describe('which usage limit a workflow holds for', () => {
+  const stop = (resetsAt: string | null) => ({ agentName: 'Claude', resetsAt, worked: false });
+  const soon = stop('2026-12-20T12:05:00.000Z');
+  const late = stop('2026-12-20T13:00:00.000Z');
+  const unknown = stop(null);
+
+  it('holds for the later of two known resets', () => {
+    expect(laterUsageStop(soon, late, NOW)).toBe(late);
+    expect(laterUsageStop(late, soon, NOW)).toBe(late);
+  });
+
+  it('reads an unknown reset as 15 minutes from now', () => {
+    expect(laterUsageStop(soon, unknown, NOW)).toBe(unknown);
+    expect(laterUsageStop(unknown, soon, NOW)).toBe(unknown);
+    expect(laterUsageStop(late, unknown, NOW)).toBe(late);
+    expect(laterUsageStop(unknown, late, NOW)).toBe(late);
+  });
+
+  it('takes the first limit when nothing is held yet', () => {
+    expect(laterUsageStop(null, soon, NOW)).toBe(soon);
   });
 });
 

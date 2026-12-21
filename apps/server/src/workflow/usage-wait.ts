@@ -31,6 +31,17 @@ export function usageWaitUntil(
   return new Date(now.getTime() + UNKNOWN_RESET_WAIT_MS);
 }
 
+export function laterUsageStop(
+  held: UsageLimitStop | null,
+  stop: UsageLimitStop,
+  now: Date,
+): UsageLimitStop {
+  if (held === null) return stop;
+  const heldEnds = usageWaitUntil(held.resetsAt, 0, now)!.getTime();
+  const stopEnds = usageWaitUntil(stop.resetsAt, 0, now)!.getTime();
+  return stopEnds > heldEnds ? stop : held;
+}
+
 export function usageWaitLine(agentName: string): string {
   return `${agentName} reached its usage limit. Spark waits for it to reset, then continues.`;
 }

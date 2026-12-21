@@ -52,6 +52,7 @@ import { runsInChat, stepSparks, type StepSpark } from './step-sparks.ts';
 import { requeueWorkflowStep } from '../persistence/usage-waits.ts';
 import type { RunHold } from '../workflow/usage-hold.ts';
 import {
+  laterUsageStop,
   usageWaitUntil,
   waitsOutUsageLimits,
   type UsageLimitStop,
@@ -325,19 +326,13 @@ async function requeue(run: Running, id: string, stop: UsageLimitStop): Promise<
   run.states[id] = 'waiting';
   run.notes.set(id, null);
   run.prompted.delete(id);
-  run.held = laterReset(run.held, stop);
+  run.held = laterUsageStop(run.held, stop, new Date());
   await requeueWorkflowStep(run.h.deps.db, run.turn.run.id, id);
 }
 
 async function laneWaits(h: Handoff): Promise<number | null> {
   if (h.input.workflowLane !== true || !waitsOutUsageLimits(h.input)) return null;
   return (await h.deps.runStore.usageWait(h.lease.runId)).waits;
-}
-
-function laterReset(held: UsageLimitStop | null, stop: UsageLimitStop): UsageLimitStop {
-  if (held?.resetsAt == null) return stop;
-  if (stop.resetsAt === null) return held;
-  return stop.resetsAt > held.resetsAt ? stop : held;
 }
 
 async function settle(run: Running, id: string, state: Settled, note: string | null) {
