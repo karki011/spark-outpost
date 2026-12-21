@@ -16,6 +16,7 @@ export interface AgentFocus {
 
 export interface AgentBoard {
   subscribe(listener: () => void): () => void;
+  entry(runId: string): BoardEntry | undefined;
   shown(): BoardEntry | null;
   show(entry: BoardEntry): void;
   forget(runId: string): void;
@@ -50,6 +51,7 @@ export function createAgentBoard(): AgentBoard {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    entry: (runId) => entries.get(runId),
     shown: () => (picked === null ? null : entries.get(picked)) ?? latest,
     show(entry) {
       const known = entries.get(entry.runId);

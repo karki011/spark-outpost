@@ -1,3 +1,4 @@
+import { useCompanionStatus } from '../desktop/use-companion-status.ts';
 import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef, useState } from 'react';
 import { VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
@@ -27,7 +28,7 @@ const VOICE_INFO = {
     },
     {
       label: 'Download',
-      text: 'One speech model you pick, 60 to 574 MB, once, from Hugging Face.',
+      text: 'Parakeet downloads once, about 549 MB.',
     },
   ],
 };
@@ -109,6 +110,18 @@ function Shortcut({
   onStatus: (next: VoiceStatus | null) => void;
 }) {
   const speech = desktopSpeech()!;
+  const island = useCompanionStatus();
+  const [checkedSince, setCheckedSince] = useState(() => Date.now());
+  const [retrying, setRetrying] = useState(false);
+  const retry = async () => {
+    setCheckedSince(Date.now());
+    setRetrying(true);
+    try {
+      onStatus(await speech.update({}));
+    } finally {
+      setRetrying(false);
+    }
+  };
   const fn = status.settings.shortcutMode === 'fn';
   const keys = shortcutKeys(status.settings.shortcut);
   const hintId = useId();
@@ -169,6 +182,36 @@ function Shortcut({
           {problem ??
             (picker.recording ? RECORDING_HINT : 'Any modifier with a letter, number or Space.')}
         </p>
+        {fn && status.helper === 'ready' && (
+          <div className="voice-mode">
+            <span role="status">
+              <Pill
+                ok={status.fnActive}
+                text={
+                  !status.fnActive
+                    ? 'Fn inactive'
+                    : (status.fnPressedAt ?? 0) > checkedSince
+                      ? 'Fn detected'
+                      : 'Fn active'
+                }
+              />
+            </span>
+            <button
+              className="btn ghost sm"
+              type="button"
+              disabled={retrying}
+              onClick={() => void retry()}
+            >
+              {retrying ? 'Reconnecting…' : 'Reconnect Fn'}
+            </button>
+          </div>
+        )}
+        {fn && status.fnActive && island?.enabled === false && (
+          <p className="voice-keys-hint">
+            Close Settings and double-tap Fn in a chat to dictate. To use Fn outside chats, turn on
+            Show Spark Island in Notifications.
+          </p>
+        )}
         <FnNotes status={status} keys={keys} />
       </div>
     </section>

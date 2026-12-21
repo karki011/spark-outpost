@@ -232,6 +232,20 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
 }
 
+test('a started thread opens its own composer directly', async ({ page }) => {
+  await openParent(page);
+  await startedLine(page)
+    .getByRole('button', { name: 'Open thread chat: Payments API v2' })
+    .click();
+  await expect(thread(page).locator('.chat-head')).toContainText('Payments API v2');
+  const input = thread(page).getByRole('textbox', { name: 'Message' });
+  await input.fill('Check the refund path again');
+  await input.press('Enter');
+  await expect(
+    thread(page).getByText('Check the refund path again', { exact: true }).first(),
+  ).toBeVisible();
+});
+
 test('the Threads tab groups the threads by status and shows each row’s facts', async ({
   page,
 }) => {

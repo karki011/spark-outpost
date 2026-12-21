@@ -330,6 +330,7 @@ export function IslandApp() {
   };
   const askSession = useAskSession();
   const speechIsland = useSpeechIsland({
+    chatsLoaded: data.loaded,
     chats: data.chats,
     projects: data.projects,
     panel,

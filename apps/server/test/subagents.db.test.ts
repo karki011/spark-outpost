@@ -13,7 +13,13 @@ import {
 import { listQueue } from '../src/persistence/chat-queue.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import { getRun } from '../src/persistence/runs.ts';
-import { sendNow } from '../src/workflow/queue-drain.ts';
+import {
+  queueWorkerMessage,
+  claimWorkerMessage,
+  workerReceipt,
+  finishWorkerMessage,
+} from '../src/persistence/worker-messages.ts';
+import { relayWorkerMessage, sendNow } from '../src/workflow/queue-drain.ts';
 import { stopRun } from '../src/workflow/stop-run.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { expectConformantRun, storedEvents } from './agui-conformance.ts';
@@ -178,6 +184,44 @@ describe("an agent's own sub-agents in a chat turn", { timeout: 40_000 }, () => 
     expect(rows.map((row) => row.state)).toEqual(['cancelled', 'cancelled']);
     for (const row of rows) expect(row.endedAt).toBeGreaterThanOrEqual(row.startedAt!);
     expect((await latestRun(conversationId))?.waitingOn).toBeUndefined();
+  });
+
+  it('claims a message once for the selected live worker and refuses stale sends', async () => {
+    const { conversationId, runId } = await send('#subagentshold');
+    await eventually(async () => (await latestRun(conversationId))?.waitingOn === 2, 20_000);
+    const message = { id: randomUUID(), childId: 'sub-2', text: 'Please confirm' };
+    expect(
+      await relayWorkerMessage(
+        t.db,
+        conversationId,
+        randomUUID(),
+        randomUUID(),
+        randomUUID(),
+        'Test',
+      ),
+    ).toBe(false);
+    const client = await t.db.connect();
+    try {
+      await client.query('BEGIN');
+      expect(await queueWorkerMessage(client, runId, message)).toBe(true);
+      expect(await queueWorkerMessage(client, runId, { ...message, id: randomUUID() })).toBe(false);
+      expect(await claimWorkerMessage(client, randomUUID(), message.id)).toBeNull();
+      expect(await claimWorkerMessage(client, runId, message.id)).toEqual(message);
+      expect(await claimWorkerMessage(client, runId, message.id)).toBeNull();
+      expect((await workerReceipt(client, message.id))?.accepted).toBeNull();
+      await finishWorkerMessage(client, message.id, true);
+      expect((await workerReceipt(client, message.id))?.accepted).toBe(true);
+      const stale = { ...message, id: randomUUID(), childId: 'unknown' };
+      expect(await queueWorkerMessage(client, runId, stale)).toBe(true);
+      expect(await claimWorkerMessage(client, runId, stale.id)).toBeNull();
+      expect((await workerReceipt(client, stale.id))?.accepted).toBe(false);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+    await stopRun(t.db, runId);
+    await settled(runId);
+    expect(await queueWorkerMessage(t.db, runId, message)).toBe(false);
   });
 
   it('queues a message sent now instead of stopping a turn that only waits on sub-agents', async () => {

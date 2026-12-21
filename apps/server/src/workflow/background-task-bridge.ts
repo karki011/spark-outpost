@@ -13,6 +13,13 @@ export function backgroundTaskBridge(
   pollMs: number,
 ): BackgroundTaskBridge {
   const listeners = new Set<(taskId: string) => Promise<void>>();
+  let deliver: ((childId: string, text: string) => Promise<boolean>) | undefined;
+  const handleMessage = async (id: string, send: NonNullable<typeof deliver>) => {
+    const message = await requests.claimWorkerMessage(runId, id);
+    if (!message) return;
+    const accepted = deliver === send && (await send(message.childId, message.text));
+    await requests.finishWorkerMessage(id, accepted);
+  };
   const handling = new Set<string>();
   const kept = new Map<string, string>();
 
@@ -27,8 +34,10 @@ export function backgroundTaskBridge(
   };
   const poll = async () => {
     if (listeners.size === 0) return;
-    const requested = await requests.requestedTaskStops(runId);
-    for (const taskId of requested) {
+    const requested = await requests.requestedTaskActions(runId);
+    if (deliver)
+      for (const id of requested.messages) void handleMessage(id, deliver).catch(() => undefined);
+    for (const taskId of requested.stops) {
       if (!handling.has(taskId)) void handle(taskId).catch(() => undefined);
     }
   };
@@ -41,6 +50,13 @@ export function backgroundTaskBridge(
 
   return {
     stops: {
+      onMessage(listener) {
+        deliver = listener;
+        check();
+        return () => {
+          if (deliver === listener) deliver = undefined;
+        };
+      },
       subscribe(listener) {
         listeners.add(listener);
         check();
@@ -56,6 +72,7 @@ export function backgroundTaskBridge(
       clearInterval(timer);
       unsubscribe();
       listeners.clear();
+      deliver = undefined;
     },
   };
 }

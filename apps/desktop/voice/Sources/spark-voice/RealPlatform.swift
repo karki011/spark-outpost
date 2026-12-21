@@ -40,10 +40,12 @@ final class RealPlatform: Platform {
     }
 
     func status() -> HelperStatus {
-        HelperStatus(
+        var result = HelperStatus(
             mic: Microphone.permission(), inputMonitoring: KeyMonitor.allowed(), model: false,
             fnSetting: fnSetting(), arch: currentArch(), systemAudio: SystemAudio.supported,
             accessibility: AXIsProcessTrusted())
+        result.fnWatching = DispatchQueue.main.sync { keys.active }
+        return result
     }
 
     func loadModel(path: String, vad: String) -> SpeechModel? {

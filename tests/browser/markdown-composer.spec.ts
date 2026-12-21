@@ -349,3 +349,24 @@ test('a long draft updates the styled layer quickly', async ({ page }) => {
   });
   expect(elapsed).toBeLessThan(250);
 });
+
+test('editing a long draft keeps the styled layer aligned across sections', async ({ page }) => {
+  const input = await newChat(page);
+  const styled = mirror(page);
+  await input.fill('row\n'.repeat(150) + '**end**');
+  await input.press('ControlOrMeta+End');
+  await input.press('Shift+Enter');
+  await input.pressSequentially('tail');
+  await expect(styled.locator('.mdl').last()).toHaveText('tail');
+  await expect.poll(() => input.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  const aligned = async () =>
+    Math.abs(
+      (await input.evaluate((el) => el.scrollTop)) - (await styled.evaluate((el) => el.scrollTop)),
+    );
+  await expect.poll(aligned).toBeLessThanOrEqual(1);
+  await input.evaluate((el) => el.scrollTo(0, 0));
+  await expect.poll(() => styled.evaluate((el) => el.scrollTop)).toBe(0);
+  await input.fill('```\n' + 'row\n'.repeat(149) + '**end**');
+  await expect(styled.locator('.mdl').last()).toHaveClass(/mdl-code/);
+  await expect(styled.locator('.mdm-strong')).toHaveCount(0);
+});

@@ -87,11 +87,55 @@ index 78dd3b40ddb3301703192c28b05d15def7d7b6df..d1f2aeb9de578ebeb31d4ceab32b13e8
          default:
              throw new Error(`Unknown permission option: ${selection.optionId}`);
      }
+diff --git a/dist/spark-worker.js b/dist/spark-worker.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..26636fac4577f529ac7094403bded76034460166
+--- /dev/null
++++ b/dist/spark-worker.js
+@@ -0,0 +1,33 @@
++const waiting = new WeakMap();
++export const workerParams = {
++    parse(value) {
++        if (typeof value?.sessionId !== "string" || typeof value?.childId !== "string" ||
++            !value.childId || typeof value.text !== "string" || !value.text || value.text.length > 16000)
++            throw new Error("Invalid worker message");
++        return value;
++    },
++};
++export function workerMessage(child, text) {
++    if (!child || !child.announced || waiting.has(child))
++        return { accepted: false };
++    return new Promise((resolve) => {
++        const timer = setTimeout(() => finish(false), 45000);
++        const finish = (accepted) => {
++            clearTimeout(timer);
++            waiting.delete(child);
++            resolve({ accepted });
++        };
++        waiting.set(child, { text, finish });
++    });
++}
++export function receiveWorkerMessage(child, input) {
++    const message = waiting.get(child);
++    const hookEventName = input.hook_event_name;
++    if (!message || !["PostToolUse", "PreToolUse", "PostToolUseFailure", "SubagentStop"].includes(hookEventName))
++        return { continue: true };
++    const text = "User follow-up for this worker. Apply it within your assigned scope and include the result in your report to the lead.\n\n" + message.text;
++    message.finish(true);
++    if (hookEventName === "SubagentStop")
++        return { decision: "block", reason: text };
++    return { continue: true, hookSpecificOutput: { hookEventName, additionalContext: text } };
++}
 diff --git a/dist/v1/acp-agent.js b/dist/v1/acp-agent.js
-index 593f9b63a57ed4fd0fab522f3a5706a40014a703..5df49bac04ca431b8f84e8ba15e3255f15ad79ad 100644
+index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4c6e2c0ce 100644
 --- a/dist/v1/acp-agent.js
 +++ b/dist/v1/acp-agent.js
-@@ -4105,6 +4105,7 @@ export class ClaudeAcpAgent {
+@@ -1,3 +1,4 @@
++import { workerParams, workerMessage, receiveWorkerMessage } from "../spark-worker.js";
+ import { agent as acpAgent, methods, RequestError, } from "@agentclientprotocol/sdk/unstable";
+ import { getSessionMessages, listSessions, query, } from "@anthropic-ai/claude-agent-sdk";
+ import { GOAL_ACTIONS, GOAL_CONTROL_METHOD, GOAL_EXTENSION_VERSION, goalUpdateFromPrompt, parseGoalRequest, toGoalSnapshot, } from "./goal-extension.js";
+@@ -4105,6 +4106,7 @@ export class ClaudeAcpAgent {
                                      this.logger.log(`Ignoring task_progress for task ${message.task_id} from earlier run ${message.run_id}`);
                                      break;
                                  }
@@ -99,7 +143,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..5df49bac04ca431b8f84e8ba15e3255f
                                  await asyncTasks.taskProgress({
                                      task_id: message.task_id,
                                      description: message.description,
-@@ -4185,6 +4186,8 @@ export class ClaudeAcpAgent {
+@@ -4185,6 +4187,8 @@ export class ClaudeAcpAgent {
                                  // from it, so its registry entry can be dropped.
                                  await subagents.finishTask(message.task_id, message.status, sendUpdate, message.tool_use_id, {
                                      reason: message.reason,
@@ -108,7 +152,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..5df49bac04ca431b8f84e8ba15e3255f
                                      foreground: session.liveBackgroundTasks.get(message.task_id)?.backgrounded === false,
                                  });
                                  await asyncTasks.taskNotification({
-@@ -5629,7 +5632,13 @@ export class ClaudeAcpAgent {
+@@ -5629,7 +5633,13 @@ export class ClaudeAcpAgent {
                          // With partial messages on, the SDK sends this before the turn's
                          // first assistant frame, while there is no usage yet to send it with.
                          if (lastAssistantTotalUsage === null) {
@@ -123,11 +167,46 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..5df49bac04ca431b8f84e8ba15e3255f
                          }
                          else {
                              await sendUpdate({
+@@ -7465,7 +7475,7 @@ export class ClaudeAcpAgent {
+             await session.nativeSubagentRuntime
+                 ?.reportConfiguration(input.agent_id, options)
+                 .catch((error) => this.logger.error(`Session ${sessionId}: failed to report subagent configuration: ${error}`));
+-            return { continue: true };
++            return receiveWorkerMessage(session.nativeSubagentRuntime?.children.get(input.agent_id), input);
+         };
+     }
+     canUseTool(sessionId) {
+@@ -9547,6 +9557,8 @@ export function v1AgentApp(logger, onAgent) {
+     ofRootSession("rewind", (ctx) => agent.airRewindSession(ctx.params)))
+         // Before `session/prompt`, as `_session/rewind` is.
+         .onRequest(methods.agent.session.rewind, ofRootSession("rewind", (ctx) => agent.rewindSession(ctx.params)))
++        .onRequest("_spark/worker_message", workerParams, ({ params: { sessionId, childId, text } }) =>
++            workerMessage(agent.sessions[sessionId]?.nativeSubagentRuntime?.childOfSession(childId), text))
+         .onRequest(methods.agent.session.prompt, ofRootSession("prompt", (ctx) => runPromptWithCancellation(agent, ctx.params, ctx.signal)))
+         .onNotification(methods.agent.session.cancel, (ctx) => agent.cancel(ctx.params))
+         .onRequest(STEER_METHOD, { parse: parseSteerRequest }, (ctx) => agent.steer(ctx.params))
 diff --git a/dist/v2/agent.js b/dist/v2/agent.js
-index 3a5cb3e20643f61ee706d4aef678736cc04690bc..b2f806b60de03cc58e1498c76a06ed354c60f3f4 100644
+index 3a5cb3e20643f61ee706d4aef678736cc04690bc..1ac31683d3080cde8c2debac06ba9db6e5785814 100644
 --- a/dist/v2/agent.js
 +++ b/dist/v2/agent.js
-@@ -1147,6 +1147,9 @@ class V2Agent {
+@@ -9,6 +9,7 @@
+  * catalog. It serves a JetBrains AIR client the AIR extensions that v2 does
+  * not cover (see `air.ts`).
+  */
++import { workerParams, workerMessage, receiveWorkerMessage } from "../spark-worker.js";
+ import { randomUUID } from "node:crypto";
+ import * as fs from "node:fs/promises";
+ import * as path from "node:path";
+@@ -109,6 +110,8 @@ export function v2AgentApp(logger, onAgent) {
+         .onRequest(v2.methods.agent.session.setConfigOption, ({ params }) => agent.setConfigOption(params))
+         // Before `session/prompt`: a prompt that follows the rewind waits for it.
+         .onRequest(v2.methods.agent.session.rewind, ({ params }) => agent.rewindSession(params))
++        .onRequest("_spark/worker_message", workerParams, ({ params: { sessionId, childId, text } }) =>
++            workerMessage(agent.sessions.get(sessionId)?.tasks.children.get(childId), text))
+         .onRequest(v2.methods.agent.session.prompt, ({ params, signal }) => agent.prompt(params, signal))
+         .onRequest(v2.methods.agent.terminal.cancel, ({ params }) => agent.cancelItem(params.sessionId, { terminalId: params.terminalId }))
+         .onRequest(v2.methods.agent.toolCall.cancel, ({ params }) => agent.cancelItem(params.sessionId, { toolCallId: params.toolCallId }))
+@@ -1147,8 +1150,14 @@ class V2Agent {
              ...(request.additionalDirectories ?? []),
          ];
          const session = new V2Session(sessionId, request.cwd, request.additionalDirectories ?? [], this, input, perTaskStopAffordance, additionalDirectories, sessionAdapterOptions(params));
@@ -135,8 +214,27 @@ index 3a5cb3e20643f61ee706d4aef678736cc04690bc..b2f806b60de03cc58e1498c76a06ed35
 +        session.emitAssistantUsage = raw === true || (Array.isArray(raw) &&
 +            raw.some((f) => f?.type === "assistant" && f.subtype === undefined && f.origin === undefined));
          const elicitationOptions = session.elicitations.queryOptions();
-         const subagent = subagentHooks((input) => session.tasks.subagentHook(input));
+-        const subagent = subagentHooks((input) => session.tasks.subagentHook(input));
++        const subagent = subagentHooks((input) => {
++            session.tasks.subagentHook(input);
++            return receiveWorkerMessage(session.tasks.children.get(input.agent_id), input);
++        });
          // None for a query without `acp` servers. A resume cannot give a running
+         // query these hooks (see `McpOverAcp.sessionServersChanged`).
+         const mcpToolUse = this.mcp.toolUseHooks(sessionId, mcpServersRefused ? [] : request.mcpServers, {
+diff --git a/dist/v2/child-config.js b/dist/v2/child-config.js
+index 4c0e67b2b32968f74d73b99c08127d12c6a126bf..518df3ecddad51e24ded3b5498a5e340c1e0eb7a 100644
+--- a/dist/v2/child-config.js
++++ b/dist/v2/child-config.js
+@@ -81,7 +81,7 @@ export function subagentHooks(report) {
+         hooks: [
+             async (input) => {
+                 if (input.agent_id)
+-                    report(input);
++                    return report(input);
+                 return { continue: true };
+             },
+         ],
 diff --git a/dist/v2/session.js b/dist/v2/session.js
 index 51396b5eb2d031d0077bda1b89f2e78ac65658d4..c7dd76eaf7c70c4f99de23a4ac4a6ad7f07b5cc1 100644
 --- a/dist/v2/session.js

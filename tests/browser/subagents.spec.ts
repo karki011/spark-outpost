@@ -133,7 +133,7 @@ test('Agent TV redirects through the lead composer without replacing a draft or 
   );
   const input = await ask(page, 'Split the work #build #subagentshold');
   const working = page.locator('.msg.ai').last();
-  await expect(page.getByRole('button', { name: 'Background work · 2 agents' })).toBeVisible({
+  await expect(page.getByRole('button', { name: '2 agents working' })).toBeVisible({
     timeout: 30000,
   });
   await expect(working.locator('.turn-working b')).toHaveText('Waiting on 2 sub-agents');
@@ -174,22 +174,55 @@ test('Agent TV redirects through the lead composer without replacing a draft or 
   await expect(input).toHaveValue(draft);
 });
 
+test('agent chat keeps separate drafts and returns to the running lead', async ({ page }) => {
+  const input = await ask(page, 'Split the work #build #subagentshold');
+  const toggle = page.getByRole('button', { name: '2 agents working' });
+  await expect(toggle).toBeVisible({ timeout: 30000 });
+  await input.fill('Lead draft');
+  const chat = page.getByRole('region', { name: 'Agent chat' });
+  const draft = chat.getByRole('textbox');
+  const open = async (index: number) => {
+    await toggle.click();
+    await page.locator('.ba-agent').nth(index).click();
+    await expect(chat).toBeVisible();
+  };
+  await open(0);
+  await draft.fill('Check the redirect as well');
+  await shot(page, 'agent-conversation.png');
+  await draft.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(input).toHaveValue('Lead draft');
+  await open(1);
+  await expect(draft).toHaveValue('');
+  await chat.getByRole('button', { name: 'Back to lead' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(0);
+  await expect(draft).toHaveValue('Check the redirect as well');
+  await shot(page, 'agent-conversation-phone.png');
+  await page.route('**/api/runs/*/subagents/*/messages', (route) =>
+    route.fulfill({ json: { accepted: true, route: 'direct' } }),
+  );
+  await chat.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(chat.getByText('Check the redirect as well', { exact: true })).toBeVisible();
+  await chat.getByRole('button', { name: 'Back to lead' }).click();
+  await expect(input).toHaveValue('Lead draft');
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
 test('a turn shows its sub-agents as one line and as cards in the work panel, and stops them with the turn', async ({
   page,
 }) => {
   const input = await ask(page, 'Split the work #build #subagentshold');
   const turn = page.locator('.msg.ai').last();
-  const toggle = page.getByRole('button', { name: 'Background work · 2 agents' });
+  const toggle = page.getByRole('button', { name: '2 agents working' });
   await expect(toggle).toBeVisible({ timeout: 30000 });
   await expect(turn.locator('.turn-working b')).toHaveText('Waiting on 2 sub-agents');
   await expect(turn.getByRole('list', { name: 'Agent progress' })).toHaveCount(0);
-  await expect(toggle.locator('.chat-face')).toHaveCount(2);
+  await expect(toggle.locator('.chat-face')).toHaveCount(0);
   await toggle.click();
   const workers = page.getByRole('group', { name: 'Background agents' });
-  await expect(
-    workers.getByRole('button', { name: 'Explore Find the routes', exact: true }),
-  ).toBeVisible();
-  await expect(workers).toContainText('Tests');
+  await expect(workers.getByRole('button', { name: /Find the routes/ })).toBeVisible();
+  await expect(workers.locator('.ba-agent')).toHaveCount(2);
   await shot(page, 'background-agents.png');
   await page.keyboard.press('Escape');
   await expect(toggle).toBeFocused();

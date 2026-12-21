@@ -6,9 +6,9 @@ import Testing
     @Test func aCommandShowsTentativeTextWhileTheUserSpeaks() {
         let scene = Scene().loaded()
         scene.send(#"{"id":"c","op":"listen","purpose":"command"}"#)
-        scene.play(frames(seconds: 1.2, speech: true))
+        scene.play(frames(seconds: 0.6, speech: true))
         #expect(scene.events == [.speech, .partial("draft1"), .partial("draft2")])
-        #expect(scene.platform.model.drafted == [9_728, 17_920])
+        #expect(scene.platform.model.drafted == [5_120, 8_704])
         scene.play(frames(seconds: 1.6, speech: false))
         #expect(scene.events.last == .final(text: "part1", reason: .paused))
         #expect(scene.platform.model.transcribed.count == 1)
@@ -19,8 +19,11 @@ import Testing
         scene.send(#"{"id":"d","op":"listen","purpose":"dictation"}"#)
         scene.play(frames(seconds: 1, speech: true))
         scene.play(frames(seconds: 1, speech: false))
-        scene.play(frames(seconds: 0.7, speech: true))
-        #expect(scene.events.suffix(2) == [.partial("part1"), .partial("part1 draft2")])
+        let nextDraft = scene.platform.model.drafted.count + 1
+        let previousCount = scene.events.count
+        #expect(scene.events.last == .partial("part1"))
+        scene.play(frames(seconds: 0.35, speech: true))
+        #expect(scene.events.dropFirst(previousCount).first == .partial("part1 draft\(nextDraft)"))
         scene.send(#"{"id":"d","op":"stop"}"#)
         #expect(scene.events.last == .final(text: "part1 part2", reason: .stopped))
     }
@@ -29,11 +32,48 @@ import Testing
         let scene = Scene().loaded()
         scene.platform.model.holdTranscripts = true
         scene.send(#"{"id":"c","op":"listen","purpose":"command"}"#)
-        scene.play(frames(seconds: 0.5, speech: true))
+        scene.play(frames(seconds: 0.25, speech: true))
         scene.send(#"{"id":"c","op":"stop"}"#)
         #expect(scene.platform.model.drafted.isEmpty)
         scene.platform.model.deferred.forEach { $0() }
         #expect(scene.events == [.speech, .final(text: "part1", reason: .stopped)])
+    }
+
+    @Test func aCommandCanResumeUntilTheClosestFrameToThePauseThreshold() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"c","op":"listen","purpose":"command"}"#)
+        let speech = frames(seconds: 0.5, speech: true)
+        let shortPause = frames(seconds: frameSeconds * 27, speech: false)
+        scene.play(speech + shortPause + speech + shortPause)
+        #expect(scene.engine.isListening)
+        scene.play(frames(seconds: frameSeconds, speech: false))
+        #expect(scene.events.last == .final(text: "part1", reason: .paused))
+        #expect(scene.platform.model.transcribed == [2 * (speech.count + shortPause.count) + ListenRules.frameSamples])
+    }
+
+    @Test func stopIncludesTheLastIncompleteFrame() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"d","op":"listen","purpose":"dictation"}"#)
+        let audio = frames(seconds: 1, speech: true) + [Float](repeating: 0.5, count: 375)
+        scene.play(audio)
+        scene.send(#"{"id":"d","op":"stop"}"#)
+        #expect(scene.platform.model.transcribed == [audio.count])
+    }
+
+    @Test func slowDraftsGetRecoveryTimeAndCatchUpWithoutQueuing() {
+        let scene = Scene().loaded()
+        scene.platform.model.holdTranscripts = true
+        scene.send(#"{"id":"d","op":"listen","purpose":"dictation"}"#)
+        scene.play(frames(seconds: 0.7, speech: true))
+        scene.now = 0.3
+        scene.platform.model.deferred.removeFirst()()
+        scene.now = 0.5
+        scene.play(frames(seconds: 0.2, speech: true))
+        #expect(scene.platform.model.drafted.count == 1)
+        scene.now = 0.61
+        scene.play(frames(seconds: frameSeconds, speech: true))
+        #expect(scene.platform.model.drafted.count == 2)
+        #expect(scene.platform.model.drafted.last == 29 * ListenRules.frameSamples)
     }
 
     @Test func onlyOneDraftRunsAtATime() {
@@ -74,7 +114,7 @@ import Testing
         let scene = Scene().loaded()
         scene.platform.model.holdTranscripts = true
         scene.send(#"{"id":"c","op":"listen","purpose":"command"}"#)
-        scene.play(frames(seconds: 0.4, speech: true))
+        scene.play(frames(seconds: 0.25, speech: true))
         scene.send(#"{"id":"c","op":"stop"}"#)
         scene.play(frames(seconds: 2, speech: true))
         #expect(scene.platform.model.drafted.isEmpty)

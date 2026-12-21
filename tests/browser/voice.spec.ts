@@ -403,9 +403,7 @@ test('a denied microphone says so and opens Microphone settings', async ({ page 
   expect((await voiceCalls(page)).at(-1)).toEqual({ op: 'openSettings', args: ['microphone'] });
 });
 
-test('live dictation keeps the composer steady and stopping it sends nothing', async ({
-  page,
-}, testInfo) => {
+test('live dictation keeps layout stable and stops without sending', async ({ page }, testInfo) => {
   await resetTestDatabase({ onboarded: true });
   await seedChats([{ title: 'Write the release notes' }]);
   await installFakeVoice(page);
@@ -425,6 +423,7 @@ test('live dictation keeps the composer steady and stopping it sends nothing', a
     send: await page.getByRole('button', { name: 'Send', exact: true }).boundingBox(),
   });
   await expect(mic).toBeVisible();
+  await expect(composer.getByText('You can type while this chat opens')).toHaveCount(0);
   const idle = await geometry();
   const layoutShift = async () => {
     const current = await geometry();

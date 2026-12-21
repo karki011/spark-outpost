@@ -4,6 +4,7 @@ import { desktopSpeech } from './speech-bridge.ts';
 interface PressTarget {
   toggle(): void;
   visible(): boolean;
+  focused(): boolean;
 }
 
 const targets: PressTarget[] = [];
@@ -17,7 +18,8 @@ function onScreen(element: HTMLElement | null): boolean {
 }
 
 function route() {
-  const target = [...targets].reverse().find((each) => each.visible());
+  const visible = [...targets].reverse().filter((each) => each.visible());
+  const target = visible.find((each) => each.focused()) ?? visible[0];
   if (target) target.toggle();
   else void desktopSpeech()?.pressIsland?.();
 }
@@ -52,6 +54,7 @@ export function useVoicePressTarget(
     const target: PressTarget = {
       toggle: () => latest.current(),
       visible: () => onScreen(element.current),
+      focused: () => element.current?.contains(document.activeElement) === true,
     };
     targets.push(target);
     sync();

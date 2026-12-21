@@ -439,7 +439,7 @@ function byMode(
     );
   const campEdit = asEdit();
   if (options.agentAsks && posture !== 'full_access' && request.kind !== 'other') {
-    const asked = campEdit?.verdict === 'ask' || options.agentAsksPlainly;
+    const asked = campEdit?.verdict !== 'allow' || options.agentAsksPlainly;
     return (asked && campEdit) || agentAsked(request, view, allowlist, options);
   }
   const pushes = request.command !== null && isGitPush(request.command);

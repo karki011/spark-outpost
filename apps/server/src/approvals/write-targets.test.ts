@@ -221,6 +221,15 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it.each([
+    'tee $HOME/.zshrc',
+    'cp a $HOME/.zshrc',
+    'echo x >$HOME/.zshrc',
+    'cp a "${HOME}"/.zshrc',
+  ])('places a dotfile under $HOME in the home folder: %s', (command) => {
+    expect(placed(command)).toEqual({ known: ['/home/.zshrc'], byLiteralPart: [] });
+  });
+
   it('gives up on a command it cannot read', () => {
     expect(placed('curl -s https://example.com/x.sh | bash')).toBeNull();
   });

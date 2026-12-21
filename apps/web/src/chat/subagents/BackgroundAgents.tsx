@@ -1,8 +1,9 @@
 import { createContext, use, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { SubagentRow } from '@spark-outpost/contracts';
-import { ChatFace } from '../../brand/ChatFace.tsx';
-import { workerIdentity, workerRole } from '../../crew/worker-identity.ts';
+import { LiveElapsed } from '../../ui/LiveElapsed.tsx';
+import { agentActivity, agentPurpose } from './agent-cards.ts';
+import { workerModelLabel } from '../../crew/worker-identity.ts';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { usePopover } from '../../ui/use-popover.ts';
 import { usePaneId } from '../split/chat-pane.ts';
@@ -96,6 +97,7 @@ function BackgroundAgents({
   const id = useId();
   const listId = usePaneId(id);
   const view = (id?: string) => {
+    anchorRef.current?.focus({ preventScroll: true });
     setOpen(false);
     onView(id);
   };
@@ -109,12 +111,8 @@ function BackgroundAgents({
         aria-controls={open ? listId : undefined}
         onClick={toggle}
       >
-        <span className="ba-faces" aria-hidden="true">
-          {active.slice(0, 3).map((row) => (
-            <ChatFace key={row.id} chatId={workerIdentity(row.id)} size="row" state="working" />
-          ))}
-        </span>
-        Background work · {active.length} {active.length === 1 ? 'agent' : 'agents'}
+        <span className="ba-dot" aria-hidden="true" />
+        {active.length} {active.length === 1 ? 'agent' : 'agents'} working
         <ChevronIcon />
       </button>
       {open && (
@@ -126,27 +124,34 @@ function BackgroundAgents({
           aria-label="Background agents"
         >
           <div className="ba-header">
-            Working
+            Tasks
             <button type="button" className="btn ghost xs" onClick={() => view()}>
               View agents ({total})
             </button>
           </div>
-          {active.slice(0, 5).map((row) => (
-            <button
-              className="btn ghost sm ba-agent"
-              key={row.id}
-              title={row.name}
-              aria-label={[row.name, row.task !== row.name && row.task].filter(Boolean).join(' ')}
-              type="button"
-              onClick={() => view(row.id)}
-            >
-              <ChatFace chatId={workerIdentity(row.id)} size="row" state="working" />
-              <span className="ba-name">{workerRole(row.name) ?? row.name}</span>
-              {row.task && row.task !== row.name && (
-                <span className="ba-task">{row.task.split('\n', 1)[0]?.slice(0, 120)}</span>
-              )}
-            </button>
-          ))}
+          {active.map((row) => {
+            const task = agentPurpose(row.task, row.name);
+            const activity = agentActivity(row)?.full;
+            const model = workerModelLabel(row.usage);
+            return (
+              <button
+                type="button"
+                key={row.id}
+                className="ba-agent"
+                onClick={() => view(row.id)}
+                title={[row.name, task, model].filter(Boolean).join(' · ')}
+              >
+                <span className="ba-dot" aria-hidden="true" />
+                <span className="ba-body">
+                  <span className="ba-task">{task || row.name}</span>
+                  {activity && <span className="ba-now">{activity}</span>}
+                </span>
+                {model && <span className="ba-model">{model}</span>}
+                {row.startedAt !== null && <LiveElapsed since={row.startedAt} />}
+                <ChevronIcon />
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
