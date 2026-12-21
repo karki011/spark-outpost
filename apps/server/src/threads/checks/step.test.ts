@@ -53,6 +53,26 @@ describe('checkStep', () => {
     });
   });
 
+  it('reports the blocking findings open when the fix round cannot be sent or was stopped', () => {
+    const check = round({ findings: [high, low] });
+    expect(checkStep(facts({ check, fixBlocked: 'Archived' }))).toEqual({
+      action: 'report',
+      check: {
+        verdict: 'open',
+        reviewer,
+        found: 1,
+        open: [high],
+        others: [low],
+        reason: 'Archived',
+      },
+    });
+    const stopped = round({ findings: [high], reason: 'Stopped' });
+    expect(checkStep(facts({ check: stopped }))).toMatchObject({
+      action: 'report',
+      check: { verdict: 'open', reason: 'Stopped' },
+    });
+  });
+
   it('treats a later turn of the task, such as a nudge, as the end of the fix round', () => {
     const check = round({ findings: [high], fixRunId: 'fix' });
     expect(checkStep(facts({ check }))).toEqual({ action: 'confirm' });

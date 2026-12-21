@@ -1,6 +1,6 @@
 import { removeChat } from '../../crew-flows/test-run.ts';
 import type { Db } from '../../persistence/db.ts';
-import { openRoundsOf, settleRound } from '../../persistence/thread-checks.ts';
+import { holdUnsentFix, openRoundsOf, settleRound } from '../../persistence/thread-checks.ts';
 import { ThreadError } from '../../persistence/threads.ts';
 
 export const SKIPPED_BY_YOU = 'Skipped by you';
@@ -23,7 +23,8 @@ export async function endOpenChecks(
     });
     if (ended && round.chatId) await removeChat({ db, workspaceId }, round.chatId);
   }
-  return rounds.length > 0;
+  const fixHeld = await holdUnsentFix(db, threadId, reason);
+  return rounds.length > 0 || fixHeld;
 }
 
 export async function skipCheck(db: Db, workspaceId: string, threadId: string): Promise<void> {

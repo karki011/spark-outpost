@@ -30,6 +30,17 @@ export interface ThreadModel {
   model: string | null;
 }
 
+interface ThreadCard {
+  id: string;
+  rank: number;
+}
+
+function threadCardOf(thread: ThreadModel, offered: OptionModel | null): ThreadCard | null {
+  if (offered?.card) return { id: offered.card, rank: offered.rank ?? -1 };
+  const own = thread.model ? cardFor({ id: thread.model }, thread.provider) : null;
+  return own ? { id: own.id, rank: TIER_RANK[own.tier] } : null;
+}
+
 interface AgentModels {
   id: string;
   models: readonly { id: string; label: string }[];
@@ -95,7 +106,8 @@ export function reviewerFor(
 ): ReviewerModel | null {
   const threadOption = options.find((option) => option.provider === thread.provider);
   const threadModel = threadOption?.models.find((model) => model.id === thread.model) ?? null;
-  const threadCard = threadModel?.card ?? null;
+  const card = threadCardOf(thread, threadModel);
+  const threadCard = card?.id ?? null;
   const picked = chosenModel(chosen, options);
   if (picked && !sameModel(thread, picked.provider, picked.model, threadCard))
     return asReviewer(picked);
@@ -106,7 +118,7 @@ export function reviewerFor(
   const across = strongest(otherProviders);
   if (across) return asReviewer(across);
   if (thread.model === null || !threadOption) return null;
-  const threadRank = threadModel?.rank ?? -1;
+  const threadRank = card?.rank ?? -1;
   const sameProvider = threadOption.models
     .filter((model) => !sameModel(thread, thread.provider, model, threadCard))
     .map((model) => ({ provider: thread.provider, model }));

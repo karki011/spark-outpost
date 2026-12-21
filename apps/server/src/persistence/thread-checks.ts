@@ -242,3 +242,36 @@ export async function strayCheckChats(
   );
   return rows.map((row) => ({ id: row.id, workspaceId: row.workspace_id }));
 }
+
+export async function fixBlocker(
+  db: Queryable,
+  roundId: string,
+): Promise<'archived' | 'stale' | null> {
+  const { rows } = await db.query<{ archived: boolean; stale: boolean }>(
+    `SELECT c.archived_at IS NOT NULL AS archived,
+       COALESCE(k.finished_at < now() - interval '10 minutes', false) AS stale
+     FROM thread_checks k JOIN conversations c ON c.id = k.conversation_id
+     WHERE k.id = $1`,
+    [roundId],
+  );
+  const row = rows[0];
+  if (row?.archived) return 'archived';
+  return row?.stale ? 'stale' : null;
+}
+
+export async function holdUnsentFix(
+  db: Queryable,
+  threadId: string,
+  reason: string,
+): Promise<boolean> {
+  const { rows } = await db.query<{ conversation_id: string }>(
+    `UPDATE thread_checks k SET reason = $2
+     FROM chat_asks a
+     WHERE a.id = k.task_ask_id AND a.state = 'waiting' AND k.conversation_id = $1
+       AND k.round = 'check' AND k.state = 'done' AND k.fix_run_id IS NULL
+       AND k.reason IS NULL AND k.findings @? '$[*] ? (@.severity == "critical" || @.severity == "high")'
+     RETURNING k.conversation_id`,
+    [threadId, reason],
+  );
+  return announce(db, rows);
+}

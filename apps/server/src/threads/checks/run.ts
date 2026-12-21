@@ -11,7 +11,12 @@ import {
   taskAskProgress,
   taskAskUnchanged,
 } from '../../persistence/task-asks.ts';
-import { markFixSent, roundsOf, type StoredRound } from '../../persistence/thread-checks.ts';
+import {
+  fixBlocker,
+  markFixSent,
+  roundsOf,
+  type StoredRound,
+} from '../../persistence/thread-checks.ts';
 import type { ResolveTarget } from '../../workflow/queue-drain.ts';
 import { connectedAgents } from '../plan-facts.ts';
 import type { ReadBranchWork } from '../report-facts.ts';
@@ -21,7 +26,14 @@ import { checkContext, type CheckContext } from './context.ts';
 import { checkPlanFor, reviewerFor, reviewerOptions } from './decide.ts';
 import { checkPrompt, confirmPrompt, fixPrompt } from './prompt.ts';
 import { skipRound, startRound } from './start.ts';
-import { blocking, checkStep, type CheckStep } from './step.ts';
+import {
+  blocking,
+  checkStep,
+  FIX_NOT_SENT,
+  THREAD_ARCHIVED,
+  type CheckStep,
+  type StepFacts,
+} from './step.ts';
 
 export const NO_SNAPSHOT = "Spark has no snapshot of the thread's work";
 
@@ -172,6 +184,18 @@ async function act(
   return confirm(checking, check);
 }
 
+const BLOCKER_REASONS = { archived: THREAD_ARCHIVED, stale: FIX_NOT_SENT } as const;
+
+async function withFixBlocker(
+  db: Db,
+  facts: StepFacts & { check: StoredRound | null },
+  step: CheckStep,
+): Promise<CheckStep> {
+  if (step.action !== 'fix' || !facts.check) return step;
+  const blocker = await fixBlocker(db, facts.check.id);
+  return blocker ? checkStep({ ...facts, fixBlocked: BLOCKER_REASONS[blocker] }) : step;
+}
+
 export async function checkBeforeReport(
   db: Db,
   ended: EndedAsk,
@@ -180,11 +204,12 @@ export async function checkBeforeReport(
 ): Promise<CheckGate> {
   if (ended.ask.kind !== 'task') return { wait: false };
   const rounds = await roundsOf(db, ended.ask.id);
-  const step = checkStep({
+  const facts = {
     turnSucceeded: ended.runStatus === 'succeeded',
     check: rounds.check,
     confirm: rounds.confirm,
-  });
+  };
+  const step = await withFixBlocker(db, facts, checkStep(facts));
   if (step.action === 'wait') return WAIT;
   if (step.action === 'report') return { wait: false, check: step.check };
   const context = await checkContext(db, ended.ask.to.id, ended.ask.runId);

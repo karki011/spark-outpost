@@ -9,9 +9,10 @@ import {
 import { REPORT_SHAPE } from '../report.ts';
 
 export const NO_VERDICT = 'The reviewer gave no verdict';
+export const UNREAD_FINDINGS = 'The reviewer reported problems Spark could not read';
 
 const VERDICT_LINE =
-  /^\s*(?:[-*+]\s*)?(?:\*\*|__)?verdict:?(?:\*\*|__)?\s*:?\s*(pass|findings)\b/im;
+  /^\s*(?:[-*+]\s*)?(?:\*\*|__)?verdict:?(?:\*\*|__)?\s*:?\s*(pass(?:es|ed)?|findings)\b/im;
 
 export interface ReviewMaterial {
   task: string;
@@ -70,7 +71,11 @@ export function fixPrompt(findings: readonly CheckFinding[]): string {
 
 export function reviewOutcome(reply: string): ReviewOutcome {
   const findings = reviewFindingsIn(reply);
-  const verdict = VERDICT_LINE.exec(reply)?.[1]?.toLowerCase();
+  const said = VERDICT_LINE.exec(reply)?.[1]?.toLowerCase();
+  const verdict = said?.startsWith('pass') ? 'pass' : said;
+  if (verdict === 'findings' && findings.length === 0) {
+    return { done: false, reason: UNREAD_FINDINGS };
+  }
   if (verdict === 'pass' && findings.length === 0) return { done: true, findings: [] };
   if (verdict !== undefined || findings.length > 0) return { done: true, findings };
   if (saysNoFindings(reply)) return { done: true, findings: [] };

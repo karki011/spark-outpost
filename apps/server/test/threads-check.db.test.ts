@@ -11,10 +11,12 @@ import { getThread, threadRows } from '../src/persistence/threads.ts';
 import { runCommand } from '../src/setup/command.ts';
 import { memorySecretStore } from '../src/setup/secrets.ts';
 import { CHECK_STOPPED } from '../src/threads/checks/settle.ts';
-import { SKIPPED_BY_YOU, skipCheck } from '../src/threads/checks/skip.ts';
+import { endOpenChecks, SKIPPED_BY_YOU, skipCheck } from '../src/threads/checks/skip.ts';
+import { THREAD_ARCHIVED } from '../src/threads/checks/step.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
 import { RESULT_NUDGES_MAX } from '../src/threads/result-nudge.ts';
 import { chatTarget } from '../src/workflow/queue-drain.ts';
+import { loadRunInput } from '../src/workflow/run-input.ts';
 import { finishTurn, turnsOf } from './chat-ask-fixtures.ts';
 import { stackAtAutomatic, type Stack } from './stacked-thread-fixtures.ts';
 import { createTestDb, type TestDb } from './support.ts';
@@ -157,6 +159,7 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     expect(check).toMatchObject({ round: 'check', state: 'running' });
     const run = await checkRunOf(check!);
     expect(run).toMatchObject({ ...REVIEWER, mode: 'ask', review: true, kind: 'crew' });
+    expect((await loadRunInput(t.db, check!.run_id!)).reviewRun).toBe(true);
     expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: run.path }).toString().trim()).toBe(
       check!.snapshot_ref,
     );
@@ -236,6 +239,49 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     expect(sent?.body).toContain('Check: Checked by 6 Astra · 1 problem fixed in one round');
     expect(sent?.body).toContain('- [Low] Rename x.');
     expect(sent?.body).toContain('Changed: notes.txt');
+  });
+
+  it('reports blocking problems open instead of sending a fix to an archived thread', async () => {
+    const { stack, api, askId, runId } = await setUp('archived');
+    await pass();
+    const [check] = await checksOf(askId);
+    await finishTurn(
+      t,
+      check!.run_id!,
+      'succeeded',
+      '[High] notes.txt:1 Wrong day.\nVerdict: findings',
+    );
+    await t.db.query('UPDATE conversations SET archived_at = now() WHERE id = $1', [api]);
+
+    await pass();
+
+    expect((await turnsOf(t, api)).map((turn) => turn.id)).toEqual([runId]);
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toMatchObject({ verdict: 'open', reason: THREAD_ARCHIVED });
+  });
+
+  it('reports blocking problems open when the thread is stopped before its fix is sent', async () => {
+    const { stack, api, askId, runId } = await setUp('stopped-fix');
+    await pass();
+    const [check] = await checksOf(askId);
+    await finishTurn(
+      t,
+      check!.run_id!,
+      'succeeded',
+      '[High] notes.txt:1 Wrong day.\nVerdict: findings',
+    );
+    await t.db.query(
+      `INSERT INTO chat_queue (id, conversation_id, position, content) VALUES ($1, $2, 1, 'Later')`,
+      [randomUUID(), api],
+    );
+    await pass();
+    expect((await turnsOf(t, api)).map((turn) => turn.id)).toEqual([runId]);
+
+    expect(await endOpenChecks(t.db, t.workspaceId, api, CHECK_STOPPED)).toBe(true);
+    await pass();
+
+    const [sent] = await asksOf(t, stack.parent, 'report');
+    expect(sent?.report?.check).toMatchObject({ verdict: 'open', reason: CHECK_STOPPED });
   });
 
   it('ends the fix round on a nudge that follows a fix reply with no result', async () => {

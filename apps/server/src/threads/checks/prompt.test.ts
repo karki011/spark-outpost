@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixPrompt, NO_VERDICT, reviewOutcome } from './prompt.ts';
+import { fixPrompt, NO_VERDICT, reviewOutcome, UNREAD_FINDINGS } from './prompt.ts';
 
 describe('reviewOutcome', () => {
   it('reads findings with their severity and place', () => {
@@ -26,6 +26,18 @@ describe('reviewOutcome', () => {
     expect(outcome).toEqual({
       done: true,
       findings: [{ severity: 'medium', path: null, line: null, text: 'Slow loop.' }],
+    });
+  });
+
+  it('reads passed and passes as a pass verdict', () => {
+    expect(reviewOutcome('All good.\n\nVerdict: passed')).toEqual({ done: true, findings: [] });
+    expect(reviewOutcome('**Verdict:** passes')).toEqual({ done: true, findings: [] });
+  });
+
+  it('is not done when the verdict is findings but none could be read', () => {
+    expect(reviewOutcome('The date math is wrong.\n\nVerdict: findings')).toEqual({
+      done: false,
+      reason: UNREAD_FINDINGS,
     });
   });
 

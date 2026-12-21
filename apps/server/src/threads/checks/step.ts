@@ -2,6 +2,8 @@ import type { CheckFinding, CheckReviewer, ReportCheck } from '@spark-outpost/co
 
 export const CHECK_INTERRUPTED = 'The check did not finish';
 export const FIX_DID_NOT_FINISH = 'The fix turn did not finish';
+export const THREAD_ARCHIVED = 'The thread was archived before its fix round';
+export const FIX_NOT_SENT = 'The fix round could not be sent';
 
 export type CheckState = 'pending' | 'running' | 'done' | 'skipped' | 'failed';
 
@@ -17,6 +19,7 @@ export interface StepFacts {
   turnSucceeded: boolean;
   check: CheckRound | null;
   confirm: CheckRound | null;
+  fixBlocked?: string | null;
 }
 
 export type CheckStep =
@@ -107,5 +110,7 @@ export function checkStep(facts: StepFacts): CheckStep {
       },
     };
   }
+  const blocked = check.reason ?? facts.fixBlocked ?? null;
+  if (blocked !== null) return { action: 'report', check: openAfter(check, found, blocked) };
   return { action: 'fix', findings: found };
 }

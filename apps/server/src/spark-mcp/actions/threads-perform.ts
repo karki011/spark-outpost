@@ -63,6 +63,7 @@ export async function performStopThread(
   const { db } = context.deps;
   const runId = await activeTurn(context, action);
   if (!runId) return stopCheck(context, action);
+  await endOpenChecks(db, context.scope.workspaceId, action.thread.id, CHECK_STOPPED);
   await stopRun(db, runId);
   const payload = { event: 'turn_stopped', thread: action.thread, by: action.parent };
   await insertFinishedRunEntries(db, runId, [

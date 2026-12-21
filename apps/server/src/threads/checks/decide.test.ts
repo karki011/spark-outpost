@@ -81,6 +81,17 @@ describe('reviewerFor', () => {
     expect(reviewerFor({ provider: 'claude', model: 'opus' }, [aliased], null)).toBeNull();
   });
 
+  it('knows the thread model by its card when it ran under an id that is not offered', () => {
+    const offered = {
+      ...claude,
+      models: [model('opus[1m]', FRONTIER, 'claude-opus-5-5'), model('sonnet', TOP)],
+    };
+    const chosen = { provider: 'claude', model: 'opus[1m]' };
+    const thread = { provider: 'claude', model: 'claude-opus-5-5[1m]' };
+    expect(reviewerFor(thread, [offered], chosen)).toMatchObject({ model: 'sonnet' });
+    expect(reviewerFor(thread, [offered], null)).toMatchObject({ model: 'sonnet' });
+  });
+
   it('finds nothing when the only model is the thread model or the model is unknown', () => {
     const lone = { ...claude, models: [model('opus', FRONTIER)] };
     expect(reviewerFor({ provider: 'claude', model: 'opus' }, [lone], null)).toBeNull();
