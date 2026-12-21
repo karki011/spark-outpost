@@ -16,6 +16,14 @@ function git(root: string, ...args: string[]): string {
   return execFileSync('git', ['-C', root, ...AUTHOR, ...args], { encoding: 'utf8' }).trim();
 }
 
+function gitAt(offsetSeconds: number, root: string, ...args: string[]): string {
+  const at = `@${Math.floor(Date.now() / 1000) + offsetSeconds} +0000`;
+  return execFileSync('git', ['-C', root, ...AUTHOR, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, GIT_COMMITTER_DATE: at, GIT_AUTHOR_DATE: at },
+  }).trim();
+}
+
 async function write(root: string, relative: string, text: string): Promise<void> {
   const target = join(root, relative);
   await mkdir(dirname(target), { recursive: true });
@@ -242,6 +250,17 @@ describe(
       expect(await changedPaths(ref)).toEqual(['added feature.ts']);
     });
 
+    it('leaves out main merged into a branch that was already ahead of it', async () => {
+      await write(clone, 'feature.ts', 'export const feature = 1;\n');
+      await commitAll(clone, 'earlier chat work');
+      const ref = await takeGitSnapshot(clone, 'run-ahead');
+      await landUpstream();
+      git(clone, 'fetch', '-q', 'origin');
+      git(clone, 'merge', '-q', '--no-edit', 'origin/main');
+      await write(clone, 'app.ts', 'two\n');
+      expect(await changedPaths(ref)).toEqual(['modified app.ts']);
+    });
+
     it('counts everything against the snapshot when the branch did not move', async () => {
       const ref = await takeGitSnapshot(clone, 'run-still');
       await write(clone, 'app.ts', 'two\n');
@@ -311,6 +330,42 @@ describe('what a revert restores when main is pulled in', { timeout: 30_000 }, (
     await pullMain();
     git(clone, 'revert', '--no-edit', '-m', '1', 'HEAD');
     expect((await revertView(ref, end)).paths).toEqual(['modified app.ts']);
+  });
+
+  async function branchAheadOfMain(): Promise<void> {
+    await write(clone, 'feature.ts', 'export const feature = 1;\n');
+    git(clone, 'add', '-A');
+    gitAt(-120, clone, 'commit', '-qm', 'earlier chat work');
+  }
+
+  it('leaves out main merged during the run when the branch was ahead of it', async () => {
+    await branchAheadOfMain();
+    const ref = await takeGitSnapshot(clone, 'revert-ahead');
+    await landUpstream();
+    git(clone, 'fetch', '-q', 'origin');
+    git(clone, 'merge', '-q', '--no-edit', 'origin/main');
+    await write(clone, 'app.ts', 'two\n');
+    const end = await takeGitEndSnapshot(clone, 'revert-ahead', ref);
+    expect((await revertView(ref, end)).paths).toEqual(['modified app.ts']);
+  });
+
+  it('tells main merged during the run from main merged after it by the branch’s history', async () => {
+    await branchAheadOfMain();
+    const ref = await takeGitSnapshot(clone, 'revert-history');
+    await landUpstream();
+    git(clone, 'fetch', '-q', 'origin');
+    gitAt(-60, clone, 'merge', '-q', '--no-edit', 'origin/main');
+    await write(clone, 'app.ts', 'two\n');
+    const end = await takeGitEndSnapshot(clone, 'revert-history', ref);
+    git(clone, 'add', '-A');
+    gitAt(60, clone, 'commit', '-qm', 'agent work');
+    for (let index = 0; index < 12; index += 1) {
+      await write(upstream, `later-${index}.ts`, `export const n = ${index};\n`);
+      await commitAll(upstream, `later ${index}`);
+    }
+    git(clone, 'fetch', '-q', 'origin');
+    gitAt(120, clone, 'merge', '-q', '--no-edit', 'origin/main');
+    expect(await revertView(ref, end)).toEqual({ paths: ['modified app.ts'], app: 'one' });
   });
 
   it('keeps main pulled in during the run when more of main arrives later', async () => {
