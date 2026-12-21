@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { BROWSER_FIND_MAX, type BrowserCommand } from '@spark-outpost/contracts';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
+import { foundLabel, type FoundCount } from '../ui/find-count.ts';
 import { ArrowDownIcon, ArrowUpIcon } from '../ui/icons.tsx';
-
-export interface FoundCount {
-  active: number;
-  matches: number;
-}
 
 export interface PageFinder {
   send(command: Extract<BrowserCommand, { command: 'find' | 'stop_find' }>): void;
@@ -24,12 +20,6 @@ function useFound(finder: PageFinder, tabId: string): FoundCount | null {
   const [found, setFound] = useState<FoundCount | null>(null);
   useEffect(() => finder.onFound(tabId, setFound), [finder, tabId]);
   return found;
-}
-
-function countLabel(text: string, found: FoundCount | null): string {
-  if (text === '' || found === null) return '';
-  if (found.matches === 0) return 'No matches';
-  return `${found.active} of ${found.matches}`;
 }
 
 export function FindBar({ finder, tabId, request, onClose }: FindBarProps) {
@@ -75,7 +65,7 @@ export function FindBar({ finder, tabId, request, onClose }: FindBarProps) {
         }}
       />
       <span className="bp-find-count" role="status">
-        {countLabel(text, found)}
+        {foundLabel(text, found)}
       </span>
       <button
         type="button"
