@@ -74,6 +74,10 @@ describe('environmentNoise', () => {
     expect(environmentNoise('Tell me when a test timed out')).toBe(false);
     expect(environmentNoise('Whenever CI is flaky again, rerun it once')).toBe(false);
     expect(environmentNoise('If npm fails with ERESOLVE, use pnpm instead')).toBe(false);
+    expect(environmentNoise('Never use npm, it fails with ERESOLVE')).toBe(false);
+    expect(environmentNoise('Please always run pnpm install, npm install failed to resolve')).toBe(
+      false,
+    );
   });
 
   it('keeps a standing instruction that comes after the failure', () => {
@@ -89,6 +93,7 @@ describe('environmentNoise', () => {
     expect(environmentNoise('It failed to show the page')).toBe(true);
     expect(environmentNoise('Never mind, the build failed to start on CI')).toBe(true);
     expect(environmentNoise('Always the same: the tests timed out')).toBe(true);
+    expect(environmentNoise('Always the time it timed out')).toBe(true);
     expect(environmentNoise('The build failed to always start')).toBe(true);
     expect(environmentNoise('The build failed to start, use port 3001 if needed')).toBe(true);
   });

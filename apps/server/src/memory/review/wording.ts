@@ -34,8 +34,11 @@ const STANDING_INSTRUCTION =
 const LATER_CLAUSE =
   /[?!.,;:]\s*(?:please\s+)?(?:always|never|ask|tell|stop|show|warn|let me know)\b/iu;
 const STANDING_FROM_NOW = /\b(?:from now on|going forward)\b/iu;
+const LEADING_RULE =
+  /^\s*(?:please\s+)?(?:always|never)\s+(?!(?:mind|the|a|an|so|again|ever|been|was|is|same|time)\b)\p{L}/iu;
 
 function standingInstruction(text: string, failure: RegExpExecArray): boolean {
+  if (LEADING_RULE.test(text)) return true;
   if (STANDING_INSTRUCTION.test(text.slice(0, failure.index))) return true;
   if (LATER_CLAUSE.test(text.slice(failure.index + failure[0].length))) return true;
   return STANDING_FROM_NOW.test(text);
