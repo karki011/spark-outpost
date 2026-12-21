@@ -219,10 +219,12 @@ export function campFileCommand(
     if (holdsEarlierChange(walkedTargets(read, resolved), changed)) return null;
     const landed = landedPaths(read, resolved, files);
     const plain = plainOnDisk(roots, read, resolved, files);
-    const placed = landed ?? [...resolved, ...arrivals(read, resolved)];
-    if (!placed.every((target) => changeable(roots, target))) return null;
-    known &&= landed !== null && plain === true;
+    const named = [...resolved, ...arrivals(read, resolved)];
+    if (!named.every((target) => changeable(roots, target))) return null;
+    const placed = landed ?? named;
     hides ||= plain === false;
+    known &&= landed !== null && plain === true;
+    known &&= placed.every((target) => changeable(roots, target));
     changed.push(...placed);
   }
   if (hides) return HIDDEN;

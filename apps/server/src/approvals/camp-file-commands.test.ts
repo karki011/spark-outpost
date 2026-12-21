@@ -17,11 +17,13 @@ const TREES: Record<string, string[]> = {
   [`${CAMP}/kit`]: [`${CAMP}/kit/hooks/pre-commit`],
   [`${CAMP}/s2`]: [`${CAMP}/s2/rules`],
   [`${CAMP}/web`]: [`${CAMP}/web/index.ts`],
+  [`${CAMP}/app`]: [`${CAMP}/app/node_modules/pkg`, `${CAMP}/app/node_modules/pkg/.env`],
   [`${CAMP}/node_modules/pkg`]: [`${CAMP}/node_modules/pkg/index.js`],
 };
 const LINKS = new Set([`${CAMP}/link`, `${CAMP}/notes/link`, `${CAMP}/out/a.txt`]);
 const HOLDS_LINK_OR_REPO = new Set([`${CAMP}/repoA`, `${CAMP}/vendor`]);
 const UNWALKED = [
+  `${CAMP}/app/node_modules/pkg/.env`,
   `${CAMP}/web/node_modules/pkg/.env`,
   `${CAMP}/web/node_modules/pkg/AGENTS.md`,
   `${CAMP}/node_modules/pkg/.env`,
@@ -203,6 +205,7 @@ describe('campFileCommand', () => {
     ['mv repoA old', 'moves a nested repository'],
     ['cp -r vendor out', 'copies a folder holding a symlink'],
     ['cp -r web out', 'copies a folder holding node_modules'],
+    ['cp -r app out', 'copies a folder whose node_modules holds a secret file'],
     ['mv web lib', 'moves a folder holding node_modules'],
     ['chmod -R +x web', 'changes a folder holding node_modules'],
     ['cp -r node_modules/pkg out', 'copies from inside node_modules'],
