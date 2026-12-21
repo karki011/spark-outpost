@@ -46,10 +46,40 @@ function sedFiles(args: readonly string[]): string[] {
   return scripted ? words : words.slice(1);
 }
 
+const TARGET_DIRECTORY_PROGRAMS = new Set(['cp', 'mv', 'ln', 'install']);
+const SHORT_TARGET = /^-[a-zA-Z]*t$/;
+const ATTACHED_TARGET = /^-t(.+)$/;
+const LONG_TARGET = '--target-directory';
+
+interface TargetDirectory {
+  dir: string;
+  rest: string[];
+}
+
+function targetDirectory(args: readonly string[]): TargetDirectory | null {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    const rest = (skip: number) => [...args.slice(0, index), ...args.slice(index + skip)];
+    if (arg.startsWith(`${LONG_TARGET}=`)) {
+      return { dir: arg.slice(LONG_TARGET.length + 1), rest: rest(1) };
+    }
+    const attached = ATTACHED_TARGET.exec(arg);
+    if (attached) return { dir: attached[1]!, rest: rest(1) };
+    const next = args[index + 1];
+    if ((arg === LONG_TARGET || SHORT_TARGET.test(arg)) && next !== undefined) {
+      return { dir: next, rest: rest(2) };
+    }
+  }
+  return null;
+}
+
 function programWords(program: readonly string[]): string[] {
   const name = programName(program);
   const args = program.slice(1);
   if (name === 'sed') return sedFiles(args);
+  const target = TARGET_DIRECTORY_PROGRAMS.has(name) ? targetDirectory(args) : null;
+  if (target && name === 'mv') return [target.dir, ...operands(target.rest)];
+  if (target) return [target.dir];
   if (name === 'cp') return operands(args).slice(-1);
   if (WRITERS.has(name)) return operands(args);
   return [];

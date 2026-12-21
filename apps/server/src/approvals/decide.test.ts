@@ -249,19 +249,21 @@ describe('decide() always asks, in every mode', () => {
     }
   });
 
-  it.each(['echo x > $DIR/../../etc/x', 'cp a $DIR/../../etc/x', 'echo x > "/etc/$X"'])(
-    'asks when %s leaves the camp by its literal part',
-    (command) => {
-      const input = run(command);
-      for (const level of EVERY_MODE) {
-        expect(decide(level, input, allowing(ruleFor(input)!), ['cp', 'echo'])).toEqual({
-          verdict: 'ask',
-          reason: OUTSIDE_WRITE_REASON,
-          outsideWrite: true,
-        });
-      }
-    },
-  );
+  it.each([
+    'echo x > $DIR/../../etc/x',
+    'cp a $DIR/../../etc/x',
+    'echo x > "/etc/$X"',
+    'cp -t /etc/$X a',
+  ])('asks when %s leaves the camp by its literal part', (command) => {
+    const input = run(command);
+    for (const level of EVERY_MODE) {
+      expect(decide(level, input, allowing(ruleFor(input)!), ['cp', 'echo'])).toEqual({
+        verdict: 'ask',
+        reason: OUTSIDE_WRITE_REASON,
+        outsideWrite: true,
+      });
+    }
+  });
 
   it('asks before editing outside the repo, marked as an outside write', () => {
     const input = edit('/work/other/a.ts');

@@ -83,6 +83,26 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it('places the target directory of cp, mv, ln and install', () => {
+    expect(placed('cp -t /etc/$X a b')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('cp --target-directory=/etc/$X a')).toEqual({
+      known: [],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(placed('install -vt /opt/$X a && ln -s -t /usr/$D a')).toEqual({
+      known: [],
+      byLiteralPart: ['/opt/spark-unknown', '/usr/spark-unknown'],
+    });
+    expect(placed('mv --target-directory /srv/$X a')).toEqual({
+      known: ['/repo/a'],
+      byLiteralPart: ['/srv/spark-unknown'],
+    });
+    expect(placed('cp -t/srv/out a')).toEqual({ known: ['/srv/out'], byLiteralPart: [] });
+  });
+
   it('places a quoted redirect target', () => {
     expect(placed('echo x > "$HOME/notes.txt" && echo y >> "/etc/$X"')).toEqual({
       known: ['/home/notes.txt'],
