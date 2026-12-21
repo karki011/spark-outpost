@@ -24,6 +24,7 @@ export const threadFactsSchema = z.object({
   blocked: z.boolean().optional(),
   reviewRequested: z.boolean().optional(),
   checking: z.boolean().optional(),
+  settled: z.boolean().optional(),
 });
 export type ThreadFacts = z.infer<typeof threadFactsSchema>;
 
@@ -42,6 +43,43 @@ export const THREAD_GROUP_ORDER: readonly ThreadStatus[] = [
   'held',
   'done',
 ];
+
+export const THREAD_URGENCY_ORDER: readonly ThreadStatus[] = [
+  'needs_you',
+  'working',
+  'ready_for_review',
+  'held',
+  'done',
+];
+
+export function byThreadUrgency<T extends { status: ThreadStatus; position: number }>(
+  rows: readonly T[],
+): T[] {
+  const rank = (row: T) => THREAD_URGENCY_ORDER.indexOf(row.status);
+  return rows.toSorted((a, b) => rank(a) - rank(b) || a.position - b.position);
+}
+
+const COUNT_WORDS: Record<Exclude<ThreadStatus, 'done'>, (count: number) => string> = {
+  needs_you: (count) => (count === 1 ? '1 needs you' : `${count} need you`),
+  working: (count) => `${count} working`,
+  ready_for_review: (count) => `${count} ready`,
+  held: (count) => `${count} held`,
+};
+
+export interface ThreadCount {
+  status: ThreadStatus;
+  text: string;
+}
+
+export function liveThreadCounts(statuses: readonly ThreadStatus[]): ThreadCount[] {
+  if (statuses.length > 0 && statuses.every((status) => status === 'done')) {
+    return [{ status: 'done', text: THREAD_STATUS_WORDS.done }];
+  }
+  return THREAD_URGENCY_ORDER.flatMap((status) => {
+    const count = statuses.filter((other) => other === status).length;
+    return status === 'done' || count === 0 ? [] : [{ status, text: COUNT_WORDS[status](count) }];
+  });
+}
 
 const ENDED_BADLY: ReadonlySet<RunStatus> = new Set(['failed', 'cancelled', 'outcome_unknown']);
 const IN_PROGRESS: ReadonlySet<RunStatus> = new Set(['queued', 'running']);
@@ -63,6 +101,7 @@ function hasWorkToReview(facts: ThreadFacts): boolean {
 }
 
 export function threadStatus(facts: ThreadFacts): ThreadStatus {
+  if (facts.settled === true) return 'done';
   if (!facts.started) return 'held';
   if (needsUser(facts)) return 'needs_you';
   if (isWorking(facts)) return 'working';

@@ -44,6 +44,7 @@ import { taskForNewRun } from './tasks.ts';
 import { listQueue } from './chat-queue.ts';
 import { listChatAsks } from './chat-asks.ts';
 import { listThreadStarts } from './threads.ts';
+import { reopenThread } from './thread-settle.ts';
 import { listAboutMeNotes } from '../about-me/notes.ts';
 import { listMemoryNotes } from '../memory/receipts.ts';
 import { campMoveOffer, listCampMoves } from './camp-moves.ts';
@@ -436,6 +437,7 @@ export async function sendInTransaction(
       target.model === AGENT_DEFAULT_MODEL,
     ],
   );
+  await reopenThread(client, conversationId);
   if (!terminal) {
     await noteFirstMessage(client, {
       conversationId,

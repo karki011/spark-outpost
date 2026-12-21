@@ -3,6 +3,7 @@ import { runMode, type RunTarget } from './conversations.ts';
 import { withTransaction, type Db } from './db.ts';
 import { newId } from './ids.ts';
 import { chatTurn } from './chat-turns.ts';
+import { isSettledThread } from './thread-settle.ts';
 
 export const AGENT_CYCLE_SOURCE = 'agent_cycle';
 
@@ -19,7 +20,7 @@ export async function startAgentCycleRun(
        WHERE id = $1 AND archived_at IS NULL AND session_type <> 'terminal' FOR UPDATE`,
       [conversationId],
     );
-    if (!chat.rowCount) return null;
+    if (!chat.rowCount || (await isSettledThread(client, conversationId))) return null;
     const active = await client.query(
       `SELECT 1 FROM runs WHERE conversation_id = $1 AND ${chatTurn()}
          AND status IN ${ACTIVE} LIMIT 1`,
@@ -70,6 +71,12 @@ export async function closedChats(db: Db, conversationIds: readonly string[]): P
     `SELECT wanted.id FROM unnest($1::uuid[]) AS wanted(id)
      WHERE NOT EXISTS (
        SELECT 1 FROM conversations c WHERE c.id = wanted.id AND c.archived_at IS NULL
+     ) OR EXISTS (
+       SELECT 1 FROM threads s WHERE s.conversation_id = wanted.id AND s.settled_at IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM runs r WHERE r.conversation_id = s.conversation_id
+             AND r.status IN ${ACTIVE}
+         )
      )`,
     [conversationIds],
   );

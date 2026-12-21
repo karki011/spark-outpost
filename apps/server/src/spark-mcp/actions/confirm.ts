@@ -98,7 +98,8 @@ function cardTitle(action: SparkAction): string {
     action.action === 'clone_repo' ||
     action.action === 'send_to_chat' ||
     action.action === 'start_threads' ||
-    action.action === 'stop_thread'
+    action.action === 'stop_thread' ||
+    action.action === 'settle_thread'
   ) {
     return sparkActionQuestion(action);
   }

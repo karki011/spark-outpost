@@ -144,6 +144,8 @@ export function performSparkAction(
       return performStartThreads(context, action, startedBy, approvalId);
     case 'stop_thread':
       return performStopThread(context, action);
+    case 'settle_thread':
+      return Promise.reject(new Error('Settling a thread is not wired up yet.'));
     case 'pr_follow_up':
       return Promise.reject(new Error('PR feedback is pushed by the follow-up round.'));
     case 'ask_spark':

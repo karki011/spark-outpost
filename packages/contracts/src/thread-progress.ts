@@ -5,6 +5,7 @@ export interface ThreadProgressFacts {
   waiting: boolean;
   reported: boolean;
   archived: boolean;
+  settled?: boolean;
 }
 
 export interface PlanPiece {
@@ -18,6 +19,7 @@ type Plan = ReadonlyMap<string, PlanPiece>;
 
 export function threadProgress(facts: ThreadProgressFacts): ThreadProgress {
   if (facts.archived) return 'reported';
+  if (facts.settled) return facts.waiting ? 'working' : 'reported';
   if (!facts.started) return 'held';
   if (facts.waiting) return 'working';
   return facts.reported ? 'reported' : 'ended';

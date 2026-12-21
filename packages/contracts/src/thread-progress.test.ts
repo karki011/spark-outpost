@@ -33,6 +33,25 @@ describe('how far a thread is', () => {
   });
 });
 
+describe('a settled thread', () => {
+  const settled = {
+    started: true,
+    waiting: false,
+    reported: false,
+    archived: false,
+    settled: true,
+  };
+
+  it('counts as reported, so nothing waits on it, even when it never started', () => {
+    expect(threadProgress(settled)).toBe('reported');
+    expect(threadProgress({ ...settled, started: false })).toBe('reported');
+  });
+
+  it('is still working until the turn it was settled in has stopped', () => {
+    expect(threadProgress({ ...settled, waiting: true })).toBe('working');
+  });
+});
+
 describe('releasing a Held thread', () => {
   it('starts when everything it waits for has reported', () => {
     const docs = piece('docs', 'held', ['api', 'page']);

@@ -128,6 +128,7 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
   send_to_chat: asked(SEND_VERB, 'chats?|threads?'),
   start_threads: SPLIT_REQUEST,
   stop_thread: asked('stop|cancel|halt|kill|end', 'threads?|chats?'),
+  settle_thread: asked('settle|finish|close|mark|wrap up', 'threads?|chats?|done'),
   rules_edit: null,
   plugins_edit: null,
   workflow_control: asked(
