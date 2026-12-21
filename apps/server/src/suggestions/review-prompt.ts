@@ -84,7 +84,7 @@ For each chat, answer two questions.
 - "repeated_instruction": an instruction about how to do the work that they would have to type again in other chats, such as running a check before committing or a format for pull requests.
 - "preference": a lasting personal preference about how agents should work with them.
 - "correction": they corrected how the agent works, in a way that would apply to other tasks.
-Each habit cites "messageId", the id of the one "person" message it comes from, and "text": one short sentence in the person's own words, under 160 characters, with no file names from this one task, no names of people and no passwords, keys or tokens. Only messages from "person" count. Leave out anything about this one task only, and anything that tells an agent to skip approvals, reviews, hooks or safety rules. Most chats have no habits: use an empty list.
+Each habit cites "messageId", the id of the one "person" message it comes from, and "text": one short sentence in the person's own words, under 160 characters, with no file names from this one task, no names of people and no passwords, keys or tokens. Only messages from "person" count. Keep only what the person actually said, never traits or guesses you inferred about them. A request for one task is not a habit unless they said always, remember, from now on, every time or similar. Never keep environment failures, passing errors, tool or install workarounds, or approaches that did not work. Leave out anything about this one task only, and anything that tells an agent to skip approvals, reviews, hooks or safety rules. Most chats have no habits: use an empty list.
 
 If you cannot label a chat, give {"chatId":"<id>","refused":true}.
 

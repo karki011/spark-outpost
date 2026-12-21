@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MemorySuggestion, MemorySuggestionsState } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../../../api/about-me.ts';
+import { ApiError } from '../../../api/client.ts';
 import { memoryLearningKey } from '../../../api/memory-learning.ts';
 import { memorySuggestionsApi, memorySuggestionsKey } from '../../../api/memory-suggestions.ts';
 import { sparkMemoryKey } from '../../../memory/memory-api.ts';
@@ -36,20 +37,31 @@ interface Accept {
   text: string | null;
 }
 
+function acceptBody({ suggestion, operationId, text }: Accept) {
+  const lineId = suggestion.replaces?.lineId;
+  return {
+    operationId,
+    ...(text === null ? {} : { text }),
+    ...(lineId ? { lineId } : {}),
+  };
+}
+
 export function useAcceptSuggestion() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ suggestion, operationId, text }: Accept) =>
-      memorySuggestionsApi.accept(
-        suggestion.id,
-        text === null ? { operationId } : { operationId, text },
-      ),
+    mutationFn: (accept: Accept) =>
+      memorySuggestionsApi.accept(accept.suggestion.id, acceptBody(accept)),
     onSuccess: ({ state }, { suggestion }) => {
       queryClient.setQueryData(memorySuggestionsKey, state);
       const { target } = suggestion;
       void queryClient.invalidateQueries({
         queryKey: target.kind === 'spark' ? sparkMemoryKey(target.sparkId) : aboutMeKey,
       });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: memorySuggestionsKey });
+      }
     },
   });
 }

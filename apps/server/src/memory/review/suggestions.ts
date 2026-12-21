@@ -13,9 +13,10 @@ import { withTransaction, type Db, type Queryable } from '../../persistence/db.t
 import { lockMemoryReview } from '../../persistence/memory-review.ts';
 import { classifyPreference } from '../learned/classify.ts';
 import { applyMemoryCommandIn, type AppliedCommand, type CommandTarget } from '../command.ts';
+import { replacementFor, savedLinesByScope, StaleSuggestionError } from './replace.ts';
 import { suppress, suppressionHash } from './suppress.ts';
 import { OPEN, suggestionCutoff, suggestionExpiry } from './sweep.ts';
-import { opposes } from './wording.ts';
+import { lineToReplace, opposes, type SavedLine } from './wording.ts';
 
 interface EvidenceRow {
   conversationId: string;
@@ -34,29 +35,19 @@ interface SuggestionRow {
   evidence: EvidenceRow[];
 }
 
-async function savedTexts(db: Queryable, workspaceId: string): Promise<Map<string, string[]>> {
-  const { rows } = await db.query<{ scope: string; text: string }>(
-    `SELECT '' AS scope, text FROM about_me_lines WHERE workspace_id = $1
-     UNION ALL
-     SELECT teammate_id::text, body FROM teammate_memory_lines WHERE workspace_id = $1`,
-    [workspaceId],
-  );
-  const byScope = new Map<string, string[]>();
-  for (const row of rows) byScope.set(row.scope, [...(byScope.get(row.scope) ?? []), row.text]);
-  return byScope;
-}
-
 function conflictOf(
   row: SuggestionRow,
   rows: readonly SuggestionRow[],
-  saved: ReadonlyMap<string, string[]>,
 ): MemorySuggestionConflict | null {
-  const lines = saved.get(row.teammate_id ?? '') ?? [];
-  if (lines.some((line) => opposes(line, row.body))) return 'saved';
   const others = rows.filter(
     (other) => other.id !== row.id && other.teammate_id === row.teammate_id,
   );
   return others.some((other) => opposes(other.body, row.body)) ? 'suggestion' : null;
+}
+
+function replacesOf(row: SuggestionRow, saved: ReadonlyMap<string, SavedLine[]>) {
+  const line = lineToReplace(row.body, saved.get(row.teammate_id ?? '') ?? []);
+  return line ? { lineId: line.id, text: line.text } : null;
 }
 
 export async function openMemorySuggestions(
@@ -81,7 +72,7 @@ export async function openMemorySuggestions(
      ORDER BY v.pointers DESC, s.created_at, s.id LIMIT $3`,
     [workspaceId, suggestionCutoff(now), MEMORY_SUGGESTIONS_PENDING_MAX],
   );
-  const saved = await savedTexts(db, workspaceId);
+  const saved = await savedLinesByScope(db, workspaceId);
   return rows.map((row) => ({
     id: row.id,
     target:
@@ -91,7 +82,8 @@ export async function openMemorySuggestions(
     text: row.body,
     createdAt: row.created_at.toISOString(),
     expiresAt: suggestionExpiry(row.created_at).toISOString(),
-    conflict: conflictOf(row, rows, saved),
+    conflict: conflictOf(row, rows),
+    replaces: replacesOf(row, saved),
     evidence: row.evidence.map((evidence) => ({
       conversationId: evidence.conversationId,
       title: evidence.title,
@@ -128,13 +120,21 @@ async function decide(
   suggestion: OpenRow,
   status: 'accepted' | 'dismissed',
   now: Date,
-  saved: { operationId: string; keyHash: string } | null = null,
+  saved: { operationId: string; keyHash: string; replaced: SavedLine | null } | null = null,
 ): Promise<boolean> {
   const { rowCount } = await db.query(
     `UPDATE memory_suggestions SET status = $2, decided_at = $3, operation_id = $4,
-       saved_key_hash = $5
+       saved_key_hash = $5, replaced_line_id = $6, replaced_body = $7
      WHERE id = $1 AND status = 'open'`,
-    [suggestion.id, status, now, saved?.operationId ?? null, saved?.keyHash ?? null],
+    [
+      suggestion.id,
+      status,
+      now,
+      saved?.operationId ?? null,
+      saved?.keyHash ?? null,
+      saved?.replaced?.id ?? null,
+      saved?.replaced?.text ?? null,
+    ],
   );
   return rowCount === 1;
 }
@@ -142,9 +142,14 @@ async function decide(
 export interface AcceptInput {
   operationId: string;
   text?: string | undefined;
+  lineId?: string | undefined;
 }
 
-const SETTLED: ReadonlySet<MemoryCommandResult['outcome']> = new Set(['added', 'duplicate']);
+const SETTLED: ReadonlySet<MemoryCommandResult['outcome']> = new Set([
+  'added',
+  'updated',
+  'duplicate',
+]);
 
 async function acceptedBy(
   db: Queryable,
@@ -169,6 +174,7 @@ function commandFor(suggestion: OpenRow, input: AcceptInput): AppliedCommand {
     target,
     text: input.text ?? suggestion.body,
     origin: { conversationId: null },
+    ...(input.lineId ? { replace: { lineId: input.lineId } } : {}),
   };
 }
 
@@ -185,16 +191,23 @@ export function acceptSuggestion(
     if (repeated) return applyMemoryCommandIn(client, workspaceId, commandFor(repeated, input));
     const suggestion = await openSuggestion(client, workspaceId, id, now);
     if (!suggestion) return null;
+    const replaced = await replacementFor(client, workspaceId, suggestion);
+    if ((replaced?.id ?? null) !== (input.lineId ?? null)) throw new StaleSuggestionError();
     const command = commandFor(suggestion, input);
     const result = await applyMemoryCommandIn(client, workspaceId, command);
     if (!SETTLED.has(result.outcome)) return result;
     const savedKey = memoryLineKey(memoryLineText(command.text));
     const hashOf = (key: string) => suppressionHash(workspaceId, suggestion.teammate_id, key);
-    const saved = { operationId: input.operationId, keyHash: hashOf(savedKey) };
+    const updated = result.outcome === 'updated' ? replaced : null;
+    const saved = { operationId: input.operationId, keyHash: hashOf(savedKey), replaced: updated };
     await decide(client, suggestion, 'accepted', now, saved);
     if (savedKey !== suggestion.body_key) {
       const original = hashOf(suggestion.body_key);
       await suppress(client, workspaceId, suggestion.teammate_id, original, 'edited');
+    }
+    if (updated) {
+      const old = hashOf(memoryLineKey(updated.text));
+      await suppress(client, workspaceId, suggestion.teammate_id, old, 'removed');
     }
     return result;
   });

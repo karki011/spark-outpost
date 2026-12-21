@@ -394,7 +394,7 @@ describe('later feedback', () => {
     expect(await waiting(t.db, t.workspaceId, dayAt(3))).toEqual(before);
   });
 
-  it('keeps an explicit correction as the user wrote it and marks the suggestion against it', async () => {
+  it('offers a suggestion against a saved line as an update of that line', async () => {
     await suggestionsOn(t.db, t.workspaceId);
     await seedTypedChat(t.db, mine(), 'Always keep summaries short', dayAt(1));
     await review(t.db, t.workspaceId, dayAt(2));
@@ -405,18 +405,27 @@ describe('later feedback', () => {
         messageId: null,
       }),
     );
-    const explicit = await listLines(t.db, t.workspaceId);
+    const [explicit] = await listLines(t.db, t.workspaceId);
 
     await review(t.db, t.workspaceId, dayAt(3));
     const [suggestion] = await waiting(t.db, t.workspaceId, dayAt(3));
-    expect(suggestion).toMatchObject({ text: 'Always keep summaries short', conflict: 'saved' });
-    await accept(suggestion!.id, dayAt(3));
+    expect(suggestion).toMatchObject({
+      text: 'Always keep summaries short',
+      conflict: null,
+      replaces: { lineId: explicit!.id, text: 'Never keep summaries short' },
+    });
+    const result = await acceptSuggestion(
+      t.db,
+      t.workspaceId,
+      suggestion!.id,
+      { operationId: randomUUID(), lineId: explicit!.id },
+      dayAt(3),
+    );
 
+    expect(result).toMatchObject({ outcome: 'updated', lineId: explicit!.id });
     const lines = await listLines(t.db, t.workspaceId);
-    expect(lines.slice(0, 1)).toEqual(explicit);
-    expect(lines.map((line) => line.text)).toEqual([
-      'Never keep summaries short',
-      'Always keep summaries short',
+    expect(lines.map((line) => [line.id, line.text])).toEqual([
+      [explicit!.id, 'Always keep summaries short'],
     ]);
   });
 

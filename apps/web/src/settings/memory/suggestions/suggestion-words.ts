@@ -18,13 +18,12 @@ export const SUGGEST_HINT =
 export const NEEDS_HISTORY = 'Turn on Learn from past chats to use this.';
 export const NO_SUGGESTIONS = 'No suggestions right now.';
 
-const CONFLICTS = {
-  saved: 'This goes against a line you already saved. Accepting keeps both.',
-  suggestion: 'This goes against another suggestion.',
-};
-
 export function conflictWords(suggestion: MemorySuggestion): string | null {
-  return suggestion.conflict ? CONFLICTS[suggestion.conflict] : null;
+  return suggestion.conflict === 'suggestion' ? 'This goes against another suggestion.' : null;
+}
+
+export function replacesWords(suggestion: MemorySuggestion): string | null {
+  return suggestion.replaces ? `Updates your line “${suggestion.replaces.text}”` : null;
 }
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -56,7 +55,7 @@ export function setAsideLine(count: number): string {
 
 export function notSavedWords(result: MemoryCommandResult): string | null {
   const { outcome, reason, target } = result;
-  if (outcome === 'added' || outcome === 'duplicate') return null;
+  if (outcome === 'added' || outcome === 'updated' || outcome === 'duplicate') return null;
   if (outcome === 'full') return fullWords(target);
   if (outcome === 'secret') return SECRET_LINE;
   if (outcome === 'forgotten') return FORGOTTEN_LINE;

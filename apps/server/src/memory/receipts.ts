@@ -112,7 +112,8 @@ function destinationOf(row: ReceiptRow): MemoryDestination {
 }
 
 function undoUntil(row: ReceiptRow): string | null {
-  if (row.outcome !== 'added' || row.undone_at || row.expired) return null;
+  const undoable = row.outcome === 'added' || row.outcome === 'updated';
+  if (!undoable || row.undone_at || row.expired) return null;
   return new Date(row.created_at.getTime() + UNDO_MS).toISOString();
 }
 

@@ -24,6 +24,7 @@ function suggestion(n: number, extra: Partial<MemorySuggestion> = {}): MemorySug
     createdAt: '2026-12-14T08:00:00.000Z',
     expiresAt: '2027-01-13T08:00:00.000Z',
     conflict: null,
+    replaces: null,
     evidence: [
       {
         conversationId: 'chat-1',
@@ -40,7 +41,13 @@ function suggestion(n: number, extra: Partial<MemorySuggestion> = {}): MemorySug
 const FOR_JUNIPER = suggestion(2, {
   target: { kind: 'spark', sparkId: juniper.id, name: 'Juniper' },
   text: SEVERITY,
-  conflict: 'saved',
+  conflict: 'suggestion',
+});
+
+const EMOJI = 'Please use emoji';
+const UPDATE = suggestion(3, {
+  text: EMOJI,
+  replaces: { lineId: uuid(7300), text: 'Never use emoji' },
 });
 
 function stateOf(facts: Partial<MemorySuggestionsState> = {}): MemorySuggestionsState {
@@ -58,7 +65,10 @@ function stateOf(facts: Partial<MemorySuggestionsState> = {}): MemorySuggestions
   };
 }
 
-function fakeServer(start: MemorySuggestionsState, outcome: 'added' | 'full' = 'added') {
+function fakeServer(
+  start: MemorySuggestionsState,
+  outcome: 'added' | 'updated' | 'full' = 'added',
+) {
   let state = start;
   const without = (id: string) => state.suggestions.filter((entry) => entry.id !== id);
   return serve((call: Call) => {
@@ -76,7 +86,7 @@ function fakeServer(start: MemorySuggestionsState, outcome: 'added' | 'full' = '
     }
     if (id && path.endsWith('/accept')) {
       const target = state.suggestions.find((entry) => entry.id === id)!.target;
-      if (outcome === 'added') state = { ...state, suggestions: without(id) };
+      if (outcome !== 'full') state = { ...state, suggestions: without(id) };
       return {
         body: {
           result: result({
@@ -127,9 +137,7 @@ describe('memory suggestions', () => {
     expect(onOpenChat).toHaveBeenCalledWith('chat-1');
     const hers = within(await card(SEVERITY));
     expect(hers.getByText('Juniper')).toBeTruthy();
-    expect(
-      hers.getByText('This goes against a line you already saved. Accepting keeps both.'),
-    ).toBeTruthy();
+    expect(hers.getByText('This goes against another suggestion.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Suggestions (2)' })).toBeTruthy();
     expect(screen.getByText(/Last looked .* · 3 chats read today\./)).toBeTruthy();
   });
@@ -153,6 +161,22 @@ describe('memory suggestions', () => {
       `POST /${FOR_JUNIPER.id}/accept`,
       expect.stringMatching(/^POST \/api\/memory\/commands\/.+\/undo$/),
     ]);
+  });
+
+  it('offers an update of a saved line, sends that line and undoes the change', async () => {
+    const calls = fakeServer(stateOf({ suggestions: [UPDATE] }), 'updated');
+    show();
+    const update = within(await card(EMOJI));
+    expect(update.getByText('Updates your line “Never use emoji”')).toBeTruthy();
+    fireEvent.click(update.getByRole('button', { name: `Update for About me: ${EMOJI}` }));
+    const undo = await screen.findByRole('button', { name: 'Undo the change about you' });
+    expect(screen.getByText('Updated a line about you')).toBeTruthy();
+    expect(calls.at(-1)!.body).toEqual({
+      operationId: expect.any(String),
+      lineId: uuid(7300),
+    });
+    fireEvent.click(undo);
+    await screen.findByText('Change undone');
   });
 
   it('saves an edited line and keeps the card when it cannot be saved', async () => {
