@@ -9,12 +9,8 @@ import {
   holdApproval,
 } from '../persistence/approvals.ts';
 import { retrySparkAction } from '../persistence/spark-results.ts';
-import {
-  RevertConflictError,
-  RunNotFoundError,
-  revertRun,
-  runChanges,
-} from '../projects/run-changes.ts';
+import { RevertConflictError, RunNotFoundError, runChanges } from '../projects/run-changes.ts';
+import { revertRun, runRevertCheck } from '../projects/run-revert.ts';
 import { decideRailFlag } from '../projects/rail-flag-decision.ts';
 import { RailFlagNotFoundError } from '../persistence/rail-flags.ts';
 import { paramId, parseBody } from './validation.ts';
@@ -48,6 +44,10 @@ export function approvalRoutes({ db, workspaceId }: ApprovalRouteDeps): Router {
 
   router.get('/runs/:id/changes', async (req, res) => {
     res.json(await runChanges(db, workspaceId, paramId(req)));
+  });
+
+  router.get('/runs/:id/revert-check', async (req, res) => {
+    res.json(await runRevertCheck(db, workspaceId, paramId(req)));
   });
 
   router.post('/runs/:id/revert', async (req, res) => {

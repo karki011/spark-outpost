@@ -1,7 +1,8 @@
 import type { RailFlag, RailFlagDecision } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
 import { getRailFlag, revertTargetRun, settleRailFlag } from '../persistence/rail-flags.ts';
-import { RevertConflictError, revertRun } from './run-changes.ts';
+import { RevertConflictError } from './run-changes.ts';
+import { revertRun } from './run-revert.ts';
 
 export async function decideRailFlag(
   db: Queryable,

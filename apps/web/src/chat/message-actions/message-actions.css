@@ -66,7 +66,8 @@
   margin-right: 6px;
 }
 .turn-foot > .revert-confirm,
-.turn-foot > .revert-done {
+.turn-foot > .revert-done,
+.turn-foot > .revert-skipped {
   flex-basis: 100%;
 }
 .turn-foot > .fb {

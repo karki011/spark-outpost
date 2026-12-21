@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChatWorkspace } from '@spark-outpost/contracts';
 import { liveChatWorktree, primaryChatWorktree } from '../src/persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
-import { revertRun } from '../src/projects/run-changes.ts';
+import { revertRun } from '../src/projects/run-revert.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
