@@ -181,7 +181,6 @@ export async function checkBeforeReport(
   if (ended.ask.kind !== 'task') return { wait: false };
   const rounds = await roundsOf(db, ended.ask.id);
   const step = checkStep({
-    turnRunId: ended.ask.runId,
     turnSucceeded: ended.runStatus === 'succeeded',
     check: rounds.check,
     confirm: rounds.confirm,

@@ -224,3 +224,21 @@ export async function openRoundsOf(
   );
   return rows.map((row) => ({ id: row.id, chatId: row.chat_id }));
 }
+
+export async function strayCheckChats(
+  db: Queryable,
+  branchPrefix: string,
+): Promise<{ id: string; workspaceId: string }[]> {
+  const { rows } = await db.query<{ id: string; workspace_id: string }>(
+    `SELECT DISTINCT c.id, c.workspace_id FROM conversations c
+     JOIN chat_worktrees cw ON cw.conversation_id = c.id AND cw.removed_at IS NULL
+     WHERE c.kind = 'crew' AND starts_with(cw.branch, $1)
+       AND cw.created_at < now() - interval '2 minutes'
+       AND NOT EXISTS (
+         SELECT 1 FROM thread_checks k
+         WHERE k.chat_id = c.id AND k.state IN ('pending', 'running')
+       )`,
+    [branchPrefix],
+  );
+  return rows.map((row) => ({ id: row.id, workspaceId: row.workspace_id }));
+}

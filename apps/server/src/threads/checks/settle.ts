@@ -2,6 +2,7 @@ import { removeChat } from '../../crew-flows/test-run.ts';
 import type { Db } from '../../persistence/db.ts';
 import {
   endedRounds,
+  strayCheckChats,
   settleRound,
   usageOfChat,
   type RoundSettlement,
@@ -9,6 +10,7 @@ import {
 } from '../../persistence/thread-checks.ts';
 import { CHECK_INTERRUPTED } from './step.ts';
 import { reviewOutcome } from './prompt.ts';
+import { CHECK_BRANCH_PREFIX } from './start.ts';
 
 export const CHECK_STOPPED = 'The check was stopped';
 export const CHECK_NO_LONGER_NEEDED = 'The thread no longer waits for this check';
@@ -45,6 +47,14 @@ export async function settleEndedRounds(db: Db): Promise<void> {
   for (const round of await endedRounds(db)) {
     await settleOne(db, round).catch((error: unknown) => {
       console.error('A thread check was not settled', error);
+    });
+  }
+}
+
+export async function removeStrayCheckChats(db: Db): Promise<void> {
+  for (const chat of await strayCheckChats(db, CHECK_BRANCH_PREFIX)) {
+    await removeChat({ db, workspaceId: chat.workspaceId }, chat.id).catch((error: unknown) => {
+      console.error('A thread check chat was not removed', error);
     });
   }
 }

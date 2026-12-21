@@ -6,17 +6,28 @@ import { ThreadError } from '../../persistence/threads.ts';
 export const SKIPPED_BY_YOU = 'Skipped by you';
 export const NOT_CHECKING = 'This thread is not being checked.';
 
-export async function skipCheck(db: Db, workspaceId: string, threadId: string): Promise<void> {
+export async function endOpenChecks(
+  db: Db,
+  workspaceId: string,
+  threadId: string,
+  reason: string,
+): Promise<boolean> {
   const rounds = await openRoundsOf(db, threadId);
-  if (rounds.length === 0) throw new ThreadError(NOT_CHECKING);
   for (const round of rounds) {
-    const skipped = await settleRound(db, round.id, {
+    const ended = await settleRound(db, round.id, {
       state: 'skipped',
       findings: [],
-      reason: SKIPPED_BY_YOU,
+      reason,
       tokens: null,
       costUsd: null,
     });
-    if (skipped && round.chatId) await removeChat({ db, workspaceId }, round.chatId);
+    if (ended && round.chatId) await removeChat({ db, workspaceId }, round.chatId);
+  }
+  return rounds.length > 0;
+}
+
+export async function skipCheck(db: Db, workspaceId: string, threadId: string): Promise<void> {
+  if (!(await endOpenChecks(db, workspaceId, threadId, SKIPPED_BY_YOU))) {
+    throw new ThreadError(NOT_CHECKING);
   }
 }

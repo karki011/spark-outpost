@@ -14,7 +14,6 @@ export interface CheckRound {
 }
 
 export interface StepFacts {
-  turnRunId: string | null;
   turnSucceeded: boolean;
   check: CheckRound | null;
   confirm: CheckRound | null;
@@ -93,8 +92,7 @@ export function checkStep(facts: StepFacts): CheckStep {
   if (check === null) return { action: 'plan' };
   if (!settled(check)) return { action: 'wait' };
   if (check.state !== 'done') return { action: 'report', check: notChecked(check) };
-  if (check.fixRunId !== null && check.fixRunId === facts.turnRunId) return afterFix(facts, check);
-  if (check.fixRunId !== null) return { action: 'wait' };
+  if (check.fixRunId !== null) return afterFix(facts, check);
   const found = blocking(check.findings);
   if (found.length === 0) {
     return {

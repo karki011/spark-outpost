@@ -17,7 +17,7 @@ function round(change: Partial<CheckRound> = {}): CheckRound {
 }
 
 function facts(change: Partial<StepFacts> = {}): StepFacts {
-  return { turnRunId: 'task', turnSucceeded: true, check: null, confirm: null, ...change };
+  return { turnSucceeded: true, check: null, confirm: null, ...change };
 }
 
 describe('checkStep', () => {
@@ -53,30 +53,26 @@ describe('checkStep', () => {
     });
   });
 
-  it('waits on a turn that is not the fix turn once a fix was sent', () => {
+  it('treats a later turn of the task, such as a nudge, as the end of the fix round', () => {
     const check = round({ findings: [high], fixRunId: 'fix' });
-    expect(checkStep(facts({ check }))).toEqual({ action: 'wait' });
+    expect(checkStep(facts({ check }))).toEqual({ action: 'confirm' });
   });
 
   it('confirms after the fix turn succeeds, then waits for the confirmation', () => {
     const check = round({ findings: [high], fixRunId: 'fix' });
-    expect(checkStep(facts({ turnRunId: 'fix', check }))).toEqual({ action: 'confirm' });
+    expect(checkStep(facts({ check }))).toEqual({ action: 'confirm' });
     const confirm = round({ state: 'running' });
-    expect(checkStep(facts({ turnRunId: 'fix', check, confirm }))).toEqual({ action: 'wait' });
+    expect(checkStep(facts({ check, confirm }))).toEqual({ action: 'wait' });
   });
 
   it('reports fixed when the confirmation finds none of them, open when some stay', () => {
     const check = round({ findings: [high, low], fixRunId: 'fix' });
-    const fixed = checkStep(
-      facts({ turnRunId: 'fix', check, confirm: round({ findings: [low] }) }),
-    );
+    const fixed = checkStep(facts({ check, confirm: round({ findings: [low] }) }));
     expect(fixed).toEqual({
       action: 'report',
       check: { verdict: 'fixed', reviewer, found: 1, open: [], others: [low], reason: null },
     });
-    const open = checkStep(
-      facts({ turnRunId: 'fix', check, confirm: round({ findings: [high] }) }),
-    );
+    const open = checkStep(facts({ check, confirm: round({ findings: [high] }) }));
     expect(open).toEqual({
       action: 'report',
       check: { verdict: 'open', reviewer, found: 1, open: [high], others: [low], reason: null },
@@ -85,7 +81,7 @@ describe('checkStep', () => {
 
   it('reports the findings open without confirming when the fix turn fails', () => {
     const check = round({ findings: [high], fixRunId: 'fix' });
-    expect(checkStep(facts({ turnRunId: 'fix', turnSucceeded: false, check }))).toEqual({
+    expect(checkStep(facts({ turnSucceeded: false, check }))).toEqual({
       action: 'report',
       check: {
         verdict: 'open',
@@ -101,7 +97,7 @@ describe('checkStep', () => {
   it('reports the findings open when the confirmation does not finish', () => {
     const check = round({ findings: [high], fixRunId: 'fix' });
     const confirm = round({ state: 'failed', reason: null });
-    expect(checkStep(facts({ turnRunId: 'fix', check, confirm }))).toEqual({
+    expect(checkStep(facts({ check, confirm }))).toEqual({
       action: 'report',
       check: {
         verdict: 'open',

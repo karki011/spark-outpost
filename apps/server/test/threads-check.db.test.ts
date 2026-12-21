@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { insertChatAsk, markChatAskDelivered } from '../src/persistence/chat-asks.ts';
+import { deleteConversation } from '../src/persistence/conversation-actions.ts';
 import { getThread, threadRows } from '../src/persistence/threads.ts';
 import { runCommand } from '../src/setup/command.ts';
 import { memorySecretStore } from '../src/setup/secrets.ts';
@@ -223,6 +224,61 @@ describe('checking a thread before its report', { timeout: 120_000 }, () => {
     expect(sent?.body).toContain('Check: Checked by 6 Astra · 1 problem fixed in one round');
     expect(sent?.body).toContain('- [Low] Rename x.');
     expect(sent?.body).toContain('Changed: notes.txt');
+  });
+
+  it('ends the fix round on a nudge that follows a fix reply with no result', async () => {
+    const { api, askId, runId } = await setUp('nudged');
+    await pass();
+    const [check] = await checksOf(askId);
+    await finishTurn(
+      t,
+      check!.run_id!,
+      'succeeded',
+      '[High] notes.txt:1 Wrong day.\nVerdict: findings',
+    );
+    await pass();
+    const fix = (await turnsOf(t, api)).find((turn) => turn.id !== runId)!;
+    await t.db.query('UPDATE chat_asks SET result_nudges = $2 WHERE id = $1', [
+      askId,
+      RESULT_NUDGES_MAX - 1,
+    ]);
+
+    await finishTurn(t, fix.id, 'succeeded', 'I changed it.');
+    await pass();
+
+    const nudge = (await turnsOf(t, api)).find((turn) => ![runId, fix.id].includes(turn.id))!;
+    expect(nudge).toBeDefined();
+    expect(await checksOf(askId)).toHaveLength(1);
+    await finishTurn(t, nudge.id, 'succeeded', FIX_REPLY);
+    await t.db.query('UPDATE runs SET snapshot_end_ref = $2 WHERE id = $1', [
+      nudge.id,
+      check!.snapshot_ref,
+    ]);
+    await pass();
+
+    expect((await checksOf(askId))[1]).toMatchObject({ round: 'confirm', state: 'running' });
+  });
+
+  it('removes the reviewer’s chat and copy when the thread is deleted during its check', async () => {
+    const { api, askId } = await setUp('deleted');
+    await pass();
+    const [check] = await checksOf(askId);
+    const run = await checkRunOf(check!);
+
+    await deleteConversation(t.db, t.workspaceId, api);
+    await t.db.query(
+      `UPDATE chat_worktrees SET created_at = now() - interval '5 minutes'
+       WHERE conversation_id = $1`,
+      [check!.chat_id],
+    );
+    await pass();
+
+    expect(await checksOf(askId)).toEqual([]);
+    expect(existsSync(run.path)).toBe(false);
+    const { rowCount } = await t.db.query('SELECT 1 FROM conversations WHERE id = $1', [
+      check!.chat_id,
+    ]);
+    expect(rowCount).toBe(0);
   });
 
   it('reports the work as not checked when the check run is stopped', async () => {
