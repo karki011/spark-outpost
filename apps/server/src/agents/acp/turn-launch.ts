@@ -312,6 +312,7 @@ export async function spawnConnection(
       acpV2: turn.acpV2,
       tracksBackground: definition.cli === 'claude',
       cliDelivery: await claudeCliDelivery(located),
+      holdsAcceptEdits: definition.id === 'claude',
       key: plan.key,
       cleanup,
     });

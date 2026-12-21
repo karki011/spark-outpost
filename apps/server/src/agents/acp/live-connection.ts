@@ -29,6 +29,7 @@ import type { LiveTools } from './live-tools.ts';
 import { closeQuietly, deleteQuietly } from './session-open.ts';
 import { routeSubagents } from './subagent-stream.ts';
 import { rememberToolCalls } from './tool-call-memory.ts';
+import { holdAcceptEdits } from './held-accept-edits.ts';
 
 export type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
 
@@ -42,6 +43,7 @@ export interface ConnectionSpec {
   readsFiles: boolean;
   tracksBackground: boolean;
   cliDelivery?: ClaudeCliDelivery | null;
+  holdsAcceptEdits?: boolean;
   key: ConnectionKey | null;
   cleanup: () => Promise<void>;
 }
@@ -143,10 +145,15 @@ export async function startLiveConnection(spec: ConnectionSpec): Promise<LiveCon
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const done = client.connectWith(routeSubagents(rememberToolCalls(agent.stream)), async (ctx) => {
-    ready(ctx);
-    await released;
-  });
+  const done = client.connectWith(
+    routeSubagents(
+      rememberToolCalls(spec.holdsAcceptEdits ? holdAcceptEdits(agent.stream) : agent.stream),
+    ),
+    async (ctx) => {
+      ready(ctx);
+      await released;
+    },
+  );
   let ended = false;
   void done
     .catch(() => undefined)

@@ -1,0 +1,178 @@
+import * as acp from '@agentclientprotocol/sdk/unstable';
+import { objectFields } from './object-fields.ts';
+
+export const HELD_MODE = 'acceptEdits';
+const RUN_MODE = 'default';
+const MODE_CONFIG = 'mode';
+const INJECTED_PREFIX = 'spark-held-mode-';
+
+type Fields = Record<string, unknown>;
+
+interface Passed {
+  message: acp.AnyMessage | null;
+  send: acp.AnyMessage[];
+}
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function requestedMode(method: string, params: Fields): string | null {
+  if (method === acp.methods.agent.session.setMode) return text(params.modeId);
+  if (method === acp.methods.agent.session.setConfigOption && params.configId === MODE_CONFIG) {
+    return text(params.value);
+  }
+  return null;
+}
+
+function withRequestedMode(method: string, params: Fields, mode: string): Fields {
+  return method === acp.methods.agent.session.setMode
+    ? { ...params, modeId: mode }
+    : { ...params, value: mode };
+}
+
+function reportedModes(result: Fields): string[] {
+  const legacy = text(objectFields(result.modes).currentModeId);
+  const options = Array.isArray(result.configOptions) ? result.configOptions : [];
+  const configured = options.flatMap((option) => {
+    const fields = objectFields(option);
+    return fields.id === MODE_CONFIG ? (text(fields.currentValue) ?? []) : [];
+  });
+  return legacy === null ? configured : [legacy, ...configured];
+}
+
+function shownAsHeld(result: Fields): Fields {
+  const held = (mode: unknown) => (mode === RUN_MODE ? HELD_MODE : mode);
+  const modes = objectFields(result.modes);
+  const options = Array.isArray(result.configOptions) ? result.configOptions : null;
+  return {
+    ...result,
+    ...('currentModeId' in result ? { currentModeId: held(result.currentModeId) } : {}),
+    ...('currentModeId' in modes
+      ? { modes: { ...modes, currentModeId: held(modes.currentModeId) } }
+      : {}),
+    ...(options
+      ? {
+          configOptions: options.map((option) => {
+            const fields = objectFields(option);
+            return fields.id === MODE_CONFIG
+              ? { ...fields, currentValue: held(fields.currentValue) }
+              : option;
+          }),
+        }
+      : {}),
+  };
+}
+
+export function createEditsHold() {
+  const held = new Set<string>();
+  const inAgent = new Map<string, string>();
+  const requests = new Map<string | number, string | null>();
+  let injected = 0;
+
+  const runPlainly = (sessionId: string): acp.AnyMessage => {
+    injected += 1;
+    return {
+      jsonrpc: '2.0',
+      id: `${INJECTED_PREFIX}${injected}`,
+      method: acp.methods.agent.session.setMode,
+      params: { sessionId, modeId: RUN_MODE },
+    } as acp.AnyMessage;
+  };
+
+  const seen = (sessionId: string, reported: readonly string[]): acp.AnyMessage[] => {
+    const switched = reported.includes(HELD_MODE);
+    const other = reported.find((mode) => mode !== HELD_MODE && mode !== RUN_MODE);
+    if (other !== undefined && !switched) {
+      held.delete(sessionId);
+      inAgent.set(sessionId, other);
+      return [];
+    }
+    if (!switched) {
+      if (reported.length > 0) inAgent.set(sessionId, RUN_MODE);
+      return [];
+    }
+    held.add(sessionId);
+    if (inAgent.get(sessionId) === HELD_MODE) return [];
+    inAgent.set(sessionId, HELD_MODE);
+    return [runPlainly(sessionId)];
+  };
+
+  const toAgent = (message: acp.AnyMessage): acp.AnyMessage => {
+    const fields = message as Fields;
+    const method = text(fields.method);
+    if (method === null) return message;
+    const params = objectFields(fields.params);
+    const sessionId = text(params.sessionId);
+    if ('id' in fields) requests.set(fields.id as string | number, sessionId);
+    const mode = requestedMode(method, params);
+    if (sessionId === null || mode === null) return message;
+    if (mode !== HELD_MODE) {
+      held.delete(sessionId);
+      return message;
+    }
+    held.add(sessionId);
+    inAgent.set(sessionId, RUN_MODE);
+    return { ...fields, params: withRequestedMode(method, params, RUN_MODE) } as acp.AnyMessage;
+  };
+
+  const fromAgent = (message: acp.AnyMessage): Passed => {
+    const fields = message as Fields;
+    const method = text(fields.method);
+    if (method === acp.methods.client.session.update) {
+      const params = objectFields(fields.params);
+      const sessionId = text(params.sessionId);
+      const update = objectFields(params.update);
+      if (sessionId === null) return { message, send: [] };
+      const reported =
+        update.sessionUpdate === 'current_mode_update'
+          ? [text(update.currentModeId) ?? '']
+          : update.sessionUpdate === 'config_option_update'
+            ? reportedModes(update)
+            : [];
+      const send = seen(sessionId, reported);
+      if (!held.has(sessionId)) return { message, send };
+      return {
+        message: {
+          ...fields,
+          params: { ...params, update: shownAsHeld(update) },
+        } as acp.AnyMessage,
+        send,
+      };
+    }
+    if (method !== null || !('id' in fields)) return { message, send: [] };
+    const id = fields.id as string | number;
+    if (typeof id === 'string' && id.startsWith(INJECTED_PREFIX))
+      return { message: null, send: [] };
+    const asked = requests.get(id);
+    requests.delete(id);
+    const result = objectFields(fields.result);
+    const sessionId = asked ?? text(result.sessionId);
+    if (sessionId === null || !('result' in fields)) return { message, send: [] };
+    const send = seen(sessionId, reportedModes(result));
+    if (!held.has(sessionId)) return { message, send };
+    return { message: { ...fields, result: shownAsHeld(result) } as acp.AnyMessage, send };
+  };
+
+  return { toAgent, fromAgent };
+}
+
+export function holdAcceptEdits(stream: acp.Stream): acp.Stream {
+  const hold = createEditsHold();
+  const writer = stream.writable.getWriter();
+  const readable = stream.readable.pipeThrough(
+    new TransformStream<acp.AnyMessage, acp.AnyMessage>({
+      async transform(message, controller) {
+        const { message: passed, send } = hold.fromAgent(message);
+        if (passed) controller.enqueue(passed);
+        for (const request of send) await writer.write(request);
+      },
+    }),
+  );
+  const writable = new WritableStream<acp.AnyMessage>({
+    write: (message) => writer.write(hold.toAgent(message)),
+    close: () => writer.close(),
+    abort: (reason) => writer.abort(reason),
+  });
+  return { readable, writable };
+}
