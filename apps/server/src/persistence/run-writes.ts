@@ -1,5 +1,7 @@
 import type { Queryable } from './db.ts';
 
+const ACTIVE = "('queued', 'running', 'awaiting_approval')";
+
 export interface RunWrites {
   paths: string[];
   ranShell: boolean;
@@ -16,10 +18,12 @@ export async function overlappingRunsOnRoot(
      JOIN conversations c ON c.id = r.conversation_id
      JOIN conversations oc ON oc.workspace_id = c.workspace_id
      JOIN runs other ON other.conversation_id = oc.id
-     WHERE r.id = $1 AND other.id <> r.id AND other.parent_run_id IS NULL
+     WHERE r.id = $1 AND oc.id <> c.id AND other.parent_run_id IS NULL
        AND other.snapshot_root = $2 AND other.snapshot_kind IS NOT NULL
-       AND COALESCE(other.started_at, other.created_at) < COALESCE(r.finished_at, now())
-       AND COALESCE(other.finished_at, now()) > COALESCE(r.started_at, r.created_at)
+       AND other.started_at IS NOT NULL
+       AND other.started_at < COALESCE(r.finished_at, now())
+       AND (other.finished_at > COALESCE(r.started_at, r.created_at)
+            OR (other.finished_at IS NULL AND other.status IN ${ACTIVE}))
      ORDER BY other.created_at, other.id`,
     [runId, root],
   );

@@ -126,4 +126,19 @@ describe('two chats working in one checkout', { timeout: 60_000 }, () => {
     await expect(revertRun(t.db, t.workspaceId, first.runId)).rejects.toThrow(AMBIGUOUS_REASON);
     expect(await read(first.root, 'notes.txt')).toBe('parent notes\n');
   });
+
+  it('ignores runs that ended before it and earlier turns of its own chat', async () => {
+    const parent = await openChat(t, { root: repo });
+    const thread = await openChat(t, { root: repo });
+    await turnIn(thread, { write: { 'thread.txt': 'thread work\n' } });
+    const earlier = await turnIn(parent, { write: { 'notes.txt': 'parent notes\n' } });
+    await t.db.query(`UPDATE runs SET status = 'running', finished_at = NULL WHERE id = $1`, [
+      earlier.runId,
+    ]);
+    const later = await turnIn(parent, { unannounced: { 'later.txt': 'unrecorded\n' } });
+
+    const listed = await runChanges(t.db, t.workspaceId, later.runId);
+    expect(paths(listed.files)).toEqual(['later.txt']);
+    expect(listed.revertible).toBe(true);
+  });
 });
