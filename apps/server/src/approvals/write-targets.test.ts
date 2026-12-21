@@ -150,6 +150,34 @@ describe('placedWriteTargets', () => {
     });
   });
 
+  it('skips the separate value of a valued install option in directory mode', () => {
+    expect(at('install -m 0755 -d build')).toEqual(['/repo/build']);
+    expect(at('install -o "$USER" -g staff -d build')).toEqual(['/repo/build']);
+    expect(at('install -dm 0755 build')).toEqual(['/repo/build']);
+    expect(at('install -m0755 -d build')).toEqual(['/repo/build']);
+    expect(at('install --mode 0755 --owner $U -d build')).toEqual(['/repo/build']);
+    expect(at('install --mode=0755 -d build')).toEqual(['/repo/build']);
+    expect(at('install -m $MODE -d .git/hooks')).toEqual(['/repo/.git/hooks']);
+  });
+
+  it('places the destdir of BSD install -D as a write root', () => {
+    expect(placed('install -D/etc/$X -d local')?.byLiteralPart).toContain('/etc/spark-unknown');
+    expect(placed('install -D /etc/$X -d local')).toEqual({
+      known: ['/repo/local'],
+      byLiteralPart: ['/etc/spark-unknown'],
+    });
+    expect(at('install -D /etc a.txt dist/a.txt')).toEqual(['/repo/dist/a.txt', '/etc']);
+  });
+
+  it('places an install long option it does not know outside the camp', () => {
+    expect(placed('install --dir /etc/$X local')).toEqual({
+      known: ['/repo/local', '/spark-unknown-parent'],
+      byLiteralPart: [],
+    });
+    expect(at('install --verbose --directory build')).toEqual(['/repo/build']);
+    expect(at('install --verb a.txt dist')).toEqual(['/repo/dist', '/spark-unknown-parent']);
+  });
+
   it('uses the last target directory, as cp, mv, ln and install do', () => {
     expect(placed('cp -t /tmp/first -t /etc/$X a')).toEqual({
       known: [],

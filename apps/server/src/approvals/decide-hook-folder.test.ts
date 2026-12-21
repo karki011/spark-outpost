@@ -64,6 +64,7 @@ const INTO_HOOKS: [string, string][] = [
   ['cp --target-directory=.git/hooks pre-commit', '.git/hooks'],
   ['mv x .git/hooks/', '.git/hooks'],
   ['install -m 755 pre-commit .git/hooks', '.git/hooks'],
+  ['install -m $MODE -d .git/hooks', '.git/hooks'],
   ['ln -s ../../tools/pre-commit .git/hooks', '.git/hooks'],
   ['ln -s ../../tools/pre-commit .git/hooks/pre-commit', '.git/hooks/pre-commit'],
   ['rsync -a hooks/ .git/hooks/', '.git/hooks'],

@@ -57,7 +57,31 @@ const TARGET_DIRECTORY_PROGRAMS: ReadonlyMap<string, ShortOptions> = new Map([
   ['ln', { plain: 'bdFfiLnPrsTv', valued: 'S' }],
   ['install', { plain: 'bCcDdpsTvZ', valued: 'gmoS' }],
 ]);
-const LAST_OPERAND_WRITERS = new Set(['cp', 'ln', 'install']);
+const LAST_OPERAND_WRITERS = new Set(['cp', 'ln']);
+const INSTALL_VALUED = 'gmoStD';
+const INSTALL_LONG_VALUED = new Set([
+  '--group',
+  '--mode',
+  '--owner',
+  '--strip-program',
+  '--suffix',
+  '--target-directory',
+]);
+const INSTALL_LONG = new Set([
+  ...INSTALL_LONG_VALUED,
+  '--backup',
+  '--compare',
+  '--context',
+  '--debug',
+  '--directory',
+  '--help',
+  '--no-target-directory',
+  '--preserve-context',
+  '--preserve-timestamps',
+  '--strip',
+  '--verbose',
+  '--version',
+]);
 const LONG_TARGET = '--target-directory';
 
 interface TargetDirectory {
@@ -136,14 +160,61 @@ function clusterHas(arg: string, letter: string, options: ShortOptions): boolean
   return false;
 }
 
+interface InstallArgs {
+  operands: string[];
+  roots: string[];
+}
+
+function installCluster(arg: string, next: string | undefined, found: InstallArgs): number {
+  for (let index = 1; index < arg.length; index += 1) {
+    const letter = arg[index]!;
+    if (!INSTALL_VALUED.includes(letter)) continue;
+    const attached = arg.slice(index + 1);
+    const value = attached || next;
+    if (letter === 'D' && value !== undefined) found.roots.push(value);
+    return attached ? 0 : 1;
+  }
+  return 0;
+}
+
+function installLong(arg: string, found: InstallArgs): number {
+  const [option, value] = arg.split(/=(.*)/s);
+  if (!INSTALL_LONG.has(option!)) found.roots.push(ABOVE_UNKNOWN);
+  return value === undefined && INSTALL_LONG_VALUED.has(option!) ? 1 : 0;
+}
+
+function installArgs(args: readonly string[]): InstallArgs {
+  const found: InstallArgs = { operands: [], roots: [] };
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (arg === '--') {
+      found.operands.push(...args.slice(index + 1));
+      break;
+    }
+    if (arg.startsWith('--')) index += installLong(arg, found);
+    else if (arg.startsWith('-') && arg !== '-')
+      index += installCluster(arg, args[index + 1], found);
+    else found.operands.push(arg);
+  }
+  return found;
+}
+
+function installWords(args: readonly string[], options: ShortOptions): string[] {
+  const found = installArgs(args);
+  const target = targetDirectory(args, options);
+  if (target) return [...withTarget('install', target), ...found.roots];
+  if (directoryMode(args, options)) return [...found.operands, ...found.roots];
+  return [...found.operands.slice(-1), ...found.roots];
+}
+
 function programWords(program: readonly string[]): string[] {
   const name = programName(program);
   const args = program.slice(1);
   if (name === 'sed') return sedFiles(args);
   const options = TARGET_DIRECTORY_PROGRAMS.get(name);
+  if (name === 'install' && options) return installWords(args, options);
   const target = options ? targetDirectory(args, options) : null;
   if (target) return withTarget(name, target);
-  if (name === 'install' && options && directoryMode(args, options)) return operands(args);
   if (LAST_OPERAND_WRITERS.has(name)) return operands(args).slice(-1);
   if (WRITERS.has(name)) return operands(args);
   return [];
