@@ -39,7 +39,7 @@ export function useNavigationPins(phone: boolean, destinations: typeof VIEWS) {
     const saved = [...next];
     if (!phone && mode !== 'replace') {
       for (const [index, id] of (lists[key] ?? []).entries()) {
-        if (!available.has(id)) saved.splice(index, 0, id);
+        if (!pins.includes(id) && !saved.includes(id)) saved.splice(index, 0, id);
       }
     }
     try {

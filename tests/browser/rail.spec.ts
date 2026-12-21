@@ -106,6 +106,15 @@ test('unavailable shortcuts do not displace the sixth visible pin', async ({ pag
   await page.reload();
   await expect(rail.locator('[data-view="browser"]')).toBeVisible();
   await expect(rail.locator('[data-view="sparks"]')).toHaveCount(0);
+  await expect(rail.locator('[data-view="home"]')).toHaveCount(0);
+  await rail.click({ button: 'right' });
+  await sheet.getByText('Save').click();
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await rail.click({ button: 'right' });
+  await sheet.getByRole('button', { name: 'Remove Browser' }).click();
+  await sheet.getByText('Save').click();
+  await expect(rail.locator('[data-view="home"]')).toBeVisible();
 });
 
 test('reset clears even temporarily unavailable desktop shortcuts', async ({ page }) => {

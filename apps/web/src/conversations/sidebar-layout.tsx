@@ -233,7 +233,11 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   const { cramped, reportRoom } = useCrampedChat(width, closeDrawer);
   const floating = narrow || cramped;
   useEdgeSwipe(narrow, drawer, setDrawer);
-  useEscapeCloses(floating && drawer, closeDrawer);
+  const dismissDrawer = useCallback(() => {
+    focusAfterSwap = !!document.activeElement?.closest('nav.side');
+    closeDrawer();
+  }, [closeDrawer]);
+  useEscapeCloses(floating && drawer, dismissDrawer);
   const peek = useSidebarPeek(collapsed && !floating && !onBrowser);
   const closePeek = peek.close;
   useEscapeCloses(peek.shown, closePeek);
