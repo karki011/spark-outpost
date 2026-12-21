@@ -8,7 +8,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
   const { destinations, pins, savePins } = useNavigation();
   const [selected, setDraft] = useState(pins);
   const draft = selected.filter((id) => destinations.some((d) => d.id === id));
-  const [reset, setReset] = useState(false);
+  const [removed, setRemoved] = useState<Set<AppView> | 'replace'>(() => new Set());
   const [failed, setFailed] = useState(false);
   const choices = destinations.filter((d) => d.id !== 'chats');
   function move(id: AppView, delta: number) {
@@ -63,7 +63,10 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
                 type="button"
                 className="icon-btn"
                 aria-label={'Remove ' + item.label}
-                onClick={() => setDraft(draft.filter((p) => p !== id))}
+                onClick={() => {
+                  if (removed !== 'replace') setRemoved(new Set(removed).add(id));
+                  setDraft(draft.filter((p) => p !== id));
+                }}
               >
                 <StrokeIcon path="M5 12h14" />
               </button>
@@ -106,7 +109,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
           type="button"
           className="btn"
           onClick={() => {
-            setReset(true);
+            setRemoved('replace');
             setDraft(defaults(phone));
           }}
         >
@@ -116,7 +119,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
           type="button"
           className="btn primary"
           onClick={() => {
-            if (savePins(draft, reset ? 'replace' : undefined)) close();
+            if (savePins(draft, removed)) close();
             else setFailed(true);
           }}
         >

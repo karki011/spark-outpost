@@ -22,7 +22,7 @@ interface NavigationState extends NavigationProps {
   destinations: typeof VIEWS;
   shortcuts: AppView[];
   pins: AppView[];
-  savePins: (pins: AppView[], mode?: 'replace') => boolean;
+  savePins: (pins: AppView[], mode?: 'replace' | ReadonlySet<AppView>) => boolean;
   pin: (id: AppView) => boolean;
 }
 export const Context = createContext<NavigationState | null>(null);

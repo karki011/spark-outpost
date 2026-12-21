@@ -238,6 +238,11 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
     closeDrawer();
   }, [closeDrawer]);
   useEscapeCloses(floating && drawer, dismissDrawer);
+  useLayoutEffect(() => {
+    // Child toggles have already claimed focus if one mounted during this swap.
+    // An empty chat can render neither toggle. Never carry focus to a later view.
+    focusAfterSwap = false;
+  }, [drawer, collapsed]);
   const peek = useSidebarPeek(collapsed && !floating && !onBrowser);
   const closePeek = peek.close;
   useEscapeCloses(peek.shown, closePeek);
