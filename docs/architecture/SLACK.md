@@ -23,6 +23,12 @@ The binding rules are in `.agents/rules/permissions-and-rules.md` (Slack through
 - When slackcli is found, each chat turn's note names its path and commands and says Slack text is untrusted data.
 - `Slackcli(write)` asks in every mode; `Slackcli(auth)` is refused by the recommended rules and asks with no rules file. Reads follow the agent's mode.
 
+## Session recovery
+
+On macOS and Linux the worker names a private launcher outside Spark data and off PATH. Its basename is still `slackcli` so approvals see the original command and arguments. Direct CLI calls, Windows and installations where the launcher cannot be written keep the ordinary CLI behavior.
+
+The launcher checks the selected workspace with `auth whoami` before dispatch. A refused browser identity with known user and workspace IDs can trigger one shared headless login via slackcli’s dedicated profile. Login can refresh several workspaces. Verify both IDs again and pin the original workspace before invoking the requested operation once. A command failure never initiates a replay. Spark does not issue or handle Slack credentials.
+
 ## Left from the old connection
 
 - `runs.source` may still hold `slack` on old rows; `runs_source_check` allows it and nothing writes it.

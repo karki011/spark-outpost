@@ -6,7 +6,11 @@ const CHECK_MS = 20_000;
 const SIGN_IN_SECONDS = 300;
 
 const whoamiSchema = z.object({
-  status: z.enum(['ok', 'auth_failed', 'unreachable']),
+  status: z.enum(['ok', 'auth_failed', 'unreachable']).optional(),
+  auth_type: z.string().nullish(),
+  user_id: z.string().nullish(),
+  workspace_id: z.string().nullish(),
+  error: z.object({ http_status: z.number().optional() }).nullish().catch(null),
   workspace_name: z.string().nullish(),
   user: z.string().nullish(),
 });
@@ -23,7 +27,7 @@ export const runSlackcli: RunSlackcli = (file, args) =>
     );
   });
 
-export function parseWhoami(stdout: string): SlackcliAccount | null {
+export function identity(stdout: string) {
   let value: unknown;
   try {
     value = JSON.parse(stdout);
@@ -32,7 +36,21 @@ export function parseWhoami(stdout: string): SlackcliAccount | null {
   }
   const parsed = whoamiSchema.safeParse(value);
   if (!parsed.success) return null;
-  const { status, workspace_name: workspace, user } = parsed.data;
+  const data = parsed.data;
+  if (
+    data.status !== 'ok' &&
+    data.error?.http_status === 403 &&
+    (data.auth_type === 'browser' || !data.status)
+  ) {
+    return { ...data, status: 'auth_failed' as const };
+  }
+  return data.status ? { ...data, status: data.status } : null;
+}
+
+export function parseWhoami(stdout: string): SlackcliAccount | null {
+  const account = identity(stdout);
+  if (!account) return null;
+  const { status, workspace_name: workspace, user } = account;
   return { status, workspace: workspace ?? null, user: user ?? null };
 }
 
