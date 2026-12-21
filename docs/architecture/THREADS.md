@@ -335,7 +335,7 @@ CREATE INDEX chat_asks_waiting ON chat_asks (run_id) WHERE state = 'waiting';
 
 `0268` also adds `'chat'` to `chat_queue_origin_check` and `runs_source_check`.
 
-`0371_thread_results.sql` adds `chat_asks.stated_result jsonb` (what `spark_thread_result` recorded) and `chat_asks.result_nudges smallint NOT NULL DEFAULT 0` (the completion nudge count). Neither is in `chatAskSchema`; the server reads them by ask id.
+`0373_thread_results.sql` adds `chat_asks.stated_result jsonb` (what `spark_thread_result` recorded) and `chat_asks.result_nudges smallint NOT NULL DEFAULT 0` (the completion nudge count). Neither is in `chatAskSchema`; the server reads them by ask id.
 
 Notes:
 
