@@ -37,6 +37,7 @@ const CHAT_LIMIT = 200;
 const PROJECTS_WAIT_MS = 500;
 
 export interface SpeechIslandOptions {
+  chatsLoaded: boolean;
   chats: readonly ConversationSummary[];
   projects: readonly Project[];
   panel: Panel | null;
@@ -70,12 +71,13 @@ function projectRefs(projects: readonly Project[]): SpeechLists['projects'] {
 function useLists(
   chats: readonly ConversationSummary[],
   projects: readonly Project[],
-): SpeechLists {
+): SpeechLists & { sourcesPending: boolean } {
   const { connected, connections, inbox } = useTicketInbox();
   const tickets = connected ? inbox.data?.tickets : undefined;
   const sources = connections.data?.connections;
   return useMemo(
     () => ({
+      sourcesPending: connections.isPending,
       projects: projectRefs(projects),
       chats: chats
         .filter((chat) => !chat.archivedAt)
@@ -88,7 +90,7 @@ function useLists(
       })),
       sources: (sources ?? []).filter(ticketsFlowFrom).map((entry) => entry.source),
     }),
-    [chats, projects, tickets, sources],
+    [chats, projects, tickets, sources, connections.isPending],
   );
 }
 
@@ -275,6 +277,21 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
       return;
     }
     const projects = await freshProjects.current;
+    const cold = !latest.current.options.chatsLoaded || latest.current.lists.sourcesPending;
+    const initial = cold && text && matchCommand(text, latest.current.lists);
+    const pending = () => {
+      if (!initial) return false;
+      if (initial.intent === 'reply' || initial.intent === 'open')
+        return !latest.current.options.chatsLoaded;
+      return (
+        initial.intent === 'start_chat' && initial.ticket && latest.current.lists.sourcesPending
+      );
+    };
+    const deadline = performance.now() + 3000;
+    while (pending() && performance.now() < deadline) {
+      if (latest.current.state.listen?.id !== event.id) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     const { state: now, lists } = latest.current;
     if (now.listen?.id !== event.id) return;
     const names = projects ? { ...lists, projects } : lists;

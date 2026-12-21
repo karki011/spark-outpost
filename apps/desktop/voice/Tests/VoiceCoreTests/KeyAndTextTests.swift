@@ -38,6 +38,17 @@ import Testing
         #expect(keys.fn(down: true, at: 0.2) == nil)
     }
 
+    @Test func interruptedWatchClearsMissedReleasesAndEndsAHold() {
+        var keys = FnTwice(hold: true)
+        _ = keys.fn(down: true, at: 0)
+        #expect(keys.reset() == nil)
+        #expect(keys.fn(down: true, at: 0.1) == nil)
+        _ = keys.fn(down: false, at: 0.2)
+        #expect(keys.fn(down: true, at: 0.3) == .keyDown)
+        #expect(keys.reset() == .keyUp)
+        #expect(keys.reset() == nil)
+    }
+
     @Test func aThirdPressStartsAFreshPair() {
         var keys = FnTwice(hold: false)
         _ = keys.fn(down: true, at: 0)

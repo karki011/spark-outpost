@@ -50,6 +50,12 @@ public struct FnTwice {
         return nil
     }
 
+    public mutating func reset() -> KeyEvent? {
+        let release = holding
+        self = FnTwice(hold: hold)
+        return release ? .keyUp : nil
+    }
+
     public mutating func otherKey() {
         lastPress = nil
     }

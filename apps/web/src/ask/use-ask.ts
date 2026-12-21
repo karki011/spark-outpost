@@ -67,7 +67,9 @@ export function useAsk() {
     setAsks(asks.filter((entry) => !stored.has(entry.id)));
   }
   const send = (question: string, spoken = false) => {
-    ask.mutate({ id: crypto.randomUUID(), question, spoken });
+    const id = crypto.randomUUID();
+    ask.mutate({ id, question, spoken });
+    return id;
   };
   return { history, pages, asks, send, sending: ask.isPending, error: ask.error };
 }

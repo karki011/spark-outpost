@@ -60,6 +60,7 @@ export function createVoice(effects: VoiceEffects) {
   let registered: string | null = null;
   let shortcutFailed = false;
   let fnActive = false;
+  let fnPressedAt = 0;
   let fnTaken = false;
   let inputMonitoring = false;
   let accessibility = false;
@@ -85,6 +86,7 @@ export function createVoice(effects: VoiceEffects) {
     accessibility,
     fnSetting,
     fnActive,
+    fnPressedAt,
     fnTaken,
     shortcutFailed,
     model: store.state(settings.model).state,
@@ -103,6 +105,10 @@ export function createVoice(effects: VoiceEffects) {
     try {
       const answer = await helper.ask({ op: 'status' }, (message) => message.event === 'status');
       if (answer.event !== 'status') return;
+      if (answer.fnWatching === false) {
+        fnActive = false;
+        fnTaken = false;
+      }
       inputMonitoring = answer.inputMonitoring;
       accessibility = answer.accessibility === true;
       fnSetting = answer.fnSetting;
@@ -149,6 +155,7 @@ export function createVoice(effects: VoiceEffects) {
     const watching = want && answer?.event === 'keys';
     fnTaken = watching && answer?.event === 'keys' && answer.taking === true;
     fnActive = watching && (!take || fnTaken);
+    if (want && !fnActive) effects.log('Voice Fn twice could not start the key monitor.');
     if (watching && !fnActive) helper.send({ op: 'keys', fn: false, hold: false, take: false });
   };
 
@@ -225,7 +232,11 @@ export function createVoice(effects: VoiceEffects) {
 
   const route = (message: VoiceHelperMessage) => {
     if (message.event === 'fn_twice' || message.event === 'key_down') {
-      if (fnActive) press();
+      if (fnActive && settings.enabled && settings.shortcutMode === 'fn' && !effects.locked()) {
+        fnPressedAt = Date.now();
+        press();
+        publish();
+      }
       return;
     }
     if (message.event === 'key_up') return release();
@@ -275,11 +286,16 @@ export function createVoice(effects: VoiceEffects) {
 
   return {
     async status(): Promise<VoiceStatus> {
-      const before = `${fnSetting} ${accessibility}`;
+      const before = `${fnSetting} ${accessibility} ${inputMonitoring}`;
       await refreshHelperStatus();
-      if (`${fnSetting} ${accessibility}` !== before || !fnActive) await watchKeys();
+      if (`${fnSetting} ${accessibility} ${inputMonitoring}` !== before || !fnActive)
+        await watchKeys();
       await store.refresh();
       return snapshot();
+    },
+
+    async resumeKeys() {
+      if (!disposed && settings.enabled && settings.shortcutMode === 'fn') await applyKeys();
     },
 
     async start() {
