@@ -10,6 +10,7 @@ import { recordAccount } from '../src/model-access/store.ts';
 import { insertChatAsk } from '../src/persistence/chat-asks.ts';
 import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
 import { getRun } from '../src/persistence/runs.ts';
+import { mentionableSparks } from '../src/persistence/spark-mentions.ts';
 import { usageWaitOf } from '../src/persistence/usage-waits.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
@@ -192,6 +193,7 @@ describe('a held thread task after the reset', { timeout: 60_000 }, () => {
       expect.stringContaining('Finished after the reset, resume note given.'),
     ]);
     const types = await eventTypes(t.db, runId);
+    expect(types.filter((type) => type === 'RUN_STARTED')).toHaveLength(2);
     expect(types.filter((type) => type === 'RUN_FINISHED')).toHaveLength(1);
     expect(types).not.toContain('RUN_ERROR');
   });
@@ -199,6 +201,12 @@ describe('a held thread task after the reset', { timeout: 60_000 }, () => {
   it('resumes from the saved prompt without handing off to a mentioned Spark again', async () => {
     await newSpark(t, 'Pip');
     const runId = await message('@Pip check the importer', true);
+    const chat = await t.db.query<{ conversation_id: string }>(
+      'SELECT conversation_id FROM runs WHERE id = $1',
+      [runId],
+    );
+    const mentionable = await mentionableSparks(t.db, chat.rows[0]!.conversation_id);
+    expect(mentionable.map((spark) => spark.name)).toContain('Pip');
     await t.db.query(`UPDATE runs SET usage_waits = 1, usage_wait_prompt = $2 WHERE id = $1`, [
       runId,
       'The saved prompt after the hand-off #usagelimitonce',
