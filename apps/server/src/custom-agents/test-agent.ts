@@ -6,6 +6,7 @@ import type {
   CustomAgentAuthMethod,
   CustomAgentProbe,
   CustomAgentSource,
+  CustomAgentTest,
   CustomAgentTestProblem,
 } from '@spark-outpost/contracts';
 import type { AgentLaunch } from '../agents/acp/agents.ts';
@@ -28,7 +29,11 @@ export interface AgentTestDeps {
   loginEnv?: LoginShellEnv | undefined;
   env?: Record<string, string> | undefined;
   timeoutMs?: number;
+  authenticate?: string;
+  signal?: AbortSignal;
 }
+
+const TEST_MESSAGE_MAX = 4000;
 
 const NOT_ACP =
   'It started but didn’t speak ACP. This is often a missing `acp` argument; check the arguments.';
@@ -36,11 +41,12 @@ const NOT_ACP =
 const INSTALLED_NOT_ACP =
   'It started but didn’t speak ACP, so this version may be broken. Ask its maker, or try a later version.';
 
-export function testMessage(
+export function testRecord(
   { problem, message }: Pick<AgentTestOutcome, 'problem' | 'message'>,
   source: CustomAgentSource,
-): string {
-  return source === 'registry' && problem === 'not_acp' ? INSTALLED_NOT_ACP : message;
+): CustomAgentTest {
+  const said = source === 'registry' && problem === 'not_acp' ? INSTALLED_NOT_ACP : message;
+  return { problem, message: said.slice(0, TEST_MESSAGE_MAX) };
 }
 
 async function runnable(path: string): Promise<'ok' | 'missing' | 'not_executable'> {
@@ -136,6 +142,8 @@ export async function testCustomAgent(
         env: login,
         ...(deps.acpV2 !== undefined ? { acpV2: deps.acpV2 } : {}),
         ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),
+        ...(deps.authenticate !== undefined ? { authenticate: deps.authenticate } : {}),
+        ...(deps.signal ? { signal: deps.signal } : {}),
         initialized: (value) => (init = value),
         opened: (value) => (session = value),
       },

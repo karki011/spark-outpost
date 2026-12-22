@@ -160,6 +160,13 @@ describe('custom agent options by category', () => {
     expect(settled(outputs)).toMatchObject({ model: 'large', effort: 'low' });
   });
 
+  it('chats with an agent that reports no models or modes', async () => {
+    const { text, error } = await run(customProvider({ FAKE_CUSTOM_STYLE: 'plain' }), 'hi');
+
+    expect(error).toBeNull();
+    expect(text).toContain('calls=new');
+  });
+
   it('never picks an option by its id when the agent gave it no category', async () => {
     const { text } = await run(customProvider({ FAKE_CUSTOM_STYLE: 'bare' }), 'hi', {
       settings: { effort: 'high' },

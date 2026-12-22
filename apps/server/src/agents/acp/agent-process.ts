@@ -1,3 +1,7 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProtocolObserver } from '../../providers/provider.ts';
@@ -26,6 +30,16 @@ export interface AgentProcess {
   kill(): Promise<void>;
 }
 
+function makeOwnFolder(): string {
+  const folder = mkdtempSync(join(tmpdir(), 'spark-outpost-agent-'));
+  writeFileSync(join(folder, 'package.json'), '{}');
+  return folder;
+}
+
+function removeOwnFolder(folder: string): Promise<void> {
+  return rm(folder, { recursive: true, force: true }).catch(() => undefined);
+}
+
 export function startAgentProcess(
   runKey: string | null,
   launch: AgentLaunch,
@@ -39,11 +53,12 @@ export function startAgentProcess(
 ): AgentProcess {
   const launchEnv = { ...env, ...launch.env };
   const spawn = () => {
+    const ownFolder = launch.ownFolder ? makeOwnFolder() : null;
     const started = runSandbox().spawn(runKey, {
       command: launch.command,
       args: launch.args,
       env: launchEnv,
-      cwd,
+      cwd: ownFolder ?? cwd,
       ownGroup,
     });
     const { child } = started;
@@ -57,7 +72,7 @@ export function startAgentProcess(
       child.once('error', reject);
       child.once('exit', (code, signal) => reject(new AgentExitedError(code, signal)));
     });
-    exited.catch(() => undefined);
+    exited.catch(() => (ownFolder ? removeOwnFolder(ownFolder) : undefined));
     const stream = acp.ndJsonStream(
       Writable.toWeb(child.stdin),
       Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,

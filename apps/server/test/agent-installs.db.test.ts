@@ -57,6 +57,27 @@ async function installed() {
   return (await commitAgentInstall(t.db, stored.install.id, installCommit()))!;
 }
 
+const checked = (
+  agentId: string,
+  updateAvailable: string,
+  checkedAt = new Date(),
+  installedVersion = '3.10.2',
+) =>
+  saveUpdateCheck(t.db, t.workspaceId, agentId, {
+    installedVersion,
+    updateAvailable,
+    updateNote: null,
+    checkedAt,
+  });
+
+async function updateTo(agentId: string, version: string, during?: () => Promise<void>) {
+  const plan = downloadPlan({ version, sha256: 'c'.repeat(64) });
+  const { id } = (await start(plan, agentId)).stored.install;
+  await toTesting(id, `/agents/kiro/${version}`);
+  await during?.();
+  return commitAgentInstall(t.db, id, installCommit());
+}
+
 const stateOf = async (id: string) =>
   (await getAgentInstall(t.db, t.workspaceId, id))?.install.state;
 
@@ -144,7 +165,7 @@ describe('agent installs', () => {
 
   it('leaves the old version in place until an update commits', async () => {
     const agent = await installed();
-    await saveUpdateCheck(t.db, t.workspaceId, agent.id, '3.10.2', '3.11.0', new Date());
+    await checked(agent.id, '3.11.0');
     const next = downloadPlan({ version: '3.11.0', sha256: 'b'.repeat(64) });
     const failed = (await start(next, agent.id)).stored.install.id;
     await toTesting(failed, '/agents/kiro/3.11.0');
@@ -177,6 +198,29 @@ describe('agent installs', () => {
       defaults: { model: 'small' },
     });
     expect(await customAgentIcon(t.db, t.workspaceId, agent.id)).toEqual(Buffer.from('png'));
+  });
+
+  it('forgets an older offer after an update, but not one found while it ran', async () => {
+    const agent = await installed();
+    await checked(agent.id, '3.11.0', new Date(Date.now() - 60_000));
+    expect((await updateTo(agent.id, '3.12.0'))?.updateAvailable).toBeNull();
+
+    const later = new Date(Date.now() + 60_000);
+    const updated = await updateTo(agent.id, '3.13.0', () =>
+      checked(agent.id, '3.14.0', later, '3.12.0'),
+    );
+    expect(updated?.updateAvailable).toBe('3.14.0');
+  });
+
+  it('does not bring back an earlier failure when a later install is removed', async () => {
+    const failed = (await start()).stored.install.id;
+    const failure = { step: 'starting', reason: 'offline', message: 'No connection.' } as const;
+    await failAgentInstall(t.db, failed, failure);
+    const agent = await installed();
+
+    await deleteCustomAgent(t.db, t.workspaceId, agent.id);
+
+    expect(await listAgentInstalls(t.db, t.workspaceId)).toEqual([]);
   });
 
   it('drops a running update when its agent is removed', async () => {
@@ -237,7 +281,7 @@ describe('agent installs', () => {
   it('ignores an update check for a version that is no longer installed', async () => {
     const agent = await installed();
 
-    await saveUpdateCheck(t.db, t.workspaceId, agent.id, '3.9.0', '3.10.2', new Date());
+    await checked(agent.id, '3.10.2', new Date(), '3.9.0');
 
     expect((await listCustomAgents(t.db, t.workspaceId))[0]?.updateAvailable).toBeNull();
   });

@@ -1,12 +1,12 @@
 import {
   agentInstallFailureSchema,
-  agentInstallTestSchema,
+  customAgentTestSchema,
   type AgentInstall,
   type AgentInstallFailure,
   type AgentInstallKind,
   type AgentInstallState,
   type AgentInstallStep,
-  type AgentInstallTest,
+  type CustomAgentTest,
 } from '@spark-outpost/contracts';
 import { installPlanSchema, type InstallPlan } from '../custom-agents/install/plan-schema.ts';
 import type { Queryable } from './db.ts';
@@ -63,7 +63,7 @@ function toStoredInstall(row: AgentInstallRow): StoredInstall {
       receivedBytes: Number(row.received_bytes),
       totalBytes: row.total_bytes === null ? null : Number(row.total_bytes),
       failure: row.failure === null ? null : agentInstallFailureSchema.parse(row.failure),
-      test: row.test === null ? null : agentInstallTestSchema.parse(row.test),
+      test: row.test === null ? null : customAgentTestSchema.parse(row.test),
       startedAt: row.created_at.toISOString(),
       finishedAt: row.finished_at?.toISOString() ?? null,
     },
@@ -166,7 +166,7 @@ export function failAgentInstall(
   db: Queryable,
   id: string,
   failure: AgentInstallFailure,
-  test: AgentInstallTest | null = null,
+  test: CustomAgentTest | null = null,
 ): Promise<StoredInstall | null> {
   return one(
     db,

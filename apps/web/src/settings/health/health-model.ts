@@ -1,5 +1,4 @@
 import {
-  agentRefusalWords,
   terminalModText,
   turnWatchText,
   wakeTime,
@@ -268,7 +267,7 @@ export function agentsHealth(agents: readonly InstalledAgent[]): HealthItem[] {
           : `${agent.name} needs ${agent.method}`,
         detail: missingFile
           ? `Open it and select Reinstall ${agent.version}.`
-          : agentRefusalWords(agent.method === 'uvx' ? 'needs_uvx' : 'needs_npx').detail,
+          : `Install ${agent.method === 'uvx' ? 'uv' : 'Node.js'}, then open the agent and select Look again. Its page links to the download.`,
         fix: OPEN_PROVIDERS,
       },
     ];

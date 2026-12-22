@@ -1,7 +1,8 @@
+import { existsSync, writeFileSync } from 'node:fs';
 import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 
-type Style = 'kiro' | 'opencode' | 'bare';
+type Style = 'kiro' | 'opencode' | 'bare' | 'plain';
 
 const style = (process.env.FAKE_CUSTOM_STYLE ?? 'kiro') as Style;
 const effortId = style === 'kiro' ? 'effortLevel' : 'effort';
@@ -12,6 +13,8 @@ const state: Record<string, string> = {
   [effortId]: 'medium',
   agentMode: 'build',
 };
+const signInFile = process.env.FAKE_CUSTOM_SIGN_IN_FILE;
+let signedIn = signInFile ? existsSync(signInFile) : !process.env.FAKE_CUSTOM_SIGNED_OUT;
 const pending = new Map<string, AbortController>();
 
 function select(id: string, name: string, category: string | null, values: string[]) {
@@ -35,6 +38,20 @@ function configOptions(): acp.SessionConfigOption[] {
     ]),
     select('agentMode', 'Mode', 'mode', ['build', 'review', 'read-only', 'ask-every-action']),
   ];
+}
+
+function authMethods(terminal: boolean): acp.AuthMethod[] {
+  const login = { id: 'login', name: 'Log in', type: 'terminal' as const, args: ['login'] };
+  const inside = { id: 'agent-login', name: 'Agent login' };
+  if (signInFile) return [inside, { id: 'agent-wait', name: 'Wait for the browser' }];
+  return terminal ? [login, inside] : [inside];
+}
+
+function authenticate(methodId: string): Promise<acp.AuthenticateResponse> {
+  if (methodId !== 'agent-login') return new Promise(() => undefined);
+  signedIn = true;
+  if (signInFile && !process.env.FAKE_CUSTOM_FORGETS) writeFileSync(signInFile, '');
+  return Promise.resolve({});
 }
 
 function permissionOptions(prompt: string): acp.PermissionOption[] {
@@ -88,18 +105,17 @@ async function promptTurn(
 
 acp
   .agent({ name: 'fake-custom-agent' })
-  .onRequest(acp.methods.agent.initialize, () => ({
+  .onRequest(acp.methods.agent.initialize, ({ params }) => ({
     protocolVersion: acp.PROTOCOL_VERSION,
     agentCapabilities: { loadSession: false },
     agentInfo: { name: 'fake-custom', version: '0.1.0' },
-    authMethods: [
-      { id: 'login', name: 'Log in', type: 'terminal' as const, args: ['login'] },
-      { id: 'agent-login', name: 'Agent login' },
-    ],
+    authMethods: authMethods(params.clientCapabilities?.auth?.terminal === true),
   }))
+  .onRequest(acp.methods.agent.authenticate, ({ params }) => authenticate(params.methodId))
   .onRequest(acp.methods.agent.session.new, () => {
-    if (process.env.FAKE_CUSTOM_SIGNED_OUT) throw acp.RequestError.authRequired();
+    if (!signedIn) throw acp.RequestError.authRequired();
     calls.push('new');
+    if (style === 'plain') return { sessionId: 'custom-session' };
     return { sessionId: 'custom-session', configOptions: configOptions() };
   })
   .onRequest(acp.methods.agent.session.setMode, (ctx) => {

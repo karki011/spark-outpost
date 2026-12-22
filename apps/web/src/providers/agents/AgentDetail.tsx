@@ -117,10 +117,7 @@ export function AgentDetail({ agent, density, onOpen, onStartChat }: AgentDetail
           <ConfigSection title="Test">
             <AgentTestSection
               agent={agent}
-              result={actions.result}
-              testing={actions.test.isPending}
-              error={actions.testError}
-              onTest={() => actions.test.mutate(agent.id)}
+              actions={actions}
               onStartChat={fromRegistry && installed?.state !== 'ready' ? undefined : onStartChat}
             />
           </ConfigSection>

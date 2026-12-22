@@ -27,16 +27,22 @@ const signedOut = probe({
 
 describe('custom agent status', () => {
   it('names each state in words', () => {
-    expect(agentStatus({ probe: null }).label).toBe('Not tested');
-    expect(agentStatus({ probe: probe() }).label).toBe('Connected · ACP agent');
-    expect(agentStatus({ probe: signedOut }).label).toBe('Needs sign-in');
-    expect(agentStatus({ probe: { ...signedOut, auth: [] } }).label).toBe('Not ready');
+    expect(agentStatus({ probe: null, lastTest: null }).label).toBe('Not tested');
+    expect(agentStatus({ probe: probe(), lastTest: null }).label).toBe('Connected · ACP agent');
+    expect(agentStatus({ probe: signedOut, lastTest: null }).label).toBe('Needs sign-in');
+    expect(agentStatus({ probe: { ...signedOut, auth: [] }, lastTest: null }).label).toBe(
+      'Not ready',
+    );
   });
 
   it('says what the agent offers', () => {
-    expect(offerLine({ probe: probe() })).toBe('Offers 2 models, effort and 1 mode');
-    expect(offerLine({ probe: probe({ efforts: [], modes: [] }) })).toBe('Offers 2 models');
-    expect(offerLine({ probe: signedOut })).toBeNull();
+    expect(offerLine({ probe: probe(), lastTest: null })).toBe(
+      'Offers 2 models, effort and 1 mode',
+    );
+    expect(offerLine({ probe: probe({ efforts: [], modes: [] }), lastTest: null })).toBe(
+      'Offers 2 models',
+    );
+    expect(offerLine({ probe: signedOut, lastTest: null })).toBeNull();
   });
 });
 

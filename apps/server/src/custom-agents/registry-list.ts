@@ -9,6 +9,7 @@ import {
 import type { RegistryInstalledAgent } from '../persistence/registry-agents.ts';
 import { displayPath } from '../projects/projects.ts';
 import { isProgram } from './found-agents.ts';
+import { confirmDigest } from './install/confirm-digest.ts';
 import { isBuiltInAgent, vendorLink } from './install/decide.ts';
 import { displayRuns } from './install/engine.ts';
 import type {
@@ -98,6 +99,7 @@ export function installedAgents(
       version: saved.plan.version,
       state: await installedAgentState(saved, programs),
       updateAvailable: saved.agent.updateAvailable,
+      updateNote: saved.updateNote,
       checkedAt: saved.checkedAt,
       signingTeam: saved.signingTeam,
       link: saved.plan.link,
@@ -138,5 +140,6 @@ export function installPreview(
     licenseLink: httpsLink(entry.license_url),
     link: vendorLink(entry),
     signingTeam,
+    confirm: plan && confirmDigest(plan, entry),
   };
 }

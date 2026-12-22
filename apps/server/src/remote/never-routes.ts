@@ -175,6 +175,8 @@ DELETE /api/custom-agents/:id
 POST /api/custom-agents/:id/test
 GET /api/custom-agents/found
 POST /api/custom-agents/:id/sign-in
+POST /api/custom-agents/:id/authenticate
+POST /api/custom-agents/:id/authenticate/cancel
 GET /api/custom-agents/registry
 POST /api/custom-agents/registry/refresh
 GET /api/custom-agents/registry/:registryId/preview

@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import type { AgentInstall, AgentInstallPreview } from '@spark-outpost/contracts';
+import type { AgentInstall, ConfirmedAgent } from '@spark-outpost/contracts';
 import { InstallConfirm } from './InstallConfirm.tsx';
 import { InstallProgress } from './InstallProgress.tsx';
 import type { InstallView } from './install-view.ts';
@@ -14,7 +14,7 @@ interface InstallPanelProps {
   current?: string | undefined;
   install: AgentInstall | null;
   actions: InstallActions;
-  onConfirm: (preview: AgentInstallPreview) => void;
+  onConfirm: (confirmed: ConfirmedAgent) => void;
   onConfirming: (open: boolean) => void;
   onRetry: (install: AgentInstall) => void;
   children?: ReactNode;

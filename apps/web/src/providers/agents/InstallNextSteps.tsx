@@ -1,4 +1,4 @@
-import type { AgentInstall, CustomAgent, CustomAgentTestResult } from '@spark-outpost/contracts';
+import type { AgentInstall, CustomAgent } from '@spark-outpost/contracts';
 import { CheckIcon } from '../../ui/icons.tsx';
 import { AgentTestSection } from './AgentTestSection.tsx';
 import { installedTitle } from './install-words.ts';
@@ -11,14 +11,6 @@ interface InstallNextStepsProps {
   onStartChat?: StartAgentChat | undefined;
   onOpen: () => void;
   onDismiss: () => void;
-}
-
-function installTestResult(
-  install: AgentInstall,
-  agent: CustomAgent,
-): CustomAgentTestResult | null {
-  if (!install.test) return null;
-  return { ok: install.test.problem === null, ...install.test, agent };
 }
 
 export function InstallNextSteps({
@@ -35,14 +27,7 @@ export function InstallNextSteps({
         <CheckIcon />
         <b>{installedTitle(install)}</b>
       </p>
-      <AgentTestSection
-        agent={agent}
-        result={actions.result ?? installTestResult(install, agent)}
-        testing={actions.test.isPending}
-        error={actions.testError}
-        onTest={() => actions.test.mutate(agent.id)}
-        onStartChat={onStartChat}
-      />
+      <AgentTestSection agent={agent} actions={actions} onStartChat={onStartChat} />
       <div className="agent-form-actions">
         <button type="button" className="btn ghost sm" onClick={onDismiss}>
           Done

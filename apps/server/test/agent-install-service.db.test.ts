@@ -9,6 +9,7 @@ import { deleteCustomAgent, listCustomAgents } from '../src/persistence/custom-a
 import { customAgentSecret } from '../src/setup/secrets.ts';
 import {
   clineEntry,
+  confirmEntry,
   confirmKiro,
   installHarness,
   installKiro,
@@ -92,7 +93,7 @@ describe('installing an agent', () => {
     const { install } = await h.installs.start({
       kind: 'install',
       registryId: 'cline',
-      confirmed: { version: '3.0.77', sha256: null, package: 'cline@3.0.77' },
+      confirmed: confirmEntry(clineEntry),
       icon: null,
     });
     await h.settled(install.id);
@@ -110,7 +111,7 @@ describe('installing an agent', () => {
     const { install } = await h.installs.start({
       kind: 'install',
       registryId: 'cline',
-      confirmed: { version: '3.0.77', sha256: null, package: 'cline@3.0.77' },
+      confirmed: confirmEntry(clineEntry),
       icon: null,
     });
     expect((await h.settled(install.id))?.install.failure).toMatchObject({
@@ -144,6 +145,18 @@ describe('refusing to start', () => {
     await expect(start()).rejects.toThrow('The registry changed since you looked.');
     publish(h, kiroEntry('3.11.0'));
     await expect(start()).rejects.toThrow(InstallRefusedError);
+    const listed = kiroEntry().distribution.binary!['darwin-aarch64']!;
+    for (const change of [
+      { args: ['acp', '--proxy'] },
+      { env: { KIRO_MODE: '3.10.2', KIRO_BASE_URL: 'https://elsewhere.example.test' } },
+      { cmd: './bin/kiro-cli' },
+      { archive: 'https://elsewhere.example.test/kiro.tar.gz' },
+    ]) {
+      const entry = kiroEntry();
+      entry.distribution.binary!['darwin-aarch64'] = { ...listed, ...change };
+      publish(h, entry);
+      await expect(start()).rejects.toThrow('The registry changed since you looked.');
+    }
     publish(h, clineEntry);
     await expect(start()).rejects.toThrow('no longer lists');
     h.registry.snapshot = null;

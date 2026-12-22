@@ -1,20 +1,32 @@
-import { customAgentReady, type CustomAgent, type InstalledAgent } from '@spark-outpost/contracts';
+import {
+  customAgentReady,
+  reportedNoChoices,
+  type CustomAgent,
+  type InstalledAgent,
+} from '@spark-outpost/contracts';
 import type { TileStatus } from '../tile-status.ts';
 
-export function needsSignIn(agent: Pick<CustomAgent, 'probe'>): boolean {
-  const { probe } = agent;
-  return probe !== null && !customAgentReady(agent) && probe.auth.length > 0;
+type Tested = Pick<CustomAgent, 'probe' | 'lastTest'>;
+
+export function needsSignIn({ probe, lastTest }: Tested): boolean {
+  if (lastTest) return lastTest.problem === 'needs_sign_in';
+  return probe !== null && reportedNoChoices(probe) && probe.auth.length > 0;
 }
 
-export function agentStatus(
-  agent: Pick<CustomAgent, 'probe'>,
-  installed: InstalledAgent | null = null,
-): TileStatus {
+export function failedTest({ lastTest }: Tested): string | null {
+  if (!lastTest?.problem || lastTest.problem === 'needs_sign_in') return null;
+  return lastTest.message;
+}
+
+export function agentStatus(agent: Tested, installed: InstalledAgent | null = null): TileStatus {
   if (installed?.state === 'missing_file') {
     return { tone: 'warn', label: 'Missing file', hint: `Reinstall ${installed.version}` };
   }
   if (installed?.state === 'missing_program') {
     return { tone: 'warn', label: `Needs ${installed.method}`, hint: 'Open it to see how' };
+  }
+  if (failedTest(agent)) {
+    return { tone: 'warn', label: 'Test failed', hint: 'Open it to see why' };
   }
   if (!agent.probe) {
     return { tone: 'off', label: 'Not tested', hint: 'Open it to test it' };
@@ -37,7 +49,7 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-export function offerLine(agent: Pick<CustomAgent, 'probe'>): string | null {
+export function offerLine(agent: Tested): string | null {
   const probe = agent.probe;
   if (!probe || !customAgentReady(agent)) return null;
   const parts = [
@@ -45,7 +57,7 @@ export function offerLine(agent: Pick<CustomAgent, 'probe'>): string | null {
     probe.efforts.length > 0 ? 'effort' : null,
     probe.modes.length > 0 ? count(probe.modes.length, 'mode', 'modes') : null,
   ].filter((part): part is string => part !== null);
-  if (parts.length === 0) return null;
+  if (parts.length === 0) return 'Lists no models or modes, so chats use its own settings';
   const last = parts.pop();
   return `Offers ${parts.length > 0 ? `${parts.join(', ')} and ${last}` : last}`;
 }

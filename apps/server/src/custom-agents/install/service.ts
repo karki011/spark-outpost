@@ -2,9 +2,10 @@ import { homedir } from 'node:os';
 import {
   agentInstallActive,
   agentRefusalWords,
+  sameAgentVersion,
   type AgentInstall,
   type AgentInstallPreview,
-  type ConfirmedAgentVersion,
+  type ConfirmedAgent,
   type InstalledAgent,
   type RegistryAgentList,
 } from '@spark-outpost/contracts';
@@ -36,6 +37,7 @@ import {
   registryAgentList,
 } from '../registry-list.ts';
 import { testCustomAgent } from '../test-agent.ts';
+import { confirmDigest } from './confirm-digest.ts';
 import { decideInstall, isBuiltInAgent, macPlatform } from './decide.ts';
 import { createInstallEngine } from './engine.ts';
 import type {
@@ -48,13 +50,12 @@ import type {
 } from './engine-types.ts';
 import { folderUse, listProcesses } from './folder-use.ts';
 import { installPrograms } from './install-programs.ts';
-import type { InstallPlan } from './plan-schema.ts';
 import { runAgentInstall, type TestInstalledAgent } from './runner.ts';
 import { checkAgentUpdates, saveUpdates } from './update-check.ts';
 
 export type StartInstall =
-  | { kind: 'install'; registryId: string; confirmed: ConfirmedAgentVersion; icon: Buffer | null }
-  | { kind: 'update'; agentId: string; confirmed: ConfirmedAgentVersion }
+  | { kind: 'install'; registryId: string; confirmed: ConfirmedAgent; icon: Buffer | null }
+  | { kind: 'update'; agentId: string; confirmed: ConfirmedAgent }
   | { kind: 'reinstall'; agentId: string };
 
 export interface AgentInstalls {
@@ -95,14 +96,6 @@ const CHANGED = 'The registry changed since you looked. Check the details again.
 const STOP_WAIT_MS = 2000;
 const SIZE_TIMEOUT_MS = 10_000;
 
-function confirms(plan: InstallPlan, confirmed: ConfirmedAgentVersion): boolean {
-  return (
-    plan.version === confirmed.version &&
-    (plan.method === 'download' ? plan.sha256 : null) === confirmed.sha256 &&
-    (plan.method === 'download' ? null : plan.package) === confirmed.package
-  );
-}
-
 function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms).unref());
 }
@@ -131,14 +124,14 @@ export function createAgentInstalls(deps: AgentInstallDeps): AgentInstalls {
     return snapshot.entries.find(({ id }) => id === registryId) ?? null;
   };
 
-  const confirmedPlan = async (registryId: string, confirmed: ConfirmedAgentVersion) => {
+  const confirmedPlan = async (registryId: string, { confirm }: ConfirmedAgent) => {
     const entry = await entryOf(registryId);
     if (!entry) throw new InstallRefusedError(NOT_LISTED);
     const decision = decide(entry, await context());
     if (!decision.ok) {
       throw new InstallRefusedError(agentRefusalWords(decision.refusal.code).detail);
     }
-    if (!confirms(decision.plan, confirmed)) throw new InstallRefusedError(CHANGED);
+    if (confirmDigest(decision.plan, entry) !== confirm) throw new InstallRefusedError(CHANGED);
     return decision.plan;
   };
 
@@ -182,7 +175,7 @@ export function createAgentInstalls(deps: AgentInstallDeps): AgentInstalls {
       return { kind: 'reinstall', plan, agentId: agent.id, icon: null };
     }
     const next = await confirmedPlan(plan.registryId, input.confirmed);
-    if (next.version === plan.version) {
+    if (sameAgentVersion(next.version, plan.version)) {
       throw new InstallRefusedError(`${agent.name} ${plan.version} is already installed.`);
     }
     return { kind: 'update', plan: next, agentId: agent.id, icon: null };

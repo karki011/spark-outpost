@@ -2,8 +2,8 @@ import {
   customAgentReady,
   type AgentInstallReason,
   type AgentInstallStep,
-  type AgentInstallTest,
   type CustomAgent,
+  type CustomAgentTest,
 } from '@spark-outpost/contracts';
 import type { AgentLaunch } from '../../agents/acp/agents.ts';
 import {
@@ -24,7 +24,7 @@ import { splitAgentEnv, type SplitEnv } from '../env.ts';
 import { customAgentLaunch } from '../launch.ts';
 import { readAgentSecrets, saveAgentSecrets } from '../secrets.ts';
 import { withoutAuthEnv } from '../sign-in.ts';
-import { testMessage, type AgentTestOutcome } from '../test-agent.ts';
+import { testRecord, type AgentTestOutcome } from '../test-agent.ts';
 import { AgentInstallError, type InstallEngine, type PlacedAgent } from './engine-types.ts';
 import { mergeUpdatedEnv } from './merge-env.ts';
 import type { DownloadPlan, InstallPlan, PackagePlan } from './plan-schema.ts';
@@ -32,7 +32,6 @@ import type { DownloadPlan, InstallPlan, PackagePlan } from './plan-schema.ts';
 export const PACKAGE_TEST_TIMEOUT_MS = 180_000;
 const SAVE_EVERY_MS = 500;
 const MESSAGE_MAX = 2000;
-const TEST_MESSAGE_MAX = 4000;
 
 export type TestInstalledAgent = (
   name: string,
@@ -200,7 +199,7 @@ async function fail(
   { deps, stored, step }: Attempt,
   reason: AgentInstallReason,
   message: string,
-  test: AgentInstallTest | null = null,
+  test: CustomAgentTest | null = null,
 ): Promise<void> {
   const failure = { step, reason, message: message.slice(0, MESSAGE_MAX) };
   await failAgentInstall(deps.db, stored.install.id, failure, test);
@@ -232,6 +231,8 @@ async function install(attempt: Attempt): Promise<void> {
   const secretEnvKeys = Object.keys(split.secrets);
   const launch = customAgentLaunch(
     {
+      source: 'registry',
+      installFolder: program.folder,
       command: program.command,
       args: program.args,
       env: split.env,
@@ -244,15 +245,14 @@ async function install(attempt: Attempt): Promise<void> {
   const timeoutMs = plan.method === 'download' ? undefined : PACKAGE_TEST_TIMEOUT_MS;
   const outcome = await deps.test(name, launch, timeoutMs);
   signal.throwIfAborted();
-  const said = testMessage(outcome, 'registry');
-  const test = { problem: outcome.problem, message: said.slice(0, TEST_MESSAGE_MAX) };
+  const test = testRecord(outcome, 'registry');
   if (plan.method !== 'download' && outcome.problem === 'not_found') {
     await fail(attempt, 'program_missing', programMissing(plan), test);
     return;
   }
   if (!passes(outcome, attempt, current?.agent ?? null)) {
     const kept = `${name} ${current?.plan.version} stays in use.`;
-    const message = `${name} ${plan.version} did not pass its test. ${kept} ${said}`;
+    const message = `${name} ${plan.version} did not pass its test. ${kept} ${test.message}`;
     await fail(attempt, 'test_failed', message, test);
     return;
   }

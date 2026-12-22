@@ -45,6 +45,8 @@ const NEW_ROUTES = [
   'GET /api/custom-agents/registry',
   'GET /api/custom-agents/registry/:registryId/icon',
   'GET /api/custom-agents/registry/:registryId/preview',
+  'POST /api/custom-agents/:id/authenticate',
+  'POST /api/custom-agents/:id/authenticate/cancel',
   'POST /api/custom-agents/:id/reinstall',
   'POST /api/custom-agents/:id/update',
   'POST /api/custom-agents/installs/:id/cancel',
@@ -324,7 +326,7 @@ describe.skipIf(process.platform !== 'darwin')('a real download on macOS', () =>
     const preview = (await real.get('/api/custom-agents/registry/kiro/preview')).body;
     expect(preview).toMatchObject({ sizeBytes: bytes.length, sha256 });
     const started = await real
-      .send('post', INSTALL, { version: '3.10.2', sha256, package: null, icon: null })
+      .send('post', INSTALL, { confirm: preview.confirm, icon: null })
       .expect(202);
     const done = await h.settled(started.body.id);
 

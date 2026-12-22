@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import {
   agentRefusalWords,
+  sameAgentVersion,
   type AgentInstall,
   type CustomAgent,
   type RegistryAgent,
@@ -13,7 +14,7 @@ import { installView } from './install-view.ts';
 import { registryFacts } from './install-words.ts';
 import { RefusalNote } from './RefusalNote.tsx';
 import type { StartAgentChat } from './StartChatButton.tsx';
-import { confirmedVersion, useInstallActions } from './use-agent-installs.ts';
+import { useInstallActions } from './use-agent-installs.ts';
 import { useKeptFocus } from './use-kept-focus.ts';
 import { useRegistryIcon } from './use-registry-agents.ts';
 import { useSeen } from './use-seen.ts';
@@ -50,6 +51,7 @@ export function RegistryRow({
   const shown = installView(install, confirming && !installed, openedAt);
   const view = shown === 'done' && !saved ? null : shown;
   const maker = entry.maker ?? entry.name;
+  const newer = installed !== null && !sameAgentVersion(installed.version, entry.version);
   useKeptFocus(view, panelRef, actionRef);
 
   const openConfirm = (open: boolean) => {
@@ -77,7 +79,7 @@ export function RegistryRow({
             ) : (
               <span className="agent-mark ok">
                 <CheckIcon />
-                Installed
+                {newer ? `${installed.version} installed` : 'Installed'}
               </span>
             )}
             <button
@@ -110,7 +112,7 @@ export function RegistryRow({
           )
         )}
       </div>
-      {!installed && refusal && (
+      {refusal && (!installed || newer) && (
         <RefusalNote refusal={refusal} maker={maker} onLookAgain={onLookAgain} />
       )}
       {view && (
@@ -123,13 +125,9 @@ export function RegistryRow({
           actions={actions}
           onConfirming={openConfirm}
           onRetry={() => openConfirm(true)}
-          onConfirm={(preview) =>
+          onConfirm={(confirmed) =>
             actions.start.mutate(
-              {
-                kind: 'install',
-                registryId: entry.registryId,
-                confirmed: confirmedVersion(preview),
-              },
+              { kind: 'install', registryId: entry.registryId, confirmed },
               { onSuccess: () => onConfirming(false) },
             )
           }

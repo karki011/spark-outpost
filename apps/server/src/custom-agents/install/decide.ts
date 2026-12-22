@@ -3,6 +3,8 @@ import {
   agentSha256Schema,
   agentVersionSchema,
   httpsLinkSchema,
+  missingProgramRefusal,
+  sameAgentVersion,
   type AcpRegistryEntry,
   type AgentRefusal,
   type AgentRefusalCode,
@@ -11,11 +13,10 @@ import type { DecideInstall, InstallDecision, MacPlatform, PlanContext } from '.
 import { installPlanSchema } from './plan-schema.ts';
 
 const BUILT_IN = new Set(['claude-acp', 'codex-acp']);
-const NODE_DOWNLOAD = 'https://nodejs.org/en/download';
-const UV_DOWNLOAD = 'https://docs.astral.sh/uv/getting-started/installation/';
 
 const NPM_SPEC = /^((?:@[a-z0-9~][a-z0-9._~-]*\/)?[a-z0-9~][a-z0-9._~-]*)(?:@(.+))?$/i;
 const NPM_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const NPM_READS_AS_FILE = /[.](?:tgz|tar.gz|tar)$/i;
 const PYPI_SPEC = /^([a-z0-9](?:[a-z0-9._-]*[a-z0-9])?)(?:(?:==|@)(.+))?$/i;
 const PYPI_VERSION =
   /^\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?(?:\.post\d+)?(?:\.dev\d+)?(?:\+[a-z0-9]+(?:[._-][a-z0-9]+)*)?$/i;
@@ -88,7 +89,7 @@ function decideBinary(
   const rewritten = pins.some(
     (pin) =>
       pin.registryId === entry.id &&
-      pin.version === entry.version &&
+      sameAgentVersion(pin.version, entry.version) &&
       pin.platform === platform &&
       pin.sha256 !== sha256,
   );
@@ -109,7 +110,8 @@ function pinnedPackage(method: 'npx' | 'uvx', spec: string, entryVersion: string
   const match = pattern.exec(spec);
   if (!match) return null;
   const version = match[2] ?? entryVersion;
-  return exact.test(version) ? `${match[1]}@${version}` : null;
+  if (!exact.test(version) || (method === 'npx' && NPM_READS_AS_FILE.test(version))) return null;
+  return `${match[1]}@${version}`;
 }
 
 function decidePackages(entry: AcpRegistryEntry, programs: PlanContext['programs']) {
@@ -120,9 +122,8 @@ function decidePackages(entry: AcpRegistryEntry, programs: PlanContext['programs
     const redirected = Object.keys(listed.env ?? {}).some((name) => PACKAGE_REDIRECTS.test(name));
     if (!pinned || redirected) return [refuse('bad_entry')];
     if (!programs.has(method)) {
-      return [
-        method === 'npx' ? refuse('needs_npx', NODE_DOWNLOAD) : refuse('needs_uvx', UV_DOWNLOAD),
-      ];
+      const refusal = missingProgramRefusal(method);
+      return [refuse(refusal.code, refusal.link)];
     }
     return [
       planOf(entry, { method, package: pinned, args: listed.args ?? [], env: listed.env ?? {} }),

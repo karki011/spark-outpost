@@ -7,6 +7,8 @@ import { customAgentLaunch } from './launch.ts';
 import { readAgentSecrets, saveAgentSecrets } from './secrets.ts';
 
 const AGENT = {
+  source: 'command' as const,
+  installFolder: null,
   command: '/opt/agents/kiro',
   args: ['acp'],
   env: { KIRO_REGION: 'eu' },
@@ -43,6 +45,14 @@ describe('custom agent environment', () => {
       args: ['acp'],
       env: { KIRO_REGION: 'eu', KIRO_API_KEY: 'secret' },
     });
+  });
+
+  it('starts a registry package outside the project, and any other agent inside it', () => {
+    const ownFolder = (over: object) => customAgentLaunch({ ...AGENT, ...over }, {}).ownFolder;
+
+    expect(ownFolder({ source: 'registry', command: 'npx' })).toBe(true);
+    expect(ownFolder({ source: 'registry', installFolder: '/data/kiro/1' })).toBeUndefined();
+    expect(ownFolder({ command: 'npx' })).toBeUndefined();
   });
 
   it('starts a custom agent from the inherited environment only', async () => {

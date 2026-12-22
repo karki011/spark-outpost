@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import {
   agentRefusalWords,
   agentRegistryIdSchema,
-  confirmedAgentVersionSchema,
+  confirmedAgentSchema,
   startAgentInstallRequestSchema,
   type AgentInstallList,
   type InstalledAgentList,
@@ -74,7 +74,7 @@ export function installRoutes({ db, workspaceId, installs }: InstallRouteDeps): 
   });
 
   router.post('/custom-agents/:id/update', async (req, res) => {
-    const confirmed = parseBody(confirmedAgentVersionSchema, req);
+    const confirmed = parseBody(confirmedAgentSchema, req);
     const agentId = await knownAgent(req, res);
     if (agentId) await start(res, { kind: 'update', agentId, confirmed });
   });

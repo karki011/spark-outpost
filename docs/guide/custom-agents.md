@@ -7,12 +7,12 @@ order: 875
 summary: Install an agent from the ACP registry, or run any command that speaks ACP.
 ---
 
-About 3 minutes. You end with another coding agent ready to chat, on a Mac.
+About 3 minutes. You end with another agent ready, on a Mac.
 
 1. In **Settings → AI providers**, expand **Agents** and select **Add an agent**.
 2. Under **From the registry**, search, then select **Install…**.
 3. Check the address, size, sha256 and what runs. Select **Install**.
-4. If it says **Needs sign-in**, select **Log in to** the agent, select **Run it**, then **Test again**.
+4. If it says **Needs sign-in**, select the button. In a terminal, select **Run it**, then **Test again**.
 5. Select **Start a chat**.
 
 **No checksum** means Spark can't check it: install it from its maker, then add its command.
@@ -25,7 +25,7 @@ About 3 minutes. You end with another coding agent ready to chat, on a Mac.
 
 ## Update, reinstall or remove
 
-Open the agent. **Version** offers **Update…**, which tests the new version before switching, and **Reinstall** when the file is missing. Removing it deletes Spark's copy; the agent's own settings and sign-in stay.
+Open the agent. **Version** offers **Update…**, which tests the new version before switching, and **Reinstall** when the file is missing. Removing it deletes Spark's copy; its own settings and sign-in stay. See [what it contacts](privacy-and-secrets.md#what-leaves-your-computer).
 
 ## What's different
 

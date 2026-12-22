@@ -1,21 +1,20 @@
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   agentInstallActive,
-  agentRefusalWords,
+  missingProgramRefusal,
+  type AgentRefusal,
   type CustomAgent,
   type InstalledAgent,
 } from '@spark-outpost/contracts';
-import { ArrowUpIcon, CheckIcon, WarnIcon } from '../../ui/icons.tsx';
+import { installedAgentsKey } from '../../api/agent-installs.ts';
+import { ArrowUpIcon, CheckIcon, InfoIcon, WarnIcon } from '../../ui/icons.tsx';
 import { relativeTime } from '../../ui/relative-time.ts';
 import { InstallPanel } from './InstallPanel.tsx';
 import { installView } from './install-view.ts';
-import { installedTitle, versionLine } from './install-words.ts';
-import {
-  confirmedVersion,
-  installError,
-  useAgentInstalls,
-  useInstallActions,
-} from './use-agent-installs.ts';
+import { finishedWords, versionLine, versionMark, type VersionMark } from './install-words.ts';
+import { RefusalNote } from './RefusalNote.tsx';
+import { installError, useAgentInstalls, useInstallActions } from './use-agent-installs.ts';
 import { useKeptFocus } from './use-kept-focus.ts';
 
 interface AgentVersionProps {
@@ -23,47 +22,21 @@ interface AgentVersionProps {
   installed: InstalledAgent;
 }
 
-function VersionMark({ installed }: { installed: InstalledAgent }) {
-  if (installed.state === 'missing_file') {
-    return (
-      <span className="agent-mark warn">
-        <WarnIcon />
-        Missing file
-      </span>
-    );
-  }
-  if (installed.state === 'missing_program') {
-    return (
-      <span className="agent-mark warn">
-        <WarnIcon />
-        Needs {installed.method}
-      </span>
-    );
-  }
-  if (installed.updateAvailable) {
-    return (
-      <span className="agent-mark update">
-        <ArrowUpIcon />
-        Update to {installed.updateAvailable}
-      </span>
-    );
-  }
+const MARK_ICONS = { ok: CheckIcon, warn: WarnIcon, update: ArrowUpIcon, note: InfoIcon };
+
+function Mark({ mark }: { mark: VersionMark }) {
+  const Icon = MARK_ICONS[mark.tone];
   return (
-    <span className="agent-mark ok">
-      <CheckIcon />
-      Up to date
+    <span className={`agent-mark ${mark.tone}`}>
+      <Icon />
+      {mark.label}
     </span>
   );
 }
 
-function problemLine(installed: InstalledAgent): string | null {
-  if (installed.state === 'missing_file') {
-    return 'The installed copy is gone, so chats can’t start it. Reinstall downloads the same version again and checks it.';
-  }
-  if (installed.state === 'missing_program') {
-    return agentRefusalWords(installed.method === 'uvx' ? 'needs_uvx' : 'needs_npx').detail;
-  }
-  return null;
+function refusalOf({ state, method, updateNote }: InstalledAgent): AgentRefusal | null {
+  if (state === 'missing_program' && method !== 'download') return missingProgramRefusal(method);
+  return updateNote?.kind === 'refused' ? updateNote.refusal : null;
 }
 
 export function AgentVersion({ agent, installed }: AgentVersionProps) {
@@ -73,11 +46,13 @@ export function AgentVersion({ agent, installed }: AgentVersionProps) {
   const [openedAt] = useState(() => Date.now());
   const installs = useAgentInstalls();
   const actions = useInstallActions();
+  const queryClient = useQueryClient();
   const install =
     installs.find((entry) => entry.agentId === agent.id && entry.kind !== 'install') ?? null;
   const view = installView(install, confirming, openedAt);
   const running = install !== null && agentInstallActive(install.state);
-  const problem = problemLine(installed);
+  const refusal = refusalOf(installed);
+  const finished = install && finishedWords(install, agent);
   useKeptFocus(view, panelRef, actionRef);
 
   const openConfirm = (open: boolean) => {
@@ -106,7 +81,7 @@ export function AgentVersion({ agent, installed }: AgentVersionProps) {
             </small>
           )}
         </span>
-        <VersionMark installed={installed} />
+        <Mark mark={versionMark(installed, openedAt)} />
         {!running && installed.state === 'missing_file' && (
           <button
             ref={actionRef}
@@ -130,7 +105,19 @@ export function AgentVersion({ agent, installed }: AgentVersionProps) {
           </button>
         )}
       </div>
-      {problem && !running && <p className="agent-refusal">{problem}</p>}
+      {installed.state === 'missing_file' && !running && (
+        <p className="agent-refusal">
+          The installed copy is gone, so chats can’t start it. Reinstall downloads the same version
+          again and checks it.
+        </p>
+      )}
+      {refusal && !running && (
+        <RefusalNote
+          refusal={refusal}
+          maker={installed.maker ?? agent.name}
+          onLookAgain={() => void queryClient.invalidateQueries({ queryKey: installedAgentsKey })}
+        />
+      )}
       {!view && actions.start.error && (
         <p className="agent-error" role="alert">
           {installError(actions.start.error)}
@@ -147,23 +134,26 @@ export function AgentVersion({ agent, installed }: AgentVersionProps) {
           actions={actions}
           onConfirming={openConfirm}
           onRetry={(failed) => (failed.kind === 'reinstall' ? reinstall() : openConfirm(true))}
-          onConfirm={(preview) =>
+          onConfirm={(confirmed) =>
             actions.start.mutate(
               {
                 kind: 'update',
                 registryId: installed.registryId,
                 agentId: agent.id,
-                confirmed: confirmedVersion(preview),
+                confirmed,
               },
               { onSuccess: () => setConfirming(false) },
             )
           }
         >
-          {install && (
-            <p className="agent-progress-title ok">
-              <CheckIcon />
-              <b>{installedTitle(install)}</b>
-            </p>
+          {finished && (
+            <>
+              <p className={`agent-progress-title ${finished.ok ? 'ok' : 'warn'}`}>
+                {finished.ok ? <CheckIcon /> : <WarnIcon />}
+                <b>{finished.title}</b>
+              </p>
+              {finished.next && <p className="agent-failure">{finished.next}</p>}
+            </>
           )}
         </InstallPanel>
       )}

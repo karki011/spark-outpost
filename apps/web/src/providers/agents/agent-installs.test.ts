@@ -13,6 +13,7 @@ import {
   registryFacts,
   spokenInstall,
   versionLine,
+  versionMark,
 } from './install-words.ts';
 import { fitSquare } from './registry-icon-canvas.ts';
 import { searchRegistry } from './registry-search.ts';
@@ -144,6 +145,7 @@ describe('saved registry agents', () => {
     version: '1.63.0',
     state: 'ready',
     updateAvailable: null,
+    updateNote: null,
     checkedAt: null,
     signingTeam: null,
     link: null,
@@ -161,6 +163,26 @@ describe('saved registry agents', () => {
     expect(agentStatus(savedAgent(), installed({ updateAvailable: '1.64.0' })).hint).toBe(
       'Update to 1.64.0 available',
     );
+  });
+
+  it('says up to date only after a recent check that found nothing newer', () => {
+    const now = Date.parse('2026-12-21T12:00:00.000Z');
+    const label = (over: Partial<InstalledAgent>) =>
+      versionMark(installed({ checkedAt: '2026-12-21T11:00:00.000Z', ...over }), now).label;
+    const refusal = { code: 'no_checksum', link: null } as const;
+
+    expect(label({})).toBe('Up to date');
+    expect(label({ updateNote: { kind: 'refused', version: '1.64.0', refusal } })).toBe(
+      'Spark can’t install 1.64.0',
+    );
+    expect(label({ updateNote: { kind: 'unlisted' } })).toBe('Not in the registry');
+    expect(label({ checkedAt: '2026-12-01T11:00:00.000Z' })).toBe('Not checked lately');
+    expect(label({ checkedAt: null })).toBe('Not checked lately');
+  });
+
+  it('puts a failed test before the older good one', () => {
+    const lastTest = { problem: 'failed', message: 'It crashed.' } as const;
+    expect(agentStatus(savedAgent({ lastTest }), installed({})).label).toBe('Test failed');
   });
 
   it('says where the agent came from', () => {

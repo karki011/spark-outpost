@@ -107,5 +107,5 @@ test('a command that does not speak ACP says why', async ({ page }) => {
 
   const saved = providers.getByRole('region', { name: 'Nothing' });
   await expect(saved).toContainText('Spark couldn’t find /no/such/agent.', { timeout: 30_000 });
-  await expect(saved.locator('.pchip')).toHaveText('Not tested');
+  await expect(saved.locator('.pchip')).toHaveText('Test failed');
 });

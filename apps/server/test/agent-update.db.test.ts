@@ -1,5 +1,6 @@
-import { access } from 'node:fs/promises';
+import { access, rm } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { AcpRegistryEntry } from '@spark-outpost/contracts';
 import {
   deleteCustomAgent,
   listCustomAgents,
@@ -8,6 +9,7 @@ import {
 import { listRegistryAgents } from '../src/persistence/registry-agents.ts';
 import { customAgentSecret } from '../src/setup/secrets.ts';
 import {
+  confirmEntry,
   confirmKiro,
   installHarness,
   installKiro,
@@ -127,9 +129,10 @@ describe('updating an agent', () => {
     const agentId = await installKiro(h);
     const saved = () => h.secrets.get(customAgentSecret(agentId));
     await eventually(async () => (await saved()) === '{"KIRO_TOKEN":"demo-3.10.2"}');
-    publish(h, withToken('3.11.0', 'b'));
+    const next = withToken('3.11.0', 'b');
+    publish(h, next);
     const again = () =>
-      h.installs.start({ kind: 'update', agentId, confirmed: confirmKiro('3.11.0', 'b') });
+      h.installs.start({ kind: 'update', agentId, confirmed: confirmEntry(next) });
 
     const release = h.gate.hold('test');
     const { install } = await again();
@@ -164,6 +167,36 @@ describe('updating an agent', () => {
     await expect(
       h.installs.start({ kind: 'update', agentId, confirmed: confirmKiro() }),
     ).rejects.toThrow('Kiro 3.10.2 is already installed.');
+  });
+
+  it('never replaces the installed copy with a version that differs only in case', async () => {
+    publish(h, kiroEntry('1.0.0-rc'));
+    const agentId = await installKiro(h);
+    const checkedAt = () => new Date(Date.now() + 1000);
+    const start = (entry: AcpRegistryEntry) => {
+      h.registry.snapshot = { entries: [entry], fetchedAt: checkedAt(), stale: false };
+      return h.installs.start({ kind: 'update', agentId, confirmed: confirmEntry(entry) });
+    };
+
+    await expect(start(kiroEntry('1.0.0-RC', 'b'))).rejects.toThrow('different checksum');
+    await expect(start(kiroEntry('1.0.0-RC'))).rejects.toThrow('already installed');
+    await h.installs.registryAgents();
+    expect((await h.installs.installedAgents())[0]).toMatchObject({
+      updateAvailable: null,
+      updateNote: null,
+    });
+  });
+
+  it('saves a failed test after a reinstall instead of the old good one', async () => {
+    const agentId = await installKiro(h);
+    expect((await agent())?.lastTest).toEqual({ problem: null, message: 'Kiro is ready.' });
+    await rm(h.folder('3.10.2'), { recursive: true });
+    h.outcome = { problem: 'cannot_run', message: 'It can’t run.', probe: null };
+
+    const { install } = await h.installs.start({ kind: 'reinstall', agentId });
+    expect((await h.settled(install.id))?.install.state).toBe('done');
+
+    expect((await agent())?.lastTest).toEqual({ problem: 'cannot_run', message: 'It can’t run.' });
   });
 });
 
@@ -223,6 +256,21 @@ describe('the daily check', () => {
       refusal: { code: 'no_checksum' },
       installed: { version: '3.10.2', updateAvailable: null },
     });
+    expect((await h.installs.installedAgents())[0]?.updateNote).toMatchObject({
+      kind: 'refused',
+      version: '3.11.0',
+      refusal: { code: 'no_checksum' },
+    });
+  });
+
+  it('says when the registry no longer lists an installed agent', async () => {
+    await installKiro(h);
+    const fetchedAt = new Date(Date.now() + 1000);
+    h.registry.snapshot = { entries: [], fetchedAt, stale: false };
+
+    await h.installs.registryAgents();
+
+    expect((await h.installs.installedAgents())[0]?.updateNote).toEqual({ kind: 'unlisted' });
   });
 
   it('marks an update as soon as a newer index is opened', async () => {

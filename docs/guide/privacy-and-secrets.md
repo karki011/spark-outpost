@@ -6,29 +6,30 @@ order: 1150
 summary: Where your keys are stored, what leaves your computer and where it goes, and how Spark redacts secrets.
 ---
 
-Chats, settings and code stay on your computer; keys stay in your keychain. Only what your provider, Jev and connected tools need leaves.
+Chats, settings and code stay on your computer; keys stay in your keychain. Only what providers, Jev and connected tools need leaves.
 
 ## What leaves your computer
 
-| Goes to                                                | What                                                                                                                    | Stop it                                                             |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Your AI provider**                                   | Messages and attachments; files, output, Slack messages and events the agent reads; [meeting](meetings.md) transcripts. | [`.sparkignore`](sparkignore.md) for files                          |
-| **Claude**                                             | Each installed plugin, once per version, for its [review](use-claude-plugins.md#what-the-agent-review-sends).           | Uninstall it                                                        |
-| **Jev**, if connected                                  | Redacted PR comments, short turn facts, Map file contents.                                                              | [What Jev reads](jev.md#what-jev-reads)                             |
-| **GitHub, Atlassian, Linear, Cloudflare, MCP servers** | What you or an agent sends; clones; [Remote control](reach-with-cloudflare.md) through your tunnel.                     | Disconnect them                                                     |
-| **Sites agents open**                                  | Addresses, typed text, cookies.                                                                                         | [Agent tools](modes-and-levels.md#agent-tools)                      |
-| **Apple or Google push**                               | Encrypted notifications; sender contact.                                                                                | **Notify this device**                                              |
-| **Slack**                                              | What an agent sends with slackcli, after you confirm.                                                                   | [Slack data](connect-slack.md#what-leaves-your-computer)            |
-| **Hugging Face**, **ACP registry**                     | The speech model; [agents](custom-agents.md) you install.                                                               | [Voice](voice.md)                                                   |
-| **Meetings, Google, Microsoft**                        | Meetings you **Join**; calendar reads and changes.                                                                      | [Calendar](calendar.md)                                             |
-| **Spark Outpost team**                                 | Anonymous heartbeat; [shared](share-an-artifact.md) artifacts.                                                          | [Turn it off](mac-privacy.md#anonymous-heartbeat); **Stop sharing** |
+| Goes to                                                | What                                                                                                                 | Stop it                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Your AI provider**                                   | Messages, attachments, files, output, Slack messages and events the agent reads; [meeting](meetings.md) transcripts. | [`.sparkignore`](sparkignore.md) for files                          |
+| **Claude**                                             | Installed plugins, once per version, for [review](use-claude-plugins.md#what-the-agent-review-sends).                | Uninstall it                                                        |
+| **Jev**, if connected                                  | Redacted PR comments, short turn facts, Map file contents.                                                           | [Jev](jev.md#what-jev-reads)                                        |
+| **GitHub, Atlassian, Linear, Cloudflare, MCP servers** | What you or agents send; clones; [Remote control](reach-with-cloudflare.md) through your tunnel.                     | Disconnect them                                                     |
+| **Sites agents open**                                  | Addresses, typed text, cookies.                                                                                      | [Agent tools](modes-and-levels.md#agent-tools)                      |
+| **Apple or Google push**                               | Encrypted notifications; sender contact.                                                                             | **Notify this device**                                              |
+| **Slack**                                              | What agents send after you confirm.                                                                                  | [Slack](connect-slack.md#what-leaves-your-computer)                 |
+| **Hugging Face**                                       | The speech model.                                                                                                    | [Voice](voice.md)                                                   |
+| **ACP registry**, npm, PyPI, makers                    | Agent list at **Add an agent**, daily while installed; icons; downloads; npx/uvx starts.                             | [Remove](custom-agents.md#update-reinstall-or-remove)               |
+| **Meetings, Google, Microsoft**                        | Meetings you **Join**; calendar reads, changes.                                                                      | [Calendar](calendar.md)                                             |
+| **Spark Outpost team**                                 | Heartbeat; [shared](share-an-artifact.md) artifacts.                                                                 | [Turn it off](mac-privacy.md#anonymous-heartbeat); **Stop sharing** |
 
 ## Where your keys live
 
-- Your Keychain holds, under **Spark Outpost**, provider, Jev, connector and MCP keys and tokens, saved sign-ins.
+- Your Keychain holds, under **Spark Outpost**: provider, Jev, connector and MCP keys and tokens, saved sign-ins.
 - A **Local CLI** sign-in stays in that CLI.
 
-See [Keep keys out of chats](sparkignore.md#keep-keys-out-of-chats).
+[Keep keys out of chats](sparkignore.md#keep-keys-out-of-chats).
 
 ## How Spark redacts secrets
 
@@ -43,4 +44,4 @@ Chats, logs and [recorded Terminal sessions](settings.md#record-terminal-session
 
 ## When you reset
 
-**Settings → About → Reset** removes connector and MCP tokens, saved sign-ins; **Keep my API keys** keeps provider and Jev keys. See [Start over](trouble-setup-and-reset.md#start-over).
+**Settings → About → Reset** removes connector and MCP tokens, saved sign-ins; **Keep my API keys** keeps provider and Jev keys. [Start over](trouble-setup-and-reset.md#start-over).

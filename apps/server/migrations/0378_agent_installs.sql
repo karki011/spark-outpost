@@ -1,7 +1,9 @@
 ALTER TABLE custom_agents
   ADD COLUMN install_plan jsonb CHECK (install_plan IS NULL OR jsonb_typeof(install_plan) = 'object'),
   ADD COLUMN signing_team text CHECK (char_length(signing_team) BETWEEN 1 AND 200),
-  ADD COLUMN registry_checked_at timestamptz;
+  ADD COLUMN registry_checked_at timestamptz,
+  ADD COLUMN update_note jsonb CHECK (update_note IS NULL OR jsonb_typeof(update_note) = 'object'),
+  ADD COLUMN last_test jsonb CHECK (last_test IS NULL OR jsonb_typeof(last_test) = 'object');
 
 CREATE UNIQUE INDEX custom_agents_one_per_registry_entry
   ON custom_agents (workspace_id, registry_id) WHERE source = 'registry';

@@ -45,7 +45,7 @@ describe('agent install contracts', () => {
   });
 
   it('refuses an icon that is not base64', () => {
-    const request = { version: '1.0.0', sha256: null, package: 'a@1.0.0' };
+    const request = { confirm: 'a'.repeat(64) };
     expect(startAgentInstallRequestSchema.safeParse({ ...request, icon: '<svg>' }).success).toBe(
       false,
     );

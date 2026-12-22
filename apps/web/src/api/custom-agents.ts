@@ -51,6 +51,14 @@ export const customAgentsApi = {
     request(z.null(), `/custom-agents/${id}`, { method: 'DELETE' }),
   test: (id: string): Promise<CustomAgentTestResult> =>
     request(customAgentTestResultSchema, `/custom-agents/${id}/test`, json('POST')),
+  authenticate: (id: string, methodId: string): Promise<CustomAgentTestResult> =>
+    request(
+      customAgentTestResultSchema,
+      `/custom-agents/${id}/authenticate`,
+      json('POST', { methodId }),
+    ),
+  cancelAuthenticate: (id: string): Promise<null> =>
+    request(z.null(), `/custom-agents/${id}/authenticate/cancel`, json('POST')),
   signIn: (id: string, methodId: string): Promise<CreateTerminalResponse> =>
     request(
       createTerminalResponseSchema,

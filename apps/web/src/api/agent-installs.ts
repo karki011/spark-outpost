@@ -10,7 +10,7 @@ import {
   type AgentInstall,
   type AgentInstallList,
   type AgentInstallPreview,
-  type ConfirmedAgentVersion,
+  type ConfirmedAgent,
   type InstalledAgentList,
   type RegistryAgentList,
   type RegistryIcon,
@@ -50,7 +50,7 @@ export const agentInstallsApi = {
     request(z.null(), `/custom-agents/installs/${id}`, { method: 'DELETE' }),
   installed: (): Promise<InstalledAgentList> =>
     request(installedAgentListSchema, '/custom-agents/installed'),
-  update: (agentId: string, body: ConfirmedAgentVersion): Promise<AgentInstall> =>
+  update: (agentId: string, body: ConfirmedAgent): Promise<AgentInstall> =>
     request(agentInstallSchema, `/custom-agents/${agentId}/update`, post(body)),
   reinstall: (agentId: string): Promise<AgentInstall> =>
     request(agentInstallSchema, `/custom-agents/${agentId}/reinstall`, post()),

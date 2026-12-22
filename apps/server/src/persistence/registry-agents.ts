@@ -1,9 +1,12 @@
 import {
+  agentUpdateNoteSchema,
   CUSTOM_AGENT_NAME_MAX,
-  type AgentInstallTest,
+  type AgentInstallKind,
+  type AgentUpdateNote,
   type CustomAgent,
   type CustomAgentDefaults,
   type CustomAgentProbe,
+  type CustomAgentTest,
 } from '@spark-outpost/contracts';
 import { installPlanSchema, type InstallPlan } from '../custom-agents/install/plan-schema.ts';
 import { findCustomAgent, listCustomAgents } from './custom-agents.ts';
@@ -15,6 +18,7 @@ export interface RegistryInstalledAgent {
   plan: InstallPlan;
   signingTeam: string | null;
   checkedAt: string | null;
+  updateNote: AgentUpdateNote | null;
 }
 
 export async function listRegistryAgents(
@@ -28,8 +32,10 @@ export async function listRegistryAgents(
       install_plan: unknown;
       signing_team: string | null;
       registry_checked_at: Date | null;
+      update_note: unknown;
     }>(
-      `SELECT id, install_plan, signing_team, registry_checked_at FROM custom_agents
+      `SELECT id, install_plan, signing_team, registry_checked_at, update_note
+       FROM custom_agents
        WHERE workspace_id = $1 AND source = 'registry'`,
       [workspaceId],
     ),
@@ -45,6 +51,7 @@ export async function listRegistryAgents(
         plan: plan.data,
         signingTeam: row.signing_team,
         checkedAt: row.registry_checked_at?.toISOString() ?? null,
+        updateNote: agentUpdateNoteSchema.safeParse(row.update_note).data ?? null,
       },
     ];
   });
@@ -59,10 +66,12 @@ export interface InstallCommit {
   signingTeam: string | null;
   probe: CustomAgentProbe | null;
   defaults: CustomAgentDefaults | null;
-  test: AgentInstallTest;
+  test: CustomAgentTest;
 }
 
 interface CommitRow {
+  kind: AgentInstallKind;
+  created_at: Date;
   workspace_id: string;
   agent_id: string | null;
   plan: unknown;
@@ -81,7 +90,7 @@ export function commitAgentInstall(
       [installId],
     );
     const { rows } = await client.query<CommitRow>(
-      `SELECT workspace_id, agent_id, plan, icon FROM agent_installs
+      `SELECT kind, created_at, workspace_id, agent_id, plan, icon FROM agent_installs
        WHERE id = $1 AND state = 'testing' FOR UPDATE`,
       [installId],
     );
@@ -105,9 +114,8 @@ export function commitAgentInstall(
     await client.query(
       `UPDATE custom_agents SET version = $2, sha256 = $3, command = $4, args = $5, env = $6,
          secret_env_keys = $7, install_folder = $8, signing_team = $9, probe = COALESCE($10, probe),
-         install_plan = $11, icon = COALESCE($12, icon), registry_checked_at = COALESCE(registry_checked_at, now()),
-         update_available = CASE WHEN update_available = $2 THEN NULL ELSE update_available END,
-         updated_at = now()
+         install_plan = $11, icon = COALESCE($12, icon), last_test = $13,
+         registry_checked_at = COALESCE(registry_checked_at, now()), updated_at = now()
        WHERE id = $1`,
       [
         agentId,
@@ -122,8 +130,16 @@ export function commitAgentInstall(
         commit.probe ? JSON.stringify(commit.probe) : null,
         JSON.stringify(plan),
         row.icon,
+        JSON.stringify(commit.test),
       ],
     );
+    if (row.kind === 'update') {
+      await client.query(
+        `UPDATE custom_agents SET update_available = NULL, update_note = NULL
+         WHERE id = $1 AND (update_available = $2 OR registry_checked_at <= $3)`,
+        [agentId, plan.version, row.created_at],
+      );
+    }
     if (commit.defaults) {
       await client.query(
         `UPDATE custom_agents SET default_model = $2, default_mode = $3, default_effort = $4
@@ -142,6 +158,11 @@ export function commitAgentInstall(
       `UPDATE agent_installs SET state = 'done', agent_id = $2, test = $3, finished_at = now()
        WHERE id = $1`,
       [installId, agentId, JSON.stringify(commit.test)],
+    );
+    await client.query(
+      `DELETE FROM agent_installs WHERE workspace_id = $1 AND registry_id = $2 AND id <> $3
+         AND finished_at IS NOT NULL`,
+      [row.workspace_id, plan.registryId, installId],
     );
     return findCustomAgent(client, agentId);
   });
@@ -163,18 +184,30 @@ export async function listVersionPins(db: Queryable, workspaceId: string): Promi
   return rows;
 }
 
+export interface UpdateCheck {
+  installedVersion: string;
+  updateAvailable: string | null;
+  updateNote: AgentUpdateNote | null;
+  checkedAt: Date;
+}
+
 export async function saveUpdateCheck(
   db: Queryable,
   workspaceId: string,
   agentId: string,
-  installedVersion: string,
-  updateAvailable: string | null,
-  checkedAt: Date,
+  { installedVersion, updateAvailable, updateNote, checkedAt }: UpdateCheck,
 ): Promise<void> {
   await db.query(
-    `UPDATE custom_agents SET update_available = $4, registry_checked_at = $5
+    `UPDATE custom_agents SET update_available = $4, update_note = $5, registry_checked_at = $6
      WHERE workspace_id = $1 AND id = $2 AND source = 'registry' AND version = $3`,
-    [workspaceId, agentId, installedVersion, updateAvailable, checkedAt],
+    [
+      workspaceId,
+      agentId,
+      installedVersion,
+      updateAvailable,
+      updateNote ? JSON.stringify(updateNote) : null,
+      checkedAt,
+    ],
   );
 }
 

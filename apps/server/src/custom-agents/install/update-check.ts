@@ -1,6 +1,10 @@
-import type { AcpRegistryEntry } from '@spark-outpost/contracts';
+import { sameAgentVersion, type AcpRegistryEntry } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
-import { listRegistryAgents, saveUpdateCheck } from '../../persistence/registry-agents.ts';
+import {
+  listRegistryAgents,
+  saveUpdateCheck,
+  type UpdateCheck,
+} from '../../persistence/registry-agents.ts';
 import type { AcpRegistry, RegistrySnapshot } from '../registry.ts';
 import type { DecideInstall, PlanContext } from './engine-types.ts';
 
@@ -22,10 +26,17 @@ function newVersion(
   installed: string,
   context: PlanContext,
   decide: DecideInstall,
-): string | null {
-  if (!entry || entry.version === installed) return null;
+): Pick<UpdateCheck, 'updateAvailable' | 'updateNote'> {
+  if (!entry) return { updateAvailable: null, updateNote: { kind: 'unlisted' } };
+  const { version } = entry;
+  if (sameAgentVersion(version, installed)) return { updateAvailable: null, updateNote: null };
   const decision = decide(entry, context);
-  return decision.ok && decision.plan.version !== installed ? decision.plan.version : null;
+  return decision.ok
+    ? { updateAvailable: version, updateNote: null }
+    : {
+        updateAvailable: null,
+        updateNote: { kind: 'refused', version, refusal: decision.refusal },
+      };
 }
 
 export async function saveUpdates(
@@ -41,8 +52,11 @@ export async function saveUpdates(
   const context = await deps.context();
   for (const { agent, plan } of older) {
     const entry = snapshot.entries.find(({ id }) => id === plan.registryId);
-    const update = newVersion(entry, plan.version, context, decide);
-    await saveUpdateCheck(db, workspaceId, agent.id, plan.version, update, checkedAt);
+    await saveUpdateCheck(db, workspaceId, agent.id, {
+      ...newVersion(entry, plan.version, context, decide),
+      installedVersion: plan.version,
+      checkedAt,
+    });
   }
 }
 

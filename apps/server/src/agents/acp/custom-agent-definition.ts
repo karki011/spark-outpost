@@ -24,4 +24,5 @@ export const customAgentDefinition = {
   inheritsOnlyEnvironment: true,
   oneTimeAnswersOnly: true,
   optionsByCategoryOnly: true,
+  signsInThroughAcp: true,
 } satisfies AgentDefinition;

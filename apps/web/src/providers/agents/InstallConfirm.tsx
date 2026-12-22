@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { AgentInstallPreview } from '@spark-outpost/contracts';
+import type { AgentInstallPreview, ConfirmedAgent } from '@spark-outpost/contracts';
 import { agentInstallsApi, installPreviewKey } from '../../api/agent-installs.ts';
 import { formatBytes } from '../../api/attachments.ts';
 import { DownloadIcon } from '../../ui/icons.tsx';
@@ -16,7 +16,7 @@ interface InstallConfirmProps {
   current?: string | undefined;
   starting: boolean;
   startError: unknown;
-  onConfirm: (preview: AgentInstallPreview) => void;
+  onConfirm: (confirmed: ConfirmedAgent) => void;
   onCancel: () => void;
 }
 
@@ -132,6 +132,7 @@ export function InstallConfirm({
   });
   const preview = query.data;
   const refusal = preview?.refusal ?? null;
+  const confirm = preview?.confirm ?? null;
   const warning = packageWarning(preview?.method ?? null);
   const verb = current ? 'Update' : 'Install';
   const title = preview
@@ -182,12 +183,12 @@ export function InstallConfirm({
             Try again
           </button>
         )}
-        {preview && !refusal && (
+        {confirm && !refusal && (
           <button
             type="button"
             className="btn primary sm"
             disabled={starting || query.isFetching}
-            onClick={() => onConfirm(preview)}
+            onClick={() => onConfirm({ confirm })}
           >
             <DownloadIcon />
             {starting ? 'Starting…' : verb}

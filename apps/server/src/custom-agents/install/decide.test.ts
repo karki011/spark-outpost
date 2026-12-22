@@ -121,6 +121,14 @@ describe('a macOS build', () => {
     expect(decide([{ ...rewritten, registryId: 'other' }]).ok).toBe(true);
   });
 
+  it('takes versions that differ only in case for the same folder, so the same pin', () => {
+    const pins = [
+      { registryId: 'demo', version: '1.0.0-rc', platform: 'darwin-aarch64', sha256: SHA },
+    ];
+    const listed = { ...binary({ sha256: 'b'.repeat(64) }), version: '1.0.0-RC' };
+    expect(refusalOf(decideInstall(listed, context({ pins })))?.code).toBe('checksum_changed');
+  });
+
   it('does not fall back to a package after its checksum changed', () => {
     const both = entry({
       binary: { 'darwin-aarch64': build },
@@ -163,6 +171,9 @@ describe('a package', () => {
     ['npx', 'https://example.test/demo.tgz'],
     ['npx', 'demo@npm:other@1.0.0'],
     ['npx', '../demo'],
+    ['npx', 'demo@1.0.0-x.tgz'],
+    ['npx', 'demo@1.0.0-x.TAR'],
+    ['npx', 'demo@1.0.0-x.tar.gz'],
     ['uvx', 'demo>=1.0'],
     ['uvx', 'demo==1.*'],
     ['uvx', 'demo@latest'],

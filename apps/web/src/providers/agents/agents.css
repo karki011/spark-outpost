@@ -300,6 +300,9 @@
 .agent-progress-title.ok svg {
   color: var(--success);
 }
+.agent-progress-title.warn svg {
+  color: var(--warn);
+}
 .agent-progress-title.bad svg {
   color: var(--danger);
 }

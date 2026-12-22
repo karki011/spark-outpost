@@ -17,8 +17,21 @@ export async function missingInstalledCopy(
   return `${agent.name}’s installed copy is gone. Reinstall it in Settings → AI providers.`;
 }
 
+function runsPackage(agent: Pick<CustomAgent, 'source' | 'installFolder'>): boolean {
+  return agent.source === 'registry' && agent.installFolder === null;
+}
+
 export function customAgentLaunch(
-  agent: Pick<CustomAgent, 'command' | 'args' | 'env' | 'secretEnvKeys' | 'trustProjectFolders'>,
+  agent: Pick<
+    CustomAgent,
+    | 'source'
+    | 'installFolder'
+    | 'command'
+    | 'args'
+    | 'env'
+    | 'secretEnvKeys'
+    | 'trustProjectFolders'
+  >,
   secretValues: Readonly<Record<string, string>>,
 ): AgentLaunch {
   const secrets = Object.fromEntries(
@@ -31,6 +44,7 @@ export function customAgentLaunch(
     command: agent.command,
     args: [...agent.args],
     env: { ...agent.env, ...secrets },
+    ...(runsPackage(agent) ? { ownFolder: true } : {}),
   });
 }
 

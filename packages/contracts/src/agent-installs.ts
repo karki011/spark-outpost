@@ -1,11 +1,15 @@
 import { z } from 'zod';
-import { customAgentTestProblemSchema } from './custom-agents.ts';
+import { customAgentTestSchema } from './custom-agents.ts';
 import { REMOTE_SPARK_ICON_MAX_BYTES } from './remote-sparks.ts';
 
 export const httpsLinkSchema = z.url({ protocol: /^https$/ }).max(2000);
 
 export const agentRegistryIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/);
 export const agentVersionSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$/);
+export function sameAgentVersion(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 export const agentSha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 
 export const agentInstallMethodSchema = z.enum(['download', 'npx', 'uvx']);
@@ -74,6 +78,15 @@ export function agentRefusalWords(code: AgentRefusalCode): RefusalWords {
   return REFUSAL_WORDS[code];
 }
 
+const PROGRAM_REFUSALS: Record<'npx' | 'uvx', AgentRefusal> = {
+  npx: { code: 'needs_npx', link: 'https://nodejs.org/en/download' },
+  uvx: { code: 'needs_uvx', link: 'https://docs.astral.sh/uv/getting-started/installation/' },
+};
+
+export function missingProgramRefusal(program: 'npx' | 'uvx'): AgentRefusal {
+  return PROGRAM_REFUSALS[program];
+}
+
 export const registryAgentSchema = z.object({
   registryId: z.string(),
   name: z.string(),
@@ -127,17 +140,14 @@ export const agentInstallPreviewSchema = z.object({
   licenseLink: httpsLinkSchema.nullable(),
   link: httpsLinkSchema.nullable(),
   signingTeam: z.string().nullable(),
+  confirm: agentSha256Schema.nullable(),
 });
 export type AgentInstallPreview = z.infer<typeof agentInstallPreviewSchema>;
 
-export const confirmedAgentVersionSchema = z.object({
-  version: agentVersionSchema,
-  sha256: agentSha256Schema.nullable(),
-  package: z.string().min(1).max(400).nullable(),
-});
-export type ConfirmedAgentVersion = z.infer<typeof confirmedAgentVersionSchema>;
+export const confirmedAgentSchema = z.object({ confirm: agentSha256Schema });
+export type ConfirmedAgent = z.infer<typeof confirmedAgentSchema>;
 
-export const startAgentInstallRequestSchema = confirmedAgentVersionSchema.extend({
+export const startAgentInstallRequestSchema = confirmedAgentSchema.extend({
   icon: z
     .base64()
     .min(1)
@@ -199,12 +209,6 @@ export const agentInstallFailureSchema = z.object({
 });
 export type AgentInstallFailure = z.infer<typeof agentInstallFailureSchema>;
 
-export const agentInstallTestSchema = z.object({
-  problem: customAgentTestProblemSchema.nullable(),
-  message: z.string().max(4000),
-});
-export type AgentInstallTest = z.infer<typeof agentInstallTestSchema>;
-
 export const agentInstallSchema = z.object({
   id: z.uuid(),
   kind: agentInstallKindSchema,
@@ -217,7 +221,7 @@ export const agentInstallSchema = z.object({
   receivedBytes: z.number().int().nonnegative(),
   totalBytes: z.number().int().positive().nullable(),
   failure: agentInstallFailureSchema.nullable(),
-  test: agentInstallTestSchema.nullable(),
+  test: customAgentTestSchema.nullable(),
   startedAt: z.string(),
   finishedAt: z.string().nullable(),
 });
@@ -225,6 +229,12 @@ export type AgentInstall = z.infer<typeof agentInstallSchema>;
 
 export const agentInstallListSchema = z.object({ installs: z.array(agentInstallSchema) });
 export type AgentInstallList = z.infer<typeof agentInstallListSchema>;
+
+export const agentUpdateNoteSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('refused'), version: z.string(), refusal: agentRefusalSchema }),
+  z.object({ kind: z.literal('unlisted') }),
+]);
+export type AgentUpdateNote = z.infer<typeof agentUpdateNoteSchema>;
 
 export const installedAgentSchema = z.object({
   agentId: z.uuid(),
@@ -235,6 +245,7 @@ export const installedAgentSchema = z.object({
   version: z.string(),
   state: z.enum(['ready', 'missing_file', 'missing_program']),
   updateAvailable: z.string().nullable(),
+  updateNote: agentUpdateNoteSchema.nullable(),
   checkedAt: z.string().nullable(),
   signingTeam: z.string().nullable(),
   link: httpsLinkSchema.nullable(),

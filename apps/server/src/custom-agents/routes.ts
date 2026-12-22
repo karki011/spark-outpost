@@ -1,16 +1,10 @@
-import { acpV2Enabled } from '../persistence/acp-v2-settings.ts';
 import { Router, type Response } from 'express';
 import {
   agentInstallActive,
   createCustomAgentRequestSchema,
-  customAgentSignInRequestSchema,
   updateCustomAgentRequestSchema,
-  type CustomAgent,
-  type CreateTerminalResponse,
   type FoundAgentList,
   type CustomAgentList,
-  type CustomAgentProbe,
-  type CustomAgentTestResult,
 } from '@spark-outpost/contracts';
 import { paramId, parseBody } from '../api/validation.ts';
 import { listAgentInstalls } from '../persistence/agent-installs.ts';
@@ -27,16 +21,15 @@ import type { RunCommand } from '../setup/command.ts';
 import { loginShellEnv, loginShellPath } from '../setup/login-path.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import type { TerminalSessions } from '../terminal/sessions.ts';
+import { acpSignIns } from './acp-sign-in.ts';
 import { splitAgentEnv } from './env.ts';
 import { findAgents, searchFolders } from './found-agents.ts';
 import { installRoutes, refusedInstall } from './install-routes.ts';
 import type { AgentInstalls } from './install/service.ts';
-import { customAgentLaunch, missingInstalledCopy } from './launch.ts';
 import { registryRoutes } from './registry-routes.ts';
 import { acpRegistry, type AcpRegistry } from './registry.ts';
-import { signInLaunch, withoutAuthEnv } from './sign-in.ts';
 import { readAgentSecrets, saveAgentSecrets } from './secrets.ts';
-import { testCustomAgent, testMessage } from './test-agent.ts';
+import { agentTestRoutes } from './test-routes.ts';
 
 export interface CustomAgentRouteDeps {
   db: Db;
@@ -59,18 +52,13 @@ function notFound(res: Response): void {
   res.status(404).json({ error: NO_AGENT });
 }
 
-function defaultsFrom(agent: CustomAgent, probe: CustomAgentProbe): CustomAgentChange {
-  const { defaults } = agent;
-  if (defaults.model || defaults.mode || defaults.effort) return {};
-  return { defaults: probe.current };
-}
-
 export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
   const { db, workspaceId, secrets } = deps;
   const loginEnv = loginShellEnv(deps.runCommand, deps.loginShell);
   const loginPath = loginShellPath(deps.runCommand, deps.loginShell);
   const registry = deps.acpRegistry ?? acpRegistry();
   const installs = deps.agentInstalls ?? null;
+  const signIns = acpSignIns();
   const router = Router();
 
   const activeInstalls = async (agentId: string) =>
@@ -80,6 +68,9 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
 
   router.use(registryRoutes({ registry, installs, fetchIcon: deps.fetchIcon ?? fetch }));
   router.use(installRoutes({ db, workspaceId, installs }));
+  router.use(
+    agentTestRoutes({ db, workspaceId, secrets, loginEnv, terminals: deps.terminals, signIns }),
+  );
 
   router.get('/custom-agents/found', async (_req, res) => {
     const entries = await registry.entries();
@@ -139,63 +130,10 @@ export function customAgentRoutes(deps: CustomAgentRouteDeps): Router {
     const stopping = await activeInstalls(id);
     if (!(await deleteCustomAgent(db, workspaceId, id))) return notFound(res);
     await saveAgentSecrets(secrets, id, {});
+    signIns.cancel(id);
     for (const install of stopping) await installs?.cancel(install.id);
     res.status(204).end();
     await installs?.sweep();
-  });
-
-  router.post('/custom-agents/:id/test', async (req, res) => {
-    const id = paramId(req);
-    const agent = await getCustomAgent(db, workspaceId, id);
-    if (!agent) return notFound(res);
-    const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
-    const outcome = await testCustomAgent(agent.name, launch, {
-      loginEnv,
-      acpV2: await acpV2Enabled(db, workspaceId),
-    });
-    const probe = outcome.probe ? withoutAuthEnv(outcome.probe) : null;
-    const change = probe ? { probe, ...defaultsFrom(agent, probe) } : {};
-    const saved = (await updateCustomAgent(db, workspaceId, id, change)) ?? agent;
-    const result: CustomAgentTestResult = {
-      ok: outcome.problem === null,
-      problem: outcome.problem,
-      message: (await missingInstalledCopy(agent)) ?? testMessage(outcome, agent.source),
-      agent: saved,
-    };
-    res.json(result);
-  });
-
-  router.post('/custom-agents/:id/sign-in', async (req, res) => {
-    const { methodId } = parseBody(customAgentSignInRequestSchema, req);
-    const id = paramId(req);
-    const agent = await getCustomAgent(db, workspaceId, id);
-    if (!agent) return notFound(res);
-    const missing = await missingInstalledCopy(agent);
-    if (missing) {
-      res.status(409).json({ error: missing });
-      return;
-    }
-    const offered = agent.probe?.auth.find((entry) => entry.id === methodId);
-    const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, id));
-    const fresh =
-      offered?.type === 'terminal'
-        ? (
-            await testCustomAgent(agent.name, launch, {
-              loginEnv,
-              acpV2: await acpV2Enabled(db, workspaceId),
-            })
-          ).probe
-        : null;
-    const method = fresh?.auth.find((entry) => entry.id === methodId);
-    if (method?.type !== 'terminal') {
-      res.status(409).json({ error: 'Test the agent again, then sign in.' });
-      return;
-    }
-    const started: CreateTerminalResponse = deps.terminals.createSetup({
-      entry: null,
-      ...signInLaunch(launch, method),
-    });
-    res.status(201).json(started);
   });
 
   router.use(refusedInstall);

@@ -18,6 +18,11 @@ export function clientCapabilities(readFiles: boolean, writeFiles = false): Clie
 
 export const CLIENT_CAPABILITIES = clientCapabilities(false);
 
+export const SIGN_IN_CAPABILITIES: ClientCapabilities = {
+  ...CLIENT_CAPABILITIES,
+  auth: { terminal: true },
+};
+
 export function turnCapabilities(readFiles: boolean, writeFiles: boolean): ClientCapabilities {
   const base = clientCapabilities(readFiles, writeFiles);
   return {

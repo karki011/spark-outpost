@@ -11,7 +11,7 @@ import { agentEnvironment } from './agent-env.ts';
 import { cliEnvironment, type CliLocator } from './agent-cli.ts';
 import { prepareCodexLaunch } from './codex-launch.ts';
 import type { ProviderAccount } from '@spark-outpost/contracts';
-import { AUTH_STATUS_METHOD, parseAuthStatus } from './auth-status.ts';
+import { assertSignedIn, AUTH_STATUS_METHOD, parseAuthStatus } from './auth-status.ts';
 import {
   capabilitiesFrom,
   offeredCapabilities,
@@ -21,7 +21,7 @@ import {
 import { fastOptionOf } from './fast-option.ts';
 import { categorizedOnly, findOption } from './session-config.ts';
 import { readCodexModelFacts } from './codex-model-facts.ts';
-import { CLIENT_CAPABILITIES, CLIENT_INFO } from './client-info.ts';
+import { CLIENT_CAPABILITIES, CLIENT_INFO, SIGN_IN_CAPABILITIES } from './client-info.ts';
 import { assertProtocolVersion, toProviderError } from './errors.ts';
 import { claudeCliDelivery } from './cli-version.ts';
 import { deleteQuietly } from './session-open.ts';
@@ -35,12 +35,24 @@ export interface ProbeOptions {
   env?: Record<string, string>;
   secrets?: Pick<SecretStore, 'get'>;
   timeoutMs?: number;
+  authenticate?: string;
+  signal?: AbortSignal;
   initialized?: (init: acp.InitializeResponse) => void;
   opened?: (session: acp.NewSessionResponse) => void;
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
 const ACCOUNT_WAIT_MS = 400;
+
+function stopped(signal: AbortSignal | undefined): Promise<never> {
+  const promise = new Promise<never>((_, reject) => {
+    const stop = () => reject(new ProviderError('Stopped.'));
+    if (signal?.aborted) stop();
+    else signal?.addEventListener('abort', stop, { once: true });
+  });
+  promise.catch(() => undefined);
+  return promise;
+}
 
 type WithAccess = (
   report: ProviderCapabilityReport,
@@ -120,12 +132,18 @@ export async function probeCapabilities(
         acp.methods.agent.initialize,
         {
           protocolVersion: acp.PROTOCOL_VERSION,
-          clientCapabilities: CLIENT_CAPABILITIES,
+          clientCapabilities: definition.signsInThroughAcp
+            ? SIGN_IN_CAPABILITIES
+            : CLIENT_CAPABILITIES,
           clientInfo: CLIENT_INFO,
         },
       );
       assertProtocolVersion(definition.name, init);
       options.initialized?.(init);
+      if (options.authenticate !== undefined) {
+        await ctx.request(acp.methods.agent.authenticate, { methodId: options.authenticate });
+      }
+      if (definition.signsInThroughAcp) await assertSignedIn(ctx, init, definition.name);
       const session = await ctx.request(
         acp.methods.agent.session.new,
         withCliDelivery(
@@ -154,10 +172,11 @@ export async function probeCapabilities(
     const timeout = delay(options.timeoutMs ?? DEFAULT_TIMEOUT_MS, undefined, {
       signal: timer.signal,
     }).then(() => {
-      throw new ProviderError(`${definition.name} took too long to report its models.`);
+      const unfinished = options.authenticate === undefined ? 'report its models' : 'sign in';
+      throw new ProviderError(`${definition.name} took too long to ${unfinished}.`);
     });
     timeout.catch(() => undefined);
-    return await Promise.race([read, running.exited, timeout]);
+    return await Promise.race([read, running.exited, timeout, stopped(options.signal)]);
   } catch (error) {
     throw toProviderError(definition.name, error, agent?.stderrTail() ?? '');
   } finally {

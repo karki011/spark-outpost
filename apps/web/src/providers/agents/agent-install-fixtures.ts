@@ -8,6 +8,7 @@ import type {
 export const AGENT_ID = '3f0c1f6e-6d0f-4d7e-9a55-0d7c9f1f2a01';
 export const INSTALL_ID = '3f0c1f6e-6d0f-4d7e-9a55-0d7c9f1f2a02';
 export const SHA = 'ab'.repeat(32);
+export const CONFIRM = 'cd'.repeat(32);
 
 export function registryAgent(over: Partial<RegistryAgent> = {}): RegistryAgent {
   return {
@@ -46,6 +47,7 @@ export function installPreview(over: Partial<AgentInstallPreview> = {}): AgentIn
     licenseLink: 'https://example.com/license',
     link: 'https://example.com/goose',
     signingTeam: null,
+    confirm: CONFIRM,
     ...over,
   };
 }
@@ -92,6 +94,7 @@ export function savedAgent(over: Partial<CustomAgent> = {}): CustomAgent {
       current: { model: 'm', mode: null, effort: null },
       capturedAt: '2026-12-21T10:00:00.000Z',
     },
+    lastTest: { problem: null, message: 'goose is ready.' },
     updateAvailable: null,
     defaults: { model: null, mode: null, effort: null },
     trustProjectFolders: true,

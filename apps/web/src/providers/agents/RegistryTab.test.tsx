@@ -6,6 +6,7 @@ import type { AgentInstall, RegistryAgent, RegistryAgentList } from '@spark-outp
 import { installedAgentsKey } from '../../api/agent-installs.ts';
 import {
   AGENT_ID,
+  CONFIRM,
   agentInstall,
   installPreview,
   registryAgent,
@@ -117,7 +118,7 @@ describe('AddAgent', () => {
     expect(server.posts).toEqual([
       {
         path: '/api/custom-agents/registry/goose/install',
-        body: { version: '1.63.0', sha256: SHA, package: null, icon: null },
+        body: { confirm: CONFIRM, icon: null },
       },
     ]);
     expect(within(panel).getByRole('status').textContent).toBe('Downloading');
@@ -179,6 +180,15 @@ describe('AddAgent', () => {
     expect(link.getAttribute('href')).toBe('https://example.com/get');
     expect(link.getAttribute('rel')).toBe('noreferrer');
     expect(screen.queryByRole('button', { name: /^Install/ })).toBeNull();
+  });
+
+  it('says why a newer version of an installed agent can’t be installed', async () => {
+    const installed = { agentId: AGENT_ID, version: '1.62.0', updateAvailable: null };
+    const refusal = { code: 'no_checksum', link: null } as const;
+    server.list = listed([registryAgent({ installed, method: null, refusal })]);
+    show();
+    expect(await screen.findByText('1.62.0 installed')).toBeTruthy();
+    expect(screen.getByText(/lists no checksum for this download/)).toBeTruthy();
   });
 
   it('shows registry text as text', async () => {

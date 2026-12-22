@@ -358,6 +358,7 @@ describe('agentsHealth', () => {
     version: '1.63.0',
     state: 'ready',
     updateAvailable: null,
+    updateNote: null,
     checkedAt: null,
     signingTeam: null,
     link: null,

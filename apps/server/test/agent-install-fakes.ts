@@ -1,7 +1,9 @@
 import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AcpRegistryEntry, ConfirmedAgentVersion } from '@spark-outpost/contracts';
+import type { AcpRegistryEntry, ConfirmedAgent } from '@spark-outpost/contracts';
+import { confirmDigest } from '../src/custom-agents/install/confirm-digest.ts';
+import { decideInstall } from '../src/custom-agents/install/decide.ts';
 import type { InstallEngine, MacPlatform } from '../src/custom-agents/install/engine-types.ts';
 import type { DownloadPlan } from '../src/custom-agents/install/plan-schema.ts';
 import type { TestInstalledAgent } from '../src/custom-agents/install/runner.ts';
@@ -51,11 +53,15 @@ export const clineEntry: AcpRegistryEntry = {
   distribution: { npx: { package: 'cline@3.0.77', args: ['--acp'] } },
 };
 
-export const confirmKiro = (version = '3.10.2', sha = 'a'): ConfirmedAgentVersion => ({
-  version,
-  sha256: sha.repeat(64),
-  package: null,
-});
+export function confirmEntry(entry: AcpRegistryEntry): ConfirmedAgent {
+  const programs = new Set(['npx'] as const);
+  const decision = decideInstall(entry, { platform: PLATFORM, programs, pins: [] });
+  if (!decision.ok) throw new Error(`${entry.name} can’t be installed.`);
+  return { confirm: confirmDigest(decision.plan, entry) };
+}
+
+export const confirmKiro = (version?: string, sha?: string): ConfirmedAgent =>
+  confirmEntry(kiroEntry(version, sha));
 
 function gates() {
   const held = new Map<HeldStep, Promise<void>>();
@@ -204,10 +210,11 @@ export function publish(harness: InstallHarness, ...entries: AcpRegistryEntry[])
 }
 
 export async function installKiro(harness: InstallHarness): Promise<string> {
+  const listed = harness.registry.snapshot?.entries.find(({ id }) => id === 'kiro');
   const { install } = await harness.installs.start({
     kind: 'install',
     registryId: 'kiro',
-    confirmed: confirmKiro(),
+    confirmed: confirmEntry(listed ?? kiroEntry()),
     icon: null,
   });
   const agentId = (await harness.settled(install.id))?.install.agentId;

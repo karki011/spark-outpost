@@ -10,6 +10,7 @@ import {
 } from '../../packages/contracts/src/index.ts';
 import {
   agentInstall,
+  CONFIRM,
   installPreview,
   registryAgent,
 } from '../../apps/web/src/providers/agents/agent-install-fixtures.ts';
@@ -128,7 +129,7 @@ test('a registry agent is found, confirmed, installed and opened in a chat', asy
 
   await panel.getByRole('button', { name: 'Install', exact: true }).click();
   await expect(panel.getByRole('progressbar', { name: 'goose download' })).toBeVisible();
-  expect(fake.confirmed).toMatchObject({ version: '1.63.0', sha256: 'ab'.repeat(32) });
+  expect(fake.confirmed).toMatchObject({ confirm: CONFIRM });
 
   fake.agents = fake.agents.map((agent) =>
     agent.registryId === 'goose'

@@ -3,8 +3,7 @@ import {
   agentInstallActive,
   type AgentInstall,
   type AgentInstallList,
-  type AgentInstallPreview,
-  type ConfirmedAgentVersion,
+  type ConfirmedAgent,
 } from '@spark-outpost/contracts';
 import {
   agentInstallsApi,
@@ -21,8 +20,8 @@ const POLL_MS = 1000;
 const NO_INSTALLS: readonly AgentInstall[] = [];
 
 export type InstallStart =
-  | { kind: 'install'; registryId: string; confirmed: ConfirmedAgentVersion }
-  | { kind: 'update'; registryId: string; agentId: string; confirmed: ConfirmedAgentVersion }
+  | { kind: 'install'; registryId: string; confirmed: ConfirmedAgent }
+  | { kind: 'update'; registryId: string; agentId: string; confirmed: ConfirmedAgent }
   | { kind: 'reinstall'; agentId: string };
 
 export function anyActive(installs: readonly AgentInstall[]): boolean {
@@ -46,10 +45,6 @@ export function withInstall(
   install: AgentInstall,
 ): AgentInstall[] {
   return [...installs.filter((entry) => entry.registryId !== install.registryId), install];
-}
-
-export function confirmedVersion(preview: AgentInstallPreview): ConfirmedAgentVersion {
-  return { version: preview.version, sha256: preview.sha256, package: preview.package };
 }
 
 function heldInstalls(queryClient: QueryClient): readonly AgentInstall[] {

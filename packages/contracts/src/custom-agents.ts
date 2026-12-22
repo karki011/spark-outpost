@@ -46,6 +46,21 @@ export const customAgentDefaultsSchema = z.object({
 });
 export type CustomAgentDefaults = z.infer<typeof customAgentDefaultsSchema>;
 
+export const customAgentTestProblemSchema = z.enum([
+  'not_found',
+  'cannot_run',
+  'not_acp',
+  'needs_sign_in',
+  'failed',
+]);
+export type CustomAgentTestProblem = z.infer<typeof customAgentTestProblemSchema>;
+
+export const customAgentTestSchema = z.object({
+  problem: customAgentTestProblemSchema.nullable(),
+  message: z.string().max(4000),
+});
+export type CustomAgentTest = z.infer<typeof customAgentTestSchema>;
+
 export const customAgentSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(CUSTOM_AGENT_NAME_MAX),
@@ -60,6 +75,7 @@ export const customAgentSchema = z.object({
   iconVersion: z.string().nullable(),
   installFolder: z.string().nullable(),
   probe: customAgentProbeSchema.nullable(),
+  lastTest: customAgentTestSchema.nullable(),
   updateAvailable: z.string().nullable(),
   defaults: customAgentDefaultsSchema,
   trustProjectFolders: z.boolean(),
@@ -67,12 +83,15 @@ export const customAgentSchema = z.object({
 });
 export type CustomAgent = z.infer<typeof customAgentSchema>;
 
-export function customAgentReady(agent: Pick<CustomAgent, 'probe'>): boolean {
-  const { probe } = agent;
+export function reportedNoChoices(probe: CustomAgentProbe): boolean {
+  const lists = [probe.models, probe.modes, probe.efforts];
+  return lists.every((list) => list.length === 0) && probe.current.model === null;
+}
+
+export function customAgentReady(agent: Pick<CustomAgent, 'probe' | 'lastTest'>): boolean {
+  const { probe, lastTest } = agent;
   if (!probe) return false;
-  const reportedNothing =
-    probe.models.length === 0 && probe.modes.length === 0 && probe.efforts.length === 0;
-  return !(reportedNothing && probe.current.model === null);
+  return lastTest?.problem === null || !reportedNoChoices(probe);
 }
 
 export const customAgentListSchema = z.object({ agents: z.array(customAgentSchema) });
@@ -105,15 +124,6 @@ export const updateCustomAgentRequestSchema = z
   .partial()
   .refine((value) => Object.keys(value).length > 0, 'Send at least one field to change.');
 export type UpdateCustomAgentRequest = z.infer<typeof updateCustomAgentRequestSchema>;
-
-export const customAgentTestProblemSchema = z.enum([
-  'not_found',
-  'cannot_run',
-  'not_acp',
-  'needs_sign_in',
-  'failed',
-]);
-export type CustomAgentTestProblem = z.infer<typeof customAgentTestProblemSchema>;
 
 export const customAgentTestResultSchema = z.object({
   ok: z.boolean(),

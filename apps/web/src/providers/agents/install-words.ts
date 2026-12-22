@@ -6,6 +6,7 @@ import {
   type AgentRefusal,
   type InstalledAgent,
   type RegistryAgent,
+  type CustomAgent,
 } from '@spark-outpost/contracts';
 import { formatBytes } from '../../api/attachments.ts';
 
@@ -137,8 +138,42 @@ export function versionLine(
     : `${installed.version} installed`;
 }
 
+const CHECK_STALE_MS = 48 * 60 * 60 * 1000;
+
+export interface VersionMark {
+  tone: 'ok' | 'warn' | 'update' | 'note';
+  label: string;
+}
+
+export function versionMark(installed: InstalledAgent, now: number): VersionMark {
+  const { state, method, updateAvailable, updateNote, checkedAt } = installed;
+  if (state === 'missing_file') return { tone: 'warn', label: 'Missing file' };
+  if (state === 'missing_program') return { tone: 'warn', label: `Needs ${method}` };
+  if (updateAvailable) return { tone: 'update', label: `Update to ${updateAvailable}` };
+  if (updateNote?.kind === 'refused') {
+    return { tone: 'note', label: `Spark can’t install ${updateNote.version}` };
+  }
+  if (updateNote?.kind === 'unlisted') return { tone: 'note', label: 'Not in the registry' };
+  if (!checkedAt || now - Date.parse(checkedAt) > CHECK_STALE_MS) {
+    return { tone: 'note', label: 'Not checked lately' };
+  }
+  return { tone: 'ok', label: 'Up to date' };
+}
+
+export function finishedWords(
+  install: Named,
+  { lastTest }: Pick<CustomAgent, 'lastTest'>,
+): { ok: boolean; title: string; next: string | null } {
+  const title = installedTitle(install);
+  if (!lastTest?.problem) return { ok: true, title, next: null };
+  if (lastTest.problem === 'needs_sign_in') {
+    return { ok: false, title: `${title}, but it needs sign-in`, next: 'Sign in under Test.' };
+  }
+  return { ok: false, title: `${title}, but its test failed`, next: lastTest.message };
+}
+
 export function spokenInstall(install: AgentInstall): string | null {
-  if (install.state === 'done') return installedTitle(install);
+  if (install.state === 'done') return finishedWords(install, { lastTest: install.test }).title;
   const failure = failureWords(install);
   return failure ? `${failure.title}. ${failure.message}` : stepWords(install.state);
 }
