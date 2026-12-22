@@ -48,11 +48,14 @@ export async function prepareSession(
   if (retryRead && !(await retryRead())) return null;
   if (before?.source === 'env_token') return before.status === 'ok' && !retryRead ? args : null;
   const profile = before?.profile;
-  if (!profile || profile.startsWith('-') || !before.workspace_id || !before.user_id) return null;
+  if (!profile) return before?.status === 'ok' && !retryRead ? args : null;
+  if (profile.startsWith('-')) return null;
   const pinned =
     index < 0
       ? args.toSpliced(stop, 0, '--workspace', profile)
       : args.toSpliced(index, args[index] === '--workspace' ? 2 : 1, '--workspace', profile);
+  if (before.status === 'ok' && !retryRead) return pinned;
+  if (!before.workspace_id || !before.user_id) return null;
   if (before.status === 'ok') return pinned;
   if (before.auth_type !== 'browser' || before.status !== 'auth_failed') return null;
   await refresh();

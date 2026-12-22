@@ -257,3 +257,13 @@ it('refuses to retry when the CLI account configuration changed during a read', 
   ).toBeNull();
   expect(refresh).not.toHaveBeenCalled();
 });
+
+it('keeps healthy legacy sessions usable but never recovers or retries without evidence', async () => {
+  const run = async () => JSON.stringify({ status: 'ok' });
+  const refresh = vi.fn();
+  expect(await prepareSession('cli', send, run, refresh)).toEqual(send);
+  expect(
+    await prepareSession('cli', ['team', 'info', '--json'], run, refresh, async () => true),
+  ).toBeNull();
+  expect(refresh).not.toHaveBeenCalled();
+});
