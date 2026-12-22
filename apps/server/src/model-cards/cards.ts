@@ -33,13 +33,15 @@ export function bareId(id: string): string {
   return id.replace(/\[[^\]]*\]$/, '');
 }
 
+const VENDOR_PREFIX = /^Claude (?=\S)/;
+
 export function cardFor(
   model: CardModel,
   provider: string | null = null,
   cards: readonly ModelCard[] = VENDOR_CARDS.cards,
 ): ModelCard | null {
   const pool = provider ? cards.filter((card) => card.provider === provider) : cards;
-  const label = model.label?.trim() ?? '';
+  const label = model.label?.trim().replace(VENDOR_PREFIX, '') ?? '';
   if (label) {
     const byLabel = pool.find((card) => card.match.labels.includes(label));
     if (byLabel) return byLabel;
@@ -127,19 +129,13 @@ export function isFrontier(model: CardModel, provider: string | null = null): bo
   return cardFor(model, provider)?.tier === 'frontier';
 }
 
-const VENDOR_PREFIX = /^Claude (?=\S)/;
-
-function withoutVendor(model: CardModel): CardModel {
-  return { id: model.id, label: model.label?.replace(VENDOR_PREFIX, '') ?? null };
-}
-
 export function firstOffered<T extends CardModel>(
   cardIds: readonly string[],
   offered: readonly T[],
   provider: string,
 ): T | null {
   for (const id of cardIds) {
-    const model = offered.find((option) => cardFor(withoutVendor(option), provider)?.id === id);
+    const model = offered.find((option) => cardFor(option, provider)?.id === id);
     if (model) return model;
   }
   return null;

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { assistantPick } from '../companion/assistant-model.ts';
 import { meetingQuestionsOn } from '../meetings/questions-model.ts';
+import { emptyAccess } from '../model-access/access.ts';
 import { nearestUsable } from '../model-access/nearest.ts';
 import { tierInfo } from '../model-access/tiers.ts';
+import { replacementFor } from '../model-access/view.ts';
 import { fastModelFor } from '../providers/fast-tier.ts';
-import { cardFor, effectiveDefaultModel } from './cards.ts';
+import { cardFor, effectiveDefaultModel, retirementOf } from './cards.ts';
 
 const NOW = new Date('2026-12-21T12:00:00Z');
 const model = (id: string, label: string) => ({ id, label });
@@ -18,11 +20,12 @@ const OLDER = [
 const DEFAULT = model('default', 'Default (recommended)');
 const FABLE = model('claude-fable-5-2', 'Fable 5.2');
 const OPUS_56 = model('opus', 'Opus 5.6');
+const OPUS_55 = model('claude-opus-5-5', 'Opus 5.5');
 const SONNET_56 = model('sonnet', 'Sonnet 5.6');
 const CLAUDE_354 = [
   DEFAULT,
   OPUS_56,
-  model('claude-opus-5-5', 'Opus 5.5'),
+  OPUS_55,
   FABLE,
   SONNET_56,
   model('claude-sonnet-5-5', 'Sonnet 5.5'),
@@ -91,6 +94,25 @@ describe('the everyday Claude model', () => {
     }));
     expect(nearestUsable(OPUS_56, rated, 'claude', NOW)?.id).toBe('claude-opus-5-5');
   });
+
+  it('never moves a refused Opus 5.6 to an Opus 5.5 that Claude marks as legacy', () => {
+    const access = {
+      ...emptyAccess('cli'),
+      rejected: [{ ...OPUS_56, at: NOW.toISOString() }],
+    };
+    const replacement = (models: Parameters<typeof replacementFor>[2]) =>
+      replacementFor('claude', access, models, OPUS_56, NOW)?.id;
+    expect(replacement([OPUS_56, OPUS_55, SONNET_56])).toBe('claude-opus-5-5');
+    expect(replacement([OPUS_56, { ...OPUS_55, legacy: 'Legacy' }, SONNET_56])).toBe('sonnet');
+  });
+
+  it('skips a retiring model under the name the Anthropic API gives it', () => {
+    const retiring = new Date('2030-01-01T00:00:00Z');
+    const named = model('claude-opus-5-5', 'Claude Opus 5.5');
+    const next = model('house-next', 'House Next');
+    expect(retirementOf(named, 'claude', retiring)?.state).toBe('retired');
+    expect(effectiveDefaultModel('claude', [named, next], named.id, retiring)).toBe('house-next');
+  });
 });
 
 describe('the fast Claude model', () => {
@@ -141,6 +163,11 @@ describe('the Claude 5.6 cards', () => {
     expect(cardFor(SONNET_56, 'claude')?.id).toBe('claude-sonnet-5-6');
     expect(cardFor({ id: 'claude-opus-5-6[1m]' }, 'claude')?.id).toBe('claude-opus-5-6');
     expect(cardFor({ id: 'claude-sonnet-5-6' }, 'claude')?.id).toBe('claude-sonnet-5-6');
+    expect(cardFor(model('claude-opus-5-6', 'Claude Opus 5.6'), 'claude')?.id).toBe(
+      'claude-opus-5-6',
+    );
+    expect(cardFor(model('claude-opus-5-6', 'Claude Opus 9'), 'claude')).toBeNull();
+    expect(cardFor(model('opus', 'Claude Opus 5.6'), 'zai')).toBeNull();
     expect(tierInfo(OPUS_56, 'claude')).toEqual({ tier: 2, source: 'card' });
     expect(tierInfo(SONNET_56, 'claude')).toEqual({ tier: 1, source: 'card' });
   });

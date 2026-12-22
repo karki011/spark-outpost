@@ -6,7 +6,7 @@ import {
   type ProviderId,
 } from '@spark-outpost/contracts';
 import { availabilityOf, withAvailability, type StoredAccess } from './access.ts';
-import { namedModel, nextEveryday } from './everyday.ts';
+import { namedModel, nextEveryday, type OfferedRef } from './everyday.ts';
 import { nearestUsable } from './nearest.ts';
 
 export interface AccessViewInput {
@@ -21,7 +21,7 @@ export interface AccessViewInput {
 export function replacementFor(
   provider: string,
   access: StoredAccess | null,
-  models: readonly ModelRef[],
+  models: readonly OfferedRef[],
   rejected: ModelRef,
   now: Date = new Date(),
 ): ModelRef | null {

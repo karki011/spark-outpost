@@ -4,6 +4,7 @@ import {
   retirementState,
   shortModelLabel,
   unavailableText,
+  unpinnedModel,
   type ModelRef,
   type CapabilityOption,
   type ChatSettings,
@@ -164,8 +165,8 @@ export function currentModel(
 ): CapabilityOption | null {
   const models = capabilities?.models ?? [];
   const find = (id: string | null | undefined) => models.find((model) => model.id === id);
-  const unset = settings.model === null ? find(AGENT_DEFAULT) : undefined;
-  return find(settings.model) ?? unset ?? find(capabilities?.defaultModel) ?? null;
+  const wanted = settings.model ?? unpinnedModel(capabilities ?? null);
+  return find(wanted) ?? find(capabilities?.defaultModel) ?? null;
 }
 
 const EFFORT_NOTES: Record<string, string> = {

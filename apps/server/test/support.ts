@@ -7,9 +7,11 @@ import {
   providerIdSchema,
   workPlaceSchema,
   type InvolvementLevel,
+  type ModelRef,
   type ProviderId,
   type WorkPlace,
 } from '@spark-outpost/contracts';
+import { markModelsRejected } from '../src/model-access/store.ts';
 import { createDb, POOL_MAX, type Db } from '../src/persistence/db.ts';
 import { ensureLocalWorkspace, sendUserMessage } from '../src/persistence/conversations.ts';
 import { runMigrations } from '../src/persistence/migrate.ts';
@@ -157,6 +159,12 @@ export async function startChat(
     t.workspaceId,
   );
   return { conversationId, runId: sent.run.id };
+}
+
+export async function refuseModel(t: TestDb, provider: ProviderId, model: ModelRef): Promise<void> {
+  const { runId } = await startChat(t, 'Hello there');
+  const refused = [{ ...model, at: new Date().toISOString() }];
+  await markModelsRejected(t.db, t.workspaceId, provider, runId, refused);
 }
 
 export const SESSION_LIMITS = { idleMs: 30 * 60_000 };

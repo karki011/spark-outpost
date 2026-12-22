@@ -27,12 +27,19 @@ export function runsUnlistedEveryday(provider: ProviderId, model: string): boole
   );
 }
 
+export function keptUnlisted(provider: ProviderId): string[] {
+  return everydayModels(provider).filter(
+    (id) => runsUnlistedEveryday(provider, id) && retirementOf({ id }, provider) === null,
+  );
+}
+
 export function everydayFallbacks(
   provider: ProviderId,
   access: StoredAccess | null,
   listed: readonly CapabilityOption[],
 ): CapabilityOption[] {
   const everyday = everydayModels(provider);
+  const kept = keptUnlisted(provider);
   const refused = everyday.findIndex((id) =>
     access?.rejected.some((entry) => cardFor(entry, provider)?.id === id),
   );
@@ -40,15 +47,14 @@ export function everydayFallbacks(
   return everyday
     .slice(refused + 1)
     .filter(
-      (id) =>
-        runsUnlistedEveryday(provider, id) &&
-        retirementOf({ id }, provider) === null &&
-        !listed.some((model) => cardFor(model, provider)?.id === id),
+      (id) => kept.includes(id) && !listed.some((model) => cardFor(model, provider)?.id === id),
     )
     .map((id) => ({ id, label: cardById(id)?.label ?? id, description: null }));
 }
 
-export function nextEveryday<T extends ModelRef>(
+export type OfferedRef = ModelRef & Pick<CapabilityOption, 'legacy'>;
+
+export function nextEveryday<T extends OfferedRef>(
   provider: string,
   access: StoredAccess | null,
   models: readonly T[],
@@ -62,6 +68,7 @@ export function nextEveryday<T extends ModelRef>(
     (model) =>
       model.id !== rejected.id &&
       availabilityOf(access, model.id) !== 'unusable' &&
+      !model.legacy &&
       retirementOf(model, provider, now) === null,
   );
   return firstOffered(everyday.slice(place + 1), usable, provider);

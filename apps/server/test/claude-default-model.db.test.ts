@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { CapabilityOption } from '@spark-outpost/contracts';
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveRunTarget } from '../src/api/run-target.ts';
-import { loadAccess } from '../src/model-access/store.ts';
+import { loadAccess, recordAccount } from '../src/model-access/store.ts';
 import { getCapabilities, saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { updateProviderDefaults } from '../src/persistence/provider-defaults.ts';
@@ -95,8 +95,10 @@ async function turnOn(
   model: string,
   refused: readonly string[],
   runsOn: Readonly<Record<string, string>> = {},
+  beforeRefusal: () => Promise<unknown> = async () => undefined,
 ) {
   const { runId } = await startChat(t, 'Keep building');
+  await beforeRefusal();
   const tried: (string | null)[] = [];
   const settings: AgentSettings = { method: 'cli', model, modelLabel: null, effort: null };
   const turn = {
@@ -253,6 +255,48 @@ describe('Claude refusing Opus 5.6 with the rows Claude Code 2.1.354 lists', () 
     expect(next.change?.from.label).toBe('Opus 5.6');
   });
 
+  it('remembers the alias when Claude reports the full id it refused', async () => {
+    await offerReported(AS_LISTED);
+    const runsOn = { 'claude-opus-5-6': 'claude-opus-5-6' };
+    const { tried } = await turnOn('claude-opus-5-6', REFUSES_OPUS_56, runsOn);
+    expect(tried).toEqual(['claude-opus-5-6', 'claude-opus-5-5']);
+    expect(await rejected()).toEqual(['claude-opus-5-6', 'default', 'opus']);
+    expect(await defaultModel()).toBe('claude-opus-5-5');
+  });
+
+  it('keeps the plain alias when only the long-context variant is refused', async () => {
+    await offerReported(AS_LISTED);
+    await turnOn('claude-opus-5-6[1m]', ['claude-opus-5-6[1m]']);
+    expect(await rejected()).toEqual(['claude-opus-5-6[1m]', 'default']);
+  });
+
+  it('retries but marks nothing when the user reconnected after the turn started', async () => {
+    await offerReported(AS_LISTED);
+    const reconnected = () => connectCliProvider(t, 'claude');
+    const { tried } = await turnOn('default', REFUSES_OPUS_56, {}, reconnected);
+    expect(tried).toEqual(['default', 'claude-opus-5-5']);
+    expect(await rejected()).toEqual([]);
+  });
+
+  it('keeps the whole refused group when an account report overlaps the refusal', async () => {
+    await offerReported(AS_LISTED);
+    let overlapped = false;
+    const query = async (text: string, values: unknown[]) => {
+      const result = await t.db.query(text, values);
+      if (!overlapped && text.includes('FROM provider_model_access')) {
+        overlapped = true;
+        await turnOn('default', REFUSES_OPUS_56);
+      }
+      return result;
+    };
+    await recordAccount({ query } as unknown as TestDb['db'], t.workspaceId, 'claude', {
+      kind: 'account',
+      label: 'Claude Max',
+      plan: 'max',
+    });
+    expect(await rejected()).toEqual(['default', 'opus']);
+  });
+
   it('stops asking for Opus 5.5 where Claude refuses it or runs Opus 5.6 instead', async () => {
     await offerReported(AS_LISTED);
     const stuck = { 'claude-opus-5-5': 'default' };
@@ -281,5 +325,37 @@ describe('connecting Claude with an API key', () => {
     expect((await connect([opus56, fable, opus55])).model).toBe('claude-opus-5-5');
     await t.db.query('UPDATE provider_connections SET model = NULL');
     expect((await connect([fable, opus55, opus56])).model).toBe('claude-opus-5-6');
+  });
+});
+
+describe('reconnecting Claude Code, which reports no model list', () => {
+  const reconnect = () =>
+    saveConnection(t.db, t.workspaceId, 'claude', {
+      method: 'cli',
+      detail: 'claude 2.1.354',
+      summary: '',
+      models: [],
+    });
+  const savedModel = async () =>
+    (await t.db.query<{ model: string | null }>('SELECT model FROM provider_connections')).rows[0]
+      ?.model;
+
+  beforeEach(async () => {
+    await reconnect();
+    await updateProviderDefaults(t.db, t.workspaceId, 'claude', { model: 'claude-opus-5-5' });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps a saved Opus 5.5 that Claude runs without listing', async () => {
+    expect((await reconnect()).model).toBe('claude-opus-5-5');
+  });
+
+  it('drops it once it is retired', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2030-01-01T00:00:00Z') });
+    await reconnect();
+    expect(await savedModel()).toBeNull();
   });
 });

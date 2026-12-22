@@ -10,10 +10,16 @@ import {
   type ModelSwitch,
   type ProviderId,
 } from '@spark-outpost/contracts';
-import { cardFor } from '../model-cards/cards.ts';
-import { availabilityOf, type StoredAccess } from '../model-access/access.ts';
+import { bareId, cardFor } from '../model-cards/cards.ts';
+import {
+  availabilityOf,
+  emptyAccess,
+  withRejected,
+  type RejectedModel,
+  type StoredAccess,
+} from '../model-access/access.ts';
 import { everydayFallbacks, namedModel } from '../model-access/everyday.ts';
-import { loadAccess, markModelRejected } from '../model-access/store.ts';
+import { loadAccess, markModelsRejected } from '../model-access/store.ts';
 import { replacementFor } from '../model-access/view.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { catalogEntry } from '../providers/catalog.ts';
@@ -30,7 +36,7 @@ import type { RunEvent } from '@spark-outpost/contracts';
 
 interface KnownModels {
   provider: ProviderId;
-  access: StoredAccess | null;
+  access: StoredAccess;
   models: CapabilityOption[];
 }
 
@@ -38,6 +44,7 @@ async function knownModels(
   db: Queryable,
   workspaceId: string,
   providerName: string,
+  refused: readonly RejectedModel[] = [],
 ): Promise<KnownModels | null> {
   const provider = providerIdSchema.safeParse(providerName);
   if (!provider.success) return null;
@@ -45,7 +52,8 @@ async function knownModels(
     'SELECT models FROM provider_capabilities WHERE workspace_id = $1 AND provider = $2',
     [workspaceId, provider.data],
   );
-  const access = await loadAccess(db, workspaceId, provider.data);
+  const stored = await loadAccess(db, workspaceId, provider.data);
+  const access = withRejected(stored ?? emptyAccess('cli'), refused);
   const listed = rows[0]?.models ?? [];
   const models = [...listed, ...everydayFallbacks(provider.data, access, listed)].map((option) => ({
     ...option,
@@ -58,13 +66,20 @@ function refOf(known: KnownModels, id: string, label: string | null = null): Mod
   return namedModel(known.provider, known.models, id, label);
 }
 
+function variantOf(id: string): string {
+  return id.slice(bareId(id).length);
+}
+
 function refusedTogether(known: KnownModels, from: ModelRef, asked: string | null): ModelRef[] {
   const card = cardFor(from, known.provider);
   const sameCard = (model: ModelRef) =>
     card !== null && cardFor(model, known.provider)?.id === card.id;
   const sameModel = known.models.filter(
     (model) =>
-      model.id !== from.id && [model.id, from.id].includes(AGENT_DEFAULT_MODEL) && sameCard(model),
+      model.id !== from.id &&
+      sameCard(model) &&
+      ([model.id, from.id].includes(AGENT_DEFAULT_MODEL) ||
+        variantOf(model.id) === variantOf(from.id)),
   );
   if (asked === null || asked === from.id) return [from, ...sameModel];
   const request = refOf(known, asked);
@@ -211,10 +226,10 @@ async function learn(
   const rejected = named ?? ranOn ?? error.model;
   if (!rejected) return null;
   const from = refOf(known, rejected);
-  for (const { id, label } of refusedTogether(known, from, asked)) {
-    await markModelRejected(guard.db, guard.workspaceId, known.provider, { id, label });
-  }
-  const learned = await knownModels(guard.db, guard.workspaceId, guard.provider);
+  const at = new Date().toISOString();
+  const refused = refusedTogether(known, from, asked).map(({ id, label }) => ({ id, label, at }));
+  await markModelsRejected(guard.db, guard.workspaceId, known.provider, guard.runId, refused);
+  const learned = await knownModels(guard.db, guard.workspaceId, guard.provider, refused);
   return switchFrom(learned ?? known, from, true);
 }
 
