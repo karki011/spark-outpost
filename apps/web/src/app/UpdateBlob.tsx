@@ -1,3 +1,4 @@
+import { useRailTooltip } from './navigation/use-rail-tooltip.ts';
 import { useEffect, useState } from 'react';
 import { BlobScout } from '../brand/BlobScout.tsx';
 import { ToastHost } from '../conversations/Toast.tsx';
@@ -6,7 +7,6 @@ import { installMessage, useInstallUpdate } from '../desktop/use-install-update.
 import { useUpdateStatus } from '../desktop/use-update-status.ts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { useReducedMotion } from '../ui/motion.ts';
-import { useTooltip } from '../ui/Tooltip.tsx';
 import { previewUpdatedText, shownFill, updateBlobView } from './update-blob-state.ts';
 import '../desktop/updates.css';
 
@@ -97,7 +97,7 @@ export function UpdateBlob() {
   const view = updateBlobView(status, celebrating);
   const offering = view?.step === 'available' || view?.step === 'ready';
   const hopping = useOccasionalHop(offering && !reduced);
-  const { triggerProps, tooltip } = useTooltip(view?.description ?? '', { side: 'top' });
+  const { triggerProps, tooltip } = useRailTooltip(view?.description, 'top');
   const readyVersion = status?.phase === 'ready' ? status.availableVersion : null;
   const fill = shownFill(view?.fill ?? null, reduced);
 

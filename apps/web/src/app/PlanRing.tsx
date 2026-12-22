@@ -1,6 +1,7 @@
+import { useRailTooltip } from './navigation/use-rail-tooltip.ts';
 import { useId, type ReactNode } from 'react';
 import { providerName } from '@spark-outpost/contracts';
-import { tipText, useTooltip, type RichTip } from '../ui/Tooltip.tsx';
+import { tipText, type RichTip } from '../ui/Tooltip.tsx';
 import { asOfText, mostUsed, NEAR_LIMIT, planItems, type ShownPlan } from '../usage/plan-usage.ts';
 import './plan-ring.css';
 
@@ -41,15 +42,9 @@ export function PlanRing({
   const label = 'Your profile, ' + name;
   if (!plan)
     return (
-      <button
-        type="button"
-        className="nav-user"
-        aria-label={label}
-        aria-haspopup="dialog"
-        onClick={open}
-      >
+      <ProfileButton label={label} open={open}>
         {children}
-      </button>
+      </ProfileButton>
     );
   return (
     <UsageRing plan={plan} readings={readings} now={now} profile={label} open={open}>
@@ -57,6 +52,34 @@ export function PlanRing({
     </UsageRing>
   );
 }
+
+function ProfileButton({
+  label,
+  open,
+  children,
+}: {
+  label: string;
+  open: () => void;
+  children: ReactNode;
+}) {
+  const { triggerProps, tooltip } = useRailTooltip(label);
+  return (
+    <>
+      <button
+        type="button"
+        className="nav-user"
+        {...triggerProps}
+        aria-label={label}
+        aria-haspopup="dialog"
+        onClick={open}
+      >
+        {children}
+      </button>
+      {tooltip}
+    </>
+  );
+}
+
 function UsageRing({
   plan,
   readings,
@@ -88,7 +111,7 @@ function UsageRing({
         })),
       }
     : { lead: name + ' plan', items: planItems(plan, now), footer: asOfText(plan) };
-  const { triggerProps, tooltip } = useTooltip(tip, { side: 'top' });
+  const { triggerProps, tooltip } = useRailTooltip(tip, 'top');
   const textId = useId();
   const percent = mostUsed(plan);
   const full =

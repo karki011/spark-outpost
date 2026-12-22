@@ -1,5 +1,12 @@
+import { useRailTooltip } from './use-rail-tooltip.ts';
 import { useConcealed } from '../../app-lock/use-app-lock.ts';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useSidebarLayout } from '../../conversations/sidebar-layout.tsx';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { useRecordingId } from '../../meetings/index.ts';
@@ -16,6 +23,28 @@ import { ShortcutEditor } from './ShortcutEditor.tsx';
 import './rail.css';
 
 type Panel = 'More' | 'Customize navigation' | 'Profile';
+function RailButton({
+  tip,
+  onPointerEnter,
+  ...props
+}: ComponentPropsWithoutRef<'button'> & { tip: string | undefined }) {
+  const { triggerProps, tooltip } = useRailTooltip(tip);
+  if (!tip) return <button {...props} onPointerEnter={onPointerEnter} />;
+  return (
+    <>
+      <button
+        {...props}
+        {...triggerProps}
+        onPointerEnter={(event) => {
+          onPointerEnter?.(event);
+          triggerProps.onPointerEnter(event);
+        }}
+      />
+      {tooltip}
+    </>
+  );
+}
+
 function Badge({ id }: { id: AppView }) {
   const { ticketsWaiting: w, ticketNotices: n, githubUpdates, waiting } = useNavigation();
   if (id === 'tickets' && (w || n))
@@ -69,11 +98,11 @@ export function NavigationRail({ children }: { children: ReactNode }) {
   }, [panel]);
   const visible: AppView[] = ['chats', ...pins];
   const moreButton = (
-    <button
+    <RailButton
       type="button"
       className="rail-item"
       aria-label="More"
-      title="More"
+      tip={phone ? undefined : 'More'}
       aria-haspopup="dialog"
       aria-expanded={panel === 'More'}
       aria-current={!visible.includes(view) && view !== 'threads' ? 'page' : undefined}
@@ -81,14 +110,14 @@ export function NavigationRail({ children }: { children: ReactNode }) {
     >
       <StrokeIcon path="M4 12h1M11.5 12h1M19 12h1" />
       {phone && 'More'}
-    </button>
+    </RailButton>
   );
   const settings = (
-    <button
+    <RailButton
       type="button"
       className={phone ? 'rail-link' : 'rail-item'}
       aria-label="Settings"
-      title="Settings"
+      tip={phone ? undefined : 'Settings'}
       onPointerEnter={preloadSettings}
       onClick={() => {
         close();
@@ -97,7 +126,7 @@ export function NavigationRail({ children }: { children: ReactNode }) {
     >
       {SETTINGS_ICON}
       {phone && 'Settings'}
-    </button>
+    </RailButton>
   );
   function destination(id: AppView, more = false) {
     const item = destinations.find((d) => d.id === id);
@@ -105,7 +134,7 @@ export function NavigationRail({ children }: { children: ReactNode }) {
     const { label, icon } = item;
     const index = shortcuts.indexOf(id) + 1;
     return (
-      <button
+      <RailButton
         type="button"
         key={id}
         data-view={id}
@@ -117,7 +146,8 @@ export function NavigationRail({ children }: { children: ReactNode }) {
             : undefined
         }
         aria-keyshortcuts={index ? navigationAriaKeys(index) : undefined}
-        title={index ? navigationTitle(label, index) : label}
+        tip={phone || more ? undefined : index ? navigationTitle(label, index) : label}
+        title={more && index ? navigationTitle(label, index) : undefined}
         onPointerEnter={() => preloadView(id)}
         onClick={() => {
           close();
@@ -131,7 +161,7 @@ export function NavigationRail({ children }: { children: ReactNode }) {
         {icon}
         {phone || more ? label : <span className="sr-only">{label}</span>}
         <Badge id={id} />
-      </button>
+      </RailButton>
     );
   }
   return (

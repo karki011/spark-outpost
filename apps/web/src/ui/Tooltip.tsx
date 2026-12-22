@@ -196,5 +196,5 @@ export function useTooltip(label: TipContent, { side = 'bottom', keys }: Tooltip
       )
     : null;
 
-  return { triggerProps, tooltip, show };
+  return { triggerProps, tooltip, show, hide };
 }
