@@ -78,13 +78,15 @@ function refusedTogether(known: KnownModels, from: ModelRef, asked: string | nul
     (model) =>
       model.id !== from.id &&
       sameCard(model) &&
-      ([model.id, from.id].includes(AGENT_DEFAULT_MODEL) ||
+      (model.id === AGENT_DEFAULT_MODEL ||
+        variantOf(from.id) === '' ||
         variantOf(model.id) === variantOf(from.id)),
   );
-  if (asked === null || asked === from.id) return [from, ...sameModel];
+  const group = [from, ...sameModel];
+  if (asked === null || group.some((model) => model.id === asked)) return group;
   const request = refOf(known, asked);
   const askedInVain = availabilityOf(known.access, from.id) === 'unusable';
-  return [from, ...sameModel, ...(askedInVain || sameCard(request) ? [request] : [])];
+  return askedInVain || sameCard(request) ? [...group, request] : group;
 }
 
 function switchFrom(known: KnownModels, from: ModelRef, learned: boolean): ModelSwitch {

@@ -264,6 +264,18 @@ describe('Claude refusing Opus 5.6 with the rows Claude Code 2.1.354 lists', () 
     expect(await defaultModel()).toBe('claude-opus-5-5');
   });
 
+  it('marks a model once when the turn asked for Default and Claude reports the full id', async () => {
+    await offerReported(AS_LISTED);
+    await turnOn('default', REFUSES_OPUS_56, { default: 'claude-opus-5-6' });
+    expect(await rejected()).toEqual(['claude-opus-5-6', 'default', 'opus']);
+  });
+
+  it('refuses the long-context variant along with the plain model', async () => {
+    await offerReported([...AS_LISTED, option('opus[1m]', 'Opus 5.6')]);
+    await turnOn('opus', REFUSES_OPUS_56);
+    expect(await rejected()).toEqual(['default', 'opus', 'opus[1m]']);
+  });
+
   it('keeps the plain alias when only the long-context variant is refused', async () => {
     await offerReported(AS_LISTED);
     await turnOn('claude-opus-5-6[1m]', ['claude-opus-5-6[1m]']);
