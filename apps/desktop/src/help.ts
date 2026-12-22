@@ -127,7 +127,7 @@ export function startHelp(options: HelpOptions): Help {
   handle(IPC.helpShowLogs, () => showLogs(options.logsFolder));
   const rulesFile = userRulesFile(process.env, options.rulesFile);
   handle(IPC.sparkRulesOpenFile, () => openRulesFile(rulesFile, shell.openPath));
-  let sidebarShown = true;
+  let sidebarShown: boolean | null = true;
   let dialogOwner: Electron.WebContents | null = null;
   const onSettingsShown = (event: IpcMainEvent, shown: unknown) => {
     if (!options.trusted(event) || event.sender !== options.mainWindow()?.webContents) return;
@@ -170,7 +170,12 @@ export function startHelp(options: HelpOptions): Help {
       ),
     );
   const onSidebarShown = (event: IpcMainEvent, shown: unknown) => {
-    if (!options.trusted(event) || typeof shown !== 'boolean' || shown === sidebarShown) return;
+    if (
+      !options.trusted(event) ||
+      (shown !== null && typeof shown !== 'boolean') ||
+      shown === sidebarShown
+    )
+      return;
     sidebarShown = shown;
     buildMenu();
   };

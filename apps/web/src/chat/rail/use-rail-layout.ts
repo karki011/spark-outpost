@@ -17,15 +17,16 @@ export function useRoomy(main: RefObject<HTMLElement | null>): boolean {
   const [roomy, setRoomy] = useState(false);
   const id = useId();
   const layout = useSidebarLayout();
-  const reportRoom = layout?.reportRoom;
-  const sideAllowance =
-    layout?.floating && !layout.narrow
-      ? dockedSideWidth(layout.width, SIDEBAR_DEFAULT_WIDTH, window.innerWidth)
-      : 0;
+  const reportRoom = layout?.available ? layout.reportRoom : undefined;
+  const floating = layout?.floating && !layout.narrow;
+  const sideWidth = layout?.width ?? null;
   useLayoutEffect(() => {
     const element = main.current;
     if (!element || typeof ResizeObserver !== 'function') return;
     const measure = () => {
+      const sideAllowance = floating
+        ? dockedSideWidth(sideWidth, SIDEBAR_DEFAULT_WIDTH, window.innerWidth)
+        : 0;
       setRoomy(roomBeside(element) - sideAllowance >= RAIL_MIN_ROOM);
       const width = element.getBoundingClientRect().width;
       reportRoom?.(id, width > 0 ? width : null);
@@ -36,7 +37,7 @@ export function useRoomy(main: RefObject<HTMLElement | null>): boolean {
     const frame = layoutParent(element);
     if (frame) observer.observe(frame);
     return () => observer.disconnect();
-  }, [main, id, reportRoom, sideAllowance]);
+  }, [main, id, reportRoom, floating, sideWidth]);
   useLayoutEffect(() => () => reportRoom?.(id, null), [id, reportRoom]);
   return roomy;
 }

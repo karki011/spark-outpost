@@ -3,11 +3,8 @@ import { useStableCallback } from '../../ui/use-stable-callback.ts';
 import { VIEWS, type AppView } from '../Destinations.tsx';
 
 const KEY = 'spark-outpost.navigation.pins';
-export const MAX_PINS = 6;
-export function defaults(phone: boolean): AppView[] {
-  return phone ? ['tickets'] : ['phone', 'sparks'];
-}
-function read(key: string, phone: boolean): AppView[] {
+export const DEFAULT_PINS: readonly AppView[] = ['phone', 'sparks'];
+function read(key: string): AppView[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (Array.isArray(saved))
@@ -17,18 +14,18 @@ function read(key: string, phone: boolean): AppView[] {
         ),
       ];
   } catch {
-    return defaults(phone);
+    return [...DEFAULT_PINS];
   }
-  return defaults(phone);
+  return [...DEFAULT_PINS];
 }
 export function useNavigationPins(phone: boolean, destinations: typeof VIEWS) {
   const key = phone ? KEY + '.phone' : KEY;
   const [lists, setLists] = useState(() => ({
-    [KEY]: read(KEY, false),
-    [KEY + '.phone']: read(KEY + '.phone', true),
+    [KEY]: read(KEY),
+    [KEY + '.phone']: read(KEY + '.phone'),
   }));
   const available = useMemo(() => new Set(destinations.map(({ id }) => id)), [destinations]);
-  const limit = phone ? 1 : MAX_PINS;
+  const limit = phone ? 2 : 6;
   const pins = useMemo(
     () => (lists[key] ?? []).filter((id) => available.has(id)).slice(0, limit),
     [available, lists, key, limit],
@@ -51,7 +48,7 @@ export function useNavigationPins(phone: boolean, destinations: typeof VIEWS) {
     }
   });
   const pin = useStableCallback((id: AppView) =>
-    savePins(pins.includes(id) ? pins.filter((p) => p !== id) : phone ? [id] : [...pins, id]),
+    savePins(pins.includes(id) ? pins.filter((p) => p !== id) : [...pins, id]),
   );
-  return { pins, pin, savePins };
+  return { pins, pin, savePins, pinLimit: limit };
 }

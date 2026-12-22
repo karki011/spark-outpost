@@ -5,6 +5,10 @@
   display: flex;
 }
 
+.side[hidden] {
+  display: none;
+}
+
 .side {
   position: relative;
   --side-cap: 36vw;

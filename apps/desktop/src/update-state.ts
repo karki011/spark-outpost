@@ -24,6 +24,7 @@ export type UpdateEvent =
   | { type: 'progress'; percent: number }
   | { type: 'downloaded'; version: string }
   | { type: 'install-requested' }
+  | { type: 'restart-cancelled' }
   | { type: 'waiting' }
   | { type: 'installing' }
   | { type: 'error'; message: string }
@@ -107,6 +108,8 @@ export function reduceUpdate(status: UpdateStatus, event: UpdateEvent): UpdateSt
       return { ...status, phase: 'ready', availableVersion: event.version, progress: 100 };
     case 'install-requested':
       return { ...status, installRequested: true };
+    case 'restart-cancelled':
+      return { ...status, installRequested: false, waitingForRuns: false };
     case 'waiting':
       return { ...status, installRequested: true, waitingForRuns: true };
     case 'installing':

@@ -54,7 +54,7 @@ test('the list is resized by its handle, with keys and by dragging, and remember
 });
 
 test('at a medium width the list is fixed and the detail stays beside it', async ({ page }) => {
-  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.setViewportSize({ width: 1024, height: 800 });
   await stubReviewsPage(page, { reviews: { 'acme/api#1': [review()] } });
   const main = await openReviews(page);
   await expect(main.getByRole('separator', { name: 'Resize list' })).toBeHidden();

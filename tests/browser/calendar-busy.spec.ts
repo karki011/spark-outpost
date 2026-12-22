@@ -189,7 +189,7 @@ test('the day panel resizes by dragging and with the keyboard, and remembers it'
 
 test('Day fills the window and keeps titles readable beside a long block', async ({ page }) => {
   await openToday(page);
-  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+  await expect(page.locator('nav.side')).toHaveAttribute('hidden', '');
   await today(page).getByRole('radio', { name: 'Day' }).click();
   const main = today(page).getByRole('region', { name: 'Events' });
   await expect.poll(async () => (await main.boundingBox())!.width).toBeGreaterThan(900);

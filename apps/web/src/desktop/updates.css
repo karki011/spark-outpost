@@ -160,3 +160,38 @@
   letter-spacing: 0.02em;
   vertical-align: 1px;
 }
+.scout-update {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  width: min(390px, 92vw);
+  padding: 22px;
+  border-radius: 20px;
+  box-shadow: 0 12px 48px color-mix(in srgb, var(--text) 14%, transparent);
+}
+.scout-update::backdrop {
+  background: color-mix(in srgb, var(--bg) 65%, transparent);
+}
+.scout-update header,
+.scout-update footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scout-update footer {
+  justify-content: space-between;
+  margin-top: 22px;
+}
+.scout-update h2 {
+  font-size: 20px;
+  margin: 16px 0 8px;
+}
+.scout-update p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rail .upd-blob-dot {
+  background: var(--success);
+}

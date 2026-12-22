@@ -323,6 +323,7 @@ export const ConversationList = memo(function ConversationList({
 
   return (
     <nav
+      hidden={layout?.available === false}
       className={layout?.peek ? 'side peek' : 'side'}
       aria-label="Camps"
       aria-hidden={layout?.hidden && !layout.peek}

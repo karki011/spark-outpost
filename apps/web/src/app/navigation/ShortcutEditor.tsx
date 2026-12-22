@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigation } from './navigation-context.ts';
-import { defaults, MAX_PINS } from './use-navigation-pins.ts';
+import { DEFAULT_PINS } from './use-navigation-pins.ts';
 import type { AppView } from '../Destinations.tsx';
 import { StrokeIcon } from '../../ui/icons.tsx';
 
 export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => void }) {
-  const { destinations, pins, savePins } = useNavigation();
+  const { destinations, pins, pinLimit, savePins } = useNavigation();
   const [selected, setDraft] = useState(pins);
   const draft = selected.filter((id) => destinations.some((d) => d.id === id));
   const [removed, setRemoved] = useState<Set<AppView> | 'replace'>(() => new Set());
@@ -20,80 +20,57 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
     <>
       <p>
         {phone
-          ? 'Choose one shortcut between Camps and More.'
+          ? 'Choose up to two shortcuts between Camps and More.'
           : 'Add up to six shortcuts after Camps.'}
       </p>
-      {phone ? (
-        <label>
-          <input
-            type="radio"
-            name="shortcut"
-            checked={!draft.length}
-            onChange={() => setDraft([])}
-          />
-          None
-        </label>
-      ) : (
-        draft.map((id, i) => {
-          const item = choices.find((d) => d.id === id);
-          if (!item) return null;
-          return (
-            <div key={id} className="rail-sort">
-              {item.icon}
-              <span>{item.label}</span>
-              <button
-                type="button"
-                className="icon-btn"
-                disabled={!i}
-                aria-label={'Move ' + item.label + ' up'}
-                onClick={() => move(id, -1)}
-              >
-                <StrokeIcon path="M6 15l6-6 6 6" />
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                disabled={i === draft.length - 1}
-                aria-label={'Move ' + item.label + ' down'}
-                onClick={() => move(id, 1)}
-              >
-                <StrokeIcon path="M6 9l6 6 6-6" />
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={'Remove ' + item.label}
-                onClick={() => {
-                  if (removed !== 'replace') setRemoved(new Set(removed).add(id));
-                  setDraft(draft.filter((p) => p !== id));
-                }}
-              >
-                <StrokeIcon path="M5 12h14" />
-              </button>
-            </div>
-          );
-        })
-      )}
-      {!phone && <hr />}
-      {choices.map(({ id, label, icon }) =>
-        phone ? (
-          <label key={id}>
-            <input
-              type="radio"
-              name="shortcut"
-              checked={draft.includes(id)}
-              onChange={() => setDraft([id])}
-            />
-            {icon}
-            {label}
-          </label>
-        ) : (
+      {draft.map((id, i) => {
+        const item = choices.find((d) => d.id === id);
+        if (!item) return null;
+        return (
+          <div key={id} className="rail-sort">
+            {item.icon}
+            <span>{item.label}</span>
+            <button
+              type="button"
+              className="icon-btn"
+              disabled={!i}
+              aria-label={'Move ' + item.label + ' up'}
+              onClick={() => move(id, -1)}
+            >
+              <StrokeIcon path="M6 15l6-6 6 6" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              disabled={i === draft.length - 1}
+              aria-label={'Move ' + item.label + ' down'}
+              onClick={() => move(id, 1)}
+            >
+              <StrokeIcon path="M6 9l6 6 6-6" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={'Remove ' + item.label}
+              onClick={() => {
+                if (removed !== 'replace') setRemoved(new Set(removed).add(id));
+                setDraft(draft.filter((p) => p !== id));
+              }}
+            >
+              <StrokeIcon path="M5 12h14" />
+            </button>
+          </div>
+        );
+      })}
+      <hr />
+      {choices.map(
+        ({ id, label, icon }) =>
           !draft.includes(id) && (
             <button
               type="button"
               className="rail-link"
               key={id}
-              disabled={draft.length >= MAX_PINS}
+              disabled={draft.length >= pinLimit}
               onClick={() => {
                 if (removed !== 'replace' && removed.has(id)) {
                   const remaining = new Set(removed);
@@ -107,8 +84,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
               {label}
               <span>+</span>
             </button>
-          )
-        ),
+          ),
       )}
       {failed && <p role="alert">Couldn’t save pins on this device.</p>}
       <footer>
@@ -117,7 +93,7 @@ export function ShortcutEditor({ phone, close }: { phone: boolean; close: () => 
           className="btn"
           onClick={() => {
             setRemoved('replace');
-            setDraft(defaults(phone));
+            setDraft(DEFAULT_PINS.filter((id) => choices.some((d) => d.id === id)));
           }}
         >
           Reset

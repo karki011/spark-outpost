@@ -105,6 +105,12 @@ export async function fakeUpdater(page: Page, start: Record<string, unknown> = {
               });
               return publish();
             },
+            cancelRestart: async () => {
+              if (!state.status.waitingForRuns) return false;
+              Object.assign(state.status, { waitingForRuns: false, installRequested: false });
+              publish();
+              return true;
+            },
             install: async () => {
               calls.push(['install']);
               if (state.status.phase === 'available') {

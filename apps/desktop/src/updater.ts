@@ -120,6 +120,7 @@ function registerIpc(
   };
   handle(IPC.updatesGet, () => current().status());
   handle(IPC.updatesCheck, () => current().check());
+  handle(IPC.updatesCancelRestart, () => current().cancelRestart());
   handle(IPC.updatesInstall, () => current().requestInstall());
   handle(IPC.updatesSetChannel, (value: unknown) => {
     const channel = parseChannel(value);
@@ -134,6 +135,7 @@ function registerIpc(
 const CHANNELS = [
   IPC.updatesGet,
   IPC.updatesCheck,
+  IPC.updatesCancelRestart,
   IPC.updatesInstall,
   IPC.updatesSetChannel,
   IPC.updatesSetAutoDownload,

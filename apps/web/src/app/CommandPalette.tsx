@@ -1,4 +1,3 @@
-import { MAX_PINS } from './navigation/use-navigation-pins.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -183,7 +182,7 @@ function useCommands(text: string) {
               setPinFailed(
                 nav.pin(id)
                   ? ''
-                  : !nav.pins.includes(id) && nav.pins.length >= MAX_PINS
+                  : !nav.pins.includes(id) && nav.pins.length >= nav.pinLimit
                     ? 'Remove a shortcut before adding another.'
                     : 'Couldn’t save pins on this device.',
               ),

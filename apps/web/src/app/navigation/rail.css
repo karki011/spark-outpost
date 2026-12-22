@@ -3,17 +3,27 @@
   display: flex;
   align-items: center;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 .rail {
   flex: none;
-  width: 52px;
+  width: 68px;
   padding: 12px 0;
   overflow: auto;
   scrollbar-width: none;
 }
-.rail > img {
-  margin: 4px 0 14px;
+.rail .upd-blob {
+  flex-direction: column;
+  width: 64px;
+  padding: 4px 0;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+}
+.rail .upd-blob-art {
+  width: 33px;
+  height: 33px;
 }
 .rail-bottom {
   margin-top: auto;
@@ -35,21 +45,64 @@
   border-radius: 12px;
   color: var(--muted);
 }
-.rail-item > svg {
+.rail-item {
+  width: 68px;
+  height: 58px;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 2px;
+  white-space: nowrap;
+}
+.rail-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-item[aria-current] {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.rail-icon {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 12px;
+}
+.rail-icon > svg {
   width: 20px;
   height: 20px;
 }
-.rail-item:hover,
+@media (hover: hover) and (pointer: fine) {
+  .rail:has(.rail-bottom) .rail-item:hover .rail-icon {
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--text) 14%, transparent);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .rail-icon {
+    transition: transform 160ms var(--spring);
+  }
+  .rail:has(.rail-bottom) .rail-item:hover .rail-icon {
+    transform: translateX(2px) scale(1.12);
+  }
+}
+.rail-item[aria-current] .rail-icon svg {
+  stroke-width: 2.25;
+  fill: color-mix(in srgb, currentColor 13%, transparent);
+}
 .nav-user:hover,
 .rail-link:hover,
 .rail-content label:hover {
   background: var(--raise);
   color: var(--text);
 }
-.rail-item[aria-current],
-.rail-item[aria-expanded='true'],
+.rail-item[aria-current] .rail-icon,
+.rail-item[aria-expanded='true'] .rail-icon,
 .rail-link[aria-current] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--accent-text);
 }
 .rail-count {
@@ -80,7 +133,7 @@
 }
 .rail-sheet {
   position: fixed;
-  inset: auto auto 12px 56px;
+  inset: auto auto 12px 76px;
   margin: 0;
   padding: 0;
   width: min(330px, 94vw);
@@ -199,6 +252,7 @@
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   .app:has(> .rail) {
     flex-direction: column;
+    background: var(--panel);
   }
   .app:has(> .rail) > .view {
     height: auto;
@@ -206,24 +260,29 @@
   }
   .rail {
     order: 1;
-    width: 100%;
+    width: auto;
+    margin: 4px 12px 10px;
     flex-direction: row;
-    padding: 3px 6px;
+    padding: 5px;
     gap: 0;
-    border-top: 1px solid var(--line);
-    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    corner-shape: round;
+    background: color-mix(in srgb, var(--panel) 93%, transparent);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 3px 12px #0001;
   }
   .rail-item {
     flex: 1;
     min-width: 0;
-    height: 50px;
-    font-size: 12px;
+    height: 54px;
     gap: 3px;
-    flex-direction: column;
-    white-space: nowrap;
   }
-  .rail-item[aria-current] {
-    background: none;
+  .rail-icon {
+    width: 48px;
+    height: 29px;
+    border-radius: 16px;
+    corner-shape: round;
   }
   .rail-item .rail-count {
     right: auto;

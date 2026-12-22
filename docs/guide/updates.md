@@ -12,12 +12,14 @@ The Mac app checks at start and every hour, never installing while agents work.
 
 ## Install an update
 
-1. Select the gray **Update** blob beside your profile; it fills while downloading.
-2. Select **Restart** when the blob shows it.
+1. Select **Update** above More, then **Download** to download and restart when idle.
+2. For an already downloaded update, select **Restart**, then **Restart when idle**.
 
 ![The Update blob in the sidebar](images/updates-rail-blob-light.png)
 
-A ready update installs when you next quit. While a chat runs or waits, the blob says **Waiting**; a failed restart returns it to **Restart**, saying why.
+If the restart fails, select **Restart** to see the reason and try again.
+
+A ready update installs when you next quit. Choose **Waiting → Cancel restart** to keep working without an automatic restart.
 
 ## Stable or Beta
 

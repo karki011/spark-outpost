@@ -19,7 +19,7 @@ Start code with three backticks on a line. Choose **Exit code block** or type th
 | **⌘K**                          | Search & commands                                                        |
 | **⌘⇧K**                         | Find a session in **Sessions**                                           |
 | **⌘\`** / **⌘⇧\`**              | Chat shown before; hold **⌘** to pick from recent chats                  |
-| **⌃⌘S**                         | Show or hide the chat list                                               |
+| **⌃⌘S**                         | Toggle the Camps list or the Browser sidebar                             |
 | **⌘,**                          | **Settings** (Mac app)                                                   |
 | **⇧⌘L**                         | **Lock Spark Outpost** (Mac app, [privacy screen](privacy-screen.md) on) |
 | **⌘1**–**⌘8** / **⌘9**          | Row N in **Camps** / last row; hold **⌘** to see the numbers             |

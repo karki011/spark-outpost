@@ -18,7 +18,7 @@ export type MenuPaneShortcut =
 
 export interface HelpActions {
   dev: boolean;
-  sidebarShown: boolean;
+  sidebarShown: boolean | null;
   openSettings: () => void;
   lockAvailable: boolean;
   locked: boolean;
@@ -188,7 +188,7 @@ export function appMenuTemplate(actions: HelpActions, mac = true): MenuItemConst
           label: actions.sidebarShown ? 'Hide Sidebar' : 'Show Sidebar',
           accelerator: 'Control+Command+S',
           registerAccelerator: false,
-          enabled: !actions.locked,
+          enabled: !actions.locked && actions.sidebarShown !== null,
           click: actions.toggleSidebar,
         },
         ...switchChat,

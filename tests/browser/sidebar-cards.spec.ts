@@ -332,6 +332,7 @@ test('the tooltip and the accessible name carry the full status', async ({ page 
 });
 
 test('a chat with a pull request shows its state after the title', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
   await seedPulls(page);
   const tokenColor = (token: string) =>
     page.evaluate((name) => {

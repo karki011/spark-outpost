@@ -20,5 +20,6 @@ export function floatsSidebar({ rooms, sideInLayout, sideWidth, floating }: Room
 }
 
 export function dockedSideWidth(saved: number | null, fallback: number, viewport: number): number {
-  return Math.min(saved ?? fallback, viewport * 0.36);
+  const defaultWidth = viewport <= 1000 ? 248 : viewport <= 1240 ? 280 : fallback;
+  return Math.min(saved ?? defaultWidth, viewport * (viewport <= 1000 ? 0.32 : 0.36));
 }

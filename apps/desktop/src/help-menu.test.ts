@@ -282,6 +282,7 @@ describe('the View menu', () => {
     expect(hide.registerAccelerator).toBe(false);
     (hide.click as () => void)();
     expect(toggled).toBe(1);
+    expect(sidebarItem({ sidebarShown: null }).enabled).toBe(false);
     expect(sidebarItem({ sidebarShown: false }).label).toBe('Show Sidebar');
   });
 

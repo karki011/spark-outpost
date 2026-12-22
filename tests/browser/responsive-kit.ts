@@ -43,10 +43,7 @@ export async function openTouch(
   }, view);
   await prepare(page);
   await page.goto('/');
-  await mainNav(page)
-    .or(page.getByRole('button', { name: /^(Show|Open) sidebar/ }))
-    .first()
-    .waitFor();
+  await page.getByRole('navigation', { name: 'Workspace' }).waitFor();
   return page;
 }
 

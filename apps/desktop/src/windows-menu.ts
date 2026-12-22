@@ -54,7 +54,7 @@ function viewMenu(actions: HelpActions): MenuItemConstructorOptions {
         label: actions.sidebarShown ? 'Hide Sidebar' : 'Show Sidebar',
         accelerator: 'Control+Alt+S',
         registerAccelerator: false,
-        enabled: !actions.locked,
+        enabled: !actions.locked && actions.sidebarShown !== null,
         click: actions.toggleSidebar,
       },
       { type: 'separator' },

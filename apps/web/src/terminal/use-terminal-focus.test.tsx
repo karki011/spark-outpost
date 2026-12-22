@@ -9,6 +9,7 @@ const { isFocusShortcut, useTerminalFocus } = await import('./use-terminal-focus
 
 function sidebar(collapsed: boolean): SidebarLayout {
   const layout = {
+    available: true,
     collapsed,
     narrow: false,
     toggle: vi.fn(() => {
@@ -65,6 +66,18 @@ describe('terminal focus', () => {
     expect(first.toggle).not.toHaveBeenCalled();
     expect(first.reveal).not.toHaveBeenCalled();
     expect(work.setOpen).not.toHaveBeenCalled();
+  });
+
+  it('does not toggle or reveal an unavailable sidebar while focused', () => {
+    const hook = renderHook(() => useTerminalFocus('chat', null, true));
+    act(() => hook.result.current.toggle());
+    hook.rerender();
+    const away = { ...sidebar(false), available: false };
+    fake.sidebar = away;
+    hook.rerender();
+    act(() => hook.result.current.toggle());
+    expect(away.toggle).not.toHaveBeenCalled();
+    expect(away.reveal).not.toHaveBeenCalled();
   });
 
   it('leaves a floating sidebar alone on the way in and out', () => {

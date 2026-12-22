@@ -123,17 +123,16 @@ for (const width of [1440, 390, 320]) {
     const palette = page.getByRole('dialog', { name: 'Search & commands' });
     await expect(palette).toBeVisible();
     await capture(page, 'search-' + width);
-    if (width < 640) await palette.getByTitle('Unpin Tickets', { exact: true }).click();
+    if (width < 640) await palette.getByTitle('Unpin Sparks', { exact: true }).click();
     await palette.getByTitle('Pin Tickets', { exact: true }).click();
     await palette.getByRole('button', { name: 'Close' }).click();
     await page.locator('.rail').getByRole('button', { name: 'Tickets', exact: true }).click();
     await expect(page.locator('.chat-surface')).toBeHidden();
     if (width < 640) await expect(page.locator('.recent-chats button')).toHaveCount(1);
-    await drawer();
-    await commands.click();
+    await page.keyboard.press('ControlOrMeta+k');
     await palette.getByTitle('Unpin Tickets', { exact: true }).click();
     await page.keyboard.press('Escape');
-    await drawer();
+    await page.locator('.rail [data-view="chats"]').click();
     await newChat.click();
     await expect(page.getByText('Without a camp', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -376,14 +375,16 @@ test('the main rail returns to the focused chat from GitHub', async ({ page }) =
     .getByRole('button', { name: 'GitHub', exact: true })
     .last()
     .click();
-  await expect(face).toBeVisible();
+  await expect(side).toBeHidden();
   await expect(page.locator('.rail .recent-chats button')).toHaveCount(5);
-  await capture(page, 'github-expanded');
-  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  await capture(page, 'github-rail');
   await expect(page.locator('.rail .side-toggle')).toHaveCount(0);
   await expect(page.locator('.workspace-tools')).toHaveCount(0);
   const back = page.getByRole('button', { name: 'Back to Reconcile session counts · Working' });
   await expect(back.locator('.chat-face')).toHaveAttribute('data-color', color!);
+  await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(back).toHaveCSS('box-shadow', 'none');
+  expect((await back.locator('.chat-face').boundingBox())?.width).toBeGreaterThan(22);
   const shortcuts = page.getByRole('group', { name: 'Recent chats' }).getByRole('button');
   await expect(shortcuts).toHaveCount(5);
   await expect(shortcuts.first()).toHaveAccessibleName(/Reconcile session counts/);
@@ -401,6 +402,7 @@ test('the main rail returns to the focused chat from GitHub', async ({ page }) =
   await shortcuts.last().focus();
   await expect(shortcuts.last()).toBeInViewport();
   await back.click();
+  await expect(side).toBeVisible();
   await expect(page.locator('header.chat-head h1')).toHaveText('Reconcile session counts');
 });
 
@@ -413,10 +415,56 @@ test('a recent chat opens directly from the main rail', async ({ page }) => {
     .getByRole('button', { name: 'Tickets', exact: true })
     .last()
     .click();
-  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  await expect(page.locator('nav.side')).toBeHidden();
   const recent = page.locator('.rail .recent-chats button').nth(1);
   await expect(recent).toHaveAccessibleName(/^Open .+/);
   const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace(/^Open /, '');
   await recent.press('Enter');
+  await expect(side).toBeVisible();
   await expect(page.locator('header.chat-head h1')).toHaveText(title);
+});
+
+test('recent chats reveal the floating drawer and preserve the docked preference', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const side = page.getByRole('navigation', { name: 'Camps' });
+  await side.locator('.row-open').first().click();
+  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  await page.setViewportSize({ width: 680, height: 800 });
+  await expect(page.locator('.app')).toHaveClass(/side-float/);
+  for (const label of [/^Back to /, /^Open /]) {
+    await page.locator('.rail [data-view="sparks"]').click();
+    const recent = page
+      .getByRole('group', { name: 'Recent chats' })
+      .getByRole('button', { name: label })
+      .first();
+    const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace(label, '');
+    await recent.click();
+    await expect(side).toBeInViewport();
+    await expect(page.locator('header.chat-head h1')).toHaveText(title);
+    await page.keyboard.press('Escape');
+    await expect(side).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator('.app')).toHaveClass(/collapsed/);
+});
+
+test('a recent chat opens the drawer on the first visit from Sparks', async ({ page }) => {
+  await page.setViewportSize({ width: 680, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('spark-outpost.view', 'sparks');
+    localStorage.setItem('spark-outpost.sidebar.collapsed', '1');
+  });
+  await page.goto('/');
+  await page
+    .getByRole('group', { name: 'Recent chats' })
+    .getByRole('button', { name: /^Open / })
+    .first()
+    .click();
+  await expect(page.locator('.app')).toHaveClass(/side-float/);
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeInViewport();
+  expect(await page.evaluate(() => localStorage.getItem('spark-outpost.sidebar.collapsed'))).toBe(
+    '1',
+  );
 });

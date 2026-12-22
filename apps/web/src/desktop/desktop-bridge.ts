@@ -243,6 +243,7 @@ export interface SparkDesktop {
     check(): Promise<UpdateStatus | null>;
     setChannel(channel: UpdateChannel): Promise<UpdateStatus | null>;
     setAutoDownload(on: boolean): Promise<UpdateStatus | null>;
+    cancelRestart(): Promise<boolean>;
     install(): Promise<InstallResult>;
     preview(): Promise<UpdateStatus | null>;
     onChange(callback: (status: UpdateStatus) => void): Unsubscribe;
@@ -264,7 +265,7 @@ export interface SparkDesktop {
   menu?: {
     onCommand(callback: (command: unknown) => void): Unsubscribe;
     reportSettings?(shown: boolean): void;
-    reportSidebar(shown: boolean): void;
+    reportSidebar(shown: boolean | null): void;
   };
   lock?: DesktopAppLock;
   onOpenChat(callback: (id: string, runId: string | null) => void): Unsubscribe;

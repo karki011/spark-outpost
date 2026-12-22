@@ -80,7 +80,6 @@ function ReturnToChat({
         type="button"
         className="icon-btn return-chat"
         aria-label={label}
-        data-current={current || undefined}
         data-status={status}
         {...triggerProps}
         onClick={onReturn}
