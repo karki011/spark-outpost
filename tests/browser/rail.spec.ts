@@ -160,8 +160,9 @@ test('a phone choice replaces the old hidden shortcut', async ({ page }) => {
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe('["sparks"]');
 });
 
-test('the phone dock stays tappable below Sparks and Remote', async ({ browser }) => {
+test('the phone dock stays tappable below Sparks and Remote', async ({ browser, baseURL }) => {
   const page = await browser.newPage({
+    baseURL,
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,

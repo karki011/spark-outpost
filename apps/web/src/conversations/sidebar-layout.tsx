@@ -308,6 +308,7 @@ export function useSidebarLayoutState(
         saveWidth(clamped);
       },
       toggle: () => {
+        if (!available) return;
         rememberToggleFocus();
         closePeek();
         if (floating) setDrawer((open) => !open);

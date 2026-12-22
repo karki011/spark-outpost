@@ -90,7 +90,9 @@ function useOccasionalHop(enabled: boolean): boolean {
 }
 
 function openDialog(el: HTMLDialogElement | null) {
-  el?.showModal();
+  if (!el) return;
+  el.showModal();
+  return () => el.close();
 }
 export function UpdateBlob() {
   const status = useUpdateStatus();
@@ -164,7 +166,9 @@ export function UpdateBlob() {
         <dialog
           ref={openDialog}
           aria-modal="true"
-          onClose={() => setOpened(null)}
+          onClose={(event) => {
+            if (!event.currentTarget.open) setOpened(null);
+          }}
           className="scout-update"
           aria-label="Spark Outpost update"
         >

@@ -168,6 +168,10 @@ test('a stalled install goes back to Restart to update and says why', async ({ p
   const dialog = page.getByRole('dialog', { name: 'Spark Outpost update' });
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await expect(dialog.getByRole('alert')).toHaveText(stalled);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(ready).toBeFocused();
+  await ready.click();
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await clickSettings(page);
