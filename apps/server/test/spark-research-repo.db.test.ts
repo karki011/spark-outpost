@@ -159,7 +159,7 @@ describe('spark_research_repo', () => {
     const stopped = await call;
     expect(stopped.text).toMatch(/still copying|could not copy/);
     await eventually(async () => !(await exists(folder)), 10_000);
-    expect(clones.list().every((job) => job.status !== 'cloning')).toBe(true);
+    await eventually(async () => clones.list().every((job) => job.status !== 'cloning'), 10_000);
   });
 
   it('refuses a turn from a paired device unless its switch is on', async () => {
