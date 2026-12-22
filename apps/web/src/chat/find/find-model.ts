@@ -5,6 +5,7 @@ export const FIND_BREAK = '\u0000';
 const ACCENTS = /[\u0300-\u036f]/g;
 const SPACE = /\s/;
 const BEYOND_ASCII = /\P{ASCII}/u;
+const CLUSTERS = /\P{M}[\p{M}\u1160-\u11ff]*|\p{M}+/gu;
 
 export interface FindText {
   folded: string;
@@ -33,29 +34,29 @@ export interface FindPlace<Id> {
 
 export type FindDirection = 1 | -1;
 
-function foldCharacter(character: string): string {
-  const lower = character.toLowerCase();
+function foldCluster(cluster: string): string {
+  const lower = cluster.toLowerCase();
   if (!BEYOND_ASCII.test(lower)) return lower;
-  return lower.normalize('NFD').replace(ACCENTS, '').normalize('NFC');
+  return lower.normalize('NFD').replace(ACCENTS, '').replaceAll('ς', 'σ').normalize('NFC');
 }
 
 export function indexFindText(text: string): FindText {
   const folded: string[] = [];
   const starts: number[] = [];
   let at = 0;
-  for (const character of text) {
-    if (SPACE.test(character)) {
+  for (const [cluster] of text.matchAll(CLUSTERS)) {
+    if (SPACE.test(cluster)) {
       if (folded.at(-1) !== ' ') {
         folded.push(' ');
         starts.push(at);
       }
     } else {
-      for (const unit of foldCharacter(character).split('')) {
+      for (const unit of foldCluster(cluster).split('')) {
         folded.push(unit);
         starts.push(at);
       }
     }
-    at += character.length;
+    at += cluster.length;
   }
   return { folded: folded.join(''), starts, length: text.length };
 }

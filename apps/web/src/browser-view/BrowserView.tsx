@@ -16,7 +16,6 @@ import { defaultBrowserUrl, openInDefaultBrowser } from '../browser/chat-links.t
 import { useCopiedUrl } from '../browser/CopiedUrl.tsx';
 import { FindBar } from '../browser/FindBar.tsx';
 import {
-  chromeShortcut,
   runPaneShortcut,
   usePageFinding,
   type PaneCommands,
@@ -44,6 +43,7 @@ import { ViewFavorites } from './ViewFavorites.tsx';
 import { ViewDownloads } from './ViewDownloads.tsx';
 import { ViewSpaces } from './ViewSpaces.tsx';
 import { ViewTabs } from './ViewTabs.tsx';
+import { viewShortcut } from './view-shortcut.ts';
 import {
   acceptViewState,
   chooseProfile,
@@ -235,7 +235,7 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
           if (space) sendViewCommand(profile, { command: 'space_switch', id: space.id });
           return;
         }
-        const shortcut = chromeShortcut(event);
+        const shortcut = viewShortcut(event);
         if (!shortcut) return;
         event.preventDefault();
         event.stopPropagation();

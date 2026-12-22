@@ -268,6 +268,28 @@ test('a pick made on another tab stays with that tab', async ({ page }) => {
   await expect(attached.getByText('Selected: Deploy button')).toBeVisible();
 });
 
+test('find keys in the tab chat search the chat, and the page elsewhere', async ({ page }) => {
+  await openWithPage(page);
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  await dock(page).getByRole('textbox', { name: 'Message' }).fill('What does this page cover?');
+  await page.keyboard.press('Enter');
+  await expect(tabChat(page).getByRole('textbox', { name: 'Message' })).toBeFocused();
+
+  await page.keyboard.press('ControlOrMeta+f');
+  const chatFind = tabChat(page).getByRole('searchbox', { name: 'Find in chat' });
+  await expect(chatFind).toBeFocused();
+  await chatFind.fill('this page cover');
+  const mac = await page.evaluate(() => navigator.platform.startsWith('Mac'));
+  await page.keyboard.press(mac ? 'Meta+g' : 'F3');
+  await expect(chatFind).toBeFocused();
+  const pageFind = page.getByRole('searchbox', { name: 'Find in page' });
+  await expect(pageFind).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Chat', exact: true }).focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  await expect(pageFind).toBeFocused();
+});
+
 test('Escape stops the tab chat’s first reply with no click', async ({ page }) => {
   await openWithPage(page);
   await page.getByRole('button', { name: 'Chat', exact: true }).click();

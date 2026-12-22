@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { act, render } from '@testing-library/react';
+import { useEffect, useRef } from 'react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Shortcuts from '../../ui/shortcuts.ts';
 import { Markdown } from '../markdown/Markdown.tsx';
 import { ChatPaneContext, SINGLE_PANE } from '../split/chat-pane.ts';
+import { ImageLightbox } from '../attachments/ImageLightbox.tsx';
 import { requestChatFind } from './find-request.ts';
+import { useChatFind } from './use-chat-find.ts';
 import {
   CHAT,
   Chat,
@@ -114,6 +117,36 @@ describe('finding in a chat', () => {
     await frames();
     expect(find().found).toEqual({ active: 1, matches: 2 });
     expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it('shows the bar before it asks for the folded text, and keeps that while the text is empty', async () => {
+    const drawn: { open: boolean; finding: boolean }[] = [];
+    function Watched() {
+      const scroller = useRef<HTMLDivElement>(null);
+      const state = useChatFind({ conversationId: CHAT, scroller, release, hold, enabled: true });
+      const { open, finding, text } = state;
+      useEffect(() => {
+        drawn.push({ open, finding });
+      }, [open, finding, text]);
+      return (
+        <div ref={scroller}>
+          <input value={text} onChange={(event) => state.setText(event.target.value)} />
+        </div>
+      );
+    }
+    const { getByRole } = render(<Watched />);
+    press(FIND_KEY);
+    await frames();
+    expect(drawn).toEqual([
+      { open: false, finding: false },
+      { open: true, finding: false },
+      { open: true, finding: true },
+    ]);
+    const field = getByRole('textbox');
+    fireEvent.change(field, { target: { value: 'm' } });
+    fireEvent.change(field, { target: { value: '' } });
+    await frames();
+    expect(drawn.slice(2).every(({ finding }) => finding)).toBe(true);
   });
 
   it('says it is still searching while older turns mount, and does not move when they do', async () => {
@@ -264,6 +297,20 @@ describe('keys that are not for this chat', () => {
       </Chat>,
     );
     expect(press(FIND_KEY, getByTestId('shell')).defaultPrevented).toBe(false);
+    expect(find().open).toBe(false);
+  });
+
+  it('ignores keys behind an open image', () => {
+    HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    render(
+      <Chat>
+        {ANSWERS}
+        <ImageLightbox name="shot.png" src="/shot.png" onClose={() => undefined} />
+      </Chat>,
+    );
+    expect(press(FIND_KEY).defaultPrevented).toBe(false);
     expect(find().open).toBe(false);
   });
 

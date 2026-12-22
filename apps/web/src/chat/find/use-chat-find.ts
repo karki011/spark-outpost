@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useDeferredValue, useEffect, useState, type RefObject } from 'react';
 import type { FoundCount } from '../../ui/find-count.ts';
 import { findCommandOf } from '../../ui/find-keys.ts';
 import { MAC } from '../../ui/shortcuts.ts';
@@ -48,6 +48,7 @@ const WATCHED: MutationObserverInit = {
 
 export interface ChatFind {
   open: boolean;
+  finding: boolean;
   text: string;
   found: FoundCount | null;
   searching: boolean;
@@ -351,7 +352,8 @@ export function useChatFind({
   const { text } = bar;
   const open = bar.open && enabled;
   const blank = text.trim() === '';
-  const active = open && !blank;
+  const finding = useDeferredValue(open) && open;
+  const active = finding && !blank;
 
   const report = useStableCallback((found: FoundCount, searching: boolean) =>
     setBar((before) => reported(before, found, searching)),
@@ -444,9 +446,10 @@ export function useChatFind({
 
   return {
     open,
+    finding,
     text,
     found: active ? bar.found : null,
-    searching: active && bar.searching,
+    searching: open && !blank && (!finding || bar.searching),
     focusRequest: bar.focusRequest,
     setText,
     step,

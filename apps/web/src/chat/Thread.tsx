@@ -181,7 +181,7 @@ export const Thread = memo(function Thread({
 
   return (
     <div className="thread-wrap">
-      <FindingContext value={find.open && find.text.trim() !== ''}>
+      <FindingContext value={find.finding}>
         <ChatFindBar find={find} />
         <div className="thread" ref={scrollerRef}>
           <div className="col">

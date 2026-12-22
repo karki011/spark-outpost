@@ -67,7 +67,7 @@ export function Chat({
   });
   return (
     <div hidden={hidden}>
-      <FindingContext value={state.open && state.text.trim() !== ''}>
+      <FindingContext value={state.finding}>
         <div ref={scroller}>{children}</div>
       </FindingContext>
     </div>

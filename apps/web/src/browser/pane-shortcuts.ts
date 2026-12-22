@@ -83,6 +83,10 @@ const FIND: Partial<Record<BrowserShortcut, FindRequestKind>> = {
   find_selection: 'selection',
 };
 
+export function isFindShortcut(shortcut: BrowserShortcut): boolean {
+  return FIND[shortcut] !== undefined;
+}
+
 export function runPaneShortcut(
   commands: PaneCommands,
   tabs: readonly BrowserPaneTab[],

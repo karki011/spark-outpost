@@ -34,6 +34,7 @@ function Chat({ stop }: { stop: () => void }) {
   useEscapeStop(true, stop);
   const find: ChatFind = {
     ...state,
+    finding: state.open,
     found: { active: 1, matches: 2 },
     searching: false,
     setText: (text) => patch({ text }),

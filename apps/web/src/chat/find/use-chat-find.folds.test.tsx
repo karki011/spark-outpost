@@ -2,9 +2,11 @@
 import { useState, type ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ConversationDetail, Run, ThreadReport } from '@spark-outpost/contracts';
+import type { ConversationDetail, Run, ThreadReport, WorkflowRun } from '@spark-outpost/contracts';
 import { describe, expect, it } from 'vitest';
 import { runAgent } from '../../crew/crew-projection.ts';
+import { member, orchestration } from '../../crew/test-orchestration.ts';
+import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { AutomatedTurn } from '../automated/AutomatedTurn.tsx';
 import { RoundGroups } from '../automated/RoundGroups.tsx';
 import { AgentBlock } from '../crew/AgentBlock.tsx';
@@ -16,6 +18,7 @@ import { QuietTicks } from '../quiet-ticks/QuietTicks.tsx';
 import { TurnRows } from '../rows/TurnRows.tsx';
 import { turnRowParts } from '../rows/turn-rows.ts';
 import { ReportBlock } from '../threads/ReportBlock.tsx';
+import { WorkflowLine } from '../workflow-card/WorkflowLine.tsx';
 import { CHAT, Chat, find, installFindStubs, search, stops } from './find-test-chat.tsx';
 
 installFindStubs();
@@ -25,6 +28,7 @@ function withQueries(children: ReactNode, watches: readonly unknown[] = []) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData<unknown>(prWatchesQuery(CHAT).queryKey, { watches });
+  client.setQueryData<unknown>(workflowRunOfTurnQuery('r1').queryKey, WORKFLOW_RUN);
   return (
     <QueryClientProvider client={client}>
       <Chat>{children}</Chat>
@@ -52,6 +56,35 @@ const automated = (each: Run) => (
     {reply(each)}
   </AutomatedTurn>
 );
+
+const STEP_RUN = '00000000-0000-4000-8000-0000000000b1';
+const WORKFLOW_RUN = {
+  id: 'w1',
+  workflowId: 'w',
+  workflowName: 'Review',
+  status: 'succeeded',
+  steps: [
+    { stepId: 'check', dependsOn: [], state: 'succeeded', runId: STEP_RUN, note: 'A needle here.' },
+  ],
+} as unknown as WorkflowRun;
+const STEPS = orchestration({
+  runId: 'r1',
+  status: 'succeeded',
+  crew: [
+    member({
+      runId: STEP_RUN,
+      role: 'spark',
+      name: 'Checker',
+      status: 'succeeded',
+      spark: {
+        id: '00000000-0000-4000-8000-0000000000c1',
+        role: 'reviewer',
+        only: true,
+        step: 'check',
+      },
+    }),
+  ],
+});
 
 const REPORT: ThreadReport = {
   status: 'ready_for_review',
@@ -168,6 +201,20 @@ describe('folds', () => {
     expect(find().found).toEqual({ active: 1, matches: 2 });
     expect(container.querySelector('.agent-block.folded')).toBeNull();
     expect(await stops()).toHaveLength(2);
+  });
+
+  it('counts the replies in a workflow turn whose steps are closed, and opens both folds', async () => {
+    const turn = { ...detail, activity: {}, orchestrations: { r1: STEPS } };
+    const { container, getByRole } = render(
+      withQueries(<WorkflowLine run={RUNS[0]!} detail={turn} orchestration={STEPS} repo={null} />),
+    );
+    const steps = getByRole('button', { name: 'Steps (1)' });
+    expect(container.querySelector('.agent-block')).toBeNull();
+    await search('needle');
+    expect(find().found).toEqual({ active: 1, matches: 1 });
+    expect(steps.getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelector('.agent-block.folded')).toBeNull();
+    expect(await stops()).toHaveLength(1);
   });
 
   it.each([

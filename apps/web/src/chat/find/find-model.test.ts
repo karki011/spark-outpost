@@ -31,6 +31,20 @@ describe('findMatches', () => {
     expect(found('각', '가')).toEqual([]);
   });
 
+  it('matches the same text however its characters are composed', () => {
+    for (const word of ['ガイド', '한국어', 'Ångström', 'क़लम']) {
+      const [composed, apart] = [word.normalize('NFC'), word.normalize('NFD')];
+      expect(found(`a ${apart} b`, composed)).toEqual([apart]);
+      expect(found(`a ${composed} b`, apart)).toEqual([composed]);
+    }
+    expect(found('カ', 'ガ')).toEqual([]);
+  });
+
+  it('ignores the case of a final sigma', () => {
+    expect(found('οδος', 'ΟΔΟΣ')).toEqual(['οδος']);
+    expect(found('ΟΔΟΣ', 'οδος')).toEqual(['ΟΔΟΣ']);
+  });
+
   it('treats a run of white space as one space', () => {
     expect(found('set up\n  the camp', 'up the')).toEqual(['up\n  the']);
     expect(found('set up', '  ')).toEqual([]);
