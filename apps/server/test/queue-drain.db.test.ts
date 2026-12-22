@@ -72,6 +72,55 @@ describe('the sweep for queues waiting to send', () => {
   });
 });
 
+describe('a queue whose last turn the user stopped', () => {
+  async function stoppedChat() {
+    const chat = await finishedChat('Stopped', 'cancelled');
+    const before = await queueOne(chat.conversationId, 'Before');
+    await t.db.query('UPDATE runs SET cancel_requested_at = clock_timestamp() WHERE id = $1', [
+      chat.runId,
+    ]);
+    return { ...chat, before };
+  }
+
+  it('stays paused for what was queued before the stop', async () => {
+    const { conversationId } = await stoppedChat();
+    expect(await waitingQueues(t.db)).toEqual([]);
+    expect(await drainQueue(t.db, conversationId, target)).toBe('paused');
+  });
+
+  it('sends what the user wrote after the stop, and keeps the rest', async () => {
+    const { conversationId, before } = await stoppedChat();
+    await queueOne(conversationId, 'After');
+    expect(await waitingQueues(t.db)).toEqual([conversationId]);
+    expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
+    expect((await listQueue(t.db, conversationId)).map((item) => item.id)).toEqual([before]);
+    expect((await getConversationDetail(t.db, conversationId))?.messages.at(-1)?.content).toBe(
+      'After',
+    );
+  });
+
+  it('does not count a message that came back to the queue when the turn stopped', async () => {
+    const { conversationId } = await stoppedChat();
+    await addToQueue(
+      t.db,
+      conversationId,
+      { id: randomUUID(), content: 'Came back', createdAt: '2026-01-01T00:00:00.000Z' },
+      'front',
+    );
+    expect(await drainQueue(t.db, conversationId, target)).toBe('paused');
+  });
+
+  it('does not count a message nobody typed', async () => {
+    const { conversationId } = await stoppedChat();
+    await addToQueue(t.db, conversationId, {
+      id: randomUUID(),
+      content: 'Said',
+      origin: 'voice',
+    });
+    expect(await drainQueue(t.db, conversationId, target)).toBe('paused');
+  });
+});
+
 describe('an archived chat with queued messages', () => {
   it('holds its queue instead of bringing the chat back', async () => {
     const { conversationId } = await finishedChat('Archived');

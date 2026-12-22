@@ -65,6 +65,19 @@ describe('queued messages while the agent only waits', () => {
     expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [bounced])).toEqual([]);
   });
 
+  it('keeps a command, and what was written after it, for the end of the turn', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    const first = await queued(conversationId, 'First');
+    await queued(conversationId, '/context');
+    await queued(conversationId, 'After');
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([first]);
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
+    expect(await contents(conversationId)).toEqual(['/context', 'After']);
+    await expect(
+      sendNow(t.db, conversationId, { id: randomUUID(), content: '/compact' }, target),
+    ).rejects.toThrow('A command runs when this turn ends.');
+  });
+
   it('never stops the turn for a queued message the agent could not take', async () => {
     const { conversationId, runId, lease } = await waitingTurn();
     const id = await queued(conversationId, 'Typed');

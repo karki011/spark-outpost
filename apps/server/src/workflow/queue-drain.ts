@@ -1,5 +1,6 @@
 import {
   queuedPlanChange,
+  startsWithCommand,
   type QueuedMessage,
   type SendNowOutcome,
 } from '@spark-outpost/contracts';
@@ -13,6 +14,7 @@ import {
   QueueError,
   takeQueued,
 } from '../persistence/chat-queue.ts';
+import { TYPED_BY_USER } from '../persistence/queue-handoff.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
 import { reopenThread } from '../persistence/thread-settle.ts';
@@ -64,6 +66,20 @@ async function lastTurn(db: Queryable, conversationId: string): Promise<LastTurn
 async function lastTurnSucceeded(db: Queryable, conversationId: string): Promise<boolean> {
   const turn = await lastTurn(db, conversationId);
   return !turn || turn.status === 'succeeded';
+}
+
+const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND q.created_at >= (
+  SELECT r.cancel_requested_at FROM runs r
+  WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
+  ORDER BY r.created_at DESC LIMIT 1)`;
+
+async function typedAfterStop(db: Queryable, conversationId: string): Promise<string | null> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT q.id FROM chat_queue q WHERE q.conversation_id = $1 AND ${TYPED_AFTER_STOP}
+     ORDER BY q.position, q.created_at, q.id LIMIT 1`,
+    [conversationId],
+  );
+  return rows[0]?.id ?? null;
 }
 
 async function changesLastPlan(
@@ -157,8 +173,10 @@ export async function drainQueue(
       if (source === 'chat') await markChatAskDelivered(client, urgent.id, 'turn', sent.run.id);
       return 'sent';
     }
-    if (!(await lastTurnSucceeded(client, conversationId))) return 'paused';
-    const next = await takeQueued(client, conversationId, null);
+    const flows = await lastTurnSucceeded(client, conversationId);
+    const afterStop = flows ? null : await typedAfterStop(client, conversationId);
+    if (!flows && !afterStop) return 'paused';
+    const next = await takeQueued(client, conversationId, afterStop);
     if (!next) return 'empty';
     await sendQueued(client, conversationId, next, target, next);
     return 'sent';
@@ -256,6 +274,9 @@ export async function sendNow(
     if (queued?.sparkRuleCardId && running) {
       throw new QueueError(409, 'A retry from a Spark rules card starts when this chat is free.');
     }
+    if (running && startsWithCommand(content)) {
+      throw new QueueError(409, 'A command runs when this turn ends.');
+    }
     if (!running) {
       await sendQueued(
         client,
@@ -298,7 +319,7 @@ export async function waitingQueues(db: Queryable, limit = 20): Promise<string[]
   const { rows } = await db.query<{ conversation_id: string }>(
     `SELECT c.conversation_id FROM (
        SELECT q.conversation_id, q.created_at FROM chat_queue q
-       WHERE ${LAST_TURN_FLOWS}
+       WHERE (${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP})
        UNION ALL
        SELECT m.conversation_id, m.created_at FROM member_messages m
        JOIN runs target ON target.id = m.run_id

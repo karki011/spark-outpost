@@ -67,6 +67,15 @@ it('sends attachments and annotations to the running turn', async () => {
   );
 });
 
+it('queues a command instead of sending it into the running turn', async () => {
+  const add = vi.spyOn(queueApi, 'add').mockResolvedValue({ queue: [] });
+  const send = vi.spyOn(queueApi, 'sendFirst').mockResolvedValue({ queue: [] });
+  const hook = chat();
+  await act(async () => hook.result.current.sendFirst('/context'));
+  expect(add).toHaveBeenCalledOnce();
+  expect(send).not.toHaveBeenCalled();
+});
+
 it('rejects a failed queue delivery so the composer can retain its draft and files', async () => {
   vi.spyOn(queueApi, 'add').mockRejectedValue(new Error('Disconnected'));
   const hook = chat();

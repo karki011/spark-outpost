@@ -1,18 +1,24 @@
-import { withTransaction, type Db } from './db.ts';
+import { startsWithCommand } from '@spark-outpost/contracts';
+import { withTransaction, type Db, type Queryable } from './db.ts';
 import { chatSparkPaused } from './spark-pause.ts';
 import { runWaitingOn } from './subagents.ts';
 
-const TYPED_BY_USER = `q.origin IS NULL
+export const TYPED_BY_USER = `q.origin IS NULL
   AND q.spark_rule_card_id IS NULL AND q.continue_run_id IS NULL`;
 
-async function hasTypedItem(db: Db, conversationId: string, skip: readonly string[]) {
-  const { rowCount } = await db.query(
-    `SELECT 1 FROM chat_queue q
+async function typedBeforeCommand(
+  db: Queryable,
+  conversationId: string,
+  skip: readonly string[],
+): Promise<string[]> {
+  const { rows } = await db.query<{ id: string; content: string }>(
+    `SELECT q.id, q.content FROM chat_queue q
      WHERE q.conversation_id = $1 AND ${TYPED_BY_USER} AND NOT q.id = ANY($2::uuid[])
-     LIMIT 1`,
+     ORDER BY q.position, q.created_at, q.id`,
     [conversationId, skip],
   );
-  return rowCount === 1;
+  const command = rows.findIndex((row) => startsWithCommand(row.content));
+  return (command < 0 ? rows : rows.slice(0, command)).map((row) => row.id);
 }
 
 export async function handQueueToWaitingTurn(
@@ -21,7 +27,7 @@ export async function handQueueToWaitingTurn(
   runId: string,
   skip: readonly string[],
 ): Promise<string[]> {
-  if (!(await hasTypedItem(db, conversationId, skip))) return [];
+  if ((await typedBeforeCommand(db, conversationId, skip)).length === 0) return [];
   if ((await runWaitingOn(db, runId)) === 0) return [];
   return withTransaction(db, async (client) => {
     const chat = await client.query<{ archived: boolean }>(
@@ -36,10 +42,11 @@ export async function handQueueToWaitingTurn(
     );
     if (live.rowCount !== 1) return [];
     if ((await runWaitingOn(client, runId)) === 0) return [];
+    const ids = await typedBeforeCommand(client, conversationId, skip);
     const { rows } = await client.query<{ id: string }>(
       `WITH moved AS (
          DELETE FROM chat_queue q
-         WHERE q.conversation_id = $1 AND ${TYPED_BY_USER} AND NOT q.id = ANY($3::uuid[])
+         WHERE q.conversation_id = $1 AND q.id = ANY($3::uuid[])
          RETURNING q.*
        )
        INSERT INTO member_messages
@@ -48,7 +55,7 @@ export async function handQueueToWaitingTurn(
          now() + (row_number() OVER (ORDER BY position, created_at, id)) * interval '1 millisecond'
        FROM moved
        RETURNING id`,
-      [conversationId, runId, skip],
+      [conversationId, runId, ids],
     );
     return rows.map((row) => row.id);
   });

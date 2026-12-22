@@ -9,6 +9,23 @@ export const STOP_TIMEOUT_MS = 10_000;
 const STOP_POLL_MS = 1_000;
 const STOP_UNCONFIRMED = "Spark didn't confirm the stop. Try Stop again.";
 
+const pendingStops = new Map<string, Promise<unknown>>();
+
+export async function stopSent(conversationId: string): Promise<void> {
+  await pendingStops.get(conversationId)?.catch(() => undefined);
+}
+
+function sendStop(conversationId: string, runIds: readonly string[]) {
+  const sent = Promise.all(
+    runIds.map((runId) => api.cancelRun(runId, AbortSignal.timeout(STOP_TIMEOUT_MS))),
+  );
+  const pending = sent.finally(() => {
+    if (pendingStops.get(conversationId) === pending) pendingStops.delete(conversationId);
+  });
+  pendingStops.set(conversationId, pending);
+  return pending;
+}
+
 export interface StopControl {
   stopping: boolean;
   error: string | null;
@@ -39,10 +56,7 @@ export function useStop(
   const key = queryKeys.conversation(conversationId);
   const active = activeRuns(detail);
   const stop = useMutation({
-    mutationFn: (runIds: string[]) =>
-      Promise.all(
-        runIds.map((runId) => api.cancelRun(runId, AbortSignal.timeout(STOP_TIMEOUT_MS))),
-      ),
+    mutationFn: (runIds: string[]) => sendStop(conversationId, runIds),
     onMutate: (runIds) => {
       queryClient.setQueryData<ConversationDetail>(
         key,

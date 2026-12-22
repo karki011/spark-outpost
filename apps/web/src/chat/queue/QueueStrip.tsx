@@ -129,12 +129,13 @@ interface ItemProps {
   index: number;
   count: number;
   queue: ChatQueue;
+  mode: QueueMode;
   editing: boolean;
   onEdit: (id: string | null) => void;
   onSave: (content: string) => void;
 }
 
-function QueueItem({ item, index, count, queue, editing, onEdit, onSave }: ItemProps) {
+function QueueItem({ item, index, count, queue, mode, editing, onEdit, onSave }: ItemProps) {
   const label = `Queued message ${index + 1}`;
   const editable = canEdit(item);
   const tag = authorTag(item);
@@ -188,7 +189,7 @@ function QueueItem({ item, index, count, queue, editing, onEdit, onSave }: ItemP
             >
               <ArrowDownIcon />
             </button>
-            {canSendNow(item) && (
+            {canSendNow(item, mode) && (
               <button
                 type="button"
                 className="qs-btn now"
@@ -249,6 +250,7 @@ export function QueueStrip({ queue, mode }: QueueStripProps) {
               index={index}
               count={items.length}
               queue={queue}
+              mode={mode}
               editing={editing === item.id}
               onEdit={setEditing}
               onSave={(content) => save(item.id, content)}

@@ -75,6 +75,7 @@ export interface NewQueued {
   sparkRuleCardId?: string | null;
   origin?: QueuedMessage['origin'];
   fromCommand?: boolean | undefined;
+  createdAt?: string | undefined;
   attachmentIds?: readonly string[] | undefined;
   annotations?: QueuedMessage['annotations'];
 }
@@ -164,8 +165,9 @@ async function addInTransaction(
   }
   const { rowCount: added } = await db.query(
     `INSERT INTO chat_queue (id, conversation_id, position, content,
-       spark_rule_card_id, origin, attachment_ids, annotations, from_command)
-     SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7, $8
+       spark_rule_card_id, origin, attachment_ids, annotations, from_command, created_at)
+     SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7, $8,
+       COALESCE($9::timestamptz, now())
      FROM chat_queue WHERE conversation_id = $2
      ON CONFLICT (id) DO NOTHING`,
     [
@@ -177,6 +179,7 @@ async function addInTransaction(
       [...(item.attachmentIds ?? [])],
       JSON.stringify(item.annotations ?? []),
       item.fromCommand === true,
+      item.createdAt ?? null,
     ],
   );
   await assertMessageOwner(db, conversationId, item.id);

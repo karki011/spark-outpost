@@ -60,8 +60,20 @@ describe('queue model', () => {
     expect(canEdit({ ...item('a', 1), origin: 'chat' })).toBe(false);
     expect(canEdit({ ...item('a', 1), origin: 'workflow' })).toBe(false);
     expect(authorTag({ ...item('a', 1), origin: 'workflow' })).toBe('Workflow report');
-    expect(canSendNow(item('a', 1))).toBe(true);
-    expect(canSendNow({ ...item('a', 1), origin: 'chat' })).toBe(false);
+    expect(canSendNow(item('a', 1), 'waiting')).toBe(true);
+    expect(canSendNow({ ...item('a', 1), origin: 'chat' }, 'waiting')).toBe(false);
+  });
+
+  it('keeps a command for the end of the turn, since no agent runs one in the middle', () => {
+    const command = { ...item('a', 1), content: '/context' };
+    expect(canSendNow(command, 'waiting')).toBe(false);
+    expect(canSendNow(command, 'agent-waits')).toBe(false);
+    expect(canSendNow(command, 'paused')).toBe(true);
+    expect(canSendNow({ ...command, content: '/tmp/a.txt is empty' }, 'waiting')).toBe(true);
+    expect(stripNote('agent-waits', [command])).toBe('Sends when this turn ends');
+    expect(stripNote('agent-waits', [item('b', 1), command])).toBe(
+      'Sends to the agent while it waits',
+    );
   });
 
   it('adds a new message after the last one', () => {

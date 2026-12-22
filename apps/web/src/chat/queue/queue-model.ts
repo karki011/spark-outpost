@@ -1,4 +1,9 @@
-import { PLAN_CHANGE_QUEUED_NOTE, type QueuedMessage, type Run } from '@spark-outpost/contracts';
+import {
+  PLAN_CHANGE_QUEUED_NOTE,
+  startsWithCommand,
+  type QueuedMessage,
+  type Run,
+} from '@spark-outpost/contracts';
 
 export type QueueMode = 'waiting' | 'agent-waits' | 'paused' | 'held' | 'next';
 
@@ -34,16 +39,23 @@ export function typedByUser(item: Authored): boolean {
 
 const FIRST_PLAN_CHANGE_NOTE = 'Will ask for the first change when the plan is ready';
 
+type Queued = Authored & Pick<QueuedMessage, 'content'>;
+
+function goesWhileAgentWaits(items: readonly Queued[]): boolean {
+  const first = items.find(typedByUser);
+  return first !== undefined && !startsWithCommand(first.content);
+}
+
 export function stripNote(
   mode: QueueMode,
-  items: readonly Authored[],
+  items: readonly Queued[],
   nextChangesPlan = false,
 ): string {
   if (nextChangesPlan && (mode === 'waiting' || mode === 'agent-waits')) {
     return items.length === 1 ? PLAN_CHANGE_QUEUED_NOTE : FIRST_PLAN_CHANGE_NOTE;
   }
   if (mode !== 'agent-waits') return queueNote(mode, items.length);
-  if (items.some(typedByUser)) return 'Sends to the agent while it waits';
+  if (goesWhileAgentWaits(items)) return 'Sends to the agent while it waits';
   return queueNote('waiting', items.length);
 }
 
@@ -51,8 +63,9 @@ export function canEdit(item: Authored): boolean {
   return !item.sparkRuleCardId && item.origin !== 'chat' && item.origin !== 'workflow';
 }
 
-export function canSendNow(item: Authored): boolean {
-  return item.origin !== 'chat';
+export function canSendNow(item: Queued, mode: QueueMode): boolean {
+  const turnRuns = mode === 'waiting' || mode === 'agent-waits';
+  return item.origin !== 'chat' && !(turnRuns && startsWithCommand(item.content));
 }
 
 const ORIGIN_TAGS: Record<NonNullable<QueuedMessage['origin']>, string> = {

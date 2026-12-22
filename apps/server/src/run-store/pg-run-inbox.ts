@@ -31,12 +31,12 @@ async function requeueMessages(
       messages.map(({ message }) => message.id),
     );
     for (const { message, fromChat } of [...messages].reverse()) {
-      const { id, body, attachmentIds, annotations } = message;
+      const { id, body, attachmentIds, annotations, createdAt } = message;
       const origin = fromChat ? { origin: 'chat' as const } : {};
       await addToQueue(
         client,
         conversationId,
-        { id, content: body, attachmentIds, annotations, ...origin },
+        { id, content: body, attachmentIds, annotations, createdAt, ...origin },
         'front',
       );
     }

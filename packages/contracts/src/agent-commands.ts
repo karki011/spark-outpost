@@ -68,6 +68,12 @@ export function commandKey(name: string): string {
   return name.trim().replace(/^\//, '').toLowerCase();
 }
 
+const COMMAND_START = /^\s*\/[^\s/]+(?:\s|$)/;
+
+export function startsWithCommand(text: string): boolean {
+  return COMMAND_START.test(text);
+}
+
 export function blockedReason(name: string): string | null {
   const key = commandKey(name);
   return BLOCKED_AGENT_COMMANDS[key.split(':').at(-1) ?? key] ?? null;
