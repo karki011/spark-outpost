@@ -1,5 +1,5 @@
 import { planSettled, type ThreadRow } from '@spark-outpost/contracts';
-import { insertChatAsk, latestReportAskFrom } from '../persistence/chat-asks.ts';
+import { insertChatAsk, latestReportAskFrom, workedSinceAsk } from '../persistence/chat-asks.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { openPlans, type PlanRow } from '../persistence/thread-plans.ts';
@@ -51,7 +51,9 @@ async function writeWrapUp(db: Db, pieces: readonly PlanRow[], read?: ReadBranch
 async function reportSaysItAll(db: Db, batch: readonly PlanRow[]): Promise<boolean> {
   const [only, ...others] = batch;
   if (!only || others.length > 0) return false;
-  return (await latestReportAskFrom(db, only.id))?.to.id === only.parentId;
+  const report = await latestReportAskFrom(db, only.id);
+  if (report?.to.id !== only.parentId) return false;
+  return !(await workedSinceAsk(db, only.id, report.id));
 }
 
 export async function queueWrapUps(db: Db, read?: ReadBranchWork): Promise<number> {

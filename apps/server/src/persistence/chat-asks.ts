@@ -228,6 +228,20 @@ export async function latestReportAskFrom(
   return rows[0] ? toChatAsk(rows[0]) : null;
 }
 
+export async function workedSinceAsk(
+  db: Queryable,
+  conversationId: string,
+  askId: string,
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM runs r JOIN chat_asks a ON a.id = $2
+     WHERE r.conversation_id = $1 AND r.parent_run_id IS NULL AND r.finished_at > a.created_at
+     LIMIT 1`,
+    [conversationId, askId],
+  );
+  return rowCount === 1;
+}
+
 export async function rewriteReportAsk(
   db: Queryable,
   id: string,

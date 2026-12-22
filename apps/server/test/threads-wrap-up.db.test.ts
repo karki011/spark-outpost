@@ -10,7 +10,7 @@ import { insertChatWorktree } from '../src/persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { loadOrchestration } from '../src/persistence/orchestrations.ts';
 import { getRun } from '../src/persistence/runs.ts';
-import { settleThread } from '../src/persistence/thread-settle.ts';
+import { reopenThread, settleThread } from '../src/persistence/thread-settle.ts';
 import { openPlans } from '../src/persistence/thread-plans.ts';
 import { sendRule, targetChat, turnStart } from '../src/threads/asks.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
@@ -263,6 +263,41 @@ describe('the wrap-up Spark sends a parent', () => {
     await pass();
     await pass();
     expect(await asksOf(t, parent, 'report')).toHaveLength(2);
+    expect(await wrapUps()).toEqual([]);
+  });
+
+  it('is sent for a single thread that worked on after its report', async () => {
+    await endTask(t, api);
+    await addToQueue(t.db, api.id, { id: randomUUID(), content: 'Also rename the field.' });
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await drainQueue(t.db, api.id, fakeTarget)).toBe('sent');
+    const [, queued] = await turnsOf(t, api.id);
+    await finishTurn(t, queued!.id, 'succeeded', 'Renamed.');
+    await pass();
+    await pass();
+    expect(await wrapUps()).toHaveLength(1);
+  });
+
+  it('counts a reopened thread again while another thread is still open', async () => {
+    const page = await startTask(t, await addThread(t, parent, 'Orders page'));
+    await settleThread(t.db, { threadId: page.id, by: 'user', reason: null, approvalId: null });
+    await finishTurn(t, page.runId, 'cancelled');
+    await reopenThread(t.db, page.id);
+    await endTask(t, api);
+    await pass();
+    await pass();
+    const [wrapUp, ...more] = await wrapUps();
+    expect(more).toEqual([]);
+    expect(wrapUp!.body).toContain('“Orders page”');
+  });
+
+  it('starts nothing when the only open thread is settled and reopened', async () => {
+    await settleThread(t.db, { threadId: api.id, by: 'user', reason: null, approvalId: null });
+    await finishTurn(t, api.runId, 'cancelled');
+    await reopenThread(t.db, api.id);
+    await pass();
+    await pass();
     expect(await wrapUps()).toEqual([]);
   });
 

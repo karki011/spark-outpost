@@ -111,7 +111,13 @@ export function settleThread(db: Db, request: SettleRequest): Promise<SettleOutc
 export async function reopenThread(db: Queryable, threadId: string): Promise<boolean> {
   const { rows } = await db.query<{ parent_conversation_id: string | null }>(
     `UPDATE threads SET settled_at = NULL, settled_by = NULL, settle_reason = NULL,
-       settle_approval_id = NULL
+       settle_approval_id = NULL,
+       wrapped_up_at = CASE WHEN wrapped_up_at = settled_at AND EXISTS (
+         SELECT 1 FROM threads other
+         WHERE other.parent_conversation_id = threads.parent_conversation_id
+           AND other.conversation_id <> threads.conversation_id
+           AND other.settled_at IS NULL AND other.wrapped_up_at IS NULL
+       ) THEN NULL ELSE wrapped_up_at END
      WHERE conversation_id = $1 AND settled_at IS NOT NULL
      RETURNING parent_conversation_id`,
     [threadId],

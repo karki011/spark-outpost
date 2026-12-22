@@ -267,7 +267,7 @@ A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `re
 - **Working:** its turn is stopped and no report is sent, also not after Reopen; the row still shows its state. **Held:** it never starts. **Needs you:** a turn waiting on an approval is stopped too, and the Settle hint says so. **Ready for review, Done:** only the mark changes. The branch, files and pull request are never touched.
 - **Threads waiting on it** count it as reported once its turn has ended, so they can start.
 - **Messages:** `spark_send_to_chat` refuses a settled thread. In the hand-over, an ask from its parent ends quietly and one from another chat ends No reply.
-- **Reopen** clears the four columns. So does a message the user sends, queues or steers there, and any other turn started through `sendInTransaction`, so Done never hides running work. A pull request follow-up round and an agent cycle never start in a settled thread: new feedback waits, and the pull request row says so, until the thread is reopened.
+- **Reopen** clears the four columns, and counts the thread in the wrap-up again when settling had taken it out and another thread is still open. So does a message the user sends, queues or steers there, and any other turn started through `sendInTransaction`, so Done never hides running work. A pull request follow-up round and an agent cycle never start in a settled thread: new feedback waits, and the pull request row says so, until the thread is reopened.
 - A user may settle any thread. An agent may settle its parent chat's own thread only when it is Ready for review or Done and owes no report.
 
 ### Checking a thread before its report
