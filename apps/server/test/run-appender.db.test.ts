@@ -124,14 +124,17 @@ describe('streamed text in the worker', () => {
       },
     });
     const runId = await send('scripted');
-    const during = await eventually(async () => {
-      const events = await stored(runId);
-      return events.some((event) => event.step === 'Run tests') ? events : null;
-    }, 15_000);
-    expect(during.at(-1)?.type).toBe('STEP_STARTED');
-    expect(said(during)).toBe('I will run the tests now.');
-
-    endTool();
+    try {
+      const during = await eventually(async () => {
+        const events = await stored(runId);
+        return events.some((event) => event.step === 'Run tests') ? events : null;
+      });
+      const step = during.findIndex((event) => event.step === 'Run tests');
+      expect(said(during.slice(0, step))).toBe('I will run the tests now.');
+      expect(during.map((event) => event.type)).not.toContain('STEP_FINISHED');
+    } finally {
+      endTool();
+    }
     expect((await settled(runId)).status).toBe('succeeded');
     expect(said(await stored(runId))).toBe('I will run the tests now.\n\nAll pass.');
   });
