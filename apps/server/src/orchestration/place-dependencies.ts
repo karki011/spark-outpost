@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { PLACE_STEPS } from '@spark-outpost/contracts';
-import { allChatWorktreesInUse } from '../persistence/chat-worktrees.ts';
+import { allChatWorktreesInUse, chatWorktreeAt } from '../persistence/chat-worktrees.ts';
 import { latestTopRunId } from '../persistence/runs.ts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
@@ -65,7 +65,7 @@ function aborted(signal: AbortSignal): Promise<null> {
 
 export interface TurnDependencies {
   prepare(job: DepsJob): Promise<DepsPrep | null>;
-  catchUp(job: DepsJob): Promise<DepsPrep | null>;
+  catchUp(copy: string): Promise<DepsPrep | null>;
 }
 
 export function turnDependencies(
@@ -110,10 +110,13 @@ export function turnDependencies(
   };
   return {
     prepare,
-    async catchUp(job) {
-      if (await unfinishedDependencies(job.copy)) return prepare(job);
-      const failure = await takeDependencyFailure(job.copy);
-      if (failure) await audit(failure, job.copy);
+    async catchUp(copy) {
+      if (await unfinishedDependencies(copy)) {
+        const main = (await chatWorktreeAt(deps.db, copy))?.repoRoot ?? copy;
+        return prepare({ main, copy });
+      }
+      const failure = await takeDependencyFailure(copy);
+      if (failure) await audit(failure, copy);
       return failure;
     },
   };

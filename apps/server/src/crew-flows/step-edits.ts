@@ -16,6 +16,10 @@ function changesFiles(turn: TurnWorkflowRun): boolean {
   return turn.edits || turn.updateBase;
 }
 
+export async function waitForStepDependencies(h: Handoff): Promise<void> {
+  await placeChatOrFailure(h.deps, h.input, h, { create: false, waitForDependencies: true });
+}
+
 async function chatCopy(h: Handoff): Promise<string | null> {
   if (h.input.mode !== 'do' || h.input.chatFolder) return null;
   const placed = await placeChatOrFailure(h.deps, h.input, h, {
@@ -30,7 +34,10 @@ export async function prepareStepEdits(
   h: Handoff,
   turn: TurnWorkflowRun,
 ): Promise<TurnWorkflowRun> {
-  if (!changesFiles(turn)) return turn;
+  if (!changesFiles(turn)) {
+    await waitForStepDependencies(h);
+    return turn;
+  }
   const copy = await chatCopy(h);
   if (!copy) {
     await turnOffEdits(h.deps.db, turn.run.id);

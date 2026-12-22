@@ -180,6 +180,20 @@ describe.skipIf(process.platform === 'win32')(
       expect(existsSync(marker)).toBe(false);
     });
 
+    it('keeps running when the job that waits for it is stopped', async () => {
+      const { installer } = await otherSpark();
+      const jobs = dependencyJobs();
+      const waiting = jobs.start('chat-1', { main, copy });
+      await vi.waitFor(() => expect(jobs.status('chat-1')).toMatchObject({ state: 'preparing' }));
+      await jobs.stop('chat-1');
+      expect(await waiting).toMatchObject({ outcome: 'stopped' });
+      expect(jobs.status('chat-1')).toBeNull();
+      expect(isAlive(installer)).toBe(true);
+      writeFileSync(release, '');
+      await vi.waitFor(() => expect(existsSync(marker)).toBe(false), WAIT);
+      expect(logged()).toEqual([`start ${installer}`, `end ${installer}`]);
+    });
+
     it('is taken over when that process dies in the middle', async () => {
       const { child, installer } = await otherSpark();
       const jobs = dependencyJobs();

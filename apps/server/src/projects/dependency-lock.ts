@@ -1,5 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { access, lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import {
+  access,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  rmdir,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
@@ -8,8 +18,8 @@ import { endRecordedProcess, stillRuns, thisProcess } from '../terminal/process-
 const PENDING_DIR = 'spark-deps';
 const LOCK_DIR = 'spark-deps.lock';
 const PROCESS_FILE = 'process.json';
-const OWNER_FILE = 'owner.json';
-const STOP_FILE = 'stop';
+const OWNER_PREFIX = 'owner-';
+const STOP_PREFIX = 'stop-';
 const TAKE_ATTEMPTS = 3;
 const STOP_LIMIT_MS = 5_000;
 const STOP_POLL_MS = 50;
@@ -64,16 +74,30 @@ function lockOf(pending: string): string {
   return path.join(path.dirname(pending), LOCK_DIR);
 }
 
-async function ownerOf(lock: string): Promise<Owner | null> {
+const ownerFile = (token: string): string => `${OWNER_PREFIX}${token}`;
+const stopFile = (token: string): string => `${STOP_PREFIX}${token}`;
+
+async function filesIn(lock: string): Promise<string[]> {
+  return readdir(lock).catch(() => []);
+}
+
+async function ownerFileIn(lock: string): Promise<string | null> {
+  return (await filesIn(lock)).find((name) => name.startsWith(OWNER_PREFIX)) ?? null;
+}
+
+function missingFile(error: NodeJS.ErrnoException): null {
+  if (error.code === 'ENOENT') return null;
+  throw error;
+}
+
+async function ownerFrom(lock: string, file: string): Promise<Owner | null> {
+  const text = await readFile(path.join(lock, file), 'utf8').catch(missingFile);
+  if (text === null) return null;
   try {
-    return ownerSchema.parse(JSON.parse(await readFile(path.join(lock, OWNER_FILE), 'utf8')));
+    return ownerSchema.parse(JSON.parse(text));
   } catch {
     return null;
   }
-}
-
-async function heldBy(lock: string, token: string): Promise<boolean> {
-  return (await ownerOf(lock))?.token === token;
 }
 
 async function placed(staged: string, lock: string): Promise<boolean> {
@@ -86,27 +110,19 @@ async function placed(staged: string, lock: string): Promise<boolean> {
   }
 }
 
-async function removeLock(lock: string, token: string | null): Promise<void> {
-  const aside = `${lock}.${randomUUID()}`;
-  if (
-    !(await rename(lock, aside).then(
-      () => true,
-      () => false,
-    ))
-  )
-    return;
-  const taken = await ownerOf(aside);
-  if (taken && taken.token !== token) {
-    await rename(aside, lock).catch(() => undefined);
-    return;
-  }
-  await rm(aside, { recursive: true, force: true });
+async function letGo(lock: string, ownedBy: string | null): Promise<void> {
+  if (ownedBy) await rm(path.join(lock, ownedBy), { force: true });
+  const left = await filesIn(lock);
+  if (left.some((name) => name.startsWith(OWNER_PREFIX))) return;
+  await Promise.all(left.map((name) => rm(path.join(lock, name), { force: true })));
+  await rmdir(lock).catch(() => undefined);
 }
 
 async function clearDeadLock(lock: string): Promise<boolean> {
-  const owner = await ownerOf(lock);
+  const file = await ownerFileIn(lock);
+  const owner = file ? await ownerFrom(lock, file) : null;
   if (owner && (await stillRuns(owner))) return false;
-  await removeLock(lock, owner?.token ?? null);
+  await letGo(lock, file);
   return true;
 }
 
@@ -116,15 +132,15 @@ export async function takeDependencyLock(pending: string): Promise<DependencyLoc
   const staged = `${lock}.${token}`;
   await mkdir(staged, { recursive: true });
   await writeFile(
-    path.join(staged, OWNER_FILE),
+    path.join(staged, ownerFile(token)),
     JSON.stringify({ ...(await thisProcess()), token }),
     { mode: 0o600 },
   );
   for (let attempt = 0; attempt < TAKE_ATTEMPTS; attempt += 1) {
     if (await placed(staged, lock)) {
       return {
-        stopAsked: () => exists(path.join(lock, STOP_FILE)),
-        release: () => removeLock(lock, token),
+        stopAsked: () => exists(path.join(lock, stopFile(token))),
+        release: () => letGo(lock, ownerFile(token)),
       };
     }
     if (!(await clearDeadLock(lock))) break;
@@ -134,18 +150,23 @@ export async function takeDependencyLock(pending: string): Promise<DependencyLoc
 }
 
 export async function dependencyLockHeld(pending: string): Promise<boolean> {
-  return exists(lockOf(pending));
+  return (await ownerFileIn(lockOf(pending))) !== null;
 }
 
 export async function stopPreparing(copy: string, limitMs = STOP_LIMIT_MS): Promise<void> {
   const pending = await pendingDir(copy);
   if (!pending) return;
   const lock = lockOf(pending);
-  const owner = await ownerOf(lock);
-  if (owner) {
-    await writeFile(path.join(lock, STOP_FILE), '').catch(() => undefined);
+  const file = await ownerFileIn(lock);
+  const owner = file ? await ownerFrom(lock, file) : null;
+  if (file && owner) {
+    await writeFile(path.join(lock, stopFile(owner.token)), '').catch(() => undefined);
     const until = Date.now() + limitMs;
-    while (Date.now() < until && (await heldBy(lock, owner.token)) && (await stillRuns(owner))) {
+    while (
+      Date.now() < until &&
+      (await exists(path.join(lock, file))) &&
+      (await stillRuns(owner))
+    ) {
       await pause(STOP_POLL_MS);
     }
   }

@@ -397,9 +397,7 @@ export async function placeChatOrFailure(
     const copy = placed.input.chatWorktree ? placed.input.projectRoots[0] : undefined;
     const reused = copy !== undefined && placed.note === null && !hostedCheckouts();
     const earlier =
-      reused && (create || waitForDependencies)
-        ? await dependencies.catchUp({ main: placed.repoRoot ?? copy, copy })
-        : null;
+      reused && (create || waitForDependencies) ? await dependencies.catchUp(copy) : null;
     await steps.close(control.signal.aborted);
     const note = placed.note ?? depsNote(earlier);
     if (note) await planNote(append, note);
