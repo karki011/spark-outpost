@@ -455,6 +455,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           .resume(deps.db, session.row.conversation_id, session.row.cwd)
           .catch(() => undefined);
     },
+    dependencies,
     async detach() {
       disposed = true;
       screenWaits.stop();

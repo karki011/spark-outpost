@@ -27,6 +27,14 @@ const prepared: DepsPrep = {
   stale: false,
 };
 
+const failed: DepsPrep = {
+  ...prepared,
+  method: 'skipped',
+  lockfileMatched: false,
+  stale: true,
+  note: 'Dependencies in this chat’s copy are out of date and installing them failed: offline.',
+};
+
 let t: TestDb;
 let root: string;
 let worker: Worker;
@@ -55,6 +63,9 @@ async function lockfileDiffers() {
 
 const steps = async (conversationId: string, runId: string) =>
   (await getConversationDetail(t.db, conversationId))!.activity[runId] ?? [];
+
+const stepNames = async (conversationId: string, runId: string) =>
+  (await steps(conversationId, runId)).map((step) => step.name);
 
 const marker = async (conversationId: string) =>
   (await pendingDir((await primaryChatWorktree(t.db, conversationId))!.path))!;
@@ -205,6 +216,81 @@ describe('the first prompt in a new worktree', { timeout: 60_000 }, () => {
     release(prepared);
     const pending = await marker(conversationId);
     await vi.waitFor(() => expect(existsSync(pending)).toBe(false));
+  });
+
+  it('records a failed install resumed after a restart and tells the next message once', async () => {
+    await lockfileDiffers();
+    const { conversationId, runId } = await send();
+    await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 20_000 });
+    await worker.stop();
+    worker = newWorker();
+    await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 20_000 });
+    release(failed);
+    await vi.waitFor(async () => expect(await depsAudit(runId)).toHaveLength(1));
+    expect((await depsAudit(runId))[0]!.payload).toMatchObject({
+      outcome: 'out_of_date',
+      note: failed.note,
+    });
+    const next = await send(`${BUILD} #again`, conversationId);
+    expect((await driveToEnd(t, conversationId, next.runId)).run.status).toBe('succeeded');
+    expect(calls).toHaveLength(2);
+    expect(await stepNames(conversationId, next.runId)).toContainEqual(
+      expect.stringContaining(failed.note!),
+    );
+    expect(await depsAudit(next.runId)).toHaveLength(1);
+    const last = await send(`${BUILD} #last`, conversationId);
+    await driveToEnd(t, conversationId, last.runId);
+    expect(await stepNames(conversationId, last.runId)).not.toContainEqual(
+      expect.stringContaining(failed.note!),
+    );
+  });
+
+  it('names the install command to a message that waits for a job resumed after a restart', async () => {
+    await lockfileDiffers();
+    const { conversationId } = await send();
+    await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 20_000 });
+    await worker.stop();
+    worker = newWorker();
+    await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 20_000 });
+    calls[1]!.onInstall?.('pnpm install --frozen-lockfile');
+    const next = await send(`${BUILD} #again`, conversationId);
+    await vi.waitFor(
+      async () =>
+        expect(await stepNames(conversationId, next.runId)).toContainEqual(
+          expect.stringContaining('pnpm install --frozen-lockfile'),
+        ),
+      { timeout: 20_000 },
+    );
+    release(prepared);
+    expect((await driveToEnd(t, conversationId, next.runId)).run.status).toBe('succeeded');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('tells a waiting message when the job of another process failed', async () => {
+    await lockfileDiffers();
+    const { conversationId, runId } = await send();
+    await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 20_000 });
+    await stopRun(t.db, runId);
+    await driveToEnd(t, conversationId, runId);
+    const copy = (await primaryChatWorktree(t.db, conversationId))!.path;
+    const other = dependencyJobs({ prepare });
+    void other.start(conversationId, { main: root, copy });
+    await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 20_000 });
+    const next = await send(`${BUILD} #again`, conversationId);
+    await vi.waitFor(
+      async () =>
+        expect(await steps(conversationId, next.runId)).toContainEqual(
+          expect.objectContaining({ name: PLACE_STEPS.dependencies, done: false }),
+        ),
+      { timeout: 20_000 },
+    );
+    release(failed);
+    expect((await driveToEnd(t, conversationId, next.runId)).run.status).toBe('succeeded');
+    expect(calls).toHaveLength(2);
+    expect(await stepNames(conversationId, next.runId)).toContainEqual(
+      expect.stringContaining(failed.note!),
+    );
+    expect(await depsAudit(next.runId)).toHaveLength(1);
   });
 
   it('stops preparing when the chat’s worktree is removed', async () => {

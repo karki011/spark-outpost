@@ -21,12 +21,7 @@ export function depsNote(prep: DepsPrep | null): string | null {
   return `Dependencies were installed to match this copy’s lockfile (${Math.round(prep.durationMs / 1000)} s).`;
 }
 
-export async function auditDepsPrep(
-  db: Db,
-  lease: Lease,
-  prep: DepsPrep,
-  copy: string,
-): Promise<void> {
+function prepEntries(prep: DepsPrep, copy: string): ProtocolEntry[] {
   const payload = {
     copy: path.basename(copy),
     method: prep.method,
@@ -35,7 +30,7 @@ export async function auditDepsPrep(
     durationMs: prep.durationMs,
     note: prep.note,
   };
-  const entries: ProtocolEntry[] = [
+  return [
     {
       at: new Date(),
       direction: 'harness',
@@ -47,10 +42,28 @@ export async function auditDepsPrep(
       payload,
     },
   ];
+}
+
+export async function auditDepsPrep(
+  db: Db,
+  lease: Lease,
+  prep: DepsPrep,
+  copy: string,
+): Promise<void> {
+  const entries = prepEntries(prep, copy);
   await insertProtocolEntries(db, lease, entries).catch((error: unknown) => {
     if (!(error instanceof LeaseLostError)) throw error;
     return insertFinishedRunEntries(db, lease.runId, entries);
   });
+}
+
+export async function auditDepsPrepOutsideTurn(
+  db: Db,
+  runId: string,
+  prep: DepsPrep,
+  copy: string,
+): Promise<void> {
+  await insertFinishedRunEntries(db, runId, prepEntries(prep, copy));
 }
 
 export function preparedLine({ owner, outcome, method, ms }: DepsEnded): string {

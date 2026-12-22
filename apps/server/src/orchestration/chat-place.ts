@@ -36,7 +36,7 @@ import { hostedCheckouts, treeOf } from '../hosted/checkout/layout.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
 import { runEvents } from '../workflow/run-events.ts';
 import type { RunInput } from '../workflow/run-input.ts';
-import { unfinishedDependencies, type DepsJob } from '../projects/dependency-jobs.ts';
+import type { DepsJob } from '../projects/dependency-jobs.ts';
 import { depsNote } from './deps-audit.ts';
 import { turnDependencies, type PlaceDependencies, type PlaceTurn } from './place-dependencies.ts';
 import { placeSteps } from './place-steps.ts';
@@ -382,26 +382,26 @@ export async function placeChatOrFailure(
 ): Promise<PlacedChat | { failed: string }> {
   const { append, control } = turn;
   const steps = placeSteps(append);
-  const prepareLater = turnDependencies(deps, turn, steps, waitForDependencies);
+  const dependencies = turnDependencies(deps, turn, steps, waitForDependencies);
   try {
     const placed = await placeChat(
       {
         db: deps.db,
         branchPrefix: deps.branchPrefix ?? DEFAULT_BRANCH_PREFIX,
         onPhase: steps.enter,
-        prepareLater,
+        prepareLater: dependencies.prepare,
       },
       input,
       create,
     );
     const copy = placed.input.chatWorktree ? placed.input.projectRoots[0] : undefined;
     const reused = copy !== undefined && placed.note === null && !hostedCheckouts();
-    const resumed =
-      reused && (create || waitForDependencies) && (await unfinishedDependencies(copy))
-        ? await prepareLater({ main: placed.repoRoot ?? copy, copy })
+    const earlier =
+      reused && (create || waitForDependencies)
+        ? await dependencies.catchUp({ main: placed.repoRoot ?? copy, copy })
         : null;
     await steps.close(control.signal.aborted);
-    const note = placed.note ?? depsNote(resumed);
+    const note = placed.note ?? depsNote(earlier);
     if (note) await planNote(append, note);
     const timings = steps.timings();
     if (timings) console.log(`Chat place chat=${input.identity.threadId} ${timings}`);

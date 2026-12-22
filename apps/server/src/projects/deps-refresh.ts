@@ -26,6 +26,8 @@ export interface DepsState {
 export interface RefreshOptions {
   root: string;
   before: string | null;
+  complete?: boolean;
+  onProcess?: (pid: number) => void;
   signal?: AbortSignal;
   run?: RunCommand;
 }
@@ -54,6 +56,7 @@ function defaultRun(options: RefreshOptions): RunCommand {
       timeoutMs: DEPS_INSTALL_LIMIT_MS,
       registryEnv: true,
       ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.onProcess ? { onStart: options.onProcess } : {}),
     });
   };
 }
@@ -64,17 +67,18 @@ export async function refreshDependencies(
 ): Promise<DepsState | null> {
   const current = await lockfileFingerprint(cwd);
   if (!current) return CURRENT;
-  const known = knownDeps(cwd);
+  const complete = options.complete === true;
+  const known = complete ? null : knownDeps(cwd);
   if (known?.lockfile === current) return { refresh: null, stale: known.stale };
   const before = options.before ? await lockfileFingerprintAt(cwd, options.before) : null;
   const reference = known?.lockfile ?? before ?? current;
-  if (reference === current) {
+  if (!complete && reference === current) {
     rememberDeps(cwd, current, null);
     return CURRENT;
   }
   const manifest = await readFile(path.join(cwd, 'package.json'), 'utf8').catch(() => null);
   const present = await presentFiles(cwd);
-  const argv = installCommand(packageManager(present, manifest), present, false);
+  const argv = installCommand(packageManager(present, manifest), present, complete);
   const run = await (options.run ?? defaultRun(options))(argv, cwd, true);
   if (run.cancelled) return null;
   const installed = run.exitCode === 0 && !run.timedOut;

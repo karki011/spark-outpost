@@ -12,7 +12,13 @@ import {
   takeDependencyLock,
   type DependencyLock,
 } from './dependency-lock.ts';
-import { prepareDependencies, type DepsPrep } from './worktree-deps.ts';
+import {
+  clearDependencyFailure,
+  dependencyFailure,
+  saveDependencyFailure,
+} from './dependency-failure.ts';
+import { dependencySwitch, prepareSwitched } from './dependency-switch.ts';
+import { prepareDependencies, type DepsOptions, type DepsPrep } from './worktree-deps.ts';
 
 export interface DepsJob {
   main: string;
@@ -52,8 +58,14 @@ export interface DependencyJobs {
 }
 
 interface Running {
+  installs: InstallNews;
   controller: AbortController;
   work: Promise<DepsResult>;
+}
+
+interface InstallNews {
+  tell(command: string): void;
+  hear(listener: DepsJob['onInstall']): void;
 }
 
 type Ended = Omit<DepsResult, 'ms'>;
@@ -63,6 +75,39 @@ const STAGING_DIR = 'staging';
 const LOCK_POLL_MS = 250;
 const NOTHING: Ended = { outcome: 'nothing', prep: null };
 const STOPPED: Ended = { outcome: 'stopped', prep: null };
+
+function installNews(): InstallNews {
+  const listeners: ((command: string) => void)[] = [];
+  let told: string | null = null;
+  return {
+    tell(command) {
+      told = command;
+      for (const listener of listeners) listener(command);
+    },
+    hear(listener) {
+      if (!listener) return;
+      listeners.push(listener);
+      if (told !== null) listener(told);
+    },
+  };
+}
+
+function failedPrep(ms: number): DepsPrep {
+  return {
+    method: 'skipped',
+    durationMs: Math.round(ms),
+    note: FAILED,
+    folders: 0,
+    lockfileMatched: null,
+    stale: true,
+  };
+}
+
+export async function markUnfinishedDependencies(copy: string): Promise<void> {
+  if (!(await exists(path.join(copy, 'package.json')))) return;
+  const pending = await pendingDir(copy);
+  if (pending) await mkdir(pending, { recursive: true });
+}
 
 export async function unfinishedDependencies(copy: string): Promise<boolean> {
   const pending = await pendingDir(copy);
@@ -110,14 +155,17 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     if (pending) {
       await endRecordedProcess(processFile(pending));
       if (signal.aborted) return STOPPED;
-      await rm(pending, { recursive: true, force: true });
+      await clearDependencyFailure(pending);
+      await rm(processFile(pending), { force: true });
+      await rm(path.join(pending, STAGING_DIR), { recursive: true, force: true });
       await mkdir(path.join(pending, STAGING_DIR), { recursive: true });
     }
     show(owner, { state: 'preparing', step: null, note: null });
-    let prep: DepsPrep | null = null;
-    let failure: string | null = null;
+    let prep: DepsPrep | null;
+    const from = now();
+    const change = pending ? await dependencySwitch(pending) : null;
     try {
-      prep = await prepare(job.main, job.copy, {
+      const options: DepsOptions = {
         root: job.main,
         signal,
         ...(job.onInstall ? { onInstall: job.onInstall } : {}),
@@ -131,13 +179,19 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
         onPhase: (step) => {
           if (!signal.aborted) show(owner, { state: 'preparing', step, note: null });
         },
-      });
-      if (prep?.stale) failure = prep.note ?? FAILED;
+      };
+      prep = change
+        ? await prepareSwitched(prepare, job.main, job.copy, change, options)
+        : await prepare(job.main, job.copy, options);
     } catch {
-      failure = FAILED;
+      prep = failedPrep(now() - from);
     }
-    if (signal.aborted) return { outcome: 'stopped', prep };
-    if (pending) await rm(pending, { recursive: true, force: true }).catch(() => undefined);
+    if (signal.aborted) return STOPPED;
+    const failure = prep?.stale ? (prep.note ?? FAILED) : null;
+    if (pending) {
+      if (prep?.stale) await saveDependencyFailure(pending, prep).catch(() => undefined);
+      await rm(pending, { recursive: true, force: true }).catch(() => undefined);
+    }
     show(owner, failure ? { state: 'failed', step: null, note: failure } : null);
     return { outcome: failure ? 'failed' : 'prepared', prep };
   };
@@ -149,7 +203,8 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     pending: string,
   ): Promise<Ended> => {
     const { signal } = controller;
-    if (await dependencyLockHeld(pending)) {
+    const held = await dependencyLockHeld(pending);
+    if (held) {
       show(owner, { state: 'preparing', step: null, note: null });
     } else {
       await mkdir(pending, { recursive: true });
@@ -158,9 +213,10 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     if (!lock) return STOPPED;
     const unwatch = stopWhenAsked(lock, controller);
     try {
-      if (waited && !(await exists(pending))) {
-        show(owner, null);
-        return NOTHING;
+      if ((held || waited) && !(await exists(pending))) {
+        const prep = await dependencyFailure(pending);
+        show(owner, prep ? { state: 'failed', step: null, note: prep.note ?? FAILED } : null);
+        return prep ? { outcome: 'failed', prep } : NOTHING;
       }
       return await preparing(owner, job, signal, pending);
     } finally {
@@ -191,18 +247,23 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
 
   const start = (owner: string, job: DepsJob): Promise<DepsResult> => {
     const current = running.get(owner);
-    if (current) return current.work;
+    if (current) {
+      current.installs.hear(job.onInstall);
+      return current.work;
+    }
     if (closed) return Promise.resolve({ ...STOPPED, ms: 0 });
     const controller = new AbortController();
-    const work = run(owner, job, controller)
+    const installs = installNews();
+    installs.hear(job.onInstall);
+    const work = run(owner, { ...job, onInstall: installs.tell }, controller)
       .catch((): DepsResult => {
         show(owner, { state: 'failed', step: null, note: FAILED });
-        return { outcome: 'failed', prep: null, ms: 0 };
+        return { outcome: 'failed', prep: failedPrep(0), ms: 0 };
       })
       .finally(() => {
         if (running.get(owner)?.controller === controller) running.delete(owner);
       });
-    running.set(owner, { controller, work });
+    running.set(owner, { controller, installs, work });
     return work;
   };
 

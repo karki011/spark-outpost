@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { PLACE_STEPS } from '@spark-outpost/contracts';
 import { allChatWorktreesInUse } from '../persistence/chat-worktrees.ts';
+import { latestTopRunId } from '../persistence/runs.ts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import {
@@ -9,14 +10,16 @@ import {
   type DepsJob,
   type DepsResult,
 } from '../projects/dependency-jobs.ts';
+import { takeDependencyFailure } from '../projects/dependency-failure.ts';
 import { exists } from '../projects/dependency-lock.ts';
+import { switchedDependencies } from '../projects/dependency-switch.ts';
 import { lockfileFingerprint } from '../projects/deps-install.ts';
 import { git } from '../projects/snapshot.ts';
 import { nodeModulesFolders, type DepsPrep } from '../projects/worktree-deps.ts';
 import type { Append } from '../workflow/agent-turn.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
 import type { RunControl } from '../workflow/run-control.ts';
-import { auditDepsPrep, installingNote } from './deps-audit.ts';
+import { auditDepsPrep, auditDepsPrepOutsideTurn, installingNote } from './deps-audit.ts';
 import type { PlaceSteps } from './place-steps.ts';
 
 export interface PlaceTurn {
@@ -46,7 +49,11 @@ async function nodeModulesIgnored(main: string, copy: string): Promise<boolean> 
 }
 
 export async function canPrepareBehind({ main, copy }: DepsJob): Promise<boolean> {
-  return (await sameLockfile(main, copy)) && (await nodeModulesIgnored(main, copy));
+  return (
+    !(await switchedDependencies(copy)) &&
+    (await sameLockfile(main, copy)) &&
+    (await nodeModulesIgnored(main, copy))
+  );
 }
 
 function aborted(signal: AbortSignal): Promise<null> {
@@ -56,22 +63,27 @@ function aborted(signal: AbortSignal): Promise<null> {
   });
 }
 
+export interface TurnDependencies {
+  prepare(job: DepsJob): Promise<DepsPrep | null>;
+  catchUp(job: DepsJob): Promise<DepsPrep | null>;
+}
+
 export function turnDependencies(
   deps: PlaceDependencies,
   turn: PlaceTurn,
   steps: PlaceSteps,
   alwaysWait: boolean,
-): (job: DepsJob) => Promise<DepsPrep | null> {
+): TurnDependencies {
   const { append, lease, control } = turn;
   const jobs = deps.dependencies;
+  const audit = (prep: DepsPrep, copy: string) =>
+    auditDepsPrep(deps.db, lease, prep, copy).catch(() => null);
   const audited = async (work: Promise<DepsResult>, copy: string): Promise<DepsResult> => {
     const result = await work;
-    if (result.prep && result.outcome !== 'stopped') {
-      await auditDepsPrep(deps.db, lease, result.prep, copy).catch(() => null);
-    }
+    if (result.prep) await audit(result.prep, copy);
     return result;
   };
-  return async (job) => {
+  const prepare = async (job: DepsJob): Promise<DepsPrep | null> => {
     if (!(await exists(path.join(job.copy, 'package.json')))) return null;
     const wait = alwaysWait || !(await canPrepareBehind(job));
     const work = audited(
@@ -93,13 +105,39 @@ export function turnDependencies(
       return null;
     }
     if (result.outcome === 'stopped') control.stop('quit');
+    if (result.outcome === 'failed') await takeDependencyFailure(job.copy);
     return result.prep;
+  };
+  return {
+    prepare,
+    async catchUp(job) {
+      if (await unfinishedDependencies(job.copy)) return prepare(job);
+      const failure = await takeDependencyFailure(job.copy);
+      if (failure) await audit(failure, job.copy);
+      return failure;
+    },
   };
 }
 
+export async function prepareOutsideTurn(
+  db: Db,
+  jobs: DependencyJobs,
+  conversationId: string,
+  job: DepsJob & { owner: string },
+): Promise<void> {
+  const { owner, main, copy } = job;
+  try {
+    const runId = await latestTopRunId(db, conversationId);
+    const { prep } = await jobs.start(owner, { main, copy });
+    if (runId && prep) await auditDepsPrepOutsideTurn(db, runId, prep, copy);
+  } catch (error) {
+    console.error('Could not record how dependencies were prepared', error);
+  }
+}
+
 export async function resumeUnfinishedDependencies(db: Db, jobs: DependencyJobs): Promise<void> {
-  for (const { repoRoot: main, path: copy } of await allChatWorktreesInUse(db)) {
-    if (await unfinishedDependencies(copy).catch(() => false))
-      void jobs.start(copy, { main, copy });
+  for (const { conversationId, repoRoot: main, path: copy } of await allChatWorktreesInUse(db)) {
+    if (conversationId && (await unfinishedDependencies(copy).catch(() => false)))
+      void prepareOutsideTurn(db, jobs, conversationId, { owner: copy, main, copy });
   }
 }

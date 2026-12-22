@@ -6,7 +6,9 @@ import {
   type ChatWorktree,
 } from '../persistence/chat-worktrees.ts';
 import type { Db } from '../persistence/db.ts';
-import { refreshDependencies } from './deps-refresh.ts';
+import { prepareOutsideTurn } from '../orchestration/place-dependencies.ts';
+import { unfinishedDependencies, type DependencyJobs } from './dependency-jobs.ts';
+import { switchFiles } from './dependency-switch.ts';
 import { git } from './snapshot.ts';
 
 export const IN_CHECKOUT =
@@ -34,20 +36,33 @@ function checkoutArgs(source: WorktreeSource): string[] {
 }
 
 export async function switchInPlace(
-  db: Db,
+  { db, dependencies }: { db: Db; dependencies: DependencyJobs },
   current: ChatWorktree,
   source: WorktreeSource,
   base: string,
 ): Promise<void> {
   const previous = (await git(current.path, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
   const before = (await git(current.path, ['rev-parse', 'HEAD'])).trim();
-  await git(current.path, checkoutArgs(source));
+  const { conversationId, repoRoot: main, path: copy } = current;
+  if (conversationId) await dependencies.stop(conversationId);
   try {
-    const commit = (await git(current.path, ['rev-parse', 'HEAD'])).trim();
-    await repointChatWorktree(db, current.id, { name: source.branch, base, commit });
-  } catch (error) {
-    await git(current.path, ['checkout', '--quiet', previous]).catch(() => undefined);
-    throw error;
+    await switchFiles(copy, before, async () => {
+      await git(copy, checkoutArgs(source));
+      try {
+        const commit = (await git(copy, ['rev-parse', 'HEAD'])).trim();
+        await repointChatWorktree(db, current.id, { name: source.branch, base, commit });
+      } catch (error) {
+        await git(copy, ['checkout', '--quiet', previous]).catch(() => undefined);
+        throw error;
+      }
+    });
+  } finally {
+    if (conversationId && (await unfinishedDependencies(copy))) {
+      void prepareOutsideTurn(db, dependencies, conversationId, {
+        owner: conversationId,
+        main,
+        copy,
+      });
+    }
   }
-  await refreshDependencies(current.path, { root: current.repoRoot, before }).catch(() => null);
 }
