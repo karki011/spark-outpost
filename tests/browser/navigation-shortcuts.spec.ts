@@ -35,16 +35,31 @@ test('The platform shortcut jumps to the destination shown in search', async ({ 
   await expect(current(page)).toHaveAccessibleName('Home');
 });
 
-test('shows the chord in pinned button titles', async ({ page }) => {
+test('shows pinned shortcuts in a right-side tooltip on hover and focus', async ({ page }) => {
   await page.goto('/');
   const tickets = page
     .getByRole('navigation', { name: 'Workspace' })
     .getByRole('button', { name: /^Tickets/ });
   const mac = await page.evaluate(() => navigator.platform.startsWith('Mac'));
-  await expect(tickets).toHaveAttribute(
-    'title',
-    mac ? /^Tickets · ⌥⌘\d$/ : /^Tickets · Ctrl Alt \d$/,
-  );
+  await tickets.hover();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toHaveAttribute('data-placed', 'right');
+  await expect(tip).toHaveText(mac ? /^Tickets · ⌥⌘\d$/ : /^Tickets · Ctrl Alt \d$/);
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+  await page.mouse.move(300, 300);
+  await page.keyboard.press('Tab');
+  await tickets.focus();
+  await expect(tip).toContainText('Tickets');
+  await tickets.blur();
+  await expect(tip).toHaveCount(0);
+  for (const name of ['More', 'Settings']) {
+    await page
+      .getByRole('navigation', { name: 'Workspace' })
+      .getByRole('button', { name, exact: true })
+      .hover();
+    await expect(tip).toHaveText(name);
+  }
   await expect(tickets).toHaveAttribute(
     'aria-keyshortcuts',
     mac ? /^Alt\+Meta\+\d$/ : /^Control\+Alt\+\d$/,

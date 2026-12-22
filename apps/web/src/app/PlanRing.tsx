@@ -39,17 +39,22 @@ export function PlanRing({
 }) {
   const plan = readings[0];
   const label = 'Your profile, ' + name;
+  const { triggerProps, tooltip } = useTooltip(label, { side: 'right' });
   if (!plan)
     return (
-      <button
-        type="button"
-        className="nav-user"
-        aria-label={label}
-        aria-haspopup="dialog"
-        onClick={open}
-      >
-        {children}
-      </button>
+      <>
+        <button
+          type="button"
+          className="nav-user"
+          {...triggerProps}
+          aria-label={label}
+          aria-haspopup="dialog"
+          onClick={open}
+        >
+          {children}
+        </button>
+        {tooltip}
+      </>
     );
   return (
     <UsageRing plan={plan} readings={readings} now={now} profile={label} open={open}>
