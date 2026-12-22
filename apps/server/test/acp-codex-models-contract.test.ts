@@ -178,10 +178,10 @@ describe('fast mode in the pinned adapters', () => {
     }
   });
 
-  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.118.1`, async () => {
+  it(`is the option ${CLAUDE_FAST_OPTION} in claude-agent-acp 0.119.0`, async () => {
     const claudeManifest = require.resolve('@agentclientprotocol/claude-agent-acp/package.json');
     const claude = JSON.parse(readFileSync(claudeManifest, 'utf8')) as { version: string };
-    expect(claude.version).toBe('0.118.1');
+    expect(claude.version).toBe('0.119.0');
     const module = (await import(
       join(dirname(claudeManifest), 'dist', 'session-fast-mode.js')
     )) as {

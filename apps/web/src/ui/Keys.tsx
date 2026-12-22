@@ -12,6 +12,7 @@ export const NEW_CHAT_KEYS: ShortcutKeys = sparkDesktop()
     ? ['⌘', '⇧', 'O']
     : ['Ctrl', 'Shift', 'O'];
 export const SEARCH_KEYS: ShortcutKeys = MAC ? ['⌘', 'K'] : ['Ctrl', 'K'];
+export const FIND_KEYS: ShortcutKeys = MAC ? ['⌘', 'F'] : ['Ctrl', 'F'];
 export const SIDEBAR_KEYS: ShortcutKeys = MAC ? ['⌃', '⌘', 'S'] : ['Ctrl', 'Alt', 'S'];
 export const DIFF_KEYS: ShortcutKeys = MAC ? ['⌘', 'D'] : ['Ctrl', 'D'];
 export const BROWSER_KEYS: ShortcutKeys = MAC ? ['⌘', '⇧', 'B'] : ['Ctrl', 'Shift', 'B'];

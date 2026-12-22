@@ -10,9 +10,10 @@ import { requestSettings } from '../settings/settings-request.ts';
 import { useTerminalPane } from '../terminal/dock/terminal-pane.tsx';
 import { ThemePicker } from '../theme/ThemePicker.tsx';
 import { usePhone } from '../ui/breakpoints.ts';
-import { SlidersIcon } from '../ui/icons.tsx';
-import { BROWSER_KEYS } from '../ui/Keys.tsx';
+import { SearchIcon, SlidersIcon } from '../ui/icons.tsx';
+import { BROWSER_KEYS, FIND_KEYS } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
+import { requestChatFind } from './find/find-request.ts';
 import { usePaneId } from './split/chat-pane.ts';
 import { useHeaderCampMove } from './camp-move/HeaderCampMove.tsx';
 import { WORK_PANEL_ID } from '../tasks/WorkPanel.tsx';
@@ -50,6 +51,13 @@ export function ChatHeadTools({
   const tvPane = tvMenuPane(conversationId, agents, tv.sourceId);
   const campMove = useHeaderCampMove(conversationId, menuButton);
   const theme = { label: 'Theme', icon: <SlidersIcon />, onSelect: () => requestSettings('look') };
+  const find = {
+    label: 'Find in chat',
+    icon: <SearchIcon />,
+    keys: FIND_KEYS,
+    ariaKeys: MAC ? 'Meta+F' : 'Control+F',
+    onSelect: () => requestChatFind(conversationId),
+  };
   const panes: ChatMenuPane[] = [
     ...(tvPane ? [tvPane] : []),
     ...(browserPane
@@ -75,7 +83,11 @@ export function ChatHeadTools({
           onAudit={onAudit}
           onStartFresh={onAudit && canStartFresh ? onStartFresh : undefined}
           panes={panes}
-          extras={[...(campMove.extra ? [campMove.extra] : []), ...(themeInMenu ? [theme] : [])]}
+          extras={[
+            ...(terminalDock && onAudit ? [find] : []),
+            ...(campMove.extra ? [campMove.extra] : []),
+            ...(themeInMenu ? [theme] : []),
+          ]}
           buttonRef={menuButton}
         />
       )}

@@ -26,6 +26,9 @@ import { useStickToBottom } from './use-stick-to-bottom.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { useChatPane } from './split/chat-pane.ts';
 import { useMessageJump } from './message-jump.ts';
+import { ChatFindBar } from './find/ChatFindBar.tsx';
+import { FindingContext } from './find/finding-context.ts';
+import { useChatFind } from './find/use-chat-find.ts';
 import { QuoteMarks } from './quotes/QuoteMarks.tsx';
 import { QuoteToolbar } from './quotes/QuoteToolbar.tsx';
 import { PendingSends } from './send/PendingSends.tsx';
@@ -64,8 +67,15 @@ export const Thread = memo(function Thread({
   usePlanTabOpens(detail);
   const { remote } = useRemoteClient();
   useRestoredAgentTabs(remote ? null : detail.conversation.id);
-  const { scrollerRef, scroller, away, follow, release, jumpToLatest } = useStickToBottom();
+  const { scrollerRef, scroller, away, follow, release, hold, jumpToLatest } = useStickToBottom();
   const turns = buildTurns(detail);
+  const find = useChatFind({
+    conversationId: detail.conversation.id,
+    scroller,
+    release,
+    hold,
+    enabled: turns.length > 0,
+  });
   const turnWindow = useTurnWindow(
     detail.conversation.id,
     turns.map((turn) => turn.run.id),
@@ -171,47 +181,52 @@ export const Thread = memo(function Thread({
 
   return (
     <div className="thread-wrap">
-      <div className="thread" ref={scrollerRef}>
-        <div className="col">
-          <OutlineTicks
-            detail={detail}
-            taskId={taskId}
-            scroller={scroller}
-            mountedTurns={turnWindow.mounted.size}
-          />
-          <CommandDockContext value={remote ? null : detail.conversation.id}>
-            {foldQuietTicks(roundBlocks(turns)).map((block) => {
-              const runs = block.turns.map((turn) => turn.run);
-              if (block.kind === 'quiet') {
+      <FindingContext value={find.finding}>
+        <ChatFindBar find={find} />
+        <div className="thread" ref={scrollerRef}>
+          <div className="col">
+            <OutlineTicks
+              detail={detail}
+              taskId={taskId}
+              scroller={scroller}
+              mountedTurns={turnWindow.mounted.size}
+            />
+            <CommandDockContext value={remote ? null : detail.conversation.id}>
+              {foldQuietTicks(roundBlocks(turns)).map((block) => {
+                const runs = block.turns.map((turn) => turn.run);
+                if (block.kind === 'quiet') {
+                  return (
+                    <QuietTicks key={runs[0]!.id} tick={block.tick} runs={runs} render={turnOf} />
+                  );
+                }
+                if (runs.length < 2) return turnOf(runs[0]!);
                 return (
-                  <QuietTicks key={runs[0]!.id} tick={block.tick} runs={runs} render={turnOf} />
+                  <RoundGroups key={runs[0]!.id} detail={detail} runs={runs} render={turnOf} />
                 );
-              }
-              if (runs.length < 2) return turnOf(runs[0]!);
-              return <RoundGroups key={runs[0]!.id} detail={detail} runs={runs} render={turnOf} />;
-            })}
-            {topics.after.map((topic) => (
-              <AssistantTopicDivider key={topic.id} topic={topic} />
-            ))}
-            <MemoryNoteLines notes={looseNotes.after} conversationId={chatId} />
-            {detail.conversation.archivedAt && detail.conversation.autoArchivedDays && (
-              <TopicDivider label={archivedInactiveLine(detail.conversation.autoArchivedDays)} />
-            )}
-          </CommandDockContext>
-          <CampMoveOffer detail={detail} />
-          <PendingSends sends={sends} />
+              })}
+              {topics.after.map((topic) => (
+                <AssistantTopicDivider key={topic.id} topic={topic} />
+              ))}
+              <MemoryNoteLines notes={looseNotes.after} conversationId={chatId} />
+              {detail.conversation.archivedAt && detail.conversation.autoArchivedDays && (
+                <TopicDivider label={archivedInactiveLine(detail.conversation.autoArchivedDays)} />
+              )}
+            </CommandDockContext>
+            <CampMoveOffer detail={detail} />
+            <PendingSends sends={sends} />
+          </div>
         </div>
-      </div>
-      <QuoteToolbar scrollerRef={scroller} quotes={quotes} />
-      <QuoteMarks
-        scrollerRef={scroller}
-        conversationId={detail.conversation.id}
-        pending={quotes.items}
-      />
-      <button type="button" className={away ? 'jump show' : 'jump'} onClick={jumpToLatest}>
-        <ArrowDownIcon />
-        Jump to latest
-      </button>
+        <QuoteToolbar scrollerRef={scroller} quotes={quotes} />
+        <QuoteMarks
+          scrollerRef={scroller}
+          conversationId={detail.conversation.id}
+          pending={quotes.items}
+        />
+        <button type="button" className={away ? 'jump show' : 'jump'} onClick={jumpToLatest}>
+          <ArrowDownIcon />
+          Jump to latest
+        </button>
+      </FindingContext>
     </div>
   );
 });

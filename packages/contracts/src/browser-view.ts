@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  BROWSER_FIND_MAX,
   BROWSER_URL_MAX,
   browserBoundsSchema,
   browserCommandSchema,
@@ -89,6 +90,7 @@ export type BrowserViewState = z.infer<typeof browserViewStateSchema>;
 export const browserViewShortcutEventSchema = z.object({
   profile: browserProfileSchema,
   shortcut: z.enum(BROWSER_SHORTCUTS),
+  text: z.string().max(BROWSER_FIND_MAX).optional(),
 });
 export type BrowserViewShortcutEvent = z.infer<typeof browserViewShortcutEventSchema>;
 

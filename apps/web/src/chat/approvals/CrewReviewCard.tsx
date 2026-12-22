@@ -48,6 +48,7 @@ function ReviewDialog({ approval, agent, name, onDecided, onClose }: ReviewDialo
     <dialog
       ref={dialog}
       className="crw-modal"
+      aria-modal="true"
       aria-labelledby={titleId}
       onClose={onClose}
       onCancel={(event) => {

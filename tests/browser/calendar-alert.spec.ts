@@ -241,9 +241,9 @@ test('Join at start stays on for a meeting auto-join will not open, as in a clas
   const plain = await standupPayload(page);
   await openOverlay(page, { ...plain, autoJoins: [] });
   const card = page.getByRole('alertdialog', { name: /^Meeting\. Standup starts in \d min$/ });
-  await expect.poll(() => landing(page)).toBe(0);
   const button = card.getByRole('button', { name: 'Join at start: Standup' });
   await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+  await expect.poll(() => landing(page)).toBe(0);
   await button.click({ force: true });
   expect(await alertWindow(page, (window) => window.alertActs)).toEqual([
     { kind: 'join-at-start', key: plain.key, eventKey: plain.events[0]!.key },

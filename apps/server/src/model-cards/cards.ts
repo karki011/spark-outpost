@@ -29,9 +29,11 @@ export interface CardModel {
   label?: string | null;
 }
 
-function bareId(id: string): string {
+export function bareId(id: string): string {
   return id.replace(/\[[^\]]*\]$/, '');
 }
+
+const VENDOR_PREFIX = /^Claude (?=\S)/;
 
 export function cardFor(
   model: CardModel,
@@ -39,7 +41,7 @@ export function cardFor(
   cards: readonly ModelCard[] = VENDOR_CARDS.cards,
 ): ModelCard | null {
   const pool = provider ? cards.filter((card) => card.provider === provider) : cards;
-  const label = model.label?.trim() ?? '';
+  const label = model.label?.trim().replace(VENDOR_PREFIX, '') ?? '';
   if (label) {
     const byLabel = pool.find((card) => card.match.labels.includes(label));
     if (byLabel) return byLabel;
@@ -127,21 +129,31 @@ export function isFrontier(model: CardModel, provider: string | null = null): bo
   return cardFor(model, provider)?.tier === 'frontier';
 }
 
+export function firstOffered<T extends CardModel>(
+  cardIds: readonly string[],
+  offered: readonly T[],
+  provider: string,
+): T | null {
+  for (const id of cardIds) {
+    const model = offered.find((option) => cardFor(option, provider)?.id === id);
+    if (model) return model;
+  }
+  return null;
+}
+
 export function effectiveDefaultModel(
   provider: string,
   models: readonly LifecycleModel[],
   adapterDefault: string | null,
   now: Date = new Date(),
 ): string | null {
-  const everyday = providerCard(provider)?.everydayModel ?? null;
   const current = models.filter((model) => !model.legacy);
-  if (everyday) {
-    const offered = current.find((model) => {
-      const card = cardFor(model, provider);
-      return card?.id === everyday && retirementOf(model, provider, now) === null;
-    });
-    if (offered) return offered.id;
-  }
+  const everyday = firstOffered(
+    providerCard(provider)?.everydayModels ?? [],
+    current.filter((model) => retirementOf(model, provider, now) === null),
+    provider,
+  );
+  if (everyday) return everyday.id;
   if (adapterDefault === null) return null;
   const fallback = models.find((model) => model.id === adapterDefault);
   const retiring =

@@ -61,13 +61,15 @@ Split big jobs into [threads](split-into-threads.md).
 
 ## Open two chats side by side
 
-**⌥**-click a chat (**⌥Enter**) or use **Open in split**. Click or type in a side to focus it; chats you open and **⌘D** follow. The other dims, still working. **Open full width** keeps the right one; **✕** closes.
+**⌥**-click a chat (**⌥Enter**) or use **Open in split**. Click a side to focus it; chats you open and **⌘D** follow. The other keeps working. **Open full width** keeps the right one; **✕** closes.
 
 ## Jump between sessions
 
-1. Press **⌘⇧K** or select **Sessions**.
+1. Press **⌘⇧K** or **Sessions**.
 2. Needs-you chats come first; Terminal sessions show steps and cost.
 3. Filter by title, camp, agent, state or message.
-4. **↑** **↓** and **Enter** open one, at a message match. **Esc** closes.
+4. **↑** **↓** and **Enter** open one, at a message match.
+
+**Chat actions → Find in chat** [searches one](keyboard-shortcuts.md#find-in-a-chat).
 
 **Next:** [Pick the model, effort and mode](agent-mode.md)

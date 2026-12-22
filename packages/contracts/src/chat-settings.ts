@@ -55,9 +55,14 @@ export function savedModel(model: string | null | undefined): string | null {
 }
 
 export function unpinnedModel(
-  capabilities: { models: readonly { id: string }[]; defaultModel: string | null } | null,
+  capabilities: {
+    models: readonly Pick<ModelOption, 'id' | 'availability'>[];
+    defaultModel: string | null;
+  } | null,
 ): string | null {
-  const offersDefault = capabilities?.models.some((option) => option.id === AGENT_DEFAULT_MODEL);
+  const offersDefault = capabilities?.models.some(
+    (option) => option.id === AGENT_DEFAULT_MODEL && option.availability !== 'unusable',
+  );
   return offersDefault ? AGENT_DEFAULT_MODEL : (capabilities?.defaultModel ?? null);
 }
 

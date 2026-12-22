@@ -66,6 +66,7 @@ export function ImageLightbox({ name, src, alt, images, index = 0, onClose }: Im
     <dialog
       ref={dialog}
       className="lightbox"
+      aria-modal="true"
       aria-label={label}
       onClose={onClose}
       onKeyDown={onKeyDown}

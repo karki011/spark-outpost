@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   browserShortcut,
   browserShortcutEventSchema,
@@ -9,6 +9,7 @@ import {
   type BrowserZoomStep,
 } from '@spark-outpost/contracts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
+import { nextFindRequest, type FindRequest, type FindRequestKind } from '../ui/find-request.ts';
 import type { ShortcutKeys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { sendBrowserCommand } from './browser-store.ts';
@@ -56,7 +57,7 @@ export function chatPaneCommands(chatId: string): PaneCommands {
 
 export interface PaneShortcutUi {
   focusAddress(): void;
-  openFind(): void;
+  find(kind: FindRequestKind, text?: string): void;
   copiedUrl(): void;
   newChat?(): void;
   askSpark?(): void;
@@ -75,17 +76,30 @@ const ZOOM: Partial<Record<BrowserShortcut, BrowserZoomStep>> = {
   zoom_reset: 'reset',
 };
 
+const FIND: Partial<Record<BrowserShortcut, FindRequestKind>> = {
+  find: 'open',
+  find_next: 'next',
+  find_previous: 'previous',
+  find_selection: 'selection',
+};
+
+export function isFindShortcut(shortcut: BrowserShortcut): boolean {
+  return FIND[shortcut] !== undefined;
+}
+
 export function runPaneShortcut(
   commands: PaneCommands,
   tabs: readonly BrowserPaneTab[],
   shortcut: BrowserShortcut,
   ui: PaneShortcutUi,
+  text?: string,
 ): void {
   const current = tabs.findIndex((tab) => tab.active);
   const tab = tabs[current] ?? null;
   const page = tab !== null && tab.url !== '';
   const history = HISTORY[shortcut];
   const step = ZOOM[shortcut];
+  const find = FIND[shortcut];
   if (shortcut === 'new_tab') commands.send({ command: 'new_tab', url: null });
   else if (shortcut === 'reopen_tab') commands.send({ command: 'reopen' });
   else if (shortcut === 'focus_address') ui.focusAddress();
@@ -97,8 +111,9 @@ export function runPaneShortcut(
     if (!page) return;
     commands.send({ command: 'copy_url', tabId: tab.id });
     ui.copiedUrl();
-  } else if (shortcut === 'find') {
-    if (page && tab.error === null) ui.openFind();
+  } else if (find) {
+    if (find === 'selection' && !text) return;
+    if (page && tab.error === null) ui.find(find, text);
   } else if (history) {
     if (page) commands.send({ command: history, tabId: tab.id });
   } else if (step) {
@@ -126,9 +141,23 @@ export function chromeShortcut(event: KeyboardEvent<HTMLElement>): BrowserShortc
   );
 }
 
+export function usePageFinding() {
+  const [finding, setFinding] = useState<{ tabId: string; request: FindRequest } | null>(null);
+  const findIn =
+    (tab: BrowserPaneTab | null): PaneShortcutUi['find'] =>
+    (kind, text) => {
+      if (!tab) return;
+      setFinding((open) => ({
+        tabId: tab.id,
+        request: nextFindRequest(open?.request ?? null, kind, text),
+      }));
+    };
+  return { finding, findIn, closeFind: () => setFinding(null) };
+}
+
 export function usePageShortcuts(
   chatId: string,
-  run: (shortcut: BrowserShortcut) => void,
+  run: (shortcut: BrowserShortcut, text?: string) => void,
   enabled: boolean,
 ): void {
   const latest = useRef(run);
@@ -140,7 +169,9 @@ export function usePageShortcuts(
     if (!enabled || !browser) return;
     return browser.onShortcut((raw) => {
       const event = browserShortcutEventSchema.safeParse(raw);
-      if (event.success && event.data.chatId === chatId) latest.current(event.data.shortcut);
+      if (event.success && event.data.chatId === chatId) {
+        latest.current(event.data.shortcut, event.data.text);
+      }
     });
   }, [chatId, enabled]);
 }

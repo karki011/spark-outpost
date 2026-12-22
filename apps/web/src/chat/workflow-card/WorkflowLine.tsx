@@ -1,5 +1,5 @@
 import './workflow-card.css';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { ConversationDetail, Orchestration, Project, Run } from '@spark-outpost/contracts';
 import { RunState } from '../../crew-flows/RunState.tsx';
 import { NEEDS_YOU } from '../../crew-flows/run-model.ts';
@@ -8,6 +8,7 @@ import { useWorkflowRunOfTurn } from '../../crew-flows/use-workflow-runs.ts';
 import { BellIcon, WorkflowIcon } from '../../ui/icons.tsx';
 import { ApprovalCard } from '../approvals/ApprovalCard.tsx';
 import { SparkJobs } from '../crew/SparkJobs.tsx';
+import { useFinding } from '../find/finding-context.ts';
 import { agentAnchor } from '../../crew/conversation-crew.ts';
 import { useWorkflowCardFocus } from './card-focus.ts';
 import { clearRevealedStep, useRevealedStep } from './reveal-steps.ts';
@@ -31,6 +32,8 @@ interface WorkflowLineProps {
 export function WorkflowLine({ run, detail, orchestration, repo }: WorkflowLineProps) {
   const focus = useWorkflowCardFocus();
   const [stepsOpen, setStepsOpen] = useState(false);
+  const stepsId = useId();
+  const finding = useFinding();
   const revealed = useRevealedStep();
   const query = useWorkflowRunOfTurn(run.id, true);
   const workflowRun = query.data;
@@ -88,23 +91,26 @@ export function WorkflowLine({ run, detail, orchestration, repo }: WorkflowLineP
             type="button"
             className="btn ghost sm"
             aria-expanded={showSteps}
+            aria-controls={stepsId}
             onClick={toggleSteps}
           >
             Steps ({members.length})
           </button>
         )}
       </p>
-      {orchestration && showSteps && (
-        <SparkJobs
-          run={run}
-          detail={detail}
-          orchestration={orchestration}
-          repo={repo}
-          collapsed
-          pick="steps"
-          withApprovals={false}
-          replies={stepReplies(workflowRun)}
-        />
+      {orchestration && (showSteps || finding) && (
+        <div id={stepsId} hidden={!showSteps}>
+          <SparkJobs
+            run={run}
+            detail={detail}
+            orchestration={orchestration}
+            repo={repo}
+            collapsed
+            pick="steps"
+            withApprovals={false}
+            replies={stepReplies(workflowRun)}
+          />
+        </div>
       )}
       {cards.map((approval) => {
         const member = members.find((candidate) => candidate.runId === approval.runId);

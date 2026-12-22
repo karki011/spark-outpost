@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { browserShortcut, shortcutTabIndex, type ShortcutChord } from './browser-keys.ts';
+import { BROWSER_FIND_MAX } from './browser.ts';
+import {
+  browserShortcut,
+  browserShortcutEventSchema,
+  shortcutTabIndex,
+  type ShortcutChord,
+} from './browser-keys.ts';
+import { browserViewShortcutEventSchema } from './browser-view.ts';
 
 const chord = (code: string, change: Partial<ShortcutChord> = {}): ShortcutChord => ({
   code,
@@ -26,8 +33,39 @@ describe('Browser pane shortcuts', () => {
     ['Digit8', false, 'tab_8'],
     ['Digit9', false, 'last_tab'],
     ['KeyF', false, 'find'],
+    ['KeyG', false, 'find_next'],
+    ['KeyG', true, 'find_previous'],
+    ['KeyE', false, 'find_selection'],
   ] as const)('maps ⌘ %s (shift %s) to %s on a Mac', (code, shift, expected) => {
     expect(browserShortcut(chord(code, { shift }), true)).toBe(expected);
+  });
+
+  it('steps with F3 off the Mac, and leaves Control G and Control E alone there', () => {
+    const f3 = chord('F3', { meta: false });
+    expect(browserShortcut(f3, false)).toBe('find_next');
+    expect(browserShortcut({ ...f3, shift: true }, false)).toBe('find_previous');
+    expect(browserShortcut(f3, true)).toBeNull();
+    for (const held of ['ctrl', 'alt', 'meta'] as const) {
+      expect(browserShortcut({ ...f3, [held]: true }, false), held).toBeNull();
+    }
+    for (const code of ['KeyG', 'KeyE']) {
+      expect(browserShortcut(chord(code, { meta: false, ctrl: true }), false), code).toBeNull();
+    }
+    expect(browserShortcut(chord('KeyE', { shift: true }), true)).toBeNull();
+  });
+
+  it('carries the text to find with a shortcut from a page, up to the find limit', () => {
+    const chat = { chatId: '11111111-2222-4333-8444-555555555555', shortcut: 'find_selection' };
+    const view = { profile: 'work', shortcut: 'find_selection' };
+    for (const [schema, event] of [
+      [browserShortcutEventSchema, chat],
+      [browserViewShortcutEventSchema, view],
+    ] as const) {
+      expect(schema.parse({ ...event, text: 'camp' })).toEqual({ ...event, text: 'camp' });
+      expect(schema.safeParse(event).success).toBe(true);
+      const long = 'a'.repeat(BROWSER_FIND_MAX + 1);
+      expect(schema.safeParse({ ...event, text: long }).success).toBe(false);
+    }
   });
 
   it('switches tabs with Control Tab and Control Shift Tab', () => {

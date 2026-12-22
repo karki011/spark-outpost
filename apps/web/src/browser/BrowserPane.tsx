@@ -1,6 +1,13 @@
 import './browser-pane.css';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import type { BrowserPaneTab } from '@spark-outpost/contracts';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import type { BrowserPaneTab, BrowserShortcut } from '@spark-outpost/contracts';
 import { usePaneFocused } from '../chat/split/chat-pane.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
@@ -37,6 +44,7 @@ import {
   chatPaneCommands,
   chromeShortcut,
   runPaneShortcut,
+  usePageFinding,
   usePageShortcuts,
 } from './pane-shortcuts.ts';
 import { PageTools, ZoomBadge } from './PageTools.tsx';
@@ -88,6 +96,18 @@ function isDevtoolsKey(event: KeyboardEvent<HTMLElement>): boolean {
   );
 }
 
+function useAddressRefocus(section: RefObject<HTMLElement | null>, tabKey: string): () => void {
+  const shortcutAt = useRef(0);
+  useEffect(() => {
+    const recent = Date.now() - shortcutAt.current < REFOCUS_MS;
+    if (!recent || document.activeElement !== document.body) return;
+    section.current?.querySelector<HTMLInputElement>('input.bp-url')?.focus();
+  }, [section, tabKey]);
+  return () => {
+    shortcutAt.current = Date.now();
+  };
+}
+
 export function BrowserPane({
   home,
   shown,
@@ -102,7 +122,7 @@ export function BrowserPane({
   const section = useRef<HTMLElement>(null);
   const tab = activeTab(browser);
   const started = useRef(false);
-  const [finding, setFinding] = useState<{ tabId: string; request: number } | null>(null);
+  const { finding, findIn, closeFind } = usePageFinding();
   const [copied, flashCopied] = useCopiedUrl();
   const finder = useMemo(() => paneFinder(chatId), [chatId]);
   const focused = usePaneFocused();
@@ -115,23 +135,16 @@ export function BrowserPane({
       address?.focus();
       address?.select();
     },
-    openFind: () => {
-      if (tab) setFinding((open) => ({ tabId: tab.id, request: (open?.request ?? 0) + 1 }));
-    },
+    find: findIn(tab),
     copiedUrl: flashCopied,
   };
-  const runShortcut = (shortcut: Parameters<typeof runPaneShortcut>[2]) =>
-    runPaneShortcut(commands, browser.tabs, shortcut, shortcutUi);
+  const runShortcut = (shortcut: BrowserShortcut, text?: string) =>
+    runPaneShortcut(commands, browser.tabs, shortcut, shortcutUi, text);
   usePageShortcuts(chatId, runShortcut, showing);
-  const shortcutAt = useRef(0);
   const tabKey = `${tab?.id ?? ''}:${tab?.url ?? ''}`;
   const empty = browser.tabs.length === 0;
 
-  useEffect(() => {
-    const recent = Date.now() - shortcutAt.current < REFOCUS_MS;
-    if (!recent || document.activeElement !== document.body) return;
-    section.current?.querySelector<HTMLInputElement>('input.bp-url')?.focus();
-  }, [tabKey]);
+  const noteShortcut = useAddressRefocus(section, tabKey);
 
   useEffect(() => {
     if (!showing && empty) started.current = false;
@@ -165,7 +178,7 @@ export function BrowserPane({
         if (shortcut) {
           event.preventDefault();
           event.stopPropagation();
-          shortcutAt.current = Date.now();
+          noteShortcut();
           runShortcut(shortcut);
           return;
         }
@@ -281,7 +294,7 @@ export function BrowserPane({
           tabId={tab.id}
           request={finding.request}
           onClose={() => {
-            setFinding(null);
+            closeFind();
             sendBrowserCommand(chatId, { command: 'focus', tabId: tab.id });
           }}
         />

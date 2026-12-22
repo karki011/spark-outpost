@@ -119,7 +119,7 @@ Every figure names its origin: "estimated from tokens", "reported by Claude Code
 2. A handback prompt whose records reach neither file before its next hook event still opens a turn. Not observed; the real-agent check covers it.
 3. A turn started by a sub-agent's handback or a task notification has its own prompt id. Its usage is counted only if Claude Code fires `UserPromptSubmit` for it.
 4. Compaction, for both agents; Codex resume; Codex tool kinds other than `exec` and the collaboration calls; a Codex response interrupted before it finished; nested or failed sub-agents.
-5. The Sonnet 5.5 card lists cache reads at $0.20 per million, which is 0.1 × its input price like the Haiku and Sonnet 5 cards. Two chat session files imply Claude Code charges $0.10 (0.05 ×, as the Opus 5.5 card states for Opus). The card was left as it is: the evidence is inference from two files, not the vendor's price page. Estimates for that model ran 2–17% above the CLI total.
+5. The Sonnet 5.5 card lists cache reads at $0.20 per million, which is 0.1 × its input price like the Haiku and Sonnet 5 cards. Two chat session files imply Claude Code charges $0.10 (0.05 ×, as the Opus 5.5 card states for Opus). Settled on December 21, 2026: Anthropic's price page lists $0.10, and the card now says so. Until then, estimates for that model ran 2–17% above the CLI total.
 6. Long-context and fast-mode prices are not modelled.
 
 ## Tests

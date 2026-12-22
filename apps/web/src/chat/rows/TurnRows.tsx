@@ -2,6 +2,7 @@ import { Fragment, useId, useState, type ReactNode } from 'react';
 import { BrowserShots } from '../../browser/BrowserShots.tsx';
 import { AgentTerminalRow } from '../commands/AgentTerminalRow.tsx';
 import { CommandUiContext, type CommandUiStore } from '../commands/command-ui.ts';
+import { useFinding } from '../find/finding-context.ts';
 import { StepToggle } from '../WorkLog.tsx';
 import { BackgroundTerminals } from './BackgroundTerminals.tsx';
 import { RowView, type RowContext } from './Rows.tsx';
@@ -55,7 +56,9 @@ export function TurnRows(props: TurnRowsProps) {
 
 function FoldedWork({ fold, ...shared }: PartsProps & { fold: TurnFoldState }) {
   const bodyId = useId();
-  const summary = foldSummary(shared.parts);
+  const { parts } = shared;
+  const finding = useFinding();
+  const summary = foldSummary(parts);
   return (
     <div className={fold.open ? 'steps open turn-fold' : 'steps turn-fold'}>
       <StepToggle
@@ -68,8 +71,13 @@ function FoldedWork({ fold, ...shared }: PartsProps & { fold: TurnFoldState }) {
         }
       />
       <div id={bodyId} className="turn-fold-body" hidden={!fold.open}>
-        {fold.open && (
-          <Parts {...shared} shown={(index) => foldedPart(shared.parts, index, true)} />
+        {(fold.open || finding) && (
+          <Parts
+            {...shared}
+            shown={(index) =>
+              foldedPart(parts, index, true) && (fold.open || parts[index]?.kind === 'text')
+            }
+          />
         )}
       </div>
     </div>

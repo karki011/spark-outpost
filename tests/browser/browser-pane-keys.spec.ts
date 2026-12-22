@@ -170,6 +170,15 @@ test('find in page opens, searches, steps and closes', async ({ page }) => {
   );
   await expect(pane.getByText('2 of 5')).toBeVisible();
 
+  const mac = await page.evaluate(() => navigator.platform.startsWith('Mac'));
+  const next = mac ? 'Meta+G' : 'F3';
+  expect(await press(page, next)).toEqual([
+    { command: 'find', tabId: 't1', text: 'ex', forward: true, next: true },
+  ]);
+  expect(await press(page, `Shift+${next}`)).toEqual([
+    { command: 'find', tabId: 't1', text: 'ex', forward: false, next: true },
+  ]);
+
   expect(await press(page, 'Enter')).toEqual([
     { command: 'find', tabId: 't1', text: 'ex', forward: true, next: true },
   ]);
@@ -191,4 +200,37 @@ test('find in page opens, searches, steps and closes', async ({ page }) => {
       { command: 'focus', tabId: 't1' },
     ]),
   );
+});
+
+test('find commands from the page and the Edit menu step, and take the selected text', async ({
+  page,
+}) => {
+  const { pane, chatId } = await openPane(page);
+  const push = (shortcut: string, text?: string) =>
+    page.evaluate(
+      (event) =>
+        (window as unknown as { browserShortcut: (event: unknown) => void }).browserShortcut(event),
+      { chatId, shortcut, ...(text === undefined ? {} : { text }) },
+    );
+  const find = pane.getByRole('searchbox', { name: 'Find in page' });
+  const last = async () => ((await calls(page, 'command')) as Sent[]).at(-1)?.command;
+
+  await push('find_selection');
+  await expect(find).toHaveCount(0);
+
+  await push('find_selection', 'camp');
+  await expect(find).toHaveValue('camp');
+  await expect(find).not.toBeFocused();
+  await expect.poll(last).toMatchObject({ command: 'find', text: 'camp', forward: true });
+  await push('find_previous');
+  await expect
+    .poll(last)
+    .toEqual({ command: 'find', tabId: 't1', text: 'camp', forward: false, next: true });
+
+  await pane.getByLabel('Address').focus();
+  await page.evaluate(() =>
+    (window as unknown as { desktopMenu: (command: string) => void }).desktopMenu('find'),
+  );
+  await expect(find).toBeFocused();
+  await expect(find).toHaveValue('camp');
 });

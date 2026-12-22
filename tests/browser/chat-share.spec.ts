@@ -87,10 +87,12 @@ test('copies a chat link from the row menu and from the chat header', async ({ p
     'Audit this chat',
     'Start fresh',
     'Copy chat link',
+    /^Find in chat/,
     'Move to camp',
   ]);
   await page.keyboard.press('ArrowUp');
   await expect(headerMenu.getByRole('menuitem', { name: 'Move to camp' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await expect(headerMenu.getByRole('menuitem', { name: 'Copy chat link' })).toBeFocused();
   await shot(page, 'header-menu');

@@ -1,0 +1,47 @@
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-2) 6px 14px;
+}
+
+.find-bar-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.find-bar-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find-bar-count {
+  flex-shrink: 0;
+  min-width: 72px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.find-bar .icon-btn {
+  flex-shrink: 0;
+}
+
+.find-bar .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (pointer: coarse) {
+  .find-bar .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .find-bar {
+    gap: 0;
+  }
+}

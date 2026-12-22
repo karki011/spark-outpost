@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ModelFactsMap } from '@spark-outpost/contracts';
-import { markModelRejected } from '../src/model-access/store.ts';
 import { refreshStaleModelLists } from '../src/model-cards/refresh-sweep.ts';
 import {
   addedModels,
@@ -13,7 +12,7 @@ import { getCapabilities, saveCapabilities } from '../src/persistence/chat-setti
 import { getConversationDetail, sendUserMessage } from '../src/persistence/conversations.ts';
 import { loadModelFacts } from '../src/persistence/model-facts.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
-import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
+import { connectCliProvider, createTestDb, refuseModel, type TestDb } from './support.ts';
 
 let t: TestDb;
 const DAY_MS = 86_400_000;
@@ -73,7 +72,7 @@ describe('model facts the agent reports', () => {
       defaultModel: 'gpt-6-luna',
       facts: { 'gpt-6.2-sol': { retiresOn: inDays(-1) } },
     });
-    await markModelRejected(t.db, t.workspaceId, 'codex', {
+    await refuseModel(t, 'codex', {
       id: 'gpt-6.1-sol',
       label: 'GPT-6.1 Sol',
     });
@@ -98,7 +97,7 @@ describe('model facts the agent reports', () => {
       `UPDATE provider_connections SET model = 'gpt-6-sol' WHERE workspace_id = $1`,
       [t.workspaceId],
     );
-    await markModelRejected(t.db, t.workspaceId, 'codex', { id: 'gpt-6-sol', label: 'GPT-6 Sol' });
+    await refuseModel(t, 'codex', { id: 'gpt-6-sol', label: 'GPT-6 Sol' });
     const capabilities = await getCapabilities(t.db, t.workspaceId, 'codex');
     expect(capabilities?.defaultModel).toBe('gpt-6-luna');
     expect(capabilities?.access?.defaultIssue).toBeNull();

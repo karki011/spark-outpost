@@ -107,25 +107,23 @@ describe('resetting tables under a live orchestration', () => {
     expect(rows).toEqual([]);
   });
 
-  it('retries a statement that loses a deadlock once instead of failing', async () => {
+  it('retries a statement that loses a deadlock once, and fails when it loses again', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const runId = await seedRun();
-    const blocker = await t.db.connect();
-    try {
-      await blocker.query('BEGIN');
-      await blocker.query('LOCK TABLE runs IN ACCESS EXCLUSIVE MODE');
-      const joined = t.db.query<{ run_id: string }>(
-        'SELECT o.run_id FROM orchestrations o JOIN runs r ON r.id = o.run_id WHERE o.run_id = $1',
-        [runId],
-      );
-      await waitUntilBlockedOnLock('SELECT o.run_id');
-      await blocker.query('LOCK TABLE orchestrations IN ACCESS EXCLUSIVE MODE');
-      await blocker.query('COMMIT');
-      const { rows } = await joined;
-      expect(rows).toEqual([{ run_id: runId }]);
-      expect(warn).toHaveBeenCalledWith('Database deadlock; retrying once.');
-    } finally {
-      blocker.release();
-    }
+    await t.db.query('CREATE SEQUENCE statement_tries');
+    await t.db.query(`
+      CREATE FUNCTION lose_deadlock(times integer) RETURNS bigint LANGUAGE plpgsql AS $$
+      DECLARE tried bigint := nextval('statement_tries');
+      BEGIN
+        IF tried <= times THEN
+          RAISE EXCEPTION 'deadlock detected' USING ERRCODE = 'deadlock_detected';
+        END IF;
+        RETURN tried;
+      END $$`);
+    const { rows } = await t.db.query<{ tried: string }>('SELECT lose_deadlock(1) AS tried');
+    expect(Number(rows[0]!.tried)).toBe(2);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('Database deadlock; retrying once.');
+
+    await t.db.query("SELECT setval('statement_tries', 1, false)");
+    await expect(t.db.query('SELECT lose_deadlock(2)')).rejects.toMatchObject({ code: '40P01' });
   });
 });

@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { accountKindSchema, type ProviderAccount } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
 import {
-  emptyAccess,
   mergeReport,
   withAccount,
   type RejectedModel,
@@ -63,8 +62,10 @@ async function saveAccess(
   db: Queryable,
   workspaceId: string,
   provider: string,
+  stored: StoredAccess | null,
   access: StoredAccess,
 ): Promise<void> {
+  const sameSignIn = stored === null || access.rejected === stored.rejected;
   await db.query(
     `INSERT INTO provider_model_access
        (workspace_id, provider, method, account_kind, account_label, account_plan, listed,
@@ -73,7 +74,8 @@ async function saveAccess(
      ON CONFLICT (workspace_id, provider) DO UPDATE SET
        method = EXCLUDED.method, account_kind = EXCLUDED.account_kind,
        account_label = EXCLUDED.account_label, account_plan = EXCLUDED.account_plan,
-       listed = EXCLUDED.listed, unlisted = EXCLUDED.unlisted, rejected = EXCLUDED.rejected,
+       listed = EXCLUDED.listed, unlisted = EXCLUDED.unlisted,
+       rejected = CASE WHEN $11 THEN provider_model_access.rejected ELSE EXCLUDED.rejected END,
        reported_at = EXCLUDED.reported_at, updated_at = now()`,
     [
       workspaceId,
@@ -86,6 +88,7 @@ async function saveAccess(
       JSON.stringify(access.unlisted),
       JSON.stringify(access.rejected),
       access.reportedAt,
+      sameSignIn,
     ],
   );
 }
@@ -114,7 +117,8 @@ export async function recordReportedAccess(
   const method = await connectionMethod(db, workspaceId, provider);
   if (!method) return;
   const stored = await loadAccess(db, workspaceId, provider);
-  await saveAccess(db, workspaceId, provider, mergeReport(stored, method, report, reports, now));
+  const access = mergeReport(stored, method, report, reports, now);
+  await saveAccess(db, workspaceId, provider, stored, access);
 }
 
 export async function recordSnapshotAccess(
@@ -140,25 +144,32 @@ export async function recordAccount(
   const method = await connectionMethod(db, workspaceId, provider);
   if (!method) return;
   const stored = await loadAccess(db, workspaceId, provider);
-  await saveAccess(db, workspaceId, provider, withAccount(stored, method, account));
+  await saveAccess(db, workspaceId, provider, stored, withAccount(stored, method, account));
 }
 
-export async function markModelRejected(
+export async function markModelsRejected(
   db: Queryable,
   workspaceId: string,
   provider: string,
-  model: Omit<RejectedModel, 'at'>,
-  now: Date = new Date(),
+  runId: string,
+  models: readonly RejectedModel[],
 ): Promise<void> {
-  const method = await connectionMethod(db, workspaceId, provider);
-  if (!method) return;
-  const stored = (await loadAccess(db, workspaceId, provider)) ?? emptyAccess(method);
-  const others = stored.rejected.filter((entry) => entry.id !== model.id);
-  await saveAccess(db, workspaceId, provider, {
-    ...stored,
-    method,
-    rejected: [...others, { ...model, at: now.toISOString() }],
-  });
+  await db.query(
+    `INSERT INTO provider_model_access (workspace_id, provider, method, rejected)
+     SELECT pc.workspace_id, pc.provider, pc.method, $4::jsonb
+     FROM provider_connections pc JOIN runs r ON r.id = $3
+     WHERE pc.workspace_id = $1 AND pc.provider = $2 AND pc.disconnected_at IS NULL
+       AND pc.verified_at <= COALESCE(r.started_at, r.created_at)
+     ON CONFLICT (workspace_id, provider) DO UPDATE SET
+       method = EXCLUDED.method,
+       rejected = (
+         SELECT COALESCE(jsonb_agg(entry), '[]'::jsonb)
+         FROM jsonb_array_elements(provider_model_access.rejected) entry
+         WHERE entry->>'id' <> ALL($5::text[])
+       ) || EXCLUDED.rejected,
+       updated_at = now()`,
+    [workspaceId, provider, runId, JSON.stringify(models), models.map((model) => model.id)],
+  );
 }
 
 export async function forgetRejectedModels(

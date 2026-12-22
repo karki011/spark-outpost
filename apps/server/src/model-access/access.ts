@@ -56,6 +56,13 @@ export function selectableDefault(
   return has(models) && !has(kept) ? (kept[0]?.id ?? adapterDefault) : adapterDefault;
 }
 
+export function withRejected(
+  access: StoredAccess,
+  rejected: readonly RejectedModel[],
+): StoredAccess {
+  return { ...access, rejected: [...access.rejected, ...rejected] };
+}
+
 function sameSignIn(stored: StoredAccess, method: string, account: ProviderAccount | null) {
   if (stored.method !== method) return false;
   if (!stored.account || !account) return true;

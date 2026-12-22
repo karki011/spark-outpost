@@ -11,7 +11,6 @@ import {
 import { randomUUID } from 'node:crypto';
 import {
   BROWSER_FAVORITES_MAX,
-  BROWSER_FOCUS_SHORTCUTS,
   BROWSER_VIEW_TABS_MAX,
   browserArchiveSettingSchema,
   browserLinksInSchema,
@@ -40,7 +39,7 @@ import { pickRunner } from './pick-runner.ts';
 import type { PageZooms } from './page-zoom.ts';
 import { BrowserPanes } from './panes.ts';
 import { profilePartition, type SessionGuards } from './sessions.ts';
-import { chordOf } from './tab-keys.ts';
+import { PageFinds, chordOf, routePageShortcut } from './tab-keys.ts';
 import type { PaneTab } from './tab.ts';
 import { isArrangeCommand, startViewArrange } from './view-arrange.ts';
 import type { SiteIcons } from './site-icons.ts';
@@ -192,10 +191,17 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
       panes.select(profile, open.id);
     } else await command(profile, { command: 'new_tab', url: item.url });
   };
+  const finds = new PageFinds();
   const shortcut = (tab: PaneTab, pressed: BrowserShortcut) => {
-    if (BROWSER_FOCUS_SHORTCUTS.has(pressed)) options.window()?.webContents.focus();
-    const event: BrowserViewShortcutEvent = { profile: profileOf(tab), shortcut: pressed };
-    options.send(IPC.browserViewShortcut, event);
+    routePageShortcut(tab, pressed, {
+      finds,
+      focusWindow: () => options.window()?.webContents.focus(),
+      log: options.log,
+      send: (page) => {
+        const event: BrowserViewShortcutEvent = { profile: profileOf(tab), ...page };
+        options.send(IPC.browserViewShortcut, event);
+      },
+    });
   };
   const picker = pickRunner({
     panes: () => panes,
@@ -203,12 +209,14 @@ export function startBrowserViewHost(options: ViewHostOptions): BrowserViewHost 
     picked: (pick) => options.send(IPC.browserViewPicked, pick),
     keepsImage: (tab) => profileOf(tab) !== 'personal',
   });
-  const command = (profile: BrowserProfile, action: BrowserCommand) =>
-    runPaneCommand(panes, profile, action, {
+  const command = (profile: BrowserProfile, action: BrowserCommand) => {
+    finds.note(action);
+    return runPaneCommand(panes, profile, action, {
       tabsMax: BROWSER_VIEW_TABS_MAX,
       pick: picker.pick,
       closed: (tab) => void picker.stop(tab).catch(() => undefined),
     });
+  };
   const viewCommand = async (profile: BrowserProfile, raw: unknown) => {
     const action = browserViewCommandSchema.parse(raw);
     restore(profile);
