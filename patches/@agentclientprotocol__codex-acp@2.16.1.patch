@@ -264,7 +264,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
 +              const turn = { threadId: params.sessionId, turnId };
 +              activePrompt.currentTurn = turn;
 +              started = true;
-+              if (this.promptShouldStop(params.sessionId, activePrompt)) {
++              if (activePrompt.cancelRequested || this.promptShouldStop(params.sessionId, activePrompt)) {
 +                this.interruptLateStartedTurn(sessionState, turn);
 +                return;
 +              }

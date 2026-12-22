@@ -390,8 +390,8 @@ describe('a message bound to a turn after that turn last looked for messages', (
   it('is missed and starts no turn when the user stopped that turn', async () => {
     const chat = await emptyChat(t, 'Billing export');
     const runId = await turnIn(t, chat, 'running');
-    await stopRun(t.db, runId);
     const id = await boundLate(chat);
+    await stopRun(t.db, runId);
     await finishTurn(t, runId, 'cancelled');
 
     expect(await drainQueue(t.db, chat, fakeTarget)).not.toBe('sent');

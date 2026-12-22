@@ -251,22 +251,42 @@ ${text}`;
   });
 }
 
-async function keepsCommandQueued(
+async function stoppedByUser(client: DbClient, runId: string): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `SELECT 1 FROM runs r WHERE r.id = $1 AND r.cancel_requested_at IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM member_messages m WHERE m.run_id = r.id AND m.status = 'interrupting')`,
+    [runId],
+  );
+  return rowCount === 1;
+}
+
+async function waitsForNextTurn(
   client: DbClient,
   conversationId: string,
   request: SendNowRequest,
 ): Promise<boolean> {
   const { rows } = await client.query<{ content: string; typed: boolean }>(
     `SELECT q.content, (${TYPED_BY_USER}) AS typed FROM chat_queue q
-     WHERE q.conversation_id = $1 AND q.id = $2`,
+     WHERE q.conversation_id = $1 AND q.id = $2 FOR UPDATE OF q`,
     [conversationId, request.id],
   );
   const queued = rows[0];
   const content = queued?.content ?? request.content;
   if (content === undefined || !(queued?.typed ?? !request.origin)) return false;
-  if (!startsWithCommand(content, await chatCommands(client, conversationId))) return false;
-  if (!(await turnToSteer(client, conversationId, true))) return false;
-  if (!queued) await addToQueue(client, conversationId, { ...request, content, fromCommand: true });
+  const running = await activeTurn(client, conversationId);
+  if (!running) return false;
+  const command = startsWithCommand(content, await chatCommands(client, conversationId));
+  const stopping = await stoppedByUser(client, running);
+  if (!stopping && !(command && (await turnToSteer(client, conversationId, true)))) return false;
+  if (!queued) {
+    await addToQueue(client, conversationId, { ...request, content, fromCommand: command });
+  }
+  if (stopping) {
+    await client.query('UPDATE chat_queue SET created_at = clock_timestamp() WHERE id = $1', [
+      request.id,
+    ]);
+  }
   return true;
 }
 
@@ -282,7 +302,7 @@ export async function sendNow(
     await assertMessageOwner(client, conversationId, request.id);
     if (await getMemberMessage(client, request.id)) return 'steering';
     if (await alreadySent(client, request.id)) return 'sent';
-    if (await keepsCommandQueued(client, conversationId, request)) return 'queued';
+    if (await waitsForNextTurn(client, conversationId, request)) return 'queued';
     const queued = await takeQueued(client, conversationId, request.id);
     const content = queued?.content ?? request.content;
     if (content === undefined) return null;

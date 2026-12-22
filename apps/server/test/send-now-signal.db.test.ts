@@ -149,8 +149,8 @@ describe('a message sent now to a running turn', () => {
     await listening();
     const chat = await steeredTurn(t);
     const { read, attach } = open(chat, NEVER_MS);
-    await requestCancel(t.db, chat.runId);
     const id = await steerSent(t, chat.conversationId, 'Use pnpm');
+    await requestCancel(t.db, chat.runId);
     attach();
     dispatchRunSignal(chat.runId);
     await new Promise((resolve) => setTimeout(resolve, 100));

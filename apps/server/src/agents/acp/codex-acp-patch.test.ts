@@ -44,6 +44,77 @@ describe('the codex-acp patch', () => {
     expect(source).toContain('const turn = await settleWithFollowUps(completedTurn);');
   });
 
+  describe('a follow-up turn', () => {
+    type Started = (turnId: string) => void;
+    function followUp(sendPrompt: (started: Started) => Promise<object | null>) {
+      const from = source.indexOf('const runFollowUpTurn = async');
+      const to = source.indexOf('const settleWithFollowUps = async', from);
+      expect(from).toBeGreaterThan(-1);
+      expect(to).toBeGreaterThan(from);
+      const activePrompt = {
+        cancelRequested: false,
+        currentTurn: null,
+        closeSignal: new Promise(() => undefined),
+        interactionSignal: new AbortController().signal,
+      };
+      const interruptLateStartedTurn = vi.fn();
+      const settleStarted = vi.fn();
+      const server = {
+        runOnAppServer: (_generation: unknown, _client: unknown, run: () => unknown) => run(),
+        promptShouldStop: () => false,
+        cancelBeforeTurnStarted: () => new Promise(() => undefined),
+        interruptLateStartedTurn,
+      };
+      const run = new Function(
+        'activePrompt',
+        'promptClient',
+        `const params = { sessionId: 's' }, sessionState = { currentModelId: 'm' };
+        const promptGeneration = 0, disableSummary = false, logger = { error() {} };
+        const ModelId = { fromString: (id) => id }, resolveServiceTier = () => null;
+        let promptNotificationsActive = false;
+        ${source.slice(from, to)}
+        return runFollowUpTurn;`,
+      ).call(server, activePrompt, {
+        sendPrompt: (...args: unknown[]) => sendPrompt(args[7] as Started),
+      }) as (offer: object) => Promise<object | null | undefined>;
+      return {
+        activePrompt,
+        interruptLateStartedTurn,
+        settleStarted,
+        run: () => run({ request: {}, clientUserMessageId: 'u', settleStarted }),
+      };
+    }
+
+    it('says that the message was taken once its turn starts', async () => {
+      const turn = followUp(async (started) => {
+        started('t2');
+        return { turn: { status: 'completed' } };
+      });
+      expect(await turn.run()).toEqual({ turn: { status: 'completed' } });
+      expect(turn.settleStarted.mock.calls[0]).toEqual([true]);
+      expect(turn.interruptLateStartedTurn).not.toHaveBeenCalled();
+    });
+
+    it('says that the message was not taken when its turn cannot start', async () => {
+      const turn = followUp(async () => {
+        throw new Error('refused');
+      });
+      expect(await turn.run()).toBeUndefined();
+      expect(turn.settleStarted.mock.calls).toEqual([[false]]);
+    });
+
+    it('interrupts a turn that starts after Stop, and does not take the message', async () => {
+      const turn = followUp(async (started) => {
+        turn.activePrompt.cancelRequested = true;
+        started('t2');
+        return { turn: { status: 'interrupted' } };
+      });
+      expect(await turn.run()).toEqual({ turn: { status: 'interrupted' } });
+      expect(turn.interruptLateStartedTurn.mock.calls[0]?.[1]).toMatchObject({ turnId: 't2' });
+      expect(turn.settleStarted.mock.calls).toEqual([[false]]);
+    });
+  });
+
   it("reports each sub-agent's tokens, turns and model when it ends", () => {
     expect(source).toContain(
       'if (reporting) reporting.usage = notification.params.tokenUsage?.total;',

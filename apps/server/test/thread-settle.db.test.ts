@@ -277,7 +277,7 @@ describe('a new turn in a settled thread', () => {
       [task.runId],
     );
     const typed = { id: randomUUID(), content: 'Keep going.' };
-    expect(await sendNow(t.db, api.conversation_id, typed, fakeTarget)).toBe('steering');
+    expect(await sendNow(t.db, api.conversation_id, typed, fakeTarget)).toBe('queued');
     expect(await isSettledThread(t.db, api.conversation_id)).toBe(false);
 
     await byUser(api.conversation_id);

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addToQueue, listQueue, type NewQueued } from '../src/persistence/chat-queue.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
+import { getMemberMessage } from '../src/persistence/member-messages.ts';
+import { requestCancel } from '../src/persistence/runs.ts';
 import { drainQueue, sendNow, waitingQueues } from '../src/workflow/queue-drain.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
 
@@ -97,6 +99,26 @@ describe('a queue whose last turn the user stopped', () => {
     expect((await getConversationDetail(t.db, conversationId))?.messages.at(-1)?.content).toBe(
       'After',
     );
+  });
+
+  it('starts the next turn with a message sent now while the turn is still stopping', async () => {
+    const { conversationId, runId } = await startChat(t, 'Stopping');
+    const first = await queueOne(conversationId, 'Left');
+    const chosen = await queueOne(conversationId, 'Chosen');
+    await requestCancel(t.db, runId);
+    expect(await sendNow(t.db, conversationId, { id: chosen }, target)).toBe('queued');
+    const typed = { id: randomUUID(), content: 'Typed' };
+    expect(await sendNow(t.db, conversationId, typed, target)).toBe('queued');
+    expect(await getMemberMessage(t.db, typed.id)).toBeNull();
+
+    await t.db.query(`UPDATE runs SET status = 'cancelled' WHERE id = $1`, [runId]);
+    expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
+    const detail = await getConversationDetail(t.db, conversationId);
+    expect(detail?.messages.at(-1)?.content).toBe('Chosen');
+    expect((await listQueue(t.db, conversationId)).map((item) => item.id)).toEqual([
+      first,
+      typed.id,
+    ]);
   });
 
   it('does not count a message that came back to the queue when the turn stopped', async () => {

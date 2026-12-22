@@ -156,6 +156,12 @@ describe('releasing the held word when a tool starts', () => {
     expect(rest).not.toContain(VALUE);
   });
 
+  it('redacts a whole token that was cut inside its start', () => {
+    const { filter, word } = released('sk');
+    expect(word).toBe('');
+    expect(filter.push(`-${'A'.repeat(20)}`) + filter.finish()).toBe('[redacted:api_key]');
+  });
+
   it('says a released word once, whatever follows it', () => {
     const { filter } = released('It works.');
     expect(filter.releaseWord()).toBe('');
@@ -170,6 +176,8 @@ describe('releasing the held word when a tool starts', () => {
 
   it.each([
     ['a token start', 'It is sk-', []],
+    ['the first letters of a token start', 'It is sk', []],
+    ['the first letter of a token start', 'It is (g', []],
     ['the first letter of a secret file value', `It is ${VALUE[0]}`, [VALUE]],
     ['most of a secret file value', `It is ${VALUE.slice(0, -1)}`, [VALUE]],
     ['an env value', 'API_TOKEN=abc', []],

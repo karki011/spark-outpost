@@ -11,11 +11,12 @@ async function typedBeforeCommand(
   db: Queryable,
   conversationId: string,
   skip: readonly string[],
+  lock: '' | 'FOR UPDATE OF q' = '',
 ): Promise<string[]> {
   const { rows } = await db.query<{ id: string; content: string }>(
     `SELECT q.id, q.content FROM chat_queue q
      WHERE q.conversation_id = $1 AND ${TYPED_BY_USER} AND NOT q.id = ANY($2::uuid[])
-     ORDER BY q.position, q.created_at, q.id`,
+     ORDER BY q.position, q.created_at, q.id ${lock}`,
     [conversationId, skip],
   );
   if (!rows.some((row) => row.content.trimStart().startsWith('/')))
@@ -41,12 +42,13 @@ export async function handQueueToWaitingTurn(
     if (chat.rows[0]?.archived !== false) return [];
     if (await chatSparkPaused(client, conversationId)) return [];
     const live = await client.query(
-      `SELECT 1 FROM runs WHERE id = $1 AND status IN ('queued', 'running', 'awaiting_approval')`,
+      `SELECT 1 FROM runs WHERE id = $1 AND cancel_requested_at IS NULL
+         AND status IN ('queued', 'running', 'awaiting_approval')`,
       [runId],
     );
     if (live.rowCount !== 1) return [];
     if ((await runWaitingOn(client, runId)) === 0) return [];
-    const ids = await typedBeforeCommand(client, conversationId, skip);
+    const ids = await typedBeforeCommand(client, conversationId, skip, 'FOR UPDATE OF q');
     const { rows } = await client.query<{ id: string }>(
       `WITH moved AS (
          DELETE FROM chat_queue q
