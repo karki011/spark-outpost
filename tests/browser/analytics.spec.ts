@@ -1,6 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { seedAnalytics, seedChatSuggestions, seedMemoryImpact } from './analytics-seed.ts';
+import {
+  seedAnalytics,
+  seedChatSuggestions,
+  seedMemoryImpact,
+  seedMergedPulls,
+} from './analytics-seed.ts';
 import { resetTestDatabase } from './database.ts';
 import { openDestination } from './command-menu.ts';
 
@@ -95,6 +100,31 @@ test.describe('with three months of history', () => {
     await page.getByRole('tab', { name: 'Overview' }).click();
     await page.getByRole('radio', { name: '7 days' }).click();
     await expect(activity.locator('.an-sum')).toContainText('turn');
+  });
+
+  test('shows what merged pull requests cost and how long they took', async ({ page }) => {
+    const card = page.getByRole('region', { name: 'Merged pull requests' });
+    await openAnalytics(page);
+    await page.getByRole('tab', { name: 'Spend' }).click();
+    await expect(card).toContainText('No merged pull requests in this range.');
+
+    await seedMergedPulls();
+    await openAnalytics(page);
+    await page.getByRole('tab', { name: 'Spend' }).click();
+    await expect(card.locator('.an-sum')).toContainText('3 pull requests from your chats merged.');
+    await expect(card.locator('.an-stats')).toContainText('$2.25');
+    await expect(card.locator('.an-stats')).toContainText('26h');
+    await expect(card.locator('.an-stats')).toContainText('20h');
+    await card.getByRole('button', { name: 'Show data table' }).click();
+    const link = card.getByRole('link', { name: 'pantry/pantry-api#41' });
+    await expect(link).toHaveAttribute('href', 'https://github.com/pantry/pantry-api/pull/41');
+    await card.getByText('How this is worked out').click();
+    await expect(card).toContainText('shared equally');
+    expect(await blocking(page, 'Merged pull requests')).toEqual([]);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect
+      .poll(() => page.locator('.an').evaluate((el) => el.scrollWidth - el.clientWidth))
+      .toBeLessThanOrEqual(0);
   });
 
   test('lists the five insight rows with a state and how each is worked out', async ({ page }) => {

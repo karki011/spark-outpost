@@ -41,6 +41,29 @@ export const resumeSavingsSchema = z.object({
 });
 export type ResumeSavings = z.infer<typeof resumeSavingsSchema>;
 
+export const mergedPullSchema = z.object({
+  repo: z.string(),
+  number: z.number().int().positive(),
+  title: z.string().nullable(),
+  url: z.string(),
+  mergedAt: z.string(),
+  workMs: z.number().nonnegative().nullable(),
+  openMs: z.number().nonnegative(),
+  costUsd: usd.nullable(),
+});
+export type MergedPull = z.infer<typeof mergedPullSchema>;
+
+export const deliverySchema = z.object({
+  merged: count,
+  priced: count,
+  costUsd: usd,
+  costPerPullUsd: usd.nullable(),
+  medianWorkMs: z.number().nonnegative().nullable(),
+  medianOpenMs: z.number().nonnegative().nullable(),
+  pulls: z.array(mergedPullSchema),
+});
+export type Delivery = z.infer<typeof deliverySchema>;
+
 export const analyticsSpendSchema = z.object({
   window: analyticsWindowSchema,
   totalUsd: usd,
@@ -54,5 +77,6 @@ export const analyticsSpendSchema = z.object({
   finishedTasks: count,
   costPerGoodUsd: usd.nullable(),
   resume: resumeSavingsSchema,
+  delivery: deliverySchema,
 });
 export type AnalyticsSpend = z.infer<typeof analyticsSpendSchema>;

@@ -15,6 +15,7 @@ import {
   keptOf,
   markCommitChecked,
   markSettled,
+  mergedPullOf,
   outcomeRow,
   outcomeSignals,
   saveFeedback,
@@ -101,6 +102,20 @@ async function checkCommit(db: Queryable, turn: TurnRow, row: OutcomeRow, now: D
   ]);
 }
 
+async function recordMerge(db: Queryable, runId: string): Promise<void> {
+  const pull = await mergedPullOf(db, runId);
+  if (!pull) return;
+  await insertSignals(db, runId, [
+    {
+      kind: 'pr_merged',
+      polarity: polarityOf('pr_merged'),
+      source: 'pr',
+      at: pull.mergedAt,
+      detail: { url: pull.url },
+    },
+  ]);
+}
+
 function settled(row: OutcomeRow, signals: SignalKinds, now: Date): boolean {
   const kept = keptOf(row);
   if (!kept) return true;
@@ -121,6 +136,7 @@ export async function refreshOutcome(
   const kind = outcomeKind(facts);
   await ensureOutcomeRow(db, runId, turn.task_id, kind);
   await insertSignals(db, runId, deriveSignals(facts, now));
+  await recordMerge(db, runId);
   let row = (await outcomeRow(db, runId))!;
   if (options.checkCommits && commitDue(row, await outcomeSignals(db, runId), now)) {
     await checkCommit(db, turn, row, now);

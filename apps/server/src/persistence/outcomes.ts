@@ -108,6 +108,19 @@ export async function insertSignals(
   }
 }
 
+export async function mergedPullOf(
+  db: Queryable,
+  runId: string,
+): Promise<{ url: string; mergedAt: Date } | null> {
+  const { rows } = await db.query<{ url: string; merged_at: Date }>(
+    `SELECT w.url, w.merged_at FROM pr_watches w JOIN runs opener ON opener.id = w.opened_run_id
+     WHERE COALESCE(opener.parent_run_id, opener.id) = $1 AND w.pr_state = 'merged'
+     ORDER BY w.merged_at LIMIT 1`,
+    [runId],
+  );
+  return rows[0] ? { url: rows[0].url, mergedAt: rows[0].merged_at } : null;
+}
+
 export async function outcomeSignals(db: Queryable, runId: string): Promise<OutcomeSignal[]> {
   const { rows } = await db.query<SignalRow>(
     `SELECT kind, polarity, source, detail, at FROM outcome_signals

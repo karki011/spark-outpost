@@ -12,6 +12,9 @@ export function SpendSkeleton() {
       <SkeletonCard title="where the money went" wide>
         <SkelTreemap />
       </SkeletonCard>
+      <SkeletonCard title="merged pull requests" wide>
+        <SkelTableRows rows={3} />
+      </SkeletonCard>
       <SkeletonCard title="cost per finished turn">
         <SkelBars rows={4} />
       </SkeletonCard>

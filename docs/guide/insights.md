@@ -49,6 +49,15 @@ Rows that are worth a look come first, largest amount first.
 | **Stuck loops**           | Three or more turns in a row in one chat that failed, were corrected, asked again or reverted                                                | 20 turns                                        |
 | **Approval cards**        | Cards you answered yourself, how many you allowed and how long they waited                                                                   | 20 cards                                        |
 
+## Merged pull requests
+
+This card in **Analytics → Spend** covers pull requests your chats opened, by merge date.
+
+- **Cost per merged PR**: agent spend in the chat since its last merge, shared by pull requests open together.
+- **Request to merge** and **Open to merge**: median times.
+
+A thread's cost leaves out the chat that started it.
+
 ## Limits
 
 - **Effort level** compares your own past turns. Harder tasks may have gone to the higher effort, so it is a hint.

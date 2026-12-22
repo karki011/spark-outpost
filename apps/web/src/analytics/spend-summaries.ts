@@ -1,6 +1,7 @@
 import type { AnalyticsSpend } from '@spark-outpost/contracts';
 import { providerName } from '../chat/provider-name.ts';
 import { percent, plural, usd, verdictName } from './analytics-model.ts';
+import { waitText } from './insights-text.ts';
 
 export function treemapSummary(data: AnalyticsSpend): string {
   if (data.leaves.length === 0) return 'No run in this range reported or estimated a cost.';
@@ -34,4 +35,26 @@ export function sourceSummary(data: AnalyticsSpend): string {
 export function savingsSummary(data: AnalyticsSpend): string {
   if (data.resume.sessionRuns === 0) return 'No run could resume a session.';
   return `${data.resume.resumedRuns} of ${plural(data.resume.sessionRuns, 'session run')} resumed, reusing cached input worth about ${usd(data.resume.savedUsd)}.`;
+}
+
+const HOUR_MS = 3_600_000;
+
+export function spanText(ms: number | null): string {
+  if (ms === null) return '—';
+  const hours = Math.round(ms / HOUR_MS);
+  if (hours < 48) return waitText(ms);
+  const rest = hours % 24;
+  return rest ? `${Math.floor(hours / 24)}d ${rest}h` : `${hours / 24}d`;
+}
+
+export function deliverySummary({ delivery }: AnalyticsSpend): string {
+  if (delivery.merged === 0) return 'No pull request from your chats was merged in this range.';
+  const merged = `${plural(delivery.merged, 'pull request')} from your chats merged.`;
+  if (delivery.costPerPullUsd === null) return `${merged} None has a known cost.`;
+  const unpriced = delivery.merged - delivery.priced;
+  const left =
+    unpriced > 0
+      ? ` ${unpriced} had no known cost and ${unpriced === 1 ? 'is' : 'are'} left out.`
+      : '';
+  return `${merged} Each cost ${usd(delivery.costPerPullUsd)} on average.${left}`;
 }
