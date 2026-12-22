@@ -22,6 +22,7 @@ interface NavigationState extends NavigationProps {
   destinations: typeof VIEWS;
   shortcuts: AppView[];
   pins: AppView[];
+  pinLimit: number;
   savePins: (pins: AppView[], mode?: 'replace' | ReadonlySet<AppView>) => boolean;
   pin: (id: AppView) => boolean;
 }

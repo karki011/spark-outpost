@@ -18,9 +18,9 @@ About 1 minute.
 
 Pick **Terminal** for the native CLI: [Open a terminal](terminals.md).
 
-Drafts stay editable while loading.
+Edit drafts while loading.
 
-**More → Customize navigation** saves desktop and phone shortcuts separately.
+**More → Customize navigation** saves desktop (6) and mobile (2) shortcuts.
 
 ## Link a camp
 

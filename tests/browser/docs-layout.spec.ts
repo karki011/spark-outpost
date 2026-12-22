@@ -76,7 +76,7 @@ test('every sidebar row is one line, with nothing cut off', async ({ page }) => 
 test('prose keeps a readable line and the outline sits in its own column', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/docs/answer-approvals');
-  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).click();
+  await expect(page.locator('nav.side')).toHaveAttribute('hidden', '');
   await animationsSettled(page);
   const paragraph = article(page).locator('.docs-body > p').first();
   expect((await paragraph.boundingBox())!.width).toBeLessThanOrEqual(640);
@@ -146,7 +146,7 @@ test('the keyboard skips the contents, walks search results and the outline mark
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/docs/answer-approvals');
-  await page.getByRole('button', { name: 'Hide sidebar', exact: true }).press('Enter');
+  await expect(page.locator('nav.side')).toHaveAttribute('hidden', '');
   await animationsSettled(page);
   await expect(article(page)).toHaveAttribute('data-page', 'answer-approvals');
   await expect(page.getByRole('complementary', { name: 'Guide contents' })).toBeVisible();

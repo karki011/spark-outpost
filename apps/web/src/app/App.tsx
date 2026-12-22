@@ -151,10 +151,11 @@ function ChatShell({ entering }: { entering: boolean }) {
   const { remote } = useRemoteClient();
   const githubUpdates = useGithubUpdates();
   const view = useShownView(storedView, remote);
-  const layout = useSidebarLayoutState(waiting > 0, false);
+  const chatsShown = view === 'chats' || view === 'threads';
+  const layout = useSidebarLayoutState(waiting > 0, view === 'browser', chatsShown);
   useAttentionTitle(waiting);
   useAttentionReport(conversations.data);
-  useAppMenu({ sidebarShown: !layout.hidden });
+  useAppMenu({ sidebarShown: view === 'browser' ? !layout.browserHidden : !layout.hidden });
   const finished = chats.some((chat) => rowState(chat, false).tone === 'done');
   const mood =
     waiting > 0 ? 'alert' : chats.some(isRunning) ? 'working' : finished ? 'happy' : null;
@@ -251,7 +252,6 @@ function ChatShell({ entering }: { entering: boolean }) {
     setView('chats');
   });
 
-  const chatsShown = view === 'chats' || view === 'threads';
   const onNavigate = useStableCallback((next: AppView) => {
     layout.closeDrawer();
     setView(next);
@@ -297,7 +297,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onAllThreads={(open) => onNavigate(open ? 'threads' : 'chats')}
               />
             </OnScreenChat.Provider>
-            <SidebarEdges />
+            {layout.available && <SidebarEdges />}
             {!chatsShown && <ViewToolbar chats={chats} id={cloudChatId ?? focusedChatId} />}
             <div className="chat-surface" hidden={view !== 'chats'}>
               <FreezeWhileHidden hidden={!chatsShown}>

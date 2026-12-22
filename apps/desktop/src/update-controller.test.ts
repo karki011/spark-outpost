@@ -174,6 +174,29 @@ describe('update controller', () => {
     expect(harness.installs).toEqual([true]);
   });
 
+  it('cancels a scheduled restart even while rechecking running work', async () => {
+    const { controller, harness } = setup();
+    const checking = controller.check();
+    await settle();
+    harness.finishDownload();
+    await checking;
+    harness.runs = 1;
+    await controller.requestInstall();
+    harness.runs = 0;
+    harness.fire(RUNS_RECHECK_MS);
+    expect(controller.cancelRestart()).toBe(true);
+    await settle();
+    expect(harness.installs).toEqual([]);
+    expect(controller.status()).toMatchObject({
+      phase: 'ready',
+      waitingForRuns: false,
+      installRequested: false,
+    });
+    expect(controller.cancelRestart()).toBe(false);
+    await controller.requestInstall();
+    expect(harness.installs).toEqual([true]);
+  });
+
   it('installs on quit without relaunching, or just quits while work is running', async () => {
     const busy = setup();
     const checking = busy.controller.check();

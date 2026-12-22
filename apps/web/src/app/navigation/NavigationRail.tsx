@@ -108,8 +108,10 @@ export function NavigationRail({ children }: { children: ReactNode }) {
       aria-current={!visible.includes(view) && view !== 'threads' ? 'page' : undefined}
       onClick={() => setPanel('More')}
     >
-      <StrokeIcon path="M4 12h1M11.5 12h1M19 12h1" />
-      {phone && 'More'}
+      <span className="rail-icon">
+        <StrokeIcon path="M4 12h1M11.5 12h1M19 12h1" />
+      </span>
+      <span className="rail-label">More</span>
     </RailButton>
   );
   const settings = (
@@ -124,8 +126,8 @@ export function NavigationRail({ children }: { children: ReactNode }) {
         onSettings();
       }}
     >
-      {SETTINGS_ICON}
-      {phone && 'Settings'}
+      {phone ? SETTINGS_ICON : <span className="rail-icon">{SETTINGS_ICON}</span>}
+      {phone ? 'Settings' : <span className="rail-label">Settings</span>}
     </RailButton>
   );
   function destination(id: AppView, more = false) {
@@ -158,8 +160,8 @@ export function NavigationRail({ children }: { children: ReactNode }) {
           onView(id);
         }}
       >
-        {icon}
-        {phone || more ? label : <span className="sr-only">{label}</span>}
+        {more ? icon : <span className="rail-icon">{icon}</span>}
+        {more ? label : <span className="rail-label">{id === 'phone' ? 'Remote' : label}</span>}
         <Badge id={id} />
       </RailButton>
     );
@@ -177,7 +179,6 @@ export function NavigationRail({ children }: { children: ReactNode }) {
           }
         }}
       >
-        {!phone && <img src="/favicon.svg" alt="Spark Outpost" width="26" height="26" />}
         {visible.map((id) => destination(id))}
         {children}
         {phone ? (

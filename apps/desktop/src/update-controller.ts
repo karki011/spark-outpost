@@ -44,6 +44,7 @@ export interface ControllerOptions {
 export interface UpdateController {
   status(): UpdateStatus;
   check(): Promise<UpdateStatus>;
+  cancelRestart(): boolean;
   requestInstall(): Promise<InstallResult>;
   setChannel(channel: UpdateChannel): Promise<UpdateStatus>;
   setAutoDownload(on: boolean): Promise<UpdateStatus>;
@@ -73,6 +74,7 @@ export function createUpdateController(
   let status = options.initial;
   let prefs = options.prefs;
   let quitting = false;
+  let restartGeneration = 0;
   let cancelRecheck: (() => void) | null = null;
   let cancelStallWatch: (() => void) | null = null;
 
@@ -150,7 +152,11 @@ export function createUpdateController(
   const tryInstall = async (relaunch: boolean): Promise<InstallResult> => {
     cancelRecheck?.();
     cancelRecheck = null;
-    const decision = installDecision(status, await options.activeRuns());
+    const generation = restartGeneration;
+    const runs = await options.activeRuns();
+    if (generation !== restartGeneration)
+      return { status: 'unavailable', reason: 'Restart cancelled.' };
+    const decision = installDecision(status, runs);
     if (decision.status === 'waiting' && !quitting) {
       apply({ type: 'waiting' });
       cancelRecheck = later(() => void tryInstall(relaunch), RUNS_RECHECK_MS);
@@ -202,6 +208,14 @@ export function createUpdateController(
   return {
     status: () => status,
     check,
+    cancelRestart() {
+      if (quitting || status.phase !== 'ready' || !status.waitingForRuns) return false;
+      restartGeneration++;
+      cancelRecheck?.();
+      cancelRecheck = null;
+      apply({ type: 'restart-cancelled' });
+      return true;
+    },
     async requestInstall() {
       if (status.phase === 'ready') return tryInstall(true);
       if (status.phase === 'available' || status.phase === 'downloading') {
@@ -240,6 +254,7 @@ export function createUpdateController(
       return true;
     },
     dispose() {
+      restartGeneration++;
       cancelRecheck?.();
       stopStallWatch();
     },

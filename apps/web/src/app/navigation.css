@@ -135,9 +135,12 @@
   flex: none;
   outline-offset: -2px;
 }
-.recent-chats .return-chat[data-current][data-status] {
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line);
+.rail .return-chat {
+  width: 38px;
+  height: 38px;
+}
+.rail .return-chat :is(.chat-face, .rface) {
+  scale: 1.33;
 }
 .return-chat[data-status='done'] {
   filter: grayscale(1);
@@ -145,6 +148,9 @@
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   .app {
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .view:has(> .workspace-tools) > .main {
+    min-height: 0;
   }
   .view:has(> .workspace-tools) {
     flex-direction: column;

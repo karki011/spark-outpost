@@ -243,6 +243,7 @@ export interface SparkDesktop {
     check(): Promise<UpdateStatus | null>;
     setChannel(channel: UpdateChannel): Promise<UpdateStatus | null>;
     setAutoDownload(on: boolean): Promise<UpdateStatus | null>;
+    cancelRestart(): Promise<boolean>;
     install(): Promise<InstallResult>;
     preview(): Promise<UpdateStatus | null>;
     onChange(callback: (status: UpdateStatus) => void): Unsubscribe;

@@ -74,7 +74,7 @@ export function Navigation({
     const shortcuts = keys.filter((key) => destinations.some((d) => d.id === key));
     return { destinations, shortcuts };
   }, [phone, remote, browser]);
-  const { pins, pin, savePins } = useNavigationPins(phone, destinations);
+  const { pins, pinLimit, pin, savePins } = useNavigationPins(phone, destinations);
   useNavigationShortcuts(shortcuts, props.onView);
   const search = useStableCallback(() => {
     layout?.closeDrawer();
@@ -136,6 +136,7 @@ export function Navigation({
       destinations,
       shortcuts,
       pins,
+      pinLimit,
       pin,
       savePins,
     }),
@@ -156,6 +157,7 @@ export function Navigation({
       destinations,
       shortcuts,
       pins,
+      pinLimit,
       pin,
       savePins,
     ],
@@ -168,8 +170,14 @@ export function Navigation({
             chats={chats}
             id={focusedId}
             narrow={false}
-            onReturn={() => onView('chats')}
-            onOpen={onOpenChat}
+            onReturn={() => {
+              onView('chats');
+              layout?.reveal();
+            }}
+            onOpen={(id) => {
+              onOpenChat(id);
+              layout?.reveal();
+            }}
           />
         )}
       </NavigationRail>

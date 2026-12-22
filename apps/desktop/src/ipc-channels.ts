@@ -64,6 +64,7 @@ export const IPC = {
   updatesCheck: 'updates:check',
   updatesSetChannel: 'updates:set-channel',
   updatesSetAutoDownload: 'updates:set-auto-download',
+  updatesCancelRestart: 'updates:cancel-restart',
   updatesInstall: 'updates:install',
   updatesChanged: 'updates:changed',
   updatesPreview: 'updates:preview',

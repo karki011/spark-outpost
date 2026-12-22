@@ -25,7 +25,14 @@ test('desktop and phone keep independent shortcuts and preserve chat drafts', as
   const message = page.getByRole('textbox', { name: 'Message' });
   await message.fill('Check the limits before switching providers.');
   await expect.poll(ids).toEqual(['chats', 'phone', 'sparks']);
-  await expect(rail.locator('.rail-bottom .rail-item')).toHaveCount(2);
+  const labels = rail.locator('.rail-label');
+  await expect(labels).toHaveText(['Camps', 'Remote', 'Sparks', 'More', 'Settings']);
+  for (const label of await labels.all()) {
+    await expect(label).toBeVisible();
+    expect(
+      await label.evaluate((el) => el.scrollWidth <= el.clientWidth && el.clientWidth > 1),
+    ).toBe(true);
+  }
   await expect(rail.locator('.rail-bottom .rail-item').first()).toHaveAccessibleName('More');
   await shot(page, 'rail');
   await rail.click({ button: 'right' });
@@ -37,13 +44,13 @@ test('desktop and phone keep independent shortcuts and preserve chat drafts', as
   await shot(page, 'edit-shortcuts');
   await sheet.getByRole('button', { name: 'Save' }).click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(ids).toEqual(['chats', 'tickets']);
+  await expect.poll(ids).toEqual(['chats', 'phone', 'sparks']);
   await expect(message).toHaveValue('Check the limits before switching providers.');
   await shot(page, 'bottom-bar');
   await rail.getByRole('button', { name: 'More' }).click();
   await shot(page, 'more');
   await sheet.getByText('Customize navigation').click();
-  await sheet.getByLabel('Sparks').check();
+  await sheet.getByRole('button', { name: 'Remove Remote control' }).click();
   await sheet.getByText('Save').click();
   await page.reload();
   await expect.poll(ids).toEqual(['chats', 'sparks']);
@@ -52,7 +59,7 @@ test('desktop and phone keep independent shortcuts and preserve chat drafts', as
   await page.getByRole('button', { name: 'Close sidebar' }).click();
   await rail.getByRole('button', { name: 'More' }).click();
   await sheet.getByText('Customize navigation').click();
-  await sheet.getByLabel('None').check();
+  await sheet.getByRole('button', { name: 'Remove Sparks' }).click();
   await sheet.getByText('Save').click();
   await expect.poll(ids).toEqual(['chats']);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -146,9 +153,34 @@ test('a phone choice replaces the old hidden shortcut', async ({ page }) => {
   await rail.getByRole('button', { name: 'More' }).click();
   const sheet = page.locator('.rail-sheet');
   await sheet.getByText('Customize navigation').click();
-  await sheet.getByLabel('Sparks').check();
+  await sheet.getByRole('button', { name: /^Sparks/ }).click();
   await sheet.getByText('Save').click();
   await page.reload();
   await expect(rail.locator('[data-view="sparks"]')).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe('["sparks"]');
+});
+
+test('the phone dock stays tappable below Sparks and Remote', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    await page.goto('/');
+    const rail = page.locator('.rail');
+    for (const label of ['Remote', 'Sparks']) {
+      const button = rail.getByRole('button', { name: label, exact: true });
+      await button.tap();
+      await expect(button).toHaveAttribute('aria-current', 'page');
+      await expect(
+        page.getByRole('main', { name: label === 'Remote' ? 'Remote control' : label }),
+      ).toBeVisible();
+      await rail.getByRole('button', { name: 'Camps' }).tap();
+      await expect(page.locator('nav.side')).toBeInViewport({ ratio: 1 });
+      await page.getByRole('button', { name: 'Close sidebar' }).tap();
+    }
+  } finally {
+    await page.close();
+  }
 });

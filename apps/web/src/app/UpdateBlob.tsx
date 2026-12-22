@@ -1,4 +1,6 @@
 import { useRailTooltip } from './navigation/use-rail-tooltip.ts';
+import { sparkDesktop } from '../desktop/desktop-bridge.ts';
+import { useConcealed } from '../app-lock/use-app-lock.ts';
 import { useEffect, useState } from 'react';
 import { BlobScout } from '../brand/BlobScout.tsx';
 import { ToastHost } from '../conversations/Toast.tsx';
@@ -87,8 +89,13 @@ function useOccasionalHop(enabled: boolean): boolean {
   return hopping;
 }
 
+function openDialog(el: HTMLDialogElement | null) {
+  el?.showModal();
+}
 export function UpdateBlob() {
   const status = useUpdateStatus();
+  const [opened, setOpened] = useState<string | null>(null);
+  const concealed = useConcealed();
   const reduced = useReducedMotion();
   const toaster = useToast();
   const install = useInstallUpdate();
@@ -97,7 +104,11 @@ export function UpdateBlob() {
   const view = updateBlobView(status, celebrating);
   const offering = view?.step === 'available' || view?.step === 'ready';
   const hopping = useOccasionalHop(offering && !reduced);
-  const { triggerProps, tooltip } = useRailTooltip(view?.description, 'top');
+  const { triggerProps, tooltip } = useRailTooltip(
+    view?.step === 'ready' && !status?.error
+      ? 'Restart to update Spark Outpost'
+      : view?.description,
+  );
   const readyVersion = status?.phase === 'ready' ? status.availableVersion : null;
   const fill = shownFill(view?.fill ?? null, reduced);
 
@@ -105,11 +116,20 @@ export function UpdateBlob() {
     if (!readyVersion || announcedVersion() === readyVersion) return;
     rememberAnnounced(readyVersion);
     show({
-      text: `Spark Outpost ${readyVersion} is ready. Click the Spark above Settings to get it.`,
+      text: `Spark Outpost ${readyVersion} is ready. Select Restart above More to review the update.`,
     });
   }, [readyVersion, show]);
 
+  const key = concealed || !view ? null : view.step + ':' + status?.availableVersion;
+  if (opened && opened !== key) setOpened(null);
+
   const getLatest = async () => {
+    setOpened(null);
+    if (view?.step === 'waiting') {
+      const cancelled = await sparkDesktop()?.updates.cancelRestart();
+      show({ text: cancelled ? 'Restart cancelled.' : 'The restart can no longer be cancelled.' });
+      return;
+    }
     if (view?.step === 'updated') {
       stopCelebrating();
       requestSettings('updates');
@@ -129,15 +149,59 @@ export function UpdateBlob() {
           aria-busy={view.step === 'downloading' || view.step === 'installing'}
           data-fill={fill ?? undefined}
           disabled={view.step === 'installing'}
-          onClick={() => void getLatest()}
+          aria-haspopup={view.step === 'updated' ? undefined : 'dialog'}
+          onClick={() => (view.step === 'updated' ? void getLatest() : setOpened(key))}
           {...triggerProps}
         >
           <span className="upd-blob-art">
-            <BlobScout size={30} mood={view.mood} fill={fill} />
+            <BlobScout size={33} mood={view.mood} fill={fill} />
             {view.step === 'ready' && <i className="upd-blob-dot" aria-hidden="true" />}
           </span>
-          {view.label}
+          {view.step === 'installing' ? '…' : view.label}
         </button>
+      )}
+      {view && opened && opened === key && (
+        <dialog
+          ref={openDialog}
+          onClose={() => setOpened(null)}
+          className="scout-update"
+          aria-label="Spark Outpost update"
+        >
+          <header>
+            <BlobScout size={40} mood={view.mood} fill={fill} />
+            <strong>Spark Outpost · {status?.channel === 'beta' ? 'Beta' : 'Stable'}</strong>
+          </header>
+          <h2>
+            {view.step === 'waiting'
+              ? 'Waiting for active sessions to finish'
+              : view.step === 'ready'
+                ? 'Restart to update Spark Outpost'
+                : view.step === 'available'
+                  ? 'Download the latest update'
+                  : view.description}
+          </h2>
+          <p>
+            {view.step === 'waiting'
+              ? 'Spark will restart when work finishes. You can cancel the scheduled restart.'
+              : view.step === 'downloading'
+                ? 'Spark will restart when the download and any running work finish.'
+                : `Version ${status?.availableVersion} will install and restart Spark as soon as there’s no running work.`}
+          </p>
+          <footer>
+            <button type="button" className="btn" onClick={() => setOpened(null)}>
+              Close
+            </button>
+            {view.step !== 'downloading' && (
+              <button type="button" className="btn primary" onClick={() => void getLatest()}>
+                {view.step === 'waiting'
+                  ? 'Cancel restart'
+                  : view.step === 'available'
+                    ? 'Download'
+                    : 'Restart when idle'}
+              </button>
+            )}
+          </footer>
+        </dialog>
       )}
       {tooltip}
       <ToastHost toaster={toaster} />

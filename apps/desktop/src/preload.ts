@@ -153,6 +153,7 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     check: () => ipcRenderer.invoke(IPC.updatesCheck),
     setChannel: (channel: string) => ipcRenderer.invoke(IPC.updatesSetChannel, channel),
     setAutoDownload: (on: boolean) => ipcRenderer.invoke(IPC.updatesSetAutoDownload, on),
+    cancelRestart: () => ipcRenderer.invoke(IPC.updatesCancelRestart),
     install: () => ipcRenderer.invoke(IPC.updatesInstall),
     preview: () => ipcRenderer.invoke(IPC.updatesPreview),
     onChange: (callback: (status: unknown) => void) => listen(IPC.updatesChanged, callback),

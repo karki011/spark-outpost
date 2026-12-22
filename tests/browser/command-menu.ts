@@ -15,8 +15,13 @@ export async function openSidebar(page: Page) {
   return sidebar;
 }
 export async function openCommands(page: Page) {
-  const sidebar = await openSidebar(page);
-  await sidebar.getByRole('button', { name: /^Search & commands/ }).click();
+  await page.locator('.rail').waitFor();
+  if (await page.locator('nav.side[hidden]').count()) {
+    await page.keyboard.press('ControlOrMeta+k');
+  } else {
+    const sidebar = await openSidebar(page);
+    await sidebar.getByRole('button', { name: /^Search & commands/ }).click();
+  }
   const dialog = page.getByRole('dialog', { name: 'Search & commands' });
   await dialog.waitFor();
   return dialog;

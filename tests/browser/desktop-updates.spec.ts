@@ -92,6 +92,7 @@ test('the update blob goes from available through downloading to ready and insta
   await shot(page, 'available');
 
   await available.click();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
   const downloading = sidebar(page).getByRole('button', { name: /Getting Spark Outpost 0\.3\.0/ });
   await expect(downloading).toHaveText('0%');
   await pushUpdate(page, { progress: 64 });
@@ -113,6 +114,7 @@ test('the update blob goes from available through downloading to ready and insta
   await shot(page, 'ready');
 
   await ready.click();
+  await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
   const waiting = sidebar(page).getByRole('button', {
     name: 'Spark will update when your work finishes. (Spark Outpost 0.3.0)',
   });
@@ -124,10 +126,14 @@ test('the update blob goes from available through downloading to ready and insta
 
   await setRuns(page, 0);
   await waiting.click();
+  await page.getByRole('button', { name: 'Cancel restart' }).click();
+  await expect(blob(page)).toHaveText('Restart');
+  await blob(page).click();
+  await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
   const installing = sidebar(page).getByRole('button', {
     name: 'Installing Spark Outpost 0.3.0 and restarting',
   });
-  await expect(installing).toHaveText('Installing…');
+  await expect(installing).toHaveText('…');
   await expect(installing).toBeDisabled();
   await shot(page, 'restarting');
 
@@ -283,6 +289,7 @@ async function startPreview(page: Page, runs = 0) {
 
 async function downloadToReady(page: Page) {
   await blob(page).click();
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
   for (const percent of [9, 22, 47, 51, 79, 97]) {
     await pushUpdate(page, { progress: percent });
     await expect(blob(page)).toHaveText(`${percent}%`);
@@ -305,6 +312,7 @@ test.describe('update preview flow', () => {
     await railShot(page, 'preview-gray');
 
     await blob(page).click();
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
     await pushUpdate(page, { progress: 51 });
     await expect(blob(page)).toHaveAttribute('data-fill', '51');
     await expect(blob(page)).toHaveClass(/downloading/);
@@ -321,7 +329,8 @@ test.describe('update preview flow', () => {
     await railShot(page, 'preview-full');
 
     await blob(page).click();
-    await expect(blob(page)).toHaveText('Installing…');
+    await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
+    await expect(blob(page)).toHaveText('…');
     await expect(blob(page)).toBeDisabled();
     await expect(blob(page)).toHaveClass(/installing/);
 
@@ -355,13 +364,18 @@ test.describe('update preview flow', () => {
     await startPreview(page, 1);
     await downloadToReady(page);
     await blob(page).click();
+    await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
     await expect(blob(page)).toHaveText('Waiting');
     await expect(toasts(page).filter({ hasText: 'when your work finishes' })).toBeVisible();
     await hoverTip(page, 'Spark will update when your work finishes.');
 
     await setRuns(page, 0);
     await blob(page).click();
-    await expect(blob(page)).toHaveText('Installing…');
+    await page.getByRole('button', { name: 'Cancel restart' }).click();
+    await expect(blob(page)).toHaveText('Restart');
+    await blob(page).click();
+    await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
+    await expect(blob(page)).toHaveText('…');
     expect(await desktopCalls(page)).toEqual([['install'], ['install'], ['install']]);
   });
 
@@ -375,6 +389,7 @@ test.describe('update preview flow', () => {
         .evaluate((node) => getComputedStyle(node).animationName);
 
     await blob(page).click();
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
     const steps: [number, string][] = [
       [9, '0'],
       [31, '25'],
@@ -432,6 +447,7 @@ test.describe('update preview flow', () => {
     await page.goto('/');
     await pushUpdate(page, { phase: 'available', availableVersion: '0.1.0-beta.2' });
     await blob(page).click();
+    await page.getByRole('button', { name: 'Download', exact: true }).click();
     await pushUpdate(page, { progress: 42 });
     await expect(blob(page)).toHaveText('42%');
     await expect(blob(page)).toHaveAccessibleName('Getting Spark Outpost 0.1.0-beta.2: 42%');

@@ -33,6 +33,7 @@ const EDGE_SWIPE_START = 28;
 const SWIPE_DISTANCE = 60;
 
 export interface SidebarLayout {
+  available: boolean;
   collapsed: boolean;
   drawer: boolean;
   narrow: boolean;
@@ -223,7 +224,11 @@ function useEscapeCloses(open: boolean, close: () => void) {
   }, [open, close]);
 }
 
-export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): SidebarLayout {
+export function useSidebarLayoutState(
+  attention: boolean,
+  onBrowser: boolean,
+  inCamps: boolean,
+): SidebarLayout {
   const [collapsed, setCollapsed] = useState(() => readCollapsed(COLLAPSED_KEY));
   const [browserHidden, setBrowserHidden] = useState(() => readCollapsed(BROWSER_COLLAPSED_KEY));
   const [drawer, setDrawer] = useState(false);
@@ -231,7 +236,8 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   const narrow = usePhone();
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const { cramped, reportRoom } = useCrampedChat(width, closeDrawer);
-  const floating = narrow || cramped;
+  const available = narrow || inCamps;
+  const floating = narrow || (inCamps && cramped);
   useEdgeSwipe(narrow, drawer, setDrawer);
   const dismissDrawer = useCallback(() => {
     focusAfterSwap = !!document.activeElement?.closest('nav.side');
@@ -241,7 +247,7 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
   useLayoutEffect(() => {
     focusAfterSwap = false;
   }, [drawer, collapsed]);
-  const peek = useSidebarPeek(collapsed && !floating && !onBrowser);
+  const peek = useSidebarPeek(available && collapsed && !floating && !onBrowser);
   const closePeek = peek.close;
   useEscapeCloses(peek.shown, closePeek);
 
@@ -251,11 +257,12 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
 
   const flip = useCallback(() => {
     if (onBrowser) return toggleBrowser();
+    if (!available) return;
     rememberToggleFocus();
     closePeek();
     if (floating) setDrawer((open) => !open);
     else setCollapsed((hidden) => !hidden);
-  }, [floating, onBrowser, toggleBrowser, closePeek]);
+  }, [available, floating, onBrowser, toggleBrowser, closePeek]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -273,12 +280,13 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
 
   return useMemo(
     () => ({
-      collapsed,
+      available,
+      collapsed: available && collapsed,
       drawer: floating && drawer,
       narrow,
       floating,
       attention,
-      hidden: floating ? !drawer : collapsed,
+      hidden: !available || (floating ? !drawer : collapsed),
       browserHidden,
       peek: peek.shown,
       peekSoon: peek.openSoon,
@@ -301,6 +309,7 @@ export function useSidebarLayoutState(attention: boolean, onBrowser: boolean): S
       reportRoom,
     }),
     [
+      available,
       collapsed,
       browserHidden,
       drawer,
