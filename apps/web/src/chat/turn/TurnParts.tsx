@@ -4,7 +4,6 @@ import type { Run } from '@spark-outpost/contracts';
 import { AgentMark as AgentTile } from '../../brand/ProviderMark.tsx';
 import { ChevronIcon, WarnIcon } from '../../ui/icons.tsx';
 import { formatTokens } from '../composer/model-options.ts';
-import { providerName } from '../provider-name.ts';
 import { ActivityScout } from '../../brand/ActivityMark.tsx';
 import { stepKind } from '../status/step-activity.ts';
 import { useLiveHead } from '../status/status-context.ts';
@@ -25,12 +24,18 @@ export function agentChanged(run: Run, previous: Run | null): boolean {
   return Boolean(before && now && before !== now);
 }
 
-export function AgentMark({ provider, model }: { provider: string; model: string | null }) {
+interface AgentMarkProps {
+  provider: string;
+  name: string;
+  model: string | null;
+}
+
+export function AgentMark({ provider, name, model }: AgentMarkProps) {
   return (
     <p className="agent-mark">
       <AgentTile provider={provider} size={16} />
       <span>
-        {providerName(provider)}
+        {name}
         {model && <span className="agent-mark-model"> · {model}</span>}
       </span>
     </p>

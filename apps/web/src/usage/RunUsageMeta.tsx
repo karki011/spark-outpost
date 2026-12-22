@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Run } from '@spark-outpost/contracts';
-import { providerName } from '../chat/provider-name.ts';
+import { runAgentName } from '../chat/provider-name.ts';
 import { ESTIMATE_TIP, formatCost, runUsageLine, tokenBreakdown } from './format.ts';
 import './usage.css';
 
@@ -9,11 +9,11 @@ function detailLines(run: Run): string[] {
   const lines: string[] = [];
   if (usage?.tokens) lines.push(tokenBreakdown(usage.tokens).join(' · '));
   if (usage?.costUsd == null) {
-    lines.push(`${providerName(run.provider)} didn't report a cost`);
+    lines.push(`${runAgentName(run)} didn't report a cost`);
   } else if (usage.costSource === 'estimated') {
     lines.push(`Cost ${formatCost(usage.costUsd, 'estimated')} (estimated)`, ESTIMATE_TIP);
   } else {
-    lines.push(`Cost ${formatCost(usage.costUsd)}, as reported by ${providerName(run.provider)}`);
+    lines.push(`Cost ${formatCost(usage.costUsd)}, as reported by ${runAgentName(run)}`);
   }
   const settings = [run.model, run.effort && `${run.effort} effort`].filter(Boolean);
   if (settings.length > 0) lines.push(settings.join(' · '));

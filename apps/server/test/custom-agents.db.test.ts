@@ -167,6 +167,34 @@ describe('chats on a custom agent', () => {
     expect(input.acpAgentId).toBe(agent.id);
   });
 
+  it('names the agent that ran each turn, also after the chat moves to another provider', async () => {
+    await connectCliProvider(t, 'claude');
+    const agent = await saveAgent(['acp']);
+    const id = randomUUID();
+    await createConversation(t.db, t.workspaceId, id);
+    await send('patch', `/api/conversations/${id}/settings`, {
+      provider: 'acp',
+      acpAgentId: agent.id,
+    }).expect(200);
+    await send('post', `/api/conversations/${id}/messages`, {
+      id: randomUUID(),
+      content: 'Hi',
+    }).expect(201);
+    const names = async () =>
+      (await send('get', `/api/conversations/${id}`).expect(200)).body.runs.map(
+        (run: { agentName?: string }) => run.agentName,
+      );
+    expect(await names()).toEqual([agent.name]);
+
+    await t.db.query("UPDATE runs SET status = 'succeeded', finished_at = now()");
+    await send('patch', `/api/conversations/${id}/settings`, { provider: 'claude' }).expect(200);
+    await send('post', `/api/conversations/${id}/messages`, {
+      id: randomUUID(),
+      content: 'Hi again',
+    }).expect(201);
+    expect(await names()).toEqual([agent.name, undefined]);
+  });
+
   it('refuses a custom agent chat without a saved agent', async () => {
     const id = randomUUID();
     await createConversation(t.db, t.workspaceId, id);

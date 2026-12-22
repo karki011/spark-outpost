@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { customAgentIconPath, type CustomAgent } from '@spark-outpost/contracts';
 import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
+import './agent-icon.css';
 
 const AGENT_HUE = 180;
 

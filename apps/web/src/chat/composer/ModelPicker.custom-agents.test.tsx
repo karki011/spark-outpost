@@ -54,12 +54,12 @@ function json(body: unknown) {
   });
 }
 
-function server() {
+function server(agents = [GEMINI, OPENCODE_SIGNED_OUT]) {
   const changes: unknown[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.endsWith('/custom-agents')) return json({ agents: [GEMINI, OPENCODE_SIGNED_OUT] });
+      if (url.endsWith('/custom-agents')) return json({ agents });
       if (url.includes('/capabilities')) return json(CLAUDE_CAPABILITIES);
       const change = JSON.parse(String(init?.body ?? '{}')) as Partial<ChatSettings>;
       changes.push(change);
@@ -90,6 +90,8 @@ function show(settings: ChatSettings) {
 }
 
 const openPicker = () => fireEvent.click(screen.getByRole('button', { name: /^Model and effort/ }));
+const triggerIcon = () =>
+  screen.getByRole('button', { name: /^Model and effort/ }).querySelector('.agent-icon img');
 const agentTabs = () =>
   within(screen.getByRole('tablist', { name: 'AI provider' }))
     .getAllByRole('tab')
@@ -118,6 +120,20 @@ describe('custom agents in the composer picker', () => {
       () => expect(changes).toEqual([{ provider: 'acp', acpAgentId: GEMINI_ID }]),
       SETTLE,
     );
+  });
+
+  it('shows the agent’s own icon on the button, and its letter when it has none', async () => {
+    server([{ ...GEMINI, iconVersion: 'v1' }]);
+    show(ACP_SETTINGS);
+    await vi.waitFor(() => expect(triggerIcon()?.getAttribute('src')).toContain(GEMINI_ID), SETTLE);
+    cleanup();
+    server();
+    show(ACP_SETTINGS);
+    await vi.waitFor(
+      () => expect(document.querySelector('[data-letters="G"]')).toBeTruthy(),
+      SETTLE,
+    );
+    expect(triggerIcon()).toBeNull();
   });
 
   it('shows the agent’s own models and modes, with no effort, plan or Ask option', async () => {

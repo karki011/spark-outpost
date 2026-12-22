@@ -35,6 +35,11 @@ describe("the chat's own agent on Agent TV and in the rail", () => {
     expect(crewJob(agent)).toBe('Agent · Sonnet 5 · Medium');
   });
 
+  it('is named after the custom agent that ran it, or says so when that agent is gone', () => {
+    expect(chatAgent(run({ provider: 'acp', agentName: 'OpenCode' })).name).toBe('OpenCode');
+    expect(chatAgent(run({ provider: 'acp' })).name).toBe('Custom agent');
+  });
+
   it("names the lead's live step over a stale stored step, cut to fit", () => {
     const live = run({ status: 'running', finishedAt: null });
     const stale = [{ name: 'Thinking', done: false }];

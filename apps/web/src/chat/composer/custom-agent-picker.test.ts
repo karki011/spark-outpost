@@ -30,7 +30,7 @@ describe('custom agents in the agent picker', () => {
     const agents = [GEMINI, OPENCODE_SIGNED_OUT, UNTESTED];
     const listed = pickerAgents(GATED, agents, { provider: 'claude' });
     expect(listed.map((entry) => entry.name)).toEqual(['Claude', 'Codex', 'Gemini']);
-    expect(listed[2]).toEqual({ id: 'acp', name: 'Gemini', acpAgentId: GEMINI_ID });
+    expect(listed[2]).toEqual({ id: 'acp', name: 'Gemini', acpAgentId: GEMINI_ID, icon: null });
   });
 
   it('keeps the chat’s own agent listed while it needs sign-in', () => {

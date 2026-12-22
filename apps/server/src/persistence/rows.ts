@@ -65,6 +65,7 @@ export interface RunRow {
   queued_plan_change?: boolean;
   route?: unknown;
   from_chat?: string | null;
+  custom_agent_name?: string | null;
   spark_note?: boolean;
   quiet_tick?: unknown;
   todo?: unknown;
@@ -197,6 +198,7 @@ export function toRun(row: RunRow): Run {
     role: agentRoleSchema.safeParse(row.role).data ?? null,
     stepIndex: row.step_index ?? null,
     agentLabel: row.agent_label ?? null,
+    ...(row.custom_agent_name ? { agentName: row.custom_agent_name } : {}),
     category: categorySchema.safeParse(row.category).data ?? null,
     following: row.followed_instructions ?? null,
     todo: todoListSchema.safeParse(row.todo).data ?? null,
@@ -218,6 +220,9 @@ export function toRun(row: RunRow): Run {
     ...(row.spark_note ? { sparkNote: true } : {}),
   };
 }
+
+export const RUN_AGENT_NAME_COLUMN = `(SELECT agent.name FROM custom_agents agent
+  WHERE agent.id = r.acp_agent_id) AS custom_agent_name`;
 
 export const RUN_FROM_CHAT_COLUMN = `(SELECT COALESCE(sender.title, ask.from_title)
   FROM chat_asks ask LEFT JOIN conversations sender ON sender.id = ask.from_conversation_id

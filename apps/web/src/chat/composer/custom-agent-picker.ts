@@ -8,11 +8,13 @@ import {
   type ProviderCapabilities,
   type ProviderId,
 } from '@spark-outpost/contracts';
+import { savedAgentIcon } from '../../providers/agents/AgentIcon.tsx';
 
 export interface PickerAgent {
   id: ProviderId;
   name: string;
   acpAgentId?: string;
+  icon?: string | null;
 }
 
 type AgentChoice = Pick<ChatSettings, 'provider' | 'acpAgentId'>;
@@ -59,7 +61,12 @@ export function pickerAgents(
   const gated = providers.map(({ id, name }) => ({ id, name }));
   const custom = agents
     .filter((agent) => customAgentReady(agent) || chosenAgent(settings, [agent]))
-    .map((agent) => ({ id: 'acp' as const, name: agent.name, acpAgentId: agent.id }));
+    .map((agent) => ({
+      id: 'acp' as const,
+      name: agent.name,
+      acpAgentId: agent.id,
+      icon: savedAgentIcon(agent),
+    }));
   return [...gated, ...custom];
 }
 

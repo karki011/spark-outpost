@@ -1,7 +1,7 @@
 import { type ActivityStep, type BackgroundWait, type Run } from '@spark-outpost/contracts';
 import { timedOut, WAITED_LABEL } from '../chat/approvals/timed-out.ts';
 import { AGENT_DEFAULT } from '../chat/composer/model-options.ts';
-import { providerName } from '../chat/provider-name.ts';
+import { runAgentName } from '../chat/provider-name.ts';
 import type { LeadStep } from '../chat/turn/live-label.ts';
 import { usageWaitLine, waitLabel } from '../chat/wait-label.ts';
 import { prettyModelId } from '../tasks/model-names.ts';
@@ -87,7 +87,7 @@ export function chatAgent(
   return {
     id: run.id,
     role: CHAT_AGENT_ROLE,
-    name: providerName(run.provider),
+    name: runAgentName(run),
     provider: run.provider,
     model: agentModel(run),
     effort: run.effort,
