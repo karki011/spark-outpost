@@ -5,14 +5,13 @@ import type { Db } from '../persistence/db.ts';
 import { LeaseLostError } from '../run-store/run-store.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import type { DepsEnded } from '../projects/dependency-jobs.ts';
-import type { DepsPrep } from '../projects/worktree-deps.ts';
+import { DEPS_INSTALL_LIMIT_MS, type DepsPrep } from '../projects/worktree-deps.ts';
 
 export function installingNote(command: string): string {
   return `Installing dependencies in this chat’s copy, because its lockfile differs from your checkout: \`${command}\`.`;
 }
 
-export const PREPARING_NOTE =
-  'Spark is still preparing this worktree’s dependencies (node_modules) in the background. Read and edit files as usual and do not install them yourself. If a check, test or build fails because a package or command is missing, wait a few seconds and run it again; install them only if they are still missing after three minutes.';
+export const PREPARING_NOTE = `Spark is still preparing this worktree’s dependencies (node_modules) in the background. Read and edit files as usual and do not install them yourself. If a check, test or build fails because a package or command is missing, wait a few seconds and run it again; install them only if they are still missing after ${DEPS_INSTALL_LIMIT_MS / 60_000} minutes.`;
 
 export function depsNote(prep: DepsPrep | null): string | null {
   if (!prep) return null;

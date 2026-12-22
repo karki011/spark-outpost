@@ -306,6 +306,7 @@ describe('the first prompt in a new worktree', { timeout: 60_000 }, () => {
     const next = await send(`${BUILD} #again`, conversationId);
     expect((await driveToEnd(t, conversationId, next.runId)).run.status).toBe('succeeded');
     expect(await promptText(next.runId)).toContain('still preparing this worktree’s dependencies');
+    expect(await promptText(next.runId)).toContain('still missing after 5 minutes');
     expect(calls).toHaveLength(2);
     release(prepared);
     expect((await work).outcome).toBe('prepared');
