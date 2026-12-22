@@ -275,6 +275,7 @@ test('find keys in the tab chat search the chat, and the page elsewhere', async 
   await page.keyboard.press('Enter');
   await expect(tabChat(page).getByRole('textbox', { name: 'Message' })).toBeFocused();
 
+  await expect(tabChat(page).locator('.thread .bubble').first()).toBeVisible();
   await page.keyboard.press('ControlOrMeta+f');
   const chatFind = tabChat(page).getByRole('searchbox', { name: 'Find in chat' });
   await expect(chatFind).toBeFocused();
