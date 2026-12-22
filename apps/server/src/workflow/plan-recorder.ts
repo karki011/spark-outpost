@@ -16,7 +16,8 @@ import {
 import { LeaseLostError } from '../run-store/run-store.ts';
 import { isExitPlanAllow } from '../plans/plan-mode.ts';
 import { headCommit } from '../projects/snapshot.ts';
-import type { GateAnswer } from '../providers/provider.ts';
+import type { GateAnswer, ProviderOutput } from '../providers/provider.ts';
+import { withoutSecretValues } from '../audit/secret-values.ts';
 import type { Append } from './agent-turn.ts';
 import type { PlanModeHooks } from './approval-gate.ts';
 import { runEvents } from './run-events.ts';
@@ -44,6 +45,24 @@ export async function readPlanFile(roots: readonly string[], path: string): Prom
   }
   const text = await readFile(path, 'utf8').catch(() => null);
   return text?.trim() ? text.trim().slice(0, PLAN_DOCUMENT_MAX_LENGTH) : null;
+}
+
+export async function recordPlanOutput(
+  plans: Pick<PlanRecorder, 'propose' | 'draft'>,
+  output: ProviderOutput,
+  roots: readonly string[],
+  secretValues: readonly string[],
+): Promise<void> {
+  if (output.kind === 'plan_proposed') {
+    await plans.propose(output.plan, output.source, output.toolCallId);
+  }
+  if (output.kind === 'plan_draft') {
+    await plans.draft(withoutSecretValues(output.plan, secretValues));
+  }
+  if (output.kind === 'plan_file_changed') {
+    const body = await readPlanFile(roots, output.path);
+    if (body) await plans.draft(withoutSecretValues(body, secretValues));
+  }
 }
 
 export async function approvalCommit(root: string | null): Promise<string | null> {

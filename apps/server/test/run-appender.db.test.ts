@@ -110,6 +110,32 @@ describe('streamed text in the worker', () => {
     expect(rows[0]?.content).toBe(said(events));
   });
 
+  it('shows the whole sentence while the tool after it still runs', async () => {
+    let endTool = () => {};
+    const toolEnded = new Promise<void>((resolve) => (endTool = resolve));
+    start({
+      name: 'scripted',
+      async *run(): AsyncGenerator<ProviderOutput> {
+        yield { kind: 'text_delta', delta: 'I will run the tests now.' };
+        yield { kind: 'step_started', name: 'Run tests', tool: true };
+        await toolEnded;
+        yield { kind: 'step_finished', name: 'Run tests', tool: true };
+        yield { kind: 'text_delta', delta: '\n\nAll pass.' };
+      },
+    });
+    const runId = await send('scripted');
+    const during = await eventually(async () => {
+      const events = await stored(runId);
+      return events.some((event) => event.step === 'Run tests') ? events : null;
+    }, 15_000);
+    expect(during.at(-1)?.type).toBe('STEP_STARTED');
+    expect(said(during)).toBe('I will run the tests now.');
+
+    endTool();
+    expect((await settled(runId)).status).toBe('succeeded');
+    expect(said(await stored(runId))).toBe('I will run the tests now.\n\nAll pass.');
+  });
+
   it('keeps the text said before a stop', async () => {
     const spoken = words('said', 80);
     let spoke = false;

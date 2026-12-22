@@ -82,13 +82,18 @@ export function bufferingText(write: Write, options: TextBufferOptions = {}): Ap
   const inOrder = (events: readonly RunEvent[], appendOptions?: AppendOptions) => {
     const writing = lastWrite.then(() => write(events, appendOptions));
     lastWrite = writing.catch(() => undefined);
-    flushedAt = now();
     return writing;
+  };
+
+  const inOrderEvents = (events: readonly RunEvent[], appendOptions?: AppendOptions) => {
+    flushedAt = -Infinity;
+    return inOrder(events, appendOptions);
   };
 
   const flush = async (): Promise<void> => {
     const taken = take();
     if (taken.length === 0) return;
+    flushedAt = now();
     await inOrder(taken).catch((error: unknown) => {
       failure ??= { error };
     });
@@ -103,14 +108,14 @@ export function bufferingText(write: Write, options: TextBufferOptions = {}): Ap
 
   return async (event, appendOptions) => {
     if (appendOptions?.bestEffort) {
-      const [, written] = await Promise.all([flush(), inOrder([event])]);
+      const [, written] = await Promise.all([flush(), inOrderEvents([event])]);
       return written;
     }
     raiseFailure();
     if (!isStreamedText(event, appendOptions)) {
       const closing = isTerminalRunEvent(event) ? spans.closers() : [];
       spans.observe(event);
-      return inOrder([...take(), ...closing, event], appendOptions);
+      return inOrderEvents([...take(), ...closing, event], appendOptions);
     }
     waiting.push(event);
     waitingChars += event.delta.length;

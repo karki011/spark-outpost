@@ -142,3 +142,50 @@ it('rebuilds the visible reply with redaction when a snapshot corrects earlier t
   expect(JSON.stringify(events)).not.toContain('SECRET');
   expect(events).toContainEqual(expect.objectContaining({ activityType: 'spark.reply.replace' }));
 });
+
+describe('releasing the held word of a reply', () => {
+  const shownBy = (events: readonly RunEvent[]) =>
+    events.map((event) => ('delta' in event ? event.delta : '')).join('');
+
+  it('shows the last word and keeps the count of held text right', async () => {
+    const { events, reply } = recorded();
+    await reply.write({ kind: 'text_delta', delta: 'Running the tests.' });
+    expect(reply.soFar()).toEqual({ shown: 'Running the ', held: 6 });
+
+    await reply.releaseWord();
+
+    expect(shownBy(events)).toBe('Running the tests.');
+    expect(reply.soFar()).toEqual({ shown: 'Running the tests.', held: 0 });
+    await reply.write({ kind: 'text_delta', delta: '\n\nAll 3 pass.', phase: 'final' });
+    await reply.flush();
+    expect(shownBy(events)).toBe('Running the tests.\n\nAll 3 pass.');
+    expect(reply.result().finalReply).toBe('All 3 pass.');
+  });
+
+  it('keeps the order when a card asks while the first text is still being written', async () => {
+    const events: RunEvent[] = [];
+    let start = () => {};
+    const started = new Promise<void>((resolve) => (start = resolve));
+    const reply = createReplyText(async (event) => {
+      if (event.type === EventType.TEXT_MESSAGE_START) await started;
+      events.push(event);
+    });
+    const writing = reply.write({ kind: 'text_delta', delta: 'May I run it?' });
+    const releasing = reply.releaseWord();
+    start();
+    await Promise.all([writing, releasing]);
+
+    expect(shownBy(events)).toBe('May I run it?');
+  });
+
+  it('still hides a title line', async () => {
+    const events: RunEvent[] = [];
+    const reply = createReplyText(async (event) => events.push(event), [], true);
+    await reply.write({ kind: 'text_delta', delta: 'All done.\n\nTitle: Fix the clock' });
+    await reply.releaseWord();
+    expect(shownBy(events)).toBe('All done.');
+    await reply.flush();
+    expect(await reply.endTitle()).toMatchObject({ title: 'Fix the clock' });
+    expect(reply.result().text).toBe('All done.');
+  });
+});
