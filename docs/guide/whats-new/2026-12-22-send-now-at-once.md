@@ -1,0 +1,1 @@
+change: **Send now** reaches the agent at once instead of up to a second later. When Claude continues by itself after background work, **Enter** queues your message with **Send now** beside it, and **Send now** no longer waits up to two minutes for Claude to finish.

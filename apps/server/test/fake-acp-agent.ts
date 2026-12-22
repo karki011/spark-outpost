@@ -30,7 +30,7 @@ import {
   CYCLE_TRIGGER,
   HANDBACK_TRIGGER,
   ownFollowUpTurn,
-  promptWouldFold,
+  foldedIntoCycle,
   LATER_TRIGGER,
   backgroundTurn,
   handbackTurn,
@@ -468,10 +468,9 @@ withShellTaskStop(acp.agent({ name: 'fake-acp-agent' }))
     try {
       recordMethod('session/prompt');
       recordPrompt(ctx.params.sessionId, text.join(''));
-      if (promptWouldFold())
-        await new Promise((_, reject) => {
-          controller.signal.addEventListener('abort', () => reject(new Error('stopped')));
-        });
+      const folded = await foldedIntoCycle(ctx.client, text.join(''));
+      if (folded && !controller.signal.aborted) return folded;
+      if (folded) return { ...folded, stopReason: 'cancelled' as const };
       const sessionId = ctx.params.sessionId;
       const refused = await rejectedTurn(text.join(''), config.model ?? '', (update) =>
         ctx.client.notify(acp.methods.client.session.update, { sessionId, update }),

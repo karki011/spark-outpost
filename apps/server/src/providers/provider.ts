@@ -357,6 +357,7 @@ export type ProviderOutput =
       agents: number;
       tasks: number;
       names: string[];
+      agentWorks?: true;
       wakesAt?: number;
     }
   | { kind: 'background_task'; task: TaskRecord }

@@ -59,7 +59,7 @@ There are two patches. The codex-acp patch edits the bundled `dist/index.js` (ab
 
 ### Upstream since 0.81.2
 
-A result that names a pending prompt in `user_message_uuids` takes the user lane upstream (`answersPendingPrompt` in the `result` case), so the 0.81.2 hunk for prompts folded into a follow-up cycle is gone. It still has no guard against the adapter: `apps/server/test/acp-background.test.ts` covers Spark holding such a message until the cycle ends.
+A result that names a pending prompt in `user_message_uuids` takes the user lane upstream (`answersPendingPrompt` in the `result` case), so the 0.81.2 hunk for prompts folded into a follow-up cycle is gone. Spark relies on it: a message sent while Claude continues by itself goes as `session/prompt` at once. `apps/server/test/acp-background.test.ts` covers Spark's side with a fake that behaves as the adapter did in a live run on December 22, 2026 (0.119.0, v1 and v2, Haiku 5.5): a prompt sent during a tool call joins the running cycle and its response carries the whole cycle's tokens; one sent during text or just before the end is answered in its own cycle and its response carries only its own. No automated test runs the real adapter, so repeat that check on an adapter bump.
 
 On a claude-agent-acp bump: rename the patch file and its `patchedDependencies` key in `pnpm-workspace.yaml` to the new version, re-create the hunk with `pnpm patch` and `pnpm patch-commit` if upstream still lacks it, then run the guard test.
 

@@ -17,14 +17,15 @@ export interface IdleInbox {
   take(): TakenMessage | null;
 }
 
-export interface HoldCeiling {
+export interface HoldRules {
+  readsWhileWorking?: () => boolean;
   ceilingMs?: number;
   now?: () => number;
 }
 
-export function createIdleInbox(listening?: SteerRequests, ceiling: HoldCeiling = {}): IdleInbox {
-  const ceilingMs = ceiling.ceilingMs ?? INBOX_HOLD_CEILING_MS;
-  const now = ceiling.now ?? Date.now;
+export function createIdleInbox(listening?: SteerRequests, rules: HoldRules = {}): IdleInbox {
+  const ceilingMs = rules.ceilingMs ?? INBOX_HOLD_CEILING_MS;
+  const now = rules.now ?? Date.now;
   const waiting: TakenMessage[] = [];
   let accepting = false;
   let holding = false;
@@ -41,6 +42,10 @@ export function createIdleInbox(listening?: SteerRequests, ceiling: HoldCeiling 
   };
   const deliver = (text: ProviderMessage, receipt?: SteerReceipt): SteerOutcome => {
     if (!accepting || !holding) return offer(text, receipt);
+    if (rules.readsWhileWorking?.()) {
+      refusedAt = null;
+      return offer(text, receipt);
+    }
     refusedAt ??= now();
     if (now() - refusedAt < ceilingMs) return 'later';
     refusedAt = null;

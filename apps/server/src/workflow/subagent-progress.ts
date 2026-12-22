@@ -60,6 +60,8 @@ export function createSubagentProgress({
   const working = new Set<string>();
   let ownOpen = 0;
   let background: BackgroundWait | null = null;
+  let agentWorks = false;
+  let agentWrites = false;
   let shown = '';
 
   const lifecycle = (output: ProviderOutput): RunEvent[] => {
@@ -129,23 +131,33 @@ export function createSubagentProgress({
     ownOpen = output.kind === 'step_started' ? ownOpen + 1 : Math.max(0, ownOpen - 1);
   };
 
+  const noteWriting = (output: ProviderOutput) => {
+    if (output.kind === 'text_delta') agentWrites = true;
+    const waits = output.kind === 'step_started' && !output.subagent && output.waits === true;
+    if (waits) agentWorks = false;
+    if (waits || output.kind === 'subagent_started' || output.kind === 'background_work')
+      agentWrites = false;
+  };
+
   const noteBackground = (output: ProviderOutput) => {
     if (output.kind !== 'background_work') return;
     const { agents, tasks, wakesAt } = output;
     const names = output.names
       .slice(0, BACKGROUND_NAMES_SHOWN)
       .map((name) => storable(name).slice(0, BACKGROUND_NAME_MAX));
+    agentWorks = output.agentWorks === true;
     const sleeps = wakesAt === undefined ? {} : { wakesAt };
     background = agents + tasks > 0 || wakesAt ? { agents, tasks, names, ...sleeps } : null;
   };
 
   const wait = (): { waitingOn: number; background?: BackgroundWait } => {
+    const busy = agentWorks || agentWrites || ownOpen > 0;
     if (background) {
       const sleeping = background.wakesAt === undefined ? 0 : 1;
-      const waitingOn = ownOpen > 0 ? 0 : background.agents + background.tasks + sleeping;
+      const waitingOn = busy ? 0 : background.agents + background.tasks + sleeping;
       return { waitingOn, background };
     }
-    return { waitingOn: ownOpen > 0 ? 0 : working.size };
+    return { waitingOn: busy ? 0 : working.size };
   };
 
   return {
@@ -157,6 +169,7 @@ export function createSubagentProgress({
       ];
       countOwn(output);
       noteBackground(output);
+      noteWriting(output);
       const content = wait();
       const key = JSON.stringify(content);
       if (key === shown || (shown === '' && content.waitingOn === 0)) return events;

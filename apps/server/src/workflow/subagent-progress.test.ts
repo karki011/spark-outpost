@@ -153,6 +153,35 @@ describe('sub-agent progress', () => {
     expect(waits(all)).toEqual([2, 0, 2]);
   });
 
+  it('does not wait while the main agent continues by itself beside other background work', () => {
+    const { see, all } = progress();
+    const work = { kind: 'background_work' as const, agents: 0, tasks: 1, names: ['CI'] };
+    see(work);
+    see({ ...work, agentWorks: true });
+    see({ kind: 'text_delta', delta: 'The tests passed.' });
+    see(work);
+    expect(waits(all)).toEqual([1, 0, 1]);
+  });
+
+  it('waits again when the main agent, continuing by itself, only waits for a task’s output', () => {
+    const { see, all } = progress();
+    const work = { kind: 'background_work' as const, agents: 0, tasks: 1, names: ['CI'] };
+    see(work);
+    see({ ...work, agentWorks: true });
+    see({ kind: 'step_started', name: 'TaskOutput', tool: true, waits: true });
+    expect(waits(all)).toEqual([1, 0, 1]);
+  });
+
+  it('does not wait on sub-agents while the main agent writes, until it waits for them', () => {
+    const { see, all } = progress();
+    see({ kind: 'text_delta', delta: 'I will start one.' });
+    see(started('a'));
+    see({ kind: 'text_delta', delta: 'Meanwhile, ' });
+    see({ kind: 'text_delta', delta: 'here is the plan.' });
+    see({ kind: 'step_started', name: 'Waiting for sub-agents', tool: true, waits: true });
+    expect(waits(all)).toEqual([1, 0, 1]);
+  });
+
   it('counts a scheduled wakeup as one thing the turn waits on, with its time', () => {
     const { see } = progress();
     const wakesAt = 1_792_680_480_000;

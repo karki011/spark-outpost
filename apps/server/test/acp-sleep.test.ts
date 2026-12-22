@@ -50,11 +50,12 @@ describe('ACP provider when a Claude agent schedules a wakeup', { timeout: 20_00
     expect(replyText(outputs)).toBe(
       'Sleeping until the build is done.\n\nAwake: the build is green.',
     );
-    const [asleep, awake] = waits(outputs);
+    const [asleep, working, awake] = waits(outputs);
     expect(asleep).toMatchObject({ agents: 0, tasks: 0, names: [] });
     expect(asleep?.kind === 'background_work' && asleep.wakesAt).toBeGreaterThan(started);
     expect(awake).toEqual({ kind: 'background_work', agents: 0, tasks: 0, names: [] });
-    expect(waits(outputs)).toHaveLength(2);
+    expect(working).toEqual({ ...awake, agentWorks: true });
+    expect(waits(outputs)).toHaveLength(3);
     const spent = outputs.filter((output) => output.kind === 'usage' && output.costUsd !== null);
     expect(spent.length).toBeGreaterThanOrEqual(2);
   });

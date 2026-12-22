@@ -15,6 +15,7 @@ import {
   type BackgroundWork,
 } from './background-work.ts';
 import { startsAgentCycle } from './agent-cycle.ts';
+import { requestsBeforePrompt } from './cycle-requests.ts';
 import { subagentMark } from './subagent-stream.ts';
 import type { AttachmentFolder } from './attachment-files.ts';
 import { followUpBlocks, TEXT_ONLY } from './conversation-prompt.ts';
@@ -28,6 +29,7 @@ import {
   turnStop,
   type TurnStop,
 } from './turn-stop.ts';
+import { createPromptTaken, type PromptTaken } from './prompt-taken.ts';
 import type { TurnTokens } from './turn-tokens.ts';
 
 type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
@@ -66,6 +68,7 @@ export interface PromptLoop {
   see: (update: acp.SessionUpdate) => Promise<void>;
   background: BackgroundWork | null;
   steers: boolean;
+  readsWhileWorking?: () => boolean;
   steer: (steering: SteerRequests | undefined) => () => void;
   writeUpMs?: number;
   holdCeilingMs?: number;
@@ -73,6 +76,7 @@ export interface PromptLoop {
 }
 
 const WRITE_UP_MS = 15_000;
+const NO_BACKGROUND: BackgroundCount = { agents: 0, tasks: 0, names: [] };
 
 type Woken =
   | { kind: 'message'; message: SessionMessage }
@@ -97,27 +101,33 @@ function readNext(session: PromptLoop['session']): Promise<SessionMessage> {
 
 export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
   const { turn, background, steers } = loop;
-  const inbox = createIdleInbox(
-    background && !steers ? turn.steering : undefined,
-    loop.holdCeilingMs === undefined ? {} : { ceilingMs: loop.holdCeilingMs },
-  );
-  const steering = background ? deliveringWhenIdle(turn.steering, inbox) : turn.steering;
+  const { readsWhileWorking, holdCeilingMs } = loop;
+  const taken = createPromptTaken();
+  const requested = taken.steeringAfter(turn.steering);
+  const inbox = createIdleInbox(background && !steers ? requested : undefined, {
+    ...(readsWhileWorking ? { readsWhileWorking } : {}),
+    ...(holdCeilingMs === undefined ? {} : { ceilingMs: holdCeilingMs }),
+  });
+  const steering = background ? deliveringWhenIdle(requested, inbox) : requested;
   const detach = loop.steer(steering);
   try {
-    return await converse(loop, inbox);
+    return await converse(loop, inbox, taken);
   } finally {
+    taken.answered();
     inbox.close();
     detach();
   }
 }
 
-async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
+async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken): Promise<TurnStop> {
   const { session, signal, mapper, push, background } = loop;
   const aborted = abortion(signal);
+  if (loop.blocks) taken.sent();
   let failure: Promise<never> = loop.blocks ? untilFailure(session.prompt(loop.blocks)) : never;
   let pending = readNext(session);
   let waiting = false;
   let worked = false;
+  let promptedInCycle = false;
   let handedBack = false;
   let delivered: Promise<Woken> = never;
   let quiet: Promise<Woken> = never;
@@ -125,14 +135,17 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
   let writingUp = false;
   let stoppedAs: TurnStop = 'end_turn';
   let shown = '';
+  let counted: BackgroundCount = NO_BACKGROUND;
   let sleeping = false;
 
   const report = (count: BackgroundCount) => {
-    const key = JSON.stringify(count);
+    counted = count;
+    sleeping = count.wakesAt !== undefined;
+    const state = { ...count, ...(waiting && worked ? { agentWorks: true as const } : {}) };
+    const key = JSON.stringify(state);
     if (key === shown) return;
     shown = key;
-    sleeping = count.wakesAt !== undefined;
-    push([{ kind: 'background_work', ...count }]);
+    push([{ kind: 'background_work', ...state }]);
   };
   const sendPrompt = ({ message, receipt }: TakenMessage) => {
     const text = typeof message === 'string' ? message : message.text;
@@ -150,6 +163,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
               }),
       );
     failure = untilFailure(sent);
+    taken.sent();
   };
   const startWaiting = () => {
     waiting = true;
@@ -183,7 +197,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     waiting = false;
     inbox.close();
     delivered = never;
-    if (background) report({ agents: 0, tasks: 0, names: [] });
+    if (background) report(NO_BACKGROUND);
   };
 
   const sendStored = () => {
@@ -214,14 +228,18 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     if (woken.kind === 'delivered') {
       endWriteUp();
       stopWaiting();
-      sendStored();
+      promptedInCycle = sendStored();
       continue;
     }
     pending = readNext(session);
     const { message } = woken;
+    taken.answered();
     if (message.kind === 'stop') {
+      const requests = loop.requests.take();
+      if (promptedInCycle)
+        push(loop.tokens.addCycle(requestsBeforePrompt(requests, message.response.usage), 0));
+      promptedInCycle = false;
       push(loop.tokens.add(message.response, mapper.takeSubagentTokens()));
-      loop.requests.take();
       mapper.stopped(message.response._meta);
       const stop = turnStop(message.response);
       const next = await nextMessage(loop.turn, stop, signal);
@@ -257,7 +275,7 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     }
     if (worked) endWriteUp();
     const count = background?.count();
-    if (count && (count.agents + count.tasks > 0 || sleeping)) report(count);
+    if (count) report(count.agents + count.tasks > 0 || sleeping ? count : counted);
     if (!worked || !endsAgentCycle(message.update)) continue;
     push(loop.tokens.addCycle(loop.requests.take(), mapper.takeSubagentTokens()));
     const next = await nextMessage(loop.turn, 'end_turn', signal);
@@ -274,5 +292,6 @@ async function converse(loop: PromptLoop, inbox: IdleInbox): Promise<TurnStop> {
     }
     inbox.hold(false);
     worked = false;
+    report(background.count());
   }
 }

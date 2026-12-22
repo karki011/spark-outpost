@@ -49,6 +49,7 @@ import { turnGates, turnHandlers, type TurnGates } from './turn-handlers.ts';
 import type { Workspace } from './turn-launch.ts';
 import { nameSession, type SessionName } from './session-name.ts';
 import { assertSignedIn } from './auth-status.ts';
+import { createOpenAsks } from './open-asks.ts';
 import { createRequestLog, runPrompts } from './turn-loop.ts';
 import { stopTasksOnRequest } from './task-stop.ts';
 import type { TurnStop } from './turn-stop.ts';
@@ -155,20 +156,20 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     definition.cli,
   );
   const requests = createRequestLog();
+  const asks = createOpenAsks();
   const folder = createAttachmentFolder(policy !== null);
-  const unbind = connection.bind(
-    turnHandlers({
-      definition,
-      policy,
-      gates,
-      signal,
-      mapper,
-      requests,
-      push,
-      audit: workspace.replay.observer,
-      attachedFiles: () => folder.files(),
-    }),
-  );
+  const handlers = turnHandlers({
+    definition,
+    policy,
+    gates,
+    signal,
+    mapper,
+    requests,
+    push,
+    audit: workspace.replay.observer,
+    attachedFiles: () => folder.files(),
+  });
+  const unbind = connection.bind(asks.watch(handlers));
   try {
     const started = connection.opened()
       ? liveSession(connection)
@@ -298,6 +299,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
       }),
       background: connection.background,
       steers: steeringSupported(init),
+      readsWhileWorking: () => definition.id === 'claude' && !asks.any(),
       steer: (steering) =>
         attachSteering(connection.ctx, init, session.sessionId, steering, { support, folder }),
       ...(context.writeUpMs === undefined ? {} : { writeUpMs: context.writeUpMs }),

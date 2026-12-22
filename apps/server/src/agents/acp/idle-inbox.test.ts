@@ -127,3 +127,17 @@ describe('a message held while the agent runs its own follow-up', () => {
     expect(inbox.take()).toBeNull();
   });
 });
+
+describe('a message for an agent that reads while it works on its own', () => {
+  it('is taken at once, and held only while the agent waits for an answer from the user', () => {
+    let asking = true;
+    const inbox = createIdleInbox(undefined, { readsWhileWorking: () => !asking });
+    inbox.open();
+    inbox.hold(true);
+
+    expect(inbox.deliver('Do it')).toBe('later');
+    asking = false;
+    expect(inbox.deliver('Do it')).toBe(true);
+    expect(inbox.take()?.message).toBe('Do it');
+  });
+});
