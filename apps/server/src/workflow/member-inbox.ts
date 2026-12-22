@@ -22,6 +22,7 @@ import {
 import { steeredAsks, type RecordObservation } from '../threads/steered-ask.ts';
 import type { Append } from './agent-turn.ts';
 import { deliveryRecords, type Acceptance } from './delivery-records.ts';
+import { pollInbox } from './inbox-poll.ts';
 import { deferrals } from './late-inbox.ts';
 import { answerAction, outcomeUnknown } from './message-fate.ts';
 import { runEvents } from './run-events.ts';
@@ -81,7 +82,6 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   let send: Sender | null = null;
   let unsteerable = false;
   const leadsTurn = runId === topRunId;
-  let polling: Promise<void> | null = null;
   let done = false;
   let stopping = false;
   let closed = false;
@@ -383,19 +383,14 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const message = await prompt(claimed);
     if (message !== null) await handOver(claimed, message, sender);
   };
-  const timer = setInterval(() => {
-    polling ??= poll()
-      .catch(() => undefined)
-      .finally(() => {
-        polling = null;
-      });
-  }, options.pollMs);
+  const inboxPoll = pollInbox([runId, topRunId], options.pollMs, poll);
   return {
     cannotSteer() {
       unsteerable = true;
     },
     attach(sender) {
       send = sender;
+      inboxPoll.wake();
       return () => {
         send = null;
       };
@@ -419,10 +414,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     },
     async dispose(stopped = false) {
       done = true;
-      clearInterval(timer);
+      inboxPoll.stop();
       stopping = stopped;
       close();
-      await polling;
+      await inboxPoll.settled();
       await Promise.all(noting);
       if (stopped) leave();
       const giveUp = setTimeout(leave, options.answerWaitMs ?? ANSWER_WAIT_MS);

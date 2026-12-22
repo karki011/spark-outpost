@@ -2,6 +2,7 @@ import { QUEUE_LIMIT, type QueuedMessage } from '@spark-outpost/contracts';
 import { validateQueuedAttachments } from './queued-attachments.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts';
+import { signalChatTurns } from './run-signals.ts';
 import { reopenThread } from './thread-settle.ts';
 
 export class QueueError extends Error {
@@ -181,6 +182,7 @@ async function addInTransaction(
   await assertMessageOwner(db, conversationId, item.id);
   if (added === 1 && !item.origin && !item.sparkRuleCardId) await reopenThread(db, conversationId);
   await rememberRemoteMessage(db, item.id);
+  if (added === 1) await signalChatTurns(db, conversationId);
 }
 
 interface KeptRow {
