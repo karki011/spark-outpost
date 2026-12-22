@@ -161,7 +161,7 @@ async function addInTransaction(
   if ((rows[0]?.count ?? 0) >= QUEUE_LIMIT) {
     throw new QueueError(409, `The queue holds ${QUEUE_LIMIT} messages. Send or remove one first.`);
   }
-  await db.query(
+  const { rowCount: added } = await db.query(
     `INSERT INTO chat_queue (id, conversation_id, position, content,
        spark_rule_card_id, origin, attachment_ids, annotations, from_command)
      SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7, $8
@@ -179,7 +179,7 @@ async function addInTransaction(
     ],
   );
   await assertMessageOwner(db, conversationId, item.id);
-  if (!item.origin && !item.sparkRuleCardId) await reopenThread(db, conversationId);
+  if (added === 1 && !item.origin && !item.sparkRuleCardId) await reopenThread(db, conversationId);
   await rememberRemoteMessage(db, item.id);
 }
 

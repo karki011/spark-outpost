@@ -184,6 +184,11 @@ describe('settling a thread', () => {
       api.conversation_id,
     ]);
     expect(rows).toEqual([{ id: typed }]);
+
+    await addToQueue(t.db, api.conversation_id, { id: typed, content: 'My own words.' });
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(true);
+    await addToQueue(t.db, api.conversation_id, { id: randomUUID(), content: 'One more.' });
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(false);
   });
 
   it('does not keep a reopened thread Working for a message settling ended', async () => {
