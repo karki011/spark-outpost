@@ -427,7 +427,7 @@ export async function runAgentTurn(
       await recordPlanOutput(plans, output, input.projectRoots, secretValues);
       if (output.kind === 'session_settings') {
         for (const settled of await store.recordSessionSettings(lease.runId, output)) {
-          await append(runEvents.approvalDecided(settled)).catch(() => undefined);
+          await words.append(runEvents.approvalDecided(settled)).catch(() => undefined);
         }
       }
       if (output.kind === 'rail_flag') await rails?.record(output.flag);

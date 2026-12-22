@@ -1,4 +1,9 @@
-import { APPROVAL_REQUESTED, EventType, type RunEvent } from '@spark-outpost/contracts';
+import {
+  APPROVAL_DECIDED,
+  APPROVAL_REQUESTED,
+  EventType,
+  type RunEvent,
+} from '@spark-outpost/contracts';
 import type { ProviderOutput } from '../providers/provider.ts';
 import type { Append } from './agent-turn.ts';
 
@@ -10,10 +15,18 @@ export function startsLeadWork(output: ProviderOutput): boolean {
   return false;
 }
 
-function asksForLead(event: RunEvent): boolean {
-  if (event.type !== EventType.CUSTOM || event.name !== APPROVAL_REQUESTED) return false;
-  const card = event.value as { payload?: { subagent?: string } } | null;
-  return !card?.payload?.subagent;
+interface CardChange {
+  id: string;
+  opens: boolean;
+}
+
+function leadCardChange(event: RunEvent): CardChange | null {
+  if (event.type !== EventType.CUSTOM) return null;
+  const card = event.value as { id: string; payload?: { subagent?: string } } | null;
+  if (!card) return null;
+  if (event.name === APPROVAL_DECIDED) return { id: card.id, opens: false };
+  if (event.name !== APPROVAL_REQUESTED || card.payload?.subagent) return null;
+  return { id: card.id, opens: true };
 }
 
 export interface CardReply {
@@ -28,23 +41,24 @@ export interface WordRelease {
 }
 
 export function createWordRelease(append: Append, reply: CardReply): WordRelease {
-  let cardShown = false;
+  const openCards = new Set<string>();
   return {
     async append(event, options) {
-      if (asksForLead(event)) {
-        cardShown = true;
+      const change = leadCardChange(event);
+      if (change?.opens) {
+        openCards.add(change.id);
         await reply.releaseWord();
+      } else if (change) {
+        openCards.delete(change.id);
       }
       return append(event, options);
     },
     async before(output) {
-      if (!startsLeadWork(output)) return;
-      cardShown = false;
-      await reply.releaseWord();
+      if (startsLeadWork(output)) await reply.releaseWord();
     },
     async write(output) {
       await reply.write(output);
-      if (cardShown) await reply.releaseWord();
+      if (openCards.size > 0) await reply.releaseWord();
     },
   };
 }

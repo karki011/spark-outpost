@@ -60,14 +60,22 @@ describe('cards', () => {
     expect(await orderOf(runEvents.stepStarted('Reading'))).toEqual(['event']);
   });
 
-  it('shows the last word of text that arrives after its card, until the lead works again', async () => {
+  it('shows the last word of text that arrives while a card is open, whatever started before it', async () => {
     const { order, words } = recorded();
     const text = { kind: 'text_delta', delta: 'Which colour?' } as const;
     await words.write(text);
     await words.append(card({}));
-    await words.write(text);
     await words.before(command);
     await words.write(text);
-    expect(order).toEqual(['text', 'word', 'event', 'text', 'word', 'word', 'text']);
+    expect(order).toEqual(['text', 'word', 'event', 'word', 'text', 'word']);
+  });
+
+  it('holds the last word again once every open card is answered', async () => {
+    const { order, words } = recorded();
+    await words.append(card({}));
+    await words.append(runEvents.approvalDecided({ id: 'a', payload: {} } as unknown as Approval));
+    order.length = 0;
+    await words.write({ kind: 'text_delta', delta: 'Going on' });
+    expect(order).toEqual(['text']);
   });
 });
