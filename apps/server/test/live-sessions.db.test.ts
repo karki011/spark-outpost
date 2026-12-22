@@ -150,6 +150,7 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
       'custom instructions',
       () => updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' }),
       'End every reply: Over.',
+      1,
     ],
     [
       'an About me line',
@@ -160,13 +161,15 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
           messageId: null,
         }),
       'I prefer tabs.',
+      1,
     ],
     [
       'a delegation tier',
       () => setTierChoice(t.db, t.workspaceId, 'claude', 'light', 'sonnet'),
       'light = Sonnet 5 (model "sonnet")',
+      0,
     ],
-  ])('tells a resumed session once when %s changed since it started', async (_, change, text) => {
+  ])('tells an open chat once when %s changed', async (_, change, text, resumes) => {
     begin();
     const conversationId = await chat();
     expect((await say(conversationId, 'one')).status).toBe('succeeded');
@@ -178,11 +181,34 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
     const replies = (await getConversationDetail(t.db, conversationId))!.messages
       .filter((message) => message.role === 'assistant')
       .map((message) => message.content);
-    expect(log.count('session/resume')).toBe(1);
+    expect(log.count('session/resume')).toBe(resumes);
     expect(replies[0]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
     expect(replies[1]).toContain(CHANGED_INSTRUCTIONS_HEADING);
     expect(replies[1]).toContain(text);
     expect(replies[2]).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+  });
+
+  it('keeps Claude running and names the new branch once after a switch in the user’s checkout', async () => {
+    begin();
+    const root = await gitRepo();
+    try {
+      const { conversationId } = await linkedConversation(t, root);
+      expect((await say(conversationId, 'one', 'default')).status).toBe('succeeded');
+      repo(root, 'checkout', '-qb', 'feature/orders');
+      await say(conversationId, 'two', 'default');
+      await say(conversationId, 'three', 'default');
+
+      const replies = (await getConversationDetail(t.db, conversationId))!.messages
+        .filter((message) => message.role === 'assistant')
+        .map((message) => message.content);
+      expect(replies[1]).toContain(CHANGED_INSTRUCTIONS_HEADING);
+      expect(replies[1]).toContain('Branch: feature/orders');
+      expect(replies[2]).not.toContain('Branch: feature/orders');
+      expect(log.count('initialize')).toBe(1);
+      expect(log.count('session/resume')).toBe(0);
+    } finally {
+      await removeRepo(root);
+    }
   });
 
   it('tells a resumed Codex session too, whose instructions never travel in the session request', async () => {

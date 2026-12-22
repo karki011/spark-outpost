@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -96,6 +96,58 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     } finally {
       useAgentUser(null);
     }
+  });
+
+  it('keeps a changed chat prompt out of the key only for agents that are told in a note', async () => {
+    const workdir = join(dir, 'told-chat');
+    const session = { workdir } as NonNullable<ProviderTurn['session']>;
+    const spark = (chatPrompt: string) => ({
+      displayName: 'Sam',
+      personality: 'facts' as const,
+      agentInstructions: '',
+      chatPrompt,
+    });
+    const changed = async (id: 'claude' | 'codex' | 'acp') => {
+      const agent = { ...options, definition: agentDefinitions[id] };
+      const before = await planLaunch(agent, turn({ session, spark: spark('main') }), false);
+      const after = await planLaunch(agent, turn({ session, spark: spark('feature') }), false);
+      return changedParts(before.key, after.key);
+    };
+    expect(await changed('claude')).toEqual([]);
+    expect(await changed('codex')).toEqual([]);
+    expect(await changed('acp')).toEqual(['instructions']);
+  });
+
+  it('restarts Claude for a change of access even when the chat prompt changes with it', async () => {
+    const project = join(dir, 'project');
+    const linked = join(dir, 'linked');
+    await Promise.all([mkdir(project), mkdir(linked)]);
+    const approvals = { review: async () => ({ outcome: 'cancelled', note: '' }) };
+    const base = {
+      session: { workdir: join(dir, 'chat') },
+      projectRoots: [project],
+      mode: 'do',
+      approvals,
+      changesProject: true,
+      publishes: true,
+    } as unknown as Partial<ProviderTurn>;
+    const prefs = { displayName: 'Sam', personality: 'facts' as const, agentInstructions: '' };
+    const keyOf = async (extra: Partial<ProviderTurn>, chatPrompt = 'after') =>
+      (
+        await planLaunch(
+          options,
+          turn({ ...base, spark: { ...prefs, chatPrompt }, ...extra }),
+          false,
+        )
+      ).key;
+    const before = await keyOf({}, 'before');
+    expect(changedParts(before, await keyOf({}))).toEqual([]);
+    expect(changedParts(before, await keyOf({ projectRoots: [project, linked] }))).toEqual([
+      'roots',
+    ]);
+    expect(changedParts(before, await keyOf({ mode: 'ask' }))).toEqual(['files']);
+    expect(changedParts(before, await keyOf({ publishes: false }))).toEqual(['cannotPush']);
+    expect(changedParts(before, await keyOf({ planning: true }))).toEqual(['session']);
   });
 
   it('starts the agent in the sandbox under the run of the checkout it works in', async () => {
