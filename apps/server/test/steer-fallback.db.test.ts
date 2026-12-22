@@ -7,12 +7,12 @@ import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import { handQueueToWaitingTurn } from '../src/persistence/queue-handoff.ts';
 import { SESSION_CLOSE_REASONS } from '../src/persistence/provider-sessions.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
-import type { Queryable } from '../src/persistence/db.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { requestCancel } from '../src/persistence/runs.ts';
 import { appendRunEvent } from '../src/persistence/run-events.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
+import { duringUnsavedStop, untilBlockedBy } from './lock-support.ts';
 import { connectCliProvider, createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -67,9 +67,6 @@ async function queued(conversationId: string, content: string) {
   await addToQueue(t.db, conversationId, { id, content });
   return id;
 }
-
-const backendPid = async (db: Queryable) =>
-  (await db.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
 
 const contents = async (conversationId: string) =>
   (await listQueue(t.db, conversationId)).map((item) => item.content);
@@ -148,6 +145,17 @@ describe('queued messages while the agent only waits', () => {
     expect(await contents(conversationId)).toEqual(['Typed before']);
   });
 
+  it('leaves the queue alone when a Stop is still being saved', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await queued(conversationId, 'Typed');
+    await duringUnsavedStop(t, runId, async (stopSaved) => {
+      const handed = handQueueToWaitingTurn(t.db, conversationId, runId, []);
+      await stopSaved();
+      expect(await handed).toEqual([]);
+    });
+    expect(await contents(conversationId)).toEqual(['Typed']);
+  });
+
   it('keeps a message that an edit turns into a command during the handoff', async () => {
     const { conversationId, runId } = await waitingTurn();
     await offerCommands(conversationId);
@@ -157,16 +165,7 @@ describe('queued messages while the agent only waits', () => {
       await editor.query('BEGIN');
       await editQueued(editor, conversationId, id, '/context');
       const handed = handQueueToWaitingTurn(t.db, conversationId, runId, []);
-      await expect
-        .poll(async () => {
-          const { rows } = await t.db.query<{ waiting: number }>(
-            `SELECT count(*)::int AS waiting FROM pg_stat_activity
-             WHERE wait_event_type = 'Lock' AND $1 = ANY (pg_blocking_pids(pid))`,
-            [await backendPid(editor)],
-          );
-          return rows[0]?.waiting;
-        })
-        .toBe(1);
+      await untilBlockedBy(t, editor);
       await editor.query('COMMIT');
       expect(await handed).toEqual([]);
     } finally {

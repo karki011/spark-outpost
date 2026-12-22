@@ -5,6 +5,7 @@ import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import { requestCancel } from '../src/persistence/runs.ts';
 import { drainQueue, sendNow, waitingQueues } from '../src/workflow/queue-drain.ts';
+import { duringUnsavedStop } from './lock-support.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -121,6 +122,17 @@ describe('a queue whose last turn the user stopped', () => {
     ]);
   });
 
+  it('sees a Stop that is still being saved', async () => {
+    const { conversationId, runId } = await startChat(t, 'Stopping');
+    const id = await queueOne(conversationId, 'Chosen');
+    await duringUnsavedStop(t, runId, async (stopSaved) => {
+      const sent = sendNow(t.db, conversationId, { id }, target);
+      await stopSaved();
+      expect(await sent).toBe('queued');
+    });
+    expect(await getMemberMessage(t.db, id)).toBeNull();
+  });
+
   it('does not count a message that came back to the queue when the turn stopped', async () => {
     const { conversationId } = await stoppedChat();
     await addToQueue(
@@ -202,6 +214,22 @@ describe('the turn a queued message starts', () => {
          - interval '1 second' WHERE id = $1`,
       [id, runId],
     );
+    expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
+    expect(await turnStartedBy(conversationId, id)).not.toHaveProperty('queuedPlanChange');
+  });
+
+  it('is not a plan change when an older message is sent now while the turn before stops', async () => {
+    const { conversationId, runId } = await startChat(t, 'Add CSV export');
+    const id = await queueOne(conversationId, 'Use tabs instead');
+    await t.db.query(
+      `UPDATE chat_queue SET created_at = (SELECT created_at FROM runs WHERE id = $2)
+         - interval '1 second' WHERE id = $1`,
+      [id, runId],
+    );
+    await requestCancel(t.db, runId);
+    expect(await sendNow(t.db, conversationId, { id }, target)).toBe('queued');
+    await t.db.query(`UPDATE runs SET status = 'cancelled' WHERE id = $1`, [runId]);
+    expect(await waitingQueues(t.db)).toEqual([conversationId]);
     expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
     expect(await turnStartedBy(conversationId, id)).not.toHaveProperty('queuedPlanChange');
   });

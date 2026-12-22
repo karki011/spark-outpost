@@ -43,7 +43,7 @@ export async function handQueueToWaitingTurn(
     if (await chatSparkPaused(client, conversationId)) return [];
     const live = await client.query(
       `SELECT 1 FROM runs WHERE id = $1 AND cancel_requested_at IS NULL
-         AND status IN ('queued', 'running', 'awaiting_approval')`,
+         AND status IN ('queued', 'running', 'awaiting_approval') FOR KEY SHARE`,
       [runId],
     );
     if (live.rowCount !== 1) return [];

@@ -69,10 +69,10 @@ async function lastTurnSucceeded(db: Queryable, conversationId: string): Promise
   return !turn || turn.status === 'succeeded';
 }
 
-const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND q.created_at >= (
+const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (q.after_stop OR q.created_at >= (
   SELECT r.cancel_requested_at FROM runs r
   WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
-  ORDER BY r.created_at DESC LIMIT 1)`;
+  ORDER BY r.created_at DESC LIMIT 1))`;
 
 async function typedAfterStop(db: Queryable, conversationId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>(
@@ -252,13 +252,16 @@ ${text}`;
 }
 
 async function stoppedByUser(client: DbClient, runId: string): Promise<boolean> {
-  const { rowCount } = await client.query(
-    `SELECT 1 FROM runs r WHERE r.id = $1 AND r.cancel_requested_at IS NOT NULL
-       AND NOT EXISTS (
-         SELECT 1 FROM member_messages m WHERE m.run_id = r.id AND m.status = 'interrupting')`,
+  const { rows } = await client.query<{ stopping: boolean }>(
+    `SELECT cancel_requested_at IS NOT NULL AS stopping FROM runs WHERE id = $1 FOR KEY SHARE`,
     [runId],
   );
-  return rowCount === 1;
+  if (!rows[0]?.stopping) return false;
+  const interrupting = await client.query(
+    `SELECT 1 FROM member_messages WHERE run_id = $1 AND status = 'interrupting' LIMIT 1`,
+    [runId],
+  );
+  return interrupting.rowCount === 0;
 }
 
 async function waitsForNextTurn(
@@ -283,9 +286,7 @@ async function waitsForNextTurn(
     await addToQueue(client, conversationId, { ...request, content, fromCommand: command });
   }
   if (stopping) {
-    await client.query('UPDATE chat_queue SET created_at = clock_timestamp() WHERE id = $1', [
-      request.id,
-    ]);
+    await client.query('UPDATE chat_queue SET after_stop = true WHERE id = $1', [request.id]);
   }
   return true;
 }
