@@ -63,6 +63,28 @@ describe('buffering streamed text', () => {
     expect(store.deltas()).toEqual([['a'], ['bcd']]);
   });
 
+  it('writes the first text after another event at once, then batches again', async () => {
+    const store = recorder();
+    const append = bufferingText(store.write);
+    await append(runEvents.textStart('message-1'));
+    await append(text('a'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.deltas()).toEqual([['TEXT_MESSAGE_START'], ['a']]);
+
+    await append(text('b'));
+    await append(runEvents.stepStarted('Edit file'));
+    await append(text('c'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.deltas().slice(2)).toEqual([['b', 'STEP_STARTED'], ['c']]);
+
+    await append(text('d'));
+    await append(text('e'));
+    await vi.advanceTimersByTimeAsync(TEXT_FLUSH_MS - 1);
+    expect(store.writes).toHaveLength(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.deltas().at(-1)).toEqual(['de']);
+  });
+
   it('writes waiting text before any other event, in the same write', async () => {
     const store = recorder();
     const append = bufferingText(store.write);

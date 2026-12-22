@@ -95,6 +95,9 @@ const PREFIXED_TOKEN_RULES: TextRule[] = [
   { kind: 'aws_key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
 ];
 
+export const SECRET_TOKEN_START =
+  /\b(?:eyJ|github_pat_|gh[pousr]_|xox|xapp-|sk-|[rsp]k_|AIza|AKIA|ASIA)/;
+
 const ENCODED_TOKEN_RULES = [JWT_RULE, ...PREFIXED_TOKEN_RULES];
 
 function encodedTokenSpans(decoded: string) {

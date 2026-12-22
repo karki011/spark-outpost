@@ -7,6 +7,7 @@ export {
   redacted,
   REDACTED_MARKER,
   redactText,
+  SECRET_TOKEN_START,
   secretKinds,
   sensitiveFieldKind,
 } from '@spark-outpost/contracts';
