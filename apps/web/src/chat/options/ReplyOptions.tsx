@@ -7,8 +7,9 @@ import { withoutOptionList } from './reply-options.ts';
 import { setShownAsList, useShownAsList } from './shown-as-list.ts';
 import './reply-options.css';
 
-interface OptionReplyProps {
+interface ReplyTextProps {
   text: string;
+  streaming: boolean;
   options: readonly string[];
   runId: string;
   conversationId: string;
@@ -20,7 +21,10 @@ export function askedQuestions(approvals: readonly Approval[]): boolean {
   );
 }
 
-function OptionButtons({ options, conversationId }: Omit<OptionReplyProps, 'text' | 'runId'>) {
+function OptionButtons({
+  options,
+  conversationId,
+}: Pick<ReplyTextProps, 'options' | 'conversationId'>) {
   const hintId = useId();
   return (
     <div
@@ -46,19 +50,22 @@ function OptionButtons({ options, conversationId }: Omit<OptionReplyProps, 'text
   );
 }
 
-export function OptionReply({ text, options, runId, conversationId }: OptionReplyProps) {
+export function ReplyText({ text, streaming, options, runId, conversationId }: ReplyTextProps) {
   const asList = useShownAsList(runId);
+  const offered = options.length > 0;
   return (
     <>
-      <Markdown text={asList ? text : withoutOptionList(text)} />
-      {!asList && <OptionButtons options={options} conversationId={conversationId} />}
-      <button
-        type="button"
-        className="reply-options-toggle"
-        onClick={() => setShownAsList(runId, !asList)}
-      >
-        {asList ? 'Show as buttons' : 'Show as list'}
-      </button>
+      <Markdown text={offered && !asList ? withoutOptionList(text) : text} streaming={streaming} />
+      {offered && !asList && <OptionButtons options={options} conversationId={conversationId} />}
+      {offered && (
+        <button
+          type="button"
+          className="reply-options-toggle"
+          onClick={() => setShownAsList(runId, !asList)}
+        >
+          {asList ? 'Show as buttons' : 'Show as list'}
+        </button>
+      )}
     </>
   );
 }

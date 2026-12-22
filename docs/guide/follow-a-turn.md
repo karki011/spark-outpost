@@ -56,7 +56,7 @@ Select **… → Delete → Confirm delete**; **Undo** restores it.
 
 ## After a turn
 
-Steps fold under **Worked for …**; steered replies don't.
+Steps fold under **Worked for …**, except steered replies; selections stay.
 
 | Under a reply                    | Use it to                                       |
 | -------------------------------- | ----------------------------------------------- |

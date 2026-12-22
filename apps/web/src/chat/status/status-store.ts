@@ -74,19 +74,33 @@ function sameReport(a: LiveReport | undefined, b: LiveInput): boolean {
   );
 }
 
-function outputTime(
-  known: LiveReport | undefined,
-  input: LiveInput,
-  now: () => number,
-): number | null {
-  if (input.outputSeq === undefined) return null;
-  if (known && known.outputSeq === input.outputSeq) return known.outputAt;
-  return now();
+const OUTPUT_PUBLISH_MS = 1_000;
+
+interface SeenOutput {
+  seq: number;
+  at: number;
+}
+
+function onlyOutputMoved(known: LiveReport | undefined, input: LiveInput): boolean {
+  if (known?.outputSeq === undefined || input.outputSeq === undefined) return false;
+  return sameReport({ ...known, outputSeq: input.outputSeq }, input);
 }
 
 export function createStatusStore(now: () => number = Date.now): StatusStore {
   let state: StatusSnapshot = { pending: [], live: [], headsInView: [] };
   const heads = new Map<object | string, string>();
+  const outputs = new Map<string, SeenOutput>();
+  const outputTime = ({ id, outputSeq }: LiveInput): number | null => {
+    if (outputSeq === undefined) {
+      outputs.delete(id);
+      return null;
+    }
+    const seen = outputs.get(id);
+    if (seen?.seq === outputSeq) return seen.at;
+    const at = now();
+    outputs.set(id, { seq: outputSeq, at });
+    return at;
+  };
   const listeners = new Set<() => void>();
   const publish = (next: StatusSnapshot) => {
     state = next;
@@ -111,12 +125,14 @@ export function createStatusStore(now: () => number = Date.now): StatusStore {
     report(input) {
       const known = state.live.find((report) => report.id === input.id);
       if (sameReport(known, input)) return;
+      const outputAt = outputTime(input);
+      if (onlyOutputMoved(known, input) && outputAt! - known!.outputAt! < OUTPUT_PUBLISH_MS) return;
       const since = input.startedAt ?? (known && known.step === input.step ? known.since : now());
-      const outputAt = outputTime(known, input, now);
       const others = state.live.filter((report) => report.id !== input.id);
       publish({ ...state, live: [...others, { ...input, since, outputAt }] });
     },
     forget(id) {
+      outputs.delete(id);
       if (!state.live.some((report) => report.id === id)) return;
       publish({ ...state, live: state.live.filter((report) => report.id !== id) });
     },

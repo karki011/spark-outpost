@@ -2,6 +2,7 @@ import './send.css';
 import { MessageAttachments } from '../attachments/MessageAttachments.tsx';
 import { QuotedText } from '../quotes/QuotedText.tsx';
 import type { PendingSend } from './send-state.ts';
+import { useShownSends } from './shown-sends.ts';
 import type { ChatSends } from './use-chat-send.ts';
 
 function SendStatus({ send, sends }: { send: PendingSend; sends: ChatSends }) {
@@ -33,6 +34,7 @@ function SendStatus({ send, sends }: { send: PendingSend; sends: ChatSends }) {
 }
 
 export function PendingSends({ sends }: { sends: ChatSends }) {
+  useShownSends(sends.pending);
   return sends.pending.map((send) => (
     <div key={send.message.id} className="msg me" data-send={send.phase}>
       <MessageAttachments attachments={send.message.attachments} />

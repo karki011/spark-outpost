@@ -18,10 +18,43 @@ it('keeps the time of the last output until the output moves on', () => {
   clock = 500;
   store.report({ ...report, working: true, step: 'Read a.ts', outputSeq: 3 });
   expect(store.snapshot().live[0]?.outputAt).toBe(100);
+  clock = 1_500;
   store.report({ ...report, working: true, step: 'Read a.ts', outputSeq: 4 });
-  expect(store.snapshot().live[0]?.outputAt).toBe(500);
+  expect(store.snapshot().live[0]?.outputAt).toBe(1_500);
   store.report({ ...report, working: false, step: null });
   expect(store.snapshot().live[0]?.outputAt).toBeNull();
+});
+
+it('publishes moving output at most once a second, and any other change at once', () => {
+  let clock = 0;
+  let published = 0;
+  const store = createStatusStore(() => clock);
+  store.subscribe(() => published++);
+  const writing = { ...report, working: true, step: null };
+  store.report({ ...writing, outputSeq: 1 });
+  for (let seq = 2; seq <= 20; seq++) {
+    clock += 50;
+    store.report({ ...writing, outputSeq: seq });
+  }
+  expect(published).toBe(1);
+  store.report({ ...writing, step: 'Read a.ts', outputSeq: 20 });
+  expect(published).toBe(2);
+  clock = 2_000;
+  store.report({ ...writing, step: 'Read a.ts', outputSeq: 21 });
+  expect(published).toBe(3);
+  expect(store.snapshot().live[0]?.outputAt).toBe(2_000);
+});
+
+it('dates output it held back from when it arrived, not from the next report', () => {
+  let clock = 0;
+  const store = createStatusStore(() => clock);
+  const writing = { ...report, working: true, step: null };
+  store.report({ ...writing, outputSeq: 1 });
+  clock = 400;
+  store.report({ ...writing, outputSeq: 2 });
+  clock = 90_000;
+  store.report({ ...writing, todo: 'Write the tests', outputSeq: 2 });
+  expect(store.snapshot().live[0]?.outputAt).toBe(400);
 });
 
 it('keeps a run in view while any of its heads is, and clears it once none is', () => {

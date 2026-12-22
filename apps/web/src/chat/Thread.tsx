@@ -1,6 +1,6 @@
 import './thread.css';
 import './turn-indent.css';
-import { Fragment, memo, use, useEffect } from 'react';
+import { Fragment, memo, use, useEffect, useState } from 'react';
 import {
   PERMISSION_DO,
   archivedInactiveLine,
@@ -32,6 +32,7 @@ import { useChatFind } from './find/use-chat-find.ts';
 import { QuoteMarks } from './quotes/QuoteMarks.tsx';
 import { QuoteToolbar } from './quotes/QuoteToolbar.tsx';
 import { PendingSends } from './send/PendingSends.tsx';
+import { ShownSendsContext, type ShownSends } from './send/shown-sends.ts';
 import type { ChatSends } from './send/use-chat-send.ts';
 import type { QuotesState } from './quotes/use-quotes.ts';
 import { FollowContext } from './follow-requests.ts';
@@ -64,6 +65,7 @@ export const Thread = memo(function Thread({
   quotes,
 }: ThreadProps) {
   const voice = useVoice();
+  const [shownSends] = useState<ShownSends>(() => new Map());
   usePlanTabOpens(detail);
   const { remote } = useRemoteClient();
   useRestoredAgentTabs(remote ? null : detail.conversation.id);
@@ -191,29 +193,33 @@ export const Thread = memo(function Thread({
               scroller={scroller}
               mountedTurns={turnWindow.mounted.size}
             />
-            <CommandDockContext value={remote ? null : detail.conversation.id}>
-              {foldQuietTicks(roundBlocks(turns)).map((block) => {
-                const runs = block.turns.map((turn) => turn.run);
-                if (block.kind === 'quiet') {
+            <ShownSendsContext value={shownSends}>
+              <CommandDockContext value={remote ? null : detail.conversation.id}>
+                {foldQuietTicks(roundBlocks(turns)).map((block) => {
+                  const runs = block.turns.map((turn) => turn.run);
+                  if (block.kind === 'quiet') {
+                    return (
+                      <QuietTicks key={runs[0]!.id} tick={block.tick} runs={runs} render={turnOf} />
+                    );
+                  }
+                  if (runs.length < 2) return turnOf(runs[0]!);
                   return (
-                    <QuietTicks key={runs[0]!.id} tick={block.tick} runs={runs} render={turnOf} />
+                    <RoundGroups key={runs[0]!.id} detail={detail} runs={runs} render={turnOf} />
                   );
-                }
-                if (runs.length < 2) return turnOf(runs[0]!);
-                return (
-                  <RoundGroups key={runs[0]!.id} detail={detail} runs={runs} render={turnOf} />
-                );
-              })}
-              {topics.after.map((topic) => (
-                <AssistantTopicDivider key={topic.id} topic={topic} />
-              ))}
-              <MemoryNoteLines notes={looseNotes.after} conversationId={chatId} />
-              {detail.conversation.archivedAt && detail.conversation.autoArchivedDays && (
-                <TopicDivider label={archivedInactiveLine(detail.conversation.autoArchivedDays)} />
-              )}
-            </CommandDockContext>
-            <CampMoveOffer detail={detail} />
-            <PendingSends sends={sends} />
+                })}
+                {topics.after.map((topic) => (
+                  <AssistantTopicDivider key={topic.id} topic={topic} />
+                ))}
+                <MemoryNoteLines notes={looseNotes.after} conversationId={chatId} />
+                {detail.conversation.archivedAt && detail.conversation.autoArchivedDays && (
+                  <TopicDivider
+                    label={archivedInactiveLine(detail.conversation.autoArchivedDays)}
+                  />
+                )}
+              </CommandDockContext>
+              <CampMoveOffer detail={detail} />
+              <PendingSends sends={sends} />
+            </ShownSendsContext>
           </div>
         </div>
         <QuoteToolbar scrollerRef={scroller} quotes={quotes} />
