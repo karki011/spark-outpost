@@ -1,6 +1,6 @@
 import { startsWithCommand } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
-import { chatCommands } from './session-commands.ts';
+import { chatCommands } from '../workflow/chat-commands.ts';
 import { chatSparkPaused } from './spark-pause.ts';
 import { runWaitingOn } from './subagents.ts';
 

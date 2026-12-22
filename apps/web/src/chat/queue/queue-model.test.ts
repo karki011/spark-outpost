@@ -72,6 +72,7 @@ describe('queue model', () => {
     expect(canSendNow(command, 'agent-waits', KNOWN)).toBe(false);
     expect(canSendNow(command, 'paused', KNOWN)).toBe(true);
     expect(canSendNow({ ...command, content: '/tmp is full' }, 'waiting', KNOWN)).toBe(true);
+    expect(canSendNow({ ...command, content: '/plan add search' }, 'waiting', [])).toBe(false);
     expect(stripNote('agent-waits', [command], false, KNOWN)).toBe('Sends when this turn ends');
     expect(stripNote('agent-waits', [item('b', 1), command], false, KNOWN)).toBe(
       'Sends to the agent while it waits',

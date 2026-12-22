@@ -16,7 +16,7 @@ import {
 } from '../persistence/chat-queue.ts';
 import { TYPED_BY_USER } from '../persistence/queue-handoff.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
-import { chatCommands } from '../persistence/session-commands.ts';
+import { chatCommands } from './chat-commands.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
 import { reopenThread } from '../persistence/thread-settle.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';

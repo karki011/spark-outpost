@@ -5,12 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addToQueue, listQueue } from '../src/persistence/chat-queue.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import { handQueueToWaitingTurn } from '../src/persistence/queue-handoff.ts';
+import { SESSION_CLOSE_REASONS } from '../src/persistence/provider-sessions.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { appendRunEvent } from '../src/persistence/run-events.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
-import { createTestDb, startChat, type TestDb } from './support.ts';
+import { connectCliProvider, createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
 const target = async () => ({ provider: 'fake' });
@@ -38,16 +39,20 @@ async function waitingTurn() {
   return { ...chat, lease };
 }
 
-async function offerCommands(conversationId: string) {
+async function offerCommands(conversationId: string, closeReason: string | null = null) {
+  await connectCliProvider(t, 'claude');
   await t.db.query(
     `INSERT INTO provider_sessions
-       (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, available_commands)
-     VALUES ($1, $2, 'claude', 'chat:chat', $3, '/work', 'h', $4::jsonb)`,
+       (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, available_commands,
+        closed_at, close_reason)
+     VALUES ($1, $2, 'claude', 'chat:chat', $3, '/work', 'h', $4::jsonb,
+       CASE WHEN $5::text IS NULL THEN NULL ELSE now() END, $5)`,
     [
       randomUUID(),
       conversationId,
       randomUUID(),
       JSON.stringify([{ name: 'context', description: '', hint: null }]),
+      closeReason,
     ],
   );
 }
@@ -93,6 +98,16 @@ describe('queued messages while the agent only waits', () => {
     expect(await sendNow(t.db, conversationId, sent, target)).toBe('queued');
     expect(await contents(conversationId)).toEqual(['/context', 'After', '/context']);
     expect(await getMemberMessage(t.db, sent.id)).toBeNull();
+  });
+
+  it('holds /plan whatever the agent offers, and no command of a session that was closed', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId, SESSION_CLOSE_REASONS.fresh);
+    const plan = { id: randomUUID(), content: '/plan add search' };
+    expect(await sendNow(t.db, conversationId, plan, target)).toBe('queued');
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
+    const gone = { id: randomUUID(), content: '/context' };
+    expect(await sendNow(t.db, conversationId, gone, target)).toBe('steering');
   });
 
   it('hands over a message that starts with a path, not a command', async () => {

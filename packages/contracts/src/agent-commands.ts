@@ -69,6 +69,7 @@ export function commandKey(name: string): string {
 }
 
 const FIRST_WORD = /^\s*\/(\S+)/;
+const PLAN_COMMAND = 'plan';
 
 export function startsWithCommand(
   text: string,
@@ -77,7 +78,7 @@ export function startsWithCommand(
   const name = FIRST_WORD.exec(text)?.[1];
   if (name === undefined) return false;
   const key = commandKey(name);
-  return commands.some((command) => commandKey(command.name) === key);
+  return key === PLAN_COMMAND || commands.some((command) => commandKey(command.name) === key);
 }
 
 export function blockedReason(name: string): string | null {
