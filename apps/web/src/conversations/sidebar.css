@@ -356,7 +356,7 @@
   }
 }
 
-@media (max-width: 1411px) {
+@media (max-width: 1240px) {
   .side,
   .side-in {
     width: min(var(--side-w, 280px), var(--side-cap));

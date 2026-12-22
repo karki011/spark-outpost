@@ -302,6 +302,10 @@
     padding-right: 28px;
   }
 
+  .side-in .row:has(> .rgrip) .row-open:has(.row-pr) {
+    padding-right: calc(var(--row-acts) - 12px - var(--space-2));
+  }
+
   .row > .rgrip,
   .row > .rmenu {
     position: absolute;

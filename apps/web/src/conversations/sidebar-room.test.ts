@@ -66,8 +66,8 @@ describe('dockedSideWidth', () => {
   it('tracks the docked CSS widths across laptop and compact breakpoints', () => {
     expect(dockedSideWidth(null, 300, 1000)).toBe(248);
     expect(dockedSideWidth(null, 300, 1001)).toBe(280);
-    expect(dockedSideWidth(null, 300, 1411)).toBe(280);
-    expect(dockedSideWidth(null, 300, 1412)).toBe(300);
+    expect(dockedSideWidth(null, 300, 1240)).toBe(280);
+    expect(dockedSideWidth(null, 300, 1241)).toBe(300);
   });
 
   it('caps the saved width at the responsive sidebar limit', () => {
