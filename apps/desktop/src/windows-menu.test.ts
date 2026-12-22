@@ -15,6 +15,7 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     selectCamp: () => undefined,
     toggleSidebar: () => undefined,
     switchChat: () => undefined,
+    find: () => undefined,
     sendFeedback: () => undefined,
     exportDiagnostics: () => undefined,
     showLogs: () => undefined,
@@ -61,7 +62,42 @@ const MAC_MENU = [
       'Print… CommandOrControl+P',
     ],
   ],
-  'editMenu',
+  [
+    'editMenu',
+    [
+      'undo',
+      'redo',
+      'separator',
+      'cut',
+      'copy',
+      'paste',
+      'pasteAndMatchStyle',
+      'delete',
+      'selectAll',
+      'separator',
+      [
+        'Find',
+        [
+          'Find… CommandOrControl+F',
+          'Find Next CommandOrControl+G',
+          'Find Previous Shift+CommandOrControl+G',
+          'Use Selection for Find CommandOrControl+E',
+        ],
+      ],
+      'separator',
+      [
+        'Substitutions',
+        [
+          'showSubstitutions',
+          'separator',
+          'toggleSmartQuotes',
+          'toggleSmartDashes',
+          'toggleTextReplacement',
+        ],
+      ],
+      ['Speech', ['startSpeaking', 'stopSpeaking']],
+    ],
+  ],
   [
     'Format',
     [
@@ -146,6 +182,27 @@ describe('menuTemplateFor', () => {
     const helpItems = help!.submenu as MenuItemConstructorOptions[];
     expect(helpItems.map((item) => item.label)).toContain('Show &Logs in File Explorer');
     expect(helpItems.at(-1)!.role).toBe('about');
+  });
+
+  it('keeps every stock Edit item on Windows and adds Find with its Windows keys', () => {
+    expect(shape([windowsMenuTemplate(actions())[1]!])).toEqual([
+      [
+        'editMenu',
+        [
+          'undo',
+          'redo',
+          'separator',
+          'cut',
+          'copy',
+          'paste',
+          'delete',
+          'separator',
+          'selectAll',
+          'separator',
+          ['Find', ['Find… Control+F', 'Find Next F3', 'Find Previous Shift+F3']],
+        ],
+      ],
+    ]);
   });
 
   it('turns off Settings and Print while Spark is locked', () => {

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BrowserShortcut } from '@spark-outpost/contracts';
+import { BROWSER_FIND_MAX, type BrowserShortcut } from '@spark-outpost/contracts';
 import { net, type FakeContents } from './electron.fixture.ts';
 import { BrowserPanes } from './panes.ts';
+import { PageFinds, routePageShortcut } from './tab-keys.ts';
 import type { PaneTab } from './tab.ts';
 
 vi.mock('electron', async () => (await import('./electron.fixture.ts')).fakeElectron);
@@ -88,6 +89,90 @@ describe('pane tab keys and clipboard writes', () => {
       [tab, 'copy_url'],
       [tab, 'next_tab'],
     ]);
+  });
+
+  it('leaves the find keys to the Mac menu, and takes them itself elsewhere', async () => {
+    const { tab, contents } = await opened();
+    const next = mac ? key('KeyG') : key('F3', { control: false });
+    expect(pressed(contents, key('KeyF'))).toBe(!mac);
+    expect(pressed(contents, next)).toBe(!mac);
+    expect(pressed(contents, { ...next, shift: true })).toBe(!mac);
+    expect(pressed(contents, key('KeyE'))).toBe(false);
+    expect(shortcuts).toEqual(
+      mac
+        ? []
+        : [
+            [tab, 'find'],
+            [tab, 'find_next'],
+            [tab, 'find_previous'],
+          ],
+    );
+  });
+
+  describe('finding in the focused page', () => {
+    function routed(tab: PaneTab) {
+      const finds = new PageFinds();
+      const did: unknown[] = [];
+      const press = (shortcut: BrowserShortcut) =>
+        routePageShortcut(tab, shortcut, {
+          finds,
+          focusWindow: () => did.push('focus window'),
+          log: (line) => did.push(line),
+          send: (event) => did.push(event),
+        });
+      return { finds, did, press };
+    }
+
+    const select = (value: string) => {
+      net.answer = (method) => {
+        if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main' } } };
+        if (method === 'Page.createIsolatedWorld') return { executionContextId: 1 };
+        return method === 'Runtime.evaluate' ? { result: { value } } : {};
+      };
+    };
+
+    it('leaves the focus in the page while stepping, and moves it when the bar needs text', async () => {
+      const { tab } = await opened();
+      const { finds, did, press } = routed(tab);
+      press('find_next');
+      expect(did.splice(0)).toEqual(['focus window', { shortcut: 'find_next' }]);
+      finds.note({ command: 'find', tabId: tab.id, text: 'a', forward: true, next: false });
+      press('find_next');
+      press('find_previous');
+      expect(did.splice(0)).toEqual([{ shortcut: 'find_next' }, { shortcut: 'find_previous' }]);
+      finds.note({ command: 'stop_find', tabId: tab.id });
+      press('find_previous');
+      press('find');
+      expect(did).toEqual([
+        'focus window',
+        { shortcut: 'find_previous' },
+        'focus window',
+        { shortcut: 'find' },
+      ]);
+    });
+
+    it('sends the first line of the page selection, cut to the limit, without moving focus', async () => {
+      const { tab } = await opened();
+      const { did, press } = routed(tab);
+      select('  pine camp \nsecond line');
+      press('find_selection');
+      await vi.waitFor(() =>
+        expect(did).toEqual([{ shortcut: 'find_selection', text: 'pine camp' }]),
+      );
+      select('x'.repeat(BROWSER_FIND_MAX + 20));
+      press('find_selection');
+      await vi.waitFor(() => expect(did).toHaveLength(2));
+      expect((did[1] as { text: string }).text).toHaveLength(BROWSER_FIND_MAX);
+    });
+
+    it('sends nothing when the page has no selection', async () => {
+      const { tab } = await opened();
+      const { did, press } = routed(tab);
+      select('   ');
+      press('find_selection');
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(did).toEqual([]);
+    });
   });
 
   it('leaves close and reload to the app menu, which finds the focused tab', async () => {

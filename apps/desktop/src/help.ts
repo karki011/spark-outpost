@@ -147,6 +147,7 @@ export function startHelp(options: HelpOptions): Help {
           selectCamp: () => toMainWindow(IPC.menuCommand, 'select-camp'),
           toggleSidebar: () => toMainWindow(IPC.menuCommand, TOGGLE_SIDEBAR_COMMAND),
           switchChat: (by) => toMainWindow(IPC.menuCommand, SWITCH_CHAT_COMMANDS[by]),
+          find: (command) => toMainWindow(IPC.menuCommand, command),
           sendFeedback: () => options.openSettings('feedback'),
           exportDiagnostics: () => void exportFromMenu(options),
           showLogs: () => void showLogs(options.logsFolder),

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BROWSER_FIND_MAX, type BrowserCommand } from '@spark-outpost/contracts';
-import { CloseIcon } from '../tasks/TaskIcons.tsx';
-import { foundLabel, type FoundCount } from '../ui/find-count.ts';
-import { ArrowDownIcon, ArrowUpIcon } from '../ui/icons.tsx';
+import { FindBar as SharedFindBar } from '../ui/FindBar.tsx';
+import type { FoundCount } from '../ui/find-count.ts';
+import type { FindRequest } from '../ui/find-request.ts';
+import { useStableCallback } from '../ui/use-stable-callback.ts';
 
 export interface PageFinder {
   send(command: Extract<BrowserCommand, { command: 'find' | 'stop_find' }>): void;
@@ -12,7 +13,7 @@ export interface PageFinder {
 interface FindBarProps {
   finder: PageFinder;
   tabId: string;
-  request: number;
+  request: FindRequest;
   onClose(): void;
 }
 
@@ -22,72 +23,48 @@ function useFound(finder: PageFinder, tabId: string): FoundCount | null {
   return found;
 }
 
+function requestedText(request: FindRequest, text: string): string {
+  return request.kind === 'selection' ? (request.text ?? '').slice(0, BROWSER_FIND_MAX) : text;
+}
+
 export function FindBar({ finder, tabId, request, onClose }: FindBarProps) {
   const [text, setText] = useState('');
-  const input = useRef<HTMLInputElement>(null);
+  const [taken, setTaken] = useState<FindRequest | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const found = useFound(finder, tabId);
 
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, [request]);
-
-  useEffect(() => () => finder.send({ command: 'stop_find', tabId }), [finder, tabId]);
+  if (taken !== request) {
+    setTaken(request);
+    setText(requestedText(request, text));
+    const steps = request.kind === 'next' || request.kind === 'previous';
+    if (request.kind === 'open' || (steps && text === '')) setFocusRequest(focusRequest + 1);
+  }
 
   const find = (value: string, forward: boolean, next: boolean) => {
     if (value === '') finder.send({ command: 'stop_find', tabId });
     else finder.send({ command: 'find', tabId, text: value, forward, next });
   };
+  const answer = useStableCallback(({ kind }: FindRequest) => {
+    if (kind === 'open' || text === '') return;
+    find(text, kind !== 'previous', kind !== 'selection');
+  });
+
+  useEffect(() => () => finder.send({ command: 'stop_find', tabId }), [finder, tabId]);
+  useEffect(() => answer(request), [answer, request]);
 
   return (
-    <div className="bp-find" role="search" aria-label="Find in page">
-      <input
-        ref={input}
-        className="inp bp-find-input"
-        type="search"
-        aria-label="Find in page"
-        placeholder="Find in page"
-        maxLength={BROWSER_FIND_MAX}
-        spellCheck={false}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          find(event.target.value, true, false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            onClose();
-          } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            find(text, !event.shiftKey, true);
-          }
-        }}
-      />
-      <span className="bp-find-count" role="status">
-        {foundLabel(text, found)}
-      </span>
-      <button
-        type="button"
-        className="icon-btn bp-tool"
-        aria-label="Previous match"
-        disabled={text === ''}
-        onClick={() => find(text, false, true)}
-      >
-        <ArrowUpIcon />
-      </button>
-      <button
-        type="button"
-        className="icon-btn bp-tool"
-        aria-label="Next match"
-        disabled={text === ''}
-        onClick={() => find(text, true, true)}
-      >
-        <ArrowDownIcon />
-      </button>
-      <button type="button" className="icon-btn bp-tool" aria-label="Close find" onClick={onClose}>
-        <CloseIcon />
-      </button>
-    </div>
+    <SharedFindBar
+      label="Find in page"
+      text={text}
+      found={found}
+      maxLength={BROWSER_FIND_MAX}
+      focusRequest={focusRequest}
+      onText={(value) => {
+        setText(value);
+        find(value, true, false);
+      }}
+      onStep={(direction) => find(text, direction === 1, true)}
+      onClose={onClose}
+    />
   );
 }

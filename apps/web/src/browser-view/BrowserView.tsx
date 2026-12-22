@@ -15,7 +15,13 @@ import { MAC } from '../ui/shortcuts.ts';
 import { defaultBrowserUrl, openInDefaultBrowser } from '../browser/chat-links.ts';
 import { useCopiedUrl } from '../browser/CopiedUrl.tsx';
 import { FindBar } from '../browser/FindBar.tsx';
-import { chromeShortcut, runPaneShortcut, type PaneCommands } from '../browser/pane-shortcuts.ts';
+import {
+  chromeShortcut,
+  runPaneShortcut,
+  usePageFinding,
+  type PaneCommands,
+  type PaneShortcutUi,
+} from '../browser/pane-shortcuts.ts';
 import { tabLabel } from '../browser/tab-label.ts';
 import {
   recheckNativePlacement,
@@ -57,7 +63,10 @@ function viewCommands(profile: BrowserProfile): PaneCommands {
   };
 }
 
-function useViewShortcuts(profile: BrowserProfile, run: (shortcut: BrowserShortcut) => void) {
+function useViewShortcuts(
+  profile: BrowserProfile,
+  run: (shortcut: BrowserShortcut, text?: string) => void,
+) {
   const latest = useRef(run);
   useEffect(() => {
     latest.current = run;
@@ -67,7 +76,9 @@ function useViewShortcuts(profile: BrowserProfile, run: (shortcut: BrowserShortc
     if (!view) return;
     return view.onShortcut((raw) => {
       const event = browserViewShortcutEventSchema.safeParse(raw);
-      if (event.success && event.data.profile === profile) latest.current(event.data.shortcut);
+      if (event.success && event.data.profile === profile) {
+        latest.current(event.data.shortcut, event.data.text);
+      }
     });
   }, [profile]);
 }
@@ -170,26 +181,24 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
     openDock({ tabId: intent.tabId, page, selection: intent.selection, link: intent.link }),
   );
   const [bar, setBar] = useState<BarMode | null>(null);
-  const [finding, setFinding] = useState<{ tabId: string; request: number } | null>(null);
+  const { finding, findIn, closeFind } = usePageFinding();
   const [copied, flashCopied] = useCopiedUrl();
   const finder = useMemo(() => viewFinder(profile), [profile]);
   const found = finding && [peek, tab].find((page) => page?.id === finding.tabId);
-  const runShortcut = (shortcut: BrowserShortcut) => {
+  const runShortcut = (shortcut: BrowserShortcut, text?: string) => {
     if (shortcut === 'new_tab' || shortcut === 'focus_address') {
       setBar(shortcut === 'new_tab' ? 'new' : 'here');
       return;
     }
     const keyTabs = peek ? [{ ...peek, active: true }] : tabs;
-    runPaneShortcut(commands, keyTabs, shortcut, {
+    const ui: PaneShortcutUi = {
       focusAddress,
-      openFind: () => {
-        const page = peek ?? tab;
-        if (page) setFinding((open) => ({ tabId: page.id, request: (open?.request ?? 0) + 1 }));
-      },
+      find: findIn(peek ?? tab),
       copiedUrl: flashCopied,
       newChat: () => (dock ? setDock(null) : openDock()),
       askSpark: openAsk,
-    });
+    };
+    runPaneShortcut(commands, keyTabs, shortcut, ui, text);
   };
   useViewShortcuts(profile, runShortcut);
   const toggleChat = () => (dock ? setDock(null) : openDock());
@@ -274,7 +283,7 @@ export function BrowserView({ onOpenChat }: BrowserViewProps) {
             tabId={found.id}
             request={finding.request}
             onClose={() => {
-              setFinding(null);
+              closeFind();
               sendViewCommand(profile, { command: 'focus', tabId: found.id });
             }}
           />

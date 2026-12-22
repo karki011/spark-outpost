@@ -1,4 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron';
+import { editMenu } from './edit-menu.ts';
 import { formatMenu } from './format-menu.ts';
 import {
   appMenuTemplate,
@@ -102,7 +103,7 @@ function helpMenu(actions: HelpActions): MenuItemConstructorOptions {
 export function windowsMenuTemplate(actions: HelpActions): MenuItemConstructorOptions[] {
   return [
     fileMenu(actions),
-    { role: 'editMenu', label: '&Edit' },
+    { ...editMenu(actions, 'windows'), label: '&Edit' },
     viewMenu(actions),
     formatMenu(!actions.locked, 'F&ormat'),
     helpMenu(actions),

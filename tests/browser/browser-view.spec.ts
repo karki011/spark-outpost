@@ -243,13 +243,18 @@ test('find in page and Copied URL work in the Browser view', async ({ page }) =>
   await openBrowserView(page);
   await pushView(page, [{ title: 'Example Domain', url: 'https://example.com/', active: true }]);
   const main = page.getByRole('main', { name: 'Example Domain' });
-  const shortcut = (name: string) =>
-    page.evaluate((wanted) => {
-      (window as unknown as { browserViewShortcut: (event: unknown) => void }).browserViewShortcut({
-        profile: 'personal',
-        shortcut: wanted,
-      });
-    }, name);
+  const shortcut = (name: string, text?: string) =>
+    page.evaluate(
+      (wanted) => {
+        (
+          window as unknown as { browserViewShortcut: (event: unknown) => void }
+        ).browserViewShortcut({
+          profile: 'personal',
+          ...wanted,
+        });
+      },
+      { shortcut: name, ...(text === undefined ? {} : { text }) },
+    );
 
   await shortcut('find');
   const find = main.getByRole('search', { name: 'Find in page' });
@@ -257,6 +262,12 @@ test('find in page and Copied URL work in the Browser view', async ({ page }) =>
   await expect
     .poll(async () => (await viewCommands(page)).at(-1))
     .toMatchObject({ profile: 'personal', command: { command: 'find', text: 'domain' } });
+  await shortcut('find_previous');
+  await expect
+    .poll(async () => (await viewCommands(page)).at(-1))
+    .toMatchObject({ command: { command: 'find', text: 'domain', forward: false, next: true } });
+  await shortcut('find_selection', 'example');
+  await expect(find.getByRole('searchbox')).toHaveValue('example');
   await find.getByRole('button', { name: 'Close find' }).click();
   await expect(find).toHaveCount(0);
 
