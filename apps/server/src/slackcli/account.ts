@@ -8,6 +8,8 @@ const SIGN_IN_SECONDS = 300;
 const whoamiSchema = z.object({
   status: z.enum(['ok', 'auth_failed', 'unreachable']).optional(),
   auth_type: z.string().nullish(),
+  profile: z.string().nullish(),
+  source: z.string().nullish(),
   user_id: z.string().nullish(),
   workspace_id: z.string().nullish(),
   error: z.object({ http_status: z.number().optional() }).nullish().catch(null),

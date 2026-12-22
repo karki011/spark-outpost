@@ -2,7 +2,9 @@ import type * as Loader from 'tsx/esm/api';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
-import { isAbsolute } from 'node:path';
+import { stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
 import { commandOptions, READS } from './operations.ts';
 
@@ -53,7 +55,19 @@ async function diagnosticTail(stream: NodeJS.ReadableStream) {
   return tail;
 }
 
+async function workspaceRevision() {
+  try {
+    const info = await stat(join(homedir(), '.config', 'slackcli', 'workspaces.json'), {
+      bigint: true,
+    });
+    return [info.dev, info.ino, info.ctimeNs, info.size].join('/');
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : null;
+  }
+}
+
 async function read() {
+  const revision = await workspaceRevision();
   const child = spawn(file, args, { stdio: ['inherit', 'pipe', 'pipe'] });
   let output = false;
   child.stdout.once('data', () => {
@@ -65,7 +79,7 @@ async function read() {
     child.once('close', (code) => resolve(code ?? 1));
   });
   const [code, diagnostic] = await Promise.all([closed, diagnosticTail(child.stderr)]);
-  return { code, diagnostic, expired: code !== 0 && !output && refused(diagnostic) };
+  return { revision, code, diagnostic, expired: code !== 0 && !output && refused(diagnostic) };
 }
 
 async function main() {
@@ -105,7 +119,9 @@ async function main() {
         }).catch(() => undefined);
       });
     },
-    attempt !== null,
+    attempt
+      ? async () => attempt.revision !== null && (await workspaceRevision()) === attempt.revision
+      : undefined,
   ).catch(() => null);
   if (!ready) {
     if (attempt) process.stderr.write(attempt.diagnostic);

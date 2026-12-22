@@ -18,7 +18,7 @@ The card shows the workspace and name you signed in with. It offers **Update sla
 
 ## If Slack stops responding
 
-On Mac and Linux, Spark checks the Slack account before a chat command. If Slack rejects a browser session, Spark tries to restore it once in the background using slackcli’s existing browser profile.
+On Mac and Linux, common reads go straight to Slack. Spark checks your account before writes and retries. If your rules allow Slack sign-in, Spark can refresh expired browser sessions. Otherwise, sign in again in Settings.
 
 The workspace and user must match before work continues. If that fails, choose **Sign in to Slack** again.
 

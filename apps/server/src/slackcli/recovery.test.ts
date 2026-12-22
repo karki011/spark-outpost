@@ -10,13 +10,20 @@ import { agentLauncher } from './launcher.ts';
 import { prepareSession, refreshOnce } from './recovery.ts';
 
 const failed = {
+  profile: 'T1-2',
   workspace_id: 'T1',
   user_id: 'U1',
   auth_type: 'browser',
   status: 'unreachable',
   error: { http_status: 403 },
 };
-const ok = { workspace_id: 'T1', user_id: 'U1', auth_type: 'browser', status: 'ok' };
+const ok = {
+  profile: 'T1-2',
+  workspace_id: 'T1',
+  user_id: 'U1',
+  auth_type: 'browser',
+  status: 'ok',
+};
 const send = ['messages', 'send', '--message', 'hello'];
 
 it('recognizes both reported whoami errors and keeps network failures separate', () => {
@@ -42,20 +49,23 @@ it('checks the selected account and puts the workspace flag after the subcommand
       '--json',
       ...(workspace.length ? ['--workspace', 'T1'] : []),
     ]);
-    expect(args).toEqual([...send, ...(workspace.length ? workspace : ['--workspace', 'T1'])]);
+    expect(args).toEqual([...send, '--workspace', 'T1-2']);
   }
 });
 
-it.each([failed, { ...ok, user_id: 'other' }, { ...ok, workspace_id: 'other' }, null])(
-  'stops on a failed refresh or changed identity %j',
-  async (after) => {
-    const run = vi
-      .fn()
-      .mockResolvedValueOnce(JSON.stringify(failed))
-      .mockResolvedValueOnce(JSON.stringify(after));
-    expect(await prepareSession('cli', send, run, vi.fn())).toBeNull();
-  },
-);
+it.each([
+  failed,
+  { ...ok, profile: 'T1' },
+  { ...ok, user_id: 'other' },
+  { ...ok, workspace_id: 'other' },
+  null,
+])('stops on a failed refresh or changed identity %j', async (after) => {
+  const run = vi
+    .fn()
+    .mockResolvedValueOnce(JSON.stringify(failed))
+    .mockResolvedValueOnce(JSON.stringify(after));
+  expect(await prepareSession('cli', send, run, vi.fn())).toBeNull();
+});
 
 it('does not launch a browser on an ambiguous error, non-browser account or outage', async () => {
   for (const account of [
@@ -123,7 +133,7 @@ esac
       expect(slackcliUses(`"${launcher}" auth login-auto`)).toEqual(['sign_in']);
       await expect(promisify(execFile)(launcher, send)).rejects.toMatchObject({ code: 7 });
       expect(await readFile(log, 'utf8')).toBe(
-        'refresh\nmessages send --message hello --workspace T1\n',
+        'refresh\nmessages send --message hello --workspace T1-2\n',
       );
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -135,7 +145,11 @@ it('distinguishes operands, selectors and end of options', async () => {
   for (const value of ['--workspace', '--workspace=other', '--', '--help', '-h']) {
     const run = vi.fn().mockResolvedValue(JSON.stringify(ok));
     const args = ['messages', 'send', '--message', value, '--workspace=T1'];
-    expect(await prepareSession('cli', args, run, vi.fn())).toEqual(args);
+    expect(await prepareSession('cli', args, run, vi.fn())).toEqual([
+      ...args.slice(0, -1),
+      '--workspace',
+      'T1-2',
+    ]);
     expect(run.mock.calls[0]?.[1]).toEqual(['auth', 'whoami', '--json', '--workspace', 'T1']);
   }
   const run = vi
@@ -145,7 +159,7 @@ it('distinguishes operands, selectors and end of options', async () => {
   expect(await prepareSession('cli', [...send, '--', '--workspace'], run, vi.fn())).toEqual([
     ...send,
     '--workspace',
-    'T1',
+    'T1-2',
     '--',
     '--workspace',
   ]);
@@ -218,14 +232,28 @@ esac
         'emoji list --json',
         'auth whoami --json',
         'auth login-auto --headless --timeout 20',
-        'auth whoami --json',
-        'emoji list --json --workspace T1',
+        'auth whoami --json --workspace T1-2',
+        'emoji list --json --workspace T1-2',
         'emoji get --json',
         'auth whoami --json',
-        'emoji get --json --workspace T1',
+        'emoji get --json --workspace T1-2',
       ]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
   },
 );
+
+it('refuses to retry when the CLI account configuration changed during a read', async () => {
+  const refresh = vi.fn();
+  expect(
+    await prepareSession(
+      'cli',
+      ['team', 'info', '--json'],
+      async () => JSON.stringify(ok),
+      refresh,
+      async () => false,
+    ),
+  ).toBeNull();
+  expect(refresh).not.toHaveBeenCalled();
+});

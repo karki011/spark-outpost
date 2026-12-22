@@ -1,37 +1,32 @@
 import { commandOptions } from './operations.ts';
-import { open, stat, unlink, readdir } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { identity, type RunSlackcli } from './account.ts';
 
 export async function refreshOnce(dir: string, refresh: () => Promise<void>) {
-  const now = Date.now();
-  const minute = Math.floor(now / 60000);
-  const lock = join(dir, 'refresh-' + minute);
-  const previous = join(dir, 'refresh-' + (minute - 1));
-  const prior = await stat(previous).catch(() => null);
-  if (prior && now - prior.mtimeMs < 60000) return waitForLogin(previous);
-  const handle = await open(lock, 'wx', 0o600).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== 'EEXIST') throw error;
-    return null;
-  });
-  if (!handle) return waitForLogin(lock);
+  const db = new DatabaseSync(join(dir, 'refresh.sqlite'));
   try {
-    for (const name of await readdir(dir)) {
-      const slot = /^refresh-(\d+)$/.exec(name);
-      if (slot && Number(slot[1]) < minute - 1) await unlink(join(dir, name)).catch(() => {});
+    db.exec('PRAGMA busy_timeout=0');
+    const deadline = Date.now() + 33000;
+    for (;;) {
+      try {
+        db.exec('BEGIN IMMEDIATE');
+        break;
+      } catch (error) {
+        if ((error as { errcode?: number }).errcode !== 5 || Date.now() >= deadline) throw error;
+        await delay(200);
+      }
     }
-    await refresh();
+    db.exec('CREATE TABLE IF NOT EXISTS cooldown (id INTEGER PRIMARY KEY, at_ms INTEGER)');
+    const last = db.prepare('SELECT at_ms FROM cooldown WHERE id=1').get();
+    if (!last || Date.now() - Number(last.at_ms) >= 60000) {
+      await refresh();
+      db.prepare('INSERT OR REPLACE INTO cooldown VALUES(1,?)').run(Date.now());
+    }
+    db.exec('COMMIT');
   } finally {
-    await handle.writeFile('done').finally(() => handle.close());
-  }
-}
-
-async function waitForLogin(lock: string) {
-  for (let i = 0; i < 80; i++) {
-    const info = await stat(lock).catch(() => null);
-    if (!info || info.size || Date.now() - info.mtimeMs > 32000) return;
-    await delay(400);
+    db.close();
   }
 }
 
@@ -40,40 +35,34 @@ export async function prepareSession(
   args: string[],
   run: RunSlackcli,
   refresh: () => Promise<void>,
-  retryRead = false,
+  retryRead?: () => Promise<boolean>,
 ) {
   const selection = commandOptions(args);
   if ('error' in selection) return null;
-  const { workspace, stop } = selection;
-  const who = async () =>
+  const { workspace, stop, index } = selection;
+  const who = async (selector = workspace) =>
     identity(
-      await run(file, [
-        'auth',
-        'whoami',
-        '--json',
-        ...(workspace ? ['--workspace', workspace] : []),
-      ]),
+      await run(file, ['auth', 'whoami', '--json', ...(selector ? ['--workspace', selector] : [])]),
     );
   const before = await who();
-  const pinned = (id: string) => (workspace ? args : args.toSpliced(stop, 0, '--workspace', id));
-  if (before?.status === 'ok') {
-    if (!retryRead) return args;
-    return before.workspace_id && before.user_id ? pinned(before.workspace_id) : null;
-  }
-  if (
-    before?.auth_type !== 'browser' ||
-    before.status !== 'auth_failed' ||
-    !before.workspace_id ||
-    !before.user_id
-  )
-    return null;
+  if (retryRead && !(await retryRead())) return null;
+  if (before?.source === 'env_token') return before.status === 'ok' && !retryRead ? args : null;
+  const profile = before?.profile;
+  if (!profile || profile.startsWith('-') || !before.workspace_id || !before.user_id) return null;
+  const pinned =
+    index < 0
+      ? args.toSpliced(stop, 0, '--workspace', profile)
+      : args.toSpliced(index, args[index] === '--workspace' ? 2 : 1, '--workspace', profile);
+  if (before.status === 'ok') return pinned;
+  if (before.auth_type !== 'browser' || before.status !== 'auth_failed') return null;
   await refresh();
-  const after = await who();
+  const after = await who(profile);
   if (
     after?.status !== 'ok' ||
+    after.profile !== profile ||
     after.workspace_id !== before.workspace_id ||
     after.user_id !== before.user_id
   )
     return null;
-  return pinned(before.workspace_id);
+  return pinned;
 }

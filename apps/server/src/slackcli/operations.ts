@@ -21,6 +21,7 @@ const valueOptions = new Set(
 );
 
 export function commandOptions(args: string[]) {
+  let index = -1;
   let workspace: string | undefined;
   let json = false;
   let error: string | undefined;
@@ -31,16 +32,17 @@ export function commandOptions(args: string[]) {
       stop = i;
       break;
     }
-    if (token === '--help' || token === '-h') return { help: true, workspace, stop, json };
+    if (token === '--help' || token === '-h') return { help: true, workspace, stop, json, index };
     if (token === '--json') json = true;
     if (valueOptions.has(token)) {
       if (++i >= args.length) error ??= 'Missing value for ' + token;
     } else if (token === '--workspace' || token.startsWith('--workspace=')) {
       if (workspace) error ??= 'Specify only one Slack workspace.';
+      index = i;
       workspace = token === '--workspace' ? args[++i] : token.slice(12);
       if (!workspace || workspace.startsWith('-'))
         error ??= 'Invalid or missing value for --workspace';
     }
   }
-  return error ? { error } : { workspace, stop, help: false, json };
+  return error ? { error } : { workspace, stop, help: false, json, index };
 }
