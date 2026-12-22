@@ -281,7 +281,9 @@ export function auditedAction(action: SparkAction): unknown {
     return { action: action.action, repo: action.repo, parentPath: action.parentPath };
   }
   if (action.action === 'send_to_chat') return sendToChatAuditFacts(action);
-  if (action.action === 'start_threads') return threadActionAuditFacts(action);
+  if (action.action === 'start_threads' || action.action === 'settle_thread') {
+    return threadActionAuditFacts(action);
+  }
   if (action.action === 'ask_spark') return askSparkAuditFacts(action);
   return action;
 }

@@ -234,10 +234,10 @@ async function auditStart(
     held: linked.held,
     allowedBy: request.startedBy === 'agent' ? 'ran at once (mode)' : 'approved on a card',
   };
-  await insertFinishedRunEntries(db, request.runId, [auditEntry(payload)]);
+  await insertFinishedRunEntries(db, request.runId, [threadAuditEntry(payload)]);
 }
 
-function auditEntry(payload: Record<string, unknown>) {
+export function threadAuditEntry(payload: Record<string, unknown>) {
   return {
     at: new Date(),
     direction: 'harness' as const,
@@ -417,7 +417,7 @@ export async function startHeldThread(
       held: false,
       allowedBy: how,
     };
-    await insertFinishedRunEntries(db, runId, [auditEntry(payload)]).catch(() => undefined);
+    await insertFinishedRunEntries(db, runId, [threadAuditEntry(payload)]).catch(() => undefined);
   }
   const delivered = await deliverAsk(db, askId, deps.resolveTarget ?? chatTarget(db));
   return { started: true, delivered };

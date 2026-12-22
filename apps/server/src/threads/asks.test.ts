@@ -21,6 +21,7 @@ const chat = (id: string, overrides: Partial<TargetChat> = {}): TargetChat => ({
   assistant: false,
   hidden: false,
   archived: false,
+  settled: false,
   ownThread: false,
   ...overrides,
 });
@@ -97,6 +98,7 @@ describe('who may send a message to whom', () => {
     ['Ask Spark’s chat', chat(OTHER, { assistant: true }), SEND_REFUSALS.assistant],
     ['a hidden crew chat', chat(OTHER, { hidden: true }), SEND_REFUSALS.hidden],
     ['an archived chat', chat(OTHER, { archived: true }), SEND_REFUSALS.archived],
+    ['a settled thread', chat(THREAD, { settled: true }), SEND_REFUSALS.settled],
   ])('refuses %s, even when the user asked or it is a thread', (_name, to, reason) => {
     const asked = facts({ to: to && { ...to, ownThread: true }, userAsked: true });
     expect(sendRule(asked)).toEqual({ kind: 'refuse', reason });

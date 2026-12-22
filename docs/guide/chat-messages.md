@@ -10,14 +10,14 @@ A chat's agent can send another chat a message and ask for a reply. The text is 
 
 ## Who may message whom
 
-| From → to                                          | Spark                                         |
-| -------------------------------------------------- | --------------------------------------------- |
-| A chat → its own [thread](threads.md)              | Follows the agent's mode.                     |
-| A turn another chat's message started → the sender | Follows the agent's mode.                     |
-| Such a turn → any other chat                       | Refused.                                      |
-| A chat → any other chat                            | Sends if you asked by name; otherwise a card. |
-| Any chat → a Terminal session or Ask Spark         | Refused.                                      |
-| Any chat → an archived chat or itself              | Refused.                                      |
+| From → to                                               | Spark                                         |
+| ------------------------------------------------------- | --------------------------------------------- |
+| A chat → its own [thread](threads.md)                   | Follows the agent's mode.                     |
+| A turn another chat's message started → the sender      | Follows the agent's mode.                     |
+| Such a turn → any other chat                            | Refused.                                      |
+| A chat → any other chat                                 | Sends if you asked by name; otherwise a card. |
+| Any chat → a Terminal session or Ask Spark              | Refused.                                      |
+| Any chat → an archived chat, a settled thread or itself | Refused.                                      |
 
 "Asked by name" means your own message tells the agent to message the chat and names it.
 
@@ -45,6 +45,6 @@ A chat's agent can send another chat a message and ask for a reply. The text is 
 | The turn the message started ends                        | The turn's reply.     |
 | The turn failed, was stopped, or delivery is unconfirmed | **No reply** and why. |
 | You removed the queued message                           | **No reply**.         |
-| The other chat is gone                                   | **No reply** and why. |
+| The other chat is gone, or a thread you settled          | **No reply** and why. |
 
 A reply arrives as a message too, so nothing waits and nothing has a deadline. Every message, reply and refusal is in the audit, without its text.

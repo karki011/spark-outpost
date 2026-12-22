@@ -49,7 +49,7 @@ Provider workers have a separate **Agent chat** inside the current turn. **Send*
 
 One card: **Start N threads?** with **Start**, **Edit** and **Discard**. Each row shows the piece number, title, **New branch** / **Stacked on 2** / **Starts after 1, 2, 3**, and its agent, model and effort (**Same as this chat** when inherited). **Edit** turns each row's model and effort into pickers. **Show each task ›** expands the task texts. Nothing else is editable on the card: titles, tasks, order and modes are the agent's proposal, and the user changes a thread's mode in the thread afterwards.
 
-In Auto, Bypass permissions, Auto review and Full access there is no card; the user sees only the "Started N threads" line.
+In Auto, Bypass permissions, Auto review and Full access there is no card; the user sees only the reply line.
 
 ### Thread
 
@@ -98,7 +98,7 @@ pieces: [{
 - Follows the agent's mode like other Spark action tools (action `start_threads`, with a request pattern in `REQUESTS` so Accept edits performs when the user asked). Otherwise it shows the plan card. The card's payload is the whole resolved plan: each piece carries its new chat's id, and `stackedOn` and `startsAfter` hold those ids, so performing it twice starts nothing twice. The card's edits are `edits.threads: [{ id, model?, effort? }]`.
 - Checked before anything is created: titles unique in the call, `stackedOn` and `startsAfter` name pieces in the call, no cycle (`stackOrder` in `packages/contracts/src/thread-stack.ts`), `stackedOn` only between pieces in the same repository, each camp exists and its folder is there, each agent, model, effort and mode is one the provider offers, and the mode cap (section 4).
 - On start, per piece: create the chat, copy settings, add the `threads` row, and either deliver the task or leave it Held. One audit entry per thread (`spark/thread`, event `thread_started`, naming the camp conversation, model, effort, mode and whether it ran at once or was approved on a card, never the task text) and one "Started N threads: a, b, c" line in the camp conversation. The line is a run activity `threads_started` on the camp conversation's turn (`{ threads: [{ id, title, held }], notStarted: [{ title, reason }] }`), written by the perform step so it also appears when the card is answered after the turn ended; the web reads it from `ConversationDetail.threadStarts`.
-- The result tells the agent the threads are working, that a report arrives for each and a wrap-up at the end, and not to poll.
+- The result tells the agent the threads are working, that a report arrives for each and a wrap-up when several have all ended, not to poll, and to say in a short phrase what started and why.
 
 A camp conversation may call it again later to add pieces. A piece that fails to start (camp gone, folder missing) is listed in the result and on the line; the others start. A piece stacked on one that did not start does not start either, and a `startsAfter` on a piece that did not start is dropped.
 
@@ -127,6 +127,8 @@ Who may send to whom:
 
 Ask Spark has its own path (any chat). A camp conversation gets it for its own threads only (need `thread_stop`: the chat has at least one thread), following the agent's mode (action `stop_thread`), in a turn the user started or one its own thread's report or reply started, not in a turn any other chat's message started. Audited as `spark/thread`, event `turn_stopped`, naming the thread and the camp conversation.
 
+With `settle` (why, at most 200 characters) it settles one of the chat's own finished threads instead (action `settle_thread`; section 7, Settling a thread). It is gated like `spark_threads`, through the same `parentOf`, and refused for Ask Spark. The status must be Ready for review or Done, in the tool and again when the action runs. It is part of this tool so that the tool list does not grow.
+
 ### `spark_thread_result`
 
 `{ outcome: done | partial | blocked | request_review, summary, changed?, proof?, risks?, blockers?, suggested? }` (zod, `threads/stated-result.ts`; summary one line up to 300 characters, each section up to 4,000). Offered only on a thread's task turn (need `thread_result`, `taskAskOfTurn` in `persistence/task-asks.ts`: the session's top run is the `run_id` of the thread's waiting task ask), a nudge turn included, so a plain chat, a camp conversation, Ask Spark and every later turn never see it and the plain-chat tool budget is unchanged. Not an action: it records the thread's own words, redacted, in `chat_asks.stated_result` and returns at once. The report builder prefers it over the reply: its outcome is `report.result`, each section it gives replaces the parsed one (`suggested` is read like a "Suggested threads:" section), a missing one falls back to the reply, and with no `changed` the summary becomes Changed (otherwise it opens Also said). A refused call (no waiting task for this turn) says so.
@@ -137,7 +139,7 @@ Ask Spark has its own path (any chat). A camp conversation gets it for its own t
 
 ### Prompt guidance
 
-One rule (`SPLIT_THREADS_TOOL` in `apps/server/src/workflow/chat-prompt-text.ts`) is in the session prompt of a chat that can split (a chat with a camp that is not a thread): stay in one chat unless the job has separable parts that ship separately; use provider sub-agents inside the turn for research, review and tests; when the user says to split, split, and when they say not to, don't. It is a fact of the chat, not of the turn, so the session prompt stays the same across turns. A thread's task turn gets the assigned-work turn note (`chatTurnNote`: execute the assigned slice, return evidence to the chat that assigned it, start no chats); later turns in a thread do not.
+One rule (`SPLIT_THREADS_TOOL` in `apps/server/src/workflow/chat-prompt-text.ts`) is in the session prompt of a chat that can split (a chat with a camp that is not a thread): do small edits in the chat; start a thread when work needs its own branch and pull request, touches separate files, or can run while the user keeps talking, one per part or one at a time across turns, and say in a short phrase why; use provider sub-agents inside the turn for research, review and tests; "split" and "make that a thread" start one, "do it here" doesn't. It is a fact of the chat, not of the turn, so the session prompt stays the same across turns. A thread's task turn gets the assigned-work turn note (`chatTurnNote`: execute the assigned slice, return evidence to the chat that assigned it, start no chats); later turns in a thread do not.
 
 ### Tool sizes
 
@@ -236,7 +238,7 @@ A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `re
 
 ### The pass
 
-`threads/delivery.ts` runs one pass in the API process, woken by `threads_changed`, run status changes and Spark pause: requeue missed steers, settle or report ended asks, refresh reports, release Held threads, queue wrap-ups, deliver. `deliver-ask.ts` holds the hand-over itself, so `release.ts` → `start.ts` → `deliver-ask.ts` has no import cycle. An ask's id is the idempotency key at every step, so a restart mid-pass sends nothing twice.
+`threads/delivery.ts` runs one pass in the API process, woken by `threads_changed`, run status changes and Spark pause: requeue missed steers, settle or report ended asks, refresh reports, stop turns left in settled threads, release Held threads, queue wrap-ups, deliver. `deliver-ask.ts` holds the hand-over itself, so `release.ts` → `start.ts` → `deliver-ask.ts` has no import cycle. An ask's id is the idempotency key at every step, so a restart mid-pass sends nothing twice.
 
 ## 7. Reports and the wrap-up
 
@@ -255,7 +257,18 @@ A reply and a No reply notice are both `chat_asks` rows of kind `reply` with `re
 - The branch, committed, pushed and pull request facts are refreshed when Spark commits a thread's kept changes for a stacked start (`refreshReportRecord`): on the row's latest report, on the report sent to the camp conversation, and in that report's text while it has not been handed to the camp conversation. The release step runs before delivery in the pass, so the camp conversation's agent is told "committed" in the usual case; a report already delivered keeps its text and its block is updated. The refresh reads the report, reads git and then writes, and the Start anyway route runs it outside the delivery pass, so both writes are compare-and-swap: `saveThreadReportRecord` and `rewriteReportAsk` apply only while the stored report still holds what was read, and a refresh that lost to a newer report reads again (three tries, then it leaves the newer report alone). A failed or stopped task turn sends a report with status Needs you and the reason.
 - A turn the user typed in a thread, and a pull request follow-up round, update the thread's row (latest report, status) and the Threads tab. They do not start a turn in the camp conversation.
 - A thread "has reported" when its row's latest report has no failure reason, so a failed task the user then finishes by typing in the thread releases what waited on it, without a turn in the camp conversation. A deleted or archived thread counts as reported, so nothing waits on it forever. The pure rules are in `packages/contracts/src/thread-progress.ts` (`threadProgress`, `canStart`, `planSettled`, `heldReason`).
-- **Wrap-up:** when no thread of the camp conversation is Working and none can still start by itself (each has reported, failed or been stopped, or is Held behind one that failed or was stopped), Spark sends the camp conversation one wrap-up: every thread's status with Spark's own branch, commit, push and pull request record, and the order to merge stacked pull requests. It is a `chat_asks` row of kind `wrap_up` with no sender (`from.title` "Spark"). It runs as a read-only reply (`replyToWrapUp` in `threads/wrap-up-turn.ts`: a Do turn becomes an Ask turn), starts no build and no publish step, and authorises no push or pull request at any level or in any mode. A thread is Working for this and for release (`waiting` in `persistence/thread-plans.ts`) while a reply-requesting ask from its camp conversation is waiting, while it has a turn that is queued, running or awaiting approval, or while its last turn succeeded and a queued message or an undelivered ask to it will still start one; a message queued behind a failed or stopped turn does not count, so nothing waits on it forever. It is written once per settled set (`threads.wrapped_up_at`); adding pieces later, or Start anyway on a Held one, allows one more.
+- **Wrap-up:** when no thread of the camp conversation is Working and none can still start by itself (each has reported, failed or been stopped, or is Held behind one that failed or was stopped), Spark sends the camp conversation one wrap-up: every thread's status with Spark's own branch, commit, push and pull request record, and the order to merge stacked pull requests. It is a `chat_asks` row of kind `wrap_up` with no sender (`from.title` "Spark"). It runs as a read-only reply (`replyToWrapUp` in `threads/wrap-up-turn.ts`: a Do turn becomes an Ask turn), starts no build and no publish step, and authorises no push or pull request at any level or in any mode. A thread is Working for this and for release (`waiting` in `persistence/thread-plans.ts`) while a reply-requesting ask from its camp conversation is waiting, while it has a turn that is queued, running or awaiting approval, or while its last turn succeeded and a queued message or an undelivered ask to it will still start one; a message queued behind a failed or stopped turn does not count, so nothing waits on it forever. It is written once per settled set (`threads.wrapped_up_at`); adding pieces later, or Start anyway on a Held one, allows one more. When the set not yet wrapped up is a single thread and its report was sent, Spark marks it wrapped up and writes no message, since the report already says it all; a single thread that ended with no report (archived first) still gets one.
+
+### Settling a thread
+
+`threads/settle.ts` and `persistence/thread-settle.ts`. `settled_at`, `settled_by`, `settle_reason` and `settle_approval_id` (migration `0377`) on the thread's row make it read Done whatever its last turn did.
+
+- One transaction under the chat's row lock ends the parent's open asks to the thread (reason "The thread was settled."), takes its queued messages out, marks the thread settled and wrapped up, and returns the active turns. Then Spark stops each turn through `stopRun` (and the Terminal runtime for a Terminal session), ends an open check and writes the audit entry. The delivery pass repeats the stop for a turn a restart left behind.
+- **Working:** its turn is stopped and no report is sent, also not after Reopen; the row still shows its state. **Held:** it never starts. **Ready for review, Needs you, Done:** only the mark changes. The branch, files and pull request are never touched.
+- **Threads waiting on it** count it as reported once its turn has ended, so they can start.
+- **Messages:** `spark_send_to_chat` refuses a settled thread. In the hand-over, an ask from its parent ends quietly and one from another chat ends No reply.
+- **Reopen** clears the four columns. So does any new turn in the thread (`sendInTransaction`), so Done never hides running work.
+- A user may settle any thread. An agent may settle its parent chat's own thread only when it is Ready for review or Done and owes no report.
 
 ### Checking a thread before its report
 
@@ -381,6 +394,7 @@ Stored leftovers that stay: `ACTIVITY_SNAPSHOT` run events of type `outpost_draf
 | `delivery.ts`, `deliver-ask.ts`, `steered-ask.ts`                             | The pass, the hand-over (steer or queue), the inbox rules for a steered ask                                 |
 | `report.ts`, `report-facts.ts`, `reports.ts`                                  | Build the fixed-shape report (pure), read Spark's branch and pull request record, write and refresh reports |
 | `release.ts`                                                                  | Start a Held thread when what it waits on has reported                                                      |
+| `settle.ts`                                                                   | Settle and reopen, the stop that follows, their audit                                                       |
 | `wrap-up.ts`, `wrap-ups.ts`, `wrap-up-turn.ts`                                | Wrap-up text (pure), queueing it once, its read-only turn                                                   |
 | `message-prompt.ts`                                                           | Wrappers for a task, a message, a reply, a report and a wrap-up                                             |
 | `availability.ts`                                                             | The `threads`, `chat_messages` and `thread_stop` needs                                                      |
@@ -396,15 +410,17 @@ Delivery runs in the API process (`api/main.ts`); the worker needs only `stackGi
 
 ### Routes
 
-| Route                                                                | Use                             | Paired device                                                                   |
-| -------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------- |
-| `GET /api/conversations/:id/threads`                                 | Thread rows for the Threads tab | Allowed with reading chats                                                      |
-| `POST /api/conversations/:id/threads/:threadChatId/start`            | Start anyway                    | Allowed with sending messages (the rule of `POST /api/conversations/:id/queue`) |
-| `POST /api/conversations/:id/thread-suggestions/:suggestionId/start` | Start thread on a suggestion    | Same rule as Start anyway                                                       |
+| Route                                                                | Use                               | Paired device                                                                   |
+| -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| `GET /api/conversations/:id/threads`                                 | Thread rows for the Threads tab   | Allowed with reading chats                                                      |
+| `POST /api/conversations/:id/threads/:threadChatId/start`            | Start anyway                      | Allowed with sending messages (the rule of `POST /api/conversations/:id/queue`) |
+| `POST /api/conversations/:id/thread-suggestions/:suggestionId/start` | Start thread on a suggestion      | Same rule as Start anyway                                                       |
+| `POST /api/threads/:id/settle`                                       | Settle (the thread's own chat id) | Same rule as Start anyway                                                       |
+| `POST /api/threads/:id/reopen`                                       | Reopen                            | Same rule as Start anyway                                                       |
 
 `PUT /api/projects/:id/camp-leader` sets or clears a camp's leader and is `never` for a paired device.
 
-Everything else rides existing routes: the conversation list and detail carry `parent`, `formerParent`, `thread`, `threadCount`, `asks` and `threadStarts`; the plan card is answered through the approvals route; the queue routes remove a queued message. Both routes have their line in `apps/server/src/remote/route-rules.ts`.
+Everything else rides existing routes: the conversation list and detail carry `parent`, `formerParent`, `thread`, `threadCount`, `asks` and `threadStarts`; the plan card is answered through the approvals route; the queue routes remove a queued message. Each route has its line in `apps/server/src/remote/route-rules.ts`.
 
 ## 12. What was removed
 
