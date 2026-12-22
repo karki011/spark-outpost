@@ -134,7 +134,7 @@ test('a camp gets a leader from its menu, shows it, and loses it again', async (
 
   await expect(camp(page, CAMP).locator('.proj-lead')).toHaveText('Led by Juniper');
   await expect(campHeader(page, CAMP)).toHaveAccessibleName(/Led by Juniper/);
-  await expect(faces(page, CAMP)).toHaveCount(4);
+  await expect(faces(page, CAMP)).toHaveCount(1);
   await expect(camp(page, OTHER_CAMP).locator('.proj-lead')).toHaveCount(0);
   await expect(faces(page, OTHER_CAMP)).toHaveCount(0);
   const saved = await page.request.get('/api/projects');

@@ -4,13 +4,16 @@ import { TABLET_QUERY, useMediaQuery } from '../../ui/breakpoints.ts';
 import {
   closePane,
   dropChat,
+  expandPane,
   focusPane,
   leaveChat,
   openBeside,
+  openThread,
   readSavedSplit,
   restoredSplit,
   saveSplit,
   showChat,
+  showOverThread,
   type ChatSplit,
   type PaneSide,
   unlistedChats,
@@ -27,7 +30,9 @@ export interface ChatSplitControl {
   show(id: string): void;
   showIfEmpty(id: string): void;
   openBeside(id: string, current: string | null): void;
+  openThread(threadId: string, parentId: string): void;
   close(side: PaneSide): void;
+  expand(side: PaneSide): void;
   focusPane(side: PaneSide): void;
   setRatio(ratio: number): void;
   leave(id: string): boolean;
@@ -36,9 +41,11 @@ export interface ChatSplitControl {
 export function useChatSplit(chats: readonly ConversationSummary[] | undefined): ChatSplitControl {
   const [split, setSplit] = useState<ChatSplit>(readSavedSplit);
   const latest = useRef(split);
+  const listed = useRef(chats);
   useEffect(() => {
     latest.current = split;
-  }, [split]);
+    listed.current = chats;
+  }, [split, chats]);
   const narrow = useMediaQuery(TABLET_QUERY);
   const [restored, setRestored] = useState(false);
   const [unchecked, setUnchecked] = useState<string[]>([]);
@@ -73,7 +80,7 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
   const show = useCallback(
     (id: string) => {
       pick(id);
-      setSplit((s) => showChat(s, id, narrow));
+      setSplit((s) => showOverThread(s, id, narrow, listed.current ?? []));
     },
     [narrow, pick],
   );
@@ -85,11 +92,27 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
     },
     [narrow, pick],
   );
+  const thread = useCallback(
+    (threadId: string, parentId: string) => {
+      pick(parentId);
+      pick(threadId);
+      setSplit((s) => openThread(s, threadId, parentId, narrow));
+    },
+    [narrow, pick],
+  );
   const close = useCallback(
     (side: PaneSide) => {
       const kept = closePane(latest.current, side).primary;
       if (kept && latest.current.secondary !== null) pick(kept);
       setSplit((s) => closePane(s, side));
+    },
+    [pick],
+  );
+  const expand = useCallback(
+    (side: PaneSide) => {
+      const kept = expandPane(latest.current, side).primary;
+      if (kept && latest.current.secondary !== null) pick(kept);
+      setSplit((s) => expandPane(s, side));
     },
     [pick],
   );
@@ -115,11 +138,26 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
         setSplit((current) => (current.primary === null ? showChat(current, id, narrow) : current));
       },
       openBeside: beside,
+      openThread: thread,
       close,
+      expand,
       focusPane: focus,
       setRatio,
       leave,
     }),
-    [split, secondary, restored, narrow, show, beside, close, focus, setRatio, leave],
+    [
+      split,
+      secondary,
+      restored,
+      narrow,
+      show,
+      beside,
+      thread,
+      close,
+      expand,
+      focus,
+      setRatio,
+      leave,
+    ],
   );
 }

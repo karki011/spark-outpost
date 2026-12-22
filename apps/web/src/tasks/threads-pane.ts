@@ -49,5 +49,12 @@ export function canStartAnyway(row: Pick<ThreadRow, 'status' | 'startedAt'>): bo
   return row.status === 'held' && row.startedAt === null;
 }
 
+export function settledFact(settled: ThreadRow['settled']): string | null {
+  if (!settled) return null;
+  if (settled.by === 'user') return 'Settled by you';
+  const by = 'Settled by this chat’s agent';
+  return settled.reason ? `${by} · ${settled.reason}` : by;
+}
+
 export const THREADS_FOOTER =
   'Spark never merges. Each thread publishes under its own mode and autonomy.';

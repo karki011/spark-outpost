@@ -1,4 +1,8 @@
-import type { StartThreadsAction, StopThreadAction } from '@spark-outpost/contracts';
+import type {
+  SettleThreadAction,
+  StartThreadsAction,
+  StopThreadAction,
+} from '@spark-outpost/contracts';
 import { insertFinishedRunEntries } from '../../persistence/audit-log.ts';
 import { NOT_THIS_CHATS_THREAD, startedMessage, type StartedBy } from '../../threads/start.ts';
 import { startThreadsWithSuggestions } from '../../threads/suggestions.ts';
@@ -7,6 +11,7 @@ import type { SparkToolContext } from '../tool.ts';
 import type { Performed } from './performed.ts';
 import { CHECK_STOPPED } from '../../threads/checks/settle.ts';
 import { endOpenChecks } from '../../threads/checks/skip.ts';
+import { settleByAgent } from '../../threads/settle.ts';
 import { chatTurn } from '../../persistence/chat-turns.ts';
 
 export async function performStartThreads(
@@ -54,6 +59,24 @@ async function stopCheck(context: SparkToolContext, action: StopThreadAction): P
     return { message: `Stopped the check of “${action.thread.title}”.`, url: null };
   }
   return { message: `Nothing was running in “${action.thread.title}”.`, url: null };
+}
+
+export async function performSettleThread(
+  { deps, scope }: SparkToolContext,
+  action: SettleThreadAction,
+  approvalId: string | null,
+): Promise<Performed> {
+  await settleByAgent(
+    { db: deps.db, workspaceId: scope.workspaceId },
+    {
+      parentId: action.parent.id,
+      threadId: action.thread.id,
+      title: action.thread.title,
+      reason: action.reason,
+      approvalId,
+    },
+  );
+  return { message: `Settled “${action.thread.title}”`, url: null };
 }
 
 export async function performStopThread(

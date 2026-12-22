@@ -22,6 +22,7 @@ import { pullRequestFact } from '../../tasks/threads-pane.ts';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { ReviewMarkdown } from '../markdown/ReviewMarkdown.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
+import { useOpenThread } from '../split/open-thread.ts';
 import { SuggestedThreads } from './SuggestedThreads.tsx';
 
 function BranchRecord({ report }: { report: ThreadReport }) {
@@ -80,6 +81,27 @@ function Section({ label, text }: { label: string; text: string }) {
   );
 }
 
+interface ViewThreadProps {
+  threadId: string;
+  title: string;
+  campChatId: string | null;
+  onOpenChat: (conversationId: string) => void;
+}
+
+function ViewThread({ threadId, title, campChatId, onOpenChat }: ViewThreadProps) {
+  const openThread = useOpenThread(campChatId, onOpenChat);
+  return (
+    <button
+      type="button"
+      className="sc-link sc-report-view"
+      aria-label={`View thread: ${title}`}
+      onClick={() => openThread(threadId)}
+    >
+      View thread
+    </button>
+  );
+}
+
 interface ReportBlockProps {
   from: { id: string | null; title: string };
   report: ThreadReport;
@@ -127,6 +149,7 @@ export function ReportBlock({
 }: ReportBlockProps) {
   const title = shownChatTitle(from.title);
   const fromId = from.id;
+  const pull = report.pullRequest;
   const bodyId = usePaneId(useId());
   const [chosen, setChosen] = useState<boolean | null>(null);
   const waiting = Boolean(campChatId) && (suggestions ?? []).some((item) => !item.startedAt);
@@ -151,16 +174,26 @@ export function ReportBlock({
             Report
           </button>
           {' · '}
-          {fromId && onOpenChat ? (
-            <button type="button" className="sc-link" onClick={() => onOpenChat(fromId)}>
-              {title}
-            </button>
-          ) : (
-            title
-          )}
+          {title}
         </h3>
         <ThreadStatusWord status={status} />
-        <span className="sc-card-by">{REPORT_FOR}</span>
+        {pull && (
+          <a className="sc-report-pr" href={pull.url} target="_blank" rel="noreferrer">
+            PR #{pull.number}
+          </a>
+        )}
+        {fromId && onOpenChat && (
+          <ViewThread
+            threadId={fromId}
+            title={title}
+            campChatId={campChatId ?? null}
+            onOpenChat={onOpenChat}
+          />
+        )}
+        <p className="sc-report-meta">
+          {report.check && <span>{checkVerdictLine(report.check)}</span>}
+          <span>{REPORT_FOR}</span>
+        </p>
       </header>
       <div id={bodyId} hidden={!open}>
         <dl className="sc-report-b">

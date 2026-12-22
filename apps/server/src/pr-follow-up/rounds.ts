@@ -158,4 +158,7 @@ export function heldBackLine(unchanged: readonly RoundItem[], repeated: number):
 
 export const PAUSED_LINE = 'New feedback is waiting until Spark is resumed.';
 
+export const SETTLED_LINE =
+  'This thread is settled, so new feedback is waiting. Reopen the thread to handle it.';
+
 export const CHAT_BUSY_LINE = 'New feedback is waiting for the chat’s current turn to finish.';

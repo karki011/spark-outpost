@@ -1,5 +1,5 @@
 import { planSettled, type ThreadRow } from '@spark-outpost/contracts';
-import { insertChatAsk } from '../persistence/chat-asks.ts';
+import { insertChatAsk, latestReportAskFrom, workedSinceAsk } from '../persistence/chat-asks.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { openPlans, type PlanRow } from '../persistence/thread-plans.ts';
@@ -48,11 +48,23 @@ async function writeWrapUp(db: Db, pieces: readonly PlanRow[], read?: ReadBranch
   });
 }
 
+async function reportSaysItAll(db: Db, batch: readonly PlanRow[]): Promise<boolean> {
+  const [only, ...others] = batch;
+  if (!only || others.length > 0) return false;
+  const report = await latestReportAskFrom(db, only.id);
+  if (report?.to.id !== only.parentId) return false;
+  return !(await workedSinceAsk(db, only.id, report.id));
+}
+
 export async function queueWrapUps(db: Db, read?: ReadBranchWork): Promise<number> {
   let written = 0;
   for (const pieces of await openPlans(db)) {
     const batch = pieces.filter((piece) => !piece.wrappedUp);
     if (!planSettled(batch, pieces)) continue;
+    if (await reportSaysItAll(db, batch)) {
+      await claimWrapUp(db, batch[0]!.parentId, [batch[0]!.id]);
+      continue;
+    }
     if (await writeWrapUp(db, batch, read)) written += 1;
   }
   return written;

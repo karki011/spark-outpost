@@ -69,6 +69,9 @@ function routeOf(action: SparkAction): Route | null {
   if (action.action === 'stop_thread') {
     return { method: 'POST', path: `/api/runs/${PLACEHOLDER}/cancel` };
   }
+  if (action.action === 'settle_thread') {
+    return { method: 'POST', path: `/api/threads/${PLACEHOLDER}/settle` };
+  }
   if (action.action === 'workflow_control' && action.op === 'run') {
     return { method: 'POST', path: `/api/workflows/${PLACEHOLDER}/runs` };
   }

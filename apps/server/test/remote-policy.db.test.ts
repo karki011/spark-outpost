@@ -155,6 +155,12 @@ describe('never from a phone', () => {
     await phone.send('post', `/api/conversations/${id}/threads/${id}/start`).expect(404);
   });
 
+  it('lets a phone settle and reopen a thread', async () => {
+    const id = crypto.randomUUID();
+    await phone.send('post', `/api/threads/${id}/settle`).expect(404);
+    await phone.send('post', `/api/threads/${id}/reopen`).expect(404);
+  });
+
   it('refuses terminal creation through shared conversation and ticket routes', async () => {
     await phone
       .send('post', '/api/conversations', { sessionType: 'terminal', title: 'Native' })

@@ -20,21 +20,21 @@ summary: What each status label means across providers, chats, Sparks, tickets, 
 
 A mark before each title shows the chat's state. Point at it for its step, **Waiting 3m**, **Finished 2:41 PM** or why it stopped.
 
-| Mark                | Means                                                     |
-| ------------------- | --------------------------------------------------------- |
-| **!**               | Needs you: a card, question or Terminal session waits.    |
-| Filled dot, pulsing | Working: a turn, background agents or a Terminal session. |
-| Ringed dot          | Ready for review: a turn finished, unopened.              |
-| Two bars            | Held: a thread that hasn't started.                       |
-| Check               | Done: a finished thread.                                  |
-| Cross               | A turn failed or was interrupted.                         |
-| Flag                | Flagged by Spark, or a shell tab alert.                   |
-| Empty ring          | Quiet.                                                    |
-| Icon after title    | Pull request open, draft, merged or closed.               |
+| Mark                | Means                                                          |
+| ------------------- | -------------------------------------------------------------- |
+| **!**               | Needs you: a card, question, Terminal session or thread waits. |
+| Filled dot, pulsing | Working: a turn, background agents or a Terminal session.      |
+| Ringed dot          | Ready for review: a turn finished, unopened.                   |
+| Two bars            | Held: a thread that hasn't started.                            |
+| Check               | Done: a finished or settled thread.                            |
+| Cross               | A turn failed or was interrupted.                              |
+| Flag                | Flagged by Spark, or a shell tab alert.                        |
+| Empty ring          | Quiet.                                                         |
+| Icon after title    | Pull request open, draft, merged or closed.                    |
 
 A chat that needs you has a tinted row.
 
-A camp's card counts what its chats are doing (**1 needs you · 2 working**); folded, it lists those needing you or working.
+A camp's card counts what its chats are doing (**1 needs you · 2 working**); folded, it lists busy ones.
 
 **History** holds archived chats; **Unarchive** brings one back.
 

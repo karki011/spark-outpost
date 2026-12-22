@@ -93,8 +93,14 @@
   background: var(--raise);
 }
 
+.scp-title[aria-current='true'] {
+  background: var(--accent-soft);
+}
+
 .scp-acts {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: flex-end;
   margin-top: 8px;
 }

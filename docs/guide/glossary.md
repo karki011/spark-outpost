@@ -30,6 +30,7 @@ summary: One-line definitions of the words you see in Spark Outpost: agent, mode
 | **Ran without review** | An audited action in a mode that never asks.                                           |
 | **Scout**              | Spark's blob, on Spark Island and the app's corner.                                    |
 | **Ship**               | [Commit, push or open a PR](ship-and-pull-requests.md).                                |
+| **Settle**             | [Marking a thread done](threads.md#settle-a-thread) yourself; **Reopen** undoes it.    |
 | **Spark**              | The assistant layer around the agents; also a [named teammate](sparks.md) you make.    |
 | **Spark autonomy**     | What Spark does with finished work: **Automatic** or **Full auto → PR**.               |
 | **Spark Island**       | The Mac app's [panel](desktop-companion.md) atop the screen.                           |
@@ -53,7 +54,7 @@ A camp may have one Spark as its leader. In the **Camps** side panel, open the c
 | The leader is on **Default**         | The camp conversation keeps your own agent, model and mode                       |
 | You edit the leader's agent settings | The camp conversation follows them when no turn is running                       |
 | You delete the Spark                 | The camp has no leader, and the camp conversation says so                        |
-| Where you see it                     | **Led by** and its name on the camp line; its face on the camp's threads         |
+| Where you see it                     | **Led by** and its name on the camp line; its face on the camp's chats           |
 | In the camp conversation             | A line such as **Juniper now leads this camp**, and **Camp leader** by the title |
 | On a paired device                   | The menu shows the leader and **Manage on your Mac**                             |
 | Never changes                        | Spark autonomy, the camp's folders, and what a thread copies when it starts      |

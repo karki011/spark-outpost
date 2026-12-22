@@ -49,8 +49,17 @@ const chat = (id: string, extra: Partial<ConversationSummary> = {}): Conversatio
   ...extra,
 });
 
-const view = (chats: ConversationSummary[], doneShown = false, openIds: string[] = []) =>
-  campView(activeGroups(chats, [camp]), { openIds, doneShown: () => doneShown });
+const view = (
+  chats: ConversationSummary[],
+  doneShown = false,
+  openIds: string[] = [],
+  hidden = new Set<string>(),
+) =>
+  campView(activeGroups(chats, [camp]), {
+    openIds,
+    doneShown: () => doneShown,
+    hidden,
+  });
 
 const listed = (result: ReturnType<typeof view>) =>
   result.groups.groups[0]?.chats.map((each) => each.id);
@@ -163,6 +172,23 @@ describe('campView', () => {
     expect(shown).not.toContain('q1');
   });
 
+  it('leaves a hidden thread out of the rows but not out of the roll-up', () => {
+    const lead = chat('lead');
+    const piece = chat('piece', {
+      parent: { id: 'lead', title: 'lead' },
+      thread: { position: 0, status: 'needs_you' },
+    });
+    const result = view([lead, piece], false, [], new Set(['piece']));
+    const shown = result.camps.get('web');
+
+    expect(listed(result)).toEqual(['lead']);
+    expect(shown?.count).toBe(1);
+    expect(rollUp(shown?.threads ?? [], [])).toContain('1 needs you');
+    expect(busyChats(shown?.rows ?? [], [], new Map([['lead', 1]]))).toMatchObject([
+      { chat: { id: 'lead' }, mark: 'needs', threadsNeedYou: 1 },
+    ]);
+  });
+
   it('gives every other chat in the camp a status word', () => {
     const result = view([chat('a', { latestRun: run('running') })]);
     expect(result.camps.get('web')?.threads[0]?.thread?.status).toBe('working');
@@ -202,7 +228,7 @@ describe('a folded camp', () => {
     const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
     const shown = view([lead, piece]).camps.get('web');
 
-    const busy = busyChats(shown?.threads ?? [], []);
+    const busy = busyChats(shown?.rows ?? [], []);
     expect(busy.map((each) => each.chat.id)).toContain('lead');
     expect(rollUp(shown?.threads ?? [], [])).toContain('working');
   });

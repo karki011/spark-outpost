@@ -92,7 +92,7 @@
 .side-in .row-open [data-mark='quiet'] {
   visibility: hidden;
 }
-.side-in .pblock .row:not(.nested) .row-open {
+.side-in .pblock .row .row-open {
   padding-inline-start: var(--space-6);
 }
 .side-in .pblock .row {

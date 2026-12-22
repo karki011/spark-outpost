@@ -25,6 +25,7 @@ export const SEND_REFUSALS = {
   assistant: 'Messages can’t be sent to Ask Spark’s chat.',
   hidden: 'That chat can’t take messages.',
   archived: 'That chat is archived, so it can’t take messages.',
+  settled: 'That thread is settled. The user can reopen it, or start another thread.',
   chain:
     'This turn was started by a message from another chat, so it can message only that chat. Tell the user if another chat needs to hear this.',
   parentChain:
@@ -75,6 +76,7 @@ export interface TargetChat {
   assistant: boolean;
   hidden: boolean;
   archived: boolean;
+  settled: boolean;
   ownThread: boolean;
 }
 
@@ -112,6 +114,7 @@ export function targetRefusal(fromChatId: string, to: TargetChat | null): string
   if (to.assistant) return SEND_REFUSALS.assistant;
   if (to.hidden) return SEND_REFUSALS.hidden;
   if (to.archived) return SEND_REFUSALS.archived;
+  if (to.settled) return SEND_REFUSALS.settled;
   return null;
 }
 
@@ -141,10 +144,13 @@ export async function targetChat(
     assistant: boolean;
     hidden: boolean;
     archived: boolean;
+    settled: boolean;
     own_thread: boolean;
   }>(
     `SELECT c.title, c.session_type = 'terminal' AS terminal, c.kind <> 'chat' AS hidden,
        c.archived_at IS NOT NULL AS archived,
+       EXISTS (SELECT 1 FROM threads done
+               WHERE done.conversation_id = c.id AND done.settled_at IS NOT NULL) AS settled,
        EXISTS (SELECT 1 FROM profiles pf
                WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id)
          AS assistant,
@@ -162,6 +168,7 @@ export async function targetChat(
     assistant: row.assistant,
     hidden: row.hidden,
     archived: row.archived,
+    settled: row.settled,
     ownThread: row.own_thread,
   };
 }
@@ -282,7 +289,7 @@ export function recordReply(
   });
 }
 
-async function endNoReplyIn(db: Queryable, ask: ChatAsk, reason: string): Promise<AskEnd> {
+export async function endNoReplyIn(db: Queryable, ask: ChatAsk, reason: string): Promise<AskEnd> {
   const ended =
     ask.deliveredAs === null
       ? await endUndeliveredAsk(db, ask.id, reason)

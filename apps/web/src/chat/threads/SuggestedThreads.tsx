@@ -6,6 +6,7 @@ import {
   suggestionStartedWords,
   type ThreadSuggestion,
 } from '@spark-outpost/contracts';
+import { useOpenThread } from '../split/open-thread.ts';
 import { useStartSuggestion } from '../../tasks/use-threads.ts';
 import { InlineMarkdown } from '../markdown/InlineMarkdown.tsx';
 import { Button } from '../../ui/Button.tsx';
@@ -38,12 +39,28 @@ function StartThread({ campChatId, suggestion }: StartProps) {
   );
 }
 
+interface OpenStartedProps {
+  threadId: string;
+  campChatId: string | null;
+  onOpenChat: (conversationId: string) => void;
+}
+
+function OpenStarted({ threadId, campChatId, onOpenChat }: OpenStartedProps) {
+  const openThread = useOpenThread(campChatId, onOpenChat);
+  return (
+    <button type="button" className="sc-link" onClick={() => openThread(threadId)}>
+      Open ›
+    </button>
+  );
+}
+
 interface StartedProps {
+  campChatId: string | null;
   suggestion: ThreadSuggestion;
   onOpenChat?: ((conversationId: string) => void) | undefined;
 }
 
-function Started({ suggestion, onOpenChat }: StartedProps) {
+function Started({ suggestion, campChatId, onOpenChat }: StartedProps) {
   const words = suggestionStartedWords(suggestion);
   const thread = suggestion.thread;
   if (!thread) return <span className="sc-suggest-state">{words} · its chat is gone</span>;
@@ -53,9 +70,7 @@ function Started({ suggestion, onOpenChat }: StartedProps) {
       {onOpenChat && (
         <>
           {' · '}
-          <button type="button" className="sc-link" onClick={() => onOpenChat(thread.id)}>
-            Open ›
-          </button>
+          <OpenStarted threadId={thread.id} campChatId={campChatId} onOpenChat={onOpenChat} />
         </>
       )}
     </span>
@@ -80,7 +95,7 @@ export function SuggestedThreads({ suggestions, campChatId, onOpenChat }: Sugges
           </div>
           <div className="sc-suggest-acts">
             {suggestion.startedAt ? (
-              <Started suggestion={suggestion} onOpenChat={onOpenChat} />
+              <Started suggestion={suggestion} campChatId={campChatId} onOpenChat={onOpenChat} />
             ) : campChatId ? (
               <StartThread campChatId={campChatId} suggestion={suggestion} />
             ) : (

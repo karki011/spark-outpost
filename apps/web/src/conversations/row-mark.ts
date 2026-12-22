@@ -77,13 +77,17 @@ export function rollUp(chats: readonly ConversationSummary[], openIds: readonly 
 export interface BusyChat {
   chat: ConversationSummary;
   mark: 'needs' | 'working';
+  threadsNeedYou?: number;
 }
 
 export function busyChats(
   chats: readonly ConversationSummary[],
   openIds: readonly string[],
+  waitingThreads: ReadonlyMap<string, number> = new Map(),
 ): BusyChat[] {
   return chats.flatMap((chat) => {
+    const threadsNeedYou = waitingThreads.get(chat.id) ?? 0;
+    if (threadsNeedYou > 0) return [{ chat, mark: 'needs', threadsNeedYou }];
     const mark = markOf(chat, openIds.includes(chat.id));
     return mark === 'needs' || mark === 'working' ? [{ chat, mark }] : [];
   });

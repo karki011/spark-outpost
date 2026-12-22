@@ -97,8 +97,10 @@ describe('chatPrompt', () => {
   it('gives the one split rule only when spark_threads is offered', () => {
     const prompt = build({ threadsTool: true });
     expect(prompt).toContain(text.SPLIT_THREADS_TOOL);
-    expect(prompt).toContain('separable parts that ship separately');
-    expect(prompt).toContain('When the user says to split, split');
+    expect(prompt).toContain('Do small edits in this chat');
+    expect(prompt).toContain('one at a time across turns');
+    expect(prompt).toContain('“make that a thread”');
+    expect(prompt).toContain('“do it here”');
     expect(build({})).not.toContain('spark_threads');
     expect(build({})).not.toContain('threads');
   });

@@ -8,6 +8,7 @@ import {
   THREAD_TITLE_MAX,
   threadsStartedActivitySchema,
 } from './start-threads-action.ts';
+import { threadSettledSchema } from './thread-settle.ts';
 import { threadPullStateSchema, threadStatusSchema, type ThreadStatus } from './thread-status.ts';
 import { suggestedThreadSchema, threadSuggestionSchema } from './thread-suggestions.ts';
 
@@ -129,11 +130,18 @@ export const threadRowSchema = z.object({
   report: threadReportSchema.nullable(),
   reportedAt: z.string().nullable(),
   checkRunning: z.boolean().optional(),
+  settled: threadSettledSchema.optional(),
 });
 export type ThreadRow = z.infer<typeof threadRowSchema>;
 
 export const threadsResponseSchema = z.object({ threads: z.array(threadRowSchema) });
 export type ThreadsResponse = z.infer<typeof threadsResponseSchema>;
+
+export const settleThreadResponseSchema = z.object({
+  parentId: z.uuid().nullable(),
+  thread: threadRowSchema,
+});
+export type SettleThreadResponse = z.infer<typeof settleThreadResponseSchema>;
 
 export const threadsStartSchema = threadsStartedActivitySchema.extend({ runId: z.uuid() });
 export type ThreadsStart = z.infer<typeof threadsStartSchema>;
@@ -143,6 +151,7 @@ export const threadLinkSchema = z.object({
   status: threadStatusSchema,
   stage: z.string().optional(),
   checkRunning: z.boolean().optional(),
+  settled: threadSettledSchema.optional(),
 });
 
 export const formerParentSchema = z.object({ title: z.string() });

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
-const PANEL = 'main.main, main.page';
+const PANEL = 'main.main, .main[role="main"], main.page';
 const BELOW_HEADER_PX = 58;
 
 function findPanel(): HTMLElement | null {
