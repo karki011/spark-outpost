@@ -357,9 +357,9 @@ export type ProviderOutput =
       agents: number;
       tasks: number;
       names: string[];
-      agentWorks?: true;
       wakesAt?: number;
     }
+  | { kind: 'main_agent'; working: boolean }
   | { kind: 'background_task'; task: TaskRecord }
   | { kind: 'tool_input'; id: string; input: unknown; secret: boolean }
   | { kind: 'tool_result'; id: string; output: unknown; secret: boolean }

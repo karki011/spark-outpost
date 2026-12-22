@@ -70,6 +70,13 @@ export async function subagentsTurn(
     content: { type: 'text', text: 'child words' },
   });
   if (hold) {
+    await send(rootId, {
+      sessionUpdate: 'usage_update',
+      used: 1_500,
+      size: 1_000_000,
+      cost: { amount: 0.25, currency: 'USD' },
+      _meta: { '_claude/origin': { kind: 'human' } },
+    });
     await untilCancelled(hold).catch(async (stopped: unknown) => {
       await end(rootId, 'sub-1', 'cancelled');
       await end(rootId, 'sub-2', 'cancelled');

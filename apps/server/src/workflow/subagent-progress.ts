@@ -59,9 +59,10 @@ export function createSubagentProgress({
 }: ProgressOptions): SubagentProgress {
   const working = new Set<string>();
   let ownOpen = 0;
+  let waitsOpen = 0;
   let background: BackgroundWait | null = null;
-  let agentWorks = false;
-  let agentWrites = false;
+  let mainWorks: boolean | null = null;
+  let seemsToWork = false;
   let shown = '';
 
   const lifecycle = (output: ProviderOutput): RunEvent[] => {
@@ -122,21 +123,19 @@ export function createSubagentProgress({
     return [{ type: EventType.CUSTOM, name: SUBAGENT_REPORT, value: report }];
   };
 
-  const countOwn = (output: ProviderOutput) => {
-    const own =
-      (output.kind === 'step_started' || output.kind === 'step_finished') &&
-      !output.subagent &&
-      !output.waits;
-    if (!own) return;
-    ownOpen = output.kind === 'step_started' ? ownOpen + 1 : Math.max(0, ownOpen - 1);
-  };
-
-  const noteWriting = (output: ProviderOutput) => {
-    if (output.kind === 'text_delta') agentWrites = true;
-    const waits = output.kind === 'step_started' && !output.subagent && output.waits === true;
-    if (waits) agentWorks = false;
-    if (waits || output.kind === 'subagent_started' || output.kind === 'background_work')
-      agentWrites = false;
+  const noteMain = (output: ProviderOutput) => {
+    if (output.kind === 'main_agent') mainWorks = output.working;
+    if (output.kind === 'text_delta') seemsToWork = output.phase === 'commentary';
+    const step = output.kind === 'step_started' || output.kind === 'step_finished';
+    if (!step || output.subagent) return;
+    const change = output.kind === 'step_started' ? 1 : -1;
+    if (output.waits) {
+      waitsOpen = Math.max(0, waitsOpen + change);
+      seemsToWork = false;
+      return;
+    }
+    ownOpen = Math.max(0, ownOpen + change);
+    if (output.kind === 'step_started' && output.tool) seemsToWork = true;
   };
 
   const noteBackground = (output: ProviderOutput) => {
@@ -145,13 +144,12 @@ export function createSubagentProgress({
     const names = output.names
       .slice(0, BACKGROUND_NAMES_SHOWN)
       .map((name) => storable(name).slice(0, BACKGROUND_NAME_MAX));
-    agentWorks = output.agentWorks === true;
     const sleeps = wakesAt === undefined ? {} : { wakesAt };
     background = agents + tasks > 0 || wakesAt ? { agents, tasks, names, ...sleeps } : null;
   };
 
   const wait = (): { waitingOn: number; background?: BackgroundWait } => {
-    const busy = agentWorks || agentWrites || ownOpen > 0;
+    const busy = ownOpen > 0 || (waitsOpen === 0 && (mainWorks ?? seemsToWork));
     if (background) {
       const sleeping = background.wakesAt === undefined ? 0 : 1;
       const waitingOn = busy ? 0 : background.agents + background.tasks + sleeping;
@@ -167,9 +165,8 @@ export function createSubagentProgress({
         ...reported(output),
         ...backgroundTaskEvent(output, storable),
       ];
-      countOwn(output);
+      noteMain(output);
       noteBackground(output);
-      noteWriting(output);
       const content = wait();
       const key = JSON.stringify(content);
       if (key === shown || (shown === '' && content.waitingOn === 0)) return events;

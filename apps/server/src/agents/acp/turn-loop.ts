@@ -17,6 +17,7 @@ import {
 import { startsAgentCycle } from './agent-cycle.ts';
 import { requestsBeforePrompt } from './cycle-requests.ts';
 import { subagentMark } from './subagent-stream.ts';
+import { createMainAgent, type MainAgent } from './main-agent.ts';
 import type { AttachmentFolder } from './attachment-files.ts';
 import { followUpBlocks, TEXT_ONLY } from './conversation-prompt.ts';
 import { createIdleInbox, deliveringWhenIdle, type IdleInbox } from './idle-inbox.ts';
@@ -109,20 +110,30 @@ export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
     ...(holdCeilingMs === undefined ? {} : { ceilingMs: holdCeilingMs }),
   });
   const steering = background ? deliveringWhenIdle(requested, inbox) : requested;
-  const detach = loop.steer(steering);
+  const main = background ? createMainAgent(loop.push) : null;
+  const detach = loop.steer(steering && main ? main.noting(steering) : steering);
   try {
-    return await converse(loop, inbox, taken);
+    return await converse(loop, inbox, taken, main);
   } finally {
     taken.answered();
+    main?.dispose();
     inbox.close();
     detach();
   }
 }
 
-async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken): Promise<TurnStop> {
+async function converse(
+  loop: PromptLoop,
+  inbox: IdleInbox,
+  taken: PromptTaken,
+  main: MainAgent | null,
+): Promise<TurnStop> {
   const { session, signal, mapper, push, background } = loop;
   const aborted = abortion(signal);
-  if (loop.blocks) taken.sent();
+  if (loop.blocks) {
+    taken.sent();
+    main?.prompted();
+  }
   let failure: Promise<never> = loop.blocks ? untilFailure(session.prompt(loop.blocks)) : never;
   let pending = readNext(session);
   let waiting = false;
@@ -135,17 +146,14 @@ async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken):
   let writingUp = false;
   let stoppedAs: TurnStop = 'end_turn';
   let shown = '';
-  let counted: BackgroundCount = NO_BACKGROUND;
   let sleeping = false;
 
   const report = (count: BackgroundCount) => {
-    counted = count;
-    sleeping = count.wakesAt !== undefined;
-    const state = { ...count, ...(waiting && worked ? { agentWorks: true as const } : {}) };
-    const key = JSON.stringify(state);
+    const key = JSON.stringify(count);
     if (key === shown) return;
     shown = key;
-    push([{ kind: 'background_work', ...state }]);
+    sleeping = count.wakesAt !== undefined;
+    push([{ kind: 'background_work', ...count }]);
   };
   const sendPrompt = ({ message, receipt }: TakenMessage) => {
     const text = typeof message === 'string' ? message : message.text;
@@ -164,12 +172,14 @@ async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken):
       );
     failure = untilFailure(sent);
     taken.sent();
+    main?.prompted();
   };
   const startWaiting = () => {
     waiting = true;
     worked = false;
     inbox.open();
     delivered = inbox.arrived().then(() => ({ kind: 'delivered' }));
+    main?.parked();
     if (background) report(background.count());
   };
   const startQuiet = (ms: number) => {
@@ -261,6 +271,8 @@ async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken):
       continue;
     }
     await loop.see(message.update);
+    const endsWait = waiting && worked && endsAgentCycle(message.update);
+    if (!endsWait) main?.see(message.update);
     background?.see(message.update);
     const tasks = background?.changedTasks() ?? [];
     if (tasks.length > 0) push(tasks.map((task) => ({ kind: 'background_task', task })));
@@ -275,8 +287,8 @@ async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken):
     }
     if (worked) endWriteUp();
     const count = background?.count();
-    if (count) report(count.agents + count.tasks > 0 || sleeping ? count : counted);
-    if (!worked || !endsAgentCycle(message.update)) continue;
+    if (count && (count.agents + count.tasks > 0 || sleeping)) report(count);
+    if (!endsWait) continue;
     push(loop.tokens.addCycle(loop.requests.take(), mapper.takeSubagentTokens()));
     const next = await nextMessage(loop.turn, 'end_turn', signal);
     if (next) {
@@ -292,6 +304,6 @@ async function converse(loop: PromptLoop, inbox: IdleInbox, taken: PromptTaken):
     }
     inbox.hold(false);
     worked = false;
-    report(background.count());
+    main?.see(message.update);
   }
 }

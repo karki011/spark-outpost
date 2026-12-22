@@ -94,7 +94,6 @@ describe(
       );
       expect(backgroundReports(outputs)).toEqual([
         { kind: 'background_work', agents: 1, tasks: 0, names: ['Schema'] },
-        { kind: 'background_work', agents: 1, tasks: 0, names: ['Schema'], agentWorks: true },
         { kind: 'background_work', agents: 0, tasks: 0, names: [] },
       ]);
       const started = outputs.flatMap((output) =>

@@ -76,9 +76,9 @@ describe('sub-agent progress', () => {
 
   it('says the main agent waits only while it has no step of its own open', () => {
     const { see, all } = progress();
-    see({ kind: 'step_started', name: 'Starting a subagent', tool: true });
-    see({ kind: 'step_finished', name: 'Starting a subagent' });
     see(started('a'));
+    see({ kind: 'step_started', name: 'Starting a subagent', tool: true, subagent: 'a' });
+    see({ kind: 'step_finished', name: 'Starting a subagent', subagent: 'a' });
     see(started('b'));
     see({ kind: 'step_started', name: 'Read a.ts', tool: true, subagent: 'a' });
     see({ kind: 'step_started', name: 'Thinking' });
@@ -153,33 +153,50 @@ describe('sub-agent progress', () => {
     expect(waits(all)).toEqual([2, 0, 2]);
   });
 
-  it('does not wait while the main agent continues by itself beside other background work', () => {
+  it('waits only between the main agent saying it stopped and saying it works again', () => {
     const { see, all } = progress();
-    const work = { kind: 'background_work' as const, agents: 0, tasks: 1, names: ['CI'] };
-    see(work);
-    see({ ...work, agentWorks: true });
-    see({ kind: 'text_delta', delta: 'The tests passed.' });
-    see(work);
-    expect(waits(all)).toEqual([1, 0, 1]);
+    const work = { kind: 'background_work' as const, agents: 1, tasks: 0, names: ['CI'] };
+    const read = { name: 'Read a.ts', tool: true } as const;
+    see({ kind: 'main_agent', working: true }, started('a'));
+    see({ kind: 'step_started', ...read }, { kind: 'step_finished', ...read });
+    see({ kind: 'text_delta', delta: 'I will report back.' });
+    expect(waits(all)).toEqual([]);
+    see({ kind: 'main_agent', working: false }, work);
+    see({ kind: 'step_started', name: 'Read b.ts', tool: true, subagent: 'a' });
+    expect(waits(all)).toEqual([1, 1]);
+    see({ kind: 'main_agent', working: true });
+    see({ ...work, agents: 0, names: [] });
+    expect(waits(all)).toEqual([1, 1, 0, 0]);
   });
 
-  it('waits again when the main agent, continuing by itself, only waits for a task’s output', () => {
+  it('waits while a working main agent only waits for a task’s output', () => {
     const { see, all } = progress();
-    const work = { kind: 'background_work' as const, agents: 0, tasks: 1, names: ['CI'] };
-    see(work);
-    see({ ...work, agentWorks: true });
-    see({ kind: 'step_started', name: 'TaskOutput', tool: true, waits: true });
-    expect(waits(all)).toEqual([1, 0, 1]);
+    const wait = { name: 'TaskOutput', tool: true, waits: true } as const;
+    see({ kind: 'main_agent', working: true }, started('a'));
+    see({ kind: 'step_started', ...wait });
+    see({ kind: 'step_finished', ...wait });
+    expect(waits(all)).toEqual([1, 0]);
   });
 
-  it('does not wait on sub-agents while the main agent writes, until it waits for them', () => {
+  it('judges an agent that does not say when it stops by its steps and the phase of its text', () => {
     const { see, all } = progress();
-    see({ kind: 'text_delta', delta: 'I will start one.' });
+    const read = { name: 'Read a.ts', tool: true } as const;
+    see({ kind: 'text_delta', delta: 'I will start one.', phase: 'commentary' });
     see(started('a'));
-    see({ kind: 'text_delta', delta: 'Meanwhile, ' });
-    see({ kind: 'text_delta', delta: 'here is the plan.' });
+    see({ kind: 'step_started', ...read }, { kind: 'step_finished', ...read });
+    expect(waits(all)).toEqual([]);
     see({ kind: 'step_started', name: 'Waiting for sub-agents', tool: true, waits: true });
+    see({ kind: 'step_finished', name: 'Waiting for sub-agents', tool: true, waits: true });
+    see({ kind: 'text_delta', delta: 'One more look.', phase: 'commentary' });
+    see({ kind: 'text_delta', delta: 'It still runs.', phase: 'final' });
     expect(waits(all)).toEqual([1, 0, 1]);
+  });
+
+  it('waits after text without a phase, since that may be all the agent says', () => {
+    const { see, all } = progress();
+    see(started('a'));
+    see({ kind: 'text_delta', delta: 'Started. I will report back.' });
+    expect(waits(all)).toEqual([1]);
   });
 
   it('counts a scheduled wakeup as one thing the turn waits on, with its time', () => {
