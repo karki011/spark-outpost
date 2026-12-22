@@ -11,7 +11,6 @@ import {
 import { installPlanSchema, type InstallPlan } from '../custom-agents/install/plan-schema.ts';
 import { findCustomAgent, listCustomAgents } from './custom-agents.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
-import { newId } from './ids.ts';
 
 export interface RegistryInstalledAgent {
   agent: CustomAgent;
@@ -58,6 +57,7 @@ export async function listRegistryAgents(
 }
 
 export interface InstallCommit {
+  newAgentId: string;
   command: string;
   args: readonly string[];
   env: Readonly<Record<string, string>>;
@@ -97,7 +97,7 @@ export function commitAgentInstall(
     const row = rows[0];
     if (!row) return null;
     const plan = installPlanSchema.parse(row.plan);
-    const agentId = row.agent_id ?? newId();
+    const agentId = row.agent_id ?? commit.newAgentId;
     if (!row.agent_id) {
       await client.query(
         `INSERT INTO custom_agents (id, workspace_id, name, source, registry_id, command)

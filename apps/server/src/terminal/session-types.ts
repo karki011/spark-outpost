@@ -87,6 +87,7 @@ export interface SetupRequest {
   entry: CatalogEntry | null;
   firstCommand: string;
   env?: Record<string, string>;
+  ownFolder?: boolean;
 }
 
 export interface SetupKind extends SetupRequest {

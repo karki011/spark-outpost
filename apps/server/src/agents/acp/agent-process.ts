@@ -1,11 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import type { AgentLaunch } from './agents.ts';
+import { makeOwnFolder, removeOwnFolder } from './own-folder.ts';
 import { effectiveAcpV2 } from '../../persistence/acp-v2-settings.ts';
 import { protocolStream, retryLegacy, type ProtocolStream } from './v2/stream.ts';
 import { tapStream } from './protocol-tap.ts';
@@ -28,16 +25,6 @@ export interface AgentProcess {
   stderrTail(): string;
   stopping(): void;
   kill(): Promise<void>;
-}
-
-function makeOwnFolder(): string {
-  const folder = mkdtempSync(join(tmpdir(), 'spark-outpost-agent-'));
-  writeFileSync(join(folder, 'package.json'), '{}');
-  return folder;
-}
-
-function removeOwnFolder(folder: string): Promise<void> {
-  return rm(folder, { recursive: true, force: true }).catch(() => undefined);
 }
 
 export function startAgentProcess(

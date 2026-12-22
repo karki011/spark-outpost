@@ -168,9 +168,9 @@ export async function installHarness(
     engine,
     platform: PLATFORM,
     programs: async () => new Set(['npx'] as const),
-    test: async (name, launch) => {
+    test: async (name, launch, { signal }) => {
       harness.tested.push({ name, ...launch, env: launch.env ?? {} });
-      await gate.pass('test');
+      await gate.pass('test', signal);
       return harness.outcome;
     },
     inUse: async (_registryId, folder) => harness.busy.has(folder),

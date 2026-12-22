@@ -23,10 +23,11 @@ export async function sweepInstalls(
   { references, inUse }: SweepInput,
 ): Promise<void> {
   if (!(await isRealFolder(root))) return;
+  const staged = await foldersIn(stagingRoot(root));
   const { folders, installIds } = await references();
   const kept = new Set([...folders].map(versionKey));
 
-  for (const installId of await foldersIn(stagingRoot(root))) {
+  for (const installId of staged) {
     if (!installIds.has(installId)) await tryRemove(join(stagingRoot(root), installId));
   }
   for (const registryId of await foldersIn(root)) {

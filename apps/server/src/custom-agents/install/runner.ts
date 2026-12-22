@@ -14,6 +14,7 @@ import {
 } from '../../persistence/agent-installs.ts';
 import { getCustomAgent } from '../../persistence/custom-agents.ts';
 import type { Db } from '../../persistence/db.ts';
+import { newId } from '../../persistence/ids.ts';
 import {
   commitAgentInstall,
   listRegistryAgents,
@@ -36,7 +37,7 @@ const MESSAGE_MAX = 2000;
 export type TestInstalledAgent = (
   name: string,
   launch: AgentLaunch,
-  timeoutMs?: number,
+  options: { signal: AbortSignal; timeoutMs?: number },
 ) => Promise<AgentTestOutcome>;
 
 export interface RunnerDeps {
@@ -169,24 +170,21 @@ function sameValues(a: Readonly<Record<string, string>>, b: Readonly<Record<stri
 
 async function withSavedSecrets(
   { db, workspaceId, secrets }: RunnerDeps,
-  agentId: string | null,
+  { agentId, newAgentId }: { agentId: string | null; newAgentId: string },
   { split, saved }: Environment,
   commit: () => Promise<CustomAgent | null>,
 ): Promise<CustomAgent | null> {
   if (sameValues(split.secrets, saved)) return commit();
-  if (!agentId) {
-    const agent = await commit();
-    if (agent) await saveAgentSecrets(secrets, agent.id, split.secrets);
-    return agent;
-  }
-  await saveAgentSecrets(secrets, agentId, { ...saved, ...split.secrets });
+  const id = agentId ?? newAgentId;
+  await saveAgentSecrets(secrets, id, { ...saved, ...split.secrets });
   let agent: CustomAgent | null = null;
   try {
     agent = await commit();
     return agent;
   } finally {
-    const kept = agent !== null || (await getCustomAgent(db, workspaceId, agentId)) !== null;
-    await saveAgentSecrets(secrets, agentId, agent ? split.secrets : kept ? saved : {});
+    if (agent) await saveAgentSecrets(secrets, id, split.secrets);
+    else if (!(await getCustomAgent(db, workspaceId, id))) await saveAgentSecrets(secrets, id, {});
+    else if (agentId) await saveAgentSecrets(secrets, id, saved);
   }
 }
 
@@ -242,8 +240,10 @@ async function install(attempt: Attempt): Promise<void> {
     split.secrets,
   );
   const name = current?.agent.name ?? plan.name;
-  const timeoutMs = plan.method === 'download' ? undefined : PACKAGE_TEST_TIMEOUT_MS;
-  const outcome = await deps.test(name, launch, timeoutMs);
+  const outcome = await deps.test(name, launch, {
+    signal,
+    ...(plan.method === 'download' ? {} : { timeoutMs: PACKAGE_TEST_TIMEOUT_MS }),
+  });
   signal.throwIfAborted();
   const test = testRecord(outcome, 'registry');
   if (plan.method !== 'download' && outcome.problem === 'not_found') {
@@ -258,8 +258,10 @@ async function install(attempt: Attempt): Promise<void> {
   }
   const probe = outcome.probe ? withoutAuthEnv(outcome.probe) : null;
   const defaults = probe && !hasDefaults(current?.agent ?? null) ? probe.current : null;
-  await withSavedSecrets(deps, agentId, environment, () =>
+  const newAgentId = newId();
+  await withSavedSecrets(deps, { agentId, newAgentId }, environment, () =>
     commitAgentInstall(db, id, {
+      newAgentId,
       command: program.command,
       args: program.args,
       env: split.env,

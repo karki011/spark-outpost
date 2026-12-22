@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { CustomAgentProbe } from '@spark-outpost/contracts';
 import type { DownloadPlan, PackagePlan } from '../src/custom-agents/install/plan-schema.ts';
 import type { InstallCommit } from '../src/persistence/registry-agents.ts';
@@ -46,6 +47,7 @@ export const READY_PROBE: CustomAgentProbe = {
 
 export function installCommit(change: Partial<InstallCommit> = {}): InstallCommit {
   return {
+    newAgentId: randomUUID(),
     command: '/agents/kiro/3.10.2/kiro-cli',
     args: ['acp'],
     env: {},

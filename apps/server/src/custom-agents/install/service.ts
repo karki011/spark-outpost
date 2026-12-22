@@ -296,10 +296,11 @@ export function macAgentInstalls(deps: MacInstallDeps): AgentInstalls | null {
     platform,
     engine: createInstallEngine({ root: deps.root, fetch: deps.fetch, runCommand }),
     programs: async () => installPrograms((await loginPath()) ?? process.env.PATH ?? null),
-    test: async (name, launch, timeoutMs) =>
+    test: async (name, launch, { signal, timeoutMs }) =>
       testCustomAgent(name, launch, {
         loginEnv,
         acpV2: await acpV2Enabled(db, workspaceId),
+        signal,
         ...(timeoutMs ? { timeoutMs } : {}),
       }),
     inUse: folderUse(db, listProcesses),

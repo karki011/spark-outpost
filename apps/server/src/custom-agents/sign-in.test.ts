@@ -11,6 +11,7 @@ describe('signing in to a custom agent', () => {
     expect(launch).toEqual({
       firstCommand: "'/Users/me/My Tools/kiro-cli' acp login",
       env: { KIRO_KEY: 'secret', MODE: 'tty' },
+      ownFolder: false,
     });
   });
 

@@ -246,6 +246,39 @@ describe('stopping part of the way', () => {
     expect(await agents()).toHaveLength(1);
   });
 
+  it('stops the test itself when the install is cancelled', async () => {
+    h.gate.hold('test');
+    const { install } = await start();
+    await reach('test');
+
+    await h.installs.cancel(install.id);
+
+    await eventually(async () => !(await exists(h.folder('3.10.2'))));
+    expect((await start()).started).toBe(true);
+  });
+
+  it('saves no agent when the keychain refuses its values, and can be tried again', async () => {
+    const entry = kiroEntry();
+    entry.distribution.binary!['darwin-aarch64']!.env = { KIRO_API_KEY: 'public-demo-value' };
+    publish(h, entry);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(h.secrets, 'set').mockRejectedValueOnce(new Error('keychain locked'));
+    const begin = () =>
+      h.installs.start({
+        kind: 'install',
+        registryId: 'kiro',
+        confirmed: confirmEntry(entry),
+        icon: null,
+      });
+
+    const failed = await h.settled((await begin()).install.id);
+
+    expect(failed?.install).toMatchObject({ state: 'failed', failure: { reason: 'unexpected' } });
+    expect(await agents()).toEqual([]);
+    const agentId = await installKiro(h);
+    expect(await h.secrets.get(customAgentSecret(agentId))).toContain('public-demo-value');
+  });
+
   it('settles running installs when Spark stops', async () => {
     h.gate.hold('download');
     const { install } = await start();

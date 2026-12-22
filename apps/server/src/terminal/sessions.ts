@@ -21,6 +21,7 @@ import type {
   TerminalView,
   ViewKind,
 } from './session-types.ts';
+import { startSetupPty } from './setup-pty.ts';
 import { defaultLimits, TerminalAuthError, TerminalLimitError } from './session-types.ts';
 import { createViewHold } from './view-hold.ts';
 
@@ -214,9 +215,9 @@ export class TerminalSessions {
     const agent = kind.type === 'shell' ? kind.agent : undefined;
     const spawned = agent?.observer?.begin('spawn');
     const firstOutput = agent?.observer?.begin('first_output');
-    const pty = this.spawn(
+    const pty =
       kind.type === 'shell'
-        ? {
+        ? this.spawn({
             ...size,
             cwd: kind.cwd,
             ...(agent
@@ -230,9 +231,8 @@ export class TerminalSessions {
                   ...(agent.observer ? { observer: agent.observer } : {}),
                 }
               : {}),
-          }
-        : { ...size, ...(kind.env ? { env: kind.env } : {}) },
-    );
+          })
+        : startSetupPty(this.spawn, kind, size);
     spawned?.();
     session.pty = pty;
     if (kind.type === 'shell') {

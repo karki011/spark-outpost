@@ -38,6 +38,18 @@ it('removes only versions nothing names, and staging of finished installs', asyn
   expect(existsSync(at('.staging/dead'))).toBe(false);
 });
 
+it('keeps the staging of an install that starts while it reads what is referenced', async () => {
+  await sweepInstalls(root, {
+    references: async () => {
+      await mkdir(at('.staging/new'));
+      return { folders: new Set(), installIds: new Set(['live']) };
+    },
+    inUse: () => Promise.resolve(false),
+  });
+  expect(existsSync(at('.staging/new'))).toBe(true);
+  expect(existsSync(at('.staging/dead'))).toBe(false);
+});
+
 it('keeps a version named by another spelling of the same folder', async () => {
   await sweep([`${root}/./kiro/1.0/`, join('/private', root, 'goose/1.0')]);
   expect(existsSync(at('kiro/1.0'))).toBe(true);
