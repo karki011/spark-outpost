@@ -21,7 +21,6 @@ async function openProviders(page: Page) {
     .getByRole('tab', { name: /AI providers/ })
     .click();
   const dialog = page.getByRole('dialog', { name: 'AI providers' });
-  await dialog.locator('summary').filter({ hasText: 'Agents' }).click();
   return dialog;
 }
 

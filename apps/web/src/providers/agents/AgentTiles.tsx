@@ -113,7 +113,7 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
     </>
   );
   return compact ? (
-    <SettingsGroup title="Agents" expanded={agents.length > 0 || Boolean(focusId)}>
+    <SettingsGroup title="Agents" expanded>
       {content}
     </SettingsGroup>
   ) : (
