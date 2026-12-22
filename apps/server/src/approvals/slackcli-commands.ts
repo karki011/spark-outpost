@@ -1,3 +1,4 @@
+import { READS } from '../slackcli/operations.ts';
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
 import {
@@ -15,21 +16,6 @@ export type SlackcliUse = 'read' | 'write' | 'sign_in';
 const VALUE_FLAGS: ReadonlySet<string> = new Set(['--workspace']);
 const ASKS_FOR_HELP = /^(?:-h|--help|-V|--version)$/;
 
-const READS: Readonly<Record<string, ReadonlySet<string>>> = {
-  auth: new Set(['whoami', 'list']),
-  conversations: new Set(['list', 'read', 'get', 'unread', 'members list']),
-  search: new Set(['messages', 'channels', 'people']),
-  saved: new Set(['list']),
-  canvas: new Set(['list', 'read', 'comments', 'sections']),
-  files: new Set(['info', 'read', 'transcript', 'download']),
-  team: new Set(['info']),
-  usergroups: new Set(['list', 'read']),
-  emoji: new Set(['list', 'get']),
-  users: new Set(['info', 'list']),
-  messages: new Set(['list-drafts', 'list-scheduled']),
-  update: new Set(['check']),
-  logs: new Set(['show']),
-};
 const FED_BY_XARGS = '--words-from-xargs';
 const CUT_SHORT = '--words-cut-short';
 const SIGN_IN_GROUPS: ReadonlySet<string> = new Set(['auth', 'update']);
