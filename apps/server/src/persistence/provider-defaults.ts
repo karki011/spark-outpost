@@ -5,6 +5,7 @@ import {
   type ProviderConnection,
   type ProviderId,
 } from '@spark-outpost/contracts';
+import { runsUnlistedEveryday } from '../model-access/everyday.ts';
 import { retirementOf, retirementText, type Retirement } from '../model-cards/cards.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { reportedEfforts } from '../providers/efforts.ts';
@@ -42,6 +43,7 @@ async function offersModel(
   connection: ConnectionRow,
   model: string,
 ): Promise<boolean> {
+  if (runsUnlistedEveryday(connection.provider, model)) return true;
   if (connection.models.some((option) => option.id === model)) return true;
   const captured = await capabilityOptions(db, workspaceId, connection.provider);
   return captured?.models.some((option) => option.id === model) ?? false;

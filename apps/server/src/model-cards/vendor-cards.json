@@ -35,7 +35,7 @@
           "checkedAt": "2026-09-26"
         }
       ],
-      "everydayModel": "claude-opus-5-5",
+      "everydayModels": ["claude-opus-5-6", "claude-opus-5-5"],
       "jevNote": "plans with its task tools"
     },
     {
@@ -71,7 +71,7 @@
           "checkedAt": "2026-09-26"
         }
       ],
-      "everydayModel": "gpt-6-sol",
+      "everydayModels": ["gpt-6-sol"],
       "jevNote": "good independent reviewer"
     },
     {
@@ -85,7 +85,7 @@
       "review": "yes",
       "coldStartSeconds": [8, 11],
       "costSource": "estimated",
-      "everydayModel": null,
+      "everydayModels": [],
       "strengths": [
         "Do mode through the approval gate, like Claude",
         "Very cheap: GLM-5.3 is $1.40/$4.40 per million tokens"
@@ -255,7 +255,7 @@
         "New tokenizer: about 30% more tokens for the same text",
         "Real-time cybersecurity safeguards may refuse security work",
         "No sampling parameters or prefill",
-        "Legacy: Sonnet 5.5 is the current Sonnet"
+        "Legacy: Sonnet 5.6 is the current Sonnet"
       ],
       "blurb": "everyday coding and agentic tool use",
       "knowledgeCutoff": "2026-01",
@@ -290,10 +290,10 @@
       "tier": "mid",
       "price": {
         "inputPerMillion": 2,
-        "cachedInputPerMillion": 0.2,
+        "cachedInputPerMillion": 0.1,
         "cacheWritePerMillion": 2.5,
         "outputPerMillion": 10,
-        "note": "Cache write is the 5-minute rate; the 1-hour write is $4."
+        "note": "Cache reads are 0.05x input. Cache write is the 5-minute rate; the 1-hour write is $4."
       },
       "contextTokens": 1000000,
       "maxOutputTokens": 128000,
@@ -306,13 +306,14 @@
         "effortKeepsCache": true
       },
       "strengths": [
-        "Best combination of speed and intelligence",
+        "Strong combination of speed and intelligence",
         "Agentic coding and multistep tool use"
       ],
       "weakSpots": [
         "No forced tool use",
         "Text between tool calls arrives as thinking blocks",
-        "No sampling parameters"
+        "No sampling parameters",
+        "Legacy: Sonnet 5.6 is the current Sonnet"
       ],
       "blurb": "fast everyday coding and tool use",
       "knowledgeCutoff": "2026-06",
@@ -320,23 +321,109 @@
       "sources": [
         {
           "url": "https://platform.claude.com/docs/en/models/overview",
-          "checkedAt": "2026-10-06"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://platform.claude.com/docs/en/models/sonnet-5-5/overview",
-          "checkedAt": "2026-10-06"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
-          "checkedAt": "2026-11-29"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-          "checkedAt": "2026-10-06"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://code.claude.com/docs/en/prompt-caching",
-          "checkedAt": "2026-11-29"
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+          "checkedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "provider": "claude",
+      "id": "claude-sonnet-5-6",
+      "label": "Sonnet 5.6",
+      "match": {
+        "ids": ["claude-sonnet-5-6"],
+        "labels": ["Sonnet 5.6"]
+      },
+      "tier": "mid",
+      "price": {
+        "inputPerMillion": 2,
+        "cachedInputPerMillion": 0.1,
+        "cacheWritePerMillion": 2.5,
+        "outputPerMillion": 10,
+        "note": "Cache reads are 0.05x input. Cache write is the 5-minute rate; the 1-hour write is $4. Flat price across the 1M window."
+      },
+      "contextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "speed": "fast",
+      "reasoning": {
+        "mode": "adaptive-always",
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium",
+        "note": "Thinking cannot be turned off, unlike Sonnet 5.5. Medium is the default in Claude Code and the API. At low it costs less and often still beats Sonnet 5.5, per the vendor.",
+        "effortKeepsCache": true
+      },
+      "strengths": [
+        "Best combination of speed and intelligence",
+        "Well-scoped coding, bug fixes and agentic tool use",
+        "Data analysis, content creation and visual understanding"
+      ],
+      "weakSpots": [
+        "About 10% costlier than Sonnet 5.5 at default levels in Claude Code, in vendor tests",
+        "Can make many search and fetch calls for one question",
+        "Always thinks; no forced tool use or sampling parameters"
+      ],
+      "blurb": "fast everyday coding and tool use",
+      "knowledgeCutoff": "2026-10",
+      "retiresNotBefore": "2027-12-21",
+      "sources": [
+        {
+          "url": "https://platform.claude.com/docs/en/models/overview",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/model-config",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/prompt-caching",
+          "checkedAt": "2026-12-21"
         }
       ]
     },
@@ -369,12 +456,13 @@
       "strengths": [
         "Long-running agentic coding and knowledge work",
         "Large-scale refactoring and complex systems engineering",
-        "Vendor's recommended default for most workloads"
+        "Runs without the data retention that Opus 5.6 needs"
       ],
       "weakSpots": [
         "Moderate latency; always thinks",
         "No forced tool use",
-        "Text between tool calls arrives as thinking blocks"
+        "Text between tool calls arrives as thinking blocks",
+        "Legacy: Opus 5.6 is the current Opus at the same price"
       ],
       "blurb": "long agentic coding, large refactors, planning",
       "knowledgeCutoff": "2026-06",
@@ -382,7 +470,7 @@
       "sources": [
         {
           "url": "https://platform.claude.com/docs/en/models/overview",
-          "checkedAt": "2026-11-29"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5",
@@ -390,15 +478,111 @@
         },
         {
           "url": "https://code.claude.com/docs/en/prompt-caching",
-          "checkedAt": "2026-11-29"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
-          "checkedAt": "2026-11-29"
+          "checkedAt": "2026-12-21"
         },
         {
           "url": "https://platform.claude.com/docs/en/about-claude/pricing",
-          "checkedAt": "2026-11-29"
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/opus-5-5/overview",
+          "checkedAt": "2026-12-21"
+        }
+      ]
+    },
+    {
+      "provider": "claude",
+      "id": "claude-opus-5-6",
+      "label": "Opus 5.6",
+      "match": {
+        "ids": ["claude-opus-5-6"],
+        "labels": ["Opus 5.6"]
+      },
+      "tier": "top",
+      "price": {
+        "inputPerMillion": 4,
+        "cachedInputPerMillion": 0.2,
+        "cacheWritePerMillion": 5,
+        "outputPerMillion": 20,
+        "note": "Cache reads are 0.05x input. Cache write is the 5-minute rate; the 1-hour write is $8. Flat price across the 1M window. Fast mode is not offered on the Claude API or subscriptions."
+      },
+      "contextTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "speed": "moderate",
+      "reasoning": {
+        "mode": "adaptive-always",
+        "efforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium",
+        "note": "Thinking cannot be turned off; effort is the only depth control. Levels are recalibrated from Opus 5.5, and a thinking summary arrives only after the reasoning ends.",
+        "effortKeepsCache": true
+      },
+      "strengths": [
+        "Vendor's recommended start for most workloads",
+        "Long-running agentic coding and knowledge work",
+        "Large-scale refactoring and complex systems engineering",
+        "Vision-heavy workflows and computer use"
+      ],
+      "weakSpots": [
+        "Needs 30-day data retention unless the organization is eligible for an exception",
+        "Moderate latency; always thinks",
+        "Can read more than a research task needs, or pause over minor side effects",
+        "Can call tools before it states a plan"
+      ],
+      "blurb": "long agentic coding, large refactors, planning",
+      "knowledgeCutoff": "2026-10",
+      "retiresNotBefore": "2027-12-21",
+      "sources": [
+        {
+          "url": "https://platform.claude.com/docs/en/models/overview",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/fast-mode",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/model-config",
+          "checkedAt": "2026-12-21"
+        },
+        {
+          "url": "https://code.claude.com/docs/en/prompt-caching",
+          "checkedAt": "2026-12-21"
         }
       ]
     },

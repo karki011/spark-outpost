@@ -138,7 +138,7 @@ describe('effective default model', () => {
     expect(effectiveDefaultModel('codex', codex, 'gpt-6-astra')).toBe('gpt-6-sol');
   });
 
-  it('starts Claude on Opus 5.5 whatever the adapter defaults to', () => {
+  it('starts Claude on Opus 5.5 whatever the adapter defaults to, where 5.6 is not offered', () => {
     expect(effectiveDefaultModel('claude', claude, 'default')).toBe('opus[1m]');
     expect(effectiveDefaultModel('claude', claude, 'sonnet')).toBe('opus[1m]');
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shownModelName } from '@spark-outpost/contracts';
+import { shownModelName, unpinnedModel } from '@spark-outpost/contracts';
 import {
   cleanDescription,
   currentModel,
@@ -60,6 +60,19 @@ describe('composer model options', () => {
     const settings = { model: null };
     expect(currentModel(settings, live)?.id).toBe('default');
     expect(currentModel(settings, { ...live, models: live.models.slice(1) })?.id).toBe('haiku');
+  });
+
+  it('checks the model the next turn runs on once the agent’s Default is refused', () => {
+    const refused = {
+      ...capabilities,
+      models: [
+        { ...capabilities.models[0]!, availability: 'unusable' as const },
+        { id: 'claude-opus-5-5', label: 'Opus 5.5', description: null },
+      ],
+      defaultModel: 'claude-opus-5-5',
+    };
+    expect(currentModel({ model: null }, refused)?.id).toBe('claude-opus-5-5');
+    expect(currentModel({ model: null }, refused)?.id).toBe(unpinnedModel(refused));
   });
 
   it('drops a description prefix that repeats the model name', () => {

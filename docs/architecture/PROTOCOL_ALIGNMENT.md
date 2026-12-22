@@ -11,7 +11,7 @@ Read this before changing persistence or agent integration. Product direction is
 | `@ag-ui/client`, `rxjs`                 | 1.0.4, 7.8.1 (exact, dev only)              | `verifyEvents` in the db tests (`apps/server/test/agui-conformance.ts`); not in any app bundle                                                                                                                             |
 | PostgreSQL                              | 17 (Homebrew `postgresql@17`)               | Source of truth; matches the planned RDS major version                                                                                                                                                                     |
 | `@agentclientprotocol/sdk`              | 2.15.0, v1 and optional v2 preview          | ACP client in the worker ([ACP_AGENTS.md](ACP_AGENTS.md), [ACP_COMPLIANCE.md](ACP_COMPLIANCE.md))                                                                                                                          |
-| `@agentclientprotocol/claude-agent-acp` | 0.118.1 (patched, [PATCHES.md](PATCHES.md)) | Claude adapter, also used for the Z.ai (GLM) and Custom endpoint providers; brings `@anthropic-ai/claude-agent-sdk` 0.3.347, its own pin, no longer raised by an override                                                  |
+| `@agentclientprotocol/claude-agent-acp` | 0.119.0 (patched, [PATCHES.md](PATCHES.md)) | Claude adapter, also used for the Z.ai (GLM) and Custom endpoint providers; brings `@anthropic-ai/claude-agent-sdk` 0.3.353, its own pin, no longer raised by an override                                                  |
 | `@agentclientprotocol/codex-acp`        | 2.16.1 (patched, [PATCHES.md](PATCHES.md))  | Codex adapter; brings `@openai/codex`, pinned to 0.178.0 by `overrides`                                                                                                                                                    |
 | `@modelcontextprotocol/sdk`             | 1.32.2 (exact)                              | Spark's own MCP server (`apps/server/src/spark-mcp/`) and the MCP server test probe (`apps/server/src/mcp/probe.ts`); protocol revisions up to 2025-11-25, not 2026-07-28. `maxToolInputElements` is left unset (no limit) |
 
@@ -192,7 +192,7 @@ A past turn's file is named, never resent. A turn that cannot read files (no cam
 
 | Claim                                                              | Status                                                     | Evidence                                                   |
 | ------------------------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------- |
-| The pinned Claude adapter turns a PDF blob into a `document` block | Verified in the adapter source and its function at 0.118.1 | `claude-blob-resources.test.ts`                            |
+| The pinned Claude adapter turns a PDF blob into a `document` block | Verified in the adapter source and its function at 0.119.0 | `claude-blob-resources.test.ts`                            |
 | A turn's prompt carries the blob or the path as described          | Implemented (fake agent)                                   | `acp-attachment-files.test.ts`, `attachment-parts.test.ts` |
 | A live Claude or Codex reads the PDF or the saved file             | Not checked against a live adapter or CLI                  |                                                            |
 

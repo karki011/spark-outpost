@@ -63,6 +63,21 @@ describe('a model the account cannot use', () => {
     );
   });
 
+  it('matches the data retention refusal of Opus 5.6, so the turn can move to another model', () => {
+    const sentence =
+      'In order to access this model, your organization or workspace must have data retention enabled.';
+    const unnamed = { kind: 'model_unsupported', model: null };
+    expect(classifyFailure({ text: `API Error: 400 ${sentence}` })).toEqual(unnamed);
+    expect(
+      classifyFailure({ text: body({ type: 'invalid_request_error', message: sentence }) }),
+    ).toEqual(unnamed);
+    const thrown = toProviderError('Claude', RequestError.internalError({}, sentence), '');
+    expect(thrown).toBeInstanceOf(ModelRejectedError);
+    expect(
+      kind('Feedback is off for organizations with custom data retention policies.'),
+    ).toBeNull();
+  });
+
   it('becomes a ModelRejectedError from a session failure or a JSON-RPC error', () => {
     const failed = failureError('Codex', { category: 'request', title: CODEX_CHATGPT });
     expect(failed).toBeInstanceOf(ModelRejectedError);

@@ -1,17 +1,19 @@
 import {
   signInName,
+  type CapabilityOption,
   type ModelRef,
   type ProviderAccess,
   type ProviderId,
 } from '@spark-outpost/contracts';
 import { availabilityOf, withAvailability, type StoredAccess } from './access.ts';
+import { namedModel, nextEveryday, type OfferedRef } from './everyday.ts';
 import { nearestUsable } from './nearest.ts';
 
 export interface AccessViewInput {
   provider: ProviderId;
   providerName: string;
   access: StoredAccess | null;
-  models: readonly ModelRef[];
+  models: readonly CapabilityOption[];
   defaultModel: string | null;
   now?: Date;
 }
@@ -19,20 +21,21 @@ export interface AccessViewInput {
 export function replacementFor(
   provider: string,
   access: StoredAccess | null,
-  models: readonly ModelRef[],
+  models: readonly OfferedRef[],
   rejected: ModelRef,
   now: Date = new Date(),
 ): ModelRef | null {
-  const found = nearestUsable(rejected, withAvailability(models, access), provider, now);
+  const found =
+    nextEveryday(provider, access, models, rejected, now) ??
+    nearestUsable(rejected, withAvailability(models, access), provider, now);
   return found ? { id: found.id, label: found.label } : null;
 }
 
 export function accessView(input: AccessViewInput): ProviderAccess {
   const { provider, access, models, defaultModel } = input;
   const rated = withAvailability(models, access);
-  const labelOf = (id: string) => models.find((model) => model.id === id)?.label ?? id;
   const broken = defaultModel !== null && availabilityOf(access, defaultModel) === 'unusable';
-  const model = { id: defaultModel ?? '', label: labelOf(defaultModel ?? '') };
+  const model = namedModel(provider, models, defaultModel ?? '');
   return {
     account: access?.account ?? null,
     signIn: signInName(provider, input.providerName, access?.account ?? null),

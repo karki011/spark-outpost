@@ -17,6 +17,7 @@ import {
   type UpdateProfileRequest,
 } from '@spark-outpost/contracts';
 import { sendableTexts } from '../about-me/store.ts';
+import { keptUnlisted } from '../model-access/everyday.ts';
 import { effectiveDefaultModel, retirementOf, usableDefault } from '../model-cards/cards.ts';
 import { catalog, catalogEntry } from '../providers/catalog.ts';
 import { INITIAL_PROVIDER_EFFORT } from '../providers/efforts.ts';
@@ -388,7 +389,10 @@ export async function saveConnection(
        models = EXCLUDED.models,
        model = CASE
          WHEN provider_connections.model IS NOT NULL
-           AND EXCLUDED.models @> jsonb_build_array(jsonb_build_object('id', provider_connections.model))
+           AND (
+             EXCLUDED.models @> jsonb_build_array(jsonb_build_object('id', provider_connections.model))
+             OR provider_connections.model = ANY($12::text[])
+           )
            AND NOT provider_connections.model = ANY($11::text[])
          THEN provider_connections.model
          ELSE EXCLUDED.model
@@ -409,6 +413,7 @@ export async function saveConnection(
       verified.summary,
       defaultMode,
       verified.models.flatMap((model) => (retirementOf(model, provider) ? [model.id] : [])),
+      verified.models.length === 0 ? keptUnlisted(provider) : [],
     ],
   );
   return toConnection(rows[0])!;
