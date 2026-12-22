@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..c2de61c3ca0f996006db8de65331725ee72dbcc8 100755
+index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..d72aecb77bce662eb56b68f6c6b295cda0b54048 100755
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -36588,6 +36588,22 @@ var AgentMode = class _AgentMode {
@@ -206,3 +206,114 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..c2de61c3ca0f996006db8de65331725e
      decisionOption(
        ApprovalOptionId.Cancel,
        "No, and tell Codex what to do differently",
+@@ -58509,8 +58515,17 @@ You have been logged out. Please try again.`);
+         return { outcome: "injected" };
+       }
+     }
++    if (!mustWait && insertion === void 0 && await this.startFollowUpTurn(params, clientUserMessageId)) {
++      return { outcome: "injected" };
++    }
+     return params._meta?.steering?.idleBehavior === "promptRequired" ? { outcome: "promptRequired", reason: "noRunningTurn" } : null;
+   }
++  async startFollowUpTurn(params, clientUserMessageId) {
++    if (this.protocolVersion !== 1) return false;
++    const activePrompt = this.activePrompts.get(params.sessionId);
++    if (!activePrompt?.takeFollowUp || activePrompt.cancelRequested || this.promptShouldStop(params.sessionId, activePrompt)) return false;
++    return await activePrompt.takeFollowUp(params, clientUserMessageId);
++  }
+   /**
+    * Rejects a steering prompt whose content the active model cannot accept
+    * (currently: image blocks on a text-only model).
+@@ -59675,6 +59690,7 @@ You have been logged out. Please try again.`);
+       interactionSignal: interactionAbortController.signal,
+       cancelRequested: false,
+       currentTurn: null,
++      takeFollowUp: null,
+       requestCancel: () => {
+         interactionAbortController.abort();
+         abortController.abort();
+@@ -60480,11 +60496,81 @@ You have been logged out. Please try again.`);
+       if (turnCompleted === null) {
+         return cancelledPromptResponse();
+       }
+-      const finishModelTurn = async (turn) => {
++      const runFollowUpTurn = async ({ request, clientUserMessageId, settleStarted }) => {
++        let started = false;
++        activePrompt.currentTurn = null;
++        const followUpPromise = this.runOnAppServer(
++          promptGeneration,
++          promptClient,
++          () => promptClient.sendPrompt(
++            request,
++            sessionState.restoredPermissions ? null : sessionState.agentMode,
++            ModelId.fromString(sessionState.currentModelId),
++            resolveServiceTier(sessionState.speedTier, sessionState.currentModelSpeedTiers),
++            disableSummary,
++            sessionState.cwd,
++            sessionState.additionalDirectories,
++            (turnId) => {
++              const turn = { threadId: params.sessionId, turnId };
++              activePrompt.currentTurn = turn;
++              started = true;
++              if (this.promptShouldStop(params.sessionId, activePrompt)) {
++                this.interruptLateStartedTurn(sessionState, turn);
++                return;
++              }
++              sessionState.currentTurnId = turnId;
++              promptNotificationsActive = true;
++              settleStarted(true);
++            },
++            () => this.promptShouldStop(params.sessionId, activePrompt),
++            clientUserMessageId,
++            activePrompt.interactionSignal
++          )
++        );
++        try {
++          return await Promise.race([
++            followUpPromise,
++            activePrompt.closeSignal,
++            this.cancelBeforeTurnStarted(activePrompt)
++          ]);
++        } catch (error62) {
++          if (started) throw error62;
++          logger.error(`A follow-up turn for session ${params.sessionId} did not start`, error62);
++          return void 0;
++        } finally {
++          settleStarted(false);
++          void followUpPromise.catch(() => void 0);
++        }
++      };
++      const settleWithFollowUps = async (completedTurn) => {
++        let turn = completedTurn;
++        while (turn.status === "completed") {
++          let offered = null;
++          const [followUp, offerFollowUp] = createDeferred();
++          activePrompt.takeFollowUp = (request, clientUserMessageId) => {
++            activePrompt.takeFollowUp = null;
++            const [started, settleStarted] = createDeferred();
++            offered = { request, clientUserMessageId, settleStarted };
++            offerFollowUp();
++            return started;
++          };
++          await Promise.race([promptEventHandler.waitForNativeSubagents(subagentWaitSignal), followUp]);
++          activePrompt.takeFollowUp = null;
++          if (offered === null) return turn;
++          const next = await runFollowUpTurn(offered);
++          if (next === null) return turn;
++          if (next === void 0) continue;
++          await promptClient.waitForSessionNotifications(params.sessionId);
++          turn = next.turn;
++        }
++        return turn;
++      };
++      const finishModelTurn = async (completedTurn) => {
+         await promptClient.waitForSessionNotifications(params.sessionId);
++        const turn = await settleWithFollowUps(completedTurn);
++        turnCompleted = { ...turnCompleted, turn };
+         if (turn.status === "completed") {
+-          await promptEventHandler.waitForNativeSubagents(subagentWaitSignal);
+-          if (activePrompt.signal.aborted) return cancelledPromptResponse();
++          if (activePrompt.signal.aborted || activePrompt.cancelRequested && activePrompt.currentTurn === null) return cancelledPromptResponse();
+           this.throwIfSubagentWaitLost(appServerLost.signal, sessionState, promptGeneration);
+           await promptClient.waitForSessionNotifications(params.sessionId);
+         } else {

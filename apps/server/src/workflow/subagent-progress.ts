@@ -149,7 +149,8 @@ export function createSubagentProgress({
   };
 
   const wait = (): { waitingOn: number; background?: BackgroundWait } => {
-    const busy = ownOpen > 0 || (waitsOpen === 0 && (mainWorks ?? seemsToWork));
+    const busy =
+      mainWorks !== false && (ownOpen > 0 || (waitsOpen === 0 && (mainWorks ?? seemsToWork)));
     if (background) {
       const sleeping = background.wakesAt === undefined ? 0 : 1;
       const waitingOn = busy ? 0 : background.agents + background.tasks + sleeping;

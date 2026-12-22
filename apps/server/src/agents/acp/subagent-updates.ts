@@ -42,6 +42,8 @@ interface Child {
   activity: SubagentActivity;
 }
 
+type ToolCall = Extract<SessionUpdate, { sessionUpdate: 'tool_call' }>;
+
 function reportOf(reported: Reported | undefined, message: string | null): SubagentReported | null {
   const { summary, ...usage } = reported ?? {};
   const report: SubagentReported = {
@@ -53,13 +55,25 @@ function reportOf(reported: Reported | undefined, message: string | null): Subag
 }
 
 const CODEX_WAIT_TOOL = 'wait';
+const CODEX_COLLABORATION_FIELDS = ['senderThreadId', 'receiverThreadIds'];
 const CLAUDE_WAIT_TOOL = 'TaskOutput';
+
+function codexWaits(update: ToolCall): boolean {
+  if (
+    objectFields(objectFields(objectFields(update._meta).codex).collaboration).tool ===
+    CODEX_WAIT_TOOL
+  )
+    return true;
+  const input = objectFields(update.rawInput);
+  return (
+    update.title === CODEX_WAIT_TOOL && CODEX_COLLABORATION_FIELDS.every((field) => field in input)
+  );
+}
 
 function waitsOn(update: SessionUpdate): boolean {
   if (update.sessionUpdate !== 'tool_call') return false;
-  const meta = objectFields(update._meta);
-  if (objectFields(objectFields(meta.codex).collaboration).tool === CODEX_WAIT_TOOL) return true;
-  return objectFields(meta.claudeCode).toolName === CLAUDE_WAIT_TOOL;
+  if (codexWaits(update)) return true;
+  return objectFields(objectFields(update._meta).claudeCode).toolName === CLAUDE_WAIT_TOOL;
 }
 
 function waiting(output: ProviderOutput): ProviderOutput {

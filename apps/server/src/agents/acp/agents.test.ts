@@ -256,6 +256,22 @@ describe('Codex launch', () => {
       );
     });
 
+    it('starts a message as its own turn while a finished prompt only waits for sub-agents', () => {
+      const steer = source.slice(
+        source.indexOf('async tryInjectSteeringRequest('),
+        source.indexOf('async startFollowUpTurn('),
+      );
+      expect(steer).toContain('await this.startFollowUpTurn(params, clientUserMessageId)');
+      expect(steer.indexOf('startFollowUpTurn')).toBeLessThan(steer.indexOf('noRunningTurn'));
+      const settle = source.slice(
+        source.indexOf('const settleWithFollowUps = async'),
+        source.indexOf('const finishModelTurn = async'),
+      );
+      expect(settle).toContain('waitForNativeSubagents(subagentWaitSignal), followUp]');
+      expect(settle).toContain('await runFollowUpTurn(offered)');
+      expect(source).toContain('const turn = await settleWithFollowUps(completedTurn);');
+    });
+
     it("reports each sub-agent's tokens, turns and model when it ends", () => {
       expect(source).toContain(
         'if (reporting) reporting.usage = notification.params.tokenUsage?.total;',

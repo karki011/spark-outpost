@@ -18,6 +18,7 @@ import { startsAgentCycle } from './agent-cycle.ts';
 import { requestsBeforePrompt } from './cycle-requests.ts';
 import { subagentMark } from './subagent-stream.ts';
 import { createMainAgent, type MainAgent } from './main-agent.ts';
+import { createThreadMainAgent } from './thread-status.ts';
 import type { AttachmentFolder } from './attachment-files.ts';
 import { followUpBlocks, TEXT_ONLY } from './conversation-prompt.ts';
 import { createIdleInbox, deliveringWhenIdle, type IdleInbox } from './idle-inbox.ts';
@@ -110,13 +111,13 @@ export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
     ...(holdCeilingMs === undefined ? {} : { ceilingMs: holdCeilingMs }),
   });
   const steering = background ? deliveringWhenIdle(requested, inbox) : requested;
-  const main = background ? createMainAgent(loop.push) : null;
-  const detach = loop.steer(steering && main ? main.noting(steering) : steering);
+  const main = background ? createMainAgent(loop.push) : createThreadMainAgent(loop.push);
+  const detach = loop.steer(main.noting(steering));
   try {
     return await converse(loop, inbox, taken, main);
   } finally {
     taken.answered();
-    main?.dispose();
+    main.dispose();
     inbox.close();
     detach();
   }
@@ -126,13 +127,13 @@ async function converse(
   loop: PromptLoop,
   inbox: IdleInbox,
   taken: PromptTaken,
-  main: MainAgent | null,
+  main: MainAgent,
 ): Promise<TurnStop> {
   const { session, signal, mapper, push, background } = loop;
   const aborted = abortion(signal);
   if (loop.blocks) {
     taken.sent();
-    main?.prompted();
+    main.prompted();
   }
   let failure: Promise<never> = loop.blocks ? untilFailure(session.prompt(loop.blocks)) : never;
   let pending = readNext(session);
@@ -172,14 +173,14 @@ async function converse(
       );
     failure = untilFailure(sent);
     taken.sent();
-    main?.prompted();
+    main.prompted();
   };
   const startWaiting = () => {
     waiting = true;
     worked = false;
     inbox.open();
     delivered = inbox.arrived().then(() => ({ kind: 'delivered' }));
-    main?.parked();
+    main.parked();
     if (background) report(background.count());
   };
   const startQuiet = (ms: number) => {
@@ -272,7 +273,7 @@ async function converse(
     }
     await loop.see(message.update);
     const endsWait = waiting && worked && endsAgentCycle(message.update);
-    if (!endsWait) main?.see(message.update);
+    if (!endsWait) main.see(message.update);
     background?.see(message.update);
     const tasks = background?.changedTasks() ?? [];
     if (tasks.length > 0) push(tasks.map((task) => ({ kind: 'background_task', task })));
@@ -304,6 +305,6 @@ async function converse(
     }
     inbox.hold(false);
     worked = false;
-    main?.see(message.update);
+    main.see(message.update);
   }
 }
