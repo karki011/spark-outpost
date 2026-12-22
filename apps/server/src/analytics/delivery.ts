@@ -10,24 +10,27 @@ export interface PullWork {
   openedAt: Date;
   mergedAt: Date;
   inWindow: boolean;
-  runs: number;
   startedAt: Date | null;
   costUsd: number | null;
 }
 
-function sharesWork(previous: PullWork | undefined, pull: PullWork): boolean {
-  if (previous?.conversationId !== pull.conversationId) return false;
-  return pull.runs === 0 || pull.openedAt <= previous.mergedAt;
+function openTogether(pulls: readonly PullWork[]): PullWork[][] {
+  const found: PullWork[][] = [];
+  let lastMerge = 0;
+  for (const pull of pulls.toSorted((a, b) => a.openedAt.getTime() - b.openedAt.getTime())) {
+    const batch = found.at(-1);
+    if (batch && pull.openedAt.getTime() <= lastMerge) batch.push(pull);
+    else found.push([pull]);
+    lastMerge = Math.max(lastMerge, pull.mergedAt.getTime());
+  }
+  return found;
 }
 
 function batches(pulls: readonly PullWork[]): PullWork[][] {
-  const found: PullWork[][] = [];
-  for (const pull of pulls) {
-    const batch = found.at(-1);
-    if (batch && sharesWork(batch.at(-1), pull)) batch.push(pull);
-    else found.push([pull]);
-  }
-  return found;
+  const chats = new Set(pulls.map((pull) => pull.conversationId));
+  return [...chats].flatMap((chat) =>
+    openTogether(pulls.filter((pull) => pull.conversationId === chat)),
+  );
 }
 
 function batchCost(batch: readonly PullWork[]): number | null {

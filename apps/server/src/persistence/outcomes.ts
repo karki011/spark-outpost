@@ -121,6 +121,15 @@ export async function mergedPullOf(
   return rows[0] ? { url: rows[0].url, mergedAt: rows[0].merged_at } : null;
 }
 
+export async function reopenForMerge(db: Queryable, runId: string): Promise<void> {
+  await db.query(
+    `UPDATE task_outcomes SET settled_at = NULL
+     WHERE run_id = $1 AND settled_at IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM outcome_signals s WHERE s.run_id = $1 AND s.kind = 'pr_merged')`,
+    [runId],
+  );
+}
+
 export async function outcomeSignals(db: Queryable, runId: string): Promise<OutcomeSignal[]> {
   const { rows } = await db.query<SignalRow>(
     `SELECT kind, polarity, source, detail, at FROM outcome_signals

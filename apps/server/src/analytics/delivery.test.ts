@@ -12,7 +12,6 @@ const pull = (number: number, overrides: Partial<PullWork> = {}): PullWork => ({
   openedAt: at(2),
   mergedAt: at(4),
   inWindow: true,
-  runs: 1,
   startedAt: at(0),
   costUsd: 3,
   ...overrides,
@@ -54,9 +53,26 @@ describe('delivery', () => {
 
   it('shares the cost of pull requests that were open together', () => {
     const together = pull(2, { openedAt: at(3), mergedAt: at(6), costUsd: 1 });
-    const mergedNext = pull(3, { openedAt: at(3), mergedAt: at(7), runs: 0, costUsd: null });
+    const mergedNext = pull(3, { openedAt: at(3), mergedAt: at(7), costUsd: null });
     const report = delivery([pull(1, { costUsd: 5 }), together, mergedNext]);
     expect(report.pulls.map((row) => row.costUsd)).toEqual([2, 2, 2]);
+  });
+
+  it('leaves an idle pull request opened after the last merge unpriced', () => {
+    const idle = pull(2, { openedAt: at(6), mergedAt: at(8), costUsd: null, inWindow: false });
+    expect(delivery([pull(1), idle]).pulls.map((row) => row.costUsd)).toEqual([3]);
+    const listed = delivery([pull(1), { ...idle, inWindow: true }]);
+    expect(listed.pulls.map((row) => row.costUsd)).toEqual([null, 3]);
+    expect(listed).toMatchObject({ merged: 2, priced: 1, costPerPullUsd: 3 });
+  });
+
+  it('shares across pull requests joined by a longer-lived one', () => {
+    const report = delivery([
+      pull(1, { openedAt: at(1), mergedAt: at(2), costUsd: 6 }),
+      pull(2, { openedAt: at(3), mergedAt: at(4), costUsd: 2 }),
+      pull(3, { openedAt: at(1), mergedAt: at(5), costUsd: 1 }),
+    ]);
+    expect(report.pulls.map((row) => row.costUsd)).toEqual([3, 3, 3]);
   });
 
   it('never shares between chats', () => {
@@ -67,7 +83,7 @@ describe('delivery', () => {
   it('gives a pull request outside the range its share without listing it', () => {
     const report = delivery([
       pull(1, { inWindow: false, costUsd: 4 }),
-      pull(2, { mergedAt: at(5), runs: 0, costUsd: null }),
+      pull(2, { mergedAt: at(5), costUsd: null }),
     ]);
     expect(report).toMatchObject({ merged: 1, costPerPullUsd: 2 });
   });

@@ -18,6 +18,7 @@ import {
   mergedPullOf,
   outcomeRow,
   outcomeSignals,
+  reopenForMerge,
   saveFeedback,
   saveKeptContent,
   saveScore,
@@ -105,6 +106,7 @@ async function checkCommit(db: Queryable, turn: TurnRow, row: OutcomeRow, now: D
 async function recordMerge(db: Queryable, runId: string): Promise<void> {
   const pull = await mergedPullOf(db, runId);
   if (!pull) return;
+  await reopenForMerge(db, runId);
   await insertSignals(db, runId, [
     {
       kind: 'pr_merged',

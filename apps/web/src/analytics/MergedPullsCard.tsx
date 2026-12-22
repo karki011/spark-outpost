@@ -59,8 +59,8 @@ export function MergedPullsCard({ data }: { data: AnalyticsSpend }) {
           Counts pull requests opened from your chats and merged in this range. The cost is what
           agents spent in that chat since its previous merge, shared equally when pull requests were
           open at the same time. It leaves out Jev and the chat that started a thread. Request to
-          merge runs from the first request of that work. On a subscription, amounts are list
-          prices.
+          merge runs from the first message you sent for that work, and is blank when only
+          automation or another chat asked for it. On a subscription, amounts are list prices.
         </p>
       </details>
     </ChartCard>

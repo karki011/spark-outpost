@@ -2,6 +2,7 @@ import type { AnalyticsWindow } from '@spark-outpost/contracts';
 import type { PullWork } from '../analytics/delivery.ts';
 import type { Queryable } from './db.ts';
 import { inWindow, windowParams } from './analytics-window.ts';
+import { TYPED_RUN } from './chat-reviews.ts';
 
 interface PullWorkRow {
   conversation_id: string;
@@ -12,7 +13,6 @@ interface PullWorkRow {
   opened_at: Date;
   merged_at: Date;
   in_window: boolean;
-  runs: number;
   started_at: Date | null;
   cost_usd: number | null;
 }
@@ -35,14 +35,15 @@ export async function mergedPullWork(
      )
      SELECT m.conversation_id, m.owner || '/' || m.repo AS repo, m.number, m.title, m.url,
        COALESCE(m.pull_created_at, m.created_at) AS opened_at, m.merged_at, m.in_window,
-       work.runs, work.cost_usd, first.started_at
+       work.cost_usd, first.started_at
      FROM merged m CROSS JOIN LATERAL (
-       SELECT count(*)::int AS runs, sum(r.cost_usd)::float8 AS cost_usd FROM runs r
+       SELECT sum(r.cost_usd)::float8 AS cost_usd FROM runs r
        WHERE r.conversation_id = m.conversation_id AND r.created_at <= m.merged_at
          AND (m.previous_merge IS NULL OR r.created_at > m.previous_merge)
      ) work CROSS JOIN LATERAL (
        SELECT min(r.created_at) AS started_at FROM runs r
        WHERE r.conversation_id = m.conversation_id AND r.created_at <= m.merged_at
+         AND r.parent_run_id IS NULL AND r.role IS DISTINCT FROM 'digest' AND ${TYPED_RUN}
          AND r.created_at > COALESCE((
            SELECT max(earlier.merged_at) FROM own earlier
            WHERE earlier.conversation_id = m.conversation_id
@@ -61,7 +62,6 @@ export async function mergedPullWork(
     openedAt: row.opened_at,
     mergedAt: row.merged_at,
     inWindow: row.in_window,
-    runs: row.runs,
     startedAt: row.started_at,
     costUsd: row.cost_usd,
   }));

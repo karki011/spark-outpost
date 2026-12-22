@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spendReport } from '../src/analytics/report.ts';
 import { resolveWindow } from '../src/analytics/window.ts';
+import { refreshOutcome } from '../src/outcomes/record.ts';
 import { sweepOutcomes } from '../src/outcomes/sweep.ts';
+import type { Queryable } from '../src/persistence/db.ts';
 import { savePull, trackPull, type TrackTarget } from '../src/persistence/tracked-pulls.ts';
 import { endedPull, withFacts } from '../src/pr-tracking/status.ts';
 import { seedConversation, seedTurn } from './outcome-seed.ts';
@@ -104,6 +106,24 @@ describe('merged pull requests in analytics', () => {
     expect(report.pulls[0]!.openMs / HOUR_MS).toBeCloseTo(8, 1);
   });
 
+  it('starts the request at the first message the user sent, and prices all the work', async () => {
+    const chat = await seedConversation(t.db, t.workspaceId);
+    const followUp = await pricedTurn(chat, 10, 1);
+    await t.db.query("UPDATE runs SET source = 'pr_follow_up' WHERE id = $1", [followUp]);
+    const typed = await pricedTurn(chat, 5, 2);
+    const merge = { conversationId: chat, number: 1, openedAt: hoursAgo(4.5) };
+    await mergePull({ ...merge, mergedAt: hoursAgo(4) });
+
+    const [pull] = (await deliveryOf()).pulls;
+    expect(pull!.workMs! / HOUR_MS).toBeCloseTo(1, 1);
+    expect(pull!.costUsd).toBe(3);
+
+    await t.db.query("UPDATE runs SET source = 'pr_follow_up' WHERE id = $1", [typed]);
+    const automated = await deliveryOf();
+    expect(automated).toMatchObject({ merged: 1, costPerPullUsd: 3, medianWorkMs: null });
+    expect(automated.pulls[0]!.workMs).toBeNull();
+  });
+
   it('leaves out linked and adopted pull requests and merges outside the range', async () => {
     const chat = await seedConversation(t.db, t.workspaceId);
     await pricedTurn(chat, 24 * 20, 2);
@@ -166,6 +186,36 @@ describe('the merge signal', () => {
       [runId],
     );
     expect(rows[0]!.reasons.map((reason) => reason.label)).toContain('The pull request was merged');
+    expect(await sweepOutcomes(t.db, t.workspaceId)).toBe(0);
+  });
+
+  it('is scored by the next sweep when saving the score failed', async () => {
+    const chat = await seedConversation(t.db, t.workspaceId);
+    const runId = await seedTurn(t.db, chat, { createdAt: hoursAgo(24 * 40) });
+    await sweepOutcomes(t.db, t.workspaceId);
+    await mergePull({
+      conversationId: chat,
+      number: 1,
+      runId,
+      openedAt: hoursAgo(9),
+      mergedAt: hoursAgo(3),
+    });
+    const failing: Queryable = {
+      query: ((text: string, values?: unknown[]) =>
+        text.includes('SET score')
+          ? Promise.reject(new Error('score not saved'))
+          : t.db.query(text, values)) as Queryable['query'],
+    };
+    await expect(refreshOutcome(failing, t.workspaceId, runId)).rejects.toThrow('score not saved');
+    expect(await signalsOf(runId)).toHaveLength(1);
+
+    expect(await sweepOutcomes(t.db, t.workspaceId)).toBe(1);
+    const { rows } = await t.db.query<{ reasons: { label: string }[]; settled_at: Date | null }>(
+      'SELECT reasons, settled_at FROM task_outcomes WHERE run_id = $1',
+      [runId],
+    );
+    expect(rows[0]!.reasons.map((reason) => reason.label)).toContain('The pull request was merged');
+    expect(rows[0]!.settled_at).not.toBeNull();
     expect(await sweepOutcomes(t.db, t.workspaceId)).toBe(0);
   });
 });

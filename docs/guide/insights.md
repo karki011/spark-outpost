@@ -53,8 +53,8 @@ Rows that are worth a look come first, largest amount first.
 
 This card in **Analytics → Spend** covers pull requests your chats opened, by merge date.
 
-- **Cost per merged PR**: agent spend in the chat since its last merge, shared by pull requests open together.
-- **Request to merge** and **Open to merge**: median times.
+- **Cost per merged PR**: the chat's agent spend since its last merge, shared by pull requests open together.
+- **Request to merge** (from your first message, if you sent one) and **Open to merge**: median times.
 
 A thread's cost leaves out the chat that started it.
 
