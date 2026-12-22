@@ -15,7 +15,7 @@ import { AgentBoardContext, type AgentBoard } from './subagents/agent-board.ts';
 import { AgentDockProvider } from './subagents/BackgroundAgents.tsx';
 import { activeRun } from './turns.ts';
 import { OpenAgentsContext } from './subagents/SubagentsLine.tsx';
-import { OpenThreadsContext } from './threads/StartedLine.tsx';
+import { OpenThreadsContext } from './threads/threads-tab-context.ts';
 import { useWorkflowCardState, WorkflowCardFocusContext } from './workflow-card/card-focus.ts';
 
 const NO_PLAN_CARDS: readonly PlanOnCard[] = [];

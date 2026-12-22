@@ -4,7 +4,7 @@ import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { useChatSplit } from '../chat/split/use-chat-split.ts';
-import { useActiveChat } from './use-active-chat.ts';
+import { firstListedChat, useActiveChat } from './use-active-chat.ts';
 
 afterEach(() => {
   cleanup();
@@ -34,4 +34,19 @@ it('opens the first listed chat until a notification arrives', () => {
   expect(result.current).toBe('recent');
   rerender('notification');
   expect(result.current).toBe('notification');
+});
+
+it('starts on the camp conversation, not on a newer thread of it', () => {
+  const listed = [
+    {
+      id: 'thread',
+      archivedAt: null,
+      pinnedAt: null,
+      parent: { id: 'camp', title: 'Camp' },
+      thread: { position: 0, status: 'working' },
+    },
+    { id: 'camp', archivedAt: null },
+  ] as ConversationSummary[];
+  expect(firstListedChat(listed)).toBe('camp');
+  expect(firstListedChat(listed.slice(0, 1))).toBe('thread');
 });

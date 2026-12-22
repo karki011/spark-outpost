@@ -303,7 +303,7 @@ export function ChatContent({
                   heading={chatHeading(title, terminalSession || terminalDraft)}
                   draft={newSession}
                 />
-                <ChatHeadStatus chat={detail.data?.conversation} />
+                <ChatHeadStatus chat={detail.data?.conversation} onOpenChat={onOpenChat} />
                 <ChatTicketChips key={conversationId} chat={tickets} />
                 <div className="head-r">{tools}</div>
               </>

@@ -49,8 +49,17 @@ const chat = (id: string, extra: Partial<ConversationSummary> = {}): Conversatio
   ...extra,
 });
 
-const view = (chats: ConversationSummary[], doneShown = false, openIds: string[] = []) =>
-  campView(activeGroups(chats, [camp]), { openIds, doneShown: () => doneShown });
+const view = (
+  chats: ConversationSummary[],
+  doneShown = false,
+  openIds: string[] = [],
+  hidden = new Set<string>(),
+) =>
+  campView(activeGroups(chats, [camp]), {
+    openIds,
+    doneShown: () => doneShown,
+    hidden,
+  });
 
 const listed = (result: ReturnType<typeof view>) =>
   result.groups.groups[0]?.chats.map((each) => each.id);
@@ -161,6 +170,21 @@ describe('campView', () => {
 
     expect(shown).toContain('lead');
     expect(shown).not.toContain('q1');
+  });
+
+  it('leaves a hidden thread out of the rows but not out of the roll-up', () => {
+    const lead = chat('lead');
+    const piece = chat('piece', {
+      parent: { id: 'lead', title: 'lead' },
+      thread: { position: 0, status: 'needs_you' },
+    });
+    const result = view([lead, piece], false, [], new Set(['piece']));
+    const shown = result.camps.get('web');
+
+    expect(listed(result)).toEqual(['lead']);
+    expect(shown?.count).toBe(1);
+    expect(rollUp(shown?.threads ?? [], [])).toContain('1 needs you');
+    expect(busyChats(shown?.threads ?? [], []).map((each) => each.chat.id)).toEqual(['piece']);
   });
 
   it('gives every other chat in the camp a status word', () => {

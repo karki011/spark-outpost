@@ -4,7 +4,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
-import { openChats } from './navigation.ts';
+import { openChats, openSidebarFilter } from './navigation.ts';
 import { seedCampConversation, seedChats } from './sidebar-seed.ts';
 import { linkPieces } from './threads-seed.ts';
 
@@ -56,41 +56,32 @@ test.beforeEach(async ({ page }) => {
     { title: 'Repro on a paired device', id: leadTwo },
   ]);
   await openChats(page);
-  const fold = project(page).locator('button.camp-done');
-  await expect(fold).toHaveText(/4 done/);
-  await fold.click();
-  await expect(rows(page)).toHaveCount(6);
+  await expect(rows(page)).toHaveCount(3);
 });
 
-test('puts every thread under the chat that started it @nesting', async ({ page }) => {
-  await expect(rows(page)).toHaveText([
-    new RegExp(CAMP),
-    /Invert the lead column/,
-    new RegExp(LEAD),
-    /Add the failing spec/,
-    /Repro on a paired device/,
-    /Read the release notes/,
-  ]);
-});
-
-test('indents the threads and leaves the leads and plain chats alone', async ({ page }) => {
-  await expect(rows(page).filter({ hasText: 'Invert the lead column' })).toHaveClass(/nested/);
-  await expect(rows(page).filter({ hasText: 'Add the failing spec' })).toHaveClass(/nested/);
-  await expect(rows(page).filter({ hasText: new RegExp(LEAD) })).not.toHaveClass(/nested/);
-  await expect(rows(page).filter({ hasText: 'Read the release notes' })).not.toHaveClass(/nested/);
-});
-
-test('names the parent of an indented thread for a screen reader', async ({ page }) => {
-  const thread = rows(page).filter({ hasText: 'Add the failing spec' }).locator('.row-open');
-  await expect(thread).toHaveAccessibleName(`Add the failing spec, thread of ${LEAD}`);
-  const lead = rows(page)
-    .filter({ hasText: new RegExp(LEAD) })
-    .first()
+const titles = (page: Page) => rows(page).locator('.tt');
+const rowButton = (page: Page, title: string) =>
+  rows(page)
+    .filter({ has: page.locator('.tt', { hasText: title }) })
     .locator('.row-open');
-  await expect(lead).toHaveAccessibleName(LEAD);
+
+async function openThread(page: Page, title: string): Promise<void> {
+  await openSidebarFilter(page);
+  const search = sidebar(page).getByRole('searchbox');
+  await search.fill(title);
+  await rowButton(page, title).click();
+  await search.fill('');
+  await expect(page.locator('header.chat-head h1')).toHaveText(title);
+}
+
+test('lists the camp conversation, leads and plain chats, and no threads', async ({ page }) => {
+  await expect(titles(page)).toHaveText([CAMP, LEAD, 'Read the release notes']);
+  await expect(project(page).locator('.proj-head .c')).toHaveText('2');
+  await expect(rowButton(page, LEAD)).toHaveAccessibleName(LEAD);
+  await expect(rowButton(page, LEAD).locator('.status-mark')).toHaveCount(1);
 });
 
-test('stays accessible with the camp nested', async ({ page }) => {
+test('stays accessible without thread rows', async ({ page }) => {
   const results = await new AxeBuilder({ page })
     .include('nav.side')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -98,63 +89,42 @@ test('stays accessible with the camp nested', async ({ page }) => {
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
 });
 
-test('gives a lead and its threads the same status word and one mark each', async ({ page }) => {
-  const lead = rows(page)
-    .filter({ hasText: new RegExp(LEAD) })
-    .getByRole('button')
-    .first();
-  await expect(lead).toHaveAccessibleDescription(/^Done/);
-  await expect(lead.locator('.status-mark')).toHaveCount(1);
-
-  const piece = rows(page).filter({ hasText: 'Add the failing spec' }).getByRole('button').first();
-  await expect(piece).toHaveAccessibleDescription(/^Done/);
-  await expect(piece.locator('.status-mark')).toHaveCount(1);
+test('an open thread makes the chat that started it the current row', async ({ page }) => {
+  await openThread(page, 'Add the failing spec');
+  await expect(titles(page)).toHaveText([CAMP, LEAD, 'Read the release notes']);
+  await expect(rowButton(page, LEAD)).toHaveAttribute('aria-current', 'page');
+  await expect(rowButton(page, CAMP)).not.toHaveAttribute('aria-current', 'page');
 });
 
-test('pinning a lead or a child preserves the camp hierarchy after folding and reopening', async ({
-  page,
-}) => {
-  const pin = async (title: string) => {
-    const row = rows(page).filter({ hasText: title });
-    await row.locator('.row-open').click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
-    await expect(row.getByRole('img', { name: 'Pinned' })).toBeAttached();
-  };
-  await pin('Add the failing spec');
-  const titles = rows(page).locator('.tt');
-  const expected = [
-    CAMP,
-    'Invert the lead column',
-    LEAD,
-    'Add the failing spec',
-    'Repro on a paired device',
-    'Read the release notes',
-  ];
-  await expect(titles).toHaveText(expected);
-  await pin(LEAD);
+test('a pinned thread keeps a row that names its parent', async ({ page }) => {
+  await openSidebarFilter(page);
+  const search = sidebar(page).getByRole('searchbox');
+  await search.fill('Add the failing spec');
+  await rowButton(page, 'Add the failing spec').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
+  await search.fill('');
+  const expected = [CAMP, 'Add the failing spec', LEAD, 'Read the release notes'];
+  await expect(titles(page)).toHaveText(expected);
+  await expect(rowButton(page, 'Add the failing spec')).toHaveAccessibleName(
+    new RegExp(`thread of ${LEAD}`),
+  );
   await project(page).locator('.proj-head').click();
   await expect(project(page).locator('.pbody')).toHaveAttribute('inert', '');
-  await expect(project(page).locator('.pbody')).toHaveCSS('height', '0px');
   await project(page).locator('.proj-head').click();
-  await expect(titles).toHaveText(expected);
-  await expect(rows(page).filter({ hasText: 'Add the failing spec' })).toHaveClass(/nested/);
+  await expect(titles(page)).toHaveText(expected);
   await expect(sidebar(page).locator('.pinned-chats')).toHaveCount(0);
 });
 
-test('a selected child only shows a row background on hover', async ({ page }) => {
-  const child = rows(page).filter({ hasText: 'Add the failing spec' });
-  await child.locator('.row-open').click();
-  await expect(child).toHaveClass(/active/);
+test('a selected chat only shows a row background on hover', async ({ page }) => {
+  const row = rows(page).filter({ hasText: 'Read the release notes' });
+  await row.locator('.row-open').click();
+  await expect(row).toHaveClass(/active/);
   await page.mouse.move(0, 0);
   const clear = 'rgba(0, 0, 0, 0)';
-  await expect(child).toHaveCSS('background-color', clear);
-  await expect(child).toHaveCSS('border-left-width', '0px');
-  await child.hover();
-  await expect(child).not.toHaveCSS('background-color', clear);
-  await sidebar(page).screenshot({
-    path: 'test-results/sidebar-cards/hover.png',
-    animations: 'disabled',
-  });
+  await expect(row).toHaveCSS('background-color', clear);
+  await expect(row).toHaveCSS('border-left-width', '0px');
+  await row.hover();
+  await expect(row).not.toHaveCSS('background-color', clear);
   await page.mouse.move(0, 0);
-  await expect(child).toHaveCSS('background-color', clear);
+  await expect(row).toHaveCSS('background-color', clear);
 });

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ThreadRow, ThreadStatus } from '@spark-outpost/contracts';
-import { canStartAnyway, placementFact, pullRequestFact, threadGroups } from './threads-pane.ts';
+import {
+  canStartAnyway,
+  placementFact,
+  pullRequestFact,
+  settledFact,
+  threadGroups,
+} from './threads-pane.ts';
 
 let next = 0;
 
@@ -88,6 +94,15 @@ describe('the Threads tab', () => {
       'Starts after Payments API v2, Cart totals',
     );
     expect(placementFact({ stackedOn: null, startsAfter: [] })).toBeNull();
+  });
+
+  it('says who settled a row and why', () => {
+    const at = '2026-12-21T10:00:00.000Z';
+    expect(settledFact(undefined)).toBeNull();
+    expect(settledFact({ at, by: 'user', reason: null, approvalId: null })).toBe('Settled by you');
+    expect(settledFact({ at, by: 'agent', reason: 'PR merged', approvalId: null })).toBe(
+      'Settled by this chat’s agent · PR merged',
+    );
   });
 
   it('offers Start anyway only on a thread that has not started', () => {

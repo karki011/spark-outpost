@@ -12,44 +12,50 @@ Any chat in a camp starts them: [ask it to split](split-into-threads.md). A chat
 
 ## Organize your sidebar
 
-- Open **Search & commands** to find a chat or tool. Pin a tool such as **Tickets** to keep it under **Pinned** on this device. Select its pin again to remove it.
-- **Group sessions** lists chats by **Camps**, **Recent** or **Providers**. Choose **Camps** to keep threads with their parent chat.
+- **Search & commands** finds a chat or tool. Pin a tool to keep it under **Pinned** on this device.
+- **Group sessions** lists chats by **Camps**, **Recent** or **Providers**.
 - On a phone, open the sidebar and choose **Edit** for row actions.
-- Open **History** to find archived chats. Choose **Back to active chats** to return.
+- **History** has archived chats; **Back to active chats** returns.
 
 ## Find a thread
 
-| Where                                              | What you see                                                                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Camps** side panel                               | Each camp's card: every chat, its threads indented under it                                                            |
-| Camp line                                          | Its name, [leader](glossary.md#camp-leader), thread count and what its threads do, such as **1 needs you · 2 working** |
-| Thread row                                         | A mark and its status word                                                                                             |
-| **N done**                                         | Finished threads in one row per camp; **Show** lists them                                                              |
-| **Lookout**, above your camps in the Camps sidebar | Filter all chats by status or explore the map                                                                          |
-| **History**, search, Home, island                  | A row marked **↳** with its parent chat's name                                                                         |
-| After the parent chat is deleted                   | A chat marked **was part of** and that chat's name                                                                     |
-| Top of a thread                                    | **‹** and its parent chat's name lead back; the status beside the title                                                |
-| Parent chat's Work panel, **Threads**              | Every thread by status, with its branch, pull request, model and what it waits for; **Open ›** on one that needs you   |
-| First item in a thread                             | **Task from** its parent: the task and what the thread started with                                                    |
-| Parent chat's Work panel, **Resources**            | Threads' pull requests, marked **↳** with the thread                                                                   |
+| Where                                             | What you see                                                                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Camps** side panel                              | No thread rows; a parent chat's row says when a thread needs you                                                           |
+| Camp line                                         | Its name, [leader](glossary.md#camp-leader), chat count and what chats and threads do, such as **1 needs you · 2 working** |
+| **N done**                                        | Finished chats in one row per camp; **Show** lists them, remembered per camp                                               |
+| Under the turn that started threads               | Their count and status; click to list them                                                                                 |
+| **Lookout**, above your camps                     | Every chat by status, or the map                                                                                           |
+| Pinned threads, **History**, search, Home, island | A row marked **↳** with its parent's name                                                                                  |
+| After the parent is deleted                       | A row of its own, marked **was part of**                                                                                   |
+| Top of a thread                                   | **‹** and its parent's name lead back; **2 of 5** switches thread; the status opens a menu                                 |
+| Parent's Work panel, **Threads**                  | Every thread by status, with branch, pull request, model and what it waits for                                             |
+| First item in a thread                            | **Task from** its parent, and what it started with                                                                         |
+| Parent's Work panel, **Resources**                | Threads' pull requests, marked **↳**                                                                                       |
 
-Spark remembers **Show** for each camp.
+## Open a thread beside its chat
+
+Click a thread under the turn that started it; it opens beside its parent as a full chat. **Open full width** keeps only the thread; **✕** closes it. On a phone or narrow window it fills the screen.
+
+## Settle a thread
+
+To mark a thread **Done**, open the status by its title and choose **Settle**. The unfolded list and the **Threads** tab have it too.
+
+- Its running turn stops. Its branch and pull request stay as they are.
+- It sends no more reports, and threads waiting on it can start.
+- **Reopen** or your next message there undoes it. A skipped report is not sent later.
+
+The parent chat's agent may settle its own **Ready for review** or **Done** threads, following its mode. A line says why, with **Undo**.
 
 ## Explore your camps
 
-**Lookout** brings your active chats together across camps. For a different session, choose **Search & commands → All sessions**. Choose **Filter chats** to narrow the list or maps. Open a row to respond in its chat.
+**Lookout** lists active chats across camps. **Filter chats** narrows the list and maps.
 
-**New results** shows the latest unread outcome per visible chat, including failed turns and passing PR checks. Opening the chat marks its updates as read.
+**New results** shows each visible chat's latest unread outcome. Opening the chat marks it read.
 
-Both maps show only camps with open chats that match your filters. Chats in **History** and hidden workflow runs don’t count.
+**World map** finds a camp or chat: arrow keys pan, **Home** fits all camps, chats open beside it. **Explore camp world** visits Pinewater Valley: arrow keys move, **M** chooses a camp, **E** enters a lodge.
 
-In **Lookout**, choose **World map** to find a camp or chat. Use the arrow keys to pan and **Home** to fit all camps. Open a chat beside the map to reply without leaving it.
-
-Choose **Explore camp world** to visit Pinewater Valley. Move with the arrow keys, press **M** to choose a camp or **E** to enter a nearby lodge. **List view** returns to the table.
-
-**Light and weather** uses your clock by default. If you choose a city or use your location, Spark sends your search or approximate coordinates to Open-Meteo.
-
-Weather refreshes every two hours while the map is visible. Leaving Lookout clears the selection. Minimizing Spark pauses the scene and sound.
+**Light and weather** uses your clock by default. If you choose a city or use your location, Spark sends your search or approximate coordinates to Open-Meteo, every two hours while the map is visible.
 
 ## Statuses
 
@@ -59,6 +65,6 @@ Weather refreshes every two hours while the map is visible. Leaving Lookout clea
 | **Working**          | A turn is running, about to start, or waiting for a usage limit |
 | **Held**             | It has not started yet; see [when it starts](thread-reports.md) |
 | **Ready for review** | It finished with an open pull request or kept changes           |
-| **Done**             | Finished with nothing left to review, or archived               |
+| **Done**             | Finished with nothing left to review, settled or archived       |
 
 A message to a thread waiting for a usage limit ends the wait.

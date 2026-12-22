@@ -1,10 +1,11 @@
 import './chat-split.css';
 import { memo, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChatView } from '../ChatView.tsx';
-import { XIcon } from '../../ui/icons.tsx';
+import { ExpandIcon, XIcon } from '../../ui/icons.tsx';
 import { SplitDivider, percent } from '../../ui/SplitDivider.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { ChatPaneContext, SINGLE_PANE, type ChatPane } from './chat-pane.ts';
+import { OpenThreadContext, OpenThreadIdsContext } from './open-thread.ts';
 import type { PaneSide } from './chat-split.ts';
 import type { ChatSplitControl } from './use-chat-split.ts';
 
@@ -32,6 +33,24 @@ function CloseSplit({ onClose }: { onClose: () => void }) {
         }}
       >
         <XIcon />
+      </button>
+      {tip.tooltip}
+    </>
+  );
+}
+
+function ExpandPane({ onExpand }: { onExpand: () => void }) {
+  const tip = useTooltip('Open full width');
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-btn cpane-expand"
+        aria-label="Open full width"
+        {...tip.triggerProps}
+        onClick={onExpand}
+      >
+        <ExpandIcon />
       </button>
       {tip.tooltip}
     </>
@@ -84,48 +103,64 @@ interface ChatPanesProps {
 }
 
 export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanesProps) {
-  const { secondary, focus, ratio, setRatio, focusPane, close } = control;
+  const { secondary, focus, ratio, setRatio, focusPane, close, expand, openThread } = control;
   const split = secondary !== null;
   const [moving, setMoving] = useState<number | null>(null);
   const shown = moving ?? ratio;
-  const closer = useMemo(() => <CloseSplit onClose={() => close('secondary')} />, [close]);
+  const closer = useMemo(
+    () => (
+      <>
+        <ExpandPane onExpand={() => expand('secondary')} />
+        <CloseSplit onClose={() => close('secondary')} />
+      </>
+    ),
+    [close, expand],
+  );
+  const shownIds = useMemo(
+    () => (secondary === null ? [primary] : [primary, secondary]),
+    [primary, secondary],
+  );
   const left = usePane('primary', split, focus === 'primary', null);
   const right = usePane('secondary', split, focus === 'secondary', closer);
   const style = split ? ({ '--cpanes-split': shown } as CSSProperties) : undefined;
 
   return (
-    <div className={split ? 'cpanes split' : 'cpanes'} style={style}>
-      <Pane key="primary" side="primary" pane={left} onFocus={focusPane}>
-        <StableChatView
-          suspended={suspended}
-          key={primary}
-          conversationId={primary}
-          onOpenChat={onOpenChat}
-        />
-      </Pane>
-      {split && !suspended && (
-        <SplitDivider
-          key="divider"
-          ratio={shown}
-          label="Resize chats"
-          valueText={`Left chat ${percent(shown)} percent. Arrow keys resize, Enter resets.`}
-          move={setMoving}
-          commit={(next) => {
-            setMoving(null);
-            setRatio(next);
-          }}
-        />
-      )}
-      {split && (
-        <Pane key="secondary" side="secondary" pane={right} onFocus={focusPane}>
-          <StableChatView
-            suspended={suspended}
-            key={secondary}
-            conversationId={secondary}
-            onOpenChat={onOpenChat}
-          />
-        </Pane>
-      )}
-    </div>
+    <OpenThreadContext value={openThread}>
+      <OpenThreadIdsContext value={shownIds}>
+        <div className={split ? 'cpanes split' : 'cpanes'} style={style}>
+          <Pane key="primary" side="primary" pane={left} onFocus={focusPane}>
+            <StableChatView
+              suspended={suspended}
+              key={primary}
+              conversationId={primary}
+              onOpenChat={onOpenChat}
+            />
+          </Pane>
+          {split && !suspended && (
+            <SplitDivider
+              key="divider"
+              ratio={shown}
+              label="Resize chats"
+              valueText={`Left chat ${percent(shown)} percent. Arrow keys resize, Enter resets.`}
+              move={setMoving}
+              commit={(next) => {
+                setMoving(null);
+                setRatio(next);
+              }}
+            />
+          )}
+          {split && (
+            <Pane key="secondary" side="secondary" pane={right} onFocus={focusPane}>
+              <StableChatView
+                suspended={suspended}
+                key={secondary}
+                conversationId={secondary}
+                onOpenChat={onOpenChat}
+              />
+            </Pane>
+          )}
+        </div>
+      </OpenThreadIdsContext>
+    </OpenThreadContext>
   );
 }

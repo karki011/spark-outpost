@@ -187,6 +187,43 @@ export function seedPlanApproval(parentId: string): Promise<void> {
   });
 }
 
+export function seedAgentSettled(
+  parent: { id: string; title: string; runId: string },
+  thread: { id: string; title: string },
+  reason: string,
+): Promise<void> {
+  return inDb(async (db) => {
+    const id = randomUUID();
+    const payload = {
+      command: null,
+      cwd: null,
+      paths: [],
+      diffs: [],
+      truncated: false,
+      sparkAction: {
+        action: 'settle_thread',
+        parent: { id: parent.id, title: parent.title },
+        thread,
+        reason,
+      },
+      sparkResult: { state: 'done', message: `Settled “${thread.title}”.`, url: null },
+    };
+    await db.query(
+      `INSERT INTO approvals (id, run_id, tool_call_id, kind, title, payload, payload_hash,
+         options, status, decision_option_id, decided_by, decided_at)
+       VALUES ($1, $2, $3, 'spark_action', $4, $5, 'sha256:seed', '[]', 'allowed', 'confirm',
+         'level', now())`,
+      [id, parent.runId, `seed:${id}`, `Settle “${thread.title}”?`, JSON.stringify(payload)],
+    );
+    await db.query(
+      `UPDATE threads SET settled_at = now(), settled_by = 'agent', settle_reason = $2,
+         settle_approval_id = $3
+       WHERE conversation_id = $1`,
+      [thread.id, reason, id],
+    );
+  });
+}
+
 export function markChatTurn(runId: string): Promise<void> {
   return inDb(async (db) => {
     await db.query(`UPDATE runs SET source = 'chat' WHERE id = $1`, [runId]);

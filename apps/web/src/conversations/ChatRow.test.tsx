@@ -44,6 +44,7 @@ function renderRow(
   selected = false,
   onScreenId: string | null = null,
   onPrepare?: (id: string) => void,
+  extra: { viewed?: boolean; threadsNeedYou?: number; campHome?: boolean } = {},
 ) {
   render(
     <OnScreenChat.Provider value={onScreenId ? [onScreenId] : []}>
@@ -58,6 +59,7 @@ function renderRow(
           index={0}
           onOpen={vi.fn()}
           {...(onPrepare ? { onPrepare } : {})}
+          {...extra}
           onMenu={vi.fn()}
           onRename={vi.fn()}
           onRestore={vi.fn()}
@@ -87,6 +89,27 @@ const failed: ConversationSummary = {
   ...finished,
   latestRun: { ...finished.latestRun!, status: 'failed', error: 'Rate limit reached' },
 };
+
+describe('a camp conversation with threads', () => {
+  const row = () => screen.getByRole('button', { name: /^Orders API/ });
+
+  it.each([
+    [1, '1 thread needs you'],
+    [2, '2 threads need you'],
+  ])('is marked and described when %i of them need the user', (threadsNeedYou, words) => {
+    renderRow(chat, false, null, undefined, { threadsNeedYou, campHome: true });
+    expect(row().querySelector('.status-mark')?.getAttribute('data-mark')).toBe('needs');
+    expect(row().title).toContain(words);
+    const described = document.getElementById(row().getAttribute('aria-describedby')!);
+    expect(described?.textContent).toContain(words);
+  });
+
+  it('reads as current for its open thread and still shows its own unread result', () => {
+    renderRow(finished, true, null, undefined, { viewed: false });
+    expect(row().getAttribute('aria-current')).toBe('page');
+    expect(row().title).toContain('not opened');
+  });
+});
 
 describe('ChatRow', () => {
   it('warms only a deliberate focus and cancels preparation on blur or unmount', () => {

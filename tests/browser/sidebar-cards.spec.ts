@@ -98,7 +98,7 @@ async function seedSidebar(page: Page): Promise<void> {
   storefrontId = storefront;
   const docs = await addProject(page, 'docs-site');
   const infra = await addProject(page, 'infra');
-  const [lead, , , , ...pieceIds] = await seedChats([
+  const [, , , , ...pieceIds] = await seedChats([
     ...inProject(STOREFRONT, storefront),
     ...inProject(PIECES, storefront),
     ...inProject(DOCS, docs),
@@ -106,7 +106,7 @@ async function seedSidebar(page: Page): Promise<void> {
     { title: 'Weekend idea' },
   ]);
   await linkPieces(
-    lead!,
+    null,
     LEAD,
     PIECES.map((piece, index) => ({ ...piece, id: pieceIds[index]! })),
   );
@@ -173,36 +173,29 @@ test('a camp is a tinted group with a roll-up of what its threads are doing', as
   await inBothThemes(page, 'cards', true);
 });
 
-test('threads sit under the camp conversation with their status word', async ({ page }) => {
+test('the chats of a camp line up, each with its status mark', async ({ page }) => {
   const storefront = card(page, 'storefront');
   await expect(storefront.locator('.sub-tray, .row-tree, .sub-count')).toHaveCount(0);
   await expect(storefront.getByRole('button', { name: /camp conversation/i })).toHaveCount(0);
   await expect(threadRows(page, 'storefront').locator('.tt')).toHaveText([
     LEAD,
+    'Fix flaky login spec',
+    'Billing migration',
+    'Draft release notes',
     'Cart totals service',
     'Checkout UI',
     'E2E checkout tests',
     'Payments API v2',
-    'Fix flaky login spec',
-    'Billing migration',
-    'Draft release notes',
   ]);
   const statusMarks = threadRows(page, 'storefront').locator('.status-mark');
   expect(
     await statusMarks.evaluateAll((elements) =>
       elements.map((element) => element.getAttribute('data-mark')),
     ),
-  ).toEqual(['working', 'needs', 'working', 'held', 'review', 'working', 'needs', 'held']);
+  ).toEqual(['working', 'working', 'needs', 'held', 'needs', 'working', 'held', 'review']);
   await expect(storefront.locator('.parent-mark')).toHaveCount(0);
   const rows = await threadRows(page, 'storefront').all();
-  const marks = await Promise.all(rows.map((row) => markX(row)));
-  const nested = await Promise.all(
-    rows.map((row) => row.evaluate((element) => element.classList.contains('nested'))),
-  );
-  const at = (want: boolean) => new Set(marks.filter((_, index) => nested[index] === want));
-  expect(at(false).size).toBe(1);
-  expect(at(true).size).toBe(1);
-  expect(Math.min(...at(true))).toBeGreaterThan(Math.max(...at(false)));
+  expect(new Set(await Promise.all(rows.map((row) => markX(row)))).size).toBe(1);
   const [campId] = await seedChats([{ title: 'Invoice overhaul', projectIds: [storefrontId] }]);
   await seedCampConversation(storefrontId, campId!);
   await page.reload();
@@ -382,7 +375,6 @@ test('rows and the done fold are reached with Tab', async ({ page }) => {
   await next(rowButton(page, LEAD));
   await rowButton(page, 'E2E checkout tests').focus();
   await next(rowButton(page, 'Payments API v2'));
-  await rowButton(page, 'Draft release notes').focus();
   await next(sidebar(page).getByRole('button', { name: /^3 done/ }));
   await page.keyboard.press('Enter');
   await expect(threadRows(page, 'storefront')).toHaveCount(11);

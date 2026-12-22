@@ -72,6 +72,7 @@
   border-radius: calc(var(--r) + 4px);
 }
 
+.cpane-expand svg,
 .cpane-close svg {
   width: 14px;
   height: 14px;

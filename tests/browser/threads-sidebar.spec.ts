@@ -75,7 +75,7 @@ test.beforeEach(async ({ page }) => {
   );
   await linkPieces(null, 'Catalog cleanup', [{ title: 'Search index rebuild', id: orphan }]);
   await openChats(page);
-  await expect(campRows(page)).toHaveCount(7);
+  await expect(campRows(page)).toHaveCount(3);
 });
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Camps' });
@@ -90,6 +90,20 @@ const rowButton = (page: Page, title: string) =>
 const header = (page: Page) => page.locator('header.chat-head');
 const crumb = (page: Page) => header(page).getByRole('navigation', { name: 'Camp conversation' });
 
+const filter = (page: Page) => sidebar(page).getByRole('searchbox');
+
+async function search(page: Page, text: string): Promise<void> {
+  if (!(await filter(page).isVisible())) await openSidebarFilter(page);
+  await filter(page).fill(text);
+}
+
+async function openThread(page: Page, title: string): Promise<void> {
+  await search(page, title);
+  await rowButton(page, title).click();
+  await filter(page).fill('');
+  await expect(header(page).getByRole('heading', { level: 1 })).toHaveText(title);
+}
+
 async function deleteFromMenu(page: Page, title: string): Promise<void> {
   await rowButton(page, title).hover();
   await sidebar(page)
@@ -98,6 +112,15 @@ async function deleteFromMenu(page: Page, title: string): Promise<void> {
   const menu = page.getByRole('menu', { name: `Options for ${title}` });
   await menu.getByRole('menuitem', { name: 'Delete' }).click();
   await menu.getByRole('menuitem', { name: 'Confirm delete' }).click();
+}
+
+async function inDatabase(sql: string): Promise<void> {
+  const db = openTestDb();
+  try {
+    await db.query(sql);
+  } finally {
+    await db.end();
+  }
 }
 
 async function watchParentMarks(page: Page, title: string): Promise<() => Promise<string[]>> {
@@ -136,26 +159,18 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
   expect(found).toEqual([]);
 }
 
-test('threads sit under their parent, each with its status mark named', async ({ page }) => {
-  for (const [title, mark, word] of [
-    ['Payments API v2', 'review', 'Ready for review'],
-    ['Cart totals service', 'needs', 'Needs you'],
-    ['Checkout UI', 'working', 'Working'],
-    ['E2E checkout tests', 'held', 'Held'],
-  ] as const) {
-    await expect(threadRow(page, title).locator('.status-mark')).toHaveAttribute('data-mark', mark);
-    await expect(rowButton(page, title)).toHaveAttribute('title', new RegExp(word));
-  }
-  const colour = (title: string) =>
-    threadRow(page, title)
-      .locator('.status-mark')
-      .evaluate((element) => getComputedStyle(element).color);
-  expect(await colour('Cart totals service')).not.toBe(await colour('E2E checkout tests'));
-  await expect(sidebar(page).getByRole('list', { name: /^Threads of/ })).toHaveCount(0);
-  await expect(project(page).locator('.parent-mark')).toHaveCount(0);
-  await expect(sidebar(page).getByRole('button', { name: / done/ })).toHaveCount(0);
-  await expect(rowButton(page, 'Payments API v2')).toHaveAccessibleDescription(/Ready for review/);
-  await expect(rowButton(page, 'E2E checkout tests')).toHaveAttribute('title', /Held/);
+test('threads have no rows of their own, and the camp conversation says one needs you', async ({
+  page,
+}) => {
+  await expect(campRows(page).locator('.tt')).toHaveText([
+    PARENT,
+    'Fix flaky login spec',
+    'Search index rebuild',
+  ]);
+  const parent = rowButton(page, PARENT);
+  await expect(parent.locator('.status-mark')).toHaveAttribute('data-mark', 'needs');
+  await expect(parent).toHaveAccessibleDescription(/1 thread needs you/);
+  await expect(parent).toHaveAttribute('title', /1 thread needs you/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [theme, skin] of Object.entries(SKINS)) {
     await page.evaluate((value) => {
@@ -168,7 +183,22 @@ test('threads sit under their parent, each with its status mark named', async ({
   }
 });
 
+test('every thread can still be found by search, with its status mark named', async ({ page }) => {
+  for (const [title, mark, word] of [
+    ['Payments API v2', 'review', 'Ready for review'],
+    ['Cart totals service', 'needs', 'Needs you'],
+    ['Checkout UI', 'working', 'Working'],
+    ['E2E checkout tests', 'held', 'Held'],
+  ] as const) {
+    await search(page, title);
+    await expect(rowButton(page, title).locator('.status-mark')).toHaveAttribute('data-mark', mark);
+    await expect(rowButton(page, title)).toHaveAttribute('title', new RegExp(word));
+    await expect(rowButton(page, title)).toHaveAccessibleDescription(new RegExp(word));
+  }
+});
+
 test('the working mark pulses, and holds still for reduced motion', async ({ page }) => {
+  await search(page, 'checkout');
   const dot = threadRow(page, 'Checkout UI').locator(".status-mark[data-mark='working'] > svg");
   const pulse = () => dot.evaluate((element) => getComputedStyle(element).animationName);
   await expect(dot).toHaveCount(1);
@@ -185,18 +215,23 @@ test('chat rows have no borders and highlight on hover', async ({ page }) => {
   const drawn = (row: typeof plain, pseudo: string) =>
     row.evaluate((element, which) => getComputedStyle(element, which).borderLeftWidth, pseudo);
   expect(await drawn(plain, '::after')).toBe('0px');
-  expect(await drawn(threadRow(page, 'Checkout UI').locator('.row-open'), '::before')).toBe('0px');
+  expect(
+    await drawn(threadRow(page, 'Search index rebuild').locator('.row-open'), '::before'),
+  ).toBe('0px');
   const ownBorder = (row: typeof plain) =>
     row.evaluate((element) => getComputedStyle(element).borderLeftWidth);
   expect(await ownBorder(plain)).toBe('0px');
-  expect(await ownBorder(threadRow(page, 'Checkout UI'))).toBe('0px');
+  expect(await ownBorder(threadRow(page, 'Search index rebuild'))).toBe('0px');
   await expect(sidebar(page).locator('.chat-glyph')).toHaveCount(0);
   await page.mouse.move(0, 0);
   const fill = () => plain.evaluate((element) => getComputedStyle(element).backgroundColor);
   await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
   await rowButton(page, 'Fix flaky login spec').hover();
   await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)');
-  for (const target of [rowButton(page, 'Fix flaky login spec'), rowButton(page, 'Checkout UI')]) {
+  for (const target of [
+    rowButton(page, 'Fix flaky login spec'),
+    rowButton(page, 'Search index rebuild'),
+  ]) {
     expect(await target.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
   }
   expect(
@@ -206,8 +241,8 @@ test('chat rows have no borders and highlight on hover', async ({ page }) => {
   ).toBe('pointer');
 });
 
-test('a thread row stays one line, with its mark after the title', async ({ page }) => {
-  for (const title of ['Payments API v2', 'Checkout UI']) {
+test('a chat row stays one line, with its mark after the title', async ({ page }) => {
+  for (const title of ['Fix flaky login spec', 'Search index rebuild']) {
     const row = threadRow(page, title);
     await expect(row.locator('.status-mark')).toHaveCount(1);
     const [rowBox, markBox, titleBox] = [
@@ -223,11 +258,13 @@ test('a thread row stays one line, with its mark after the title', async ({ page
   }
 });
 
-test('a thread opens from its camp and its header leads back to the parent', async ({ page }) => {
-  await rowButton(page, 'Cart totals service').click();
-  await expect(header(page).getByRole('heading', { level: 1 })).toHaveText('Cart totals service');
+test('an open thread marks its camp conversation, and its header leads back there', async ({
+  page,
+}) => {
+  await openThread(page, 'Cart totals service');
   await expect(header(page).locator('.sub-status')).toHaveText('Needs you');
-  await expect(threadRow(page, 'Cart totals service')).toHaveClass(/active/);
+  await expect(rowButton(page, PARENT)).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar(page).locator('.row-open[aria-current]')).toHaveCount(1);
   await expectAccessible(page, 'header.chat-head');
   await crumb(page)
     .getByRole('button', { name: `Back to ${PARENT}` })
@@ -238,8 +275,7 @@ test('a thread opens from its camp and its header leads back to the parent', asy
 });
 
 test('search and History list threads flat, marked with their parent', async ({ page }) => {
-  await openSidebarFilter(page);
-  await sidebar(page).getByRole('searchbox').fill('Payments API');
+  await search(page, 'Payments API');
   const found = sidebar(page).locator('.row', { hasText: 'Payments API v2' });
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
   await expect(found.locator('.status-mark')).toHaveAttribute('data-mark', 'review');
@@ -247,8 +283,8 @@ test('search and History list threads flat, marked with their parent', async ({ 
   const titleBox = (await found.locator('.tt').boundingBox())!;
   const markBox = (await found.locator('.parent-mark').boundingBox())!;
   expect(markBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
-  await sidebar(page).getByRole('searchbox').fill('');
-  await expect(campRows(page)).toHaveCount(7);
+  await search(page, '');
+  await expect(campRows(page)).toHaveCount(3);
   await expect(project(page).locator('.parent-mark')).toHaveCount(0);
 
   await sidebar(page).getByRole('button', { name: 'History', exact: true }).click();
@@ -259,9 +295,7 @@ test('search and History list threads flat, marked with their parent', async ({ 
 });
 
 test('search says what a chat whose parent was deleted was part of', async ({ page }) => {
-  await openSidebarFilter(page);
-  const search = sidebar(page).getByRole('searchbox');
-  await search.fill('Search index');
+  await search(page, 'Search index');
   const orphan = sidebar(page).locator('.row', { hasText: 'Search index rebuild' });
   await expect(orphan.locator('.parent-mark')).toHaveText('· , was part of Catalog cleanup');
 
@@ -274,7 +308,7 @@ test('search says what a chat whose parent was deleted was part of', async ({ pa
   );
   const deleted = page.getByRole('status').filter({ hasText: `Deleted ${PARENT}` });
   const found = sidebar(page).locator('.row', { hasText: 'Checkout UI' });
-  await search.fill('Checkout');
+  await search(page, 'Checkout');
   await expect(found.locator('.parent-mark')).toHaveText(`↳ , thread of ${PARENT}`);
   await deleteFromMenu(page, PARENT);
   await expect(found.locator('.parent-mark')).toHaveText(`· , was part of ${PARENT}`);
@@ -285,41 +319,35 @@ test('search says what a chat whose parent was deleted was part of', async ({ pa
   await expect(rowButton(page, PARENT)).toHaveCount(0);
   await expect(found.locator('.parent-mark')).toHaveText(`· , was part of ${PARENT}`);
   expect(await marksSeen()).toEqual([`· , was part of ${PARENT}`]);
-  await search.fill('');
+  await search(page, '');
   await expect(threadRow(page, 'Checkout UI')).toHaveCount(1);
 });
 
 test('the breadcrumb and the camp fit a phone', async ({ page }) => {
-  await rowButton(page, 'Cart totals service').click();
+  await openThread(page, 'Cart totals service');
   await expect(crumb(page)).toBeVisible();
   await page.setViewportSize(PHONE);
   await expect(crumb(page).getByRole('button', { name: `Back to ${PARENT}` })).toBeVisible();
   await expect(header(page).locator('.sub-status')).toHaveText('Needs you');
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).click();
-  await expect(threadRow(page, 'Cart totals service')).toBeVisible();
-  await expect(campRows(page).locator('.status-mark').first()).toBeVisible();
+  await expect(threadRow(page, PARENT)).toBeVisible();
+  await expect(threadRow(page, PARENT).locator('.status-mark')).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
 
-test('a focused thread that turns done stays until focus leaves it, then tucks', async ({
-  page,
-}) => {
+test('a focused chat that turns done stays until focus leaves it, then tucks', async ({ page }) => {
   const run = { status: 'succeeded' };
-  const [taxes] = await seedChats([{ title: 'Tax tables', projectIds: [projectId], run }]);
-  await linkPieces(parentId, PARENT, [{ title: 'Tax tables', id: taxes!, run }]);
+  await seedChats([{ title: 'Tax tables', projectIds: [projectId], run }]);
+  await inDatabase(`UPDATE threads SET parent_conversation_id = NULL WHERE conversation_id =
+    (SELECT id FROM conversations WHERE title = 'Payments API v2')`);
   await page.reload();
   await openChats(page);
   const fold = sidebar(page).getByRole('button', { name: /^\d+ done/ });
   const tucked = Number((await fold.textContent())?.match(/\d+/)?.[0]);
   const payments = rowButton(page, 'Payments API v2');
   await payments.focus();
-  const db = openTestDb();
-  try {
-    await db.query(`UPDATE pr_watches SET pr_state = 'merged', phase = 'done'`);
-  } finally {
-    await db.end();
-  }
+  await inDatabase(`UPDATE pr_watches SET pr_state = 'merged', phase = 'done'`);
   const paymentsId = await threadRow(page, 'Payments API v2').getAttribute('data-chat');
   await notifyChanged('conversation', paymentsId!);
   await expect(payments.getByRole('img', { name: 'Pull request merged' })).toBeVisible();
@@ -359,8 +387,8 @@ test('New chat from Home or Sparks starts with no camp, even after a camp chat w
   };
   for (const [name, open] of Object.entries(pages)) {
     await openChats(page);
-    await rowButton(page, 'Cart totals service').click();
-    await expect(header(page).getByRole('heading', { level: 1 })).toHaveText('Cart totals service');
+    await rowButton(page, PARENT).click();
+    await expect(header(page).getByRole('heading', { level: 1 })).toHaveText(PARENT);
     await open();
     await expect(sidebar(page)).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Shift+O');

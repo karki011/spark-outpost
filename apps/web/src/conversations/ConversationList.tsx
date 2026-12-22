@@ -7,6 +7,7 @@ import './project-tree.css';
 import './chat-menu.css';
 import './sidebar-layout.css';
 import './workspace-sidebar.css';
+import { firstListedChat } from '../app/use-active-chat.ts';
 import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { FlatSessions, GroupSessions, PinnedChats } from './SidebarSections.tsx';
 import { OnScreenChat } from './on-screen.ts';
@@ -55,6 +56,7 @@ import { useRowFocus } from './use-row-focus.ts';
 import { useSidebarDnd, type Point } from './use-sidebar-dnd.ts';
 import { useSidebarFolds, useSessionGrouping } from './use-sidebar-folds.ts';
 import { useSidebarShortcuts } from './use-sidebar-shortcuts.ts';
+import { currentRowIds, hiddenThreadIds, threadsNeedingYou } from './thread-parents.ts';
 import { leavingDeletedParents } from './thread-tree.ts';
 import { asCampThread } from './row-mark.ts';
 import { campDoneKey, campFamilyIds, campRows, campView } from './camp-groups.ts';
@@ -67,6 +69,7 @@ import { useTeammates } from '../teammates/use-teammates.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 
 const HOVER_OPEN_MS = 550;
+const NO_THREADS: ReadonlySet<string> = new Set();
 const PANEL_LABELS: Record<'active' | 'history', string> = {
   active: 'Active chats',
   history: 'Archived chats',
@@ -128,13 +131,9 @@ export const ConversationList = memo(function ConversationList({
     projects: projectList,
     selectedId: openIds[0] ?? null,
     nextChatId: (excluding) =>
-      all.find(
-        (chat) =>
-          chat.id !== excluding &&
-          !chat.archivedAt &&
-          !actions.deleting.has(chat.id) &&
-          inChatLists(chat),
-      )?.id ?? null,
+      firstListedChat(
+        all.filter((chat) => chat.id !== excluding && !actions.deleting.has(chat.id)),
+      ),
     onSelect,
     onNew,
     onLeave,
@@ -143,6 +142,10 @@ export const ConversationList = memo(function ConversationList({
   const chats = everyChat.filter(inChatLists);
   const listQuery = projects.isPending ? projects : query ? results : conversations;
   const searching = query !== '' || isFiltering(filter);
+  const everyRow = searching || listing === 'history';
+  const hiddenThreads = everyRow ? NO_THREADS : hiddenThreadIds(chats);
+  const waitingThreads = threadsNeedingYou(chats);
+  const currentIds = everyRow ? selectedIds : currentRowIds(chats, selectedIds);
   const hasCloudChats = useHasCloudChats(false);
   const hasCloudMatches = useHasCloudChats(listing !== 'active', searching ? search : '');
   const hits = (results.data ?? []).filter(inChatLists);
@@ -167,9 +170,14 @@ export const ConversationList = memo(function ConversationList({
   });
 
   const focusedChat = useFocusedChat(listRef);
-  const keptOpen = focusedChat ? [...openIds, focusedChat] : openIds;
+  const keptOpen = [
+    ...currentRowIds(chats, openIds),
+    ...waitingThreads.keys(),
+    ...(focusedChat ? [focusedChat] : []),
+  ];
   const { groups: grouped, camps } = campView(activeGroups(remaining, projectList), {
     openIds: keptOpen,
+    hidden: hiddenThreads,
     doneShown: (projectId) => searching || !folds.isOpen(campDoneKey(projectId)),
   });
   const shownById = campRows(camps);
@@ -250,23 +258,19 @@ export const ConversationList = memo(function ConversationList({
   );
   const handleDelete = useStableCallback((chat: ConversationSummary) => actions.remove(chat));
 
-  const renderRow = (
-    chat: ConversationSummary,
-    sortable: boolean,
-    index: number,
-    nested = false,
-  ) => (
+  const renderRow = (chat: ConversationSummary, sortable: boolean, index: number) => (
     <ChatRow
       key={chat.id}
       chat={chat.projectIds.length && !chat.archivedAt ? asCampThread(chat, index) : chat}
-      selected={selectedIds.includes(chat.id)}
+      selected={currentIds.includes(chat.id)}
+      viewed={selectedIds.includes(chat.id)}
+      threadsNeedYou={waitingThreads.get(chat.id) ?? 0}
       renaming={chat.id === renamingId}
       sortable={sortable}
       settling={dnd.busy}
       flash={chat.id === actions.flashId}
       index={index}
-      nested={nested}
-      parentShown={globalPin(chat) || group !== 'camp' || searching || listing !== 'active'}
+      parentShown={Boolean(chat.parent) || globalPin(chat) || group !== 'camp' || everyRow}
       place={
         group !== 'camp' || globalPin(chat)
           ? projectById.get(chat.projectIds[0] ?? '')?.name
@@ -293,16 +297,14 @@ export const ConversationList = memo(function ConversationList({
   const renderRows = (
     id: string,
     rows: readonly ConversationSummary[],
-    { sortable, enabled, nested }: RowsOptions,
+    { sortable, enabled }: RowsOptions,
   ) => (
     <ChatRows
       key={id}
       id={id}
       chats={rows}
       sortable={sortable}
-      renderRow={(chat, index) =>
-        renderRow(chat, canDrag && enabled, index, nested?.has(chat.id) ?? false)
-      }
+      renderRow={(chat, index) => renderRow(chat, canDrag && enabled, index)}
     />
   );
 
@@ -392,7 +394,7 @@ export const ConversationList = memo(function ConversationList({
                       searching={searching}
                       group={group}
                       projects={projectById}
-                      chats={remaining}
+                      chats={remaining.filter((chat) => !hiddenThreads.has(chat.id))}
                       search={search}
                       hasOtherRows={
                         pinned.length > 0 || (searching ? hasCloudMatches : hasCloudChats)
@@ -415,7 +417,7 @@ export const ConversationList = memo(function ConversationList({
                       rowsIn={rowsIn}
                       camps={camps}
                       leaders={leaders.byCamp}
-                      openIds={openIds}
+                      openIds={keptOpen}
                       onToggleDone={(projectId) => folds.toggle(campDoneKey(projectId))}
                       onOpenChat={onSelect}
                       renderRows={renderRows}

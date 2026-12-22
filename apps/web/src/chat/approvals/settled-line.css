@@ -1,0 +1,11 @@
+.settled-line p {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 96px);
+  overflow-wrap: anywhere;
+}
+
+.settled-line-error {
+  flex-basis: 100%;
+  color: var(--danger);
+}
