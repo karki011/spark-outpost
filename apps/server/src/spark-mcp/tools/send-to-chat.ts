@@ -3,6 +3,7 @@ import {
   type ChatAskDelivered,
   type SendToChatAction,
 } from '@spark-outpost/contracts';
+import { isSettledThread } from '../../persistence/thread-settle.ts';
 import { newId } from '../../persistence/ids.ts';
 import {
   AskError,
@@ -59,6 +60,10 @@ async function ownTitle(context: SparkToolContext, chatId: string): Promise<stri
   return rows[0]?.title ?? '';
 }
 
+export function replyToSettled(title: string): string {
+  return `The reply was recorded, but “${title}” is settled, so it does not go there.`;
+}
+
 async function answer(context: SparkToolContext, chatId: string, args: SendToChatArgs) {
   const { db } = context.deps;
   const run = actionRun(context.scope);
@@ -70,6 +75,9 @@ async function answer(context: SparkToolContext, chatId: string, args: SendToCha
       method: 'spark/chat_ask',
       params: { askId: ask.id, event: 'reply', from: ask.from, to: ask.to, how: 'replyTo' },
     });
+    if (ask.from.id !== null && (await isSettledThread(db, ask.from.id))) {
+      return { outcome: 'done', message: replyToSettled(ask.from.title) };
+    }
     const delivered = end.replyId ? await deliverAsk(db, end.replyId, chatTarget(db)) : null;
     return {
       outcome: 'done',

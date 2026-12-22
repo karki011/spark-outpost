@@ -2,12 +2,15 @@ import { Router } from 'express';
 import {
   allThreadsQuerySchema,
   type AllThreadsResponse,
+  type SettleThreadResponse,
   type ThreadsResponse,
 } from '@spark-outpost/contracts';
 import { listAllThreads } from '../persistence/all-threads.ts';
 import { ConversationNotFoundError } from '../persistence/conversations.ts';
 import { getThread, ThreadError, threadRows } from '../persistence/threads.ts';
+import type { NativeRuntime } from '../terminal/native-runtime-types.ts';
 import { skipCheck } from '../threads/checks/skip.ts';
+import { reopenByUser, settleByUser } from '../threads/settle.ts';
 import { stackedOnWorkCommitted } from '../threads/stacked-parent-work.ts';
 import { NOT_THIS_CHATS_THREAD, startHeldThread } from '../threads/start.ts';
 import { startSuggestion } from '../threads/suggestion-start.ts';
@@ -17,6 +20,7 @@ import { paramId, parseQuery } from './validation.ts';
 
 export interface ThreadRouteDeps extends ShipRouteDeps {
   fixedRunProvider?: string;
+  nativeTerminals?: Pick<NativeRuntime, 'stopRun'>;
 }
 
 export const STARTED_BY_USER = 'the user chose Start anyway';
@@ -36,7 +40,7 @@ export function threadErrorStatus(error: unknown): { status: number; message: st
 }
 
 export function threadRoutes(deps: ThreadRouteDeps): Router {
-  const { db, workspaceId, fixedRunProvider } = deps;
+  const { db, workspaceId, fixedRunProvider, nativeTerminals } = deps;
   const router = Router();
 
   const known = async (id: string) => {
@@ -54,6 +58,20 @@ export function threadRoutes(deps: ThreadRouteDeps): Router {
       camp: query.camp ?? null,
     });
     const body: AllThreadsResponse = { threads };
+    res.json(body);
+  });
+
+  router.post('/threads/:id/settle', async (req, res) => {
+    const id = paramId(req);
+    await known(id);
+    const body: SettleThreadResponse = await settleByUser({ db, workspaceId, nativeTerminals }, id);
+    res.json(body);
+  });
+
+  router.post('/threads/:id/reopen', async (req, res) => {
+    const id = paramId(req);
+    await known(id);
+    const body: SettleThreadResponse = await reopenByUser({ db, workspaceId }, id);
     res.json(body);
   });
 

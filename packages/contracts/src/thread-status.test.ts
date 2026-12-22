@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   THREAD_GROUP_ORDER,
   THREAD_STATUS_WORDS,
+  byThreadUrgency,
+  liveThreadCounts,
   threadStatus,
   type ThreadFacts,
 } from './thread-status.ts';
@@ -21,6 +23,14 @@ function statusOf(facts: Partial<ThreadFacts>) {
 }
 
 describe('thread status', () => {
+  it('is Done once settled, whatever its last turn, checks or queue say', () => {
+    expect(statusOf({ settled: true, started: false, runStatus: null })).toBe('done');
+    expect(statusOf({ settled: true, runStatus: 'running' })).toBe('done');
+    expect(statusOf({ settled: true, runStatus: 'cancelled' })).toBe('done');
+    expect(statusOf({ settled: true, blocked: true, taskQueued: true })).toBe('done');
+    expect(statusOf({ settled: true, pullRequest: 'open' })).toBe('done');
+  });
+
   it('is Held until the thread starts', () => {
     expect(statusOf({ started: false, runStatus: null })).toBe('held');
   });
@@ -93,5 +103,33 @@ describe('thread status', () => {
       'Held',
       'Done',
     ]);
+  });
+});
+
+describe('threads in order of urgency', () => {
+  it('counts the live ones, needs you first, and leaves Done out', () => {
+    expect(
+      liveThreadCounts(['done', 'ready_for_review', 'working', 'needs_you', 'working', 'held']),
+    ).toEqual([
+      { status: 'needs_you', text: '1 needs you' },
+      { status: 'working', text: '2 working' },
+      { status: 'ready_for_review', text: '1 ready' },
+      { status: 'held', text: '1 held' },
+    ]);
+  });
+
+  it('says Done when every thread is, and nothing for no threads', () => {
+    expect(liveThreadCounts(['done', 'done'])).toEqual([{ status: 'done', text: 'Done' }]);
+    expect(liveThreadCounts([])).toEqual([]);
+  });
+
+  it('sorts by status, then by the order they were started in', () => {
+    const rows = [
+      { id: 'a', status: 'done', position: 0 },
+      { id: 'b', status: 'working', position: 3 },
+      { id: 'c', status: 'working', position: 1 },
+      { id: 'd', status: 'needs_you', position: 2 },
+    ] as const;
+    expect(byThreadUrgency(rows).map((row) => row.id)).toEqual(['d', 'c', 'b', 'a']);
   });
 });

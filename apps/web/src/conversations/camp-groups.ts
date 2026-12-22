@@ -5,7 +5,9 @@ import type { ActiveGroups } from './sidebar-groups.ts';
 export interface Camp {
   conversation: ConversationSummary | null;
   threads: ConversationSummary[];
+  rows: ConversationSummary[];
   leads: ReadonlySet<string>;
+  count: number;
   tucked: number;
   doneShown: boolean;
 }
@@ -20,9 +22,13 @@ export const campDoneKey = (projectId: string): string => `camp-done-shown:${pro
 interface CampOptions {
   openIds: readonly string[];
   doneShown: (projectId: string) => boolean;
+  hidden: ReadonlySet<string>;
 }
 
-export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOptions): CampView {
+export function campView(
+  grouped: ActiveGroups,
+  { openIds, doneShown, hidden }: CampOptions,
+): CampView {
   const camps = new Map<string, Camp>();
   const groups = grouped.groups.map(({ project, chats }) => {
     const found = chats.find((chat) => chat.id === project.campConversationId) ?? null;
@@ -33,10 +39,11 @@ export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOpti
     const threads = chats
       .filter((chat) => chat !== found)
       .map((chat, index) => asCampThread(chat, index));
-    const pinned = threads.filter((chat) => chat.pinnedAt);
+    const rows = threads.filter((chat) => !hidden.has(chat.id));
+    const pinned = rows.filter((chat) => chat.pinnedAt);
     const shown = doneShown(project.id);
     const tuck = tuckDone(
-      threads.filter((chat) => !chat.pinnedAt),
+      rows.filter((chat) => !chat.pinnedAt),
       openIds,
       shown,
       leads,
@@ -44,13 +51,16 @@ export function campView(grouped: ActiveGroups, { openIds, doneShown }: CampOpti
     camps.set(project.id, {
       conversation: own,
       threads,
+      rows,
       leads,
+      count: rows.length,
       tucked: tuck.done,
       doneShown: shown,
     });
     return { project, chats: [...pinned, ...tuck.shown] };
   });
-  return { groups: { groups, loose: grouped.loose }, camps };
+  const loose = grouped.loose.filter((chat) => !hidden.has(chat.id));
+  return { groups: { groups, loose }, camps };
 }
 
 export function campRows(camps: ReadonlyMap<string, Camp>): Map<string, ConversationSummary> {

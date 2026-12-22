@@ -29,7 +29,7 @@ export function builderNote(spark: { id: string; name: string } | null): string 
 
 export const SPLIT_HEADING = 'How to split work';
 export const SPLIT_THREADS_TOOL =
-  '- Stay in this chat unless the job has separable parts that ship separately; then start one thread per part with spark_threads. For an epic or a ticket with no stories, break it into the pieces that each deserve their own pull request yourself and start them without being told, each with its own done check and proof. Use provider sub-agents inside the turn for research, review and tests. When the user says to split, split; when they say not to, don’t.';
+  '- Do small edits in this chat. Start a thread with spark_threads when work needs its own branch and pull request, touches separate files, or can run while the user keeps talking: one per part, or one at a time across turns, and say in a short phrase why. For an epic or a ticket with no stories, break it into the pieces that each deserve their own pull request yourself and start them without being told, each with its own done check and proof. Use provider sub-agents inside the turn for research, review and tests. When the user says to split or “make that a thread”, do; when they say not to or “do it here”, don’t.';
 export const SPLIT_NO_CAMP =
   '- This chat has no camp, so split work with helpers only. When the work splits into pieces that ship separately, say so and end your reply with one line, "Move to a camp: why, naming the camp if one fits". Spark then offers the user the move; never move the chat yourself.';
 export const SPLIT_UNCLEAR = '- If the request is unclear, ask one question and stop.';
@@ -79,7 +79,7 @@ export const TURN_NOTE_ASSIGNED =
 export const TURN_NOTE_NO_THREADS =
   '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
 export const TURN_NOTE_OPEN_THREADS =
-  'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
+  'Threads this chat started that are still open, or that the user settled in the last day (title, id, status). To add to an open one, message it with spark_send_to_chat instead of starting a duplicate:';
 export const CHECK_RECIPE_NOTE =
   'How to check work, written by the user in Settings → Camps for each camp named below. Use it to prove a change before you report it done:';
 

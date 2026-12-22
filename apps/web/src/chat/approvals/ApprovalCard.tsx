@@ -25,6 +25,7 @@ import { keptPlanning } from '../plans/kept-planning.ts';
 import { RetryAction } from './RetryAction.tsx';
 import { CrewReviewCard } from './CrewReviewCard.tsx';
 import { isCrewReview } from './crew-review.ts';
+import { SettledLine, settledThread } from './SettledLine.tsx';
 import { SparkActionCard } from './SparkActionCard.tsx';
 import { SparkRuleCard } from './SparkRuleCard.tsx';
 import { SparkStepLine, ranWithoutCard } from './SparkStepLine.tsx';
@@ -144,6 +145,7 @@ export function ApprovalCard({ approval: incoming, ...rest }: ApprovalCardProps)
   if (approval.payload.sparkRule) return <SparkRuleCard approval={approval} />;
   if (keptPlanning(approval)) return <KeptPlanningLine approval={approval} />;
   if (startedWithoutCard(approval)) return null;
+  if (settledThread(approval)) return <SettledLine approval={approval} />;
   if (ranWithoutCard(approval)) return <SparkStepLine approval={approval} />;
   if (approval.status !== 'pending' || retired(approval)) {
     return <ResolvedApproval approval={approval} />;

@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { inChatLists } from '../conversations/run-chats.ts';
+import { hiddenThreadIds } from '../conversations/thread-parents.ts';
 import type { ChatSplitControl } from '../chat/split/use-chat-split.ts';
 
 export function firstListedChat(chats: readonly ConversationSummary[]): string | null {
-  return chats.find((chat) => !chat.archivedAt && inChatLists(chat))?.id ?? null;
+  const hidden = hiddenThreadIds(chats);
+  const first = chats.find((chat) => !chat.archivedAt && inChatLists(chat) && !hidden.has(chat.id));
+  return first?.id ?? null;
 }
 
 export function useActiveChat(

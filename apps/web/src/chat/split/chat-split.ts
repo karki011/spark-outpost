@@ -51,6 +51,30 @@ export function showChat(split: ChatSplit, id: string, narrow: boolean): ChatSpl
   return { ...split, [split.focus]: id };
 }
 
+export function openThread(
+  split: ChatSplit,
+  threadId: string,
+  parentId: string,
+  narrow: boolean,
+): ChatSplit {
+  if (narrow) return showChat(split, threadId, true);
+  const shown = sideOf(split, threadId);
+  if (shown && sideOf(split, parentId)) return focusPane(split, shown);
+  return { ...split, primary: parentId, secondary: threadId, focus: 'secondary' };
+}
+
+export function showOverThread(
+  split: ChatSplit,
+  id: string,
+  narrow: boolean,
+  chats: readonly ConversationSummary[],
+): ChatSplit {
+  const thread = chats.find((chat) => chat.id === split.secondary);
+  const paired = split.primary !== null && thread?.parent?.id === split.primary;
+  if (!paired || sideOf(split, id)) return showChat(split, id, narrow);
+  return { ...split, primary: id, secondary: null, focus: 'primary' };
+}
+
 export function openBeside(split: ChatSplit, id: string, current: string | null): ChatSplit {
   const anchored = { ...split, primary: split.primary ?? current };
   const shown = sideOf(anchored, id);
@@ -64,6 +88,10 @@ export function closePane(split: ChatSplit, side: PaneSide): ChatSplit {
   if (split.secondary === null) return split;
   const primary = side === 'primary' ? split.secondary : split.primary;
   return { ...split, primary, secondary: null, focus: 'primary' };
+}
+
+export function expandPane(split: ChatSplit, side: PaneSide): ChatSplit {
+  return closePane(split, otherSide(side));
 }
 
 export function leaveChat(split: ChatSplit, id: string): ChatSplit | null {

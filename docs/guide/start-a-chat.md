@@ -61,7 +61,7 @@ Split big jobs into [threads](split-into-threads.md).
 
 ## Open two chats side by side
 
-**⌥**-click a chat (**⌥Enter**) or use **Open in split**. Click or type in a side to focus it; chats you open, **⌘D** and panels follow. The other dims, still working. **✕** closes. A reload keeps them.
+**⌥**-click a chat (**⌥Enter**) or use **Open in split**. Click or type in a side to focus it; chats you open and **⌘D** follow. The other dims, still working. **Open full width** keeps the right one; **✕** closes.
 
 ## Jump between sessions
 

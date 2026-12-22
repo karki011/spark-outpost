@@ -147,9 +147,9 @@ Decided by the owner on 2026-10-06: a phone does everything the Mac app does exc
 
 Added with threads ([THREADS.md](THREADS.md), November 20, 2026), with no new switch. The outpost and A2A routes they replace (October 9 to November 20, 2026) are gone:
 
-- Always allowed: `GET /api/conversations/:id/threads` (the rows of the **Threads** tab, with reading chats) and `POST /api/conversations/:id/threads/:threadChatId/start` (**Start anyway** on a Held thread, with sending a message).
+- Always allowed: `GET /api/conversations/:id/threads` (the rows of the **Threads** tab, with reading chats) and `POST /api/conversations/:id/threads/:threadChatId/start` (**Start anyway** on a Held thread, with sending a message), and `POST /api/threads/:id/settle` and `/reopen` (**Settle** and **Reopen**, the same rule).
 - The agent's **Start N threads?** card is answered through `POST /api/approvals/:id/decision` like other Spark action cards. It does only what a phone could already do one chat at a time (create a chat, send it a message), and each new chat's mode is held to the camp conversation's.
-- A run started from a phone may use `spark_threads`, the chat path of `spark_send_to_chat` and a camp conversation's `spark_stop_chat` only where the route rules let that device start a chat, send a message and stop a turn (`deviceRefusal` in `spark-mcp/actions/ask-spark-limits.ts`).
+- A run started from a phone may use `spark_threads`, the chat path of `spark_send_to_chat` and a camp conversation's `spark_stop_chat` only where the route rules let that device start a chat, send a message and stop a turn, or settle a thread for `spark_stop_chat` with `settle` (`deviceRefusal` in `spark-mcp/actions/ask-spark-limits.ts`).
 - There is nothing to create, delete or edit by hand: only an agent starts threads, and a thread is an ordinary chat on the routes above.
 - Added with Pause Spark (October 14, 2026), always allowed: `GET` and `PUT /api/spark-pause`. Pausing only holds work that would start by itself, so a device may pause and resume like the Mac.
 

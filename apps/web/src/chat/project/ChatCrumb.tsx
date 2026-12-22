@@ -4,8 +4,9 @@ import {
   shownChatTitle,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
-import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
 import { PlanPhaseWord } from '../plans/PlanPhaseWord.tsx';
+import { ThreadStatusMenu } from './ThreadStatusMenu.tsx';
+import { ThreadSwitcher } from './ThreadSwitcher.tsx';
 
 interface ChatCrumbProps {
   chat: ConversationSummary | undefined;
@@ -33,8 +34,15 @@ export function ChatCrumb({ chat, onOpenChat }: ChatCrumbProps) {
   );
 }
 
-export function ChatHeadStatus({ chat }: { chat: ConversationSummary | undefined }) {
-  if (chat?.thread) return <ThreadStatusWord status={chat.thread.status} />;
+export function ChatHeadStatus({ chat, onOpenChat }: ChatCrumbProps) {
+  if (chat?.thread) {
+    return (
+      <div className="thread-head">
+        <ThreadSwitcher chat={chat} onOpenChat={onOpenChat} />
+        <ThreadStatusMenu chat={chat} />
+      </div>
+    );
+  }
   const phase = chat?.planPhase ?? null;
   return (
     <>

@@ -42,8 +42,10 @@ function Group({
   busyIds,
   numbers = null,
   leader = null,
+  entries = busy(...busyIds),
 }: {
   busyIds: string[];
+  entries?: BusyChat[];
   numbers?: Map<string, number> | null;
   leader?: typeof LEADER | null;
 }) {
@@ -55,7 +57,7 @@ function Group({
         count={3}
         leader={leader}
         rollUp=""
-        busy={busy(...busyIds)}
+        busy={entries}
         open={false}
         over={false}
         landed={false}
@@ -104,6 +106,13 @@ describe('ProjectGroup busy chats', () => {
     let ids: string[] = [];
     render(<Listed onList={(listed) => (ids = listed)} />);
     expect(ids).toEqual(['Pinned', 'Orders', 'Docs', 'Loose']);
+  });
+
+  it('says how many threads of a listed chat need you', () => {
+    const waiting: BusyChat = { chat: chat('Orders'), mark: 'needs', threadsNeedYou: 2 };
+    render(<Group busyIds={[]} entries={[waiting]} />);
+    expect(screen.getByRole('button', { name: 'Orders, 2 threads need you' })).toBeTruthy();
+    expect(screen.getByTitle('Orders · 2 threads need you')).toBeTruthy();
   });
 
   it('shows the number hint on a busy row while the numbers are held', () => {

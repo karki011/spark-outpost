@@ -1,5 +1,5 @@
 import { UNTITLED_CONVERSATION } from '@spark-outpost/contracts';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 
 export interface ChatPane {
   split: boolean;
@@ -44,6 +44,15 @@ export function paneLabel(pane: ChatPane, title: string): string | undefined {
   if (pane.name === null) return undefined;
   const chat = title.trim() || UNTITLED_CONVERSATION;
   return pane.focused ? `${pane.name}: ${chat}, focused` : `${pane.name}: ${chat}`;
+}
+
+const LANDMARK_ROLES = { main: 'main', section: 'region' } as const;
+
+export function usePaneLandmark(title: string) {
+  const pane = useContext(ChatPaneContext);
+  const [Landmark] = useState(pane.landmark);
+  const role = pane.landmark === Landmark ? undefined : LANDMARK_ROLES[pane.landmark];
+  return { Landmark, landmarkProps: { role, 'aria-label': paneLabel(pane, title) } };
 }
 
 export function chatHeading(title: string, terminal: boolean): string {

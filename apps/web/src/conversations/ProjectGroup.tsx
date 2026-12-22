@@ -11,6 +11,7 @@ import { StatusMark } from '../ui/status-marks.tsx';
 import { RenameInput } from './RenameInput.tsx';
 import { ChatNumbers } from './chat-number-keys.ts';
 import type { BusyChat } from './row-mark.ts';
+import { threadsNeedYouText } from './thread-parents.ts';
 import { useBusyFocus } from './use-busy-focus.ts';
 import { useSortableMotion } from './use-sortable-motion.ts';
 import { chatCountLabel } from './thread-tree.ts';
@@ -37,6 +38,10 @@ interface ProjectGroupProps {
 }
 
 const BUSY_WORDS = { needs: 'Needs you', working: 'Working' };
+
+function busyWords({ mark, threadsNeedYou = 0 }: BusyChat): string {
+  return threadsNeedYou > 0 ? threadsNeedYouText(threadsNeedYou) : BUSY_WORDS[mark];
+}
 
 export function ProjectGroup({
   project,
@@ -179,19 +184,19 @@ export function ProjectGroup({
           onFocus={onFocus}
           onBlur={onBlur}
         >
-          {busy.map(({ chat, mark }) => (
-            <li key={chat.id}>
+          {busy.map((entry) => (
+            <li key={entry.chat.id}>
               <button
                 type="button"
-                className={mark === 'needs' ? 'pbusy-row needs' : 'pbusy-row'}
-                data-busy-chat={chat.id}
-                title={`${shownChatTitle(chat.title)} · ${BUSY_WORDS[mark]}`}
-                onClick={() => onOpenChat(chat.id)}
+                className={entry.mark === 'needs' ? 'pbusy-row needs' : 'pbusy-row'}
+                data-busy-chat={entry.chat.id}
+                title={`${shownChatTitle(entry.chat.title)} · ${busyWords(entry)}`}
+                onClick={() => onOpenChat(entry.chat.id)}
               >
-                <StatusMark kind={mark} />
-                <span className="tt">{shownChatTitle(chat.title)}</span>
-                <span className="sr-only">, {BUSY_WORDS[mark]}</span>
-                <BusyNumber number={numbers?.get(chat.id)} />
+                <StatusMark kind={entry.mark} />
+                <span className="tt">{shownChatTitle(entry.chat.title)}</span>
+                <span className="sr-only">, {busyWords(entry)}</span>
+                <BusyNumber number={numbers?.get(entry.chat.id)} />
               </button>
             </li>
           ))}

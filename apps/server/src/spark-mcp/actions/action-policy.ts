@@ -46,6 +46,10 @@ const SPLIT_REQUEST = asked(
   'start|split|spin up|kick off|launch|create',
   'threads?|sub-?tasks?|parallel chats?|separate chats?',
 );
+const SETTLE_REQUEST = new RegExp(
+  `${asked('settle|close|wrap up', 'threads?').source}|\\bmark\\b${CLAUSE}\\bthreads?\\b${CLAUSE}\\b(done|finished|settled)\\b`,
+  'i',
+);
 const SEND_VERB = 'send|tell|ask|message|forward|pass|relay|share|notify|ping|reply';
 
 const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
@@ -128,6 +132,7 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
   send_to_chat: asked(SEND_VERB, 'chats?|threads?'),
   start_threads: SPLIT_REQUEST,
   stop_thread: asked('stop|cancel|halt|kill|end', 'threads?|chats?'),
+  settle_thread: SETTLE_REQUEST,
   rules_edit: null,
   plugins_edit: null,
   workflow_control: asked(
@@ -176,15 +181,17 @@ function clauseAsksToShare(clause: string): boolean {
   return SHARE_IT.test(clause) || LINK_TO_IT.test(clause) || BARE_LINK.test(clause);
 }
 
-function askedToShare(request: string): boolean {
-  return request
-    .replace(/[\u2018\u2019]/g, "'")
-    .split(/[.?!\n]+/)
-    .some(clauseAsksToShare);
+function clausesOf(request: string): string[] {
+  return request.replace(/[\u2018\u2019]/g, "'").split(/[.?!\n]+/);
+}
+
+function clauseAsksToSettle(clause: string): boolean {
+  return !AGAINST.test(clause) && SETTLE_REQUEST.test(clause);
 }
 
 export function explicitlyAsked(action: SparkActionName, request: string): boolean {
-  if (action === 'share_artifact') return askedToShare(request);
+  if (action === 'share_artifact') return clausesOf(request).some(clauseAsksToShare);
+  if (action === 'settle_thread') return clausesOf(request).some(clauseAsksToSettle);
   return REQUESTS[action]?.test(request) ?? false;
 }
 

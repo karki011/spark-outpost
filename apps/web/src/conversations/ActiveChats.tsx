@@ -3,7 +3,6 @@ import { useContext } from 'react';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { ConversationSummary, Project, TeammateView } from '@spark-outpost/contracts';
 import type { Camp } from './camp-groups.ts';
-import { nestCamp } from './camp-nesting.ts';
 import { CampDoneFold } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
 import { ProjectGroup } from './ProjectGroup.tsx';
@@ -28,6 +27,7 @@ interface ActiveChatsProps {
   camps: ReadonlyMap<string, Camp>;
   leaders: ReadonlyMap<string, TeammateView>;
   openIds: readonly string[];
+  waitingThreads: ReadonlyMap<string, number>;
   renderRows: RenderRows;
   onOpenChat: (id: string) => void;
   onToggleDone: (projectId: string) => void;
@@ -51,6 +51,7 @@ export function ActiveChats({
   camps,
   leaders,
   openIds,
+  waitingThreads,
   renderRows,
   onOpenChat,
   onToggleDone,
@@ -67,17 +68,15 @@ export function ActiveChats({
     const camp = camps.get(id) ?? {
       conversation: null,
       threads: [],
+      rows: [],
       leads: new Set<string>(),
+      count: 0,
       tucked: 0,
       doneShown: true,
     };
-    const { pinned, rest } = nestCamp(
-      rowsIn(pinnedIn(id)),
-      rowsIn(listIn(id)),
-      project.campConversationId,
-    );
     const chats = camp.conversation ? [camp.conversation, ...camp.threads] : camp.threads;
-    return [{ project, camp, pinned, rest, chats, count: camp.threads.length }];
+    const rows = camp.conversation ? [camp.conversation, ...camp.rows] : camp.rows;
+    return [{ project, camp, chats, rows }];
   });
   const shownBlocks = searching ? blocks.filter((block) => block.chats.length > 0) : blocks;
   const limit = 4;
@@ -102,16 +101,16 @@ export function ActiveChats({
         items={visibleBlocks.map((block) => projectDragId(block.project.id))}
         strategy={listSorting}
       >
-        {visibleBlocks.map(({ project, camp, pinned, rest, chats, count }) => {
+        {visibleBlocks.map(({ project, camp, rows }) => {
           const open = searching || folds.isOpen(project.id) || over === project.id;
           return (
             <ProjectGroup
               key={project.id}
               project={project}
-              count={count}
+              count={camp.count}
               leader={leaders.get(project.id) ?? null}
               rollUp={rollUp(camp.threads, onScreen)}
-              busy={open ? [] : busyChats(chats, onScreen)}
+              busy={open ? [] : busyChats(rows, onScreen, waitingThreads)}
               open={open}
               over={over === project.id}
               landed={dnd.landed?.group === project.id}
@@ -128,15 +127,13 @@ export function ActiveChats({
                   sortable: false,
                   enabled: false,
                 })}
-              {renderRows(pinnedIn(project.id), pinned.rows, {
-                sortable: pinned.nested.size === 0,
+              {renderRows(pinnedIn(project.id), rowsIn(pinnedIn(project.id)), {
+                sortable: true,
                 enabled: open,
-                nested: pinned.nested,
               })}
-              {renderRows(listIn(project.id), rest.rows, {
-                sortable: rest.nested.size === 0,
+              {renderRows(listIn(project.id), rowsIn(listIn(project.id)), {
+                sortable: true,
                 enabled: open,
-                nested: rest.nested,
               })}
               {camp.tucked > 0 && (
                 <CampDoneFold

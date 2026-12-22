@@ -74,4 +74,27 @@ describe('useChatSplit', () => {
     await waitFor(() => expect(gone).toHaveBeenCalledWith('later'));
     expect(result.current.primary).toBe('later');
   });
+
+  it('opens a thread beside its camp conversation, then full width', () => {
+    save({ primary: 'other', ratio: 0.5 });
+    const chats = [summary('other'), summary('camp'), summary('thread')];
+    const { result } = renderHook(() => useChatSplit(chats));
+    act(() => result.current.openThread('thread', 'camp'));
+    expect(result.current).toMatchObject({
+      primary: 'camp',
+      secondary: 'thread',
+      focus: 'secondary',
+    });
+    act(() => result.current.expand('secondary'));
+    expect(result.current).toMatchObject({ primary: 'thread', secondary: null });
+  });
+
+  it('leaves the thread behind when the user picks another chat', () => {
+    const thread = { ...summary('thread'), parent: { id: 'camp', title: 'Camp' } };
+    const chats = [summary('camp'), thread, summary('other')];
+    const { result } = renderHook(() => useChatSplit(chats));
+    act(() => result.current.openThread('thread', 'camp'));
+    act(() => result.current.show('other'));
+    expect(result.current).toMatchObject({ primary: 'other', secondary: null });
+  });
 });

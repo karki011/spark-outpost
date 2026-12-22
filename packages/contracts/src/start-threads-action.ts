@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { chatRefSchema } from './chat-ref.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
 import { providerIdSchema } from './provider-ids.ts';
+import type { SettleThreadAction } from './thread-settle.ts';
 
 export const THREAD_TITLE_MAX = 100;
 export const THREAD_TASK_MAX = 20_000;
@@ -65,13 +66,27 @@ export const threadActionLabels = {
     confirm: 'Stop',
     doing: 'Stopping…',
   },
+  settle_thread: {
+    question: 'Settle this thread?',
+    confirm: 'Settle',
+    doing: 'Settling…',
+  },
 };
 
 function countNoun(count: number): string {
   return `${count} ${count === 1 ? 'thread' : 'threads'}`;
 }
 
-export function threadActionQuestion(action: StartThreadsAction | StopThreadAction): string {
+type ThreadAction = StartThreadsAction | StopThreadAction | SettleThreadAction;
+
+export function isThreadAction<T extends { action: string }>(
+  action: T,
+): action is Extract<T, { action: ThreadAction['action'] }> {
+  return Object.hasOwn(threadActionLabels, action.action);
+}
+
+export function threadActionQuestion(action: ThreadAction): string {
+  if (action.action === 'settle_thread') return `Settle “${action.thread.title}”?`;
   if (action.action === 'stop_thread') return `Stop “${action.thread.title}”?`;
   return `Start ${countNoun(action.pieces.length)}?`;
 }
@@ -103,7 +118,10 @@ export function threadPlacement(piece: PlannedThread, pieces: readonly PlannedTh
   return `Starts after ${piece.startsAfter.map(number).join(', ')}`;
 }
 
-export function threadActionAuditFacts(action: StartThreadsAction | StopThreadAction) {
+export function threadActionAuditFacts(action: ThreadAction) {
+  if (action.action === 'settle_thread') {
+    return { action: action.action, parent: action.parent, thread: action.thread };
+  }
   if (action.action === 'stop_thread') return action;
   return {
     action: action.action,

@@ -3,6 +3,7 @@ import {
   ASK_SPARK_SUMMARY_MAX,
   ASK_SPARK_TEXT_MAX,
   CHAT_MESSAGE_MAX,
+  SETTLE_REASON_MAX,
   askSparkAnswerSchema,
   parseChatReference,
   ticketSourceIdSchema,
@@ -16,7 +17,7 @@ import { sparkTool, SparkToolError, uuidInput, type SparkToolContext } from '../
 import { chatIdInput } from './chat-tools.ts';
 import { findProject } from './project-tools.ts';
 import { sendFromChat } from './send-to-chat.ts';
-import { stopThread } from './stop-thread.ts';
+import { ASK_SPARK_NEVER_SETTLES, settleThreadFromChat, stopThread } from './stop-thread.ts';
 
 export const ACTS_NOTE =
   'Spark runs it at once when the user set Ask Spark to Act, and otherwise shows them a card with Do it and Don’t; say what you asked for and wait for the card. Use it only when the user asked you to.';
@@ -120,10 +121,18 @@ const stopTool = sparkTool({
   title: 'Stop a chat',
   acts: true,
   needs: 'thread_stop',
-  description: `Stop the turn running in another chat. A chat stops only its own threads, at once or after a card by its mode. Ask Spark: ${ACTS_NOTE}`,
-  input: { chat: chatIdInput },
+  description: `Stop the turn running in another chat. A chat stops only its own threads, at once or after a card by its mode. Settle one of your own finished threads instead, with why. Ask Spark: ${ACTS_NOTE}`,
+  input: {
+    chat: chatIdInput,
+    settle: z.string().trim().min(1).max(SETTLE_REASON_MAX).optional(),
+  },
   run: async (args, context) => {
-    if (!context.scope.assistant) return stopThread(context, args.chat);
+    if (!context.scope.assistant) {
+      return args.settle === undefined
+        ? stopThread(context, args.chat)
+        : settleThreadFromChat(context, args.chat, args.settle);
+    }
+    if (args.settle !== undefined) throw new SparkToolError(ASK_SPARK_NEVER_SETTLES);
     const chat = await targetChat(context, args.chat);
     return proposeAction(
       context,
