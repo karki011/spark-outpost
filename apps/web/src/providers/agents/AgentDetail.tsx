@@ -1,17 +1,21 @@
 import { useEffect, useId, useRef } from 'react';
 import type { CustomAgent } from '@spark-outpost/contracts';
-import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
+import { useInstalledAgents } from '../../api/agent-installs.ts';
 import { BackIcon, PlusIcon } from '../../ui/icons.tsx';
 import { ConfigSection } from '../ConfigSection.tsx';
 import { NotReviewedTag } from '../NotReviewedTag.tsx';
 import { StatusChip } from '../StatusChip.tsx';
+import { AddAgent } from './AddAgent.tsx';
+import { AgentIcon, savedAgentIcon } from './AgentIcon.tsx';
 import { AgentCommandForm } from './AgentCommandForm.tsx';
 import { AgentDefaults } from './AgentDefaults.tsx';
 import { AgentRemove } from './AgentRemove.tsx';
 import { AgentTestSection } from './AgentTestSection.tsx';
-import { agentStatus } from './agent-status.ts';
-import { AGENT_HUE } from './AgentTiles.tsx';
+import { AgentVersion } from './AgentVersion.tsx';
+import { agentOrigin, agentStatus } from './agent-status.ts';
+import type { StartAgentChat } from './StartChatButton.tsx';
 import { useAgentActions } from './use-agent-actions.ts';
+import { anyActive, useAgentInstalls } from './use-agent-installs.ts';
 import '../provider-configure.css';
 import '../provider-compact.css';
 import './agents.css';
@@ -20,24 +24,44 @@ interface AgentDetailProps {
   agent: CustomAgent | null;
   density: 'compact' | 'roomy';
   onOpen: (agentId: string | null) => void;
+  onStartChat?: StartAgentChat | undefined;
 }
 
 const NOT_SET_UP = { tone: 'off', label: 'Not set up', hint: '' } as const;
 
-export function AgentDetail({ agent, density, onOpen }: AgentDetailProps) {
+export function AgentDetail({ agent, density, onOpen, onStartChat }: AgentDetailProps) {
   const titleId = useId();
+  const regionRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const actions = useAgentActions(agent, (id) => onOpen(id));
-  const status = agent ? agentStatus(agent) : NOT_SET_UP;
+  const fromRegistry = agent?.source === 'registry';
+  const installedList = useInstalledAgents(fromRegistry).data?.agents ?? [];
+  const installed = installedList.find((entry) => entry.agentId === agent?.id) ?? null;
+  const installs = useAgentInstalls(fromRegistry);
+  const changing = anyActive(installs.filter((entry) => entry.agentId === agent?.id));
+  const status = agent ? agentStatus(agent, installed) : NOT_SET_UP;
 
   useEffect(() => {
-    backRef.current?.focus({ preventScroll: true });
-  }, []);
+    const active = document.activeElement;
+    if (active !== document.body && active?.closest('.agent-detail') === regionRef.current) return;
+    backRef.current?.focus({ preventScroll: !fromRegistry });
+  }, [agent?.id, fromRegistry]);
 
   const close = () => onOpen(null);
+  const commandForm = (
+    <AgentCommandForm
+      key={agent ? `${agent.id}:${agent.version ?? ''}` : 'new'}
+      agent={agent}
+      saving={actions.save.isPending}
+      busy={changing}
+      error={actions.saveError}
+      onSave={(draft, onSaved) => actions.save.mutate(draft, { onSuccess: onSaved })}
+    />
+  );
 
   return (
     <div
+      ref={regionRef}
       className={`pconf ${density} agent-detail`}
       role="region"
       aria-labelledby={titleId}
@@ -59,9 +83,9 @@ export function AgentDetail({ agent, density, onOpen }: AgentDetailProps) {
         </button>
         <span className="plogo">
           {agent ? (
-            <MarkTile
-              letters={markLetters(agent.name)}
-              hue={AGENT_HUE}
+            <AgentIcon
+              name={agent.name}
+              src={savedAgentIcon(agent)}
               size={density === 'compact' ? 34 : 48}
             />
           ) : (
@@ -72,18 +96,16 @@ export function AgentDetail({ agent, density, onOpen }: AgentDetailProps) {
         </span>
         <span className="pconf-name">
           <h3 id={titleId}>{agent?.name ?? 'Add an agent'}</h3>
-          <small>{agent ? 'by your command' : 'Any agent that speaks ACP'}</small>
+          <small>{agent ? agentOrigin(agent, installed) : 'Any agent that speaks ACP'}</small>
         </span>
         <StatusChip status={status} />
       </header>
       <ConfigSection title="How to connect">
-        <AgentCommandForm
-          key={agent?.id ?? 'new'}
-          agent={agent}
-          saving={actions.save.isPending}
-          error={actions.saveError}
-          onSave={(draft, onSaved) => actions.save.mutate(draft, { onSuccess: onSaved })}
-        />
+        {agent ? (
+          commandForm
+        ) : (
+          <AddAgent commandForm={commandForm} onOpenAgent={onOpen} onStartChat={onStartChat} />
+        )}
         <p className="agent-warning" role="note">
           Spark can’t see inside this agent’s own permissions. Its requests show as cards, every
           other step is marked <b>ran without review</b>, and Spark doesn’t use it for Ask, Plan,
@@ -99,12 +121,18 @@ export function AgentDetail({ agent, density, onOpen }: AgentDetailProps) {
               testing={actions.test.isPending}
               error={actions.testError}
               onTest={() => actions.test.mutate(agent.id)}
+              onStartChat={fromRegistry && installed?.state !== 'ready' ? undefined : onStartChat}
             />
           </ConfigSection>
+          {installed && (
+            <ConfigSection title="Version">
+              <AgentVersion key={agent.id} agent={agent} installed={installed} />
+            </ConfigSection>
+          )}
           <ConfigSection title="Defaults for new chats">
             <AgentDefaults
               agent={agent}
-              busy={actions.update.isPending}
+              busy={actions.update.isPending || changing}
               onDefaults={(defaults) => actions.update.mutate({ defaults })}
               onTrust={(trustProjectFolders) => actions.update.mutate({ trustProjectFolders })}
             />

@@ -150,3 +150,187 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+.agent-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: light-dark(var(--raise), var(--text));
+}
+.agent-icon img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+}
+.agent-registry,
+.agent-version,
+.agent-progress {
+  display: grid;
+  gap: var(--space-3);
+}
+.agent-reg-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.agent-reg-bar .inp {
+  flex: 1;
+  min-width: 0;
+}
+.agent-reg-bar .note {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.agent-reg-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.agent-reg-state > span {
+  flex: 1;
+  min-width: 0;
+}
+.agent-reg-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-reg {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.agent-reg-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.agent-reg-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.agent-reg-text small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.agent-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.agent-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.agent-mark.ok {
+  color: var(--success);
+}
+.agent-mark.update {
+  color: var(--accent-text);
+}
+.agent-mark.warn {
+  color: var(--warn);
+}
+.agent-refusal,
+.agent-failure {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.agent-panel {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  scroll-margin-block: var(--space-16);
+}
+.agent-panel:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.agent-panel section {
+  display: grid;
+  gap: var(--space-3);
+}
+.agent-panel h5 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.agent-panel p {
+  margin: 0;
+}
+.agent-facts {
+  grid-template-columns: 116px minmax(0, 1fr);
+  font-size: 13px;
+}
+.agent-facts code {
+  overflow-wrap: anywhere;
+}
+.agent-env-fact {
+  display: block;
+  width: fit-content;
+}
+.agent-hash {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.agent-progress-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+.agent-progress-title.ok svg {
+  color: var(--success);
+}
+.agent-progress-title.bad svg {
+  color: var(--danger);
+}
+.agent-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--raise);
+}
+.agent-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s linear;
+}
+.agent-bar.wait span {
+  opacity: 0.4;
+}
+.agent-received {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-bar span {
+    transition: none;
+  }
+}
+.agent-detail .note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.agent-detail a {
+  color: var(--accent-text);
+}

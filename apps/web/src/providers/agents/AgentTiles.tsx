@@ -1,23 +1,28 @@
 import { CompactHelp } from '../../settings/RowHelp.tsx';
 import { use, useEffect, useId, useRef } from 'react';
-import type { CustomAgent } from '@spark-outpost/contracts';
-import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
+import type { CustomAgent, InstalledAgent } from '@spark-outpost/contracts';
+import { useInstalledAgents } from '../../api/agent-installs.ts';
 import { ChevronIcon, PlusIcon } from '../../ui/icons.tsx';
 import { SettingsGroup } from '../../settings/SettingsGroup.tsx';
 import { StatusChip } from '../StatusChip.tsx';
-import { agentStatus, modelName } from './agent-status.ts';
+import { AgentIcon, savedAgentIcon } from './AgentIcon.tsx';
+import { agentOrigin, agentStatus, modelName } from './agent-status.ts';
 import './agents.css';
-
-export const AGENT_HUE = 180;
 
 function commandName(agent: CustomAgent): string {
   const program = agent.command.split('/').pop() ?? agent.command;
   return [program, ...agent.args].join(' ');
 }
 
-function AgentTile({ agent, onOpen }: { agent: CustomAgent; onOpen: () => void }) {
+interface AgentTileProps {
+  agent: CustomAgent;
+  installed: InstalledAgent | null;
+  onOpen: () => void;
+}
+
+function AgentTile({ agent, installed, onOpen }: AgentTileProps) {
   const id = useId();
-  const status = agentStatus(agent);
+  const status = agentStatus(agent, installed);
   const model = modelName(agent);
   return (
     <li>
@@ -31,11 +36,11 @@ function AgentTile({ agent, onOpen }: { agent: CustomAgent; onOpen: () => void }
       >
         <span className="ptile-top">
           <span className="plogo">
-            <MarkTile letters={markLetters(agent.name)} hue={AGENT_HUE} size={36} />
+            <AgentIcon name={agent.name} src={savedAgentIcon(agent)} size={36} />
           </span>
           <span className="ptile-name">
             <b id={`${id}-name`}>{agent.name}</b>
-            <small>by your command</small>
+            <small>{agentOrigin(agent, installed)}</small>
           </span>
           <ChevronIcon />
         </span>
@@ -65,6 +70,7 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
   const compact = use(CompactHelp);
   const id = useId();
   const listRef = useRef<HTMLUListElement>(null);
+  const installed = useInstalledAgents(agents.some((agent) => agent.source === 'registry')).data;
 
   useEffect(() => {
     if (!focusId) return;
@@ -80,7 +86,12 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
       </p>
       <ul className="ptiles" aria-label="Agents" ref={listRef}>
         {agents.map((agent) => (
-          <AgentTile key={agent.id} agent={agent} onOpen={() => onOpen(agent.id)} />
+          <AgentTile
+            key={agent.id}
+            agent={agent}
+            installed={installed?.agents.find((entry) => entry.agentId === agent.id) ?? null}
+            onOpen={() => onOpen(agent.id)}
+          />
         ))}
         <li>
           <button
@@ -94,7 +105,7 @@ export function AgentTiles({ agents, focusId, onOpen }: AgentTilesProps) {
             </span>
             <span className="ptile-name">
               <b>Add an agent</b>
-              <small>Any program that speaks ACP</small>
+              <small>From the ACP registry or your own command</small>
             </span>
           </button>
         </li>

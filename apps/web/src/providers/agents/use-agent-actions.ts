@@ -6,12 +6,21 @@ import type {
   UpdateCustomAgentRequest,
 } from '@spark-outpost/contracts';
 import { ApiError } from '../../api/client.ts';
+import {
+  agentInstallsKey,
+  installedAgentsKey,
+  registryAgentsKey,
+} from '../../api/agent-installs.ts';
 import { customAgentsApi, customAgentsKey } from '../../api/custom-agents.ts';
 import type { AgentDraft } from './AgentCommandForm.tsx';
 
 function messageOf(error: unknown): string | null {
   if (!error) return null;
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+}
+
+function savedChange(agent: CustomAgent, draft: AgentDraft): UpdateCustomAgentRequest {
+  return agent.source === 'registry' ? { name: draft.name, env: draft.env } : draft;
 }
 
 export function useAgentActions(agent: CustomAgent | null, onCreated: (id: string) => void) {
@@ -36,7 +45,9 @@ export function useAgentActions(agent: CustomAgent | null, onCreated: (id: strin
 
   const save = useMutation({
     mutationFn: (draft: AgentDraft) =>
-      agent ? customAgentsApi.update(agent.id, draft) : customAgentsApi.create(draft),
+      agent
+        ? customAgentsApi.update(agent.id, savedChange(agent, draft))
+        : customAgentsApi.create(draft),
     onSuccess: (saved) => {
       keep(saved);
       if (!agent) onCreated(saved.id);
@@ -52,7 +63,12 @@ export function useAgentActions(agent: CustomAgent | null, onCreated: (id: strin
 
   const remove = useMutation({
     mutationFn: () => customAgentsApi.remove(agent!.id),
-    onSettled: refresh,
+    onSettled: () => {
+      for (const queryKey of [installedAgentsKey, registryAgentsKey, agentInstallsKey]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+      return refresh();
+    },
   });
 
   return {

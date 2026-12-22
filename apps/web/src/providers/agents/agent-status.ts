@@ -1,4 +1,4 @@
-import { customAgentReady, type CustomAgent } from '@spark-outpost/contracts';
+import { customAgentReady, type CustomAgent, type InstalledAgent } from '@spark-outpost/contracts';
 import type { TileStatus } from '../tile-status.ts';
 
 export function needsSignIn(agent: Pick<CustomAgent, 'probe'>): boolean {
@@ -6,12 +6,26 @@ export function needsSignIn(agent: Pick<CustomAgent, 'probe'>): boolean {
   return probe !== null && !customAgentReady(agent) && probe.auth.length > 0;
 }
 
-export function agentStatus(agent: Pick<CustomAgent, 'probe'>): TileStatus {
+export function agentStatus(
+  agent: Pick<CustomAgent, 'probe'>,
+  installed: InstalledAgent | null = null,
+): TileStatus {
+  if (installed?.state === 'missing_file') {
+    return { tone: 'warn', label: 'Missing file', hint: `Reinstall ${installed.version}` };
+  }
+  if (installed?.state === 'missing_program') {
+    return { tone: 'warn', label: `Needs ${installed.method}`, hint: 'Open it to see how' };
+  }
   if (!agent.probe) {
     return { tone: 'off', label: 'Not tested', hint: 'Open it to test it' };
   }
   if (customAgentReady(agent)) {
-    return { tone: 'ok', label: 'Connected · ACP agent', hint: 'Not reviewed by Spark' };
+    const update = installed?.updateAvailable;
+    return {
+      tone: 'ok',
+      label: 'Connected · ACP agent',
+      hint: update ? `Update to ${update} available` : 'Not reviewed by Spark',
+    };
   }
   if (needsSignIn(agent)) {
     return { tone: 'warn', label: 'Needs sign-in', hint: 'Open it to sign in' };
@@ -40,4 +54,14 @@ export function modelName(agent: Pick<CustomAgent, 'probe' | 'defaults'>): strin
   const id = agent.defaults.model ?? agent.probe?.current.model ?? null;
   if (!id) return null;
   return agent.probe?.models.find((model) => model.id === id)?.label ?? id;
+}
+
+export function agentOrigin(
+  agent: Pick<CustomAgent, 'source'>,
+  installed: Pick<InstalledAgent, 'maker'> | null,
+): string {
+  if (agent.source === 'command') return 'by your command';
+  return installed?.maker
+    ? `by ${installed.maker} · from the ACP registry`
+    : 'from the ACP registry';
 }

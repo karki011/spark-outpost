@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FoundAgent } from '@spark-outpost/contracts';
 import { customAgentsApi, foundAgentsKey } from '../../api/custom-agents.ts';
-import { MarkTile, markLetters } from '../../brand/MarkTile.tsx';
-import { AGENT_HUE } from './AgentTiles.tsx';
+import { AgentIcon } from './AgentIcon.tsx';
 
 interface FoundOnMacProps {
   chosen: string | null;
@@ -46,7 +45,7 @@ export function FoundOnMac({ chosen, disabled, onUse }: FoundOnMacProps) {
         <ul>
           {agents.map((agent) => (
             <li key={agent.registryId} className="agent-found-row">
-              <MarkTile letters={markLetters(agent.name)} hue={AGENT_HUE} size={28} />
+              <AgentIcon name={agent.name} src={null} size={28} />
               <span className="agent-found-name">
                 <b>{agent.name}</b>
                 {agent.maker && <span> · {agent.maker}</span>}

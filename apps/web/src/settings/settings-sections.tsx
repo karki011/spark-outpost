@@ -4,6 +4,7 @@ import { CALENDAR_BRIEF_LABEL, CALENDAR_NOTIFY_ROWS } from '../calendar/Calendar
 import { ModelsSection } from '../models/ModelsSection.tsx';
 import { ConnectorGrid } from '../onboarding/ToolsStep.tsx';
 import { ProviderSetupView } from '../providers/ProviderSetupView.tsx';
+import { startAgentChat } from '../providers/agents/start-agent-chat.ts';
 import {
   routeToAgent,
   routeToProvider,
@@ -111,7 +112,12 @@ export interface SettingsSectionEntry {
   tabs?: boolean;
 }
 
-function ProvidersBody({ setup }: { setup: SetupState }) {
+interface ProvidersBodyProps {
+  setup: SetupState;
+  onOpenChat: (conversationId: string) => void;
+}
+
+function ProvidersBody({ setup, onOpenChat }: ProvidersBodyProps) {
   const routedProvider = useRoutedProvider();
   const routedAgent = useRoutedAgent();
   return (
@@ -124,6 +130,7 @@ function ProvidersBody({ setup }: { setup: SetupState }) {
       onOpenChange={routeToProvider}
       openAgentId={routedAgent}
       onOpenAgent={routeToAgent}
+      onStartChat={async (agentId) => onOpenChat(await startAgentChat(agentId))}
     />
   );
 }
@@ -213,11 +220,11 @@ export const SETTINGS_SECTIONS = [
         id: 'ai',
         title: 'Providers',
         remoteSwitch: 'connections',
-        render: ({ setup }) =>
+        render: ({ setup, onOpenChat }) =>
           setup && (
             <>
               <PreparedSetups targets={PROVIDER_SETUPS} />
-              <ProvidersBody setup={setup} />
+              <ProvidersBody setup={setup} onOpenChat={onOpenChat} />
             </>
           ),
       },

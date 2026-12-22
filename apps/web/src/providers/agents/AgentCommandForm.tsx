@@ -17,6 +17,7 @@ export interface AgentDraft {
 interface AgentCommandFormProps {
   agent: CustomAgent | null;
   saving: boolean;
+  busy?: boolean;
   error: string | null;
   onSave: (draft: AgentDraft, onSaved: (agent: CustomAgent) => void) => void;
 }
@@ -35,8 +36,16 @@ function savedDraft(agent: CustomAgent): AgentDraft {
   };
 }
 
-export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandFormProps) {
+export function AgentCommandForm({
+  agent,
+  saving,
+  busy = false,
+  error,
+  onSave,
+}: AgentCommandFormProps) {
   const id = useId();
+  const locked = agent?.source === 'registry';
+  const disabled = saving || busy;
   const [name, setName] = useState(agent?.name ?? '');
   const [command, setCommand] = useState(agent?.command ?? '');
   const [args, setArgs] = useState(formatArgs(agent?.args ?? []));
@@ -68,12 +77,12 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!missing && changed && !saving) onSave(draft, (saved) => setEnv(envRows(saved)));
+    if (!missing && changed && !disabled) onSave(draft, (saved) => setEnv(envRows(saved)));
   };
 
   return (
     <form className="mpanel ep-form agent-form" onSubmit={submit} aria-label="Connection details">
-      {!agent && <FoundOnMac chosen={filledFrom?.path ?? null} disabled={saving} onUse={use} />}
+      {!agent && <FoundOnMac chosen={filledFrom?.path ?? null} disabled={disabled} onUse={use} />}
       <div className="ep-field">
         <label htmlFor={`${id}-name`}>Name</label>
         <input
@@ -83,7 +92,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
           maxLength={60}
           placeholder="OpenCode"
           autoComplete="off"
-          disabled={saving}
+          disabled={disabled}
           onChange={(event) => setName(event.target.value)}
         />
       </div>
@@ -97,18 +106,21 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
             placeholder="/opt/homebrew/bin/opencode"
             spellCheck={false}
             autoComplete="off"
-            disabled={saving}
+            readOnly={locked}
+            disabled={disabled}
             onChange={(event) => setCommand(event.target.value)}
           />
-          <button
-            ref={chooseRef}
-            type="button"
-            className="btn line sm"
-            disabled={saving}
-            onClick={() => setBrowsing(true)}
-          >
-            Choose file…
-          </button>
+          {!locked && (
+            <button
+              ref={chooseRef}
+              type="button"
+              className="btn line sm"
+              disabled={disabled}
+              onClick={() => setBrowsing(true)}
+            >
+              Choose file…
+            </button>
+          )}
         </div>
       </div>
       <div className="ep-field">
@@ -121,11 +133,14 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
           spellCheck={false}
           autoComplete="off"
           aria-describedby={`${id}-args-note`}
-          disabled={saving}
+          readOnly={locked}
+          disabled={disabled}
           onChange={(event) => setArgs(event.target.value)}
         />
         <small className="note" id={`${id}-args-note`}>
-          {filledFrom ? (
+          {locked ? (
+            'The registry sets the command and arguments. They change only when you update.'
+          ) : filledFrom ? (
             <>
               Filled from the registry’s entry for {filledFrom.name}
               {filledFrom.docs && (
@@ -142,7 +157,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
           )}
         </small>
       </div>
-      <EnvEditor rows={env} disabled={saving} onChange={setEnv} />
+      <EnvEditor rows={env} disabled={disabled} onChange={setEnv} />
       {error && (
         <p className="agent-error" role="alert">
           {error}
@@ -153,7 +168,7 @@ export function AgentCommandForm({ agent, saving, error, onSave }: AgentCommandF
         <button
           type="submit"
           className="btn primary sm"
-          disabled={Boolean(missing) || !changed || saving}
+          disabled={Boolean(missing) || !changed || disabled}
         >
           {saving ? 'Saving…' : agent ? 'Save and test' : 'Add and test'}
         </button>

@@ -1,4 +1,5 @@
 import {
+  agentRefusalWords,
   terminalModText,
   turnWatchText,
   wakeTime,
@@ -6,6 +7,7 @@ import {
   type CloudflareConnection,
   type CloudflareReach,
   type ConversationSummary,
+  type InstalledAgent,
   type MacControlStatus,
   type Project,
   type ProviderId,
@@ -247,6 +249,26 @@ export function providersHealth(providers: readonly ProviderSetup[]): HealthItem
         status: 'broken',
         title: `${provider.name} didn’t pass its last check`,
         detail: test.message,
+        fix: OPEN_PROVIDERS,
+      },
+    ];
+  });
+}
+
+export function agentsHealth(agents: readonly InstalledAgent[]): HealthItem[] {
+  return agents.flatMap((agent) => {
+    if (agent.state === 'ready') return [];
+    const missingFile = agent.state === 'missing_file';
+    return [
+      {
+        key: `agent:${agent.agentId}`,
+        status: 'broken' as const,
+        title: missingFile
+          ? `${agent.name}’s installed copy is gone`
+          : `${agent.name} needs ${agent.method}`,
+        detail: missingFile
+          ? `Open it and select Reinstall ${agent.version}.`
+          : agentRefusalWords(agent.method === 'uvx' ? 'needs_uvx' : 'needs_npx').detail,
         fix: OPEN_PROVIDERS,
       },
     ];

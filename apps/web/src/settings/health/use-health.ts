@@ -1,5 +1,7 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useInstalledAgents } from '../../api/agent-installs.ts';
 import { api, queryKeys } from '../../api/client.ts';
+import { useCustomAgents } from '../../api/custom-agents.ts';
 import { modelCardsApi, modelCardsKey } from '../../api/model-cards.ts';
 import { setupApi, setupKey } from '../../api/setup.ts';
 import { useCalendarStatus } from '../../calendar/use-calendar.ts';
@@ -12,6 +14,7 @@ import { useSparkRules } from '../spark-rules/use-spark-rules.ts';
 import { useUserPlugins } from '../use-user-plugins.ts';
 import { cloudflareApi, cloudflareKeys } from '../../cloudflare/cloudflare-api.ts';
 import {
+  agentsHealth,
   cloudflareHealth,
   failedChatsHealth,
   helpersHealth,
@@ -119,6 +122,14 @@ function useQuietTurnsSource(): HealthSource {
   return source('quiet-turns', 'Quiet turns', turns, quietTurnsHealth);
 }
 
+function useAgentsSource(): HealthSource {
+  const { agents } = useCustomAgents();
+  const any = agents.some((agent) => agent.source === 'registry');
+  const installed = useInstalledAgents(any);
+  if (!any) return { id: 'agents', label: 'Agents', state: 'ready', items: [] };
+  return source('agents', 'Agents', installed, (data) => agentsHealth(data.agents));
+}
+
 export function useHealth(): HealthSource[] {
   const rules = useSparkRules();
   const plugins = useUserPlugins();
@@ -130,6 +141,7 @@ export function useHealth(): HealthSource[] {
   const projects = useProjectsSource();
   const helpers = useHelpersSource();
   const cloudflare = useCloudflareSource();
+  const agents = useAgentsSource();
   const modelCards = useQuery({ queryKey: modelCardsKey, queryFn: modelCardsApi.get });
   const quietTurns = useQuietTurnsSource();
   return [
@@ -140,6 +152,7 @@ export function useHealth(): HealthSource[] {
     source('chats', 'Chats', chats, failedChatsHealth),
     quietTurns,
     source('providers', 'AI providers', setup, (data) => providersHealth(data.providers)),
+    agents,
     source('models', 'Models', modelCards, (data) => modelsHealth(data.retiringPicks)),
     cloudflare,
     helpers,

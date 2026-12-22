@@ -25,13 +25,19 @@ async function openProviders(page: Page) {
   return dialog;
 }
 
-async function addAgent(providers: Locator, name: string, env: [string, string] | null = null) {
+async function openCommandForm(providers: Locator) {
   await providers.locator('[data-agent="new"]').click();
   const detail = providers.getByRole('region', { name: 'Add an agent' });
+  await detail.getByRole('tab', { name: 'Your own command' }).click();
+  return detail;
+}
+
+async function addAgent(providers: Locator, name: string, env: [string, string] | null = null) {
+  const detail = await openCommandForm(providers);
   await expect(detail.getByRole('heading', { name: 'Found on this Mac' })).toBeVisible();
   await expect(detail).toContainText('No known agents found.');
   await detail.getByLabel('Name').fill(name);
-  await detail.getByLabel('Command').fill(process.execPath);
+  await detail.getByRole('textbox', { name: 'Command' }).fill(process.execPath);
   await detail.getByLabel('Arguments').fill(formatArgs([FIXTURE]));
   if (env) {
     await detail.getByRole('button', { name: 'Add variable' }).click();
@@ -94,10 +100,9 @@ test('an agent that needs sign-in opens its own login in a terminal', async ({ p
 
 test('a command that does not speak ACP says why', async ({ page }) => {
   const providers = await openProviders(page);
-  await providers.locator('[data-agent="new"]').click();
-  const detail = providers.getByRole('region', { name: 'Add an agent' });
+  const detail = await openCommandForm(providers);
   await detail.getByLabel('Name').fill('Nothing');
-  await detail.getByLabel('Command').fill('/no/such/agent');
+  await detail.getByRole('textbox', { name: 'Command' }).fill('/no/such/agent');
   await detail.getByRole('button', { name: 'Add and test' }).click();
 
   const saved = providers.getByRole('region', { name: 'Nothing' });

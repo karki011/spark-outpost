@@ -4,18 +4,28 @@ nav: Other agents (ACP)
 section: Connections
 type: how-to
 order: 875
-summary: Run chats on OpenCode or any agent that speaks ACP.
+summary: Install an agent from the ACP registry, or run any command that speaks ACP.
 ---
 
-About 3 minutes. Install the agent first and sign in to it the way its own docs say.
+About 3 minutes. You end with another coding agent ready to chat, on a Mac.
 
 1. In **Settings → AI providers**, expand **Agents** and select **Add an agent**.
-2. Under **Found on this Mac**, select **Use** next to the agent. Spark fills its command and arguments from the ACP registry.
-3. If it isn't listed, enter a **Name**, the **Command** (or **Choose file…**) and its **Arguments**, often `acp` or `--acp`.
-4. Add **Environment** variables only if the agent's docs ask. Values that look like keys go to your keychain.
-5. Select **Add and test**.
-6. If it says **Needs sign-in**, select **Log in to** the agent, select **Run it** in the terminal, then **Test again**.
-7. Under **Defaults for new chats**, pick the **Model**, **Mode** and **Effort**.
+2. Under **From the registry**, search, then select **Install…**.
+3. Check the address, size, sha256 and what runs. Select **Install**.
+4. If it says **Needs sign-in**, select **Log in to** the agent, select **Run it**, then **Test again**.
+5. Select **Start a chat**.
+
+**No checksum** means Spark can't check it: install it from its maker, then add its command.
+
+## Use your own command
+
+1. Select **Your own command**. Under **Found on this Mac**, select **Use**.
+2. Otherwise enter a **Name**, **Command** and **Arguments**, often `acp`.
+3. Select **Add and test**.
+
+## Update, reinstall or remove
+
+Open the agent. **Version** offers **Update…**, which tests the new version before switching, and **Reinstall** when the file is missing. Removing it deletes Spark's copy; the agent's own settings and sign-in stay.
 
 ## What's different
 
@@ -29,8 +39,6 @@ Spark can't see inside another agent's own permission checks, so its chats are m
 | Publishing        | Spark sends no publish prompt; ask in your message and Spark's push tool asks with a card |
 | Folder trust      | For Gemini, IBM Bob and Kimi Code, **Trust project folders in** the agent is on           |
 | Found on this Mac | Spark reads program names only and runs nothing to find them                              |
-
-When **Test** fails, it says why: not found, can't run, or started but didn't speak ACP, often a missing `acp` argument.
 
 ## ACP v2 preview
 
