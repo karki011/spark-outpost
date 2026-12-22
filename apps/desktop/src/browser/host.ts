@@ -9,7 +9,6 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron';
 import {
-  BROWSER_FOCUS_SHORTCUTS,
   BROWSER_TABS_MAX,
   SEARCH_ENGINES,
   browserCommandSchema,
@@ -44,6 +43,7 @@ import {
 } from './selection-menu.ts';
 import { removeRetiredPartitions } from './retired-partitions.ts';
 import { BROWSER_PARTITION } from './request-guard.ts';
+import { PageFinds, routePageShortcut } from './tab-keys.ts';
 import { signOut, signedInSites, type SessionGuards } from './sessions.ts';
 import { startBrowserViewHost, type BrowserViewHost } from './view-host.ts';
 import { paneHistory, type HistorySink } from './view-history.ts';
@@ -122,10 +122,17 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     const window = options.window();
     if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
   };
+  const finds = new PageFinds();
   const paneShortcut = (tab: PaneTab, shortcut: BrowserShortcut) => {
-    if (BROWSER_FOCUS_SHORTCUTS.has(shortcut)) options.window()?.webContents.focus();
-    const event: BrowserShortcutEvent = { chatId: tab.chatId, shortcut };
-    send(IPC.browserShortcut, event);
+    routePageShortcut(tab, shortcut, {
+      finds,
+      focusWindow: () => options.window()?.webContents.focus(),
+      log: options.log,
+      send: (pressed) => {
+        const event: BrowserShortcutEvent = { chatId: tab.chatId, ...pressed };
+        send(IPC.browserShortcut, event);
+      },
+    });
   };
   let view: BrowserViewHost | null = null;
   let downloads: DownloadsHost | null = null;
@@ -216,8 +223,9 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     keepsImage: () => true,
   });
 
-  const command = (chatId: string, action: BrowserCommand) =>
-    runPaneCommand(panes, chatId, action, {
+  const command = (chatId: string, action: BrowserCommand) => {
+    finds.note(action);
+    return runPaneCommand(panes, chatId, action, {
       tabsMax: BROWSER_TABS_MAX,
       home: () => SEARCH_ENGINES[saved.searchEngine()].home,
       pick: picker.pick,
@@ -227,6 +235,7 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
         panes.layout();
       },
     });
+  };
 
   const guarded =
     <T>(run: (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<T> | T) =>

@@ -18,6 +18,7 @@ export const SPEC_GROUPS = {
     'chat-html',
     'chat-column',
     'chat-files',
+    'chat-find',
     'chat-questions',
     'chat-rail',
     'chat-rail-escape',

@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { CrewBlob } from '../../crew/CrewBlob.tsx';
 import { crewAgentWord, roleLabel, type CrewAgent } from '../../crew/crew-model.ts';
+import { useFinding } from '../find/finding-context.ts';
 import { CrewName } from './CrewHint.tsx';
 
 const SETTLED = new Set<CrewAgent['state']>(['done', 'failed', 'stopped']);
@@ -21,6 +22,7 @@ interface ParallelGroupProps {
 export function ParallelGroup({ agents, labels, renderMember }: ParallelGroupProps) {
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const baseId = useId();
+  const finding = useFinding();
   const title = parallelTitle(agents);
   const shown = (agent: CrewAgent) => chosen[agent.id] ?? !SETTLED.has(agent.state);
   return (
@@ -48,8 +50,13 @@ export function ParallelGroup({ agents, labels, renderMember }: ParallelGroupPro
         ))}
       </div>
       {agents.map((agent) =>
-        shown(agent) ? (
-          <div key={agent.id} id={`${baseId}-${agent.id}`} className="par-body">
+        shown(agent) || finding ? (
+          <div
+            key={agent.id}
+            id={`${baseId}-${agent.id}`}
+            className="par-body"
+            hidden={!shown(agent)}
+          >
             {renderMember(agent)}
           </div>
         ) : null,

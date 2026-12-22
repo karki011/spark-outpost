@@ -174,6 +174,7 @@ export * from './browser-network.ts';
 export * from './browser-devtools.ts';
 export * from './devtools-split.ts';
 export * from './browser-keys.ts';
+export * from './find-commands.ts';
 export * from './browser-storage.ts';
 export * from './browser-tab-basics.ts';
 export * from './browser-spaces.ts';

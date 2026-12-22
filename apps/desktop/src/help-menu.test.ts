@@ -14,6 +14,7 @@ function actions(change: Partial<HelpActions> = {}): HelpActions {
     selectCamp: () => undefined,
     toggleSidebar: () => undefined,
     switchChat: () => undefined,
+    find: () => undefined,
     sendFeedback: () => undefined,
     exportDiagnostics: () => undefined,
     showLogs: () => undefined,

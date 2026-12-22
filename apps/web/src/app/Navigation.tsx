@@ -2,6 +2,7 @@ import { NavigationRail } from './navigation/NavigationRail.tsx';
 import { useNavigationPins } from './navigation/use-navigation-pins.ts';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { RecentChats } from './RecentChats.tsx';
+import { useFindMenu } from '../desktop/use-find-menu.ts';
 import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Context, useNavigation, type NavigationProps } from './navigation/navigation-context.ts';
@@ -85,6 +86,7 @@ export function Navigation({
     if (command === 'new-chat') props.onNew();
     if (command === 'select-camp') pickCamp();
   });
+  useFindMenu();
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
       if (

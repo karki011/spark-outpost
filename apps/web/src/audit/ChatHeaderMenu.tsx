@@ -23,6 +23,8 @@ export interface ChatMenuExtra {
   label: string;
   icon: ReactNode;
   opensMenu?: boolean;
+  keys?: ShortcutKeys;
+  ariaKeys?: string;
   onSelect: () => void;
 }
 
@@ -174,6 +176,7 @@ export function ChatHeaderMenu({
               type="button"
               role="menuitem"
               {...(extra.opensMenu ? { 'aria-haspopup': 'menu' as const } : {})}
+              aria-keyshortcuts={extra.ariaKeys}
               onClick={choose(extra.onSelect)}
               onKeyDown={(event) => {
                 if (!extra.opensMenu || event.key !== 'ArrowRight') return;
@@ -184,6 +187,11 @@ export function ChatHeaderMenu({
             >
               {extra.icon}
               {extra.label}
+              {extra.keys && (
+                <span className="head-menu-end">
+                  <Keys keys={extra.keys} className="key-hint" />
+                </span>
+              )}
             </button>
           ))}
         </div>

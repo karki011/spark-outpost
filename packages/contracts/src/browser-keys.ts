@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BROWSER_FIND_MAX } from './browser.ts';
 
 export const BROWSER_SHORTCUTS = [
   'copy_url',
@@ -22,6 +23,9 @@ export const BROWSER_SHORTCUTS = [
   'next_tab',
   'previous_tab',
   'find',
+  'find_next',
+  'find_previous',
+  'find_selection',
   'new_chat',
   'ask_spark',
   'zoom_in',
@@ -34,6 +38,7 @@ export type BrowserShortcut = (typeof BROWSER_SHORTCUTS)[number];
 export const browserShortcutEventSchema = z.object({
   chatId: z.uuid(),
   shortcut: z.enum(BROWSER_SHORTCUTS),
+  text: z.string().max(BROWSER_FIND_MAX).optional(),
 });
 export type BrowserShortcutEvent = z.infer<typeof browserShortcutEventSchema>;
 
@@ -92,6 +97,20 @@ const OPTIONED: Record<string, BrowserShortcut> = {
   KeyA: 'ask_spark',
 };
 
+const MAC_FIND: Record<string, BrowserShortcut> = {
+  KeyG: 'find_next',
+  KeyE: 'find_selection',
+};
+
+const MAC_FIND_SHIFTED: Record<string, BrowserShortcut> = {
+  KeyG: 'find_previous',
+};
+
+function functionKeyFind(chord: ShortcutChord): BrowserShortcut | null {
+  if (chord.code !== 'F3' || chord.meta || chord.ctrl || chord.alt) return null;
+  return chord.shift ? 'find_previous' : 'find_next';
+}
+
 function tabSwitch(chord: ShortcutChord): BrowserShortcut | null {
   if (chord.code !== 'Tab' || !chord.ctrl || chord.meta || chord.alt) return null;
   return chord.shift ? 'previous_tab' : 'next_tab';
@@ -102,9 +121,10 @@ export function browserShortcut(chord: ShortcutChord, mac: boolean): BrowserShor
   const switched = tabSwitch(chord);
   if (switched) return switched;
   const primary = mac ? chord.meta && !chord.ctrl : chord.ctrl && !chord.meta;
-  if (!primary) return null;
+  if (!primary) return mac ? null : functionKeyFind(chord);
   if (chord.alt) return chord.shift ? null : (OPTIONED[chord.code] ?? null);
-  return (chord.shift ? SHIFTED[chord.code] : PLAIN[chord.code]) ?? null;
+  const macFind = mac ? (chord.shift ? MAC_FIND_SHIFTED : MAC_FIND)[chord.code] : undefined;
+  return (chord.shift ? SHIFTED[chord.code] : PLAIN[chord.code]) ?? macFind ?? null;
 }
 
 export function shortcutTabIndex(

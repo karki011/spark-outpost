@@ -19,6 +19,7 @@ import {
   type DiagnosticsExport,
 } from '@spark-outpost/contracts';
 import { appLockGate } from './app-lock-gate.ts';
+import { takesFind } from './find-target.ts';
 import type { HelpActions } from './help-menu.ts';
 import { menuTemplateFor } from './windows-menu.ts';
 import { IPC } from './ipc-channels.ts';
@@ -147,6 +148,9 @@ export function startHelp(options: HelpOptions): Help {
           selectCamp: () => toMainWindow(IPC.menuCommand, 'select-camp'),
           toggleSidebar: () => toMainWindow(IPC.menuCommand, TOGGLE_SIDEBAR_COMMAND),
           switchChat: (by) => toMainWindow(IPC.menuCommand, SWITCH_CHAT_COMMANDS[by]),
+          find: (command) => {
+            if (takesFind(options.mainWindow())) toMainWindow(IPC.menuCommand, command);
+          },
           sendFeedback: () => options.openSettings('feedback'),
           exportDiagnostics: () => void exportFromMenu(options),
           showLogs: () => void showLogs(options.logsFolder),

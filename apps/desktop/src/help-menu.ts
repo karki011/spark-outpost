@@ -1,8 +1,20 @@
 import type { BaseWindow, MenuItemConstructorOptions } from 'electron';
+import type { FindCommand } from '@spark-outpost/contracts';
+import { editMenu } from './edit-menu.ts';
 import { formatMenu } from './format-menu.ts';
 
 export type MenuPaneShortcut =
-  'close_tab' | 'reload' | 'hard_reload' | 'zoom_in' | 'zoom_out' | 'zoom_reset' | 'print';
+  | 'close_tab'
+  | 'reload'
+  | 'hard_reload'
+  | 'zoom_in'
+  | 'zoom_out'
+  | 'zoom_reset'
+  | 'print'
+  | 'find'
+  | 'find_next'
+  | 'find_previous'
+  | 'find_selection';
 
 export interface HelpActions {
   dev: boolean;
@@ -15,6 +27,7 @@ export interface HelpActions {
   selectCamp: () => void;
   toggleSidebar: () => void;
   switchChat: (by: 1 | -1) => void;
+  find: (command: FindCommand) => void;
   sendFeedback: () => void;
   exportDiagnostics: () => void;
   showLogs: () => void;
@@ -166,7 +179,7 @@ export function appMenuTemplate(actions: HelpActions, mac = true): MenuItemConst
         },
       ],
     },
-    { role: 'editMenu' },
+    editMenu(actions, mac ? 'mac' : 'windows'),
     formatMenu(!actions.locked),
     {
       label: 'View',

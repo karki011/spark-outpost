@@ -17,6 +17,7 @@ export async function withDesktopBrowser(page: Page) {
     const viewStateListeners = new Set<(state: unknown) => void>();
     const viewShortcutListeners = new Set<(event: unknown) => void>();
     const viewIntentListeners = new Set<(intent: unknown) => void>();
+    const menuListeners = new Set<(command: unknown) => void>();
     const noop = () => () => undefined;
     let signedIn = [
       { origin: 'http://localhost', cookies: 2 },
@@ -56,6 +57,7 @@ export async function withDesktopBrowser(page: Page) {
     const iconListeners = new Set<(profile: unknown) => void>();
     Object.assign(window, {
       browserCalls: calls,
+      desktopMenu: (command: string) => menuListeners.forEach((listener) => listener(command)),
       browserPush: (
         chatId: string,
         tabs: Record<string, unknown>[],
@@ -111,6 +113,13 @@ export async function withDesktopBrowser(page: Page) {
         island: { geometry: async () => null, onGeometry: noop, onCommand: noop },
         updates: { get: async () => null, onChange: noop },
         onOpenChat: noop,
+        menu: {
+          onCommand: (listener: (command: unknown) => void) => {
+            menuListeners.add(listener);
+            return () => menuListeners.delete(listener);
+          },
+          reportSidebar: () => undefined,
+        },
         browserView: {
           state: async (profile: string) => viewStates.get(profile) ?? null,
           place: async (placement: unknown) =>

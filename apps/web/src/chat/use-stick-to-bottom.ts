@@ -30,6 +30,7 @@ export function useStickToBottom() {
   const element = useRef<HTMLDivElement | null>(null);
   const following = useRef(true);
   const gliding = useRef(false);
+  const holding = useRef(false);
   const lastTop = useRef(0);
   const [away, setAway] = useState(false);
 
@@ -70,7 +71,8 @@ export function useStickToBottom() {
         settling = window.setTimeout(settle, 0);
       };
       const onScroll = () => {
-        following.current = nextFollowing(following.current, scroller, lastTop.current);
+        const next = nextFollowing(following.current, scroller, lastTop.current);
+        following.current = next && (following.current || !holding.current);
         lastTop.current = scroller.scrollTop;
         if (!following.current || distanceFromBottom(scroller) < 1) gliding.current = false;
         setAway(!following.current);
@@ -96,6 +98,7 @@ export function useStickToBottom() {
   );
 
   const follow = useCallback(() => {
+    holding.current = false;
     following.current = true;
     setAway(false);
     toBottom(false);
@@ -114,12 +117,22 @@ export function useStickToBottom() {
     setAway(true);
   }, []);
 
+  const hold = useCallback(
+    (held: boolean) => {
+      const ended = holding.current && !held;
+      holding.current = held;
+      if (ended) unfollow();
+    },
+    [unfollow],
+  );
+
   const jumpToLatest = useCallback(() => {
+    holding.current = false;
     following.current = true;
     gliding.current = !prefersReducedMotion();
     setAway(false);
     toBottom(gliding.current);
   }, [toBottom]);
 
-  return { scrollerRef, scroller: element, away, follow, unfollow, release, jumpToLatest };
+  return { scrollerRef, scroller: element, away, follow, unfollow, release, hold, jumpToLatest };
 }
