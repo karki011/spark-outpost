@@ -8,7 +8,7 @@ import { primaryChatWorktree } from '../src/persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { getRun } from '../src/persistence/runs.ts';
 import { releaseConversation } from '../src/projects/chat-worktree-cleanup.ts';
-import { dependencyJobs } from '../src/projects/dependency-jobs.ts';
+import { dependencyJobs, markUnfinishedDependencies } from '../src/projects/dependency-jobs.ts';
 import { pendingDir } from '../src/projects/dependency-lock.ts';
 import type { DepsOptions, DepsPrep } from '../src/projects/worktree-deps.ts';
 import { stopRun } from '../src/workflow/stop-run.ts';
@@ -291,6 +291,24 @@ describe('the first prompt in a new worktree', { timeout: 60_000 }, () => {
       expect.stringContaining(failed.note!),
     );
     expect(await depsAudit(next.runId)).toHaveLength(1);
+  });
+
+  it('tells the agent about a job another process started under the chat’s id', async () => {
+    const { conversationId, runId } = await send();
+    await driveToEnd(t, conversationId, runId);
+    release(prepared);
+    await vi.waitFor(async () => expect(await depsAudit(runId)).toHaveLength(1));
+    const copy = (await primaryChatWorktree(t.db, conversationId))!.path;
+    await markUnfinishedDependencies(copy);
+    const other = dependencyJobs({ prepare });
+    const work = other.start(conversationId, { main: root, copy });
+    await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 20_000 });
+    const next = await send(`${BUILD} #again`, conversationId);
+    expect((await driveToEnd(t, conversationId, next.runId)).run.status).toBe('succeeded');
+    expect(await promptText(next.runId)).toContain('still preparing this worktree’s dependencies');
+    expect(calls).toHaveLength(2);
+    release(prepared);
+    expect((await work).outcome).toBe('prepared');
   });
 
   it('stops preparing when the chat’s worktree is removed', async () => {

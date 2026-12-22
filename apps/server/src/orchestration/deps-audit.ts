@@ -12,7 +12,7 @@ export function installingNote(command: string): string {
 }
 
 export const PREPARING_NOTE =
-  'Spark is still preparing this worktree’s dependencies (node_modules) in the background. Read and edit files as usual and do not install them yourself. If a check, test or build fails because a package or command is missing, wait a few seconds and run it again; install them only if they are still missing after a minute.';
+  'Spark is still preparing this worktree’s dependencies (node_modules) in the background. Read and edit files as usual and do not install them yourself. If a check, test or build fails because a package or command is missing, wait a few seconds and run it again; install them only if they are still missing after three minutes.';
 
 export function depsNote(prep: DepsPrep | null): string | null {
   if (!prep) return null;
