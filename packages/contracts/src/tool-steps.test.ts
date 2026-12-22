@@ -5,6 +5,7 @@ import {
   isSparkNote,
   isWebToolTitle,
   parseMcpTool,
+  PLACE_STEPS,
   placeNoteText,
   toolLabel,
 } from './tool-steps.ts';
@@ -130,6 +131,7 @@ describe('isSparkNote', () => {
       placeNoteText('main', true),
       'Writing up results',
       'Continued session',
+      ...Object.values(PLACE_STEPS),
       'Allowed Edit `a.ts` (you allowed it)',
       'Allowed Run `ls` (you allowed it for this chat)',
       'Allowed Run `ls` (you always allow it in this camp)',

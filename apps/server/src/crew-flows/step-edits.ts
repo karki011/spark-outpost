@@ -18,7 +18,10 @@ function changesFiles(turn: TurnWorkflowRun): boolean {
 
 async function chatCopy(h: Handoff): Promise<string | null> {
   if (h.input.mode !== 'do' || h.input.chatFolder) return null;
-  const placed = await placeChatOrFailure(h.deps, h.input, h.append, true, h.lease);
+  const placed = await placeChatOrFailure(h.deps, h.input, h, {
+    create: true,
+    waitForDependencies: true,
+  });
   if ('failed' in placed || placed.input.chatWorktree !== true) return null;
   return placed.input.projectRoots[0] ?? null;
 }

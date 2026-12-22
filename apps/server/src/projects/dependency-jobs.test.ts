@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../persistence/db.ts';
-import type { DepsOptions, DepsPrep } from '../projects/worktree-deps.ts';
-import { pendingDir, sessionDeps, type DepsEnded } from './session-deps.ts';
+import type { DepsOptions, DepsPrep } from './worktree-deps.ts';
+import { dependencyJobs, type DepsEnded } from './dependency-jobs.ts';
+import { pendingDir } from './dependency-lock.ts';
 
 const CHAT = 'chat-1';
 const prepared: DepsPrep = {
@@ -38,7 +39,7 @@ function held() {
 function watched(prepare: ReturnType<typeof held>['prepare']) {
   const changed = vi.fn();
   const ended: DepsEnded[] = [];
-  const deps = sessionDeps({
+  const deps = dependencyJobs({
     prepare,
     changed,
     ended: (result) => ended.push(result),
@@ -70,20 +71,20 @@ describe('dependency preparation behind a Terminal session', () => {
   it('shows preparing with the step it is on, then nothing once it is done', async () => {
     const { prepare, calls, release } = held();
     const { deps, changed, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(deps.status(CHAT)).toEqual({ state: 'preparing', step: null, note: null });
     expect(existsSync(marker)).toBe(true);
     expect(calls[0]).toMatchObject({ root: main, staging: join(marker, 'staging') });
     calls[0]!.onPhase?.('install');
     expect(deps.status(CHAT)).toEqual({ state: 'preparing', step: 'install', note: null });
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     release(prepared);
     await vi.waitFor(() => expect(ended).toHaveLength(1));
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(deps.status(CHAT)).toBeNull();
     expect(existsSync(marker)).toBe(false);
-    expect(ended[0]).toEqual({ conversationId: CHAT, outcome: 'prepared', method: 'clone', ms: 0 });
+    expect(ended[0]).toEqual({ owner: CHAT, outcome: 'prepared', method: 'clone', ms: 0 });
     expect(changed.mock.calls.every(([id]) => id === CHAT)).toBe(true);
     expect(changed).toHaveBeenCalledTimes(3);
   });
@@ -91,7 +92,7 @@ describe('dependency preparation behind a Terminal session', () => {
   it('keeps the failure wording in the line when installing failed, and is done trying', async () => {
     const { prepare, calls, release } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     release({
       ...prepared,
@@ -112,7 +113,7 @@ describe('dependency preparation behind a Terminal session', () => {
   it('says plainly that preparing failed when the step threw, never the error', async () => {
     const { prepare, calls, release } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     release(new Error(`EACCES ${copy}`));
     await vi.waitFor(() => expect(ended).toHaveLength(1));
@@ -124,7 +125,7 @@ describe('dependency preparation behind a Terminal session', () => {
   it('stops the step when asked, clears the line and leaves the work marked unfinished', async () => {
     const { prepare, calls } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     mkdirSync(join(marker, 'staging', '0'));
     await deps.stop(CHAT);
@@ -156,7 +157,7 @@ describe('dependency preparation behind a Terminal session', () => {
     rmSync(join(copy, 'package.json'));
     const { prepare } = held();
     const { deps, changed, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(ended).toHaveLength(1));
     expect(ended[0]).toMatchObject({ outcome: 'nothing', method: null });
     expect(prepare).not.toHaveBeenCalled();
@@ -166,9 +167,40 @@ describe('dependency preparation behind a Terminal session', () => {
   it('stops every running step when Spark quits', async () => {
     const { prepare, calls } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     await deps.stopAll();
     expect(ended.map((result) => result.outcome)).toEqual(['stopped']);
+  });
+
+  it('keeps the work marked unfinished when it is stopped at once, and starts nothing after a quit', async () => {
+    const { prepare } = held();
+    const { deps, ended } = watched(prepare);
+    const work = deps.start(CHAT, { main, copy });
+    await deps.stopAll();
+    expect(await work).toMatchObject({ outcome: 'stopped' });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(existsSync(marker)).toBe(true);
+    expect(await deps.start(CHAT, { main, copy })).toMatchObject({ outcome: 'stopped' });
+    expect(ended).toHaveLength(1);
+  });
+
+  it('runs one step for a chat and a Terminal session on the same worktree', async () => {
+    const first = held();
+    const second = held();
+    const chat = watched(first.prepare);
+    const terminal = watched(second.prepare);
+    const chatWork = chat.deps.start(copy, { main, copy });
+    await vi.waitFor(() => expect(first.calls).toHaveLength(1));
+    await terminal.deps.resume(db([{ repo_root: main }]), CHAT, copy);
+    await vi.waitFor(() =>
+      expect(terminal.deps.status(CHAT)).toMatchObject({ state: 'preparing' }),
+    );
+    first.release(prepared);
+    expect(await chatWork).toMatchObject({ outcome: 'prepared' });
+    await vi.waitFor(() => expect(terminal.ended).toHaveLength(1));
+    expect(terminal.ended[0]).toMatchObject({ outcome: 'nothing' });
+    expect(terminal.deps.status(CHAT)).toBeNull();
+    expect(second.prepare).not.toHaveBeenCalled();
   });
 });

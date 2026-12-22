@@ -3,6 +3,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { commitWorkingTree, git, headCommit } from './snapshot.ts';
+import { stopPreparing } from './dependency-lock.ts';
 import { applyTree, excludeSparkDir, tryMerge } from './worktrees.ts';
 import { guardCheckout } from '../hosted/agent-user.ts';
 import { createHostedCheckout, removeHostedCheckout } from '../hosted/checkout/create.ts';
@@ -335,6 +336,7 @@ export async function removeWorktreeDir(root: string, target: string): Promise<v
   if (hosted && path.resolve(target).startsWith(`${hosted.trees}${path.sep}`)) {
     return removeHostedCheckout(hosted, root, target);
   }
+  await stopPreparing(target);
   await git(root, ['worktree', 'remove', '--force', target]).catch(() => undefined);
   await rm(target, { recursive: true, force: true });
   await git(root, ['worktree', 'prune']).catch(() => undefined);

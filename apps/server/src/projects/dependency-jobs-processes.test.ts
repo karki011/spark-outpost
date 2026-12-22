@@ -14,8 +14,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../persistence/db.ts';
-import { isAlive } from './process-group.ts';
-import { pendingDir, sessionDeps, type DepsEnded } from './session-deps.ts';
+import { removeWorktreeDir } from './chat-worktrees.ts';
+import { isAlive } from '../terminal/process-group.ts';
+import { dependencyJobs, type DepsEnded } from './dependency-jobs.ts';
+import { pendingDir } from './dependency-lock.ts';
 
 const CHAT = 'chat-1';
 const INSTALLER = [
@@ -47,21 +49,23 @@ const started = () =>
     .map((line) => Number(line.slice(6)));
 const db = { query: async () => ({ rows: [{ repo_root: main }] }) } as unknown as Db;
 
-function crashingSpark(): Promise<number> {
-  const code = `import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, 'session-deps.ts')).href)}).then((m) => { m.sessionDeps().start('chat-1', { main: ${JSON.stringify(main)}, copy: ${JSON.stringify(copy)} }); setInterval(() => undefined, 1000); });`;
+async function otherSpark() {
+  const code = `import(${JSON.stringify(pathToFileURL(join(import.meta.dirname, 'dependency-jobs.ts')).href)}).then((m) => { m.dependencyJobs().start('chat-1', { main: ${JSON.stringify(main)}, copy: ${JSON.stringify(copy)} }); setInterval(() => undefined, 1000); });`;
   const child = spawn(process.execPath, ['--import', 'tsx', '-e', code], { env, stdio: 'ignore' });
   strays.push(child.pid!);
-  return new Promise((resolve) => {
-    void vi
-      .waitFor(() => {
-        expect(started()).toHaveLength(1);
-        expect(existsSync(join(marker, 'process.json'))).toBe(true);
-      }, WAIT)
-      .then(() => {
-        child.once('exit', () => resolve(started()[0]!));
-        child.kill('SIGKILL');
-      });
-  });
+  await vi.waitFor(() => {
+    expect(started()).toHaveLength(1);
+    expect(existsSync(join(marker, 'process.json'))).toBe(true);
+  }, WAIT);
+  return { child, installer: started()[0]! };
+}
+
+async function crashingSpark(): Promise<number> {
+  const { child, installer } = await otherSpark();
+  const gone = new Promise((resolve) => child.once('exit', resolve));
+  child.kill('SIGKILL');
+  await gone;
+  return installer;
 }
 
 beforeEach(async () => {
@@ -116,7 +120,7 @@ describe(
         const orphan = await crashingSpark();
         expect(isAlive(orphan)).toBe(true);
         const ended: DepsEnded[] = [];
-        const deps = sessionDeps({ ended: (result) => ended.push(result) });
+        const deps = dependencyJobs({ ended: (result) => ended.push(result) });
         await deps.resume(db, CHAT, copy);
         await vi.waitFor(() => expect(started()).toHaveLength(2), WAIT);
         expect(isAlive(orphan)).toBe(false);
@@ -146,11 +150,55 @@ describe(
       );
       writeFileSync(release, '');
       const ended: DepsEnded[] = [];
-      const deps = sessionDeps({ ended: (result) => ended.push(result) });
+      const deps = dependencyJobs({ ended: (result) => ended.push(result) });
       await deps.resume(db, CHAT, copy);
       await vi.waitFor(() => expect(ended).toHaveLength(1), WAIT);
       expect(ended[0]).toMatchObject({ outcome: 'prepared' });
       expect(isAlive(bystander.pid!)).toBe(true);
+    });
+  },
+);
+
+describe.skipIf(process.platform === 'win32')(
+  'dependency preparation another Spark process is running',
+  { timeout: 60_000 },
+  () => {
+    it('is waited for, never ended or started a second time', async () => {
+      const { installer } = await otherSpark();
+      const jobs = dependencyJobs();
+      const waiting = jobs.start('terminal-1', { main, copy });
+      await vi.waitFor(() =>
+        expect(jobs.status('terminal-1')).toMatchObject({ state: 'preparing' }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(isAlive(installer)).toBe(true);
+      expect(started()).toEqual([installer]);
+      writeFileSync(release, '');
+      expect(await waiting).toMatchObject({ outcome: 'nothing', prep: null });
+      expect(logged()).toEqual([`start ${installer}`, `end ${installer}`]);
+      expect(jobs.status('terminal-1')).toBeNull();
+      expect(existsSync(marker)).toBe(false);
+    });
+
+    it('is taken over when that process dies in the middle', async () => {
+      const { child, installer } = await otherSpark();
+      const jobs = dependencyJobs();
+      const waiting = jobs.start('terminal-1', { main, copy });
+      child.kill('SIGKILL');
+      await vi.waitFor(() => expect(started()).toHaveLength(2), WAIT);
+      expect(isAlive(installer)).toBe(false);
+      writeFileSync(release, '');
+      expect(await waiting).toMatchObject({ outcome: 'prepared' });
+      expect(logged().some((line) => line.startsWith('overlap'))).toBe(false);
+    });
+
+    it('is ended before the worktree is removed, and the worktree is gone', async () => {
+      const { child, installer } = await otherSpark();
+      await removeWorktreeDir(main, copy);
+      expect(isAlive(installer)).toBe(false);
+      expect(isAlive(child.pid!)).toBe(true);
+      expect(existsSync(copy)).toBe(false);
+      expect(existsSync(marker)).toBe(false);
     });
   },
 );

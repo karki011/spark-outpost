@@ -8,8 +8,7 @@ import {
   placeChoice,
   type ChatWorktree,
 } from '../persistence/chat-worktrees.ts';
-import type { Db, Queryable } from '../persistence/db.ts';
-import type { Lease } from '../persistence/jobs.ts';
+import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { stackParentOf, type StackParent } from '../threads/stack-base.ts';
 import {
@@ -34,11 +33,13 @@ import { shipBranchName } from '../ship/branch.ts';
 import { ticketBranchTitle } from '../tickets/chat-link.ts';
 import { gitInstalled } from '../ship/git.ts';
 import { hostedCheckouts, treeOf } from '../hosted/checkout/layout.ts';
-import type { Append } from '../workflow/agent-turn.ts';
 import { planNote } from '../workflow/plan-recorder.ts';
 import { runEvents } from '../workflow/run-events.ts';
 import type { RunInput } from '../workflow/run-input.ts';
-import { auditDepsPrep, depsNote, installingNote } from './deps-audit.ts';
+import { unfinishedDependencies, type DepsJob } from '../projects/dependency-jobs.ts';
+import { depsNote } from './deps-audit.ts';
+import { turnDependencies, type PlaceDependencies, type PlaceTurn } from './place-dependencies.ts';
+import { placeSteps } from './place-steps.ts';
 import { decidePlace, namedBranch, type PlaceDecision, type StackOn } from './place-decision.ts';
 
 const WORKTREE_FAILED =
@@ -56,9 +57,8 @@ export interface ChatPlaceDeps {
   db: Queryable;
   branchPrefix: string;
   gitInstalled?: () => Promise<boolean>;
-  onInstall?: (command: string) => void;
   onPhase?: (phase: PlacePhase) => void;
-  prepareLater?: (job: { main: string; copy: string }) => void;
+  prepareLater?: (job: DepsJob) => Promise<DepsPrep | null> | void;
 }
 
 export type PlacePhase = 'fetch' | 'worktree' | 'copy' | 'install';
@@ -67,7 +67,6 @@ interface PlacedChat {
   input: RunInput;
   repoRoot: string | null;
   note: string | null;
-  deps?: { prep: DepsPrep; copy: string };
 }
 
 export interface Target {
@@ -217,12 +216,11 @@ export async function createCopy(
   }
   if (hostedCheckouts()) return { record, prep: null };
   if (deps.prepareLater) {
-    deps.prepareLater({ main: root, copy: record.path });
-    return { record, prep: null };
+    const prep = await deps.prepareLater({ main: root, copy: record.path });
+    return { record, prep: prep ?? null };
   }
   const prep = await prepareDependencies(root, record.path, {
     root,
-    ...(deps.onInstall ? { onInstall: deps.onInstall } : {}),
     ...(deps.onPhase ? { onPhase: deps.onPhase } : {}),
   }).catch(() => null);
   return { record, prep };
@@ -334,7 +332,6 @@ async function freshPlace(deps: ChatPlaceDeps, input: RunInput, target: Target) 
     input: inCopy(input, record),
     repoRoot: target.root,
     note: placeNote(record, said),
-    ...(prep ? { deps: { prep, copy: record.path } } : {}),
   };
 }
 
@@ -370,31 +367,47 @@ export async function placeChat(
   return freshPlace(deps, plain, { conversationId, projectId, root });
 }
 
-type PlaceDeps = { db: Db; branchPrefix?: string };
+type PlaceDeps = PlaceDependencies & { branchPrefix?: string };
+
+export interface PlaceOptions {
+  create: boolean;
+  waitForDependencies?: boolean;
+}
 
 export async function placeChatOrFailure(
   deps: PlaceDeps,
   input: RunInput,
-  append: Append,
-  create: boolean,
-  lease: Lease | null = null,
+  turn: PlaceTurn,
+  { create, waitForDependencies = false }: PlaceOptions,
 ): Promise<PlacedChat | { failed: string }> {
+  const { append, control } = turn;
+  const steps = placeSteps(append);
+  const prepareLater = turnDependencies(deps, turn, steps, waitForDependencies);
   try {
     const placed = await placeChat(
       {
         db: deps.db,
         branchPrefix: deps.branchPrefix ?? DEFAULT_BRANCH_PREFIX,
-        onInstall: (command) => void planNote(append, installingNote(command)).catch(() => null),
+        onPhase: steps.enter,
+        prepareLater,
       },
       input,
       create,
     );
-    if (placed.note) await planNote(append, placed.note);
-    if (placed.deps && lease) {
-      await auditDepsPrep(deps.db, lease, placed.deps.prep, placed.deps.copy).catch(() => null);
-    }
+    const copy = placed.input.chatWorktree ? placed.input.projectRoots[0] : undefined;
+    const reused = copy !== undefined && placed.note === null && !hostedCheckouts();
+    const resumed =
+      reused && (create || waitForDependencies) && (await unfinishedDependencies(copy))
+        ? await prepareLater({ main: placed.repoRoot ?? copy, copy })
+        : null;
+    await steps.close(control.signal.aborted);
+    const note = placed.note ?? depsNote(resumed);
+    if (note) await planNote(append, note);
+    const timings = steps.timings();
+    if (timings) console.log(`Chat place chat=${input.identity.threadId} ${timings}`);
     return placed;
   } catch (error) {
+    await steps.close(true);
     const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
     return { failed: `${WORKTREE_FAILED} ${reason}` };
   }
@@ -403,13 +416,12 @@ export async function placeChatOrFailure(
 export async function placeChatOrStop(
   deps: PlaceDeps,
   input: RunInput,
-  append: Append,
-  create: boolean,
-  lease: Lease | null = null,
+  turn: PlaceTurn,
+  options: PlaceOptions,
 ): Promise<PlacedChat | null> {
-  const placed = await placeChatOrFailure(deps, input, append, create, lease);
+  const placed = await placeChatOrFailure(deps, input, turn, options);
   if (!('failed' in placed)) return placed;
-  await append(runEvents.error(placed.failed, 'orchestration_failed'), {
+  await turn.append(runEvents.error(placed.failed, 'orchestration_failed'), {
     transition: { status: 'failed', error: placed.failed },
   });
   return null;

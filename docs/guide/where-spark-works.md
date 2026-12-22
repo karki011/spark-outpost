@@ -39,7 +39,7 @@ Hovering the chip shows where the branch started.
 
 A new worktree starts from the latest `origin` default branch. Picking `main` starts a new branch from its latest code; another picked branch catches up with its remote first.
 
-If its lockfile differs from your checkout's, Spark installs dependencies, saying if that fails.
+The agent waits for dependencies only when the lockfile differs; Spark reports failed installs.
 
 Archiving, deleting or merging a chat removes its worktree, unless it holds an ignored file like `.env` or a tab or server runs there.
 
