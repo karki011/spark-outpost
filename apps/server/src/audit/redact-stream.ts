@@ -112,7 +112,13 @@ export function createRedactionFilter(values: readonly string[]): RedactionFilte
       early = { chars: held.length, text: clean };
       return shown;
     },
-    finish: () => release(held.length),
+    finish() {
+      const shown = release(held.length);
+      if (held !== '') atLineStart = held.endsWith('\n');
+      held = '';
+      early = { chars: 0, text: '' };
+      return shown;
+    },
     pending: () => held.length - early.chars,
   };
 }
