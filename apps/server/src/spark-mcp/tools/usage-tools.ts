@@ -133,7 +133,7 @@ async function models(
       provider: entry.provider.label,
       id: entry.provider.provider,
       connected: entry.connected,
-      everydayModel: entry.provider.everydayModel,
+      everydayModels: entry.provider.everydayModels,
       costSource: entry.provider.costSource,
       models: entry.models
         .filter(

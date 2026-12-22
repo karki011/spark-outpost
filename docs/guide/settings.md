@@ -35,7 +35,7 @@ summary: Settings by group, with defaults and guides.
 
 ### Spark assistant
 
-**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Assistant name**, **Assistant face**, **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.5), **Effort**, **When Ask Spark acts** (**Manual** or **Act**). **View conversation** opens its hidden chat.
+**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Assistant name**, **Assistant face**, **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.6), **Effort**, **When Ask Spark acts** (**Manual** or **Act**). **View conversation** opens its hidden chat.
 
 ## Agents
 

@@ -79,7 +79,7 @@ export const providerCardSchema = z.object({
   review: z.enum(['yes', 'no']),
   coldStartSeconds: z.tuple([z.number(), z.number()]),
   costSource: z.enum(['reported', 'estimated']),
-  everydayModel: z.string().nullable(),
+  everydayModels: z.array(z.string().min(1)),
   strengths: z.array(z.string()),
   limits: z.array(z.string()),
   jevNote: z.string().min(1).max(40),

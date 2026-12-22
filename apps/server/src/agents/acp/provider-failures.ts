@@ -57,6 +57,7 @@ const MODEL_REJECTIONS: readonly RegExp[] = [
   /The '([^']+)' model is not supported when using Codex with a ChatGPT account/i,
   /The model [`'"]?([^`'"\s]+?)[`'"]? does not exist or you do not have access to it/i,
   /issue with the selected model \(([^)]+)\)\. It may not exist or you may not have access to it/i,
+  /to access this model, your organization or workspace must have data retention enabled/i,
 ];
 const ANTHROPIC_MODEL_NOT_FOUND = /^model: (\S+)$/i;
 const ZAI_UNKNOWN_MODEL = '1211';

@@ -1,7 +1,9 @@
 import {
+  AGENT_DEFAULT_MODEL,
   MODEL_SWITCH_ACTIVITY,
   modelSwitchSchema,
   providerIdSchema,
+  shownModelName,
   signInName,
   unavailableText,
   type CapabilityOption,
@@ -9,6 +11,7 @@ import {
   type ModelSwitch,
   type ProviderId,
 } from '@spark-outpost/contracts';
+import { cardFor } from '../model-cards/cards.ts';
 import { availabilityOf, type StoredAccess } from '../model-access/access.ts';
 import { loadAccess, markModelRejected } from '../model-access/store.ts';
 import { replacementFor } from '../model-access/view.ts';
@@ -45,12 +48,27 @@ async function knownModels(
   return {
     provider: provider.data,
     access: await loadAccess(db, workspaceId, provider.data),
-    models: (rows[0]?.models ?? []).map(({ id, label }) => ({ id, label })),
+    models: (rows[0]?.models ?? []).map((option) => ({
+      id: option.id,
+      label: option.id === AGENT_DEFAULT_MODEL ? shownModelName(option) : option.label,
+    })),
   };
 }
 
 function refOf(known: KnownModels, id: string, label: string | null = null): ModelRef {
   return { id, label: known.models.find((model) => model.id === id)?.label ?? label ?? id };
+}
+
+function refusedTogether(known: KnownModels, from: ModelRef): ModelRef[] {
+  const card = cardFor(from, known.provider);
+  if (!card) return [from];
+  const sameModel = known.models.filter(
+    (model) =>
+      model.id !== from.id &&
+      [model.id, from.id].includes(AGENT_DEFAULT_MODEL) &&
+      cardFor(model, known.provider)?.id === card.id,
+  );
+  return [from, ...sameModel];
 }
 
 function switchFrom(known: KnownModels, from: ModelRef, learned: boolean): ModelSwitch {
@@ -191,7 +209,9 @@ async function learn(
   const rejected = named ?? ranOn ?? error.model;
   if (!rejected) return null;
   const from = refOf(known, rejected);
-  await markModelRejected(guard.db, guard.workspaceId, known.provider, from);
+  for (const model of refusedTogether(known, from)) {
+    await markModelRejected(guard.db, guard.workspaceId, known.provider, model);
+  }
   const access = await loadAccess(guard.db, guard.workspaceId, known.provider);
   return switchFrom({ ...known, access }, from, true);
 }

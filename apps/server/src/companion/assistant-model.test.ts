@@ -21,8 +21,8 @@ const FAST = { modelChoice: 'fast', model: null, effort: null } as const;
 
 describe('Ask Spark fast tier', () => {
   it('names a model card Spark knows for every provider with fixed models', () => {
-    for (const card of Object.values(FAST_TIER)) {
-      if (card) expect(cardById(card)).not.toBeNull();
+    for (const card of Object.values(FAST_TIER).flat()) {
+      expect(cardById(card)).not.toBeNull();
     }
   });
 
