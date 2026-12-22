@@ -251,6 +251,14 @@ describe('the reply line', () => {
     expect(line().textContent).toBe('2 threads 1 working · 1 ready');
   });
 
+  it('offers no one-click Settle on a thread whose turn it would stop', async () => {
+    serve([API, DOCS]);
+    show([API, DOCS]);
+    fireEvent.click(line());
+    expect(await screen.findByRole('button', { name: 'Settle: Orders API' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Settle: Orders docs/ })).toBeNull();
+  });
+
   it('says why a thread could not be settled and leaves it as it was', async () => {
     serve([API], {
       '/settle': () => Response.json({ error: 'Spark could not stop its turn.' }, { status: 409 }),

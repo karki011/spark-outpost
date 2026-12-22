@@ -30,6 +30,10 @@ const STOPS: Partial<Record<ThreadStatus, string>> = {
   needs_you: 'Stops its turn if one is waiting for you, then marks it done.',
 };
 
+export function settleStopsTurn(status: ThreadStatus): boolean {
+  return STOPS[status] !== undefined;
+}
+
 export function settleHint(
   status: ThreadStatus,
   pullRequest: { number: number; state: string } | null,

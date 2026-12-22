@@ -79,7 +79,7 @@ export const TURN_NOTE_ASSIGNED =
 export const TURN_NOTE_NO_THREADS =
   '- This turn is assigned work: do not start Spark chats from it, and do not use spark_threads.';
 export const TURN_NOTE_OPEN_THREADS =
-  'Threads this chat started that are still open (title, id, status). To add to one, message it with spark_send_to_chat instead of starting a duplicate:';
+  'Threads this chat started that are still open, or that the user settled in the last day (title, id, status). To add to an open one, message it with spark_send_to_chat instead of starting a duplicate:';
 export const CHECK_RECIPE_NOTE =
   'How to check work, written by the user in Settings → Camps for each camp named below. Use it to prove a change before you report it done:';
 

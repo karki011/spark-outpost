@@ -20,7 +20,7 @@ import { markThreadStarted, threadRow } from '../src/persistence/threads.ts';
 import { startRoundWith } from '../src/pr-follow-up/deps.ts';
 import { SETTLED_LINE } from '../src/pr-follow-up/rounds.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
-import { moveOpenThreads } from '../src/threads/open-threads.ts';
+import { moveOpenThreads, openThreadLines } from '../src/threads/open-threads.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
 import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import {
@@ -94,6 +94,22 @@ describe('settling a thread', () => {
     const after = await threadRow(t.db, api.conversation_id);
     expect(after?.status).toBe(before!.status);
     expect(after?.settled).toBeUndefined();
+  });
+
+  it('tells the camp conversation for a day that the user settled a thread', async () => {
+    await byUser(api.conversation_id);
+    const about = async (now?: Date) =>
+      (await openThreadLines(t.db, parent.id, now)).filter((line) =>
+        line.includes(api.conversation_id),
+      );
+
+    expect(await about()).toEqual([
+      expect.stringContaining('the user settled it before it reported'),
+    ]);
+    expect(await about(new Date(Date.now() + 25 * 60 * 60 * 1000))).toEqual([]);
+
+    await reopenThread(t.db, api.conversation_id);
+    expect(await about()).toEqual([expect.not.stringContaining('settled')]);
   });
 
   it('ends a working thread’s task without a report and names the turn to stop', async () => {

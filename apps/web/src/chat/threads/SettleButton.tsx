@@ -3,6 +3,7 @@ import {
   REOPEN_LABEL,
   SETTLE_LABEL,
   settleHint,
+  settleStopsTurn,
   shownChatTitle,
   type ThreadRow,
 } from '@spark-outpost/contracts';
@@ -20,6 +21,7 @@ export function SettleButton({ row, className, onPress }: SettleButtonProps) {
   const change = row.settled ? reopen : settle;
   const label = row.settled ? REOPEN_LABEL : SETTLE_LABEL;
   const error = settle.error ?? reopen.error;
+  if (!row.settled && !settle.isPending && settleStopsTurn(row.status)) return null;
   const press = () => {
     if (change.isPending) return;
     settle.reset();

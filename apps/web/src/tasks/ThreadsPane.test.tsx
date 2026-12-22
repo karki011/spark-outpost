@@ -10,7 +10,7 @@ const PARENT = '11111111-1111-4111-8111-111111111111';
 const row = threadRow({
   id: '22222222-2222-4222-8222-222222222222',
   title: 'Order emails',
-  status: 'working',
+  status: 'ready_for_review',
 });
 const settled = {
   ...row,
@@ -53,7 +53,7 @@ describe('settling from the Threads tab', () => {
   it('moves the row to Done with who settled it, keeps focus, and Reopen undoes it', async () => {
     show();
     const settle = await screen.findByRole('button', { name: 'Settle: Order emails' });
-    expect(settle.title).toContain('Stops its turn');
+    expect(settle.title).toContain('Marks it done.');
     settle.focus();
     fireEvent.click(settle);
     const done = await screen.findByRole('region', { name: /^Done/ });
@@ -61,7 +61,7 @@ describe('settling from the Threads tab', () => {
     const reopen = within(done).getByRole('button', { name: 'Reopen: Order emails' });
     await waitFor(() => expect(document.activeElement).toBe(reopen));
     fireEvent.click(reopen);
-    expect(await screen.findByRole('region', { name: /^Working/ })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: /^Ready for review/ })).toBeTruthy();
     expect(screen.queryByText('Settled by you')).toBeNull();
   });
 

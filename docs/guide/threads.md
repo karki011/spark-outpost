@@ -39,7 +39,7 @@ Click a thread under the turn that started it; it opens beside its parent as a f
 
 ## Settle a thread
 
-To mark a thread **Done**, open the status by its title and choose **Settle**. The unfolded list and the **Threads** tab have it too.
+To mark a thread **Done**, open the status by its title and choose **Settle**. Once it has stopped, its row has **Settle** too.
 
 - Its running turn stops. Its branch and pull request stay as they are.
 - It sends no more reports, and threads waiting on it can start.
