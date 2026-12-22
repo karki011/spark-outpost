@@ -166,13 +166,16 @@ function sideInLayout(): number {
   return side.getBoundingClientRect().width;
 }
 
-function useCrampedChat(width: number | null, onChange: () => void) {
+function useCrampedChat(
+  width: number | null,
+  onMeasure: (floating: boolean, changed: boolean) => void,
+) {
   const [cramped, setCramped] = useState(false);
   const rooms = useRef(new Map<string, number>());
   const pending = useRef(false);
-  const latest = useRef({ width, cramped, onChange });
+  const latest = useRef({ width, cramped, onMeasure });
   useLayoutEffect(() => {
-    latest.current = { width, cramped, onChange };
+    latest.current = { width, cramped, onMeasure };
   });
   const decide = useCallback(() => {
     pending.current = false;
@@ -183,10 +186,13 @@ function useCrampedChat(width: number | null, onChange: () => void) {
       sideWidth: dockedSideWidth(now.width, SIDEBAR_DEFAULT_WIDTH, window.innerWidth),
       floating: now.cramped,
     });
-    if (next === now.cramped) return;
-    now.cramped = next;
-    setCramped(next);
-    now.onChange();
+    if (!rooms.current.size) return;
+    const changed = next !== now.cramped;
+    if (changed) {
+      now.cramped = next;
+      setCramped(next);
+    }
+    now.onMeasure(next, changed);
   }, []);
   const reportRoom = useCallback(
     (id: string, room: number | null) => {
@@ -235,19 +241,19 @@ export function useSidebarLayoutState(
   const [width, setWidthState] = useState(readWidth);
   const narrow = usePhone();
   const closeDrawer = useCallback(() => setDrawer(false), []);
-  const { cramped, reportRoom } = useCrampedChat(width, closeDrawer);
+  const revealOnReturn = useRef(false);
+  const { cramped, reportRoom } = useCrampedChat(width, (floats, changed) => {
+    if (revealOnReturn.current && inCamps) {
+      revealOnReturn.current = false;
+      if (floats || narrow) setDrawer(true);
+      else setCollapsed(false);
+    } else if (changed) closeDrawer();
+  });
   const available = narrow || inCamps;
   const floating = narrow || (inCamps && cramped);
-  const revealOnReturn = useRef(false);
   useLayoutEffect(() => {
-    if (!inCamps || !revealOnReturn.current) return;
-    const frame = requestAnimationFrame(() => {
-      revealOnReturn.current = false;
-      if (floating) setDrawer(true);
-      else setCollapsed(false);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [inCamps, floating]);
+    if (!inCamps) revealOnReturn.current = false;
+  }, [inCamps]);
   useEdgeSwipe(narrow, drawer, setDrawer);
   const dismissDrawer = useCallback(() => {
     focusAfterSwap = !!document.activeElement?.closest('nav.side');

@@ -160,14 +160,9 @@ test('a phone choice replaces the old hidden shortcut', async ({ page }) => {
   expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe('["sparks"]');
 });
 
-test('the phone dock stays tappable below Sparks and Remote', async ({ browser, baseURL }) => {
-  const page = await browser.newPage({
-    baseURL,
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-  });
-  try {
+test.describe('phone dock', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test('the phone dock stays tappable below Sparks and Remote', async ({ page }) => {
     await page.goto('/');
     const rail = page.locator('.rail');
     for (const label of ['Remote', 'Sparks']) {
@@ -181,7 +176,5 @@ test('the phone dock stays tappable below Sparks and Remote', async ({ browser, 
       await expect(page.locator('nav.side')).toBeInViewport({ ratio: 1 });
       await page.getByRole('button', { name: 'Close sidebar' }).tap();
     }
-  } finally {
-    await page.close();
-  }
+  });
 });

@@ -17,7 +17,7 @@ export function useRoomy(main: RefObject<HTMLElement | null>): boolean {
   const [roomy, setRoomy] = useState(false);
   const id = useId();
   const layout = useSidebarLayout();
-  const reportRoom = layout?.reportRoom;
+  const reportRoom = layout?.available ? layout.reportRoom : undefined;
   const sideAllowance =
     layout?.floating && !layout.narrow
       ? dockedSideWidth(layout.width, SIDEBAR_DEFAULT_WIDTH, window.innerWidth)

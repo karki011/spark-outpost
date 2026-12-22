@@ -449,3 +449,22 @@ test('recent chats reveal the floating drawer and preserve the docked preference
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator('.app')).toHaveClass(/collapsed/);
 });
+
+test('a recent chat opens the drawer on the first visit from Sparks', async ({ page }) => {
+  await page.setViewportSize({ width: 680, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('spark-outpost.view', 'sparks');
+    localStorage.setItem('spark-outpost.sidebar.collapsed', '1');
+  });
+  await page.goto('/');
+  await page
+    .getByRole('group', { name: 'Recent chats' })
+    .getByRole('button', { name: /^Open / })
+    .first()
+    .click();
+  await expect(page.locator('.app')).toHaveClass(/side-float/);
+  await expect(page.getByRole('navigation', { name: 'Camps' })).toBeInViewport();
+  expect(await page.evaluate(() => localStorage.getItem('spark-outpost.sidebar.collapsed'))).toBe(
+    '1',
+  );
+});
