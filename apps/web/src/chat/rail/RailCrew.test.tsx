@@ -26,6 +26,30 @@ function agent(overrides: Partial<CrewAgent> = {}): CrewAgent {
 
 afterEach(cleanup);
 
+describe('the height of an agent’s row', () => {
+  const lines = (overrides: Partial<CrewAgent>) => {
+    const { container } = render(
+      <RailCrew conversationId={CHAT} agents={[agent(overrides)]} mode="auto" />,
+    );
+    const shown = [...container.querySelectorAll('.crail-agent-line')].map((l) => l.textContent);
+    cleanup();
+    return shown;
+  };
+
+  it('keeps the same lines from the prompt to the end of the turn', () => {
+    const states = [
+      {},
+      { state: 'working' },
+      { state: 'thinking', costUsd: 0 },
+      { state: 'done', tokens: 1200, costUsd: 0.04, durationMs: 2000 },
+      { state: 'done' },
+    ] as const;
+    expect(states.map((state) => lines(state).length)).toEqual([2, 2, 2, 2, 2]);
+    expect(lines({ state: 'working' })[1]).toBe('No usage yet');
+    expect(lines({ state: 'done' })[1]).toBe('no usage reported');
+  });
+});
+
 describe('the agent panel’s status word', () => {
   it('says Waiting, not Queued, while the run waits for a usage limit', () => {
     const waiting = agent({ usageWait: 'Waiting for usage limit · resumes at 14:05' });

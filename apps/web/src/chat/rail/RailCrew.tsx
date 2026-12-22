@@ -1,6 +1,8 @@
 import './rail-crew.css';
 import type { ReactNode } from 'react';
+import type { ConversationDetail } from '@spark-outpost/contracts';
 import { formatDuration } from '../../audit/audit-model.ts';
+import { useLeadSteps } from '../../crew/lead-steps.ts';
 import { openAgentTv } from '../../crew/agent-tv-store.ts';
 import { CrewBlob } from '../../crew/CrewBlob.tsx';
 import { CREW_TONES, type CrewTone } from '../../crew/CrewMemberRow.tsx';
@@ -8,7 +10,7 @@ import { crewAgentWord, type CrewAgent } from '../../crew/crew-model.ts';
 import { CheckIcon, XIcon } from '../../ui/icons.tsx';
 import { CostText } from '../../usage/CostText.tsx';
 import { formatTokens } from '../composer/model-options.ts';
-import { crewHeading, crewJob, crewSectionLabel } from './rail-model.ts';
+import { crewHeading, crewJob, crewSectionLabel, NO_USAGE_YET, railCrew } from './rail-model.ts';
 
 interface RailCrewProps {
   conversationId: string;
@@ -21,6 +23,8 @@ function ToneMark({ tone }: { tone: CrewTone }) {
   if (tone === 'failed') return <XIcon />;
   return <i className="crail-agent-dot" />;
 }
+
+const ENDED: ReadonlySet<CrewTone> = new Set(['done', 'failed']);
 
 interface UsagePart {
   id: string;
@@ -40,7 +44,9 @@ function usageParts(agent: CrewAgent): UsagePart[] {
       node: <CostText usd={agent.costUsd} source={agent.costSource} empty="no cost" compact />,
     });
   if (agent.durationMs !== null) parts.push({ id: 'time', node: formatDuration(agent.durationMs) });
-  return parts;
+  if (parts.length > 0) return parts;
+  const ended = ENDED.has(CREW_TONES[agent.state]);
+  return [{ id: 'none', node: ended ? 'no usage reported' : NO_USAGE_YET }];
 }
 
 function RailAgent({ agent, solo }: { agent: CrewAgent; solo: boolean }) {
@@ -72,16 +78,14 @@ function RailAgent({ agent, solo }: { agent: CrewAgent; solo: boolean }) {
           {job}
         </span>
       )}
-      {usage.length > 0 && (
-        <span className="crail-agent-line crail-agent-usage">
-          {usage.map((part, index) => (
-            <span key={part.id}>
-              {index > 0 && ' · '}
-              {part.node}
-            </span>
-          ))}
-        </span>
-      )}
+      <span className="crail-agent-line crail-agent-usage">
+        {usage.map((part, index) => (
+          <span key={part.id}>
+            {index > 0 && ' · '}
+            {part.node}
+          </span>
+        ))}
+      </span>
     </li>
   );
 }
@@ -108,4 +112,10 @@ export function RailCrew({ conversationId, agents, mode }: RailCrewProps) {
       </ul>
     </section>
   );
+}
+
+export function LiveRailCrew({ detail, mode }: { detail: ConversationDetail; mode: string }) {
+  const agents = railCrew(detail, useLeadSteps());
+  if (agents.length === 0) return null;
+  return <RailCrew conversationId={detail.conversation.id} agents={agents} mode={mode} />;
 }
