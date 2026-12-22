@@ -1,4 +1,4 @@
-import { useTooltip } from '../ui/Tooltip.tsx';
+import { useRailTooltip } from './navigation/use-rail-tooltip.ts';
 import './sidebar-recording.css';
 import { openTodayMeeting } from '../calendar/today-request.ts';
 import { useRecordingDetail } from '../meetings/index.ts';
@@ -7,7 +7,7 @@ import { LiveElapsed } from '../ui/LiveElapsed.tsx';
 export function SidebarRecording({ id }: { id: string }) {
   const recording = useRecordingDetail(id);
   const label = `Recording ${recording.title}. Open transcript`;
-  const { triggerProps, tooltip } = useTooltip(label, { side: 'right' });
+  const { triggerProps, tooltip } = useRailTooltip(label);
   return (
     <>
       <button

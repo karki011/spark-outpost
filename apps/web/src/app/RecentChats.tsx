@@ -1,3 +1,4 @@
+import { useRailTooltip } from './navigation/use-rail-tooltip.ts';
 import { useMemo } from 'react';
 import {
   campThreadStatus,
@@ -8,7 +9,6 @@ import {
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { RowFace } from '../conversations/RowFace.tsx';
 import { leaderOfChat, useCampLeaders, type CampLeaders } from '../projects/camp-leaders.ts';
-import { useTooltip } from '../ui/Tooltip.tsx';
 import { inChatLists } from '../conversations/run-chats.ts';
 import { recentChats } from '../sessions/switcher/recent-chats.ts';
 import { switcherChats } from '../sessions/switcher/switcher-model.ts';
@@ -73,7 +73,7 @@ function ReturnToChat({
     chat && status
       ? `${current ? 'Back to' : 'Open'} ${shownChatTitle(chat.title)} · ${THREAD_STATUS_WORDS[status]}`
       : 'Back to Camps';
-  const { triggerProps, tooltip } = useTooltip(label, { side: 'right' });
+  const { triggerProps, tooltip } = useRailTooltip(label);
   return (
     <>
       <button

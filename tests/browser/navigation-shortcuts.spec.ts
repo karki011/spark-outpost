@@ -51,8 +51,6 @@ test('shows pinned shortcuts in a right-side tooltip on hover and focus', async 
   await page.keyboard.press('Tab');
   await tickets.focus();
   await expect(tip).toContainText('Tickets');
-  await tickets.blur();
-  await expect(tip).toHaveCount(0);
   for (const name of ['More', 'Settings']) {
     await page
       .getByRole('navigation', { name: 'Workspace' })
@@ -60,6 +58,20 @@ test('shows pinned shortcuts in a right-side tooltip on hover and focus', async 
       .hover();
     await expect(tip).toHaveText(name);
   }
+  await page.keyboard.press('Tab');
+  await tickets.focus();
+  await expect(tip).toContainText('Tickets');
+  await page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('button', { name: 'More', exact: true })
+    .hover();
+  await expect(tip).toHaveText('More');
+  await page.keyboard.press('ControlOrMeta+k');
+  const palette = page.getByRole('dialog', { name: 'Search & commands' });
+  await expect(palette).toBeVisible();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(palette).toBeHidden();
   await expect(tickets).toHaveAttribute(
     'aria-keyshortcuts',
     mac ? /^Alt\+Meta\+\d$/ : /^Control\+Alt\+\d$/,

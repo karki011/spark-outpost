@@ -1,5 +1,5 @@
+import { useRailTooltip } from './use-rail-tooltip.ts';
 import { useConcealed } from '../../app-lock/use-app-lock.ts';
-import { useTooltip } from '../../ui/Tooltip.tsx';
 import {
   type ComponentPropsWithoutRef,
   type ReactNode,
@@ -28,7 +28,7 @@ function RailButton({
   onPointerEnter,
   ...props
 }: ComponentPropsWithoutRef<'button'> & { tip: string | undefined }) {
-  const { triggerProps, tooltip } = useTooltip(tip ?? '', { side: 'right' });
+  const { triggerProps, tooltip } = useRailTooltip(tip);
   if (!tip) return <button {...props} onPointerEnter={onPointerEnter} />;
   return (
     <>
