@@ -31,6 +31,16 @@ export async function sessionCommands(
   return parseCommands(rows[0]?.available_commands);
 }
 
+export async function chatCommands(db: Queryable, conversationId: string): Promise<AgentCommand[]> {
+  const { rows } = await db.query<{ available_commands: unknown }>(
+    `SELECT available_commands FROM provider_sessions
+     WHERE conversation_id = $1 AND starts_with(agent_key, 'chat:')
+     ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [conversationId],
+  );
+  return parseCommands(rows[0]?.available_commands);
+}
+
 export async function latestChatCommands(
   db: Queryable,
   workspaceId: string,

@@ -18,6 +18,8 @@ function item(id: string, position: number): QueuedMessage {
 
 const items = [item('a', 1), item('b', 2), item('c', 3)];
 
+const KNOWN = [{ name: 'context' }];
+
 describe('queue model', () => {
   it('waits while a turn runs, sends next after a success, and pauses after a stop or failure', () => {
     expect(queueMode(0, [{ status: 'cancelled' }], false)).toBe('waiting');
@@ -60,18 +62,18 @@ describe('queue model', () => {
     expect(canEdit({ ...item('a', 1), origin: 'chat' })).toBe(false);
     expect(canEdit({ ...item('a', 1), origin: 'workflow' })).toBe(false);
     expect(authorTag({ ...item('a', 1), origin: 'workflow' })).toBe('Workflow report');
-    expect(canSendNow(item('a', 1), 'waiting')).toBe(true);
-    expect(canSendNow({ ...item('a', 1), origin: 'chat' }, 'waiting')).toBe(false);
+    expect(canSendNow(item('a', 1), 'waiting', KNOWN)).toBe(true);
+    expect(canSendNow({ ...item('a', 1), origin: 'chat' }, 'waiting', KNOWN)).toBe(false);
   });
 
   it('keeps a command for the end of the turn, since no agent runs one in the middle', () => {
     const command = { ...item('a', 1), content: '/context' };
-    expect(canSendNow(command, 'waiting')).toBe(false);
-    expect(canSendNow(command, 'agent-waits')).toBe(false);
-    expect(canSendNow(command, 'paused')).toBe(true);
-    expect(canSendNow({ ...command, content: '/tmp/a.txt is empty' }, 'waiting')).toBe(true);
-    expect(stripNote('agent-waits', [command])).toBe('Sends when this turn ends');
-    expect(stripNote('agent-waits', [item('b', 1), command])).toBe(
+    expect(canSendNow(command, 'waiting', KNOWN)).toBe(false);
+    expect(canSendNow(command, 'agent-waits', KNOWN)).toBe(false);
+    expect(canSendNow(command, 'paused', KNOWN)).toBe(true);
+    expect(canSendNow({ ...command, content: '/tmp is full' }, 'waiting', KNOWN)).toBe(true);
+    expect(stripNote('agent-waits', [command], false, KNOWN)).toBe('Sends when this turn ends');
+    expect(stripNote('agent-waits', [item('b', 1), command], false, KNOWN)).toBe(
       'Sends to the agent while it waits',
     );
   });

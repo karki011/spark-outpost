@@ -16,6 +16,7 @@ import {
 } from '../persistence/chat-queue.ts';
 import { TYPED_BY_USER } from '../persistence/queue-handoff.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
+import { chatCommands } from '../persistence/session-commands.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
 import { reopenThread } from '../persistence/thread-settle.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
@@ -250,6 +251,25 @@ ${text}`;
   });
 }
 
+async function keepsCommandQueued(
+  client: DbClient,
+  conversationId: string,
+  request: SendNowRequest,
+): Promise<boolean> {
+  const { rows } = await client.query<{ content: string; typed: boolean }>(
+    `SELECT q.content, (${TYPED_BY_USER}) AS typed FROM chat_queue q
+     WHERE q.conversation_id = $1 AND q.id = $2`,
+    [conversationId, request.id],
+  );
+  const queued = rows[0];
+  const content = queued?.content ?? request.content;
+  if (content === undefined || !(queued?.typed ?? !request.origin)) return false;
+  if (!startsWithCommand(content, await chatCommands(client, conversationId))) return false;
+  if (!(await turnToSteer(client, conversationId, true))) return false;
+  if (!queued) await addToQueue(client, conversationId, { ...request, content, fromCommand: true });
+  return true;
+}
+
 export async function sendNow(
   db: Db,
   conversationId: string,
@@ -262,6 +282,7 @@ export async function sendNow(
     await assertMessageOwner(client, conversationId, request.id);
     if (await getMemberMessage(client, request.id)) return 'steering';
     if (await alreadySent(client, request.id)) return 'sent';
+    if (await keepsCommandQueued(client, conversationId, request)) return 'queued';
     const queued = await takeQueued(client, conversationId, request.id);
     const content = queued?.content ?? request.content;
     if (content === undefined) return null;
@@ -273,9 +294,6 @@ export async function sendNow(
     if (origin && running) throw new QueueError(409, STEER_REFUSALS[origin]);
     if (queued?.sparkRuleCardId && running) {
       throw new QueueError(409, 'A retry from a Spark rules card starts when this chat is free.');
-    }
-    if (running && startsWithCommand(content)) {
-      throw new QueueError(409, 'A command runs when this turn ends.');
     }
     if (!running) {
       await sendQueued(

@@ -38,6 +38,20 @@ async function waitingTurn() {
   return { ...chat, lease };
 }
 
+async function offerCommands(conversationId: string) {
+  await t.db.query(
+    `INSERT INTO provider_sessions
+       (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, available_commands)
+     VALUES ($1, $2, 'claude', 'chat:chat', $3, '/work', 'h', $4::jsonb)`,
+    [
+      randomUUID(),
+      conversationId,
+      randomUUID(),
+      JSON.stringify([{ name: 'context', description: '', hint: null }]),
+    ],
+  );
+}
+
 async function queued(conversationId: string, content: string) {
   const id = randomUUID();
   await addToQueue(t.db, conversationId, { id, content });
@@ -67,15 +81,27 @@ describe('queued messages while the agent only waits', () => {
 
   it('keeps a command, and what was written after it, for the end of the turn', async () => {
     const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId);
     const first = await queued(conversationId, 'First');
-    await queued(conversationId, '/context');
+    const command = await queued(conversationId, '/context');
     await queued(conversationId, 'After');
     expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([first]);
     expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
-    expect(await contents(conversationId)).toEqual(['/context', 'After']);
-    await expect(
-      sendNow(t.db, conversationId, { id: randomUUID(), content: '/compact' }, target),
-    ).rejects.toThrow('A command runs when this turn ends.');
+
+    expect(await sendNow(t.db, conversationId, { id: command }, target)).toBe('queued');
+    const sent = { id: randomUUID(), content: '/context' };
+    expect(await sendNow(t.db, conversationId, sent, target)).toBe('queued');
+    expect(await contents(conversationId)).toEqual(['/context', 'After', '/context']);
+    expect(await getMemberMessage(t.db, sent.id)).toBeNull();
+  });
+
+  it('hands over a message that starts with a path, not a command', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId);
+    const path = await queued(conversationId, '/tmp is full, can you check?');
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([path]);
+    const now = { id: randomUUID(), content: '/tmp is still full' };
+    expect(await sendNow(t.db, conversationId, now, target)).toBe('steering');
   });
 
   it('never stops the turn for a queued message the agent could not take', async () => {

@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  startsWithCommand,
-  type Attachment,
-  type AnnotationInput,
-  type ConversationDetail,
-  type QueuedMessage,
-  type QueueResponse,
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  AgentCommand,
+  AgentCommandsResponse,
+  Attachment,
+  AnnotationInput,
+  ConversationDetail,
+  QueuedMessage,
+  QueueResponse,
 } from '@spark-outpost/contracts';
 import { ApiError, queryKeys } from '../../api/client.ts';
 import { inOrder, movedIds, queuedItem } from './queue-model.ts';
@@ -15,9 +16,11 @@ import { stopSent } from '../use-stop.ts';
 import { withSteer } from '../steer/steer-model.ts';
 
 const NO_QUEUE: QueuedMessage[] = [];
+const NO_COMMANDS: AgentCommand[] = [];
 
 export interface ChatQueue {
   items: readonly QueuedMessage[];
+  commands: readonly AgentCommand[];
   add: (
     content: string,
     attachments?: readonly Attachment[],
@@ -173,29 +176,29 @@ export function useChatQueue(
     },
     onError: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+  const known = useQuery<AgentCommandsResponse>({
+    queryKey: queryKeys.agentCommands(conversationId),
+    enabled: false,
+  });
+  const commands = known.data?.commands ?? NO_COMMANDS;
   const items = queue ?? NO_QUEUE;
   const { mutate, mutateAsync } = mutation;
   const error = mutation.error?.message ?? null;
   return useMemo(() => {
-    const add: ChatQueue['add'] = async (
-      content,
-      attachments = [],
-      annotations = [],
-      fromCommand = false,
-    ) => {
-      await mutateAsync({
-        kind: 'add',
-        id: crypto.randomUUID(),
-        content,
-        attachmentIds: attachments.map((file) => file.id),
-        annotations: [...annotations],
-        fromCommand,
-      });
-    };
     return {
       items,
       error,
-      add,
+      commands,
+      add: async (content, attachments = [], annotations = [], fromCommand = false) => {
+        await mutateAsync({
+          kind: 'add',
+          id: crypto.randomUUID(),
+          content,
+          attachmentIds: attachments.map((file) => file.id),
+          annotations: [...annotations],
+          fromCommand,
+        });
+      },
       edit: async (id, content) => {
         await mutateAsync({ kind: 'edit', id, content });
       },
@@ -206,7 +209,6 @@ export function useChatQueue(
       },
       sendNow: (id) => mutate({ kind: 'send', id }),
       sendFirst: async (content, attachments = [], annotations = []) => {
-        if (startsWithCommand(content)) return add(content, attachments, annotations, true);
         await mutateAsync({
           kind: 'first',
           id: crypto.randomUUID(),
@@ -216,5 +218,5 @@ export function useChatQueue(
         });
       },
     };
-  }, [items, error, mutate, mutateAsync]);
+  }, [items, commands, error, mutate, mutateAsync]);
 }

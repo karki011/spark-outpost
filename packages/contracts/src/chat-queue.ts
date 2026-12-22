@@ -30,7 +30,7 @@ export const queueOrderRequestSchema = z.object({
 });
 export type QueueOrderRequest = z.infer<typeof queueOrderRequestSchema>;
 
-export const sendNowOutcomeSchema = z.enum(['sent', 'steering']);
+export const sendNowOutcomeSchema = z.enum(['sent', 'steering', 'queued']);
 export type SendNowOutcome = z.infer<typeof sendNowOutcomeSchema>;
 
 export const queueResponseSchema = z.object({

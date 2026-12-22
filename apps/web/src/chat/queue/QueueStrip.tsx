@@ -189,7 +189,7 @@ function QueueItem({ item, index, count, queue, mode, editing, onEdit, onSave }:
             >
               <ArrowDownIcon />
             </button>
-            {canSendNow(item, mode) && (
+            {canSendNow(item, mode, queue.commands) && (
               <button
                 type="button"
                 className="qs-btn now"
@@ -236,7 +236,7 @@ export function QueueStrip({ queue, mode }: QueueStripProps) {
         <div className="qs-h">
           <b id={headId}>{queuedCount(items.length)}</b>
           {items.length > 0 && (
-            <span className="qs-note">{stripNote(mode, items, changesPlan)}</span>
+            <span className="qs-note">{stripNote(mode, items, changesPlan, queue.commands)}</span>
           )}
         </div>
         {stranded !== null && (
