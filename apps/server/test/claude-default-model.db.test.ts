@@ -3,15 +3,17 @@ import type { CapabilityOption } from '@spark-outpost/contracts';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolveRunTarget } from '../src/api/run-target.ts';
+import { loadAccess } from '../src/model-access/store.ts';
 import { getCapabilities, saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
+import { updateProviderDefaults } from '../src/persistence/provider-defaults.ts';
 import { saveConnection } from '../src/persistence/setup.ts';
 import {
   ModelRejectedError,
   type AgentSettings,
   type Provider,
 } from '../src/providers/provider.ts';
-import { guardedRun } from '../src/workflow/model-guard.ts';
+import { guardedRun, usableSettings } from '../src/workflow/model-guard.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { connectCliProvider, createTestDb, startChat, type TestDb } from './support.ts';
 
@@ -60,12 +62,27 @@ async function newChatModel(): Promise<string | null | undefined> {
   return (await resolveRunTarget({ db: t.db, workspaceId: t.workspaceId }, id)).model;
 }
 
-function refusing(refused: readonly string[], tried: (string | null)[]): Provider {
+const AS_LISTED = [
+  agentDefault('Opus'),
+  option('opus', 'Opus 5.6'),
+  option('fable', 'Fable 5.2'),
+  option('sonnet', 'Sonnet 5.6'),
+  option('haiku', 'Haiku 5.5'),
+];
+const REFUSES_OPUS_56 = ['default', 'opus', 'claude-opus-5-6'];
+
+function refusing(
+  refused: readonly string[],
+  tried: (string | null)[],
+  runsOn: Readonly<Record<string, string>>,
+): Provider {
   return {
     name: 'claude',
     async *run(turn) {
       const model = turn.settings.model;
       tried.push(model);
+      const ranOn = model === null ? undefined : runsOn[model];
+      if (ranOn) yield { kind: 'session_settings', model: ranOn, effort: null, mode: null };
       if (model !== null && refused.includes(model)) {
         throw new ModelRejectedError('Claude', null, 'must have data retention enabled');
       }
@@ -74,7 +91,11 @@ function refusing(refused: readonly string[], tried: (string | null)[]): Provide
   };
 }
 
-async function turnOn(model: string, refused: readonly string[]) {
+async function turnOn(
+  model: string,
+  refused: readonly string[],
+  runsOn: Readonly<Record<string, string>> = {},
+) {
   const { runId } = await startChat(t, 'Keep building');
   const tried: (string | null)[] = [];
   const settings: AgentSettings = { method: 'cli', model, modelLabel: null, effort: null };
@@ -93,7 +114,7 @@ async function turnOn(model: string, refused: readonly string[]) {
     append: async () => undefined,
   };
   const outputs = [];
-  for await (const output of guardedRun(guard, refusing(refused, tried), turn as never)) {
+  for await (const output of guardedRun(guard, refusing(refused, tried, runsOn), turn as never)) {
     outputs.push(output);
   }
   return { tried, outputs };
@@ -164,6 +185,83 @@ describe('Claude chats when Opus 5.6 arrives', () => {
       expect(await newChatModel()).toBe('claude-opus-5-5');
     },
   );
+});
+
+describe('Claude refusing Opus 5.6 with the rows Claude Code 2.1.354 lists', () => {
+  const offerReported = (models: CapabilityOption[]) =>
+    saveCapabilities(t.db, t.workspaceId, {
+      provider: 'claude',
+      models,
+      efforts: [option('medium', 'Medium')],
+      defaultModel: 'default',
+      access: { reported: true, unlisted: [], account: null },
+    });
+  const rejected = async () =>
+    (await loadAccess(t.db, t.workspaceId, 'claude'))?.rejected.map(({ id }) => id).sort();
+
+  it.each(['default', 'opus'])(
+    'moves a refused %s to an Opus 5.5 it does not list, and can pick it afterwards',
+    async (model) => {
+      await offerReported(AS_LISTED);
+      expect((await turnOn(model, REFUSES_OPUS_56)).tried).toEqual([model, 'claude-opus-5-5']);
+      expect(await rejected()).toEqual(['default', 'opus']);
+      const offered = await getCapabilities(t.db, t.workspaceId, 'claude');
+      expect(offered?.defaultModel).toBe('claude-opus-5-5');
+      expect(offered?.models.find(({ id }) => id === 'default')?.switchTo).toEqual({
+        id: 'claude-opus-5-5',
+        label: 'Opus 5.5',
+      });
+      expect(await newChatModel()).toBe('claude-opus-5-5');
+      expect(await (await chat('claude-opus-5-5'))()).toBe('claude-opus-5-5');
+      const saved = await updateProviderDefaults(t.db, t.workspaceId, 'claude', {
+        model: 'claude-opus-5-5',
+      });
+      expect(saved.model).toBe('claude-opus-5-5');
+    },
+  );
+
+  it('uses a listed Opus 5.5 rather than adding it a second time', async () => {
+    await offerReported([...AS_LISTED, option('claude-opus-5-5', 'Opus 5.5')]);
+    expect((await turnOn('default', REFUSES_OPUS_56)).tried).toEqual([
+      'default',
+      'claude-opus-5-5',
+    ]);
+    const models = (await getCapabilities(t.db, t.workspaceId, 'claude'))?.models ?? [];
+    expect(models.filter(({ label }) => label === 'Opus 5.5')).toHaveLength(1);
+  });
+
+  it('offers no unlisted Opus 5.5 until Opus 5.6 is refused', async () => {
+    await offerReported(AS_LISTED);
+    const offered = await getCapabilities(t.db, t.workspaceId, 'claude');
+    expect(offered?.models.map(({ id }) => id)).toEqual(AS_LISTED.map(({ id }) => id));
+    expect(await newChatModel()).toBe('default');
+  });
+
+  it('remembers a refused full id that Claude ran as its alias', async () => {
+    await offerReported(AS_LISTED);
+    const runsOn = { 'claude-opus-5-6': 'opus' };
+    const { tried } = await turnOn('claude-opus-5-6', REFUSES_OPUS_56, runsOn);
+    expect(tried).toEqual(['claude-opus-5-6', 'claude-opus-5-5']);
+    expect(await rejected()).toEqual(['claude-opus-5-6', 'default', 'opus']);
+    const next = await usableSettings(t.db, t.workspaceId, 'claude', {
+      method: 'cli',
+      model: 'claude-opus-5-6',
+      modelLabel: null,
+      effort: null,
+    });
+    expect(next.settings.model).toBe('claude-opus-5-5');
+    expect(next.change?.from.label).toBe('Opus 5.6');
+  });
+
+  it('stops asking for Opus 5.5 where Claude refuses it or runs Opus 5.6 instead', async () => {
+    await offerReported(AS_LISTED);
+    const stuck = { 'claude-opus-5-5': 'default' };
+    await expect(turnOn('default', [...REFUSES_OPUS_56, 'claude-opus-5-5'], stuck)).rejects.toThrow(
+      "can't use",
+    );
+    expect(await rejected()).toEqual(['claude-opus-5-5', 'default', 'opus']);
+    expect(await newChatModel()).toBe('sonnet');
+  });
 });
 
 describe('connecting Claude with an API key', () => {

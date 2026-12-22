@@ -29,7 +29,7 @@ export interface CardModel {
   label?: string | null;
 }
 
-function bareId(id: string): string {
+export function bareId(id: string): string {
   return id.replace(/\[[^\]]*\]$/, '');
 }
 

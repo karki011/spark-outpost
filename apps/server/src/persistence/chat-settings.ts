@@ -27,6 +27,7 @@ import { agentDefinitions } from '../agents/acp/agents.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { catalogEntry } from '../providers/catalog.ts';
 import { spawnName } from '../delegation-tiers/slots.ts';
+import { everydayFallbacks, namedModel, runsUnlistedEveryday } from '../model-access/everyday.ts';
 import { availabilityOf, selectable, selectableDefault } from '../model-access/access.ts';
 import { loadAccess } from '../model-access/store.ts';
 import { accessView, replacementFor } from '../model-access/view.ts';
@@ -347,6 +348,7 @@ function assertModelPick(
 ): void {
   if (!model || model === AGENT_DEFAULT_MODEL) return;
   if (models.length === 0 || offeredPin(provider, model, models)) return;
+  if (runsUnlistedEveryday(provider, model)) return;
   if (provider === 'claude' && spawnName(provider, model)) return;
   throw new InvalidDefaultError(`${catalogEntry(provider).name} does not offer ${model}.`);
 }
@@ -406,11 +408,17 @@ export async function getCapabilities(
   if (!row) return null;
   const access = await loadAccess(db, workspaceId, provider);
   const facts = storedModelFacts(row.model_facts);
-  const models = row.models.map((model) => ({
+  const withLifecycle = (model: CapabilityOption) => ({
     ...model,
     ...modelLifecycle(model, provider, facts[model.id]),
-  }));
-  const offered = selectable(models, access);
+  });
+  const listed = row.models.map(withLifecycle);
+  const fallbacks = everydayFallbacks(provider, access, listed).map(withLifecycle);
+  const models = [...listed, ...fallbacks];
+  const offered = [
+    ...selectable(listed, access),
+    ...fallbacks.filter((model) => availabilityOf(access, model.id) !== 'unusable'),
+  ];
   const adapterDefault = selectableDefault(models, offered, row.default_model);
   const defaultModel = effectiveDefaultModel(provider, offered, adapterDefault);
   return {
@@ -423,7 +431,14 @@ export async function getCapabilities(
         ...(cardIds ? { cardIds } : {}),
         availability,
         ...(availability === 'unusable'
-          ? { switchTo: replacementFor(provider, access, models, model) }
+          ? {
+              switchTo: replacementFor(
+                provider,
+                access,
+                models,
+                namedModel(provider, models, model.id),
+              ),
+            }
           : {}),
       };
     }),

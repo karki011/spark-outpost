@@ -3,7 +3,6 @@ import {
   MODEL_SWITCH_ACTIVITY,
   modelSwitchSchema,
   providerIdSchema,
-  shownModelName,
   signInName,
   unavailableText,
   type CapabilityOption,
@@ -13,6 +12,7 @@ import {
 } from '@spark-outpost/contracts';
 import { cardFor } from '../model-cards/cards.ts';
 import { availabilityOf, type StoredAccess } from '../model-access/access.ts';
+import { everydayFallbacks, namedModel } from '../model-access/everyday.ts';
 import { loadAccess, markModelRejected } from '../model-access/store.ts';
 import { replacementFor } from '../model-access/view.ts';
 import type { Queryable } from '../persistence/db.ts';
@@ -31,7 +31,7 @@ import type { RunEvent } from '@spark-outpost/contracts';
 interface KnownModels {
   provider: ProviderId;
   access: StoredAccess | null;
-  models: ModelRef[];
+  models: CapabilityOption[];
 }
 
 async function knownModels(
@@ -45,30 +45,31 @@ async function knownModels(
     'SELECT models FROM provider_capabilities WHERE workspace_id = $1 AND provider = $2',
     [workspaceId, provider.data],
   );
-  return {
-    provider: provider.data,
-    access: await loadAccess(db, workspaceId, provider.data),
-    models: (rows[0]?.models ?? []).map((option) => ({
-      id: option.id,
-      label: option.id === AGENT_DEFAULT_MODEL ? shownModelName(option) : option.label,
-    })),
-  };
+  const access = await loadAccess(db, workspaceId, provider.data);
+  const listed = rows[0]?.models ?? [];
+  const models = [...listed, ...everydayFallbacks(provider.data, access, listed)].map((option) => ({
+    ...option,
+    label: namedModel(provider.data, listed, option.id, option.label).label,
+  }));
+  return { provider: provider.data, access, models };
 }
 
 function refOf(known: KnownModels, id: string, label: string | null = null): ModelRef {
-  return { id, label: known.models.find((model) => model.id === id)?.label ?? label ?? id };
+  return namedModel(known.provider, known.models, id, label);
 }
 
-function refusedTogether(known: KnownModels, from: ModelRef): ModelRef[] {
+function refusedTogether(known: KnownModels, from: ModelRef, asked: string | null): ModelRef[] {
   const card = cardFor(from, known.provider);
-  if (!card) return [from];
+  const sameCard = (model: ModelRef) =>
+    card !== null && cardFor(model, known.provider)?.id === card.id;
   const sameModel = known.models.filter(
     (model) =>
-      model.id !== from.id &&
-      [model.id, from.id].includes(AGENT_DEFAULT_MODEL) &&
-      cardFor(model, known.provider)?.id === card.id,
+      model.id !== from.id && [model.id, from.id].includes(AGENT_DEFAULT_MODEL) && sameCard(model),
   );
-  return [from, ...sameModel];
+  if (asked === null || asked === from.id) return [from, ...sameModel];
+  const request = refOf(known, asked);
+  const askedInVain = availabilityOf(known.access, from.id) === 'unusable';
+  return [from, ...sameModel, ...(askedInVain || sameCard(request) ? [request] : [])];
 }
 
 function switchFrom(known: KnownModels, from: ModelRef, learned: boolean): ModelSwitch {
@@ -202,6 +203,7 @@ async function learn(
   guard: ModelGuard,
   error: ModelRejectedError,
   ranOn: string | null,
+  asked: string | null,
 ): Promise<ModelSwitch | null> {
   const known = await knownModels(guard.db, guard.workspaceId, guard.provider);
   if (!known) return null;
@@ -209,11 +211,11 @@ async function learn(
   const rejected = named ?? ranOn ?? error.model;
   if (!rejected) return null;
   const from = refOf(known, rejected);
-  for (const model of refusedTogether(known, from)) {
-    await markModelRejected(guard.db, guard.workspaceId, known.provider, model);
+  for (const { id, label } of refusedTogether(known, from, asked)) {
+    await markModelRejected(guard.db, guard.workspaceId, known.provider, { id, label });
   }
-  const access = await loadAccess(guard.db, guard.workspaceId, known.provider);
-  return switchFrom({ ...known, access }, from, true);
+  const learned = await knownModels(guard.db, guard.workspaceId, guard.provider);
+  return switchFrom(learned ?? known, from, true);
 }
 
 export async function* guardedRun(
@@ -235,7 +237,7 @@ export async function* guardedRun(
       return;
     } catch (error) {
       if (!(error instanceof ModelRejectedError) || turn.signal.aborted) throw error;
-      const change = await learn(guard, error, ranOn);
+      const change = await learn(guard, error, ranOn, settings.model);
       if (!change) throw error;
       if (retried || worked || !change.to) {
         await recordModelSwitch(guard.db, guard.runId, guard.append, { ...change, to: null });
