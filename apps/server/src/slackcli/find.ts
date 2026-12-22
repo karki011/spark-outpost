@@ -1,4 +1,5 @@
 import { constants } from 'node:fs';
+import { agentLauncher } from './launcher.ts';
 import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -60,7 +61,10 @@ export function slackcliFinder(
   let found: { at: number; file: Promise<string | null> } | null = null;
   return () => {
     if (!found || now() - found.at >= RECHECK_MS) {
-      found = { at: now(), file: findInstalledSlackcli(managedDir) };
+      found = {
+        at: now(),
+        file: findInstalledSlackcli(managedDir).then((file) => file && agentLauncher(file)),
+      };
     }
     return found.file;
   };
