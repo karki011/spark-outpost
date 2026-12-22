@@ -23,6 +23,7 @@ import { AgentTerminalsRunning } from '../commands/AgentTerminalRow.tsx';
 import { shownCommands, type LiveCommand } from '../commands/command-model.ts';
 import { useChatAgentTerminals } from '../commands/use-agent-terminals.ts';
 import type { CommandAnswers } from '../commands/command-answers.ts';
+import { useFinding } from '../find/finding-context.ts';
 import { TurnRows } from '../rows/TurnRows.tsx';
 import { turnRowParts } from '../rows/turn-rows.ts';
 import { seenAfter } from '../steer/steer-model.ts';
@@ -302,6 +303,7 @@ export function AgentBlock({
 }: AgentBlockProps) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const bodyId = useId();
+  const finding = useFinding();
   const open = choice ?? !collapsed;
   const block = { agent, anchor, bodyId, conversationId, shots };
   const className = open ? 'msg ai agent-block' : 'msg ai agent-block folded';
@@ -327,6 +329,11 @@ export function AgentBlock({
           <span className="fold-meta">{usageParts(agent).join(' · ')}</span>
           <ChevronIcon />
         </button>
+        {finding && (
+          <div id={bodyId} hidden>
+            <MemberReplyText role={agent.role} text={body.text} />
+          </div>
+        )}
         <BrowserShots shots={shots} />
         {changes}
         {after}

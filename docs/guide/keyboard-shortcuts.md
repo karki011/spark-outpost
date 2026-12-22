@@ -46,6 +46,17 @@ Start code with three backticks on a line. Choose **Exit code block** or type th
 | **Esc**                         | Close Agent TV, a drawer or a menu                                       |
 | **Esc** in the chat             | Stop the running turn                                                    |
 
+## Find in a chat
+
+Find searches every message, folded ones too, not tool steps, cards or Terminal sessions.
+
+| Keys                   | Action                                            |
+| ---------------------- | ------------------------------------------------- |
+| **⌘F**                 | Find in chat                                      |
+| **⌘G** / **⌘⇧G**       | Next / previous match (Windows: **F3** / **⇧F3**) |
+| **⌘E**                 | Find the selected text (Mac)                      |
+| **Enter** / **⇧Enter** | In the find bar: next / previous match            |
+
 ## Browser pane, Mac app
 
 | Keys                      | Action                   |
@@ -57,6 +68,8 @@ Start code with three backticks on a line. Choose **Exit code block** or type th
 | **⌘R** / **⌘⇧R**          | Reload / hard reload     |
 | **⌘[** / **⌘]**           | Back / forward           |
 | **⌘F**                    | Find in page             |
+| **⌘G** / **⌘⇧G**          | Next / previous match    |
+| **⌘E**                    | Find the selected text   |
 | **⌘+** / **⌘−** / **⌘0**  | Zoom in, out, reset      |
 | **⌘P**                    | Print                    |
 | Arrows / **⇧** arrows     | Pane edge: 10 / 50 px    |
