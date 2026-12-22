@@ -50,11 +50,11 @@ export function spanText(ms: number | null): string {
 export function deliverySummary({ delivery }: AnalyticsSpend): string {
   if (delivery.merged === 0) return 'No pull request from your chats was merged in this range.';
   const merged = `${plural(delivery.merged, 'pull request')} from your chats merged.`;
-  if (delivery.costPerPullUsd === null) return `${merged} None has a known cost.`;
+  if (delivery.costPerPullUsd === null) return `${merged} None has a complete cost.`;
   const unpriced = delivery.merged - delivery.priced;
   const left =
     unpriced > 0
-      ? ` ${unpriced} had no known cost and ${unpriced === 1 ? 'is' : 'are'} left out.`
+      ? ` ${unpriced} had no complete cost and ${unpriced === 1 ? 'is' : 'are'} left out.`
       : '';
   return `${merged} Each cost ${usd(delivery.costPerPullUsd)} on average.${left}`;
 }

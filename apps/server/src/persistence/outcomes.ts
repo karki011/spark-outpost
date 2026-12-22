@@ -51,6 +51,14 @@ export async function outcomeRow(db: Queryable, runId: string): Promise<OutcomeR
   return rows[0] ?? null;
 }
 
+export async function lockOutcome(db: Queryable, runId: string): Promise<OutcomeRow> {
+  const { rows } = await db.query<OutcomeRow>(
+    'SELECT * FROM task_outcomes WHERE run_id = $1 FOR UPDATE',
+    [runId],
+  );
+  return rows[0]!;
+}
+
 export async function ensureOutcomeRow(
   db: Queryable,
   runId: string,

@@ -60,7 +60,8 @@ export function MergedPullsCard({ data }: { data: AnalyticsSpend }) {
           agents spent in that chat since its previous merge, shared equally when pull requests were
           open at the same time. It leaves out Jev and the chat that started a thread. Request to
           merge runs from the first message you sent for that work, and is blank when only
-          automation or another chat asked for it. On a subscription, amounts are list prices.
+          automation or another chat asked for it. If part of the work has no known cost, the pull
+          request is left out of the average. On a subscription, amounts are list prices.
         </p>
       </details>
     </ChartCard>

@@ -12,6 +12,7 @@ export interface PullWork {
   inWindow: boolean;
   startedAt: Date | null;
   costUsd: number | null;
+  unpricedRuns: number;
 }
 
 function openTogether(pulls: readonly PullWork[]): PullWork[][] {
@@ -34,6 +35,7 @@ function batches(pulls: readonly PullWork[]): PullWork[][] {
 }
 
 function batchCost(batch: readonly PullWork[]): number | null {
+  if (batch.some((pull) => pull.unpricedRuns > 0)) return null;
   const costs = batch.flatMap((pull) => (pull.costUsd === null ? [] : [pull.costUsd]));
   if (costs.length === 0) return null;
   return costs.reduce((sum, cost) => sum + cost, 0) / batch.length;

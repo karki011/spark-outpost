@@ -23,10 +23,10 @@ describe('merged pull request text', () => {
   it('says how many pull requests merged, their cost and what is left out', () => {
     expect(summary({})).toBe('No pull request from your chats was merged in this range.');
     expect(summary({ merged: 1 })).toBe(
-      '1 pull request from your chats merged. None has a known cost.',
+      '1 pull request from your chats merged. None has a complete cost.',
     );
     expect(summary({ merged: 3, priced: 2, costPerPullUsd: 1.5 })).toBe(
-      '3 pull requests from your chats merged. Each cost $1.50 on average. 1 had no known cost and is left out.',
+      '3 pull requests from your chats merged. Each cost $1.50 on average. 1 had no complete cost and is left out.',
     );
   });
 });

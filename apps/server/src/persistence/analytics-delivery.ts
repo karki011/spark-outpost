@@ -15,6 +15,7 @@ interface PullWorkRow {
   in_window: boolean;
   started_at: Date | null;
   cost_usd: number | null;
+  unpriced_runs: number;
 }
 
 export async function mergedPullWork(
@@ -35,9 +36,13 @@ export async function mergedPullWork(
      )
      SELECT m.conversation_id, m.owner || '/' || m.repo AS repo, m.number, m.title, m.url,
        COALESCE(m.pull_created_at, m.created_at) AS opened_at, m.merged_at, m.in_window,
-       work.cost_usd, first.started_at
+       work.cost_usd, work.unpriced_runs, first.started_at
      FROM merged m CROSS JOIN LATERAL (
-       SELECT sum(r.cost_usd)::float8 AS cost_usd FROM runs r
+       SELECT sum(r.cost_usd)::float8 AS cost_usd,
+         count(*) FILTER (WHERE r.cost_usd IS NULL AND r.status = 'succeeded'
+           AND NOT EXISTS (SELECT 1 FROM runs ch WHERE ch.parent_run_id = r.id))::int
+           AS unpriced_runs
+       FROM runs r
        WHERE r.conversation_id = m.conversation_id AND r.created_at <= m.merged_at
          AND (m.previous_merge IS NULL OR r.created_at > m.previous_merge)
      ) work CROSS JOIN LATERAL (
@@ -64,5 +69,6 @@ export async function mergedPullWork(
     inWindow: row.in_window,
     startedAt: row.started_at,
     costUsd: row.cost_usd,
+    unpricedRuns: row.unpriced_runs,
   }));
 }

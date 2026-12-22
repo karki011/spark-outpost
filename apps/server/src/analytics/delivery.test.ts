@@ -14,6 +14,7 @@ const pull = (number: number, overrides: Partial<PullWork> = {}): PullWork => ({
   inWindow: true,
   startedAt: at(0),
   costUsd: 3,
+  unpricedRuns: 0,
   ...overrides,
 });
 
@@ -73,6 +74,13 @@ describe('delivery', () => {
       pull(3, { openedAt: at(1), mergedAt: at(5), costUsd: 1 }),
     ]);
     expect(report.pulls.map((row) => row.costUsd)).toEqual([3, 3, 3]);
+  });
+
+  it('has no cost for pull requests whose shared work is partly unpriced', () => {
+    const partly = pull(2, { openedAt: at(3), mergedAt: at(6), costUsd: 1, unpricedRuns: 1 });
+    const other = pull(3, { conversationId: 'other', costUsd: 2 });
+    const report = delivery([pull(1), partly, other]);
+    expect(report).toMatchObject({ merged: 3, priced: 1, costPerPullUsd: 2 });
   });
 
   it('never shares between chats', () => {
