@@ -403,6 +403,8 @@ test('the main rail returns to the focused chat from GitHub', async ({ page }) =
   await expect(shortcuts.last()).toBeInViewport();
   await back.click();
   await expect(side).toBeVisible();
+  await expect(shortcuts).toHaveCount(5);
+  await expect(shortcuts.first()).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('header.chat-head h1')).toHaveText('Reconcile session counts');
 });
 
@@ -422,6 +424,19 @@ test('a recent chat opens directly from the main rail', async ({ page }) => {
   await recent.press('Enter');
   await expect(side).toBeVisible();
   await expect(page.locator('header.chat-head h1')).toHaveText(title);
+  const blobs = page.locator('.rail .recent-chats button');
+  await expect(blobs).toHaveCount(5);
+  await expect(blobs.last()).toBeInViewport();
+  await capture(page, 'camps-recent');
+  await side.getByRole('button', { name: /^Lookout/ }).click();
+  await expect(blobs).toHaveCount(5);
+  await blobs.first().click();
+  await expect(page.locator('header.chat-head h1')).toHaveText(title);
+  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  await expect(blobs).toHaveCount(5);
+  await blobs.nth(1).click();
+  await expect(side).toBeVisible();
+  await expect(page.locator('header.chat-head h1')).not.toHaveText(title);
 });
 
 test('recent chats reveal the floating drawer and preserve the docked preference', async ({
