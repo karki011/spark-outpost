@@ -336,7 +336,7 @@ test.describe('update preview flow', () => {
 
     await blob(page).click();
     await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
-    await expect(blob(page)).toHaveText('…');
+    await expect(blob(page)).toHaveText('Installing');
     await expect(blob(page)).toBeDisabled();
     await expect(blob(page)).toHaveClass(/installing/);
 
@@ -381,7 +381,7 @@ test.describe('update preview flow', () => {
     await expect(blob(page)).toHaveText('Restart');
     await blob(page).click();
     await page.getByRole('button', { name: 'Restart when idle', exact: true }).click();
-    await expect(blob(page)).toHaveText('…');
+    await expect(blob(page)).toHaveText('Installing');
     expect(await desktopCalls(page)).toEqual([['install'], ['install'], ['install']]);
   });
 
