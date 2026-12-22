@@ -51,3 +51,18 @@ it.each([0, 1000])('releases the profile tooltip when usage arrives after %i ms'
   });
   expect(escape.defaultPrevented).toBe(false);
 });
+
+it('cancels a pending rail tooltip without consuming Escape', () => {
+  vi.useFakeTimers();
+  render(
+    <PlanRing name="Sam" open={vi.fn()} readings={[]} now={new Date()}>
+      Sam
+    </PlanRing>,
+  );
+  fireEvent.pointerOver(screen.getByRole('button'), { pointerType: 'mouse' });
+  expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});
