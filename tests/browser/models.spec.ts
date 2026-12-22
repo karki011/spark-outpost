@@ -132,14 +132,16 @@ test('Models is one short list per provider and a row opens for the details', as
   await expect(tagsOf(modelRow(list, 'Opus 5.5'))).toHaveText(['default', 'Heavy work']);
   await expect(tagsOf(modelRow(list, 'Haiku 4.5'))).toHaveText(['Retiring Oct 15']);
 
-  const notOffered = claude.locator('details').filter({ hasText: 'Not offered (4)' });
+  const notOffered = claude.locator('details').filter({ hasText: 'Not offered (6)' });
   const hidden = claude.getByRole('list', { name: 'Claude models not offered' });
   await expect(hidden).toBeHidden();
-  await notOffered.getByText('Not offered (4)').focus();
+  await notOffered.getByText('Not offered (6)').focus();
   await page.keyboard.press('Enter');
   await expect(hidden.locator('.mc-name')).toHaveText([
     'Haiku 5.5',
     'Sonnet 5.5',
+    'Sonnet 5.6',
+    'Opus 5.6',
     'Fable 5.1',
     'Fable 5.2',
   ]);
@@ -339,7 +341,7 @@ test('nothing on the Models tab scrolls sideways at 1280 by 800', async ({ page 
   await page.setViewportSize({ width: 1280, height: 800 });
   const dialog = await openModels(page);
   const claude = dialog.getByRole('region', { name: 'Claude' });
-  await claude.getByText('Not offered (4)').click();
+  await claude.getByText('Not offered (6)').click();
   await claude.getByRole('button', { name: /^Sonnet 5 / }).click();
   await expect(claude.locator('.mc-facts').first()).toBeVisible();
   await expectNoSidewaysScroll(page);
@@ -390,7 +392,7 @@ test('provider chips filter the cards, work from the keyboard and are remembered
   const chips = dialog.getByRole('radiogroup', { name: 'Show models from' });
   const regions = dialog.getByRole('region');
   await expect(regions).toHaveCount(3);
-  await expect(chips.getByRole('radio', { name: /^Claude\s*7 models$/ })).toBeVisible();
+  await expect(chips.getByRole('radio', { name: /^Claude\s*9 models$/ })).toBeVisible();
 
   await chips.getByRole('radio', { name: /^Codex/ }).click();
   await expect(chips.getByRole('radio', { name: /^Codex/ })).toBeChecked();
