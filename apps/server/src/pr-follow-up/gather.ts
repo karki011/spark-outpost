@@ -99,6 +99,7 @@ export interface PullFacts {
   base: string | null;
   author: string | null;
   createdAt: string | null;
+  mergedAt: string | null;
   additions: number | null;
   deletions: number | null;
   mergeState: string | null;
@@ -131,6 +132,7 @@ export async function readPullFacts(
     base: pull.base?.ref ?? null,
     author: pull.user?.login ?? null,
     createdAt: pull.created_at ?? null,
+    mergedAt: pull.merged_at ?? null,
     additions: pull.additions ?? null,
     deletions: pull.deletions ?? null,
     mergeState: pull.mergeable_state ?? null,

@@ -57,6 +57,9 @@ export function reopenedPull<T extends TrackedPull>(pull: T): T {
   };
 }
 
+const dateOr = (value: string | null, known: Date | null | undefined) =>
+  value ? new Date(value) : (known ?? null);
+
 export function withFacts<T extends TrackedPull>(pull: T, facts: PullFacts): T {
   const head = facts.head ?? pull.branch;
   return {
@@ -70,6 +73,8 @@ export function withFacts<T extends TrackedPull>(pull: T, facts: PullFacts): T {
     branch: head,
     followUp: pull.followUp && head === pull.branch,
     statusReason: null,
+    pullCreatedAt: dateOr(facts.createdAt, pull.pullCreatedAt),
+    mergedAt: dateOr(facts.mergedAt, pull.mergedAt),
   };
 }
 

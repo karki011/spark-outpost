@@ -71,6 +71,15 @@ describe('analytics text alternatives', () => {
       finishedTasks: 2,
       costPerGoodUsd: null,
       resume: { resumedRuns: 0, sessionRuns: 0, cachedTokens: 0, savedUsd: 0 },
+      delivery: {
+        merged: 0,
+        priced: 0,
+        costUsd: 0,
+        costPerPullUsd: null,
+        medianWorkMs: null,
+        medianOpenMs: null,
+        pulls: [],
+      },
     };
     expect(taskCostSummary(spend)).toBe(
       '2 finished turns, none with a known cost yet. No turn had a good outcome yet.',

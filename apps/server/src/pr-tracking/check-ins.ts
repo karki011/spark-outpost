@@ -279,7 +279,8 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
       `UPDATE pr_watches SET checks=$2, review=$3, details=$4, failing_checks=$5,
       head_sha=$6,pr_state=$7,draft=$8,last_error=$9,poll_problem=$10,last_polled_at=$11,
       clean_since=CASE WHEN $14 THEN clean_since END,
-      phase=$12,doing=$13,updated_at=now() WHERE id=$1`,
+      phase=$12,doing=$13,pull_created_at=COALESCE($15,pull_created_at),
+      merged_at=COALESCE($16,merged_at),updated_at=now() WHERE id=$1`,
       [
         pull.id,
         snapshot.checks,
@@ -295,6 +296,8 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
         lifecycle.phase,
         lifecycle.doing,
         !!keepClean,
+        snapshot.pullCreatedAt ?? null,
+        snapshot.mergedAt ?? null,
       ],
     );
     if (locked.cleanSince && !keepClean) await notifyAttention(client, locked.conversationId);

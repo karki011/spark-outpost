@@ -47,6 +47,8 @@ export interface TrackedPull extends PullAddress {
   checkIn?: CheckState | null;
   checkRemovedId?: string | null;
   rateLimitUntil?: Date | null;
+  pullCreatedAt?: Date | null;
+  mergedAt?: Date | null;
   id: string;
   workspaceId: string;
   conversationId: string;
@@ -97,6 +99,8 @@ export interface PullRow {
   check_in?: unknown;
   check_removed_id?: string | null;
   rate_limit_until?: Date | null;
+  pull_created_at?: Date | null;
+  merged_at?: Date | null;
   id: string;
   workspace_id: string;
   conversation_id: string;
@@ -156,6 +160,8 @@ export function toTrackedPull(row: PullRow): TrackedPull {
   return {
     checkRemovedId: row.check_removed_id ?? null,
     rateLimitUntil: row.rate_limit_until ?? null,
+    pullCreatedAt: row.pull_created_at ?? null,
+    mergedAt: row.merged_at ?? null,
     checkIn: row.check_in ? checkState.parse(row.check_in) : null,
     id: row.id,
     workspaceId: row.workspace_id,
@@ -351,6 +357,7 @@ export async function savePull(db: Queryable, pull: TrackedPull): Promise<void> 
        status_reason = $21, follow_up = $22, details = $23, poll_problem = $24, additions = $25,
        deletions = $26, refresh_requested = $27, clean_head_sha = $28, clean_since = $29,
        known_reviewers = $30, quiet_head = $31, merge_round_for = $32,
+       pull_created_at = COALESCE($33, pull_created_at), merged_at = COALESCE($34, merged_at),
        updated_at = now()
      WHERE id = $1`,
     [
@@ -386,6 +393,8 @@ export async function savePull(db: Queryable, pull: TrackedPull): Promise<void> 
       pull.knownReviewers,
       pull.quietHead,
       pull.mergeRoundFor,
+      pull.pullCreatedAt ?? null,
+      pull.mergedAt ?? null,
     ],
   );
 }

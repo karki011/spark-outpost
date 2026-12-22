@@ -306,6 +306,10 @@
   line-height: 1.55;
 }
 
+.an-table a {
+  color: var(--accent-text);
+}
+
 .an-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));

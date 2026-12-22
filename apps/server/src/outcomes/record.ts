@@ -5,7 +5,7 @@ import {
   type SaveFeedback,
   type TurnOutcome,
 } from '@spark-outpost/contracts';
-import type { Queryable } from '../persistence/db.ts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { loadTurn, turnFacts, type TurnRow } from '../persistence/outcome-facts.ts';
 import {
   askedInTask,
@@ -13,10 +13,13 @@ import {
   ensureOutcomeRow,
   insertSignals,
   keptOf,
+  lockOutcome,
   markCommitChecked,
   markSettled,
+  mergedPullOf,
   outcomeRow,
   outcomeSignals,
+  reopenForMerge,
   saveFeedback,
   saveKeptContent,
   saveScore,
@@ -101,14 +104,46 @@ async function checkCommit(db: Queryable, turn: TurnRow, row: OutcomeRow, now: D
   ]);
 }
 
+async function recordMerge(db: Queryable, runId: string): Promise<void> {
+  const pull = await mergedPullOf(db, runId);
+  if (!pull) return;
+  await reopenForMerge(db, runId);
+  await insertSignals(db, runId, [
+    {
+      kind: 'pr_merged',
+      polarity: polarityOf('pr_merged'),
+      source: 'pr',
+      at: pull.mergedAt,
+      detail: { url: pull.url },
+    },
+  ]);
+}
+
 function settled(row: OutcomeRow, signals: SignalKinds, now: Date): boolean {
   const kept = keptOf(row);
   if (!kept) return true;
   return committedOrReverted(signals) || commitWatchOver(kept, now);
 }
 
-export async function refreshOutcome(
+async function scoreAndSettle(
   db: Queryable,
+  runId: string,
+  windowClosed: boolean,
+  now: Date,
+): Promise<TurnOutcome> {
+  const row = await lockOutcome(db, runId);
+  const signals = await outcomeSignals(db, runId);
+  await saveScore(
+    db,
+    runId,
+    scoreOutcome(signals, row.rating === 'up' || row.rating === 'down' ? row.rating : null),
+  );
+  if (windowClosed && settled(row, signals, now)) await markSettled(db, runId);
+  return toTurnOutcome((await outcomeRow(db, runId))!, signals);
+}
+
+export async function refreshOutcome(
+  db: Db,
   workspaceId: string,
   runId: string,
   options: OutcomeOptions = {},
@@ -121,12 +156,13 @@ export async function refreshOutcome(
   const kind = outcomeKind(facts);
   await ensureOutcomeRow(db, runId, turn.task_id, kind);
   await insertSignals(db, runId, deriveSignals(facts, now));
-  let row = (await outcomeRow(db, runId))!;
+  await recordMerge(db, runId);
+  const row = (await outcomeRow(db, runId))!;
   if (options.checkCommits && commitDue(row, await outcomeSignals(db, runId), now)) {
     await checkCommit(db, turn, row, now);
   }
-  const signals = await outcomeSignals(db, runId);
   if (!row.prompt_decided_at) {
+    const signals = await outcomeSignals(db, runId);
     const prompt = feedbackPrompt({
       kind,
       succeeded: facts.status === 'succeeded',
@@ -138,20 +174,13 @@ export async function refreshOutcome(
     });
     await decidePrompt(db, runId, prompt);
   }
-  row = (await outcomeRow(db, runId))!;
-  await saveScore(
-    db,
-    runId,
-    scoreOutcome(signals, row.rating === 'up' || row.rating === 'down' ? row.rating : null),
+  return withTransaction(db, (client) =>
+    scoreAndSettle(client, runId, followUpWindowClosed(facts, now), now),
   );
-  if (followUpWindowClosed(facts, now) && settled(row, signals, now)) {
-    await markSettled(db, runId);
-  }
-  return toTurnOutcome((await outcomeRow(db, runId))!, signals);
 }
 
 export async function recordFeedback(
-  db: Queryable,
+  db: Db,
   workspaceId: string,
   runId: string,
   request: SaveFeedback,
