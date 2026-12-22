@@ -155,6 +155,7 @@ export async function prepareTurnSession(
         replacedReason: output.freshReason ?? RESUME_REASONS.replaced,
         agentTitle: output.title ?? null,
         promptHash: output.continued ? null : promptHash,
+        forgetsPrompt: output.continued && promptHash !== null && promptHash !== stored?.promptHash,
       });
       if (opened === 'taken') return;
       rowId = opened.rowId;

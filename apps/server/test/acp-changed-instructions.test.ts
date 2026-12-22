@@ -91,6 +91,26 @@ describe('changed chat instructions on a live session', { timeout: 30_000 }, () 
     expect(after.text).not.toContain(FEATURE);
   });
 
+  it('corrects them when they change back after the turn that carried them was stopped', async () => {
+    const { target } = claudeChat();
+    await send(target, { spark: told(MAIN) });
+    const stop = new AbortController();
+    await send(target, {
+      prompt: '#slow',
+      spark: told(FEATURE),
+      signal: stop.signal,
+      onOutput: (output) => {
+        if (output.kind === 'text_delta') stop.abort();
+      },
+    });
+
+    const back = await send(target, { spark: told(MAIN) });
+    const after = await send(target, { spark: told(MAIN) });
+
+    expect(timesIn(back.text, MAIN)).toBe(1);
+    expect(after.text).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+  });
+
   it('sends them before a slash command, which stays last so it still runs', async () => {
     const { target, log } = claudeChat();
     await send(target, { spark: told(MAIN) });

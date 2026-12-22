@@ -100,10 +100,12 @@ export interface Send {
 function afterTurn(
   before: StoredSession | null,
   opened: StoredSession | null,
-  unfinished: boolean,
+  end: 'finished' | 'stopped' | 'compacted',
 ): StoredSession | null {
   if (!opened || before?.sessionId !== opened.sessionId) return opened ?? before;
-  const promptHash = unfinished ? before.promptHash : (opened.promptHash ?? before.promptHash);
+  const told = opened.promptHash ?? before.promptHash;
+  const afterStop = told === before.promptHash ? told : undefined;
+  const promptHash = { finished: told, stopped: afterStop, compacted: before.promptHash }[end];
   const { sessionId, cwd, additionalDirectories } = opened;
   return { sessionId, cwd, additionalDirectories, ...(promptHash ? { promptHash } : {}) };
 }
@@ -139,7 +141,8 @@ export async function send(target: Chat, send: Send = {}) {
     outputs.push(output);
     send.onOutput?.(output);
   }
-  const unfinished = send.compacts === true || send.signal?.aborted === true;
-  target.session = afterTurn(target.session, sessionOf(outputs), unfinished);
+  const stopped = send.signal?.aborted ? 'stopped' : 'finished';
+  const end = send.compacts ? 'compacted' : stopped;
+  target.session = afterTurn(target.session, sessionOf(outputs), end);
   return { outputs, text: replyText(outputs) };
 }

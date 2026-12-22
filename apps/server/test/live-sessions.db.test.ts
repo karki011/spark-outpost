@@ -115,6 +115,29 @@ async function say(conversationId: string, content: string, agentMode: string | 
   return settled(sent.run.id);
 }
 
+const BEFORE_REPLY = '#hang #settle';
+const MID_REPLY = '#slow';
+
+async function begunRun(conversationId: string, content: string) {
+  const sent = await sendUserMessage(
+    t.db,
+    conversationId,
+    { id: randomUUID(), content },
+    { provider: agent },
+  );
+  const begins = content === MID_REPLY ? 'TEXT_MESSAGE_CONTENT' : 'REASONING_START';
+  await eventually(async () =>
+    (await storedEvents(t.db, sent.run.id)).some((event) => event.type === begins),
+  );
+  return sent.run.id;
+}
+
+async function stopMidway(conversationId: string, content: string) {
+  const runId = await begunRun(conversationId, content);
+  await stopRun(t.db, runId);
+  expect((await settled(runId)).status).toBe('cancelled');
+}
+
 async function chat() {
   return (await createConversation(t.db, t.workspaceId, randomUUID())).id;
 }
@@ -238,17 +261,7 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
     expect((await say(conversationId, 'one')).status).toBe('succeeded');
     await updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' });
 
-    const sent = await sendUserMessage(
-      t.db,
-      conversationId,
-      { id: randomUUID(), content: '#hang #settle' },
-      { provider: 'claude' },
-    );
-    await eventually(async () =>
-      (await storedEvents(t.db, sent.run.id)).some((event) => event.type === 'REASONING_START'),
-    );
-    await stopRun(t.db, sent.run.id);
-    expect((await settled(sent.run.id)).status).toBe('cancelled');
+    await stopMidway(conversationId, BEFORE_REPLY);
     await say(conversationId, 'three');
 
     const replies = (await getConversationDetail(t.db, conversationId))!.messages
@@ -256,6 +269,58 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
       .map((message) => message.content);
     expect(replies.at(-1)).toContain(CHANGED_INSTRUCTIONS_HEADING);
     expect(replies.at(-1)).toContain('End every reply: Over.');
+  });
+
+  it.each([
+    ['claude', 'mid-reply', MID_REPLY],
+    ['claude', 'before a reply', BEFORE_REPLY],
+    ['codex', 'mid-reply', MID_REPLY],
+  ] as const)(
+    'tells %s the first instructions again when they come back after a turn with others stopped %s',
+    async (provider, _, content) => {
+      agent = provider;
+      begin();
+      const conversationId = await chat();
+      const instruct = (agentInstructions: string) =>
+        updateProfile(t.db, t.workspaceId, { agentInstructions });
+      await instruct('End every reply: Out.');
+      expect((await say(conversationId, 'one')).status).toBe('succeeded');
+      await instruct('End every reply: Over.');
+      await stopMidway(conversationId, content);
+      await instruct('End every reply: Out.');
+      await say(conversationId, 'three');
+      await say(conversationId, 'four');
+
+      const replies = (await getConversationDetail(t.db, conversationId))!.messages
+        .filter((message) => message.role === 'assistant')
+        .map((message) => message.content);
+      expect(replies.at(-2)).toContain(CHANGED_INSTRUCTIONS_HEADING);
+      expect(replies.at(-2)).toContain('End every reply: Out.');
+      expect(replies.at(-1)).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+    },
+  );
+
+  it('forgets which instructions the session was told while a turn with new ones runs', async () => {
+    begin();
+    const conversationId = await chat();
+    const told = async () => {
+      const { rows } = await t.db.query<{ prompt_hash: string | null }>(
+        'SELECT prompt_hash FROM provider_sessions WHERE conversation_id = $1',
+        [conversationId],
+      );
+      return rows.map((row) => row.prompt_hash);
+    };
+    await say(conversationId, 'one');
+    const first = await told();
+    expect(first).toEqual([expect.any(String)]);
+    await stopMidway(conversationId, MID_REPLY);
+    expect(await told()).toEqual(first);
+
+    await updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' });
+    const runId = await begunRun(conversationId, MID_REPLY);
+    expect(await told()).toEqual([null]);
+    await stopRun(t.db, runId);
+    await settled(runId);
   });
 
   it('records the agent continuing on its own as a run of its own', async () => {

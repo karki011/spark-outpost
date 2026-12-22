@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -148,6 +149,35 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     expect(changedParts(before, await keyOf({ mode: 'ask' }))).toEqual(['files']);
     expect(changedParts(before, await keyOf({ publishes: false }))).toEqual(['cannotPush']);
     expect(changedParts(before, await keyOf({ planning: true }))).toEqual(['session']);
+  });
+
+  it('restarts Claude when the git folder of a camp folder moves outside it, not for a branch', async () => {
+    const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args]);
+    const elsewhere = join(dir, 'elsewhere');
+    const project = join(dir, 'project');
+    await Promise.all([mkdir(elsewhere), mkdir(project)]);
+    git(project, 'init', '-q');
+    git(elsewhere, 'init', '-q');
+    const author = ['-c', 'user.name=Sam', '-c', 'user.email=sam@example.com'];
+    git(elsewhere, ...author, 'commit', '-q', '--allow-empty', '-m', 'first');
+    const base = {
+      session: { workdir: join(dir, 'chat') },
+      projectRoots: [project],
+      mode: 'do',
+      approvals: { review: async () => ({ outcome: 'cancelled', note: '' }) },
+      changesProject: true,
+      publishes: true,
+    } as unknown as Partial<ProviderTurn>;
+    const keyNow = async () => (await planLaunch(options, turn(base), false)).key;
+
+    const before = await keyNow();
+    await rm(project, { recursive: true });
+    git(elsewhere, 'worktree', 'add', '-q', '-b', 'moved', project);
+    const moved = await keyNow();
+    git(project, 'checkout', '-q', '-b', 'feature');
+
+    expect(changedParts(before, moved)).toEqual(['gitControl']);
+    expect(changedParts(moved, await keyNow())).toEqual([]);
   });
 
   it('starts the agent in the sandbox under the run of the checkout it works in', async () => {
