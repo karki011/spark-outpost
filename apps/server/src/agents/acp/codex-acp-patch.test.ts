@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CODEX_DO_MODE, codexPermissionProfiles } from './codex-permissions.ts';
 
 describe('the codex-acp patch', () => {
@@ -185,6 +185,55 @@ describe('the codex-acp patch', () => {
     expect(files.indexOf('ApprovalOptionId.Decline')).toBeGreaterThan(-1);
     expect(files.indexOf('ApprovalOptionId.Decline')).toBeLessThan(
       files.indexOf('ApprovalOptionId.Cancel'),
+    );
+  });
+
+  it('says that a command approved on a card was left running, though it started without a process', async () => {
+    const start = source.indexOf('var LIVE_POLL_MS');
+    const end = source.indexOf('// src/CodexSessionCompactions.ts', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const BackgroundTasks = new Function(
+      'JETBRAINS_META_KEY',
+      'AIR_META_KEY',
+      'AIR_ASYNC_TASKS_KEY',
+      'AIR_ASYNC_TASKS_BACKGROUNDED_KEY',
+      `${source.slice(start, end)}\nreturn CodexBackgroundTasks;`,
+    )('jetbrains', 'air', 'asyncTasks', 'backgrounded') as new (
+      enabled: boolean,
+      rootSessionId: string,
+      appServer: object,
+      session: object,
+    ) => {
+      handleNotification(notification: object, sessionId: string): Promise<void>;
+    };
+    const updates: { sessionUpdate: string; toolCallId?: string }[] = [];
+    let listed: object[] = [];
+    const tasks = new BackgroundTasks(
+      true,
+      'root',
+      {
+        backgroundTerminalPages: async function* () {
+          yield listed;
+        },
+      },
+      { update: async (update: (typeof updates)[number]) => void updates.push(update) },
+    );
+    const started = (item: object) =>
+      tasks.handleNotification(
+        { method: 'item/started', params: { threadId: 'root', turnId: 't', item } },
+        'root',
+      );
+    const command = { id: 'c', command: 'sh slow.sh', cwd: '/camp' };
+    await started({ ...command, type: 'commandExecution', processId: null });
+    expect(updates).toEqual([]);
+    listed = [{ ...command, itemId: 'c', processId: '7' }];
+    await started({ id: 'w', type: 'collabAgentToolCall' });
+    await vi.waitFor(() =>
+      expect(updates).toMatchObject([
+        { sessionUpdate: 'tool_call_update', toolCallId: 'c' },
+        { sessionUpdate: 'async_task_spawned', toolCallId: 'c' },
+      ]),
     );
   });
 });

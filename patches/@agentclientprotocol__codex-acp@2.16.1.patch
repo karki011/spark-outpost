@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..d72aecb77bce662eb56b68f6c6b295cda0b54048 100755
+index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c68b07f4b 100755
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -36588,6 +36588,22 @@ var AgentMode = class _AgentMode {
@@ -206,6 +206,15 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..d72aecb77bce662eb56b68f6c6b295cd
      decisionOption(
        ApprovalOptionId.Cancel,
        "No, and tell Codex what to do differently",
+@@ -54940,7 +54946,7 @@ var CodexBackgroundTasks = class {
+       if (item.type === "commandExecution") {
+         const modelCommand = this.reportsStandard(sessionId) && (item.source === "agent" || item.source === "unifiedExecStartup");
+         const processId = item.processId ?? null;
+-        if (processId === null && !modelCommand) return;
++        if (processId === null && !modelCommand && !this.enabled) return;
+         const task = this.remember(threadId, sessionId, {
+           itemId: item.id,
+           processId,
 @@ -58509,8 +58515,17 @@ You have been logged out. Please try again.`);
          return { outcome: "injected" };
        }

@@ -2,7 +2,7 @@ import type { Approval, RunEvent } from '@spark-outpost/contracts';
 import { describe, expect, it } from 'vitest';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { runEvents } from './run-events.ts';
-import { releasingBeforeCards, settlesLeadWord } from './word-release.ts';
+import { createWordRelease, settlesLeadWord } from './word-release.ts';
 
 const command = { kind: 'command_started', id: 'c', command: 'ls', cwd: null, live: true } as const;
 
@@ -32,20 +32,24 @@ describe('cards', () => {
   const card = (payload: object) =>
     runEvents.approvalRequested({ id: 'a', payload } as unknown as Approval);
 
-  async function orderOf(event: RunEvent) {
+  function recorded() {
     const order: string[] = [];
-    const append = releasingBeforeCards(
+    const words = createWordRelease(
       async () => {
         order.push('event');
         return 7;
       },
       {
-        releaseWord: async () => {
-          order.push('word');
-        },
+        releaseWord: async () => void order.push('word'),
+        write: async () => void order.push('text'),
       },
     );
-    expect(await append(event)).toBe(7);
+    return { order, words };
+  }
+
+  async function orderOf(event: RunEvent) {
+    const { order, words } = recorded();
+    expect(await words.append(event)).toBe(7);
     return order;
   }
 
@@ -56,5 +60,32 @@ describe('cards', () => {
   it("leaves it for a sub-agent's card and any other event", async () => {
     expect(await orderOf(card({ subagent: 's' }))).toEqual(['event']);
     expect(await orderOf(runEvents.stepStarted('Reading'))).toEqual(['event']);
+  });
+
+  it('shows the last word of text that arrives while a card is open, whatever started before it', async () => {
+    const { order, words } = recorded();
+    const text = { kind: 'text_delta', delta: 'Which colour?' } as const;
+    await words.write(text);
+    await words.append(card({}));
+    await words.before(command);
+    await words.write(text);
+    expect(order).toEqual(['text', 'word', 'event', 'word', 'text', 'word']);
+  });
+
+  it("does not wait for the answer to one of Spark's own confirm cards, which is never recorded", async () => {
+    const { order, words } = recorded();
+    const confirm = { id: 'a', kind: 'spark_action', payload: {} } as unknown as Approval;
+    await words.append(runEvents.approvalRequested(confirm));
+    await words.write({ kind: 'text_delta', delta: 'Going on' });
+    expect(order).toEqual(['word', 'event', 'text']);
+  });
+
+  it('holds the last word again once every open card is answered', async () => {
+    const { order, words } = recorded();
+    await words.append(card({}));
+    await words.append(runEvents.approvalDecided({ id: 'a', payload: {} } as unknown as Approval));
+    order.length = 0;
+    await words.write({ kind: 'text_delta', delta: 'Going on' });
+    expect(order).toEqual(['text']);
   });
 });

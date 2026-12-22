@@ -34,7 +34,7 @@ import { createOutputQuiet } from './output-quiet.ts';
 import { watchTurn, type TurnWatchOptions } from './turn-watch.ts';
 import { guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
-import { releasingBeforeCards, settlesLeadWord } from './word-release.ts';
+import { createWordRelease } from './word-release.ts';
 import type { RunInput } from './run-input.ts';
 import { spendRecorder } from './run-metadata.ts';
 import { runEvents } from './run-events.ts';
@@ -198,7 +198,8 @@ export async function runAgentTurn(
       .catch((error: unknown) => console.error('Could not record run metrics', error));
   };
   const reply = createReplyText(append, secretValues, hidesTitleLine(input));
-  const appendCard = releasingBeforeCards(append, reply);
+  const words = createWordRelease(append, reply);
+  const appendCard = words.append;
   let turnSession: TurnSession | null = null;
   let assistantTurn: AssistantTurn | null = null;
   const ended = async (settled: TurnResult) => {
@@ -415,7 +416,7 @@ export async function runAgentTurn(
         continue;
       }
       options.onOutput?.(output);
-      if (settlesLeadWord(output)) await reply.releaseWord();
+      await words.before(output);
       await events.observe(output);
       if (isReport(output)) await store.recordReport(reported, output);
       if (output.kind === 'usage') await recordSpend(output);
@@ -426,7 +427,7 @@ export async function runAgentTurn(
       await recordPlanOutput(plans, output, input.projectRoots, secretValues);
       if (output.kind === 'session_settings') {
         for (const settled of await store.recordSessionSettings(lease.runId, output)) {
-          await append(runEvents.approvalDecided(settled)).catch(() => undefined);
+          await words.append(runEvents.approvalDecided(settled)).catch(() => undefined);
         }
       }
       if (output.kind === 'rail_flag') await rails?.record(output.flag);
@@ -440,7 +441,7 @@ export async function runAgentTurn(
       if (output.kind === 'web_read') {
         for (const label of output.labels) observations.record({ source: 'web_page', label });
       }
-      if (output.kind === 'text_delta') await reply.write(output);
+      if (output.kind === 'text_delta') await words.write(output);
       if (parking.observe(output)) await reply.flush();
       await commands.observe(output);
     }
