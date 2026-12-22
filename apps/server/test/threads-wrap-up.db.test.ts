@@ -279,6 +279,15 @@ describe('the wrap-up Spark sends a parent', () => {
     expect(await wrapUps()).toHaveLength(1);
   });
 
+  it('is sent for a single thread whose later turn ended before its report was written', async () => {
+    await finishTurn(t, api.runId, 'succeeded', 'Built it.\n\nResult: done');
+    await turnIn(t, api.id, 'succeeded');
+    await pass();
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await wrapUps()).toHaveLength(1);
+  });
+
   it('counts a reopened thread again while another thread is still open', async () => {
     const page = await startTask(t, await addThread(t, parent, 'Orders page'));
     await settleThread(t.db, { threadId: page.id, by: 'user', reason: null, approvalId: null });
