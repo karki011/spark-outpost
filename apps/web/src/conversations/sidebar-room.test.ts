@@ -63,9 +63,17 @@ describe('floatsSidebar', () => {
 });
 
 describe('dockedSideWidth', () => {
-  it('uses the saved width, capped at 36% of the window', () => {
+  it('tracks the docked CSS widths across laptop and compact breakpoints', () => {
+    expect(dockedSideWidth(null, 300, 1000)).toBe(248);
+    expect(dockedSideWidth(null, 300, 1001)).toBe(280);
+    expect(dockedSideWidth(null, 300, 1411)).toBe(280);
+    expect(dockedSideWidth(null, 300, 1412)).toBe(300);
+  });
+
+  it('caps the saved width at the responsive sidebar limit', () => {
     expect(dockedSideWidth(360, 300, 1600)).toBe(360);
     expect(dockedSideWidth(null, 300, 1600)).toBe(300);
-    expect(dockedSideWidth(400, 300, 1000)).toBe(360);
+    expect(dockedSideWidth(400, 300, 1000)).toBe(320);
+    expect(dockedSideWidth(480, 300, 1200)).toBe(432);
   });
 });

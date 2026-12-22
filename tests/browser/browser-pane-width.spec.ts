@@ -106,10 +106,10 @@ test('the browser pane drags from a 320 px page to nearly the whole window', asy
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(1440);
   await expect(page.locator('.bp-width')).toBeHidden({ timeout: 3000 });
 
+  await toggleHeaderPane(page, 'Browser');
+  await expect(handle).toBeHidden();
   await page.reload();
-  const show = page.getByRole('button', { name: 'Show work panel' });
-  await expect(show.or(handle)).toBeVisible();
-  if (await show.isVisible()) await show.click();
+  await toggleHeaderPane(page, 'Browser');
   await expect(handle).toBeVisible();
   await expect.poll(() => chatWidth(page)).toBe(300);
   await expect.poll(() => pageWidth(page)).toBe(widest);
