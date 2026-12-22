@@ -43,6 +43,7 @@ import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { spokenName } from './spoken-name.ts';
 import { ParentMark } from './ParentMark.tsx';
 import { PULL_REQUEST_LABELS, PullRequestMark } from './PullRequestMark.tsx';
+import { threadsNeedYouText } from './thread-parents.ts';
 import { parentMarkText } from './thread-tree.ts';
 
 interface ChatRowProps {
@@ -53,7 +54,8 @@ interface ChatRowProps {
   settling: boolean;
   flash: boolean;
   index: number;
-  nested?: boolean;
+  viewed?: boolean;
+  threadsNeedYou?: number;
   place?: string | undefined;
   parentShown?: boolean;
   campHome?: boolean;
@@ -73,8 +75,8 @@ function useRowStatus(chat: ConversationSummary, open: boolean): string {
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const { chat, selected, renaming, sortable, settling, flash } = props;
-  const { parentShown = true, campHome = false, nested = false } = props;
-  const parentNamed = parentShown || nested;
+  const { parentShown = true, campHome = false, viewed = selected } = props;
+  const { threadsNeedYou = 0 } = props;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
   const draggable = sortable && !renaming && !history;
@@ -95,13 +97,14 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   });
   const marquee = useMarquee(chat.title);
   const number = useContext(ChatNumbers)?.get(chat.id);
-  const state = rowState(chat, selected);
-  const status = useRowStatus(chat, selected);
+  const state = rowState(chat, viewed);
+  const status = useRowStatus(chat, viewed);
   const onScreen = useChatOnScreen(chat.id);
   const blob = chat.parent ? null : chatBlob(chat, onScreen);
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
-  const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
+  const ownMark = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
+  const markKind = threadsNeedYou > 0 ? 'needs' : ownMark;
   const mark = <StatusMark kind={markKind} />;
   const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
   const linked = leader ? null : chat.teammate;
@@ -121,7 +124,6 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     isDragging ? 'placeholder' : '',
     flash ? 'flash' : '',
     chat.pinnedAt ? 'pinned' : '',
-    nested ? 'nested' : '',
     markKind === 'needs' ? 'needs' : '',
   ].filter(Boolean);
   const pointerListeners = pointerStart(listeners, draggable);
@@ -168,7 +170,8 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     history && chat.autoArchivedDays ? archivedInactiveLine(chat.autoArchivedDays) : null;
   const title = shownChatTitle(chat.title);
   const note = newNote(status, unseen ? BLOB_LABELS[unseen] : null);
-  const described = [status, note].filter(Boolean).join('. ') || null;
+  const waiting = threadsNeedYou > 0 ? threadsNeedYouText(threadsNeedYou) : null;
+  const described = [status, waiting, note].filter(Boolean).join('. ') || null;
   const tooltip = [
     title,
     terminal ? 'Terminal session' : null,
@@ -178,16 +181,17 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     chat.titleSource === 'auto' ? 'Renamed by Spark' : null,
     chat.category ? categoryLabel(chat.category) : null,
     status,
+    waiting,
     chat.pullRequest ? PULL_REQUEST_LABELS[chat.pullRequest] : null,
     note,
-    showsFinishTime(chat, selected) ? null : recencyLabel(chat.updatedAt),
+    showsFinishTime(chat, viewed) ? null : recencyLabel(chat.updatedAt),
     autoArchived,
   ].filter(Boolean);
   const spoken = spokenName([
     title,
     chat.pullRequest && PULL_REQUEST_LABELS[chat.pullRequest],
-    parentNamed && chat.parent ? `thread of ${chat.parent.title}` : null,
-    parentNamed && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
+    parentShown && chat.parent ? `thread of ${chat.parent.title}` : null,
+    parentShown && chat.formerParent ? `was part of ${chat.formerParent.title}` : null,
     terminal && 'Terminal session',
     chat.match?.parts.map((part) => part.text).join(''),
     linked && `with ${linked.name}`,

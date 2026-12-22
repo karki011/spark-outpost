@@ -26,13 +26,30 @@ export function threadLine(row: ThreadRow, userStarted = false): string {
   return `“${row.title}” (${row.id}): ${THREAD_STATUS_WORDS[row.status]}${pull}${branch}${started}`;
 }
 
-export async function openThreadLines(db: Queryable, parentId: string): Promise<string[]> {
-  const open = (await threadRows(db, parentId)).filter(isOpenThread);
+function settledByUserLately(row: ThreadRow, now: Date): boolean {
+  return row.settled?.by === 'user' && now.getTime() - Date.parse(row.settled.at) < DAY_MS;
+}
+
+export function settledThreadLine(row: Pick<ThreadRow, 'id' | 'title' | 'reportedAt'>): string {
+  const when = row.reportedAt === null ? ' before it reported' : '';
+  return `“${row.title}” (${row.id}): the user settled it${when}; expect no more reports and do not start it again unless asked`;
+}
+
+export async function openThreadLines(
+  db: Queryable,
+  parentId: string,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const rows = await threadRows(db, parentId);
+  const open = rows.filter(isOpenThread);
   const byUser = await userStartedThreadIds(
     db,
     open.map((row) => row.id),
   );
-  return open.map((row) => threadLine(row, byUser.has(row.id)));
+  return [
+    ...open.map((row) => threadLine(row, byUser.has(row.id))),
+    ...rows.filter((row) => settledByUserLately(row, now)).map(settledThreadLine),
+  ];
 }
 
 export async function moveOpenThreads(

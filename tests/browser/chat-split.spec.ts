@@ -111,6 +111,17 @@ test('Option-click and Option-Enter open in split, and the close button leaves i
   await expect(left(page).getByRole('heading', { level: 1 })).toHaveText(LEFT);
 });
 
+test('Open full width keeps the right chat and closes the left one', async ({ page }) => {
+  await openChats(page);
+  await rowButton(page, RIGHT).click({ modifiers: ['Alt'] });
+  await composer(right(page)).fill('still typing');
+  await right(page).getByRole('button', { name: 'Open full width' }).click();
+  await expect(right(page)).toHaveCount(0);
+  await expect(left(page).getByRole('heading', { level: 1 })).toHaveText(RIGHT);
+  await expect(composer(left(page))).toHaveValue('still typing');
+  await expect(rowButton(page, LEFT)).not.toHaveAttribute('aria-current', 'page');
+});
+
 test('clicking or typing in a pane focuses it, the other dims and stays answerable', async ({
   page,
 }) => {

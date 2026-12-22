@@ -249,6 +249,12 @@ function Facts({ action }: { action: SparkAction }) {
     case 'pr_follow_up':
     case 'start_threads':
       return null;
+    case 'settle_thread':
+      return (
+        <dl className="sac-facts">
+          <Fact label="Why">{action.reason}</Fact>
+        </dl>
+      );
     case 'ask_spark':
       return <SparkJobFacts action={action} />;
   }

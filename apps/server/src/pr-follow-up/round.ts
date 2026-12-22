@@ -21,6 +21,7 @@ import {
   type Watch,
 } from '../persistence/pr-watches.ts';
 import { roundPlaceOf, standsApart } from '../persistence/round-places.ts';
+import { isSettledThread } from '../persistence/thread-settle.ts';
 import { getTaskShip } from '../persistence/task-ships.ts';
 import { pushedHead } from '../ship/published.ts';
 import { syncWithPull } from './branch-sync.ts';
@@ -38,6 +39,7 @@ import {
   mergeRoundKey,
   QUIET_LINE,
   roundLine,
+  SETTLED_LINE,
   splitRound,
 } from './rounds.ts';
 
@@ -109,6 +111,9 @@ export async function startRound(
       watch,
       'Needs you: Open this Terminal session to handle the pull request feedback.',
     );
+  }
+  if (await isSettledThread(deps.db, watch.conversationId)) {
+    return { ...watch, phase: 'watching', doing: SETTLED_LINE };
   }
   if (await chatBusy(deps, watch.conversationId)) {
     return { ...watch, phase: 'watching', doing: CHAT_BUSY_LINE };

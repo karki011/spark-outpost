@@ -10,9 +10,12 @@ import { insertChatWorktree } from '../src/persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { loadOrchestration } from '../src/persistence/orchestrations.ts';
 import { getRun } from '../src/persistence/runs.ts';
+import { reopenThread, settleThread } from '../src/persistence/thread-settle.ts';
+import { openPlans } from '../src/persistence/thread-plans.ts';
 import { sendRule, targetChat, turnStart } from '../src/threads/asks.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
+import { moveOpenThreads } from '../src/threads/open-threads.ts';
 import { publishScope, startBasis } from '../src/workflow/publish-context.ts';
 import { chatTarget, drainQueue } from '../src/workflow/queue-drain.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
@@ -20,7 +23,7 @@ import type { Worker } from '../src/workflow/worker.ts';
 import { linkedConversation, sendDo } from './approval-support.ts';
 import { fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { git, repoWithRemote, type TestRepo } from './ship-support.ts';
-import { addThread, turnIn } from './thread-fixtures.ts';
+import { addThread, emptyChat, turnIn } from './thread-fixtures.ts';
 import { asksOf, endTask, startTask, type StartedTask } from './thread-report-fixtures.ts';
 import { createTestDb, eventually, pinChatLevel, type TestDb } from './support.ts';
 import { connectAgents, startTurnWorker } from './turn-worker.ts';
@@ -82,8 +85,19 @@ async function wrapUps() {
   return asksOf(t, parent, 'wrap_up');
 }
 
+async function finishedBeside(title: string): Promise<string> {
+  const other = await startTask(t, await addThread(t, parent, title));
+  await endTask(t, other);
+  return other.id;
+}
+
+async function heldBehindFailure(): Promise<void> {
+  await addThread(t, parent, 'Orders page', { stackedOn: api.id });
+  await endTask(t, api, 'failed', '');
+}
+
 async function wrapUpRun(): Promise<string> {
-  await endTask(t, api);
+  await heldBehindFailure();
   await pass();
   await endParentTurns();
   expect(await drainQueue(t.db, parent, chatTarget(t.db))).toBe('sent');
@@ -161,6 +175,7 @@ describe('the wrap-up Spark sends a parent', () => {
   });
 
   it('waits for a message queued in a thread that reported, until its turn ends', async () => {
+    await finishedBeside('Orders page');
     await endTask(t, api);
     await addToQueue(t.db, api.id, { id: randomUUID(), content: 'Also rename the field.' });
 
@@ -179,11 +194,12 @@ describe('the wrap-up Spark sends a parent', () => {
   });
 
   it('waits for a message from the parent that asks for no reply, until its turn ends', async () => {
+    await finishedBeside('Orders page');
     await endTask(t, api);
     await pass();
     await endParentTurns();
-    await t.db.query('UPDATE threads SET wrapped_up_at = NULL WHERE conversation_id = $1', [
-      api.id,
+    await t.db.query('UPDATE threads SET wrapped_up_at = NULL WHERE parent_conversation_id = $1', [
+      parent,
     ]);
     await t.db.query(`DELETE FROM chat_asks WHERE kind = 'wrap_up'`);
     await messageAsk(t, { id: parent, title: 'Checkout rework' }, api.id, 'Rename the field.');
@@ -199,6 +215,7 @@ describe('the wrap-up Spark sends a parent', () => {
   });
 
   it('does not wait on a message that stays queued behind a failed turn', async () => {
+    await finishedBeside('Orders page');
     await endTask(t, api, 'failed', '');
     await addToQueue(t.db, api.id, { id: randomUUID(), content: 'Try again.' });
     await messageAsk(t, { id: parent, title: 'Checkout rework' }, api.id, 'Any news?');
@@ -213,12 +230,14 @@ describe('the wrap-up Spark sends a parent', () => {
   });
 
   it('is written once more for the threads added later, listing only those', async () => {
+    await finishedBeside('Orders page');
     await endTask(t, api);
     await pass();
     expect(await wrapUps()).toHaveLength(1);
     await endParentTurns();
 
     const docs = await startTask(t, await addThread(t, parent, 'Docs'));
+    await finishedBeside('Release notes');
     await pass();
     expect(await wrapUps()).toHaveLength(1);
     await endTask(t, docs);
@@ -229,10 +248,101 @@ describe('the wrap-up Spark sends a parent', () => {
     expect(all).toHaveLength(2);
     expect(all[1]!.body).not.toContain('“Orders API”');
     expect(all[1]!.body).toContain('“Docs”');
+    expect(all[1]!.body).toContain('“Release notes”');
+  });
+
+  it('is left out for threads run one at a time, whose reports say it all', async () => {
+    await endTask(t, api);
+    await pass();
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await wrapUps()).toEqual([]);
+    expect(await openPlans(t.db)).toEqual([]);
+
+    await finishedBeside('Docs');
+    await pass();
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(2);
+    expect(await wrapUps()).toEqual([]);
+  });
+
+  it('is sent for a single thread that worked on after its report', async () => {
+    await endTask(t, api);
+    await addToQueue(t.db, api.id, { id: randomUUID(), content: 'Also rename the field.' });
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await drainQueue(t.db, api.id, fakeTarget)).toBe('sent');
+    const [, queued] = await turnsOf(t, api.id);
+    await finishTurn(t, queued!.id, 'succeeded', 'Renamed.');
+    await pass();
+    await pass();
+    expect(await wrapUps()).toHaveLength(1);
+  });
+
+  it('is sent for a single thread whose later turn ended before its report was written', async () => {
+    await finishTurn(t, api.runId, 'succeeded', 'Built it.\n\nResult: done');
+    await turnIn(t, api.id, 'succeeded');
+    await pass();
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await wrapUps()).toHaveLength(1);
+  });
+
+  it('counts a reopened thread again while another thread is still open', async () => {
+    const page = await startTask(t, await addThread(t, parent, 'Orders page'));
+    await settleThread(t.db, { threadId: page.id, by: 'user', reason: null, approvalId: null });
+    await finishTurn(t, page.runId, 'cancelled');
+    await reopenThread(t.db, page.id);
+    await endTask(t, api);
+    await pass();
+    await pass();
+    const [wrapUp, ...more] = await wrapUps();
+    expect(more).toEqual([]);
+    expect(wrapUp!.body).toContain('“Orders page”');
+  });
+
+  it('starts nothing when the only open thread is settled and reopened', async () => {
+    await settleThread(t.db, { threadId: api.id, by: 'user', reason: null, approvalId: null });
+    await finishTurn(t, api.runId, 'cancelled');
+    await reopenThread(t.db, api.id);
+    await pass();
+    await pass();
+    expect(await wrapUps()).toEqual([]);
+  });
+
+  it('tells the chat continued from the parent when the only report went to the old one', async () => {
+    const next = await emptyChat(t, 'Checkout rework (continued)');
+    await moveOpenThreads(t.db, parent, next);
+    await endTask(t, api);
+    await pass();
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await wrapUps()).toEqual([]);
+    const [wrapUp, ...more] = await asksOf(t, next, 'wrap_up');
+    expect(more).toEqual([]);
+    expect(wrapUp!.body).toContain('“Orders API”');
+  });
+
+  it('is still sent for a single thread that ended without a report', async () => {
+    await t.db.query('UPDATE conversations SET archived_at = now() WHERE id = $1', [api.id]);
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toEqual([]);
+    expect(await wrapUps()).toHaveLength(1);
+  });
+
+  it('leaves out a settled thread, so the one left needs only its report', async () => {
+    const page = await startTask(t, await addThread(t, parent, 'Orders page'));
+    await settleThread(t.db, { threadId: page.id, by: 'user', reason: null, approvalId: null });
+    await finishTurn(t, page.runId, 'cancelled');
+    await endTask(t, api);
+    await pass();
+    await pass();
+    expect((await asksOf(t, parent, 'report')).map((report) => report.from.id)).toEqual([api.id]);
+    expect(await wrapUps()).toEqual([]);
   });
 
   it('starts its own turn after the report, never steered into a running one', async () => {
-    await endTask(t, api);
+    await heldBehindFailure();
     await pass();
 
     const [report] = await asksOf(t, parent, 'report');

@@ -58,7 +58,7 @@ import { ChatTicketChips } from './tickets/ChatTicketChips.tsx';
 import { useChatTickets } from './tickets/use-chat-tickets.ts';
 import { useChatWorkspace } from './project/use-chat-workspace.ts';
 import { useChatBrowserHome } from './project/chat-browser-home.ts';
-import { chatHeading, paneLabel, useChatPane } from './split/chat-pane.ts';
+import { chatHeading, useChatPane, usePaneLandmark } from './split/chat-pane.ts';
 import { ChatTitle } from './ChatTitle.tsx';
 import { ChatRail } from './rail/ChatRail.tsx';
 import { hasTodo } from '../todo/task-todo.ts';
@@ -268,7 +268,7 @@ export function ChatContent({
           onChanges: reviewChanges,
         }
       : null;
-  const Landmark = pane.landmark;
+  const { Landmark, landmarkProps } = usePaneLandmark(title);
   return (
     <ChatContexts
       viewChanges={viewChanges}
@@ -284,7 +284,7 @@ export function ChatContent({
       <FileSheetProvider>
         <Landmark
           ref={mainRef}
-          aria-label={paneLabel(pane, title)}
+          {...landmarkProps}
           className={rail.className}
           data-welcome={welcome || undefined}
           data-chat-links={conversationId + pane.idSuffix}
@@ -303,7 +303,7 @@ export function ChatContent({
                   heading={chatHeading(title, terminalSession || terminalDraft)}
                   draft={newSession}
                 />
-                <ChatHeadStatus chat={detail.data?.conversation} />
+                <ChatHeadStatus chat={detail.data?.conversation} onOpenChat={onOpenChat} />
                 <ChatTicketChips key={conversationId} chat={tickets} />
                 <div className="head-r">{tools}</div>
               </>

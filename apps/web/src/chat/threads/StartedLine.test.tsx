@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ThreadsStart } from '@spark-outpost/contracts';
-import { OpenThreadsContext, StartedLines } from './StartedLine.tsx';
+import { StartedLines } from './StartedLine.tsx';
 
-afterEach(cleanup);
-
+const PARENT = '11111111-1111-4111-8111-111111111111';
 const RUN = '44444444-4444-4444-8444-444444444444';
 const OTHER_RUN = '55555555-5555-4555-8555-555555555555';
 
@@ -18,54 +18,49 @@ const START: ThreadsStart = {
   notStarted: [{ title: 'Docs', reason: 'Its project folder is missing.' }],
 };
 
-describe('the line under the turn that started threads', () => {
-  it('names the threads, the held ones and the ones that did not start, and opens the tab', () => {
-    const open = vi.fn();
-    render(
-      <OpenThreadsContext value={open}>
-        <StartedLines onOpenChat={vi.fn()} starts={[START]} runIds={[RUN]} />
-      </OpenThreadsContext>,
-    );
-    expect(screen.getByText(/^Started 2 threads/).textContent).toBe(
-      'Started 2 threads: Payments API, E2E tests',
-    );
-    expect(screen.getByText('Held until what they wait for has reported: E2E tests')).toBeTruthy();
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise(() => {})),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function show(starts: readonly ThreadsStart[], runIds: readonly string[]) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <StartedLines parentId={PARENT} starts={starts} runIds={runIds} onOpenChat={vi.fn()} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('what stands under the turn that started threads', () => {
+  it('counts the threads and keeps what did not start in view', () => {
+    show([START], [RUN]);
+    expect(screen.getByRole('button').textContent).toContain('2 threads');
     expect(screen.getByRole('status').textContent).toBe(
       'Not started: Docs. Its project folder is missing.',
     );
-    const link = screen.getByRole('button', { name: 'Open the Threads tab' });
-    expect(link.textContent).toBe('Threads ›');
-    fireEvent.click(link);
-    expect(open).toHaveBeenCalledOnce();
   });
 
-  it('opens the selected chat directly by id, even when two threads share a title', () => {
-    const openChat = vi.fn();
-    const openTab = vi.fn();
-    const threads = START.threads.map((chat) => ({ ...chat, title: 'Payments' }));
-    render(
-      <OpenThreadsContext value={openTab}>
-        <StartedLines starts={[{ ...START, threads }]} runIds={[RUN]} onOpenChat={openChat} />
-      </OpenThreadsContext>,
-    );
-    const links = screen.getAllByRole('button', { name: 'Open thread chat: Payments' });
-    fireEvent.click(links[1]!);
-    expect(openChat).toHaveBeenCalledExactlyOnceWith(threads[1]!.id);
-    expect(openTab).not.toHaveBeenCalled();
+  it('keeps one line for a turn that started threads more than once', () => {
+    const later = { id: '66666666-6666-4666-8666-666666666666', title: 'Docs', held: false };
+    show([START, { ...START, threads: [START.threads[0]!, later], notStarted: [] }], [RUN]);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button').textContent).toContain('3 threads');
   });
 
   it('shows nothing under another turn', () => {
-    const { container } = render(
-      <StartedLines onOpenChat={vi.fn()} starts={[START]} runIds={[OTHER_RUN]} />,
-    );
-    expect(container.textContent).toBe('');
+    expect(show([START], [OTHER_RUN]).container.textContent).toBe('');
   });
 
   it('says only what did not start when nothing did', () => {
-    render(
-      <StartedLines onOpenChat={vi.fn()} starts={[{ ...START, threads: [] }]} runIds={[RUN]} />,
-    );
-    expect(screen.queryByText(/^Started/)).toBeNull();
+    show([{ ...START, threads: [] }], [RUN]);
+    expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByRole('status')).toBeTruthy();
   });
 });

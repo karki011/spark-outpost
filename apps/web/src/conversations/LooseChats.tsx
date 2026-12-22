@@ -10,7 +10,6 @@ import type { SidebarFolds } from './use-sidebar-folds.ts';
 export interface RowsOptions {
   sortable: boolean;
   enabled: boolean;
-  nested?: ReadonlySet<string>;
 }
 
 export type RenderRows = (

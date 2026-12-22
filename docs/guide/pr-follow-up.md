@@ -44,6 +44,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Limits
 
+- A [settled thread](threads.md#settle-a-thread) starts no rounds until you reopen it.
 - Unlimited rounds. No push or reply means **Stopped** until feedback or commits arrive.
 - Repeated CI failures or repeated disputed requests stop rounds.
 - Spark never force-pushes, rebases, merges, approves, dismisses reviews or adds reviewers.

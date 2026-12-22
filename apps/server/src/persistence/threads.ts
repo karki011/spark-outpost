@@ -205,7 +205,7 @@ export async function markThreadStarted(
   return changed(
     db,
     `UPDATE threads SET started_at = now(), task_ask_id = $2, wrapped_up_at = NULL
-     WHERE conversation_id = $1 AND started_at IS NULL`,
+     WHERE conversation_id = $1 AND started_at IS NULL AND settled_at IS NULL`,
     [conversationId, taskAskId],
   );
 }
@@ -408,6 +408,7 @@ async function rowsOf(
         report: piece.report,
         reportedAt: piece.reportedAt ? piece.reportedAt.toISOString() : null,
         ...(chat.thread.checkRunning ? { checkRunning: true } : {}),
+        ...(chat.thread.settled ? { settled: chat.thread.settled } : {}),
       },
     ];
   });

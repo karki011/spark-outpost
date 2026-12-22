@@ -3,6 +3,7 @@ import {
   reportBlocked,
   runStatusSchema,
   threadReportSchema,
+  threadSettledSchema,
   threadPullStateSchema,
   threadStatus,
   type ConversationSummary,
@@ -14,6 +15,7 @@ export const CHAT_TASK_QUEUED = `(
       OR EXISTS (
         SELECT 1 FROM chat_asks ask
         WHERE ask.to_conversation_id = c.id AND ask.delivered_as IS NULL
+          AND ask.settled_at IS NULL
       )
     )`;
 
@@ -32,6 +34,10 @@ export const CHAT_KEPT_CHANGES = `EXISTS (
 
 export const THREAD_REPORT = 'sc.report AS thread_report';
 
+export const THREAD_SETTLED = `CASE WHEN sc.settled_at IS NOT NULL THEN jsonb_build_object(
+      'at', to_char(sc.settled_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      'by', sc.settled_by, 'reason', sc.settle_reason, 'approvalId', sc.settle_approval_id) END`;
+
 export const THREAD_COLUMNS = `sc.position AS thread_position,
     sc.parent_conversation_id AS thread_parent_id,
     COALESCE(pc.title, sc.parent_title) AS thread_parent_title,
@@ -41,6 +47,7 @@ export const THREAD_COLUMNS = `sc.position AS thread_position,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_KEPT_CHANGES} END AS thread_kept_changes,
     CASE WHEN sc.conversation_id IS NOT NULL THEN ${CHAT_CHECK_STAGE} END AS thread_check_stage,
     ${THREAD_REPORT},
+    ${THREAD_SETTLED} AS thread_settled,
     (SELECT count(*)::int FROM threads piece
      WHERE piece.parent_conversation_id = c.id) AS thread_count`;
 
@@ -57,6 +64,7 @@ export interface ThreadSummaryRow {
   thread_kept_changes?: boolean | null;
   thread_report?: unknown;
   thread_check_stage?: unknown;
+  thread_settled?: unknown;
   thread_count?: number | null;
 }
 
@@ -91,7 +99,8 @@ function reviewRequestedBy(stored: unknown): boolean {
 export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFields {
   const count = row.thread_count ? { threadCount: row.thread_count } : {};
   if (row.thread_position === null || row.thread_position === undefined) return count;
-  const stage = checkStageLine(row.thread_check_stage);
+  const settled = threadSettledSchema.safeParse(row.thread_settled).data ?? null;
+  const stage = settled ? null : checkStageLine(row.thread_check_stage);
   const status = threadStatus({
     started: row.thread_started === true,
     archived: chat.archived,
@@ -103,12 +112,14 @@ export function threadFields(row: ThreadSummaryRow, chat: ChatState): ThreadFiel
     blocked: blockedBy(row.thread_report),
     reviewRequested: reviewRequestedBy(row.thread_report),
     checking: stage !== null,
+    settled: settled !== null,
   });
   const thread = {
     position: row.thread_position,
     status,
     ...(stage ? { stage } : {}),
-    ...(checkRunning(row.thread_check_stage) ? { checkRunning: true } : {}),
+    ...(!settled && checkRunning(row.thread_check_stage) ? { checkRunning: true } : {}),
+    ...(settled ? { settled } : {}),
   };
   return { ...count, ...parentOf(row), thread };
 }

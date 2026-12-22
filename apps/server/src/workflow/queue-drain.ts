@@ -15,6 +15,7 @@ import {
 } from '../persistence/chat-queue.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
+import { reopenThread } from '../persistence/thread-settle.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
 import { markRuleRetry } from '../persistence/spark-rules.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
@@ -282,6 +283,7 @@ export async function sendNow(
       annotations,
     });
     await assertMessageOwner(client, conversationId, request.id);
+    await reopenThread(client, conversationId);
     await rememberRemoteMessage(client, request.id);
     return 'steering';
   });

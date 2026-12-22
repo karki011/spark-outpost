@@ -33,7 +33,7 @@ export const SPARK_TOOL_STEPS: Readonly<Record<string, string>> = {
   spark_start_chat: 'Starting a chat',
   spark_hand_to_spark: 'Handing a job to a Spark',
   spark_send_to_chat: 'Sending a message to a chat',
-  spark_stop_chat: 'Stopping a chat',
+  spark_stop_chat: 'Stopping or settling a chat',
   spark_thread_result: 'Writing the thread’s report',
   spark_archive_chat: 'Archiving a chat',
   spark_answer_card: 'Answering a card',

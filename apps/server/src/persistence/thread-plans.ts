@@ -1,6 +1,8 @@
 import { threadProgress, type PlanPiece } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
 
+export const OWED_TO_PARENT = `(a.kind = 'task' OR a.from_conversation_id = s.parent_conversation_id)`;
+
 export interface PlanRow extends PlanPiece {
   parentId: string;
   workspaceId: string;
@@ -17,6 +19,7 @@ interface PlanDbRow {
   starts_after: string[];
   started: boolean;
   archived: boolean;
+  settled: boolean;
   wrapped_up: boolean;
   waiting: boolean;
   reported: boolean;
@@ -24,11 +27,12 @@ interface PlanDbRow {
 
 const SELECT_PLAN = `SELECT s.conversation_id, s.parent_conversation_id, c.workspace_id, c.title,
     s.stacked_on, s.starts_after, s.started_at IS NOT NULL AS started,
-    c.archived_at IS NOT NULL AS archived, s.wrapped_up_at IS NOT NULL AS wrapped_up,
+    c.archived_at IS NOT NULL AS archived, s.settled_at IS NOT NULL AS settled,
+    s.wrapped_up_at IS NOT NULL AS wrapped_up,
     EXISTS (
       SELECT 1 FROM chat_asks a
       WHERE a.to_conversation_id = s.conversation_id
-        AND a.from_conversation_id = s.parent_conversation_id AND a.state = 'waiting'
+        AND ${OWED_TO_PARENT} AND a.state = 'waiting'
     ) OR EXISTS (
       SELECT 1 FROM runs r
       WHERE r.conversation_id = s.conversation_id AND r.parent_run_id IS NULL
@@ -78,7 +82,7 @@ export async function openPlans(db: Queryable): Promise<PlanRow[][]> {
     `${SELECT_PLAN}
      WHERE s.parent_conversation_id IN (
        SELECT open.parent_conversation_id FROM threads open
-       WHERE open.parent_conversation_id IS NOT NULL
+       WHERE open.parent_conversation_id IS NOT NULL AND open.settled_at IS NULL
          AND (open.started_at IS NULL OR open.wrapped_up_at IS NULL)
      )
      ORDER BY s.parent_conversation_id, s.position, s.created_at`,

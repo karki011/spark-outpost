@@ -54,6 +54,7 @@ async function audit(
     action.action === 'clone_repo' ||
     action.action === 'send_to_chat' ||
     action.action === 'start_threads' ||
+    action.action === 'settle_thread' ||
     action.action === 'workflow_control' ||
     handoff;
   const payload =

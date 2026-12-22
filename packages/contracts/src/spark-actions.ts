@@ -56,8 +56,10 @@ import {
   stopThreadActionSchema,
   threadActionLabels,
   threadActionQuestion,
+  isThreadAction,
   threadEditSchema,
 } from './start-threads-action.ts';
+import { settleThreadActionSchema } from './thread-settle.ts';
 import { askSparkActionSchema, askSparkLabels } from './ask-spark-action.ts';
 import { artifactActionLabels, artifactActionSchemas } from './artifact-pages.ts';
 import { linkRepoActionSchema, linkRepoLabels, linkRepoQuestion } from './repos-folders.ts';
@@ -259,6 +261,7 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   sendToChatActionSchema,
   startThreadsActionSchema,
   stopThreadActionSchema,
+  settleThreadActionSchema,
   askSparkActionSchema,
   ...artifactActionSchemas,
   rulesEditActionSchema,
@@ -324,6 +327,7 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   send_to_chat: [],
   start_threads: ['threads'],
   stop_thread: [],
+  settle_thread: [],
   ask_spark: [],
   publish_artifact: [],
   share_artifact: [],
@@ -483,9 +487,7 @@ export function sparkActionQuestion(action: SparkAction): string {
   if (teammate) return teammate;
   if (action.action === 'link_repo') return linkRepoQuestion(action);
   if (action.action === 'send_to_chat') return sendToChatQuestion(action);
-  if (action.action === 'start_threads' || action.action === 'stop_thread') {
-    return threadActionQuestion(action);
-  }
+  if (isThreadAction(action)) return threadActionQuestion(action);
   return (
     atlassianQuestion(action) ??
     serviceNowQuestion(action) ??

@@ -56,7 +56,7 @@ summary: What agents can look up about Spark, the confirm card they show before 
 
 `spark_link_repo` and `spark_clone_repo` always ask ([repos](link-a-repo.md)).
 
-[Messages](chat-messages.md) (`spark_send_to_chat`) and [splits](split-into-threads.md) (`spark_threads`) are never your message. A thread's task turn states its [report](thread-reports.md) with `spark_thread_result`.
+[Messages](chat-messages.md) (`spark_send_to_chat`) and [splits](split-into-threads.md) (`spark_threads`) are never your message. A thread's task turn states its [report](thread-reports.md) with `spark_thread_result`. `spark_stop_chat` can also [settle](threads.md#settle-a-thread) the chat's own finished thread.
 
 MCP server cards show the command; fill values in **Settings → Connectors → MCP servers**.
 

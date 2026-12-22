@@ -200,6 +200,7 @@ export function ThreadsPlanFacts({ action, plan, disabled }: ThreadsPlanFactsPro
 }
 
 export function threadsByline(action: SparkAction, agent: string): string | null {
+  if (action.action === 'settle_thread') return `${agent} wants to mark a thread done.`;
   if (action.action === 'stop_thread') return `${agent} wants to stop a thread’s turn.`;
   if (action.action !== 'start_threads') return null;
   const count = action.pieces.length;
@@ -207,6 +208,9 @@ export function threadsByline(action: SparkAction, agent: string): string | null
 }
 
 export function threadsNote(action: SparkAction): string | null {
+  if (action.action === 'settle_thread') {
+    return 'Nothing changes until you confirm. The thread then sends no more reports. Its branch and pull request stay as they are, and you can reopen it.';
+  }
   if (action.action === 'stop_thread') {
     return 'Nothing is stopped until you confirm. The thread keeps its work and can go on later.';
   }

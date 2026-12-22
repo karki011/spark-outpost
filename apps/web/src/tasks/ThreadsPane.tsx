@@ -1,6 +1,8 @@
 import './threads-pane.css';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { STARTED_BY_YOU, shownChatTitle, type ThreadRow } from '@spark-outpost/contracts';
+import { useOpenThread, useThreadOnScreen } from '../chat/split/open-thread.ts';
+import { SettleButton } from '../chat/threads/SettleButton.tsx';
 import { ThreadStatusWord } from '../conversations/ThreadStatusWord.tsx';
 import { Button } from '../ui/Button.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
@@ -12,6 +14,7 @@ import {
   canStartAnyway,
   placementFact,
   pullRequestFact,
+  settledFact,
   threadGroups,
   type ThreadGroup,
 } from './threads-pane.ts';
@@ -21,7 +24,8 @@ interface RowProps {
   row: ThreadRow;
   modelName: ModelNamer;
   starting: boolean;
-  onOpenChat: (conversationId: string) => void;
+  onOpen: (threadId: string) => void;
+  onSettlePress: (row: ThreadRow) => void;
   onStart: (threadChatId: string) => void;
   skipping: boolean;
   onSkipCheck: (threadChatId: string) => void;
@@ -49,18 +53,26 @@ function ThreadCard({
   row,
   modelName,
   starting,
-  onOpenChat,
+  onOpen,
+  onSettlePress,
   onStart,
   skipping,
   onSkipCheck,
 }: RowProps) {
   const title = shownChatTitle(row.title);
   const placement = placementFact(row);
+  const settled = settledFact(row.settled);
+  const onScreen = useThreadOnScreen(row.id);
   const model = threadModelText(row.agent, modelName);
   return (
-    <li className="scp-row" data-status={row.status}>
+    <li className="scp-row" data-status={row.status} data-thread={row.id}>
       <div className="scp-head">
-        <button type="button" className="scp-title" onClick={() => onOpenChat(row.id)}>
+        <button
+          type="button"
+          className="scp-title"
+          aria-current={onScreen ? 'true' : undefined}
+          onClick={() => onOpen(row.id)}
+        >
           {title}
         </button>
         <ThreadStatusWord status={row.status} />
@@ -77,6 +89,7 @@ function ThreadCard({
         <span> · {model}</span>
       </p>
       <p className="scp-facts">{row.startedByYou ? STARTED_BY_YOU : 'Started by this chat'}</p>
+      {settled && <p className="scp-facts">{settled}</p>}
       {row.why && (
         <p className="scp-why">
           <span>{row.why}</span>
@@ -85,15 +98,15 @@ function ThreadCard({
               type="button"
               className="scp-open"
               aria-label={`Open ${title}`}
-              onClick={() => onOpenChat(row.id)}
+              onClick={() => onOpen(row.id)}
             >
               Open ›
             </button>
           )}
         </p>
       )}
-      {row.checkRunning && (
-        <div className="scp-acts">
+      <div className="scp-acts">
+        {row.checkRunning && (
           <Button
             tone="line"
             small
@@ -103,10 +116,8 @@ function ThreadCard({
           >
             Skip check
           </Button>
-        </div>
-      )}
-      {canStartAnyway(row) && (
-        <div className="scp-acts">
+        )}
+        {canStartAnyway(row) && (
           <Button
             tone="line"
             small
@@ -116,8 +127,13 @@ function ThreadCard({
           >
             Start anyway
           </Button>
-        </div>
-      )}
+        )}
+        <SettleButton
+          row={row}
+          className="btn sm ghost scp-settle"
+          onPress={() => onSettlePress(row)}
+        />
+      </div>
     </li>
   );
 }
@@ -143,6 +159,25 @@ function Group({ group, ...rest }: GroupProps) {
   );
 }
 
+function useFocusMovedRow(rows: readonly ThreadRow[]) {
+  const paneRef = useRef<HTMLDivElement>(null);
+  const pressed = useRef<{ id: string; settled: boolean } | null>(null);
+  useEffect(() => {
+    const before = pressed.current;
+    const row = rows.find((each) => each.id === before?.id);
+    if (!before || !row || Boolean(row.settled) === before.settled) return;
+    pressed.current = null;
+    if (document.activeElement !== document.body) return;
+    paneRef.current?.querySelector<HTMLElement>(`[data-thread="${row.id}"] .scp-settle`)?.focus();
+  }, [rows]);
+  const onSettlePress = (row: ThreadRow) => {
+    pressed.current = { id: row.id, settled: Boolean(row.settled) };
+  };
+  return { paneRef, onSettlePress };
+}
+
+const NO_ROWS: readonly ThreadRow[] = [];
+
 interface ThreadsPaneProps {
   conversationId: string;
   open: boolean;
@@ -153,7 +188,9 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
   const threads = useThreads(conversationId, open);
   const start = useStartAnyway(conversationId);
   const skip = useSkipCheck(conversationId);
-  const rows = threads.data ?? [];
+  const openThread = useOpenThread(conversationId, onOpenChat);
+  const rows = threads.data ?? NO_ROWS;
+  const { paneRef, onSettlePress } = useFocusMovedRow(rows);
   const modelName = useModelNamer(
     rows.flatMap((row) => (row.agent.provider ? [row.agent.provider] : [])),
   );
@@ -168,7 +205,7 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
   }
   const groups = threadGroups(rows).filter((group) => group.rows.length > 0);
   return (
-    <div className="wsec scp">
+    <div className="wsec scp" ref={paneRef}>
       {groups.length === 0 && <p className="wnote first">No threads are left in this chat.</p>}
       {groups.map((group) => (
         <Group
@@ -176,7 +213,8 @@ export function ThreadsPane({ conversationId, open, onOpenChat }: ThreadsPanePro
           group={group}
           modelName={modelName}
           starting={start.isPending}
-          onOpenChat={onOpenChat}
+          onOpen={openThread}
+          onSettlePress={onSettlePress}
           onStart={(id) => {
             skip.reset();
             start.mutate(id);

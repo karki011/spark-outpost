@@ -7,10 +7,12 @@ import {
   REPORT_FOR,
   type ThreadReport,
 } from '@spark-outpost/contracts';
+import { OpenThreadContext } from '../split/open-thread.ts';
 import { ReportBlock } from './ReportBlock.tsx';
 
 afterEach(cleanup);
 
+const CAMP = '11111111-1111-4111-8111-111111111111';
 const THREAD = '22222222-2222-4222-8222-222222222222';
 
 const REPORT: ThreadReport = {
@@ -183,12 +185,45 @@ describe('a thread’s report', () => {
     );
   });
 
-  it('opens the thread from its name, and is plain text once that chat is gone', () => {
+  it('keeps the verdict, the pull request and whose report it is in view while folded', () => {
+    const check = {
+      verdict: 'passed' as const,
+      reviewer: { provider: 'codex', model: 'gpt', label: 'GPT-5.2' },
+      found: 0,
+      open: [],
+      others: [],
+      reason: null,
+    };
+    render(<ReportBlock from={from} report={{ ...REPORT, check }} />);
+    const header = screen.getByRole('region').querySelector('header')!;
+    expect(header.textContent).toContain('Payments API v2');
+    expect(header.textContent).toContain('Ready for review');
+    expect(header.textContent).toContain('Checked by GPT-5.2 · no blocking problems');
+    expect(header.textContent).toContain(REPORT_FOR);
+    expect(within(header).getByRole('link', { name: 'PR #412' }).getAttribute('href')).toBe(
+      REPORT.pullRequest!.url,
+    );
+  });
+
+  it('opens beside the camp conversation when the panes allow it', () => {
+    const onOpenChat = vi.fn();
+    const openThread = vi.fn();
+    render(
+      <OpenThreadContext value={openThread}>
+        <ReportBlock from={from} report={REPORT} campChatId={CAMP} onOpenChat={onOpenChat} />
+      </OpenThreadContext>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'View thread: Payments API v2' }));
+    expect(openThread).toHaveBeenCalledExactlyOnceWith(THREAD, CAMP);
+    expect(onOpenChat).not.toHaveBeenCalled();
+  });
+
+  it('opens the thread from View thread, which goes once that chat is gone', () => {
     const onOpenChat = vi.fn();
     const { rerender } = render(
       <ReportBlock from={from} report={REPORT} onOpenChat={onOpenChat} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Payments API v2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'View thread: Payments API v2' }));
     expect(onOpenChat).toHaveBeenCalledWith(THREAD);
     rerender(
       <ReportBlock
@@ -197,6 +232,7 @@ describe('a thread’s report', () => {
         onOpenChat={onOpenChat}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Payments API v2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^View thread/ })).toBeNull();
+    expect(screen.getByRole('heading').textContent).toContain('Payments API v2');
   });
 });

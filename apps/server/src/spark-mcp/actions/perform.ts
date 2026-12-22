@@ -32,7 +32,7 @@ import { performAskSpark } from './ask-spark-perform.ts';
 import { performPublishArtifact } from './artifact-actions.ts';
 import { performShareArtifact } from './artifact-share-action.ts';
 import { performSendToChat } from './send-to-chat-perform.ts';
-import { performStartThreads, performStopThread } from './threads-perform.ts';
+import { performSettleThread, performStartThreads, performStopThread } from './threads-perform.ts';
 import { performRulesEdit } from './rules-edit-perform.ts';
 import { performPluginsEdit } from './plugins-edit-perform.ts';
 import { performCrewEdit } from './crew-edit-perform.ts';
@@ -144,6 +144,8 @@ export function performSparkAction(
       return performStartThreads(context, action, startedBy, approvalId);
     case 'stop_thread':
       return performStopThread(context, action);
+    case 'settle_thread':
+      return performSettleThread(context, action, approvalId);
     case 'pr_follow_up':
       return Promise.reject(new Error('PR feedback is pushed by the follow-up round.'));
     case 'ask_spark':

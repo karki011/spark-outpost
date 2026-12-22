@@ -3,12 +3,15 @@ import { CHAT_LIST_PAGE, type ConversationSummary } from '@spark-outpost/contrac
 import {
   NO_SPLIT,
   closePane,
+  expandPane,
   focusPane,
   leaveChat,
   openBeside,
+  openThread,
   parseSplit,
   restoredSplit,
   showChat,
+  showOverThread,
   type ChatSplit,
 } from './chat-split.ts';
 
@@ -61,7 +64,75 @@ describe('openBeside', () => {
   });
 });
 
+describe('openThread', () => {
+  const beside = { ...PAIR, primary: 'camp', secondary: 'thread', focus: 'secondary' as const };
+
+  it('shows the thread beside its camp conversation, whatever was open before', () => {
+    for (const before of [NO_SPLIT, PAIR, { ...PAIR, secondary: 'camp' }]) {
+      expect(openThread(before, 'thread', 'camp', false)).toEqual(beside);
+    }
+  });
+
+  it('only focuses the thread when both chats are already on screen', () => {
+    const swapped = { ...PAIR, primary: 'thread', secondary: 'camp', focus: 'secondary' as const };
+    expect(openThread(swapped, 'thread', 'camp', false)).toEqual({ ...swapped, focus: 'primary' });
+    expect(openThread(beside, 'thread', 'camp', false)).toEqual(beside);
+  });
+
+  it('switches to a sibling in the same pane', () => {
+    expect(openThread(beside, 'sibling', 'camp', false)).toEqual({
+      ...beside,
+      secondary: 'sibling',
+    });
+  });
+
+  it('shows only the thread on a narrow window', () => {
+    expect(openThread({ ...NO_SPLIT, primary: 'camp' }, 'thread', 'camp', true)).toMatchObject({
+      primary: 'thread',
+      secondary: null,
+      focus: 'primary',
+    });
+  });
+});
+
+describe('showOverThread', () => {
+  const beside = { ...PAIR, primary: 'camp', secondary: 'thread', focus: 'secondary' as const };
+  const thread = { ...summary('thread'), parent: { id: 'camp', title: 'Camp' } };
+  const chats = [summary('camp'), thread, summary('other')];
+
+  it('replaces the camp conversation and closes its thread', () => {
+    for (const narrow of [false, true]) {
+      expect(showOverThread(beside, 'other', narrow, chats)).toMatchObject({
+        primary: 'other',
+        secondary: null,
+        focus: 'primary',
+      });
+    }
+  });
+
+  it('only focuses a chat of the pair', () => {
+    expect(showOverThread(beside, 'camp', false, chats)).toEqual({ ...beside, focus: 'primary' });
+  });
+
+  it('keeps an ordinary pair and replaces its focused chat', () => {
+    expect(showOverThread(PAIR, 'c', false, [summary('a'), summary('b')])).toEqual({
+      ...PAIR,
+      primary: 'c',
+    });
+  });
+});
+
 describe('closing', () => {
+  it('keeps only the pane opened full width', () => {
+    expect(expandPane({ ...PAIR, focus: 'secondary' }, 'secondary')).toMatchObject({
+      primary: 'b',
+      secondary: null,
+      focus: 'primary',
+    });
+    expect(expandPane(PAIR, 'primary')).toMatchObject({ primary: 'a', secondary: null });
+    expect(expandPane({ ...NO_SPLIT, primary: 'a' }, 'primary')).toMatchObject({ primary: 'a' });
+  });
+
   it('closes the second pane and keeps the first', () => {
     expect(closePane({ ...PAIR, focus: 'secondary' }, 'secondary')).toEqual({
       ...PAIR,

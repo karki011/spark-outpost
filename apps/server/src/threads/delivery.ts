@@ -25,6 +25,7 @@ import type { ReadBranchWork } from './report-facts.ts';
 import { refreshReports, reportsToParent, sendReport } from './reports.ts';
 import { nudgeForResult } from './result-nudge.ts';
 import { nextCheckDeadline } from '../persistence/thread-checks.ts';
+import { stopSettledTurns } from './settle.ts';
 import { queueWrapUps } from './wrap-ups.ts';
 
 export interface PassOptions {
@@ -131,6 +132,7 @@ export async function deliveryPass(
     (ended) => settleOrReport(db, ended, resolveTarget, options),
   );
   await step('Thread reports were not refreshed', () => refreshReports(db, options.readWork));
+  await step('Settled threads were not stopped', () => stopSettledTurns(db));
   await step('Held threads were not released', () =>
     releaseHeld({ db, resolveTarget, ship: options.ship }),
   );

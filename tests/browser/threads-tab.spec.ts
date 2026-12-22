@@ -206,7 +206,9 @@ const rowButton = (page: Page, title: string) =>
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Work panel' });
 const thread = (page: Page) => page.getByRole('main');
 const group = (page: Page, name: string) => panel(page).getByRole('region', { name });
-const startedLine = (page: Page) => thread(page).locator('.sc-started-line');
+const beside = (page: Page) => page.getByRole('region', { name: /^Right chat: / });
+const startedLine = (page: Page) => thread(page).getByRole('button', { name: /^4 threads/ });
+const tabLink = (page: Page) => thread(page).getByRole('button', { name: 'Open the Threads tab' });
 
 async function openParent(page: Page) {
   await openChats(page);
@@ -217,7 +219,8 @@ async function openParent(page: Page) {
 async function openTab(page: Page) {
   await seedTask(parentId, 'Rewrite checkout');
   await openParent(page);
-  await startedLine(page).getByRole('button', { name: 'Open the Threads tab' }).click();
+  await startedLine(page).click();
+  await tabLink(page).click();
   await expect(panel(page).getByRole('button', { name: 'Threads', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -234,15 +237,17 @@ async function expectAccessible(page: Page, include: string): Promise<void> {
 
 test('a started thread opens its own composer directly', async ({ page }) => {
   await openParent(page);
-  await startedLine(page)
-    .getByRole('button', { name: 'Open thread chat: Payments API v2' })
+  await startedLine(page).click();
+  await thread(page)
+    .getByRole('list', { name: 'Threads started here' })
+    .getByRole('button', { name: /^Payments API v2/ })
     .click();
-  await expect(thread(page).locator('.chat-head')).toContainText('Payments API v2');
-  const input = thread(page).getByRole('textbox', { name: 'Message' });
+  await expect(beside(page).locator('.chat-head')).toContainText('Payments API v2');
+  const input = beside(page).getByRole('textbox', { name: 'Message' });
   await input.fill('Check the refund path again');
   await input.press('Enter');
   await expect(
-    thread(page).getByText('Check the refund path again', { exact: true }).first(),
+    beside(page).getByText('Check the refund path again', { exact: true }).first(),
   ).toBeVisible();
 });
 
@@ -251,7 +256,7 @@ test('the Threads tab groups the threads by status and shows each row’s facts'
 }) => {
   await openParent(page);
   await expect(startedLine(page)).toContainText(
-    'Started 4 threads: Payments API v2, Cart totals service, Checkout UI, E2E checkout tests',
+    '4 threads 1 needs you · 1 working · 1 ready · 1 held',
   );
   await openTab(page);
   await expect(panel(page).locator('.scp-group h3')).toHaveText([
@@ -300,6 +305,8 @@ test('a report shows as a block with fixed fields and the message lines sit unde
   const report = thread(page).getByRole('region', { name: 'Report from Payments API v2' });
   await expect(report.locator('.sub-status')).toHaveText('Ready for review');
   await expect(report).toContainText("For this chat's agent · not your message");
+  await expect(report.getByRole('link', { name: 'PR #412' })).toBeVisible();
+  await expect(report.getByRole('button', { name: 'View thread: Payments API v2' })).toBeVisible();
   await expect(report.locator('dt').first()).toBeHidden();
   await report.getByRole('button', { name: 'Report', exact: true }).click();
   await expect(report.locator('dt')).toHaveText([
@@ -344,17 +351,31 @@ test('a row opens its thread by keyboard, which starts with the parent’s task 
   await page.keyboard.press('Tab');
   await expect(panel(page).getByRole('button', { name: 'Open Cart totals service' })).toBeFocused();
   await page.keyboard.press('Enter');
-  const card = thread(page).getByRole('region', { name: `Task from ${PARENT}` });
+  const card = beside(page).getByRole('region', { name: `Task from ${PARENT}` });
   await expect(card).toContainText('Started by that chat · not your message');
   await expect(card).toContainText('Keep the public API of cart.ts unchanged.');
   await expect(card).toContainText('Started with Sonnet 5 · medium effort');
   await expect(card).toContainText('Full auto → PR');
-  await expect(thread(page).locator('.msg.me')).toHaveCount(0);
-  await expect(thread(page).locator('.sc-asks')).toContainText(
+  await expect(beside(page).locator('.msg.me')).toHaveCount(0);
+  await expect(beside(page).locator('.sc-asks')).toContainText(
     `From ${PARENT}: Is the tax table shared with invoices? · not your message`,
   );
-  await expect(panel(page).getByRole('button', { name: 'Threads', exact: true })).toHaveCount(0);
-  await expectAccessible(page, 'main');
+  await expectAccessible(page, '.cpanes');
+});
+
+test('Settle moves a row to Done and Reopen brings it back', async ({ page }) => {
+  await openTab(page);
+  const ready = group(page, 'Ready for review 1');
+  await ready.getByRole('button', { name: 'Settle: Payments API v2' }).focus();
+  await page.keyboard.press('Enter');
+  const done = group(page, 'Done 1');
+  await expect(done).toContainText('Settled by you');
+  await expect(done).toContainText('checks passing');
+  const reopen = done.getByRole('button', { name: 'Reopen: Payments API v2' });
+  await expect(reopen).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(group(page, 'Ready for review 1')).toContainText('Payments API v2');
+  await expect(panel(page)).not.toContainText('Settled by you');
 });
 
 test('Start anyway starts a held thread', async ({ page }) => {
@@ -372,7 +393,8 @@ test('Start anyway starts a held thread', async ({ page }) => {
 
 test('a parent with no task of its own still lists its threads', async ({ page }) => {
   await openParent(page);
-  await startedLine(page).getByRole('button', { name: 'Open the Threads tab' }).click();
+  await startedLine(page).click();
+  await tabLink(page).click();
   const listed = panel(page).getByRole('region', { name: 'Threads', exact: true });
   await expect(listed.locator('.scp-group h3')).toHaveText([
     'Needs you · 1',
@@ -389,7 +411,8 @@ test('a paired phone reads the Threads tab', async ({ page }) => {
   await openChats(page);
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).click();
   await rowButton(page, PARENT).click();
-  await startedLine(page).getByRole('button', { name: 'Open the Threads tab' }).click();
+  await startedLine(page).click();
+  await tabLink(page).click();
   await expect(panel(page).locator('.scp-group h3').first()).toHaveText('Needs you · 1');
   await expect(group(page, 'Held 1').getByRole('button', { name: /^Start anyway/ })).toBeVisible();
   await expect(group(page, 'Ready for review 1')).toContainText('spark/payments-api-v2');

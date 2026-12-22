@@ -24,7 +24,7 @@ export const ONLY_A_CHAT_IN_A_CAMP =
 export const ONLY_A_CHAT_TURN = 'Only a chat’s own turn can start threads.';
 
 const STARTED_NEXT =
-  'The threads work under their own modes. Spark sends this chat a report when each one’s task ends and one wrap-up when all have ended. Do not poll or wait; tell the user what started and end your turn.';
+  'The threads work under their own modes. Spark sends this chat a report when each one’s task ends, and one wrap-up when several have all ended. Do not poll or wait. Tell the user in a short phrase what started and why, then end your turn. You may start more, one at a time, in later turns.';
 
 type Pieces = z.infer<typeof threadPieceSchema>[];
 
@@ -50,10 +50,13 @@ export function withDoneChecks(pieces: readonly (Pieces[number] & Checked)[]): P
   });
 }
 
-async function parentOf(context: SparkToolContext): Promise<{ id: string; title: string }> {
+export async function parentOf(
+  context: SparkToolContext,
+  refusal?: string,
+): Promise<{ id: string; title: string }> {
   const { db } = context.deps;
   const { conversationId, runId } = context.scope;
-  if (!conversationId || !runId) throw new SparkToolError(ONLY_A_CHAT_TURN);
+  if (!conversationId || !runId) throw new SparkToolError(refusal ?? ONLY_A_CHAT_TURN);
   const { rows } = await db.query<{ title: string; thread: boolean; top: boolean; camp: boolean }>(
     `SELECT c.title, r.parent_run_id IS NULL AS top,
        EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id) AS thread,
@@ -63,12 +66,12 @@ async function parentOf(context: SparkToolContext): Promise<{ id: string; title:
     [conversationId, runId],
   );
   const row = rows[0];
-  if (!row?.top) throw new SparkToolError(ONLY_A_CHAT_TURN);
-  if (row.thread) throw new SparkToolError(THREAD_CANNOT_BE_PARENT);
-  if (!row.camp) throw new SparkToolError(ONLY_A_CHAT_IN_A_CAMP);
+  if (!row?.top) throw new SparkToolError(refusal ?? ONLY_A_CHAT_TURN);
+  if (row.thread) throw new SparkToolError(refusal ?? THREAD_CANNOT_BE_PARENT);
+  if (!row.camp) throw new SparkToolError(refusal ?? ONLY_A_CHAT_IN_A_CAMP);
   const startedBy = await turnStart(db, runId);
   if (startedBy && !coordinatesOwnThreads(startedBy)) {
-    throw new SparkToolError(NOT_FROM_ANOTHER_CHAT);
+    throw new SparkToolError(refusal ?? NOT_FROM_ANOTHER_CHAT);
   }
   return { id: conversationId, title: row.title };
 }
@@ -147,20 +150,16 @@ export const threadsTool = sparkTool({
   needs: 'threads',
   acts: true,
   description:
-    'Split this job into threads: chats with their own worktree, branch and PR, under this one. Only for parts that ship separately or when the user asks. Each copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. The task is your text, not the user’s; copy the user’s publishing limits (no push, no PR) into it. Runs now or after a card, by your mode. Reports and a wrap-up come back; don’t poll.',
+    'Start threads (chats with own worktree, branch and PR) when work needs its own PR, touches separate files or can run while the user keeps talking; do small edits here. Honor “do it here” and “make that a thread”. One at a time is fine; say why briefly. Copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. The task is your text, not the user’s; copy their publishing limits (no push, no PR) into it. Runs now or after a card. Reports come back; don’t poll.',
   input: {
     pieces: z
       .array(
         threadPieceSchema.extend({
-          stackedOn: threadPieceSchema.shape.stackedOn.describe(
-            'Title of the piece whose branch this one builds on.',
-          ),
-          startsAfter: threadPieceSchema.shape.startsAfter.describe(
-            'Titles of pieces to wait for.',
-          ),
+          stackedOn: threadPieceSchema.shape.stackedOn.describe('Title of the piece it builds on.'),
+          startsAfter: threadPieceSchema.shape.startsAfter.describe('Titles to wait for.'),
           suggestion: z.string().optional().describe('Suggested thread id.'),
           doneWhen: z.string().trim().min(1).max(500).describe('Pass or fail check.'),
-          proof: z.string().trim().min(1).max(500).describe('Evidence its report must show.'),
+          proof: z.string().trim().min(1).max(500).describe('Evidence for its report.'),
         }),
       )
       .min(1),

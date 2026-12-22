@@ -132,10 +132,13 @@ describe('remote policy', () => {
     expect(remoteDecision('POST', `/api/conversations/${ID}/threads`, ALL_ON).kind).toBe('refuse');
   });
 
-  it('lets a paired device start a Held thread anyway, with every switch off', () => {
-    const start = `/api/conversations/${ID}/threads/${ID}/start`;
-    expect(remoteDecision('POST', start, ALL_OFF).kind).toBe('allow');
-    expect(remoteDecision('DELETE', start, ALL_ON).kind).toBe('refuse');
+  it.each([
+    `/api/conversations/${ID}/threads/${ID}/start`,
+    `/api/threads/${ID}/settle`,
+    `/api/threads/${ID}/reopen`,
+  ])('lets a paired device start, settle or reopen a thread with every switch off: %s', (path) => {
+    expect(remoteDecision('POST', path, ALL_OFF).kind).toBe('allow');
+    expect(remoteDecision('DELETE', path, ALL_ON).kind).toBe('refuse');
   });
 
   it('lets a paired device answer a start-threads card like other Spark action cards', () => {
