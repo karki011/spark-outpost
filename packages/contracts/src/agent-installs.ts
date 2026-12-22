@@ -48,11 +48,12 @@ const REFUSAL_WORDS: Record<AgentRefusalCode, RefusalWords> = {
   needs_npx: {
     label: 'Needs Node.js (npx)',
     detail:
-      'It runs with npx, which Spark didn’t find in your PATH. Install Node.js, then look again.',
+      'It runs with npx, which Spark didn’t find in your PATH. Install Node.js, then look again. If Spark still can’t find it, restart Spark.',
   },
   needs_uvx: {
     label: 'Needs uv (uvx)',
-    detail: 'It runs with uvx, which Spark didn’t find in your PATH. Install uv, then look again.',
+    detail:
+      'It runs with uvx, which Spark didn’t find in your PATH. Install uv, then look again. If Spark still can’t find it, restart Spark.',
   },
   checksum_changed: {
     label: 'Checksum changed',

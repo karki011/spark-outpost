@@ -8,7 +8,9 @@ import {
 } from '@spark-outpost/contracts';
 import { LOCAL_DATA_DIR, loadConfig, sparkDataDir } from '../config.ts';
 import { chatFoldersBase } from '../chat-files/folders.ts';
-import { acpRegistry } from '../custom-agents/registry.ts';
+import { acpRegistry, databaseRegistryCache } from '../custom-agents/registry.ts';
+import { macAgentInstalls } from '../custom-agents/install/service.ts';
+import { startAgentUpkeep } from '../custom-agents/install/update-check.ts';
 import { chatResearchBase } from '../chat-files/research-copies.ts';
 import { startArtifactPages } from '../artifacts/origin-server.ts';
 import { shareWiring } from '../artifacts/share-sweep.ts';
@@ -314,6 +316,17 @@ const cliLocator = loginShellLocator(loginShell);
 const agentProbe = agentProbes(fake, secrets, cliLocator, db, workspaceId);
 const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cliLocator });
 const hosted = hostedAccessOf(config, fetch);
+const agentRegistry = acpRegistry({
+  cache: databaseRegistryCache(db),
+  ...(config.ACP_REGISTRY_URL ? { url: config.ACP_REGISTRY_URL } : {}),
+});
+const agentInstalls = hosted
+  ? null
+  : macAgentInstalls({
+      ...{ db, workspaceId, secrets, fetch, runCommand, loginShell, registry: agentRegistry },
+      root: join(nativeDataDir, config.BRANCH_PREFIX, `agents${perInstance}`),
+    });
+const agentUpkeep = agentInstalls && startAgentUpkeep(agentInstalls);
 const { app, reconcileRemote } = createAppParts({
   hosted,
   hostedRuns,
@@ -353,7 +366,8 @@ const { app, reconcileRemote } = createAppParts({
   githubApp,
   linearApiUrl: config.LINEAR_API_URL,
   focus,
-  acpRegistry: acpRegistry(config.ACP_REGISTRY_URL ? { url: config.ACP_REGISTRY_URL } : {}),
+  acpRegistry: agentRegistry,
+  agentInstalls,
   pushKeys: remotePushKeys,
   pushTest: (deviceId) => pushNotifier.test(deviceId),
   remoteSparkPort: connectRemoteSparkPort(process.env, process),
@@ -412,6 +426,7 @@ const server = app.listen(config.API_PORT, config.API_HOST, () => {
     sparkFolders: crewSparksDir(),
     sweepShares: shares.sweepShares,
   };
+  void agentInstalls?.recover();
   void sweepAtStart(pruning);
   pruneSchedule = schedulePrune({ ...pruning, work: activeWork });
   void forgetRemovedSlackSecrets(secrets);
@@ -430,6 +445,8 @@ const shutdown = async (keepTerminals = false) => {
   armShutdownWatchdog((code) => process.exit(code));
   await runShutdownSteps([
     ['clones', () => clones.stopAll()],
+    ['agent upkeep', () => agentUpkeep?.stop()],
+    ['agent installs', () => agentInstalls?.stop()],
     ['polish runs', () => polisher.stopAll()],
     [
       'Terminal sessions',

@@ -132,7 +132,7 @@ export interface AppOptions
     ChatPortRouteDeps,
     Pick<GithubReviewRouteDeps, 'nudgeReviews'>,
     Pick<RemoteSparkRouteDeps, 'remoteSparkPort' | 'thisMacName'>,
-    Pick<CustomAgentRouteDeps, 'acpRegistry'>,
+    Pick<CustomAgentRouteDeps, 'acpRegistry' | 'agentInstalls' | 'fetchIcon'>,
     PolishRouteDeps,
     SlackcliRouteDeps,
     Pick<
@@ -336,8 +336,12 @@ export function createAppParts(options: AppOptions) {
     '/api',
     resetRoutes({
       ...options,
-      afterReset: () => remoteSparks.forgetAll(),
+      afterReset: async () => {
+        await remoteSparks.forgetAll();
+        await options.agentInstalls?.sweep();
+      },
       stopTerminals: async () => {
+        await options.agentInstalls?.stop();
         await options.nativeTerminals?.stopAll();
         options.terminals.killAll();
         await options.previews.stopAll('reset');

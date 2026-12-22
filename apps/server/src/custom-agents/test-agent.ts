@@ -5,6 +5,7 @@ import type * as acp from '@agentclientprotocol/sdk/unstable';
 import type {
   CustomAgentAuthMethod,
   CustomAgentProbe,
+  CustomAgentSource,
   CustomAgentTestProblem,
 } from '@spark-outpost/contracts';
 import type { AgentLaunch } from '../agents/acp/agents.ts';
@@ -31,6 +32,16 @@ export interface AgentTestDeps {
 
 const NOT_ACP =
   'It started but didn’t speak ACP. This is often a missing `acp` argument; check the arguments.';
+
+const INSTALLED_NOT_ACP =
+  'It started but didn’t speak ACP, so this version may be broken. Ask its maker, or try a later version.';
+
+export function testMessage(
+  { problem, message }: Pick<AgentTestOutcome, 'problem' | 'message'>,
+  source: CustomAgentSource,
+): string {
+  return source === 'registry' && problem === 'not_acp' ? INSTALLED_NOT_ACP : message;
+}
 
 async function runnable(path: string): Promise<'ok' | 'missing' | 'not_executable'> {
   try {

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { acpRegistry, parseRegistry } from './registry.ts';
+import { describe, expect, it, vi } from 'vitest';
+import type { CachedRegistry } from '../persistence/acp-registry-cache.ts';
+import { acpRegistry, parseRegistry, type RegistryCache } from './registry.ts';
 
 const ENTRY = {
   id: 'opencode',
@@ -17,6 +18,8 @@ const ENTRY = {
     },
   },
 };
+
+const HOUR = 60 * 60 * 1000;
 
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
@@ -109,5 +112,84 @@ describe('ACP registry', () => {
     expect(await registry.entries()).toBeNull();
     expect(cancelled).toBe(true);
     expect(sent).toBeLessThan(5 * 1024 * 1024);
+  });
+
+  it('says when its copy is old, and skips the wait only when asked to try again', async () => {
+    let now = 0;
+    let calls = 0;
+    let fail = false;
+    const registry = acpRegistry({
+      now: () => now,
+      fetch: () => {
+        calls += 1;
+        return fail ? Promise.reject(new Error('offline')) : ok({ version: '1', agents: [ENTRY] });
+      },
+    });
+    expect(await registry.snapshot()).toMatchObject({ stale: false, fetchedAt: new Date(0) });
+    await registry.snapshot({ retry: true });
+    expect(calls).toBe(1);
+
+    now = 25 * HOUR;
+    fail = true;
+    expect(await registry.snapshot()).toMatchObject({ stale: true, fetchedAt: new Date(0) });
+    await registry.snapshot();
+    expect(calls).toBe(2);
+    fail = false;
+    expect(await registry.snapshot({ retry: true })).toMatchObject({ stale: false });
+    expect(calls).toBe(3);
+  });
+
+  it('shares one request between simultaneous readers', async () => {
+    let calls = 0;
+    const registry = acpRegistry({
+      fetch: () => {
+        calls += 1;
+        return ok({ version: '1', agents: [ENTRY] });
+      },
+    });
+
+    await Promise.all([registry.snapshot(), registry.entries(), registry.snapshot()]);
+    expect(calls).toBe(1);
+  });
+
+  it('starts again from the saved copy without a request until it is a day old', async () => {
+    let calls = 0;
+    let saved: CachedRegistry | null = null;
+    let now = 0;
+    const cache: RegistryCache = {
+      load: async () => saved,
+      save: async (_url, cached) => {
+        saved = cached;
+      },
+    };
+    const started = () =>
+      acpRegistry({
+        cache,
+        now: () => now,
+        fetch: () => {
+          calls += 1;
+          return ok({ version: '1', agents: [ENTRY] });
+        },
+      });
+
+    await started().snapshot();
+    now = 23 * HOUR;
+    expect(await started().entries()).toHaveLength(1);
+    expect(calls).toBe(1);
+    now = 24 * HOUR;
+    await started().entries();
+    expect(calls).toBe(2);
+  });
+
+  it('still works when its saved copy cannot be read or written', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const broken = () => Promise.reject(new Error('no database'));
+    const registry = acpRegistry({
+      cache: { load: broken, save: broken },
+      fetch: () => ok({ version: '1', agents: [ENTRY] }),
+    });
+
+    expect(await registry.entries()).toHaveLength(1);
+    quiet.mockRestore();
   });
 });

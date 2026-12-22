@@ -5,9 +5,17 @@ import type { Queryable } from '../persistence/db.ts';
 import { ProviderError } from '../providers/provider.ts';
 import type { SecretStore } from '../setup/secrets.ts';
 import { withFolderTrust } from './folder-trust.ts';
+import { isProgram } from './found-agents.ts';
 import { readAgentSecrets } from './secrets.ts';
 
 export const REMOVED_AGENT = 'This chat’s agent was removed. Pick another agent.';
+
+export async function missingInstalledCopy(
+  agent: Pick<CustomAgent, 'name' | 'installFolder' | 'command'>,
+): Promise<string | null> {
+  if (agent.installFolder === null || (await isProgram(agent.command))) return null;
+  return `${agent.name}’s installed copy is gone. Reinstall it in Settings → AI providers.`;
+}
 
 export function customAgentLaunch(
   agent: Pick<CustomAgent, 'command' | 'args' | 'env' | 'secretEnvKeys' | 'trustProjectFolders'>,
@@ -44,6 +52,8 @@ async function loadCustomAgentLaunch(
 ): Promise<NamedLaunch> {
   const agent = agentId ? await findCustomAgent(db, agentId) : null;
   if (!agent) throw new ProviderError(REMOVED_AGENT);
+  const missing = await missingInstalledCopy(agent);
+  if (missing) throw new ProviderError(missing);
   const launch = customAgentLaunch(agent, await readAgentSecrets(secrets, agent.id));
   return { ...launch, agentName: agent.name };
 }
