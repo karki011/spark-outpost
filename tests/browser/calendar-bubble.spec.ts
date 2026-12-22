@@ -97,12 +97,13 @@ test('the meeting card hangs from Scout with its details, snoozes through a relo
   await expect(bubble(page)).toContainText('Daily sync: what changed since yesterday.');
   await expect(bubble(page).getByRole('button', { name: 'Join at start: Standup' })).toBeEnabled();
   const actions = bubble(page).locator('.mc-acts');
-  const row = await actions.boundingBox();
-  const buttons = await actions
-    .getByRole('button')
-    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
-  expect(Math.max(...buttons) - Math.min(...buttons)).toBeLessThan(4);
-  expect(row!.height).toBeLessThan(48);
+  const spread = () =>
+    actions.getByRole('button').evaluateAll((nodes) => {
+      const tops = nodes.map((node) => node.getBoundingClientRect().top);
+      return Math.max(...tops) - Math.min(...tops);
+    });
+  await expect.poll(spread).toBeLessThan(4);
+  expect((await actions.boundingBox())!.height).toBeLessThan(48);
 
   const response = await page.request.get('/api/calendar/now');
   const meeting = calendarNowSchema
