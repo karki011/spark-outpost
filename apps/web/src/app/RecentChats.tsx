@@ -18,12 +18,14 @@ export function RecentChats({
   chats,
   id,
   narrow,
+  inChat = false,
   onReturn,
   onOpen,
 }: {
   chats: readonly ConversationSummary[];
   id: string | null;
   narrow: boolean;
+  inChat?: boolean;
   onReturn: () => void;
   onOpen: (id: string) => void;
 }) {
@@ -31,15 +33,28 @@ export function RecentChats({
   const current = chats.find((chat) => chat.id === id);
   const others = useMemo(() => {
     if (narrow) return [];
-    return switcherChats(chats.filter(inChatLists), recentChats(), id)
-      .filter((chat) => chat.id !== id)
-      .slice(0, current ? 4 : 5);
+    const candidates = chats.filter(
+      (chat) => inChatLists(chat) && !chat.archivedAt && chat.id !== id,
+    );
+    const limit = current ? 4 : 5;
+    const recent = switcherChats(candidates, recentChats(), id);
+    if (recent.length >= limit) return recent.slice(0, limit);
+    const older = candidates
+      .filter((chat) => !recent.includes(chat))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return [...recent, ...older.slice(0, limit - recent.length)];
   }, [chats, id, narrow, current]);
   if (!narrow && !current && !others.length) return null;
   return (
     <div className="recent-chats" role="group" aria-label="Recent chats">
       {(current || narrow) && (
-        <ReturnToChat current chat={current} leaders={leaders} onReturn={onReturn} />
+        <ReturnToChat
+          current
+          active={inChat}
+          chat={current}
+          leaders={leaders}
+          onReturn={onReturn}
+        />
       )}
       {others.map((chat) => (
         <ReturnToChat
@@ -55,11 +70,13 @@ export function RecentChats({
 
 function ReturnToChat({
   current = false,
+  active = false,
   chat,
   leaders,
   onReturn,
 }: {
   current?: boolean;
+  active?: boolean;
   chat: ConversationSummary | undefined;
   leaders: CampLeaders;
   onReturn: () => void;
@@ -71,7 +88,7 @@ function ReturnToChat({
   const status = chat && campThreadStatus(chat);
   const label =
     chat && status
-      ? `${current ? 'Back to' : 'Open'} ${shownChatTitle(chat.title)} · ${THREAD_STATUS_WORDS[status]}`
+      ? `${active ? 'Current chat' : current ? 'Back to' : 'Open'} ${shownChatTitle(chat.title)} · ${THREAD_STATUS_WORDS[status]}`
       : 'Back to Camps';
   const { triggerProps, tooltip } = useRailTooltip(label);
   return (
@@ -80,6 +97,7 @@ function ReturnToChat({
         type="button"
         className="icon-btn return-chat"
         aria-label={label}
+        aria-current={active || undefined}
         data-status={status}
         {...triggerProps}
         onClick={onReturn}
