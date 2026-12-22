@@ -6,7 +6,7 @@ import { useLeadSteps } from '../../crew/lead-steps.ts';
 import { openAgentTv } from '../../crew/agent-tv-store.ts';
 import { CrewBlob } from '../../crew/CrewBlob.tsx';
 import { CREW_TONES, type CrewTone } from '../../crew/CrewMemberRow.tsx';
-import { crewAgentWord, type CrewAgent } from '../../crew/crew-model.ts';
+import { crewAgentWord, type CrewAgent, type CrewState } from '../../crew/crew-model.ts';
 import { CheckIcon, XIcon } from '../../ui/icons.tsx';
 import { CostText } from '../../usage/CostText.tsx';
 import { formatTokens } from '../composer/model-options.ts';
@@ -24,7 +24,7 @@ function ToneMark({ tone }: { tone: CrewTone }) {
   return <i className="crail-agent-dot" />;
 }
 
-const ENDED: ReadonlySet<CrewTone> = new Set(['done', 'failed']);
+const ENDED: ReadonlySet<CrewState> = new Set(['done', 'failed', 'stopped', 'inactive']);
 
 interface UsagePart {
   id: string;
@@ -45,7 +45,7 @@ function usageParts(agent: CrewAgent): UsagePart[] {
     });
   if (agent.durationMs !== null) parts.push({ id: 'time', node: formatDuration(agent.durationMs) });
   if (parts.length > 0) return parts;
-  const ended = ENDED.has(CREW_TONES[agent.state]);
+  const ended = ENDED.has(agent.state);
   return [{ id: 'none', node: ended ? 'no usage reported' : NO_USAGE_YET }];
 }
 

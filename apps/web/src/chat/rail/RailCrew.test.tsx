@@ -46,7 +46,9 @@ describe('the height of an agent’s row', () => {
     ] as const;
     expect(states.map((state) => lines(state).length)).toEqual([2, 2, 2, 2, 2]);
     expect(lines({ state: 'working' })[1]).toBe('No usage yet');
-    expect(lines({ state: 'done' })[1]).toBe('no usage reported');
+    for (const state of ['done', 'failed', 'stopped', 'inactive'] as const) {
+      expect(lines({ state })[1]).toBe('no usage reported');
+    }
   });
 });
 

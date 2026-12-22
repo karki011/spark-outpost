@@ -28,13 +28,22 @@ test('nothing above the agents moves while prompts run, one after another', asyn
   await turnDone(page);
   await rail(page).evaluate((section) => {
     const seen = new Set<string>();
-    (window as unknown as { railSeen: Set<string> }).railSeen = seen;
+    let frame = 0;
+    const watch = window as unknown as { stopRailWatch: () => string[] };
+    watch.stopRailWatch = () => {
+      cancelAnimationFrame(frame);
+      return [...seen];
+    };
     const look = () => {
       const top = section.getBoundingClientRect().top;
-      const tools = section.querySelector('.crail-tools')!.getBoundingClientRect();
-      const card = section.querySelector('.crail-agent')!.getBoundingClientRect();
-      seen.add([tools.top - top, tools.height, card.height].map(Math.round).join(' '));
-      requestAnimationFrame(look);
+      const tools = section.querySelector('.crail-tools')?.getBoundingClientRect();
+      const card = section.querySelector('.crail-agent')?.getBoundingClientRect();
+      seen.add(
+        tools && card
+          ? [tools.top - top, tools.height, card.height].map(Math.round).join(' ')
+          : 'a section is missing',
+      );
+      frame = requestAnimationFrame(look);
     };
     look();
   });
@@ -42,8 +51,8 @@ test('nothing above the agents moves while prompts run, one after another', asyn
     await send(page, text);
     await turnDone(page);
   }
-  const seen = await page.evaluate(() => [
-    ...(window as unknown as { railSeen: Set<string> }).railSeen,
-  ]);
+  const seen = await page.evaluate(() =>
+    (window as unknown as { stopRailWatch: () => string[] }).stopRailWatch(),
+  );
   expect(seen).toHaveLength(1);
 });
