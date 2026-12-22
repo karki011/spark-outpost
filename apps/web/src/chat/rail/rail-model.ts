@@ -136,13 +136,14 @@ function projectRow(facts: RailFacts): RailRow {
   };
 }
 
-function usageRow(facts: RailFacts): RailRow | null {
+export const NO_USAGE_YET = 'No usage yet';
+
+function usageRow(facts: RailFacts): RailRow {
   const { usage, contextPercent } = facts;
   const tokens = usage.totalTokens > 0 ? `${formatTokens(usage.totalTokens)} tokens` : null;
   const cost = usage.costUsd === null ? null : formatCost(usage.costUsd, usage.costSource ?? null);
   const context = contextPercent === null ? null : `${contextPercent}% context`;
-  const text = cost ?? tokens ?? context;
-  if (text === null) return null;
+  const text = cost ?? tokens ?? context ?? NO_USAGE_YET;
   const detail = text === context ? null : context;
   return {
     id: 'usage',
@@ -217,8 +218,7 @@ export function railRows(facts: RailFacts): RailRow[] {
   }
   if (facts.changes && facts.changes.files > 0) rows.push(changesRow(facts.changes));
   if (facts.watch) rows.push(pullRow(facts.watch, facts.pulls ?? 1, facts.hasTask));
-  const usage = usageRow(facts);
-  if (usage) rows.push(usage);
+  rows.push(usageRow(facts));
   return rows;
 }
 

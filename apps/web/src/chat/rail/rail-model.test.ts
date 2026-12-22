@@ -39,7 +39,7 @@ const ids = (facts: RailFacts) => railRows(facts).map((row) => row.id);
 describe('railRows', () => {
   it('offers Choose camp for an unlinked chat and stays quiet about what is unknown', () => {
     const rows = railRows(base);
-    expect(rows.map((row) => row.id)).toEqual(['project', 'agent']);
+    expect(rows.map((row) => row.id)).toEqual(['project', 'agent', 'usage']);
     expect(rows[0]).toMatchObject({
       text: 'Not linked',
       detail: 'Choose camp',
@@ -140,7 +140,7 @@ describe('railRows', () => {
         checks: 'failing',
       },
     });
-    expect(rows.map((row) => row.id)).toEqual(['project', 'agent', 'pr']);
+    expect(rows.map((row) => row.id)).toEqual(['project', 'agent', 'pr', 'usage']);
     expect(rows.find((row) => row.id === 'pr')).toMatchObject({
       text: 'PR #7',
       detail: 'Checks failing',

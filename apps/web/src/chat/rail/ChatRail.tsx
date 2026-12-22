@@ -37,14 +37,13 @@ import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
 import { primaryPull } from '../pull-request/pull-request-model.ts';
 import { openArtifact } from '../artifacts/artifact-pane-store.ts';
 import { RailArtifacts } from './RailArtifacts.tsx';
-import { RailCrew } from './RailCrew.tsx';
+import { LiveRailCrew } from './RailCrew.tsx';
 import { RailPorts } from './RailPorts.tsx';
 import { RailTools } from './RailTools.tsx';
 import { RailToggleIcon } from './RailIcons.tsx';
 import { RailSummary } from './RailSummary.tsx';
 import { RailTodo } from './RailTodo.tsx';
-import { useLeadSteps } from '../../crew/lead-steps.ts';
-import { latestFollowing, railCrew, railRows, type RailAction } from './rail-model.ts';
+import { latestFollowing, railRows, type RailAction } from './rail-model.ts';
 import { useRailBounds } from './use-rail-layout.ts';
 import { usePaneFocused, usePaneId } from '../split/chat-pane.ts';
 
@@ -231,7 +230,6 @@ function OpenRail({
     following: latestFollowing(detail),
   });
   const openTodo = useCallback(() => onTab('todo'), [onTab]);
-  const crew = railCrew(detail, useLeadSteps());
   const artifacts = detail.artifactPages ?? [];
 
   const act = (action: RailAction) => {
@@ -249,8 +247,8 @@ function OpenRail({
 
   const resources = (
     <>
-      {artifacts.length > 0 && <RailArtifacts pages={artifacts} onOpen={showArtifact} />}
       <RailTools conversationId={conversationId} repos={repos} provider={settings.provider} />
+      {artifacts.length > 0 && <RailArtifacts pages={artifacts} onOpen={showArtifact} />}
     </>
   );
   if (embedded === 'resources')
@@ -290,9 +288,9 @@ function OpenRail({
         {allows('settings') && <PrCheckIns watches={list} />}
         {desktopBrowser() !== null && !remote && <RailPorts chatId={conversationId} />}
       </div>
-      {task && <RailTodo task={task} onOpen={openTodo} />}
-      {crew.length > 0 && <RailCrew conversationId={conversationId} agents={crew} mode={mode} />}
       {resources}
+      {task && <RailTodo task={task} onOpen={openTodo} />}
+      <LiveRailCrew detail={detail} mode={mode} />
     </section>
   );
 }
