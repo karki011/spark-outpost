@@ -134,12 +134,9 @@ interface StreamedProps {
   approvalAt?: Readonly<Record<string, number>>;
 }
 
-function AgentBody({
+function useAgentParts({
   agent,
-  anchor,
-  bodyId,
   conversationId,
-  liveId = null,
   steps,
   text,
   shots,
@@ -147,15 +144,9 @@ function AgentBody({
   streamed = NO_STREAMED,
   started = NO_STARTED,
   approvalAt = NO_PLACES,
-  error,
-  errorDetails = null,
-  modelSwitch = null,
   approvals,
-  repo,
-  waited,
   steers,
 }: BodyProps & StreamedProps) {
-  const busy = agent.state === 'working' || agent.state === 'thinking';
   const saved = useChatAgentTerminals(conversationId).data;
   const terminals = turnAgentTerminals(saved, started, [agent.id], agent.id);
   const cards = decidedFirst(
@@ -163,15 +154,6 @@ function AgentBody({
       (approval) =>
         approval.runId === agent.id && !isCheckpoint(approval) && !isCheckApproval(approval),
     ),
-  );
-  const approvalCard = (approval: Approval) => (
-    <ApprovalCard
-      key={approval.id}
-      approval={approval}
-      provider={agent.provider}
-      agent={agent.name}
-      repo={repo}
-    />
   );
   const timeline = turnCards({
     approvals: cards.decided,
@@ -188,6 +170,49 @@ function AgentBody({
     steers: steers?.marks ?? [],
     cards: timeline.marks,
   });
+  return { cards, parts, terminals, timeline };
+}
+
+function FoldedAgentText(props: BodyProps) {
+  const { parts } = useAgentParts(props);
+  return (
+    <div id={props.bodyId} hidden>
+      {parts.map((part) =>
+        part.kind === 'text' ? (
+          <MemberReplyText key={part.key} role={props.agent.role} text={part.text} />
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+function AgentBody(props: BodyProps & StreamedProps) {
+  const {
+    agent,
+    anchor,
+    bodyId,
+    liveId = null,
+    steps,
+    text,
+    error,
+    errorDetails = null,
+    modelSwitch = null,
+    approvals,
+    repo,
+    waited,
+    steers,
+  } = props;
+  const { cards, parts, terminals, timeline } = useAgentParts(props);
+  const busy = agent.state === 'working' || agent.state === 'thinking';
+  const approvalCard = (approval: Approval) => (
+    <ApprovalCard
+      key={approval.id}
+      approval={approval}
+      provider={agent.provider}
+      agent={agent.name}
+      repo={repo}
+    />
+  );
   const shown =
     steps.length > 0 ||
     Boolean(text) ||
@@ -329,11 +354,7 @@ export function AgentBlock({
           <span className="fold-meta">{usageParts(agent).join(' · ')}</span>
           <ChevronIcon />
         </button>
-        {finding && (
-          <div id={bodyId} hidden>
-            <MemberReplyText role={agent.role} text={body.text} />
-          </div>
-        )}
+        {finding && <FoldedAgentText {...block} {...body} />}
         <BrowserShots shots={shots} />
         {changes}
         {after}

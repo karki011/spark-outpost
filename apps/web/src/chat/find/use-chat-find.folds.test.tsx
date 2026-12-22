@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState, type ReactNode } from 'react';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ConversationDetail, Run, ThreadReport, WorkflowRun } from '@spark-outpost/contracts';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +19,7 @@ import { TurnRows } from '../rows/TurnRows.tsx';
 import { turnRowParts } from '../rows/turn-rows.ts';
 import { ReportBlock } from '../threads/ReportBlock.tsx';
 import { WorkflowLine } from '../workflow-card/WorkflowLine.tsx';
-import { CHAT, Chat, find, installFindStubs, search, stops } from './find-test-chat.tsx';
+import { CHAT, Chat, find, frames, installFindStubs, search, stops } from './find-test-chat.tsx';
 
 installFindStubs();
 
@@ -200,6 +200,36 @@ describe('folds', () => {
     await search('needle');
     expect(find().found).toEqual({ active: 1, matches: 2 });
     expect(container.querySelector('.agent-block.folded')).toBeNull();
+    expect(await stops()).toHaveLength(2);
+  });
+
+  it('leaves a folded agent closed for text that a step splits once it is open', async () => {
+    const turn = crewTurn('succeeded');
+    const atlas = turn.orchestration.crew[0]!;
+    const before = 'The needle is found.';
+    const { container } = render(
+      withQueries(
+        <AgentBlock
+          agent={runAgent(atlas, turn.orchestration, [])}
+          anchor="atlas"
+          live={false}
+          settled
+          collapsed
+          conversationId={CHAT}
+          steps={[{ name: 'Run tests', done: true, startedAt: 1000, textOffset: before.length }]}
+          text={`${before} Next needle.`}
+          error={null}
+          approvals={[]}
+          repo={null}
+        />,
+      ),
+    );
+    await search('found. Next');
+    expect(find().found).toEqual({ active: 0, matches: 0 });
+    expect(container.querySelector('.agent-block.folded')).not.toBeNull();
+    act(() => find().setText('needle'));
+    await frames();
+    expect(find().found?.matches).toBe(2);
     expect(await stops()).toHaveLength(2);
   });
 
