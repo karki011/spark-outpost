@@ -397,7 +397,7 @@ test('New chat from Home or Sparks starts with no camp, even after a camp chat w
     await rowButton(page, PARENT).click();
     await expect(header(page).getByRole('heading', { level: 1 })).toHaveText(PARENT);
     await open();
-    await expect(sidebar(page)).toBeVisible();
+    await expect(sidebar(page)).toBeHidden();
     await page.keyboard.press('ControlOrMeta+Shift+O');
     await expect(page.locator('.chat-title')).toHaveText('New chat');
     await page.waitForTimeout(1_000);

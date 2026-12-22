@@ -395,8 +395,8 @@ test('loading and closing Sessions leaves Tickets interactive', async ({ page })
   await page.keyboard.press('Escape');
   await expect(palette).toHaveCount(0);
   const home = page
-    .getByRole('navigation', { name: 'Camps' })
-    .getByRole('button', { name: /^Lookout/ });
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('button', { name: 'Camps', exact: true });
   await expect
     .poll(() =>
       home.evaluate((button) => {
