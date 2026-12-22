@@ -133,7 +133,7 @@ test('the update blob goes from available through downloading to ready and insta
   const installing = sidebar(page).getByRole('button', {
     name: 'Installing Spark Outpost 0.3.0 and restarting',
   });
-  await expect(installing).toHaveText('…');
+  await expect(installing).toHaveText('Installing');
   await expect(installing).toBeDisabled();
   await shot(page, 'restarting');
 
@@ -164,6 +164,12 @@ test('a stalled install goes back to Restart to update and says why', async ({ p
     name: `Restart to update (Spark Outpost 0.3.0) · ${stalled}`,
   });
   await expect(ready).toBeEnabled();
+  await ready.click();
+  const dialog = page.getByRole('dialog', { name: 'Spark Outpost update' });
+  await expect(dialog).toHaveAttribute('aria-modal', 'true');
+  await expect(dialog.getByRole('alert')).toHaveText(stalled);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
   await clickSettings(page);
   await page.getByRole('tab', { name: 'About' }).click();
   const updates = page.getByRole('dialog', { name: 'About' });

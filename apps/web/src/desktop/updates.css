@@ -167,10 +167,10 @@
   width: min(390px, 92vw);
   padding: 22px;
   border-radius: 20px;
-  box-shadow: 0 12px 48px #0002;
+  box-shadow: 0 12px 48px color-mix(in srgb, var(--text) 14%, transparent);
 }
 .scout-update::backdrop {
-  background: #0004;
+  background: color-mix(in srgb, var(--bg) 65%, transparent);
 }
 .scout-update header,
 .scout-update footer {
@@ -192,11 +192,6 @@
   line-height: 1.5;
 }
 
-.rail .upd-blob .scout,
-.scout-update .scout {
-  --sc-a: #34c3a3;
-  --sc-eye: #102622;
-}
 .rail .upd-blob-dot {
   background: var(--success);
 }

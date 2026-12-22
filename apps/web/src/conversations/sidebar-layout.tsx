@@ -238,6 +238,16 @@ export function useSidebarLayoutState(
   const { cramped, reportRoom } = useCrampedChat(width, closeDrawer);
   const available = narrow || inCamps;
   const floating = narrow || (inCamps && cramped);
+  const revealOnReturn = useRef(false);
+  useLayoutEffect(() => {
+    if (!inCamps || !revealOnReturn.current) return;
+    const frame = requestAnimationFrame(() => {
+      revealOnReturn.current = false;
+      if (floating) setDrawer(true);
+      else setCollapsed(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inCamps, floating]);
   useEdgeSwipe(narrow, drawer, setDrawer);
   const dismissDrawer = useCallback(() => {
     focusAfterSwap = !!document.activeElement?.closest('nav.side');
@@ -304,7 +314,11 @@ export function useSidebarLayoutState(
         else setCollapsed(!collapsed);
       },
       toggleBrowser,
-      reveal: () => (floating ? setDrawer(true) : setCollapsed(false)),
+      reveal: () => {
+        if (!available) revealOnReturn.current = true;
+        else if (floating) setDrawer(true);
+        else setCollapsed(false);
+      },
       closeDrawer,
       reportRoom,
     }),

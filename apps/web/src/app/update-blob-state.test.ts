@@ -63,7 +63,7 @@ describe('updateBlobView', () => {
     ).toMatchObject({ step: 'waiting', label: 'Waiting', mood: 'sleep' });
     expect(updateBlobView({ ...base, phase: 'installing' })).toMatchObject({
       step: 'installing',
-      label: 'Installing…',
+      label: 'Installing',
     });
   });
 

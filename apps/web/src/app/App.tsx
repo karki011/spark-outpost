@@ -155,7 +155,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   const layout = useSidebarLayoutState(waiting > 0, view === 'browser', chatsShown);
   useAttentionTitle(waiting);
   useAttentionReport(conversations.data);
-  useAppMenu({ sidebarShown: view === 'browser' ? !layout.browserHidden : !layout.hidden });
+  useAppMenu(view === 'browser' ? !layout.browserHidden : layout.available ? !layout.hidden : null);
   const finished = chats.some((chat) => rowState(chat, false).tone === 'done');
   const mood =
     waiting > 0 ? 'alert' : chats.some(isRunning) ? 'working' : finished ? 'happy' : null;

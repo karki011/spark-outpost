@@ -236,7 +236,7 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
   menu: {
     onCommand: (callback: (command: unknown) => void) => listen(IPC.menuCommand, callback),
     reportSettings: (shown: boolean) => ipcRenderer.send(IPC.menuSettingsShown, shown),
-    reportSidebar: (shown: boolean) => ipcRenderer.send(IPC.menuSidebarShown, shown),
+    reportSidebar: (shown: boolean | null) => ipcRenderer.send(IPC.menuSidebarShown, shown),
   },
   onOpenSettings: (callback: (target: string) => void) => {
     const take = () =>

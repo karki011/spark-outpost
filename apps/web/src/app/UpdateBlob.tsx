@@ -157,12 +157,13 @@ export function UpdateBlob() {
             <BlobScout size={33} mood={view.mood} fill={fill} />
             {view.step === 'ready' && <i className="upd-blob-dot" aria-hidden="true" />}
           </span>
-          {view.step === 'installing' ? '…' : view.label}
+          {view.label}
         </button>
       )}
       {view && opened && opened === key && (
         <dialog
           ref={openDialog}
+          aria-modal="true"
           onClose={() => setOpened(null)}
           className="scout-update"
           aria-label="Spark Outpost update"
@@ -187,6 +188,7 @@ export function UpdateBlob() {
                 ? 'Spark will restart when the download and any running work finish.'
                 : `Version ${status?.availableVersion} will install and restart Spark as soon as there’s no running work.`}
           </p>
+          {view.step === 'ready' && status?.error && <p role="alert">{status.error}</p>}
           <footer>
             <button type="button" className="btn" onClick={() => setOpened(null)}>
               Close

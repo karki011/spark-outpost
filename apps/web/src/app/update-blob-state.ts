@@ -50,7 +50,7 @@ export function updateBlobView(
   if (status.phase === 'installing') {
     return {
       step: 'installing',
-      label: 'Installing…',
+      label: 'Installing',
       description: `Installing ${version} and restarting`,
       mood: 'working',
       fill: null,

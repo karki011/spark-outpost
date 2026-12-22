@@ -423,3 +423,29 @@ test('a recent chat opens directly from the main rail', async ({ page }) => {
   await expect(side).toBeVisible();
   await expect(page.locator('header.chat-head h1')).toHaveText(title);
 });
+
+test('recent chats reveal the floating drawer and preserve the docked preference', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const side = page.getByRole('navigation', { name: 'Camps' });
+  await side.locator('.row-open').first().click();
+  await side.getByRole('button', { name: 'Hide sidebar' }).click();
+  await page.setViewportSize({ width: 680, height: 800 });
+  await expect(page.locator('.app')).toHaveClass(/side-float/);
+  for (const label of [/^Back to /, /^Open /]) {
+    await page.locator('.rail [data-view="sparks"]').click();
+    const recent = page
+      .getByRole('group', { name: 'Recent chats' })
+      .getByRole('button', { name: label })
+      .first();
+    const title = (await recent.getAttribute('aria-label'))!.split(' · ')[0]!.replace(label, '');
+    await recent.click();
+    await expect(side).toBeInViewport();
+    await expect(page.locator('header.chat-head h1')).toHaveText(title);
+    await page.keyboard.press('Escape');
+    await expect(side).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator('.app')).toHaveClass(/collapsed/);
+});

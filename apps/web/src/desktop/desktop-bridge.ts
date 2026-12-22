@@ -265,7 +265,7 @@ export interface SparkDesktop {
   menu?: {
     onCommand(callback: (command: unknown) => void): Unsubscribe;
     reportSettings?(shown: boolean): void;
-    reportSidebar(shown: boolean): void;
+    reportSidebar(shown: boolean | null): void;
   };
   lock?: DesktopAppLock;
   onOpenChat(callback: (id: string, runId: string | null) => void): Unsubscribe;

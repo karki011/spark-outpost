@@ -17,6 +17,8 @@ The Mac app checks at start and every hour, never installing while agents work.
 
 ![The Update blob in the sidebar](images/updates-rail-blob-light.png)
 
+If the restart fails, select **Restart** to see the reason and try again.
+
 A ready update installs when you next quit. Choose **Waiting → Cancel restart** to keep working without an automatic restart.
 
 ## Stable or Beta
