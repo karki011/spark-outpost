@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../../persistence/db.ts';
 import { memorySecretStore } from '../../setup/secrets.ts';
-import { forgetGhCli, gitHubReachability, type GitHubDeps } from './access.ts';
+import {
+  connectionFor,
+  forgetGhCli,
+  gitHubReachability,
+  lastKnownGitHubReachability,
+  type GitHubDeps,
+} from './access.ts';
 
 vi.mock('../../persistence/github-tokens.ts', () => ({
   gitHubToken: async () => null,
@@ -12,6 +18,7 @@ vi.mock('../../persistence/github-tokens.ts', () => ({
 let commands: string[];
 let clockNow: number;
 let signedIn: boolean;
+let authGate: Promise<void> | null;
 
 function deps(): GitHubDeps {
   return {
@@ -30,6 +37,7 @@ function deps(): GitHubDeps {
 
 async function runner() {
   commands.push('auth');
+  await authGate;
   return signedIn
     ? { code: 0, stdout: 'Logged in to github.com account octo', stderr: '' }
     : { code: 1, stdout: '', stderr: 'not logged in' };
@@ -39,6 +47,7 @@ beforeEach(() => {
   commands = [];
   clockNow = 0;
   signedIn = true;
+  authGate = null;
 });
 
 describe('gitHubReachability', () => {
@@ -68,5 +77,42 @@ describe('gitHubReachability', () => {
     expect((await gitHubReachability(shared)).ghLogin).toBeNull();
     forgetGhCli(shared);
     expect((await gitHubReachability(shared)).ghLogin).toBe('octo');
+  });
+});
+
+describe('lastKnownGitHubReachability', () => {
+  it('answers while a slow gh check still runs, then uses its result', async () => {
+    const shared = deps();
+    await lastKnownGitHubReachability(shared);
+    clockNow = 120_000;
+    signedIn = false;
+    let finishCheck = () => {};
+    authGate = new Promise((resolve) => (finishCheck = resolve));
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBe('octo');
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBe('octo');
+    expect(commands).toEqual(['locate', 'auth', 'locate', 'auth']);
+    finishCheck();
+    await vi.waitFor(async () =>
+      expect((await lastKnownGitHubReachability(shared)).ghLogin).toBeNull(),
+    );
+    expect(commands).toEqual(['locate', 'auth', 'locate', 'auth']);
+  });
+
+  it('waits for a new check once the answer is cleared', async () => {
+    const shared = deps();
+    await lastKnownGitHubReachability(shared);
+    signedIn = false;
+    forgetGhCli(shared);
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBeNull();
+  });
+
+  it('gives no GitHub connection from a signed-in answer that is out of date', async () => {
+    const shared = deps();
+    await lastKnownGitHubReachability(shared);
+    signedIn = false;
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBe('octo');
+    const repo = { host: 'github.com', owner: 'octo', name: 'camp' };
+    expect(await connectionFor(shared, repo)).toBeNull();
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBeNull();
   });
 });

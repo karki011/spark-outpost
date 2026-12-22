@@ -84,6 +84,10 @@ function cachedGhCli(deps: GitHubDeps, host: string): Promise<GhCli | null> {
   return ghCliCache(deps).get(host, clock(deps), () => probeGhCli(deps, host));
 }
 
+function lastKnownGhCli(deps: GitHubDeps, host: string): Promise<GhCli | null> {
+  return ghCliCache(deps).lastKnown(host, clock(deps), () => probeGhCli(deps, host));
+}
+
 async function probeGhCli(deps: GitHubDeps, host: string): Promise<GhCli | null> {
   const path = await deps.locateGh();
   if (!path) return null;
@@ -214,15 +218,25 @@ async function appConnected(deps: GitHubDeps): Promise<boolean> {
   return row?.state === 'connected' && (await appTokensSaved(deps));
 }
 
-export async function gitHubReachability(
+interface GitHubReachability {
+  saved: boolean;
+  ghLogin: string | null;
+}
+
+async function reachability(
   deps: GitHubDeps,
-): Promise<{ saved: boolean; ghLogin: string | null }> {
-  const [token, app, cli] = await Promise.all([
-    savedToken(deps),
-    appConnected(deps),
-    cachedGhCli(deps, DEFAULT_GITHUB_HOST),
-  ]);
+  ghCliLookup: Promise<GhCli | null>,
+): Promise<GitHubReachability> {
+  const [token, app, cli] = await Promise.all([savedToken(deps), appConnected(deps), ghCliLookup]);
   return { saved: token !== null || app, ghLogin: cli?.login ?? null };
+}
+
+export function gitHubReachability(deps: GitHubDeps): Promise<GitHubReachability> {
+  return reachability(deps, cachedGhCli(deps, DEFAULT_GITHUB_HOST));
+}
+
+export function lastKnownGitHubReachability(deps: GitHubDeps): Promise<GitHubReachability> {
+  return reachability(deps, lastKnownGhCli(deps, DEFAULT_GITHUB_HOST));
 }
 
 async function appStatus(deps: GitHubDeps): Promise<GitHubAppStatus> {
