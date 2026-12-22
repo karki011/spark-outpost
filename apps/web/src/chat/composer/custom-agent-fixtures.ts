@@ -43,6 +43,7 @@ function agent(id: string, name: string, probe: CustomAgentProbe | null): Custom
     iconVersion: null,
     installFolder: null,
     probe,
+    lastTest: null,
     updateAvailable: null,
     defaults: { model: null, mode: null, effort: null },
     trustProjectFolders: true,

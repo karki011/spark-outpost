@@ -6,7 +6,7 @@ import {
   type MemberMessage,
   type Run,
 } from '@spark-outpost/contracts';
-import { providerName } from '../provider-name.ts';
+import { providerName, runAgentName } from '../provider-name.ts';
 import { runSparks, sentenceStart, sparkReader } from '../queue/spark-wait.ts';
 import type { SteerMark, TurnRowPart } from '../rows/turn-rows.ts';
 import { turnRunIds } from '../turn-props.ts';
@@ -184,13 +184,13 @@ function readerName(
   const undecided = readerId === run.id && message.urgency === 'now' && UNREAD.has(message.status);
   const sparks = undecided ? runSparks(detail, run.id) : [];
   if (sparks.length > 0) return sentenceStart(sparkReader(sparks));
-  if (!crew) return providerName(member?.provider ?? run.provider);
+  if (!crew) return member ? providerName(member.provider) : runAgentName(run);
   if (undecided) {
     const readers = waitingReaders(detail, run);
     if (readers.length === 1) return readers[0]!;
     if (readers.length > 1) return SEVERAL_READERS;
   }
-  return member?.name ?? providerName(run.provider);
+  return member?.name ?? runAgentName(run);
 }
 
 function targetIsLive(message: MemberMessage, detail: ConversationDetail, run: Run): boolean {

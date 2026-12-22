@@ -69,6 +69,8 @@ export const SPARK_RULES_FILE = path.join(SPARK_RULES_DIR, 'settings.json');
 export const SPARK_MANAGED_RULES_FILE = path.join(SPARK_RULES_DIR, 'managed-settings.json');
 export const FAKE_TAILSCALE_STATE = path.join(TEST_TMPDIR, 'fake-tailscale.json');
 export const FAKE_CALENDAR_STATE = path.join(TEST_TMPDIR, 'fake-calendar.json');
+export const AGENT_DOWNLOADS_KEY = path.join(TEST_TMPDIR, 'agent-downloads-key.pem');
+export const AGENT_DOWNLOADS_CERT = path.join(TEST_TMPDIR, 'agent-downloads-cert.pem');
 export const FAKE_CALENDAR_FAR_DAYS = 21;
 
 export const CREW_CATALOG = {

@@ -14,6 +14,10 @@ export function providerName(provider: string): string {
   return PROVIDER_NAMES[provider] ?? provider;
 }
 
+export function runAgentName(run: { provider: string; agentName?: string | undefined }): string {
+  return run.agentName ?? providerName(run.provider);
+}
+
 export function terminalLabel(state: NativeTerminalSession['state']): string {
   const labels: Record<NativeTerminalSession['state'], string> = {
     starting: 'Starting',

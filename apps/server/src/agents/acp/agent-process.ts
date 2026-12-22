@@ -2,6 +2,7 @@ import { Readable, Writable } from 'node:stream';
 import * as acp from '@agentclientprotocol/sdk/unstable';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import type { AgentLaunch } from './agents.ts';
+import { makeOwnFolder, removeOwnFolder } from './own-folder.ts';
 import { effectiveAcpV2 } from '../../persistence/acp-v2-settings.ts';
 import { protocolStream, retryLegacy, type ProtocolStream } from './v2/stream.ts';
 import { tapStream } from './protocol-tap.ts';
@@ -39,11 +40,12 @@ export function startAgentProcess(
 ): AgentProcess {
   const launchEnv = { ...env, ...launch.env };
   const spawn = () => {
+    const ownFolder = launch.ownFolder ? makeOwnFolder() : null;
     const started = runSandbox().spawn(runKey, {
       command: launch.command,
       args: launch.args,
       env: launchEnv,
-      cwd,
+      cwd: ownFolder ?? cwd,
       ownGroup,
     });
     const { child } = started;
@@ -57,7 +59,7 @@ export function startAgentProcess(
       child.once('error', reject);
       child.once('exit', (code, signal) => reject(new AgentExitedError(code, signal)));
     });
-    exited.catch(() => undefined);
+    exited.catch(() => (ownFolder ? removeOwnFolder(ownFolder) : undefined));
     const stream = acp.ndJsonStream(
       Writable.toWeb(child.stdin),
       Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>,

@@ -54,6 +54,7 @@ export interface AgentLaunch {
   command: string;
   args: string[];
   env?: Record<string, string>;
+  ownFolder?: boolean;
 }
 
 export function scriptLaunch(
@@ -79,6 +80,7 @@ export interface AgentDefinition {
   keyMissing?: string;
   offers?: AgentOffers;
   reportsModelAccess?: boolean;
+  signsInThroughAcp?: boolean;
   unlistedModels?: (options: readonly SessionConfigOption[]) => string[];
   usedModel?: (model: string | null) => string | null;
   estimatesCost?: boolean;

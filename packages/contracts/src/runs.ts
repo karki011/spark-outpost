@@ -77,6 +77,7 @@ export const runSchema = z.object({
   role: agentRoleSchema.nullable().optional(),
   stepIndex: z.number().int().nullable().optional(),
   agentLabel: z.string().nullable().optional(),
+  agentName: z.string().optional(),
   category: categorySchema.nullable().optional(),
   following: z.array(z.string()).nullable().optional(),
   todo: todoListSchema.nullable().optional(),

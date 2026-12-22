@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import type { ProviderId } from '@spark-outpost/contracts';
+import { AgentIcon } from '../../providers/agents/AgentIcon.tsx';
 import { ProviderMark } from '../../brand/ProviderMark.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { reveal } from '../../ui/transitions.tsx';
@@ -53,7 +54,11 @@ function SwitchTab({ provider, selected, focusable, onSelect }: SwitchTabProps) 
         whileHover={{ scale: selected ? 1.16 : 1.08 }}
         whileTap={{ scale: 0.92 }}
       >
-        <ProviderMark providerId={provider.id} size={24} />
+        {provider.id === 'acp' ? (
+          <AgentIcon name={provider.name} src={provider.icon ?? null} size={24} />
+        ) : (
+          <ProviderMark providerId={provider.id} size={24} />
+        )}
       </motion.span>
       {tooltip}
     </button>

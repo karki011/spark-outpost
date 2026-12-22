@@ -10,7 +10,7 @@ const PROVIDER_MARK: Record<
   codex: { letters: 'X', hue: 240, logo: 'codex' },
   zai: { letters: 'Z', hue: 145, logo: 'zai' },
   custom: { letters: 'E', hue: 300 },
-  acp: { letters: 'A', hue: 180 },
+  acp: { letters: 'A', hue: 180, logo: 'prompt' },
   jev: { letters: 'J', hue: 340 },
 };
 

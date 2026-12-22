@@ -14,6 +14,7 @@ import { CacheRebuildNote } from '../usage/CacheRebuildNote.tsx';
 import { RunUsageMeta } from '../usage/RunUsageMeta.tsx';
 import { waitLabel } from './wait-label.ts';
 import { ApprovalCard } from './approvals/ApprovalCard.tsx';
+import { turnApprovals } from './approvals/turn-approvals.ts';
 import { decidedFirst, hasPending } from './approvals/approval-events.ts';
 import { BrowserCheckMeta } from '../browser/BrowserCheckMeta.tsx';
 import { turnShots } from '../browser/browser-check.ts';
@@ -33,7 +34,6 @@ import { runCommands, shownCommands } from './commands/command-model.ts';
 import { useChatAgentTerminals } from './commands/use-agent-terminals.ts';
 import { isCheckpoint } from './checkpoints/checkpoint-model.ts';
 import { turnCheckpoints } from './checkpoints/turn-checkpoints.ts';
-import { shownApprovals } from './crew/crew-items.ts';
 import { MessageActions } from './message-actions/MessageActions.tsx';
 import { Markdown } from './markdown/Markdown.tsx';
 import { keepCardHost } from './outcomes/feedback-host.ts';
@@ -45,10 +45,10 @@ import { useFeedbackTurn } from './outcomes/use-feedback-turn.ts';
 import { turnRunIds } from './turn-props.ts';
 import { PublishResult } from './publish/PublishResult.tsx';
 import { copiedReply, splitAtPublish, turnReplies } from './publish/turn-replies.ts';
-import { shownSteps, streamLeads, viewSteps, type RunProjection } from './run-projection.ts';
+import { shownSteps, streamLeads, viewSteps } from './run-projection.ts';
 import { ErrorLine, ModelSwitchNote } from './ModelSwitchNote.tsx';
 import { retryableMessage } from './retry-turn.ts';
-import { providerName } from './provider-name.ts';
+import { providerName, runAgentName } from './provider-name.ts';
 import { LimitSwitch } from './LimitSwitch.tsx';
 import { useLiveReport, useOutputAt } from './status/status-context.ts';
 import { TurnActivity } from './turn/TurnActivity.tsx';
@@ -102,21 +102,6 @@ interface SoloTurnProps {
 
 const NO_RUNS: readonly string[] = [];
 
-function turnApprovals(
-  run: Run,
-  detail: ConversationDetail,
-  stream: RunProjection,
-  memberRunId: string | null,
-): Approval[] {
-  const stored = detail.approvals.filter(
-    (approval) =>
-      (approval.runId === run.id || approval.runId === memberRunId) && !isCheckpoint(approval),
-  );
-  if (isTerminalRunStatus(run.status)) return shownApprovals(stored);
-  const pendingCheckpoint = detail.orchestrations?.[run.id]?.pendingCheckpoint;
-  return shownApprovals(stored, pendingCheckpoint ? [pendingCheckpoint] : [], stream.approvals);
-}
-
 function useCollapseFinishedTurns(): boolean {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   return setup.data?.profile.collapseFinishedTurns ?? true;
@@ -140,6 +125,7 @@ export function SoloTurn({
 }: SoloTurnProps) {
   const { member, child } = soloChild(run, detail);
   const provider = member?.provider ?? run.provider;
+  const agentName = member ? providerName(provider) : runAgentName(run);
   const finished = isTerminalRunStatus(run.status);
   const streamRunId = member?.runId ?? run.id;
   const stream = useRunStream(streamRunId, detail.conversation.id, !finished);
@@ -156,7 +142,13 @@ export function SoloTurn({
     isCheckpoint(approval) ? (
       <CheckpointCard key={approval.id} approval={approval} />
     ) : (
-      <ApprovalCard key={approval.id} approval={approval} provider={provider} repo={repo} />
+      <ApprovalCard
+        key={approval.id}
+        approval={approval}
+        provider={provider}
+        agent={agentName}
+        repo={repo}
+      />
     );
   const subagents = shownSubagents(stream.subagents.rows, detail.subagents?.[run.id], leads);
   const tasks = shownTasks(stream.backgroundTasks, detail.backgroundTasks?.[run.id], leads);
@@ -226,7 +218,7 @@ export function SoloTurn({
   useLiveReport(
     {
       id: run.id,
-      name: providerName(provider),
+      name: agentName,
       provider,
       kind: 'agent',
       ...(waitingText ? { doing: waitingText } : unstarted ? { doing: STARTING } : {}),
@@ -357,9 +349,11 @@ export function SoloTurn({
   return (
     <div className="msg ai solo" data-state={finished ? run.status : 'working'}>
       <p className="sr-only">
-        {providerName(provider)} <span className="mood">{mood}</span>
+        {agentName} <span className="mood">{mood}</span>
       </p>
-      {agentChanged(run, previous) && <AgentMark provider={provider} model={modelOf(run)} />}
+      {agentChanged(run, previous) && (
+        <AgentMark provider={provider} name={agentName} model={modelOf(run)} />
+      )}
       <PlanningLine detail={detail} runId={run.id} />
       <PlanSavedLine detail={detail} runId={run.id} />
       <TurnRows

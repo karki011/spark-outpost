@@ -15,6 +15,7 @@ import { useReducedMotion } from '../ui/motion.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 import { slide } from '../ui/transitions.tsx';
 import { AgentDetail } from './agents/AgentDetail.tsx';
+import type { StartAgentChat } from './agents/StartChatButton.tsx';
 import { ProviderConfigure } from './ProviderConfigure.tsx';
 import { ProviderTiles, type TileItem } from './ProviderTiles.tsx';
 import { tileStatus, type VerifyFailure } from './tile-status.ts';
@@ -48,6 +49,7 @@ interface ProviderSetupViewProps {
   onOpenChange: (id: ConnectableId | null) => void;
   openAgentId?: string | null;
   onOpenAgent?: ((agentId: string | null) => void) | undefined;
+  onStartChat?: StartAgentChat;
   onVerifyStart?: () => void;
   onVerifyOutcome?: (outcome: 'success' | 'failure') => void;
   density: 'compact' | 'roomy';
@@ -75,6 +77,7 @@ export function ProviderSetupView({
   onOpenChange,
   openAgentId = null,
   onOpenAgent,
+  onStartChat,
   onVerifyStart,
   onVerifyOutcome,
   density,
@@ -170,7 +173,12 @@ export function ProviderSetupView({
           transition={reduced ? { duration: 0 } : slide}
         >
           {showAgent ? (
-            <AgentDetail agent={openAgent} density={density} onOpen={showAgentView} />
+            <AgentDetail
+              agent={openAgent}
+              density={density}
+              onOpen={showAgentView}
+              onStartChat={onStartChat}
+            />
           ) : open ? (
             <ProviderConfigure
               density={density}

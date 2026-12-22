@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   CustomAgent,
@@ -6,6 +5,11 @@ import type {
   UpdateCustomAgentRequest,
 } from '@spark-outpost/contracts';
 import { ApiError } from '../../api/client.ts';
+import {
+  agentInstallsKey,
+  installedAgentsKey,
+  registryAgentsKey,
+} from '../../api/agent-installs.ts';
 import { customAgentsApi, customAgentsKey } from '../../api/custom-agents.ts';
 import type { AgentDraft } from './AgentCommandForm.tsx';
 
@@ -14,9 +18,14 @@ function messageOf(error: unknown): string | null {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
 }
 
+function savedChange(agent: CustomAgent, draft: AgentDraft): UpdateCustomAgentRequest {
+  return agent.source === 'registry' ? { name: draft.name, env: draft.env } : draft;
+}
+
+export type AgentActions = ReturnType<typeof useAgentActions>;
+
 export function useAgentActions(agent: CustomAgent | null, onCreated: (id: string) => void) {
   const queryClient = useQueryClient();
-  const [result, setResult] = useState<CustomAgentTestResult | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: customAgentsKey, exact: true });
   const keep = (saved: CustomAgent) =>
     queryClient.setQueryData<readonly CustomAgent[]>(customAgentsKey, (list = []) =>
@@ -25,18 +34,30 @@ export function useAgentActions(agent: CustomAgent | null, onCreated: (id: strin
         : [...list, saved],
     );
 
+  const keepTested = (tested: CustomAgentTestResult) => keep(tested.agent);
+
   const test = useMutation({
     mutationFn: (id: string) => customAgentsApi.test(id),
-    onSuccess: (tested) => {
-      keep(tested.agent);
-      setResult(tested);
-    },
+    onSuccess: keepTested,
     onSettled: refresh,
   });
 
+  const signIn = useMutation({
+    mutationFn: (methodId: string) => customAgentsApi.authenticate(agent!.id, methodId),
+    onSuccess: keepTested,
+    onSettled: refresh,
+  });
+
+  const cancelSignIn = () => {
+    signIn.reset();
+    void customAgentsApi.cancelAuthenticate(agent!.id).catch(() => undefined);
+  };
+
   const save = useMutation({
     mutationFn: (draft: AgentDraft) =>
-      agent ? customAgentsApi.update(agent.id, draft) : customAgentsApi.create(draft),
+      agent
+        ? customAgentsApi.update(agent.id, savedChange(agent, draft))
+        : customAgentsApi.create(draft),
     onSuccess: (saved) => {
       keep(saved);
       if (!agent) onCreated(saved.id);
@@ -52,17 +73,23 @@ export function useAgentActions(agent: CustomAgent | null, onCreated: (id: strin
 
   const remove = useMutation({
     mutationFn: () => customAgentsApi.remove(agent!.id),
-    onSettled: refresh,
+    onSettled: () => {
+      for (const queryKey of [installedAgentsKey, registryAgentsKey, agentInstallsKey]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+      return refresh();
+    },
   });
 
   return {
-    result,
     test,
+    signIn,
+    cancelSignIn,
     save,
     update,
     remove,
     saveError: messageOf(save.error),
-    testError: messageOf(test.error),
+    testError: messageOf(test.error ?? signIn.error),
     updateError: messageOf(update.error),
   };
 }

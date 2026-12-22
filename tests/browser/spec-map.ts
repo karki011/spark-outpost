@@ -266,6 +266,8 @@ export const SPEC_GROUPS = {
     'spark-rules-settings',
     'terminal-record-setting',
     'custom-endpoint',
+    'agent-install',
+    'agent-registry',
     'custom-agents',
     'zai',
   ],

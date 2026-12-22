@@ -1,6 +1,6 @@
 # Custom agents
 
-> **Status: designed (December 11, 2026); steps 1–3 of the build order are built, the registry install (step 4) is not.** **Found on this Mac** reads the registry index (memory cache, refreshed at most daily, fetched only when the add screen asks) and matches program names; it runs nothing. The approved mock is `docs/design/mocks/custom-acp-agents-mock.html` (PNGs beside it). Where the mock and this document differ, this document wins. The research behind it compared routes for open-weight models (Claude CLI with a translator, Codex with a Bedrock provider, other ACP agents) and found 47 agents in the public ACP registry.
+> **Status: designed (December 11, 2026); all four steps of the build order are built (December 21, 2026).** Section 6 records how installs work and where the build differs from the first design. Not proven on a real Mac yet: that an agent Spark downloaded starts without a quarantine mark (section 6). **Found on this Mac** reads the registry index and matches program names; it runs nothing. The approved mock is `docs/design/mocks/custom-acp-agents-mock.html` (PNGs beside it). Where the mock and this document differ, this document wins. The research behind it compared routes for open-weight models (Claude CLI with a translator, Codex with a Bedrock provider, other ACP agents) and found 47 agents in the public ACP registry.
 
 ## 1. What it is
 
@@ -34,9 +34,10 @@ A **custom agent** is any coding agent that speaks the Agent Client Protocol, ad
 ## 3. Storage
 
 - **Provider id:** one provider id, `acp`, plus `acpAgentId` wherever a provider is carried: chat settings and drafts, `profiles` (`default_acp_agent_id`), per-agent defaults, the session hash and teammates. Every `Record<ProviderId, …>` stays closed.
-- **Table:** `custom_agents` holds id, name, source (`registry` or `command`), registry id, version, sha256, command, args, non-secret env, icon (PNG ≤ 64 KiB), install folder, last probe (models, modes, effort, auth), update available, and defaults.
+- **Table:** `custom_agents` holds id, name, source (`registry` or `command`), registry id, version, sha256, command, args, non-secret env, icon (PNG ≤ 64 KiB), install folder, last probe (models, modes, effort, auth), last test (its problem and message, the one source of what Settings says about it), update available or why a newer version isn't offered, defaults, and for a registry agent the install plan, signing team and time of the last update check.
+- **Install tables:** `agent_installs` holds each install, update and reinstall as a durable row (section 6). `agent_version_pins` holds the sha256 of every version Spark installed, and outlives the agent. `acp_registry_cache` holds the last registry index, so a restart does not fetch it again within a day.
 - **Secrets:** environment values that look like secrets live in the keychain as `acp-agent:<id>`.
-- **Install folder:** `<data>/<channel>/agents/<registry-id>/<version>/`. It survives restarts and app updates.
+- **Install folder:** `<data>/<channel>/agents/<registry-id>/<version>/`. It survives restarts and app updates. A source checkout adds its API port to `agents`, so two checkouts never tidy each other's folders. Downloads in progress are in `agents/.staging/<install-id>/`.
 - **Removing an agent:** the profile default resets to the first gated agent, Sparks that named it go back to Default, and an open chat shows "<name> was removed. Pick another agent." Chat history is kept.
 
 ## 4. Running a turn
@@ -54,7 +55,7 @@ chat (provider acp, agent K) → worker
 - **Optional fields:** `additionalDirectories` is sent only if advertised. Spark's MCP servers are sent only as `mcpCapabilities` allow (stdio with an absolute command; HTTP only if advertised).
 - **Resume:** Spark uses `session/resume` when advertised. If not, it uses `session/load` when `loadSession` is advertised, and drops replayed updates it already holds. If neither is advertised, it starts a fresh session with the saved history, as `agents/acp/session-open.ts` does today. The full directory and MCP lists are sent again every time.
 - **Options:** options are found by `category`, never by id (Kiro's `effortLevel`, OpenCode's `effort`), falling back to `modes`.
-- **Sign-in:** `terminal` auth runs the agent's own command with the given arguments and environment in a Spark terminal tab, then reconnects. `agent` auth calls `authenticate`.
+- **Sign-in:** `terminal` auth runs the agent's own command with the given arguments and environment in a Spark terminal tab, then reconnects. `agent` auth calls `authenticate`. Spark advertises terminal sign-in (`auth.terminal`) when it tests a custom agent, because an agent may offer `terminal` methods only then. `POST /api/custom-agents/:id/authenticate` starts the agent, calls `authenticate`, waits up to 5 minutes while the agent opens its own browser page, then starts it again to prove the sign-in was kept. A second request replaces the first, and **Cancel** ends it.
 - **Turn kind:** every chat turn is a Do turn. The agent's modes have unknown posture.
 - **Stop:** Stop sends `session/cancel` and answers every pending permission request `cancelled`.
 
@@ -93,13 +94,51 @@ Spark can't see inside a custom agent's permissions, so it treats the agent the 
   - **Trust model:** the sha256 comes from the same index and CDN as the binary. It detects a corrupt or partial download, not a compromised registry or vendor release. Trust rests on the ACP registry and the agent's vendor, as with `npm install` or `brew install`.
     - Spark records the installed version's sha256 and refuses an index that later lists a different sha256 for that same version, so a rewritten past release is caught.
     - The confirm shows the full hash with **Copy**, and names the vendor's download host.
-    - When the executable is code-signed, the confirm shows the signing team from `codesign -dv` (information only).
+    - When the executable is code-signed, Spark shows the signing team from `codesign -dv` (information only). Nothing is known before the download, so a first confirm can't show it; it appears after the install and in later confirms.
   - **No quarantine mark:** Spark starts the agent as a child process, not through Finder or LaunchServices, so Gatekeeper's first-open check would not run for it anyway. A quarantined unsigned CLI could instead be blocked with no prompt. The residual risk is the same as a CLI the user installs by hand. A real-Mac test confirms the unquarantined download runs, and that a quarantined copy behaves as described.
-- **npx and uvx entries:** offered only when `npx` or `uvx` is on the login PATH. They are pinned as `pkg@version` and launched with `npx -y` or `uvx`. Their confirm says the package runs from npm's or PyPI's servers each time and is not checked by Spark.
+- **npx and uvx entries:** offered only when `npx` or `uvx` is on the login PATH. They are pinned as `pkg@version` and launched with `npx -y` or `uvx`, and a version npm would read as a file name (`1.0.0-x.tgz`) is refused. Spark starts them in an empty folder of their own, never in the project: npm prefers a package, a `.npmrc` and even a `node` found in the folder it starts in, so a cloned repository could replace the agent. The agent gets the project folder through ACP (`cwd`), which it must use wherever it was started. Their confirm says the package runs from npm's or PyPI's servers each time and is not checked by Spark. An entry whose environment could point the package or its runner elsewhere (`npm_config_*`, `UV_*`, `PIP_*`, `NODE_OPTIONS`, `PATH`) is refused, so the confirm stays true.
 - **Icons:** fetched once and converted to a 96-pixel PNG by the web app, as for remote Spark icons. A fetched SVG is never rendered inline.
 - **Updates:** a daily check (only while a registry-installed agent exists) marks **Update to X**. **Update…** shows the same confirm, installs the new version beside the old one, runs Test, then switches. The old folder is deleted only after the new version passes. Chats move to it on their next message, with resume.
+  - The check runs hourly but reads the index only when an agent's last check is a day old. It learns nothing from a stale or missing index. An update that Spark can't install (no checksum, wrong chip) is not offered, and **Version** says which version and why. **Up to date** shows only when a check in the last two days found nothing newer.
+  - Versions that differ only in letter case are the same version, because they share a folder on a Mac.
+  - A version is "new" when the registry lists a different one, so a release the maker took back is offered as its replacement.
+  - An environment value the user changed, added or removed is kept. A value still equal to the old version's takes the new version's.
+  - When the agent worked before, a new version that asks for a sign-in counts as failing its test.
 - **Missing file:** a missing or unrunnable install shows **Missing file** with **Reinstall <version>**, and Settings → Health lists it.
+- **Reinstall** fetches the version that is saved, from the install plan kept with the agent, because the registry lists only the newest version. It needs no second confirm: it accepts only the bytes whose sha256 the user already confirmed.
+- **Remove** deletes the agent, cancels its running update and deletes Spark's folder for it once no chat uses it. The agent's own settings and sign-in stay.
 - **Kiro:** listed like any entry, but never preselected or promoted while its subscription terms on third-party harnesses are unclear.
+
+### What changed from the first design
+
+- An install, update or reinstall is a durable row, not a request (below), and the registry index is cached in the database.
+- An npx or uvx entry whose program is missing says what is needed and where to get it. The login PATH is read once per process, so a program that adds a new PATH folder is found after Spark restarts.
+- `uvx` entries are installable when `uvx` is present; the mock showed them as not available.
+- An npx or uvx install whose program can't be found at the test fails instead of saving an agent that can't start.
+- Every download refusal, limit and archive rule is in `custom-agents/install/` (`decide.ts`, `limits.ts`, `archive-format.ts`): 600 MB to download, 2 GB unpacked, 50,000 files, 5 redirects.
+- Zip archives that are encrypted or use zip64 are refused.
+- If the registry returns to a version a running chat still uses, installing it replaces that folder under the chat.
+
+`tests/browser/agent-install.spec.ts` runs browse, install, a damaged download, a failed and a good update, reinstall and remove against the real API, a local HTTPS server and a fixture agent. It needs macOS, so CI skips it.
+
+### How an install runs
+
+An install is a row in `agent_installs`, not a request, so closing Settings or losing the connection changes nothing. The row is the only arbiter: every step moves it forward in the database, and a step that can't (cancelled, or the agent was removed) stops quietly.
+
+```
+download   starting → downloading → checking → unpacking → testing → done
+npx, uvx   starting → testing → done
+any active state → failed | cancelled
+```
+
+- One active row per registry entry: a repeated request gets the install already running. The request carries a digest of everything the confirm showed (address, sha256 or package, command, arguments, environment, license); when the registry now says something else, Spark refuses and shows the details again.
+- Nothing launchable changes before **done**, one transaction that writes the agent, its version pin and the row. Until then an update leaves the old version in use.
+- After an install or a reinstall the agent is saved whatever the test says, and the result says what to do next. A failed test replaces an older good one, so the agent reads **Test failed**. An update is saved only when the test passes.
+- A finished install deletes the older finished rows of the same agent, so an earlier failure doesn't come back when the agent is removed.
+- When Spark stops or crashes, a running install becomes failed ("Spark closed before this finished"). It is never resumed on its own.
+- Folders are deleted in one place, the sweep: at start, when an install ends, after Remove and hourly. It deletes a version's folder only when no agent and no active install names it and nothing uses it: no running chat of that agent, and no process whose program or arguments name the folder. When Spark can't list processes, the folder counts as in use.
+- A cancelled test can't be interrupted: Spark ignores its result and ends the program when the test finishes or times out (45 seconds, or 180 for npx and uvx, whose first run downloads the package).
+- Launching an agent whose file is gone fails with "Reinstall it in Settings → AI providers".
 
 ## 7. Build order
 

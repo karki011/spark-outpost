@@ -66,6 +66,18 @@ describe('finding agents on this Mac', () => {
     ]);
   });
 
+  it('links only to an https address', async () => {
+    await program('kiro-cli');
+    const entry = { ...binary('kiro', './kiro-cli', []), website: 'javascript:alert(1)' };
+    const docsOf = async (item: AcpRegistryEntry) =>
+      (await findAgents([item], [folder], PLATFORM))[0]?.docs;
+
+    expect(await docsOf(entry)).toBeNull();
+    expect(await docsOf({ ...entry, repository: 'https://example.test/kiro' })).toBe(
+      'https://example.test/kiro',
+    );
+  });
+
   it('matches a package entry by its id or package name', async () => {
     await program('gemini');
 

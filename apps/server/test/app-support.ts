@@ -48,6 +48,9 @@ export interface TestAppOptions {
   cloneTest?: AppOptions['cloneTest'];
   webRoot?: string;
   hostedRuns?: AppOptions['hostedRuns'];
+  acpRegistry?: AppOptions['acpRegistry'];
+  agentInstalls?: AppOptions['agentInstalls'];
+  fetchIcon?: typeof fetch;
 }
 
 const NO_HOSTED_RUNS: NonNullable<AppOptions['hostedRuns']> = {
@@ -120,6 +123,9 @@ export function testAppOptions(t: TestDb, options: TestAppOptions = {}): AppOpti
     ...(options.diagnostics ? { diagnostics: options.diagnostics } : {}),
     ...(options.webRoot ? { webRoot: options.webRoot } : {}),
     ...(options.agentRuntime ? { agentRuntime: options.agentRuntime } : {}),
+    ...(options.acpRegistry ? { acpRegistry: options.acpRegistry } : {}),
+    ...(options.agentInstalls ? { agentInstalls: options.agentInstalls } : {}),
+    ...(options.fetchIcon ? { fetchIcon: options.fetchIcon } : {}),
     hostedRuns: options.hostedRuns ?? NO_HOSTED_RUNS,
   };
 }

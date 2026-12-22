@@ -27,6 +27,7 @@ export const acpRegistryEntrySchema = z.object({
   repository: textField.optional(),
   authors: z.array(z.string().max(200)).max(20).optional(),
   license: z.string().max(200).optional(),
+  license_url: textField.optional(),
   icon: textField.optional(),
   distribution: z.object({
     binary: z.record(z.string().max(60), acpRegistryBinarySchema).optional(),

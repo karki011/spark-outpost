@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
   CalendarStatus,
   ConversationSummary,
+  InstalledAgent,
   NativeTerminalSession,
   Project,
   ProviderSetup,
@@ -12,6 +13,7 @@ import type {
   VoiceStatus,
 } from '@spark-outpost/contracts';
 import {
+  agentsHealth,
   cloudflareHealth,
   agentConfigHealth,
   failedChatsHealth,
@@ -343,5 +345,38 @@ describe('healthSummary', () => {
         { state: 'checking', items: [] },
       ]),
     ).toEqual({ kind: 'problems', text: '2 things to look at' });
+  });
+});
+
+describe('agentsHealth', () => {
+  const agent = (over: Partial<InstalledAgent>): InstalledAgent => ({
+    agentId: 'a1',
+    registryId: 'goose',
+    name: 'goose',
+    maker: 'Block',
+    method: 'download',
+    version: '1.63.0',
+    state: 'ready',
+    updateAvailable: null,
+    updateNote: null,
+    checkedAt: null,
+    signingTeam: null,
+    link: null,
+    ...over,
+  });
+
+  it('lists only agents that can no longer start, with the way to fix them', () => {
+    const items = agentsHealth([
+      agent({ updateAvailable: '1.64.0' }),
+      agent({ agentId: 'a2', state: 'missing_file' }),
+      agent({ agentId: 'a3', name: 'Cline', method: 'npx', state: 'missing_program' }),
+    ]);
+    expect(items.map((item) => [item.status, item.title])).toEqual([
+      ['broken', 'goose’s installed copy is gone'],
+      ['broken', 'Cline needs npx'],
+    ]);
+    expect(items[0]!.detail).toContain('Reinstall 1.63.0');
+    expect(items[1]!.detail).toContain('Install Node.js');
+    expect(items[0]!.fix).toMatchObject({ kind: 'section', section: 'ai' });
   });
 });

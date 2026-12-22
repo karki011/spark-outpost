@@ -60,6 +60,7 @@ import { listChatFiles } from '../chat-files/store.ts';
 import { listArtifactPages } from '../artifacts/store.ts';
 import {
   MESSAGE_COLUMNS,
+  RUN_AGENT_NAME_COLUMN,
   RUN_FROM_CHAT_COLUMN,
   RUN_QUIET_TICK_COLUMN,
   toConversationSummary,
@@ -214,7 +215,7 @@ export async function getConversationDetail(
       ),
     () =>
       db.query<RunRow>(
-        `SELECT r.*, ${RUN_FROM_CHAT_COLUMN}, ${RUN_QUIET_TICK_COLUMN} FROM runs r
+        `SELECT r.*, ${RUN_AGENT_NAME_COLUMN}, ${RUN_FROM_CHAT_COLUMN}, ${RUN_QUIET_TICK_COLUMN} FROM runs r
        WHERE r.conversation_id = $1 ORDER BY r.created_at`,
         [id],
       ),

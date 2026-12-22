@@ -3,8 +3,7 @@ import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, delimiter, join, resolve } from 'node:path';
 import type { AcpRegistryEntry, FoundAgent } from '@spark-outpost/contracts';
-
-const BUILT_IN = new Set(['claude-acp', 'codex-acp']);
+import { isBuiltInAgent, vendorLink } from './install/decide.ts';
 
 interface Candidate {
   entry: AcpRegistryEntry;
@@ -30,7 +29,7 @@ export function commandNames(
     if (name && !names.has(name)) names.set(name, candidate);
   };
   for (const entry of entries) {
-    if (BUILT_IN.has(entry.id)) continue;
+    if (isBuiltInAgent(entry.id)) continue;
     const { binary, npx, uvx } = entry.distribution;
     const build = binary?.[platform];
     if (build) {
@@ -58,7 +57,7 @@ export function searchFolders(loginPath: string | null, home: string = homedir()
   return [...new Set([...fromPath, ...extra])];
 }
 
-async function isProgram(path: string): Promise<boolean> {
+export async function isProgram(path: string): Promise<boolean> {
   try {
     const info = await stat(path);
     if (!info.isFile()) return false;
@@ -90,7 +89,7 @@ export async function findAgents(
         path,
         args: candidate.args,
         env: candidate.env,
-        docs: entry.website ?? entry.repository ?? null,
+        docs: vendorLink(entry),
       });
     }
   }

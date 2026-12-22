@@ -5,6 +5,11 @@ interface LogoShape {
 }
 
 export const LOGO_PATHS = {
+  prompt: {
+    box: 24,
+    evenOdd: false,
+    d: 'M3.6 4.1 5.7 2l10 10-10 10-2.1-2.1L11.5 12zM13 19h9v3h-9z',
+  },
   claude: {
     box: 24,
     evenOdd: false,

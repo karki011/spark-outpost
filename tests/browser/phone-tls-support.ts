@@ -1,10 +1,6 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import type { AddressInfo } from 'node:net';
-import os from 'node:os';
-import path from 'node:path';
 import {
   chromium,
   expect,
@@ -16,6 +12,7 @@ import {
 import { FAKE_TAILSCALE_HOST } from '../../apps/server/test/fake-tailscale.ts';
 import { matchApiClock } from './api-clock.ts';
 import { PHONE_ADDRESS, startPairing, turnOn } from './phone-support.ts';
+import { selfSigned } from './self-signed.ts';
 import { API_PORT } from './stub-config.ts';
 import { openDestination } from './command-menu.ts';
 
@@ -26,28 +23,8 @@ export interface PhoneNetwork {
   close(): Promise<void>;
 }
 
-function selfSigned(): { key: Buffer; cert: Buffer } {
-  const folder = mkdtempSync(path.join(os.tmpdir(), 'spark-phone-tls-'));
-  try {
-    const key = path.join(folder, 'key.pem');
-    const cert = path.join(folder, 'cert.pem');
-    execFileSync(
-      'openssl',
-      [
-        ...['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1'],
-        ...['-keyout', key, '-out', cert, '-subj', `/CN=${FAKE_TAILSCALE_HOST}`],
-        ...['-addext', `subjectAltName=DNS:${FAKE_TAILSCALE_HOST}`],
-      ],
-      { stdio: 'ignore' },
-    );
-    return { key: readFileSync(key), cert: readFileSync(cert) };
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
-}
-
 export async function startPhoneNetwork(): Promise<PhoneNetwork> {
-  const server = https.createServer(selfSigned(), (incoming, outgoing) => {
+  const server = https.createServer(selfSigned(FAKE_TAILSCALE_HOST), (incoming, outgoing) => {
     const forwarded = http.request(
       {
         host: '127.0.0.1',

@@ -2,7 +2,7 @@
   "agent-method:auth/login": {
     "status": "translated",
     "where": "apps/server/src/agents/acp/v2/setup.ts",
-    "note": "v1 `authenticate` is renamed to `auth/login` with its parameters unchanged. Spark's client never calls `authenticate`, so nothing reaches this today."
+    "note": "v1 `authenticate` is renamed to `auth/login` with its parameters unchanged. Settings calls it to sign in to a custom agent that offers no terminal sign-in."
   },
   "agent-method:auth/logout": {
     "status": "translated",

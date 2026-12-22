@@ -5,8 +5,9 @@
     "note": "Defaults to v1. The opt-in v2 transport preserves the negotiated wire version for audit and normalizes v2 responses for the existing client. Unsupported versions fail before a prompt."
   },
   "agent-method:authenticate": {
-    "status": "missing",
-    "note": "Never called. Sign-in happens outside ACP through each agent's CLI, and API-key runs are refused in acp-provider.ts."
+    "status": "partial",
+    "where": "apps/server/src/agents/acp/probe.ts, apps/server/src/custom-agents/acp-sign-in.ts",
+    "note": "Called from Settings for a custom agent that offers no terminal sign-in, then proved with a fresh start. Never called in a turn, nor for the built-in agents, whose sign-in happens in their own CLI."
   },
   "agent-method:logout": {
     "status": "not_applicable",
@@ -323,8 +324,9 @@
     "note": "Advertised in every session and the probe. Boolean options (Claude fast, Codex fast-mode) are reported, shown in the picker and set with type \"boolean\"."
   },
   "client-capability:auth.terminal": {
-    "status": "missing",
-    "note": "Not advertised. Settings can't run an agent's terminal login."
+    "status": "partial",
+    "where": "apps/server/src/agents/acp/client-info.ts, apps/server/src/custom-agents/sign-in.ts",
+    "note": "Advertised only when Spark tests a custom agent, whose terminal sign-in runs in a Spark terminal tab. Not advertised in a turn or for the built-in agents."
   },
   "client-capability:elicitation.form": {
     "status": "supported",

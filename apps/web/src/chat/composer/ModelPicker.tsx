@@ -14,6 +14,7 @@ import {
 import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
 import { useCustomAgents } from '../../api/custom-agents.ts';
 import { NotReviewedTag } from '../../providers/NotReviewedTag.tsx';
+import { AgentIcon, savedAgentIcon } from '../../providers/agents/AgentIcon.tsx';
 import { ProviderMark } from '../../brand/ProviderMark.tsx';
 import { countLabel } from '../../ui/count-label.ts';
 import { BoltIcon, ChevronIcon } from '../../ui/icons.tsx';
@@ -247,7 +248,11 @@ export function ModelPicker({
             toggle();
           }}
         >
-          <ProviderMark providerId={provider} size={18} />
+          {customAgent ? (
+            <AgentIcon name={customAgent.name} src={savedAgentIcon(customAgent)} size={20} />
+          ) : (
+            <ProviderMark providerId={provider} size={18} />
+          )}
           <span className="mname">{modelName}</span>
           {effort && <span className="meffort">· {effort.label}</span>}
           {fastOn && (

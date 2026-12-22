@@ -1,0 +1,13 @@
+.agent-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: light-dark(var(--raise), var(--text));
+}
+.agent-icon img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+}

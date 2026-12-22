@@ -11,6 +11,7 @@ import { FAKE_ZOOM_CLIENT_ID } from './apps/server/test/fake-zoom.ts';
 import { LINEAR_KEY } from './apps/server/test/fake-linear.ts';
 import { API_TOKEN_ENV, API_TOKEN_HEADER } from './packages/contracts/src/api-token.ts';
 import {
+  AGENT_DOWNLOADS_CERT,
   API_PORT,
   API_RESTART_FLAG,
   APP_ORIGIN,
@@ -186,6 +187,7 @@ export default defineConfig({
       cwd: 'apps/server',
       env: {
         ...serverEnv,
+        ...(process.platform === 'darwin' ? { NODE_EXTRA_CA_CERTS: AGENT_DOWNLOADS_CERT } : {}),
         ...(PACKAGED ? { ...WEB_BUILD_ENV, WEB_ROOT: path.resolve('apps/web/dist') } : {}),
         [API_TOKEN_ENV]: apiToken,
         SPARK_TEST_PORT_SLOT: String(slot),
