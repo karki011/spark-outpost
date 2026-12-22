@@ -25,11 +25,16 @@ export const AGENT_SETTLES: readonly ThreadStatus[] = ['ready_for_review', 'done
 export const SETTLE_LABEL = 'Settle';
 export const REOPEN_LABEL = 'Reopen';
 
+const STOPS: Partial<Record<ThreadStatus, string>> = {
+  working: 'Stops its turn, then marks it done.',
+  needs_you: 'Stops its turn if one is waiting for you, then marks it done.',
+};
+
 export function settleHint(
   status: ThreadStatus,
   pullRequest: { number: number; state: string } | null,
 ): string {
-  const stops = status === 'working' ? 'Stops its turn, then marks it done.' : 'Marks it done.';
+  const stops = STOPS[status] ?? 'Marks it done.';
   const kept =
     pullRequest?.state === 'open'
       ? `Its branch and PR #${pullRequest.number} stay as they are.`

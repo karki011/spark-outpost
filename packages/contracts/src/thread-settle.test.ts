@@ -34,5 +34,8 @@ describe('settling a thread', () => {
     expect(settleHint('working', null)).toBe(
       'Stops its turn, then marks it done. It sends no more reports. Its branch stays as it is.',
     );
+    expect(settleHint('needs_you', null)).toMatch(
+      /^Stops its turn if one is waiting for you, then marks it done\./,
+    );
   });
 });

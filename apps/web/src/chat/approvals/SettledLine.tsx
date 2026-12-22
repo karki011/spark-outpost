@@ -1,6 +1,6 @@
 import './spark-step-line.css';
 import './settled-line.css';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { settledByAgentLine, shownChatTitle, type Approval } from '@spark-outpost/contracts';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { useReopenThread, useThreads } from '../../tasks/use-threads.ts';
@@ -15,6 +15,7 @@ export function settledThread(approval: Approval): boolean {
 
 export function SettledLine({ approval }: { approval: Approval }) {
   const textId = useId();
+  const line = useRef<HTMLDivElement>(null);
   const action = approval.payload.sparkAction;
   const settle = action?.action === 'settle_thread' ? action : null;
   const rows = useThreads(settle?.parent.id);
@@ -24,8 +25,19 @@ export function SettledLine({ approval }: { approval: Approval }) {
   const stands = rows.data?.some(
     (row) => row.id === settle.thread.id && row.settled?.approvalId === approval.id,
   );
+  const undo = (from: HTMLElement) => {
+    if (reopen.isPending) return;
+    reopen.mutate(settle.thread.id, {
+      onSuccess: () => {
+        const focused = document.activeElement;
+        if (focused === from || focused === document.body) line.current?.focus();
+      },
+    });
+  };
   return (
     <div
+      ref={line}
+      tabIndex={-1}
       className="appr spark-step-line settled-line"
       role="group"
       aria-labelledby={textId}
@@ -41,13 +53,14 @@ export function SettledLine({ approval }: { approval: Approval }) {
           className="btn xs ghost"
           aria-label={`Undo: reopen ${title}`}
           aria-disabled={reopen.isPending || undefined}
-          onClick={() => {
-            if (!reopen.isPending) reopen.mutate(settle.thread.id);
-          }}
+          onClick={(event) => undo(event.currentTarget)}
         >
           Undo
         </button>
       )}
+      <span className="settled-line-state" role="status">
+        {reopen.isSuccess && !stands && 'Reopened'}
+      </span>
       {reopen.error && (
         <span className="settled-line-error" role="alert">
           {reopen.error.message}

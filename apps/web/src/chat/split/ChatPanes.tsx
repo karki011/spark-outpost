@@ -48,7 +48,10 @@ function ExpandPane({ onExpand }: { onExpand: () => void }) {
         className="icon-btn cpane-expand"
         aria-label="Open full width"
         {...tip.triggerProps}
-        onClick={onExpand}
+        onClick={() => {
+          onExpand();
+          focusPrimaryComposer();
+        }}
       >
         <ExpandIcon />
       </button>
@@ -128,10 +131,9 @@ export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanes
     <OpenThreadContext value={openThread}>
       <OpenThreadIdsContext value={shownIds}>
         <div className={split ? 'cpanes split' : 'cpanes'} style={style}>
-          <Pane key="primary" side="primary" pane={left} onFocus={focusPane}>
+          <Pane key={`chat:${primary}`} side="primary" pane={left} onFocus={focusPane}>
             <StableChatView
               suspended={suspended}
-              key={primary}
               conversationId={primary}
               onOpenChat={onOpenChat}
             />
@@ -150,10 +152,9 @@ export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanes
             />
           )}
           {split && (
-            <Pane key="secondary" side="secondary" pane={right} onFocus={focusPane}>
+            <Pane key={`chat:${secondary}`} side="secondary" pane={right} onFocus={focusPane}>
               <StableChatView
                 suspended={suspended}
-                key={secondary}
                 conversationId={secondary}
                 onOpenChat={onOpenChat}
               />

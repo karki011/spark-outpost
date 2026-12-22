@@ -183,6 +183,13 @@ test('threads have no rows of their own, and the camp conversation says one need
   }
 });
 
+test('a folded camp lists the camp conversation in place of its threads', async ({ page }) => {
+  await project(page).locator('.proj-head').click();
+  const busy = project(page).locator('.pbusy-row');
+  await expect(busy.filter({ hasText: PARENT })).toHaveText(`${PARENT}, 1 thread needs you`);
+  await expect(busy.filter({ hasText: 'Checkout UI' })).toHaveCount(0);
+});
+
 test('every thread can still be found by search, with its status mark named', async ({ page }) => {
   for (const [title, mark, word] of [
     ['Payments API v2', 'review', 'Ready for review'],

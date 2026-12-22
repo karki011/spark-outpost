@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import {
   settleThreadResponseSchema,
   startSuggestionResponseSchema,
@@ -6,6 +12,7 @@ import {
   type SettleThreadResponse,
   type StartSuggestionResponse,
   type ThreadsResponse,
+  type ThreadRow,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
 import { queryKeys, request } from '../api/client.ts';
@@ -51,13 +58,21 @@ const threadsApi = {
     ),
 };
 
+function threadsQuery(parentId: string) {
+  return {
+    queryKey: threadKeys.of(parentId),
+    queryFn: () => threadsApi.list(parentId),
+    select: (response: ThreadsResponse) => response.threads,
+  };
+}
+
 export function useThreads(parentId: string | null | undefined, enabled = true) {
-  return useQuery({
-    queryKey: threadKeys.of(parentId ?? ''),
-    queryFn: () => threadsApi.list(parentId!),
-    enabled: enabled && Boolean(parentId),
-    select: (response) => response.threads,
-  });
+  return useQuery({ ...threadsQuery(parentId ?? ''), enabled: enabled && Boolean(parentId) });
+}
+
+export function useThreadsOf(parentIds: readonly string[]): ThreadRow[] {
+  const lists = useQueries({ queries: parentIds.map(threadsQuery) });
+  return lists.flatMap((list) => list.data ?? []);
 }
 
 export function useThreadStatus(

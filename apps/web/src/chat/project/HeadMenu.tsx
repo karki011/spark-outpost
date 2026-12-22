@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { anchorFor } from '../../conversations/menu-anchor.ts';
 import { MenuShell, type MenuAnchor } from '../../conversations/MenuShell.tsx';
 import { ChevronIcon } from '../../ui/icons.tsx';
+import { useStableCallback } from '../../ui/use-stable-callback.ts';
 
 interface HeadMenuProps {
   label: string;
@@ -17,10 +18,11 @@ export function HeadMenu({ label, menuLabel, face, onOpen, children }: HeadMenuP
   const button = useRef<HTMLButtonElement>(null);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const dismiss = () => setAnchor(null);
-  const close = () => {
+  const close = useStableCallback(() => {
+    if (!anchor) return;
     dismiss();
-    anchor?.focusBack?.focus();
-  };
+    anchor.focusBack?.focus();
+  });
   const toggle = () => {
     if (anchor) return close();
     if (!button.current) return;

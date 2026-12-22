@@ -418,6 +418,7 @@ export const ConversationList = memo(function ConversationList({
                       camps={camps}
                       leaders={leaders.byCamp}
                       openIds={keptOpen}
+                      waitingThreads={waitingThreads}
                       onToggleDone={(projectId) => folds.toggle(campDoneKey(projectId))}
                       onOpenChat={onSelect}
                       renderRows={renderRows}

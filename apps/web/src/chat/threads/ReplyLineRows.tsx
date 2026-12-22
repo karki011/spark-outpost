@@ -55,7 +55,7 @@ interface ReplyLineRowsProps {
   parentId: string;
   started: readonly StartedThread[];
   threads: readonly ReplyThread[];
-  listLoaded: boolean;
+  goneIds: readonly string[];
   onOpenChat: (conversationId: string) => void;
 }
 
@@ -63,7 +63,7 @@ export function ReplyLineRows({
   parentId,
   started,
   threads,
-  listLoaded,
+  goneIds,
   onOpenChat,
 }: ReplyLineRowsProps) {
   const openThread = useOpenThread(parentId, onOpenChat);
@@ -76,7 +76,7 @@ export function ReplyLineRows({
           <Row
             key={thread.id}
             thread={thread}
-            gone={listLoaded && thread.row === null}
+            gone={goneIds.includes(thread.id)}
             onOpen={openThread}
           />
         ))}

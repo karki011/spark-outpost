@@ -1,6 +1,8 @@
 import { threadProgress, type PlanPiece } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
 
+export const OWED_TO_PARENT = `(a.kind = 'task' OR a.from_conversation_id = s.parent_conversation_id)`;
+
 export interface PlanRow extends PlanPiece {
   parentId: string;
   workspaceId: string;
@@ -30,7 +32,7 @@ const SELECT_PLAN = `SELECT s.conversation_id, s.parent_conversation_id, c.works
     EXISTS (
       SELECT 1 FROM chat_asks a
       WHERE a.to_conversation_id = s.conversation_id
-        AND a.from_conversation_id = s.parent_conversation_id AND a.state = 'waiting'
+        AND ${OWED_TO_PARENT} AND a.state = 'waiting'
     ) OR EXISTS (
       SELECT 1 FROM runs r
       WHERE r.conversation_id = s.conversation_id AND r.parent_run_id IS NULL

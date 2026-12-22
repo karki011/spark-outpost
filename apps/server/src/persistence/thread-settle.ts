@@ -1,5 +1,6 @@
 import type { ThreadStatus } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
+import { OWED_TO_PARENT } from './thread-plans.ts';
 import { notifyThreadsChanged, threadRow } from './threads.ts';
 
 export const SETTLED_BEFORE_REPLY = 'The thread was settled.';
@@ -37,8 +38,7 @@ async function link(client: Queryable, threadId: string): Promise<LinkRow | null
 async function owesReport(client: Queryable, threadId: string): Promise<boolean> {
   const { rowCount } = await client.query(
     `SELECT 1 FROM threads s JOIN chat_asks a ON a.to_conversation_id = s.conversation_id
-       AND a.from_conversation_id = s.parent_conversation_id
-     WHERE s.conversation_id = $1 AND a.state = 'waiting' LIMIT 1`,
+     WHERE s.conversation_id = $1 AND ${OWED_TO_PARENT} AND a.state = 'waiting' LIMIT 1`,
     [threadId],
   );
   return rowCount === 1;
@@ -58,7 +58,7 @@ async function endParentAsks(client: Queryable, threadId: string): Promise<void>
        no_reply_reason = $2, settled_at = now()
      FROM threads s
      WHERE s.conversation_id = $1 AND a.to_conversation_id = s.conversation_id
-       AND a.from_conversation_id = s.parent_conversation_id
+       AND ${OWED_TO_PARENT}
        AND a.settled_at IS NULL AND (a.state = 'waiting' OR a.delivered_as IS NULL)`,
     [threadId, SETTLED_BEFORE_REPLY],
   );

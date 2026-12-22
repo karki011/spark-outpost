@@ -141,9 +141,19 @@ test('the thread opens full width, and its pane closes back to the camp conversa
     .getByRole('list', { name: 'Threads started here' })
     .getByRole('button', { name: new RegExp(`^${DOCS}`) })
     .click();
+  await right(page)
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Orders'),
+    });
+  await expect(right(page).getByText('notes.txt')).toBeVisible();
   await right(page).getByRole('button', { name: 'Open full width' }).click();
   await expect(right(page)).toHaveCount(0);
   await expect(title(left(page))).toHaveText(DOCS);
+  await expect(left(page).getByText('notes.txt')).toBeVisible();
   await expect(row(page, PARENT)).toHaveAttribute('aria-current', 'page');
   await left(page)
     .getByRole('button', { name: `Back to ${PARENT}` })

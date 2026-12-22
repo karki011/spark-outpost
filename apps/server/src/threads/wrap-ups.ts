@@ -51,7 +51,7 @@ async function writeWrapUp(db: Db, pieces: readonly PlanRow[], read?: ReadBranch
 async function reportSaysItAll(db: Db, batch: readonly PlanRow[]): Promise<boolean> {
   const [only, ...others] = batch;
   if (!only || others.length > 0) return false;
-  return (await latestReportAskFrom(db, only.id)) !== null;
+  return (await latestReportAskFrom(db, only.id))?.to.id === only.parentId;
 }
 
 export async function queueWrapUps(db: Db, read?: ReadBranchWork): Promise<number> {

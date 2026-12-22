@@ -17,8 +17,12 @@ import {
   type SettleOutcome,
 } from '../src/persistence/thread-settle.ts';
 import { markThreadStarted, threadRow } from '../src/persistence/threads.ts';
+import { startRoundWith } from '../src/pr-follow-up/deps.ts';
+import { SETTLED_LINE } from '../src/pr-follow-up/rounds.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
-import { askNow, fakeTarget, finishTurn, messageAsk } from './chat-ask-fixtures.ts';
+import { moveOpenThreads } from '../src/threads/open-threads.ts';
+import { sendNow } from '../src/workflow/queue-drain.ts';
+import { askNow, fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import {
   PARENT_TITLE,
   parentChat,
@@ -28,6 +32,7 @@ import {
   type ParentChat,
   type ThreadRecord,
 } from './thread-plan-fixtures.ts';
+import { emptyChat } from './thread-fixtures.ts';
 import { asksOf, endTask, taskOf } from './thread-report-fixtures.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
@@ -125,6 +130,26 @@ describe('settling a thread', () => {
     expect(await asksOf(t, parent.id, 'report')).toHaveLength(1);
   });
 
+  it('ends the task of a thread that moved to a continued chat', async () => {
+    const task = await taskOf(t, api.conversation_id);
+    const next = await emptyChat(t, 'Checkout rework (continued)');
+    await moveOpenThreads(t.db, parent.id, next);
+    await finishTurn(t, task.runId, 'succeeded', 'I looked at the endpoint.');
+    expect(await byAgent(api.conversation_id, next)).toEqual({
+      kind: 'refused',
+      status: 'working',
+    });
+
+    await byUser(api.conversation_id);
+    await deliveryPass(t.db, fakeTarget);
+
+    expect((await askNow(t, task.askId)).state).toBe('no_reply');
+    expect(await turnsOf(t, api.conversation_id)).toHaveLength(1);
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(true);
+    expect(await asksOf(t, parent.id, 'report')).toEqual([]);
+    expect(await asksOf(t, next, 'report')).toEqual([]);
+  });
+
   it('takes a message its camp conversation queued out of the queue', async () => {
     const from = { id: parent.id, title: PARENT_TITLE };
     const ask = await messageAsk(t, from, api.conversation_id, 'Also add paging.', true);
@@ -210,6 +235,39 @@ describe('a new turn in a settled thread', () => {
 
     expect(await isSettledThread(t.db, api.conversation_id)).toBe(false);
     expect((await threadRow(t.db, api.conversation_id))?.status).toBe('working');
+  });
+
+  it('reopens it when the user’s message meets the turn that is still stopping', async () => {
+    const task = await taskOf(t, api.conversation_id);
+    await byUser(api.conversation_id);
+    await t.db.query(
+      `UPDATE runs SET status = 'running', cancel_requested_at = now() WHERE id = $1`,
+      [task.runId],
+    );
+    const typed = { id: randomUUID(), content: 'Keep going.' };
+    expect(await sendNow(t.db, api.conversation_id, typed, fakeTarget)).toBe('steering');
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(false);
+
+    await byUser(api.conversation_id);
+    await addToQueue(t.db, api.conversation_id, {
+      id: randomUUID(),
+      content: 'A report',
+      origin: 'workflow',
+    });
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(true);
+    await addToQueue(t.db, api.conversation_id, { id: randomUUID(), content: 'And the docs.' });
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(false);
+  });
+
+  it('is not one a pull request follow-up starts', async () => {
+    await endTask(t, await taskOf(t, api.conversation_id));
+    await byUser(api.conversation_id);
+    const watch = { id: randomUUID(), conversationId: api.conversation_id };
+    await expect(startRoundWith(t.db, watch, 'Round 1', { provider: 'fake' })).rejects.toThrow(
+      SETTLED_LINE,
+    );
+    expect(await isSettledThread(t.db, api.conversation_id)).toBe(true);
+    expect(await turnsOf(t, api.conversation_id)).toHaveLength(1);
   });
 
   it('is not one the agent starts on its own', async () => {

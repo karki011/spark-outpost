@@ -2,11 +2,11 @@ import './reply-line.css';
 import { Fragment, useId, useState } from 'react';
 import { liveThreadCounts } from '@spark-outpost/contracts';
 import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
-import { useThreads } from '../../tasks/use-threads.ts';
 import { FoldButton } from '../../ui/FoldButton.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
 import { ReplyLineRows } from './ReplyLineRows.tsx';
-import { replyThreads, type ReplyThread, type StartedThread } from './reply-threads.ts';
+import type { ReplyThread, StartedThread } from './reply-threads.ts';
+import { useReplyThreads } from './use-reply-threads.ts';
 
 const MARKS_SHOWN = 5;
 
@@ -57,8 +57,7 @@ interface ReplyLineProps {
 export function ReplyLine({ parentId, threads: started, onOpenChat }: ReplyLineProps) {
   const [open, setOpen] = useState(false);
   const listId = usePaneId(useId());
-  const rows = useThreads(parentId);
-  const threads = replyThreads(started, rows.data);
+  const { threads, goneIds } = useReplyThreads(parentId, started);
   const [only] = threads;
   return (
     <>
@@ -84,7 +83,7 @@ export function ReplyLine({ parentId, threads: started, onOpenChat }: ReplyLineP
             parentId={parentId}
             started={started}
             threads={threads}
-            listLoaded={rows.data !== undefined && !rows.isFetching}
+            goneIds={goneIds}
             onOpenChat={onOpenChat}
           />
         </div>

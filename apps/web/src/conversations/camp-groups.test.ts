@@ -184,7 +184,9 @@ describe('campView', () => {
     expect(listed(result)).toEqual(['lead']);
     expect(shown?.count).toBe(1);
     expect(rollUp(shown?.threads ?? [], [])).toContain('1 needs you');
-    expect(busyChats(shown?.threads ?? [], []).map((each) => each.chat.id)).toEqual(['piece']);
+    expect(busyChats(shown?.rows ?? [], [], new Map([['lead', 1]]))).toMatchObject([
+      { chat: { id: 'lead' }, mark: 'needs', threadsNeedYou: 1 },
+    ]);
   });
 
   it('gives every other chat in the camp a status word', () => {
@@ -226,7 +228,7 @@ describe('a folded camp', () => {
     const piece = chat('piece', { parent: { id: 'lead', title: 'lead' } });
     const shown = view([lead, piece]).camps.get('web');
 
-    const busy = busyChats(shown?.threads ?? [], []);
+    const busy = busyChats(shown?.rows ?? [], []);
     expect(busy.map((each) => each.chat.id)).toContain('lead');
     expect(rollUp(shown?.threads ?? [], [])).toContain('working');
   });

@@ -5,6 +5,7 @@ import type { ActiveGroups } from './sidebar-groups.ts';
 export interface Camp {
   conversation: ConversationSummary | null;
   threads: ConversationSummary[];
+  rows: ConversationSummary[];
   leads: ReadonlySet<string>;
   count: number;
   tucked: number;
@@ -50,6 +51,7 @@ export function campView(
     camps.set(project.id, {
       conversation: own,
       threads,
+      rows,
       leads,
       count: rows.length,
       tucked: tuck.done,

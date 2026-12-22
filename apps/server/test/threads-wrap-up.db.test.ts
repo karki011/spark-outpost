@@ -15,6 +15,7 @@ import { openPlans } from '../src/persistence/thread-plans.ts';
 import { sendRule, targetChat, turnStart } from '../src/threads/asks.ts';
 import { threadNeeds } from '../src/threads/availability.ts';
 import { deliveryPass } from '../src/threads/delivery.ts';
+import { moveOpenThreads } from '../src/threads/open-threads.ts';
 import { publishScope, startBasis } from '../src/workflow/publish-context.ts';
 import { chatTarget, drainQueue } from '../src/workflow/queue-drain.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
@@ -22,7 +23,7 @@ import type { Worker } from '../src/workflow/worker.ts';
 import { linkedConversation, sendDo } from './approval-support.ts';
 import { fakeTarget, finishTurn, messageAsk, turnsOf } from './chat-ask-fixtures.ts';
 import { git, repoWithRemote, type TestRepo } from './ship-support.ts';
-import { addThread, turnIn } from './thread-fixtures.ts';
+import { addThread, emptyChat, turnIn } from './thread-fixtures.ts';
 import { asksOf, endTask, startTask, type StartedTask } from './thread-report-fixtures.ts';
 import { createTestDb, eventually, pinChatLevel, type TestDb } from './support.ts';
 import { connectAgents, startTurnWorker } from './turn-worker.ts';
@@ -263,6 +264,19 @@ describe('the wrap-up Spark sends a parent', () => {
     await pass();
     expect(await asksOf(t, parent, 'report')).toHaveLength(2);
     expect(await wrapUps()).toEqual([]);
+  });
+
+  it('tells the chat continued from the parent when the only report went to the old one', async () => {
+    const next = await emptyChat(t, 'Checkout rework (continued)');
+    await moveOpenThreads(t.db, parent, next);
+    await endTask(t, api);
+    await pass();
+    await pass();
+    expect(await asksOf(t, parent, 'report')).toHaveLength(1);
+    expect(await wrapUps()).toEqual([]);
+    const [wrapUp, ...more] = await asksOf(t, next, 'wrap_up');
+    expect(more).toEqual([]);
+    expect(wrapUp!.body).toContain('“Orders API”');
   });
 
   it('is still sent for a single thread that ended without a report', async () => {

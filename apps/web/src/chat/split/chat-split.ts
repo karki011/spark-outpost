@@ -58,6 +58,8 @@ export function openThread(
   narrow: boolean,
 ): ChatSplit {
   if (narrow) return showChat(split, threadId, true);
+  const shown = sideOf(split, threadId);
+  if (shown && sideOf(split, parentId)) return focusPane(split, shown);
   return { ...split, primary: parentId, secondary: threadId, focus: 'secondary' };
 }
 

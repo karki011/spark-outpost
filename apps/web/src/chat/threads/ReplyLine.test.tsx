@@ -2,9 +2,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ThreadRow } from '@spark-outpost/contracts';
+import type { ConversationSummary, ThreadRow } from '@spark-outpost/contracts';
 import { ChatPaneContext, SINGLE_PANE } from '../split/chat-pane.ts';
 import { OpenThreadContext, OpenThreadIdsContext } from '../split/open-thread.ts';
+import { queryKeys } from '../../api/client.ts';
+import { chat } from '../../test/chat-fixtures.ts';
 import { ReplyLine } from './ReplyLine.tsx';
 import { threadRow } from './thread-row-fixture.ts';
 import { OpenThreadsContext } from './threads-tab-context.ts';
@@ -34,7 +36,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function serve(rows: ThreadRow[], answers: Record<string, () => Response> = {}) {
+function serve(
+  rows: ThreadRow[],
+  answers: Record<string, () => Response> = {},
+  chats: ConversationSummary[] = [],
+) {
   const state = { rows };
   const fetch = vi.fn(async (input: RequestInfo | URL) => {
     const path = String(input);
@@ -43,6 +49,7 @@ function serve(rows: ThreadRow[], answers: Record<string, () => Response> = {}) 
     if (path.endsWith(`/conversations/${PARENT}/threads`)) {
       return Response.json({ threads: state.rows });
     }
+    if (path.endsWith('/conversations')) return Response.json(chats);
     throw new Error(`Unexpected request: ${path}`);
   });
   vi.stubGlobal('fetch', fetch);
@@ -60,7 +67,7 @@ const startOf = (row: ThreadRow) => ({ id: row.id, title: row.title, held: row.s
 
 function show(started: readonly ThreadRow[], options: ShowOptions = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <ChatPaneContext value={{ ...SINGLE_PANE, idSuffix: '-split' }}>
         <OpenThreadContext value={options.openThread ?? null}>
@@ -77,6 +84,7 @@ function show(started: readonly ThreadRow[], options: ShowOptions = {}) {
       </ChatPaneContext>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const line = () => screen.getByRole('button', { name: /^\d+ threads?/ });
@@ -162,6 +170,38 @@ describe('the reply line', () => {
     await screen.findByRole('button', { name: /^Orders API/ });
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Orders docs' })).toBeNull());
     expect(screen.getByText('Orders docs')).toBeTruthy();
+  });
+
+  it('keeps a deleted thread as text while the lists are read again', async () => {
+    serve([API]);
+    const client = show([API, DOCS]);
+    fireEvent.click(line());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Orders docs' })).toBeNull());
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    void client.invalidateQueries({ queryKey: ['threads'] });
+    void client.invalidateQueries({ queryKey: queryKeys.conversations });
+    await waitFor(() => expect(client.isFetching()).toBe(2));
+    expect(screen.queryByRole('button', { name: 'Orders docs' })).toBeNull();
+    expect(screen.getByText('Orders docs')).toBeTruthy();
+  });
+
+  it('still counts and opens threads that moved to the chat continued from this one', async () => {
+    const next = '99999999-9999-4999-8999-999999999999';
+    const parent = { id: next, title: 'Orders refactor (continued)' };
+    serve(
+      [],
+      { [`/conversations/${next}/threads`]: () => Response.json({ threads: [DOCS, PAGE] }) },
+      [chat(DOCS.id, { parent }), chat(PAGE.id, { parent })],
+    );
+    const openThread = vi.fn();
+    show([DOCS, PAGE], { openThread });
+    await waitFor(() => expect(line().textContent).toBe('2 threads 1 needs you · 1 working'));
+    fireEvent.click(line());
+    fireEvent.click(screen.getByRole('button', { name: /^Orders page\s*Needs you/ }));
+    expect(openThread).toHaveBeenCalledExactlyOnceWith(PAGE.id, PARENT);
   });
 
   it('names the held threads until they start, and keeps the Threads tab within reach', async () => {

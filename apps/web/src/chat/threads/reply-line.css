@@ -145,7 +145,10 @@
 }
 
 .trl-pr {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  min-height: 28px;
   color: var(--accent-text);
   font-size: 12px;
 }
@@ -168,13 +171,8 @@
 
 @media (pointer: coarse) {
   .trl-line,
-  .trl-open {
-    min-height: 44px;
-  }
-
+  .trl-open,
   .trl-pr {
-    display: inline-flex;
-    align-items: center;
     min-height: 44px;
   }
 }

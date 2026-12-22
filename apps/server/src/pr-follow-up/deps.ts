@@ -3,10 +3,13 @@ import { gatedChatTarget } from '../api/run-target.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
+import { isSettledThread } from '../persistence/thread-settle.ts';
 import type { Watch } from '../persistence/pr-watches.ts';
+import { lockChat } from '../persistence/task-asks.ts';
 import { connectionFor, type GitHubDeps } from '../ship/github/access.ts';
 import type { GitHubConnection } from '../ship/github/connection.ts';
 import type { ShipDeps } from '../ship/prepare.ts';
+import { SETTLED_LINE } from './rounds.ts';
 
 export interface FollowUpDeps {
   db: Db;
@@ -48,6 +51,8 @@ export async function startRoundWith(
   target: RunTarget,
 ): Promise<string> {
   return withTransaction(db, async (client) => {
+    await lockChat(client, watch.conversationId);
+    if (await isSettledThread(client, watch.conversationId)) throw new Error(SETTLED_LINE);
     const sent = await sendInTransaction(
       client,
       watch.conversationId,

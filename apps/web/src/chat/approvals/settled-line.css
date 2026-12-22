@@ -5,6 +5,10 @@
   overflow-wrap: anywhere;
 }
 
+.settled-line-state {
+  color: var(--muted);
+}
+
 .settled-line-error {
   flex-basis: 100%;
   color: var(--danger);

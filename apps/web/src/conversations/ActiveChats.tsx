@@ -27,6 +27,7 @@ interface ActiveChatsProps {
   camps: ReadonlyMap<string, Camp>;
   leaders: ReadonlyMap<string, TeammateView>;
   openIds: readonly string[];
+  waitingThreads: ReadonlyMap<string, number>;
   renderRows: RenderRows;
   onOpenChat: (id: string) => void;
   onToggleDone: (projectId: string) => void;
@@ -50,6 +51,7 @@ export function ActiveChats({
   camps,
   leaders,
   openIds,
+  waitingThreads,
   renderRows,
   onOpenChat,
   onToggleDone,
@@ -66,13 +68,15 @@ export function ActiveChats({
     const camp = camps.get(id) ?? {
       conversation: null,
       threads: [],
+      rows: [],
       leads: new Set<string>(),
       count: 0,
       tucked: 0,
       doneShown: true,
     };
     const chats = camp.conversation ? [camp.conversation, ...camp.threads] : camp.threads;
-    return [{ project, camp, chats }];
+    const rows = camp.conversation ? [camp.conversation, ...camp.rows] : camp.rows;
+    return [{ project, camp, chats, rows }];
   });
   const shownBlocks = searching ? blocks.filter((block) => block.chats.length > 0) : blocks;
   const limit = 4;
@@ -97,7 +101,7 @@ export function ActiveChats({
         items={visibleBlocks.map((block) => projectDragId(block.project.id))}
         strategy={listSorting}
       >
-        {visibleBlocks.map(({ project, camp, chats }) => {
+        {visibleBlocks.map(({ project, camp, rows }) => {
           const open = searching || folds.isOpen(project.id) || over === project.id;
           return (
             <ProjectGroup
@@ -106,7 +110,7 @@ export function ActiveChats({
               count={camp.count}
               leader={leaders.get(project.id) ?? null}
               rollUp={rollUp(camp.threads, onScreen)}
-              busy={open ? [] : busyChats(chats, onScreen)}
+              busy={open ? [] : busyChats(rows, onScreen, waitingThreads)}
               open={open}
               over={over === project.id}
               landed={dnd.landed?.group === project.id}

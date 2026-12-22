@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConversationSummary, ThreadSettled } from '@spark-outpost/contracts';
 import { chat } from '../../test/chat-fixtures.ts';
 import { threadKeys } from '../../tasks/use-threads.ts';
+import { threadRow } from '../threads/thread-row-fixture.ts';
 import { ThreadStatusMenu } from './ThreadStatusMenu.tsx';
 
 afterEach(() => {
@@ -72,6 +73,38 @@ describe('ThreadStatusMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /^Settle/ }));
     await waitFor(() => expect(fetched).toHaveBeenCalled());
     expect(String(fetched.mock.calls[0]![0])).toContain(`/api/threads/${THREAD}/settle`);
+  });
+
+  it('leaves focus where the user moved it before the answer came', async () => {
+    let answered = () => {};
+    const reply = new Promise<void>((resolve) => {
+      answered = resolve;
+    });
+    const asked = vi.fn();
+    const row = threadRow({
+      id: THREAD,
+      title: 'Order emails',
+      status: 'done',
+      settled: settled(),
+    });
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      if (!String(input).endsWith('/settle')) return Response.json({ threads: [row] });
+      asked();
+      await reply;
+      return Response.json({ parentId: null, thread: row });
+    });
+    const composer = document.body.appendChild(document.createElement('textarea'));
+    const button = renderMenu(thread());
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Settle/ }));
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    fireEvent.pointerDown(composer);
+    composer.focus();
+    expect(screen.queryByRole('menu')).toBeNull();
+    answered();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(composer);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    composer.remove();
   });
 
   it('keeps the menu open with the reason when settling fails', async () => {

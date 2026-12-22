@@ -84,8 +84,11 @@ describe('a thread the camp conversation’s agent settled', () => {
       const fetch = show(answered(decidedBy, 'done'), settledBy(pending.id));
       expect(screen.getByRole('group', { name: LINE })).toBeTruthy();
       await waitFor(() => expect(undo()).not.toBeNull());
+      undo()!.focus();
       fireEvent.click(undo()!);
       await waitFor(() => expect(undo()).toBeNull());
+      expect(document.activeElement).toBe(screen.getByRole('group', { name: LINE }));
+      expect(screen.getByRole('status').textContent).toBe('Reopened');
       expect(
         fetch.mock.calls.some(([input]) => String(input).endsWith(`/threads/${THREAD}/reopen`)),
       ).toBe(true);

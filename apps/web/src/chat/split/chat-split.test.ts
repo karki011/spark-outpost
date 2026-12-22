@@ -68,9 +68,15 @@ describe('openThread', () => {
   const beside = { ...PAIR, primary: 'camp', secondary: 'thread', focus: 'secondary' as const };
 
   it('shows the thread beside its camp conversation, whatever was open before', () => {
-    for (const before of [NO_SPLIT, PAIR, { ...PAIR, primary: 'thread', secondary: 'camp' }]) {
+    for (const before of [NO_SPLIT, PAIR, { ...PAIR, secondary: 'camp' }]) {
       expect(openThread(before, 'thread', 'camp', false)).toEqual(beside);
     }
+  });
+
+  it('only focuses the thread when both chats are already on screen', () => {
+    const swapped = { ...PAIR, primary: 'thread', secondary: 'camp', focus: 'secondary' as const };
+    expect(openThread(swapped, 'thread', 'camp', false)).toEqual({ ...swapped, focus: 'primary' });
+    expect(openThread(beside, 'thread', 'camp', false)).toEqual(beside);
   });
 
   it('switches to a sibling in the same pane', () => {
