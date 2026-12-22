@@ -16,6 +16,14 @@ About 5 minutes. Agents then read and write Slack as you through slackcli, an un
 
 The card shows the workspace and name you signed in with. It offers **Update slackcli** when the copy Spark installed is out of date, and **Uninstall slackcli** removes that copy.
 
+## If Slack stops responding
+
+On Mac and Linux, common reads go straight to Slack. Spark checks your account before writes and retries. If your rules allow Slack sign-in, Spark can refresh expired browser sessions. Otherwise, sign in again in Settings.
+
+The workspace and user must match before work continues. If that fails, choose **Sign in to Slack** again.
+
+Spark never repeats a send during recovery. If delivery is unclear, check the conversation before sending again.
+
 ## What asks first
 
 | The agent wants to                                | Spark                                                 |
