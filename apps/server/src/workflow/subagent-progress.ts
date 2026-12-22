@@ -125,9 +125,11 @@ export function createSubagentProgress({
 
   const noteMain = (output: ProviderOutput) => {
     if (output.kind === 'main_agent') mainWorks = output.working;
+    if (output.kind === 'step_left_running') ownOpen = Math.max(0, ownOpen - 1);
     if (output.kind === 'text_delta') seemsToWork = output.phase === 'commentary';
     const step = output.kind === 'step_started' || output.kind === 'step_finished';
     if (!step || output.subagent) return;
+    if (output.kind === 'step_finished' && output.leftRunning) return;
     const change = output.kind === 'step_started' ? 1 : -1;
     if (output.waits) {
       waitsOpen = Math.max(0, waitsOpen + change);

@@ -107,10 +107,14 @@ describe('a message sent now to a running turn', () => {
     attach();
     await until(() => checks === 1);
 
-    const id = await steerSent(t, chat.conversationId, 'Use pnpm');
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(read).toEqual([]);
-    finishCheck();
+    let id: string;
+    try {
+      id = await steerSent(t, chat.conversationId, 'Use pnpm');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(read).toEqual([]);
+    } finally {
+      finishCheck();
+    }
 
     await until(async () => (await statusOf(id)) === 'delivered');
     expect(timesRead(read, 'Use pnpm')).toBe(1);

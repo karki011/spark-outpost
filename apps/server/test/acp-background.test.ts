@@ -228,7 +228,7 @@ describe(
         });
 
         expect(sent).toEqual([true]);
-        expect(timesAnswered(outputs)).toBeLessThanOrEqual(1);
+        expect(replyText(outputs)).not.toContain('FIRST-DONE.');
       });
 
       it('holds the message until the follow-up ends and keeps the follow-up reply', async () => {

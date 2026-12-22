@@ -26,6 +26,15 @@ const command: SessionUpdate = {
   kind: 'execute',
   status: 'in_progress',
 };
+const leftRunning: SessionUpdate = {
+  sessionUpdate: 'session_info_update',
+  _meta: { sparkSubagent: { event: 'task', id: 't', ended: false, info: { toolCallId: 'c' } } },
+};
+const ended = (toolCallId: string): SessionUpdate => ({
+  sessionUpdate: 'tool_call_update',
+  toolCallId,
+  status: 'completed',
+});
 const waitTool = (title: string): SessionUpdate => ({
   sessionUpdate: 'tool_call',
   toolCallId: 'w',
@@ -81,6 +90,19 @@ describe("Codex's own thread status", () => {
     const { see } = codex();
     see(status('active'), spawned);
     expect(see(waitTool('wait'))).toBe(1);
+  });
+
+  it('waits with its wait tool although it left a command running, and not once it works again', () => {
+    const { see } = codex();
+    see(status('active'), spawned, command, leftRunning, waitTool('wait'));
+    expect(see(ended('c'))).toBe(1);
+    expect(see(ended('w'), { ...command, toolCallId: 'd' })).toBe(0);
+  });
+
+  it('counts a command Codex waits for itself as its own work', () => {
+    const { see } = codex();
+    see(status('active'), spawned, command);
+    expect(see(waitTool('wait'))).toBe(0);
   });
 
   it('does not take another tool with the same title for the wait tool', () => {

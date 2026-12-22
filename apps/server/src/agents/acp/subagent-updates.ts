@@ -81,11 +81,17 @@ function waiting(output: ProviderOutput): ProviderOutput {
   return step && output.tool ? { ...output, waits: true } : output;
 }
 
+function endingLeftRunning(output: ProviderOutput): ProviderOutput {
+  return output.kind === 'step_finished' && output.tool ? { ...output, leftRunning: true } : output;
+}
+
 export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMapper): TurnMapper {
   const working = new Map<string, Child>();
   const seen = new Set<string>();
   const names = new Map<string, string>();
   const waitCalls = new Set<string>();
+  const openCalls = new Set<string>();
+  const leftCalls = new Set<string>();
   const tokens = new Map<string, number>();
   const taken = new Map<string, number>();
   const delivered = new Set<string>();
@@ -146,11 +152,17 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
     if (!tool) return main.map(update);
     if (waitsOn(update)) waitCalls.add(update.toolCallId);
     const outputs = main.map(update);
-    if (!waitCalls.has(update.toolCallId)) return outputs;
-    if (update.status === 'completed' || update.status === 'failed') {
-      waitCalls.delete(update.toolCallId);
+    const { toolCallId } = update;
+    const ended = update.status === 'completed' || update.status === 'failed';
+    if (waitCalls.has(toolCallId)) {
+      if (ended) waitCalls.delete(toolCallId);
+      return outputs.map(waiting);
     }
-    return outputs.map(waiting);
+    if (outputs.some((output) => output.kind === 'step_started' && output.tool))
+      openCalls.add(toolCallId);
+    if (!ended) return outputs;
+    openCalls.delete(toolCallId);
+    return leftCalls.delete(toolCallId) ? outputs.map(endingLeftRunning) : outputs;
   };
 
   let liveTools: LiveTools | null = null;
@@ -181,7 +193,10 @@ export function withSubagents(main: UpdateMapper, childMapper: () => UpdateMappe
         if (!mark.ended) {
           liveTasks.add(mark.id);
           if (mark.owner) taskOwners.set(mark.id, firstGenerationId(mark.owner));
-          return [];
+          const call = mark.info?.toolCallId;
+          if (call === undefined || !openCalls.delete(call)) return [];
+          leftCalls.add(call);
+          return [{ kind: 'step_left_running' }];
         }
         liveTasks.delete(mark.id);
         return finishedHeld((id) => !ownsLiveTask(id));

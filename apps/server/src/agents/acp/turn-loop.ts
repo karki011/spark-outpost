@@ -143,6 +143,7 @@ async function converse(
   let handedBack = false;
   let delivered: Promise<Woken> = never;
   let quiet: Promise<Woken> = never;
+  let stoppedUnsent: Promise<Woken> = never;
   let quietTimer: AbortController | null = null;
   let writingUp = false;
   let stoppedAs: TurnStop = 'end_turn';
@@ -159,19 +160,26 @@ async function converse(
   const sendPrompt = ({ message, receipt }: TakenMessage) => {
     const text = typeof message === 'string' ? message : message.text;
     const attachments = typeof message === 'string' ? [] : message.attachments;
-    const sent = loop.folder
+    const ready = loop.folder
       .prepare(attachments, loop.followUp.support ?? TEXT_ONLY)
       .then((paths) =>
         signal.aborted || receipt?.prompted() === false
-          ? undefined
-          : session
-              .prompt(followUpBlocks(text, { ...loop.followUp, attachments, paths }))
-              .catch((error: unknown) => {
-                receipt?.promptFailed();
-                throw error;
-              }),
+          ? null
+          : followUpBlocks(text, { ...loop.followUp, attachments, paths }),
       );
+    const sent = ready.then((blocks) =>
+      blocks === null
+        ? undefined
+        : session.prompt(blocks).catch((error: unknown) => {
+            receipt?.promptFailed();
+            throw error;
+          }),
+    );
     failure = untilFailure(sent);
+    stoppedUnsent = ready.then(
+      (blocks) => (blocks === null && signal.aborted ? aborted : never),
+      () => never,
+    );
     taken.sent();
     main.prompted();
   };
@@ -224,7 +232,7 @@ async function converse(
       failure,
       delivered,
       quiet,
-      waiting ? aborted : never,
+      waiting ? aborted : stoppedUnsent,
     ]);
     if (woken.kind === 'aborted') {
       endWriteUp();

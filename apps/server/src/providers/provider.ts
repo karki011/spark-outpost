@@ -330,7 +330,9 @@ export type ProviderOutput =
       diffs?: ProviderDiff[];
       subagent?: string;
       waits?: boolean;
+      leftRunning?: boolean;
     }
+  | { kind: 'step_left_running' }
   | ({ kind: 'file_focus' } & FileFocus)
   | {
       kind: 'text_delta';

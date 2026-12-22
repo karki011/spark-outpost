@@ -95,15 +95,23 @@ interface Cycle {
 
 let cycle: Cycle | null = null;
 
+function aborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) resolve();
+    else signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+}
+
 export async function foldedIntoCycle(
   client: acp.AgentContext,
   text: string,
+  signal: AbortSignal,
 ): Promise<acp.PromptResponse | null> {
   const running = cycle;
   if (!running) return null;
   if (running.folds) running.prompts.push(text);
   const folded = running.folds;
-  await running.ended;
+  await Promise.race([running.ended, aborted(signal)]);
   if (folded) return { stopReason: 'end_turn', usage: CYCLE_USAGE };
   await reportRequest(client, 'msg-prompt', PROMPT_REQUEST);
   return null;
