@@ -168,6 +168,27 @@ describe('finding in a chat', () => {
     expect(scrolled).not.toHaveBeenCalled();
   });
 
+  it('goes to the first match once the turn that holds it has loaded', async () => {
+    const old = (mounted: boolean) => (
+      <Chat>
+        <section data-turn="old" data-deferred={mounted ? undefined : ''}>
+          {mounted && <Markdown text="the amber invoice" />}
+        </section>
+        <section data-turn="new">
+          <Markdown text="nothing here" />
+        </section>
+      </Chat>
+    );
+    const { rerender } = render(old(false));
+    await search('amber');
+    expect(find().searching).toBe(true);
+    expect(scrolled).not.toHaveBeenCalled();
+    rerender(old(true));
+    await frames();
+    expect(find().found).toEqual({ active: 1, matches: 1 });
+    expect(scrolled).toHaveBeenCalled();
+  });
+
   it('visits a match that only appeared later on the first step', async () => {
     const view = render(
       <Chat>

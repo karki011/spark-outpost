@@ -5,6 +5,7 @@ import { MAC } from '../../ui/shortcuts.ts';
 import { useStableCallback } from '../../ui/use-stable-callback.ts';
 import { usePaneFocused } from '../split/chat-pane.ts';
 import { createFindHighlights } from './find-highlights.ts';
+import { createMatchSettler } from './find-settle.ts';
 import {
   findMatches,
   foundCount,
@@ -20,7 +21,6 @@ import {
   canReveal,
   centreRange,
   closedFolds,
-  inView,
   nearViewport,
   openFolds,
   readingRoot,
@@ -38,6 +38,7 @@ export const CHAT_FIND_MAX = 200;
 
 const DEFERRED_TURN = 'section[data-deferred]';
 const MOST_NESTED_FOLDS = 6;
+const READER_MOVES = ['wheel', 'touchmove', 'pointerdown'] as const;
 const WATCHED: MutationObserverInit = {
   childList: true,
   subtree: true,
@@ -78,8 +79,18 @@ interface FinderHost {
   release(): void;
 }
 
+function turnsLoading(view: HTMLElement): boolean {
+  return view.querySelector(DEFERRED_TURN) !== null;
+}
+
 function createFinder(host: FinderHost) {
   const highlights = createFindHighlights();
+  const settler = createMatchSettler(() => {
+    const match = current === null ? undefined : matches[current];
+    const range = match && rangeOf(match);
+    if (!scroller || !match || !range) return null;
+    return { view: scroller, root: match.id, range, loading: turnsLoading(scroller) };
+  });
   const observer = new MutationObserver((records) => {
     forget(records);
     schedule();
@@ -92,7 +103,7 @@ function createFinder(host: FinderHost) {
   let current: number | null = null;
   let place: FindPlace<Element> | null = null;
   let visited = false;
-  let settling = false;
+  let awaitingMatch = false;
   let painting = false;
   let intents: Intent[] = [];
   let scanFrame = 0;
@@ -164,15 +175,13 @@ function createFinder(host: FinderHost) {
     const range = rangeOf(matches[target]!);
     if (!range) return;
     centreRange(matches[target]!.id, range, view);
-    settling = true;
+    settler.start();
     schedule();
   }
 
-  function settle(view: HTMLElement) {
-    settling = false;
-    const match = current === null ? null : matches[current]!;
-    const range = match && rangeOf(match);
-    if (match && range && !inView(range, view)) centreRange(match.id, range, view);
+  function readerMoved() {
+    awaitingMatch = false;
+    settler.stop();
   }
 
   function selected(range: Range | null): FindPlace<Element> | null {
@@ -184,8 +193,10 @@ function createFinder(host: FinderHost) {
   }
 
   function act(view: HTMLElement, intent: Intent) {
+    awaitingMatch = false;
     if (intent.kind === 'query') {
       visit(view, nearest(view, place));
+      awaitingMatch = current === null;
     } else if (intent.kind === 'open') {
       moveTo(nearest(view, null));
       visited = false;
@@ -207,12 +218,14 @@ function createFinder(host: FinderHost) {
     scan(view);
     const wanted = intents;
     intents = [];
+    const loading = turnsLoading(view);
     if (wanted.length === 0) {
-      keepPlace(view);
-      if (settling) settle(view);
+      if (awaitingMatch && matches.length > 0) act(view, { kind: 'query' });
+      else keepPlace(view);
     }
     for (const intent of wanted) act(view, intent);
-    host.report(foundCount(matches.length, current), view.querySelector(DEFERRED_TURN) !== null);
+    if (!loading) awaitingMatch = false;
+    host.report(foundCount(matches.length, current), loading);
     paint();
   }
 
@@ -252,10 +265,12 @@ function createFinder(host: FinderHost) {
       read = new WeakMap();
       observer.observe(view, WATCHED);
       view.addEventListener('scroll', onScroll, { passive: true });
+      for (const type of READER_MOVES) view.addEventListener(type, readerMoved, { passive: true });
       schedule();
     },
     stop() {
       scroller?.removeEventListener('scroll', onScroll);
+      for (const type of READER_MOVES) scroller?.removeEventListener(type, readerMoved);
       scroller = null;
       observer.disconnect();
       cancelAnimationFrame(scanFrame);
@@ -263,7 +278,8 @@ function createFinder(host: FinderHost) {
       scanFrame = 0;
       paintFrame = 0;
       intents = [];
-      settling = false;
+      awaitingMatch = false;
+      settler.stop();
       roots = [];
       matches = [];
       highlights.clear();
