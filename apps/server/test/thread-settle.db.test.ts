@@ -32,7 +32,7 @@ import {
   type ParentChat,
   type ThreadRecord,
 } from './thread-plan-fixtures.ts';
-import { emptyChat } from './thread-fixtures.ts';
+import { emptyChat, turnIn } from './thread-fixtures.ts';
 import { asksOf, endTask, taskOf } from './thread-report-fixtures.ts';
 import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
 
@@ -184,6 +184,17 @@ describe('settling a thread', () => {
       api.conversation_id,
     ]);
     expect(rows).toEqual([{ id: typed }]);
+  });
+
+  it('does not keep a reopened thread Working for a message settling ended', async () => {
+    await messageAsk(t, { id: parent.id, title: PARENT_TITLE }, api.conversation_id, 'Also docs?');
+    expect((await threadRow(t.db, api.conversation_id))?.status).toBe('working');
+    const outcome = await byUser(api.conversation_id);
+    if (outcome.kind !== 'settled') throw new Error(outcome.kind);
+    for (const runId of outcome.stopRunIds) await finishTurn(t, runId, 'cancelled');
+    await reopenThread(t.db, api.conversation_id);
+    await turnIn(t, api.conversation_id, 'succeeded');
+    expect((await threadRow(t.db, api.conversation_id))?.status).toBe('done');
   });
 
   it('settles a Held thread, which then never starts and holds nothing back', async () => {

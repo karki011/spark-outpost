@@ -15,6 +15,7 @@ export const CHAT_TASK_QUEUED = `(
       OR EXISTS (
         SELECT 1 FROM chat_asks ask
         WHERE ask.to_conversation_id = c.id AND ask.delivered_as IS NULL
+          AND ask.settled_at IS NULL
       )
     )`;
 
