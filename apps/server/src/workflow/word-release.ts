@@ -2,7 +2,8 @@ import { APPROVAL_REQUESTED, EventType, type RunEvent } from '@spark-outpost/con
 import type { ProviderOutput } from '../providers/provider.ts';
 import type { Append } from './agent-turn.ts';
 
-export function startsLeadWork(output: ProviderOutput): boolean {
+export function settlesLeadWord(output: ProviderOutput): boolean {
+  if (output.kind === 'main_agent') return !output.working;
   if (output.kind === 'step_started') return output.tool === true && !output.subagent;
   if (output.kind === 'tool_started' || output.kind === 'command_started') return !output.subagent;
   return false;

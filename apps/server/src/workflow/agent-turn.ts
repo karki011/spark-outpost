@@ -34,7 +34,7 @@ import { createOutputQuiet } from './output-quiet.ts';
 import { watchTurn, type TurnWatchOptions } from './turn-watch.ts';
 import { guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
-import { releasingBeforeCards, startsLeadWork } from './word-release.ts';
+import { releasingBeforeCards, settlesLeadWord } from './word-release.ts';
 import type { RunInput } from './run-input.ts';
 import { spendRecorder } from './run-metadata.ts';
 import { runEvents } from './run-events.ts';
@@ -415,7 +415,7 @@ export async function runAgentTurn(
         continue;
       }
       options.onOutput?.(output);
-      if (startsLeadWork(output)) await reply.releaseWord();
+      if (settlesLeadWord(output)) await reply.releaseWord();
       await events.observe(output);
       if (isReport(output)) await store.recordReport(reported, output);
       if (output.kind === 'usage') await recordSpend(output);

@@ -37,6 +37,7 @@ test('Enter queues while Claude continues by itself, and Send now reaches it at 
     'Queue a message for when this turn ends',
     { timeout: 15_000 },
   );
+  await expect(reply(page)).not.toContainText(/Still running in the background|Waiting on/);
   await composer(page).fill('Any news?');
   await composer(page).press('Enter');
   await expect(queued(page)).toHaveText([/Any news\?/]);

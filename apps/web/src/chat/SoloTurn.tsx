@@ -458,7 +458,7 @@ export function SoloTurn({
         tasks={tasks}
         working={working}
         waiting={waiting}
-        background={stream.subagents.background}
+        background={waitingOn > 0 ? stream.subagents.background : null}
         lead={{ ...lead, label }}
         onViewSparks={viewSparks}
         stops={stops}
