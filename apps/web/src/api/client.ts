@@ -188,7 +188,7 @@ export const api = {
       body: '{}',
     }),
   getAgentCommands: async (id: string): Promise<AgentCommandsResponse> => {
-    if (drafts.has(id)) return { provider: null, commands: [] };
+    if (drafts.has(id)) return { provider: null, commands: [], turnCommands: [] };
     return request(agentCommandsResponseSchema, `/conversations/${id}/agent-commands`);
   },
   deleteConversation: (id: string): Promise<null> =>

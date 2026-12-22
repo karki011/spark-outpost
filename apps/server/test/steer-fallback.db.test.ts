@@ -41,20 +41,23 @@ async function waitingTurn() {
   return { ...chat, lease };
 }
 
-async function offerCommands(conversationId: string, closeReason: string | null = null) {
-  await connectCliProvider(t, 'claude');
+async function offerCommands(
+  conversationId: string,
+  { closeReason = null as string | null, provider = 'fake', name = 'context' } = {},
+) {
   await t.db.query(
     `INSERT INTO provider_sessions
        (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, available_commands,
         closed_at, close_reason)
-     VALUES ($1, $2, 'claude', 'chat:chat', $3, '/work', 'h', $4::jsonb,
+     VALUES ($1, $2, $6::text, 'chat:' || $6::text, $3, '/work', 'h', $4::jsonb,
        CASE WHEN $5::text IS NULL THEN NULL ELSE now() END, $5)`,
     [
       randomUUID(),
       conversationId,
       randomUUID(),
-      JSON.stringify([{ name: 'context', description: '', hint: null }]),
+      JSON.stringify([{ name, description: '', hint: null }]),
       closeReason,
+      provider,
     ],
   );
 }
@@ -105,14 +108,27 @@ describe('queued messages while the agent only waits', () => {
     expect(await getMemberMessage(t.db, sent.id)).toBeNull();
   });
 
-  it('holds /plan whatever the agent offers, and no command of a session that was closed', async () => {
+  it('holds /plan and blocked commands whatever the agent offers, and no command of a session that was closed', async () => {
     const { conversationId, runId } = await waitingTurn();
-    await offerCommands(conversationId, SESSION_CLOSE_REASONS.fresh);
+    await offerCommands(conversationId, { closeReason: SESSION_CLOSE_REASONS.fresh });
     const plan = { id: randomUUID(), content: '/plan add search' };
     expect(await sendNow(t.db, conversationId, plan, target)).toBe('queued');
     expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
+    const clear = { id: randomUUID(), content: '/clear' };
+    expect(await sendNow(t.db, conversationId, clear, target)).toBe('queued');
     const gone = { id: randomUUID(), content: '/context' };
     expect(await sendNow(t.db, conversationId, gone, target)).toBe('steering');
+  });
+
+  it('goes by the commands of the agent that runs, not the one picked for the next turn', async () => {
+    const { conversationId } = await waitingTurn();
+    await offerCommands(conversationId);
+    await connectCliProvider(t, 'claude');
+    await offerCommands(conversationId, { provider: 'claude', name: 'review' });
+    const running = { id: randomUUID(), content: '/context' };
+    expect(await sendNow(t.db, conversationId, running, target)).toBe('queued');
+    const next = { id: randomUUID(), content: '/review this' };
+    expect(await sendNow(t.db, conversationId, next, target)).toBe('steering');
   });
 
   it('hands over a message that starts with a path, not a command', async () => {

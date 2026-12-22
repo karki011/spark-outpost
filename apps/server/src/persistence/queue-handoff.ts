@@ -1,6 +1,6 @@
 import { startsWithCommand } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
-import { chatCommands } from '../workflow/chat-commands.ts';
+import { turnCommands } from '../workflow/chat-commands.ts';
 import { chatSparkPaused } from './spark-pause.ts';
 import { runWaitingOn } from './subagents.ts';
 
@@ -21,7 +21,7 @@ async function typedBeforeCommand(
   );
   if (!rows.some((row) => row.content.trimStart().startsWith('/')))
     return rows.map((row) => row.id);
-  const commands = await chatCommands(db, conversationId);
+  const commands = await turnCommands(db, conversationId);
   const command = rows.findIndex((row) => startsWithCommand(row.content, commands));
   return (command < 0 ? rows : rows.slice(0, command)).map((row) => row.id);
 }

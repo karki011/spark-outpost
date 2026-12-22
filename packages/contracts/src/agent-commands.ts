@@ -13,6 +13,7 @@ export type AgentCommand = z.infer<typeof agentCommandSchema>;
 export const agentCommandsResponseSchema = z.object({
   provider: z.string().nullable(),
   commands: z.array(agentCommandSchema),
+  turnCommands: z.array(agentCommandSchema),
 });
 export type AgentCommandsResponse = z.infer<typeof agentCommandsResponseSchema>;
 
@@ -69,7 +70,6 @@ export function commandKey(name: string): string {
 }
 
 const FIRST_WORD = /^\s*\/(\S+)/;
-const PLAN_COMMAND = 'plan';
 
 export function startsWithCommand(
   text: string,
@@ -78,7 +78,9 @@ export function startsWithCommand(
   const name = FIRST_WORD.exec(text)?.[1];
   if (name === undefined) return false;
   const key = commandKey(name);
-  return key === PLAN_COMMAND || commands.some((command) => commandKey(command.name) === key);
+  return (
+    blockedReason(name) !== null || commands.some((command) => commandKey(command.name) === key)
+  );
 }
 
 export function blockedReason(name: string): string | null {

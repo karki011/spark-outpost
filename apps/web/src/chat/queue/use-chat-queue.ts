@@ -9,7 +9,7 @@ import type {
   QueuedMessage,
   QueueResponse,
 } from '@spark-outpost/contracts';
-import { ApiError, queryKeys } from '../../api/client.ts';
+import { api, ApiError, queryKeys } from '../../api/client.ts';
 import { inOrder, movedIds, queuedItem } from './queue-model.ts';
 import { queueApi } from './queue-api.ts';
 import { stopSent } from '../use-stop.ts';
@@ -178,9 +178,10 @@ export function useChatQueue(
   });
   const known = useQuery<AgentCommandsResponse>({
     queryKey: queryKeys.agentCommands(conversationId),
+    queryFn: () => api.getAgentCommands(conversationId),
     enabled: false,
   });
-  const commands = known.data?.commands ?? NO_COMMANDS;
+  const commands = known.data?.turnCommands ?? NO_COMMANDS;
   const items = queue ?? NO_QUEUE;
   const { mutate, mutateAsync } = mutation;
   const error = mutation.error?.message ?? null;

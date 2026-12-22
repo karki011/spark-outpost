@@ -11,6 +11,7 @@ const AGENT_COMMANDS = {
     { name: 'review-branch', description: 'Review changes against a branch', hint: 'branch' },
     { name: 'status', description: '', hint: null },
   ],
+  turnCommands: [],
 };
 
 test.beforeEach(async () => {

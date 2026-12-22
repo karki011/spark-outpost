@@ -16,7 +16,7 @@ import {
 } from '../persistence/chat-queue.ts';
 import { TYPED_BY_USER } from '../persistence/queue-handoff.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
-import { chatCommands } from './chat-commands.ts';
+import { turnCommands } from './chat-commands.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
 import { reopenThread } from '../persistence/thread-settle.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
@@ -276,7 +276,7 @@ async function waitsForNextTurn(
   if (content === undefined || !(queued?.typed ?? !request.origin)) return false;
   const running = await activeTurn(client, conversationId);
   if (!running) return false;
-  const command = startsWithCommand(content, await chatCommands(client, conversationId));
+  const command = startsWithCommand(content, await turnCommands(client, conversationId));
   const stopping = await stoppedByUser(client, running);
   if (!stopping && !(command && (await turnToSteer(client, conversationId, true)))) return false;
   if (!queued) {

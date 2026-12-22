@@ -73,6 +73,7 @@ describe('agent commands per session', () => {
     expect(listed.body).toEqual({
       provider: 'claude',
       commands: [commands[0], commands[2]],
+      turnCommands: [],
     });
 
     const listAfterClose = async (reason: string) => {
