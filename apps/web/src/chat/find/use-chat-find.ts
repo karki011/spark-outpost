@@ -291,6 +291,7 @@ function createFinder(host: FinderHost) {
     },
     want(text: string, intent: Intent) {
       query = text;
+      if (intent.kind === 'query' && intents.at(-1)?.kind === 'query') intents.pop();
       intents.push(intent);
       schedule();
     },
@@ -385,8 +386,11 @@ export function useChatFind({
     const view = scroller.current;
     if (!active || !view) return;
     finder.start(view);
-    return () => finder.stop();
-  }, [finder, active, conversationId, scroller]);
+    return () => {
+      finder.stop();
+      hold(false);
+    };
+  }, [finder, active, conversationId, scroller, hold]);
 
   useEffect(
     () => () => {
@@ -423,7 +427,6 @@ export function useChatFind({
 
   const close = useStableCallback(() => {
     setBar((before) => ({ ...before, open: false, found: null, searching: false }));
-    hold(false);
   });
 
   const findSelection = (): boolean => {

@@ -87,6 +87,38 @@ describe('finding in a chat', () => {
     expect(find().found?.active).toBe(1);
   });
 
+  it('lets the chat follow again once the text is cleared, even before the search ran', async () => {
+    render(<Chat>{ANSWERS}</Chat>);
+    await search('map');
+    expect(hold).toHaveBeenLastCalledWith(true);
+    act(() => find().setText(''));
+    await frames();
+    expect(find().open).toBe(true);
+    expect(hold).toHaveBeenLastCalledWith(false);
+
+    act(() => find().setText('map'));
+    act(() => find().setText(' '));
+    await frames();
+    expect(hold).toHaveBeenLastCalledWith(false);
+  });
+
+  it('scrolls once for text typed within one frame, and still takes every step', async () => {
+    render(<Chat>{ANSWERS}</Chat>);
+    await search('m');
+    scrolled.mockClear();
+    release.mockClear();
+    for (const text of ['map t', 'map tw', 'map two']) act(() => find().setText(text));
+    await frames();
+    expect(find().found).toEqual({ active: 1, matches: 1 });
+    expect(release).toHaveBeenCalledOnce();
+
+    act(() => find().setText('map'));
+    act(() => find().step(1));
+    act(() => find().step(1));
+    await frames();
+    expect(find().found).toEqual({ active: 1, matches: 3 });
+  });
+
   it('reopens on the last text without moving the reader until a step', async () => {
     render(<Chat>{ANSWERS}</Chat>);
     await search('map');
