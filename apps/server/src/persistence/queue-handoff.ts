@@ -35,6 +35,7 @@ export async function handQueueToWaitingTurn(
       [runId],
     );
     if (live.rowCount !== 1) return [];
+    if ((await runWaitingOn(client, runId)) === 0) return [];
     const { rows } = await client.query<{ id: string }>(
       `WITH moved AS (
          DELETE FROM chat_queue q
