@@ -17,7 +17,8 @@ export async function openSidebar(page: Page) {
 export async function openCommands(page: Page) {
   await page.locator('.rail').waitFor();
   if (await page.locator('nav.side[hidden]').count()) {
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.locator('.rail').getByRole('button', { name: 'More', exact: true }).click();
+    await page.locator('.rail-sheet').getByRole('button', { name: 'Search & commands' }).click();
   } else {
     const sidebar = await openSidebar(page);
     await sidebar.getByRole('button', { name: /^Search & commands/ }).click();
