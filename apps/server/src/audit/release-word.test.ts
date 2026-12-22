@@ -137,6 +137,16 @@ describe('releasing the held word when a tool starts', () => {
     expect(filter.pending()).toBe(0);
   });
 
+  it('keeps back a token glued to the end of a known secret', () => {
+    const token = `ghp_${'a1B2'.repeat(9)}`;
+    const { filter, before, word } = released(`Use ${VALUE}${token.slice(0, 12)}`, [VALUE]);
+    expect(before).toBe('Use ');
+    expect(word).toBe('');
+    const rest = filter.push(token.slice(12)) + filter.finish();
+    expect(rest).not.toContain('ghp_');
+    expect(rest).not.toContain(VALUE);
+  });
+
   it('says a released word once, whatever follows it', () => {
     const { filter } = released('It works.');
     expect(filter.releaseWord()).toBe('');

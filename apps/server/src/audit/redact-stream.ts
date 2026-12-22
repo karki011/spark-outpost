@@ -52,12 +52,12 @@ function unfinishedFrom(line: string): number {
   return cut;
 }
 
+function withoutValues(text: string, values: readonly string[]): string {
+  return values.reduce((result, value) => result.replaceAll(value, redacted('secret_value')), text);
+}
+
 export function redactSecrets(text: string, values: readonly string[]): string {
-  const withoutValues = values.reduce(
-    (result, value) => result.replaceAll(value, redacted('secret_value')),
-    text,
-  );
-  return redactText(withoutValues);
+  return redactText(withoutValues(text, values));
 }
 
 function endsInsideValue(text: string, value: string): boolean {
@@ -71,6 +71,7 @@ function mayHoldSecret(text: string, values: readonly string[]): boolean {
   return (
     VALUE_SIGNS.test(text) ||
     SECRET_TOKEN_START.test(text) ||
+    SECRET_TOKEN_START.test(withoutValues(text, values)) ||
     values.some((value) => endsInsideValue(text, value))
   );
 }
