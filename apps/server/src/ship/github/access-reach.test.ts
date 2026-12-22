@@ -10,10 +10,12 @@ import {
 } from './access.ts';
 
 vi.mock('../../persistence/github-tokens.ts', () => ({
-  gitHubToken: async () => null,
+  gitHubToken: async () => savedTokenRow,
   saveGitHubToken: async () => undefined,
   deleteGitHubToken: async () => undefined,
 }));
+
+let savedTokenRow: { host: string } | null = null;
 
 let commands: string[];
 let clockNow: number;
@@ -44,6 +46,7 @@ async function runner() {
 }
 
 beforeEach(() => {
+  savedTokenRow = null;
   commands = [];
   clockNow = 0;
   signedIn = true;
@@ -104,6 +107,29 @@ describe('lastKnownGitHubReachability', () => {
     signedIn = false;
     forgetGhCli(shared);
     expect((await lastKnownGitHubReachability(shared)).ghLogin).toBeNull();
+  });
+
+  it('checks again before it repeats an old signed-out answer', async () => {
+    const shared = deps();
+    signedIn = false;
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBeNull();
+    expect(commands).toEqual(['locate', 'auth']);
+    signedIn = true;
+    clockNow = 60_000;
+    expect((await lastKnownGitHubReachability(shared)).ghLogin).toBe('octo');
+    expect(commands).toEqual(['locate', 'auth', 'locate', 'auth']);
+  });
+
+  it('does not wait on an old signed-out answer when a token is saved', async () => {
+    const shared = deps();
+    signedIn = false;
+    await lastKnownGitHubReachability(shared);
+    savedTokenRow = { host: 'github.com' };
+    await shared.secrets.set('github', 'ghp_test');
+    clockNow = 60_000;
+    authGate = new Promise(() => {});
+    expect(await lastKnownGitHubReachability(shared)).toEqual({ saved: true, ghLogin: null });
+    expect(commands).toEqual(['locate', 'auth', 'locate', 'auth']);
   });
 
   it('gives no GitHub connection from a signed-in answer that is out of date', async () => {

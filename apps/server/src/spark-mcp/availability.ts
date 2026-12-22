@@ -13,8 +13,6 @@ import { connectedSources } from '../tickets/connections.ts';
 import { gitHubDepsFor, ticketDepsFor, type SparkScope, type SparkToolDeps } from './deps.ts';
 import type { SparkToolNeed } from './tool.ts';
 
-const GH_SIGN_IN_DELAY = 'a new gh sign-in can take one more message';
-
 export interface SparkAvailability extends Readonly<Record<SparkToolNeed, boolean>> {
   readonly howTo?: Readonly<Partial<Record<SparkToolNeed, string>>>;
 }
@@ -96,7 +94,7 @@ const PLUGINS_HOW_TO: Partial<Record<RulesRefusedRun, string>> = {
 const NO_PROJECT_PULL_REQUESTS = 'pull request tools (link a camp to the chat)';
 
 const ASK_SPARK_HOW_TO: Partial<Record<SparkToolNeed, string>> = {
-  github: `spark_github_repos and spark_clone_repo (connect GitHub in Settings → Connectors; ${GH_SIGN_IN_DELAY})`,
+  github: 'spark_github_repos and spark_clone_repo (connect GitHub in Settings → Connectors)',
   project: 'spark_map and spark_find (add a camp in Spark first)',
   pull_requests:
     'pull request tools (connect GitHub in Settings → Connectors and add a camp with a GitHub remote)',
@@ -223,7 +221,8 @@ const HOW_TO_GET: Record<
   tickets: 'ticket tools (connect Atlassian, Linear or ServiceNow in Settings → Connectors)',
   confluence:
     'spark_confluence and spark_confluence_edit (connect Atlassian in Settings → Connectors and turn on its Confluence switch)',
-  pull_requests: `pull request and GitHub repo tools (connect GitHub in Settings → Connectors; ${GH_SIGN_IN_DELAY}; PRs also need a camp)`,
+  pull_requests:
+    'pull request and GitHub repo tools (connect GitHub in Settings → Connectors; PRs also need a camp)',
   project: 'spark_map and spark_find (link a camp to the chat)',
 };
 

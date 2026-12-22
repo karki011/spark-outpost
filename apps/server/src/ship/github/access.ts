@@ -235,8 +235,11 @@ export function gitHubReachability(deps: GitHubDeps): Promise<GitHubReachability
   return reachability(deps, cachedGhCli(deps, DEFAULT_GITHUB_HOST));
 }
 
-export function lastKnownGitHubReachability(deps: GitHubDeps): Promise<GitHubReachability> {
-  return reachability(deps, lastKnownGhCli(deps, DEFAULT_GITHUB_HOST));
+export async function lastKnownGitHubReachability(deps: GitHubDeps): Promise<GitHubReachability> {
+  const known = await reachability(deps, lastKnownGhCli(deps, DEFAULT_GITHUB_HOST));
+  if (known.saved || known.ghLogin !== null) return known;
+  const checked = await cachedGhCli(deps, DEFAULT_GITHUB_HOST);
+  return { ...known, ghLogin: checked?.login ?? null };
 }
 
 async function appStatus(deps: GitHubDeps): Promise<GitHubAppStatus> {

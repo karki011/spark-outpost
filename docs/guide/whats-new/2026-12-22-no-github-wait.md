@@ -1,1 +1,1 @@
-change: A message no longer waits while Spark checks your `gh` sign-in again. The check runs in the background, so a chat can notice a new `gh` sign-in or sign-out one message late.
+change: While you are signed in to `gh`, a message no longer waits for Spark to check that sign-in again. After you sign out of `gh`, a chat can still list the GitHub tools for one message, and a Terminal session opened right then keeps listing them, but they cannot use the old sign-in.
