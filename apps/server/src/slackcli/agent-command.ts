@@ -104,23 +104,38 @@ async function main() {
     process.stderr.write(attempt.diagnostic);
     return attempt.code;
   }
-  const { prepareSession, refreshOnce } = await import('./recovery.ts');
+  const { prepareSession, refreshOnce, receipt, sharedRefresh } = await import('./recovery.ts');
   const { runSlackcli } = await import('./account.ts');
+  const revision = attempt ? attempt.revision : await workspaceRevision();
   const ready = await prepareSession(
     file,
     args,
     runSlackcli,
-    async () => {
+    async (profile, workspace, account) => {
       if (!(await refreshAllowed().catch(() => false))) throw new Error('Sign-in required');
-      await refreshOnce(dir, async () => {
-        await promisify(execFile)(file, ['auth', 'login-auto', '--headless', '--timeout', '20'], {
-          timeout: 30000,
-          env: { ...process.env, CI: '1' },
-        }).catch(() => undefined);
-      });
+      await refreshOnce(
+        dir,
+        async () => {
+          return promisify(execFile)(
+            file,
+            ['auth', 'login-auto', '--headless', '--timeout', '20'],
+            {
+              timeout: 30000,
+              env: { ...process.env, CI: '1' },
+            },
+          ).then(
+            () => true,
+            () => false,
+          );
+        },
+        receipt(revision, profile, workspace, account),
+      );
     },
     attempt
-      ? async () => attempt.revision !== null && (await workspaceRevision()) === attempt.revision
+      ? async (profile, workspace, account, healthy) =>
+          revision !== null &&
+          ((await workspaceRevision()) === revision ||
+            (healthy && sharedRefresh(dir, receipt(revision, profile, workspace, account))))
       : undefined,
   ).catch(() => null);
   if (!ready) {

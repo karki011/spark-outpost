@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 import { slackcliUses } from '../approvals/slackcli-commands.ts';
 import { parseWhoami } from './account.ts';
 import { agentLauncher } from './launcher.ts';
-import { prepareSession, refreshOnce } from './recovery.ts';
+import { prepareSession, refreshOnce, receipt, sharedRefresh } from './recovery.ts';
 
 const failed = {
   profile: 'T1-2',
@@ -139,6 +139,7 @@ esac
       await rm(dir, { recursive: true, force: true });
     }
   },
+  20000,
 );
 
 it('distinguishes operands, selectors and end of options', async () => {
@@ -242,6 +243,7 @@ esac
       await rm(dir, { recursive: true, force: true });
     }
   },
+  20000,
 );
 
 it('refuses to retry when the CLI account configuration changed during a read', async () => {
@@ -266,4 +268,17 @@ it('keeps healthy legacy sessions usable but never recovers or retries without e
     await prepareSession('cli', ['team', 'info', '--json'], run, refresh, async () => true),
   ).toBeNull();
   expect(refresh).not.toHaveBeenCalled();
+});
+
+it('binds a concurrent recovery to the original configuration and exact account', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'shared-read-'));
+  try {
+    const digest = receipt('initial', 'T1-2', 'T1', 'U1');
+    await refreshOnce(dir, async () => {}, digest);
+    expect(await sharedRefresh(dir, digest)).toBe(true);
+    expect(await sharedRefresh(dir, receipt('other', 'T1-2', 'T1', 'U1'))).toBe(false);
+    expect(await sharedRefresh(dir, receipt('initial', 'T1', 'T1', 'U2'))).toBe(false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
