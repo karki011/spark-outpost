@@ -70,6 +70,14 @@ describe('cards', () => {
     expect(order).toEqual(['text', 'word', 'event', 'word', 'text', 'word']);
   });
 
+  it("does not wait for the answer to one of Spark's own confirm cards, which is never recorded", async () => {
+    const { order, words } = recorded();
+    const confirm = { id: 'a', kind: 'spark_action', payload: {} } as unknown as Approval;
+    await words.append(runEvents.approvalRequested(confirm));
+    await words.write({ kind: 'text_delta', delta: 'Going on' });
+    expect(order).toEqual(['word', 'event', 'text']);
+  });
+
   it('holds the last word again once every open card is answered', async () => {
     const { order, words } = recorded();
     await words.append(card({}));

@@ -2,6 +2,7 @@ import {
   APPROVAL_DECIDED,
   APPROVAL_REQUESTED,
   EventType,
+  SPARK_ACTION_KIND,
   type RunEvent,
 } from '@spark-outpost/contracts';
 import type { ProviderOutput } from '../providers/provider.ts';
@@ -18,15 +19,16 @@ export function startsLeadWork(output: ProviderOutput): boolean {
 interface CardChange {
   id: string;
   opens: boolean;
+  waits: boolean;
 }
 
 function leadCardChange(event: RunEvent): CardChange | null {
   if (event.type !== EventType.CUSTOM) return null;
-  const card = event.value as { id: string; payload?: { subagent?: string } } | null;
+  const card = event.value as { id: string; kind?: string; payload?: { subagent?: string } } | null;
   if (!card) return null;
-  if (event.name === APPROVAL_DECIDED) return { id: card.id, opens: false };
+  if (event.name === APPROVAL_DECIDED) return { id: card.id, opens: false, waits: false };
   if (event.name !== APPROVAL_REQUESTED || card.payload?.subagent) return null;
-  return { id: card.id, opens: true };
+  return { id: card.id, opens: true, waits: card.kind !== SPARK_ACTION_KIND };
 }
 
 export interface CardReply {
@@ -46,7 +48,7 @@ export function createWordRelease(append: Append, reply: CardReply): WordRelease
     async append(event, options) {
       const change = leadCardChange(event);
       if (change?.opens) {
-        openCards.add(change.id);
+        if (change.waits) openCards.add(change.id);
         await reply.releaseWord();
       } else if (change) {
         openCards.delete(change.id);
