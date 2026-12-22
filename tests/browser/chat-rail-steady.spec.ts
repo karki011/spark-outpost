@@ -54,5 +54,5 @@ test('nothing above the agents moves while prompts run, one after another', asyn
   const seen = await page.evaluate(() =>
     (window as unknown as { stopRailWatch: () => string[] }).stopRailWatch(),
   );
-  expect(seen).toHaveLength(1);
+  expect(seen).toEqual([expect.stringMatching(/^\d+ \d+ \d+$/)]);
 });
