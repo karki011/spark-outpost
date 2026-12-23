@@ -109,3 +109,43 @@ it('rejects foreign, unbounded, protected or compound writes before proposing', 
     expect((await tools.call('spark_db_write', { sql })).isError, sql).toBe(true);
   expect((await t.db.query('SELECT id FROM approvals')).rowCount).toBe(0);
 });
+
+it('requires separate previews for work item titles and annotation notes', async () => {
+  const work = randomUUID();
+  const note = randomUUID();
+  await t.db.query(
+    "INSERT INTO work_items(id,workspace_id,conversation_id,title,source) VALUES($1,$2,$3,'Old','user')",
+    [work, t.workspaceId, chat],
+  );
+  await t.db.query(
+    `WITH target AS (
+      INSERT INTO messages(id,conversation_id,role,content) VALUES(gen_random_uuid(),$1,'user','Comment') RETURNING id
+    )
+    INSERT INTO message_annotations(id,conversation_id,source_message_id,message_id,kind,quote,note,anchor)
+    SELECT $2,$1,m.id,target.id,'comment','Write','Check','{}' FROM messages m CROSS JOIN target WHERE m.conversation_id=$1 LIMIT 1`,
+    [chat, note],
+  );
+  const title = await request(`UPDATE work_items SET title='It''s ready' WHERE id='${work}'`);
+  expect(title.payload.sparkAction).toMatchObject({
+    rows: [{ id: work, before: 'Old', after: "It's ready" }],
+  });
+  await confirmCard(t, { payloadHash: title.payloadHash });
+  expect(
+    (
+      await t.db.query(
+        'SELECT title,kind FROM work_items JOIN work_events ON work_item_id=work_items.id WHERE work_items.id=$1',
+        [work],
+      )
+    ).rows,
+  ).toEqual([{ title: "It's ready", kind: 'title_changed' }]);
+  const annotation = await request(
+    `UPDATE message_annotations SET note='Checked' WHERE id='${note}'`,
+  );
+  expect(annotation.payload.sparkAction).toMatchObject({
+    rows: [{ id: note, before: 'Check', after: 'Checked' }],
+  });
+  await confirmCard(t, { payloadHash: annotation.payloadHash });
+  expect(
+    (await t.db.query('SELECT note FROM message_annotations WHERE id=$1', [note])).rows,
+  ).toEqual([{ note: 'Checked' }]);
+});
