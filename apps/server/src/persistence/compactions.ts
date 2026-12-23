@@ -127,7 +127,10 @@ export async function settleTokensAfter(
 ): Promise<void> {
   await db.query(
     `UPDATE compactions SET tokens_after = $2
-     WHERE run_id = $1 AND method IN ('spark', 'agent') AND tokens_after IS NULL`,
+     WHERE method IN ('spark', 'agent') AND tokens_after IS NULL
+       AND (run_id = $1 OR id = (
+         SELECT k.id FROM compactions k JOIN runs r ON r.conversation_id = k.conversation_id
+         WHERE r.id = $1 ORDER BY k.created_at DESC LIMIT 1))`,
     [runId, tokensAfter],
   );
 }

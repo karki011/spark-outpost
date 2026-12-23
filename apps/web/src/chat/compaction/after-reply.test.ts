@@ -24,3 +24,23 @@ it('drops the old context size once the chat was summarized after its last reply
   expect(latestContext([run], 'claude', [compaction(1)])).toEqual({ used: 300, size: 1000 });
   expect(latestContext([run], 'claude', [compaction(55)])).toBeNull();
 });
+
+it.each(['running', 'cancelled'])(
+  'keeps the old size hidden while the next run is %s',
+  (status) => {
+    const next = {
+      id: 'next',
+      provider: 'claude',
+      parentRunId: null,
+      status,
+      finishedAt: status === 'running' ? null : at(60),
+      usage: null,
+    } as unknown as Run;
+    expect(latestContext([run, next], 'claude', [compaction(55)])).toBeNull();
+    const replied = { ...next, usage: { contextUsed: 40, contextSize: 1000 } } as Run;
+    expect(latestContext([run, replied], 'claude', [compaction(55)])).toEqual({
+      used: 40,
+      size: 1000,
+    });
+  },
+);

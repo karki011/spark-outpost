@@ -138,6 +138,7 @@ async function compactWithAgent(
     handoffInstructions(liveState, new Date()),
   );
   if (!compacted || !agentCompactWorked(candidate.reading, compacted.after)) return null;
+  if (control.signal.aborted) return null;
   const { after } = compacted;
   const identifiers = startsWithCommand(input) ? '' : await chatIdentifiers(deps.db, input);
   await recordCompacted(deps.db, candidate.session.id, after);
@@ -271,7 +272,6 @@ export async function compactBeforeTurn(
   const keep: BeforeTurn = { kind: 'continue', input };
   if (input.parentRunId !== null) return keep;
   if (input.assistant) await deps.assistantIdle?.wait(input.identity.threadId);
-  else await deps.beforeExpiry?.interrupt(input.identity.threadId);
   const candidate = await candidateFor(deps, input);
   if (!candidate) return keep;
   const thresholds = await compactionThresholds(deps.db, input.workspaceId);

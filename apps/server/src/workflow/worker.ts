@@ -43,7 +43,7 @@ export function startWorker(given: WorkerOptions): Worker {
         if (result.outcome !== 'nothing') console.log(preparedLine(result));
       },
     });
-  const beforeExpiry = summariesBeforeExpiry(given);
+  const beforeExpiry = given.beforeExpiry ?? summariesBeforeExpiry(given);
   const options = { ...given, assistantIdle, beforeExpiry, dependencies };
   let stopped = false;
   let lastRecovery = 0;

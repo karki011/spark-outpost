@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { pgRunStore } from '../src/run-store/pg-run-store.ts';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ProviderTurn } from '../src/providers/provider.ts';
 import { summariesBeforeExpiry, type BeforeExpiry } from '../src/compaction/before-expiry.ts';
+import {
+  closeConversationSessions,
+  SESSION_CLOSE_REASONS,
+} from '../src/persistence/provider-sessions.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
+import { eventually } from './support.ts';
 import {
   compactionsOf,
   newChat,
@@ -15,21 +23,28 @@ import {
 
 let h: CompactionHarness;
 let before: BeforeExpiry;
+let folders: string;
+let hold: ((turn: ProviderTurn) => Promise<void>) | null;
 
 beforeEach(async () => {
-  h = await startCompactionHarness();
-  before = summariesBeforeExpiry({
-    db: h.t.db,
-    runStore: pgRunStore(h.t.db),
-    providers: h.providers,
-    leaseSeconds: 30,
+  hold = null;
+  folders = mkdtempSync(join(tmpdir(), 'before-expiry-'));
+  h = await startCompactionHarness(['compact'], {
+    chatFolders: folders,
+    recoveryEveryMs: 3_600_000,
+    beforeCompact: async (turn) => hold?.(turn),
+    summaries: (deps) => (before = summariesBeforeExpiry(deps)),
   });
 });
 
 afterEach(async () => {
-  await before.stop();
   await h.stop();
+  rmSync(folders, { recursive: true, force: true });
 });
+
+const SETTLED_THREAD = `INSERT INTO threads (conversation_id, parent_title, position, task, started_with, settled_at,
+  settled_by)
+  VALUES ($1, 'Lead', 0, 'Parse', '{}', now(), 'user')`;
 
 async function lastRequest(runId: string, minutesAgo: number, ttlSeconds = 3600) {
   await h.t.db.query(
@@ -70,8 +85,43 @@ describe('a summary before the prompt cache expires', { timeout: 60_000 }, () =>
     await lastRequest(first.run.id, 180);
     const next = await say(h, id, 'Now the docs');
     expect(next.run.status).toBe('succeeded');
-    expect(await compactionsOf(h, id)).toHaveLength(1);
+    const settled = await compactionsOf(h, id);
+    expect(settled).toHaveLength(1);
+    expect(settled[0]?.tokens_after).toBe(next.run.usage?.contextUsed);
     expect(await sessionsOf(h, id)).toHaveLength(1);
+  });
+
+  it('summarizes a chat without a camp in its own folder', async () => {
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 52);
+    await sweep();
+
+    const [reply, summary] = h.turns;
+    expect(reply?.projectRoots).toHaveLength(1);
+    expect(summary?.projectRoots).toEqual(reply?.projectRoots);
+    expect(await compactionsOf(h, id)).toHaveLength(1);
+  });
+
+  it('leaves a settled thread alone', async () => {
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 52);
+    await h.t.db.query(SETTLED_THREAD, [id]);
+    await sweep();
+    expect(await compactPrompts(id)).toBe(0);
+  });
+
+  it('records nothing when the chat starts fresh during the summary', async () => {
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 52);
+    hold = async () => {
+      await closeConversationSessions(h.t.db, h.t.workspaceId, id, SESSION_CLOSE_REASONS.fresh);
+    };
+    await sweep();
+    expect(await compactPrompts(id)).toBe(1);
+    expect(await compactionsOf(h, id)).toEqual([]);
   });
 
   it('leaves a chat alone outside the window, with a short cache, or when small', async () => {
@@ -110,11 +160,18 @@ describe('a summary before the prompt cache expires', { timeout: 60_000 }, () =>
     const id = await newChat(h, 'hands-off');
     const first = await say(h, id, 'Build the parser #ctx55');
     await lastRequest(first.run.id, 52);
+    let started = false;
+    hold = (turn) => {
+      started = true;
+      return new Promise((resolve) => {
+        turn.signal.addEventListener('abort', () => resolve(), { once: true });
+      });
+    };
     await before.sweep();
-    await before.interrupt(id);
+    await eventually(async () => started || null);
 
-    expect(await compactionsOf(h, id)).toEqual([]);
     const next = await say(h, id, 'Now the docs #ctx55');
     expect(next.run.status).toBe('succeeded');
+    expect(await compactionsOf(h, id)).toEqual([]);
   });
 });

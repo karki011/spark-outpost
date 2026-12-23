@@ -125,6 +125,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
   try {
     await append(runEvents.started(input.identity), { transition: { status: 'running' } });
     input = await withChatFolder(deps.chatFolders, input);
+    await deps.beforeExpiry?.interrupt(input.identity.threadId);
     if (input.agentCycle) return await runAgentCycle(start, input, seen);
     if (input.workflowLane) {
       held = await runWorkflowLane(start, input);

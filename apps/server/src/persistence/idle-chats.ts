@@ -29,6 +29,8 @@ export async function chatsNearExpiry(
        AND p.assistant_conversation_id IS DISTINCT FROM c.id
        AND r.parent_run_id IS NULL AND r.status = 'succeeded' AND r.provider = 'claude'
        AND c.archived_at IS NULL AND c.session_type IS DISTINCT FROM 'terminal'
+       AND NOT EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id
+         AND s.settled_at IS NOT NULL)
        AND NOT EXISTS (SELECT 1 FROM runs later WHERE later.conversation_id = c.id
          AND later.parent_run_id IS NULL AND later.created_at > r.created_at)
        AND NOT EXISTS (SELECT 1 FROM runs busy WHERE busy.conversation_id = c.id

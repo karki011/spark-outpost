@@ -85,22 +85,24 @@ function contextOf(run: Run | undefined): ContextReading | null {
   return { used: usage.contextUsed, size: usage.contextSize };
 }
 
-function lastReading(runs: readonly Run[], matches: (run: Run) => boolean): ContextReading | null {
-  for (let index = runs.length - 1; index >= 0; index--) {
-    const run = runs[index];
-    const reading = run && matches(run) ? contextOf(run) : null;
-    if (reading) return reading;
-  }
-  return null;
+function lastRunWithReading(runs: readonly Run[], matches: (run: Run) => boolean): Run | undefined {
+  return runs.findLast((run) => matches(run) && contextOf(run) !== null);
+}
+
+function compactedAfter(run: Run | undefined, compactions: readonly Compaction[]): boolean {
+  const finished = run?.finishedAt;
+  const compacted = compactions.at(-1)?.createdAt;
+  return Boolean(finished && compacted && Date.parse(compacted) >= Date.parse(finished));
 }
 
 export function compactedSinceReply(
   runs: readonly Run[],
   compactions: readonly Compaction[] = [],
 ): boolean {
-  const replied = runs.findLast((run) => !run.parentRunId)?.finishedAt;
-  const compacted = compactions.at(-1)?.createdAt;
-  return Boolean(replied && compacted && Date.parse(compacted) >= Date.parse(replied));
+  return compactedAfter(
+    runs.findLast((run) => !run.parentRunId),
+    compactions,
+  );
 }
 
 export function latestContext(
@@ -108,6 +110,8 @@ export function latestContext(
   provider: string | null,
   compactions: readonly Compaction[] = [],
 ): ContextReading | null {
-  if (compactedSinceReply(runs, compactions)) return null;
-  return lastReading(runs, (run) => run.provider === provider) ?? lastReading(runs, () => true);
+  const run =
+    lastRunWithReading(runs, (each) => each.provider === provider) ??
+    lastRunWithReading(runs, () => true);
+  return compactedAfter(run, compactions) ? null : contextOf(run);
 }

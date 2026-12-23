@@ -9,6 +9,7 @@ import type { Exclusive } from '../projects/chat-worktree-sweep.ts';
 import { runChatTurn } from './chat-turn.ts';
 import type { ChatTurnDeps } from './chat-turn-hooks.ts';
 import type { ParkedTurns } from './parked-turns.ts';
+import type { BeforeExpiry } from '../compaction/before-expiry.ts';
 import type { IdleLimits } from '../companion/assistant-idle.ts';
 import type { ResolveTarget } from './queue-drain.ts';
 
@@ -19,6 +20,7 @@ export interface ExecutorOptions extends ChatTurnDeps {
   queueTarget?: ResolveTarget;
   parked?: ParkedTurns;
   assistantIdleLimits?: IdleLimits;
+  beforeExpiry?: BeforeExpiry;
 }
 
 export type WorkerOptions = Omit<ExecutorOptions, 'dependencies'> &
