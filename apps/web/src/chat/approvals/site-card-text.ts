@@ -36,7 +36,7 @@ export function siteNote(
     return 'Spark types the saved username and password into this site, and only on the sites saved for this sign-in. The agent never sees them. Allowing covers this sign-in for the rest of this chat.';
   }
   if (action.action === 'browser_handoff') {
-    return 'Sign in yourself in the Browser pane: single sign-on, a code or a passkey. The agent never sees what you type and gets the tab back, signed in, when you select Done.';
+    return 'Sign in yourself in the Browser pane: single sign-on, a code or a passkey. The agent never sees what you type and gets the tab back, signed in, when you select Done. Sending a message also gives it back.';
   }
   if (
     action.action !== 'read_page' &&

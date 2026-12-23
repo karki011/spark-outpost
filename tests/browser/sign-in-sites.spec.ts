@@ -163,3 +163,23 @@ test('an agent hands its tab to the user to sign in, waits, and goes on after Do
   await second.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText(/"outcome":"cancelled"/)).toBeVisible({ timeout: 45_000 });
 });
+
+test('a message sent with Enter ends the wait for a sign-in', async ({ page }) => {
+  test.skip(!FAKE_HOST, 'Run with SPARK_FAKE_BROWSER=1 to give the worker a fake browser host.');
+  await withDesktopBrowser(page);
+  await link(page);
+  await linkedChat(page, repo);
+  await send(page, '#build #spark spark_browser_open {"url":"http://vault.test/login.html"}');
+  await expect(page.getByText(/"outcome":"opened"/)).toBeVisible({ timeout: 45_000 });
+  await send(page, '#build #spark spark_browser_sign_in {"handOver":true}');
+  const card = page.getByRole('group', { name: /is waiting for you to sign in to/ });
+  await expect(card).toBeVisible({ timeout: 45_000 });
+  await send(page, 'Use the saved sign-in instead');
+  await expect(page.getByText('You sent a message instead.')).toBeVisible({ timeout: 45_000 });
+  await expect(
+    page
+      .getByText(/(You wrote: "|prompt=## Message from the user\s+)Use the saved sign-in instead/)
+      .first(),
+  ).toBeVisible({ timeout: 45_000 });
+  await expect(card.getByRole('button', { name: 'Done' })).toHaveCount(0);
+});

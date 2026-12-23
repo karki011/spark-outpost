@@ -1,11 +1,27 @@
-import { useMutation } from '@tanstack/react-query';
-import { SPARK_ACTION_OPTION, type BrowserHandoff } from '@spark-outpost/contracts';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  SPARK_ACTION_OPTION,
+  type BrowserHandoff,
+  type ConversationDetail,
+} from '@spark-outpost/contracts';
 import { approvalsApi } from '../api/approvals.ts';
+import { queryKeys } from '../api/client.ts';
+import { mergeDecision } from '../chat/approvals/approval-events.ts';
 
-export function HandoffBanner({ handoff }: { handoff: BrowserHandoff }) {
+interface HandoffBannerProps {
+  chatId: string;
+  handoff: BrowserHandoff;
+}
+
+export function HandoffBanner({ chatId, handoff }: HandoffBannerProps) {
+  const queryClient = useQueryClient();
   const decide = useMutation({
     mutationFn: (optionId: string) =>
       approvalsApi.decide(handoff.approvalId, { optionId, scope: 'once' }),
+    onSuccess: (decided) =>
+      queryClient.setQueryData<ConversationDetail>(queryKeys.conversation(chatId), (detail) =>
+        detail ? { ...detail, approvals: mergeDecision(detail.approvals, decided) } : detail,
+      ),
   });
   return (
     <div className="bp-handoff" role="region" aria-label="Sign in for the agent">

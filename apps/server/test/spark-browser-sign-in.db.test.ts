@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -7,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SPARK_ACTION_OPTION, type BrowserHostRequest } from '@spark-outpost/contracts';
 import { BrowserHostError } from '../src/browser/host-client.ts';
 import { createSignIn, updateSignIn } from '../src/browser/sign-ins.ts';
-import { decideApproval } from '../src/persistence/approvals.ts';
+import { decideApproval, getApproval } from '../src/persistence/approvals.ts';
+import { addToQueue } from '../src/persistence/chat-queue.ts';
+import { sendNow } from '../src/workflow/queue-drain.ts';
 import { macOnlyCard } from '@spark-outpost/contracts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
@@ -448,5 +451,37 @@ describe('handing the tab to the user to sign in', () => {
     recorded.stop();
     expect(await calling).toMatchObject({ outcome: 'cancelled' });
     expect(handOvers().at(-1)!.handoff).toBeNull();
+  });
+
+  const message = (chat: Chat) =>
+    sendNow(
+      t.db,
+      chat.conversationId,
+      { id: randomUUID(), content: 'You sign in, use the saved one' },
+      async () => ({ provider: 'claude' }),
+    );
+
+  it('ends the wait when the user sends a message, not when one is queued', async () => {
+    const chat = await projectChat();
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    const card = await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    await addToQueue(t.db, chat.conversationId, { id: randomUUID(), content: 'Later' });
+    expect((await getApproval(t.db, card.id))!.status).toBe('pending');
+    expect(await message(chat)).toBe('steering');
+    expect(await calling).toMatchObject({ outcome: 'user_sent_message', tab: 'tab1' });
+    expect(await getApproval(t.db, card.id)).toMatchObject({
+      status: 'cancelled',
+      decidedBy: 'user',
+    });
+    expect(handOvers().at(-1)!.handoff).toBeNull();
+  });
+
+  it('does not wait when the message came just before the card', async () => {
+    const chat = await projectChat();
+    await message(chat);
+    await t.db.query(`UPDATE member_messages SET created_at = now() + interval '1 minute'`);
+    const result = await chat.call('spark_browser_sign_in', { handOver: true });
+    expect(result).toMatchObject({ outcome: 'user_sent_message' });
   });
 });

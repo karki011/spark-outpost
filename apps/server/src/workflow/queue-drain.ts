@@ -13,6 +13,7 @@ import {
   QueueError,
   takeQueued,
 } from '../persistence/chat-queue.ts';
+import { endSignInWaits } from '../persistence/browser-handoffs.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
 import { reopenThread } from '../persistence/thread-settle.ts';
@@ -282,6 +283,7 @@ export async function sendNow(
       attachmentIds,
       annotations,
     });
+    await endSignInWaits(client, running);
     await assertMessageOwner(client, conversationId, request.id);
     await reopenThread(client, conversationId);
     await rememberRemoteMessage(client, request.id);

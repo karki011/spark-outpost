@@ -7,7 +7,10 @@ import {
   type BrowserHandoffAction,
 } from '@spark-outpost/contracts';
 import { BrowserHostError } from '../../../browser/host-client.ts';
+import { getApproval } from '../../../persistence/approvals.ts';
+import { endSignInWaitIfMessaged } from '../../../persistence/browser-handoffs.ts';
 import type { Queryable } from '../../../persistence/db.ts';
+import { runEvents } from '../../../workflow/run-events.ts';
 import { actionRun, postCard } from '../../actions/confirm.ts';
 import { SparkToolError, type SparkToolContext } from '../../tool.ts';
 import { asToolError, auditBrowser, browserSession, type BrowserDecision } from './context.ts';
@@ -27,6 +30,8 @@ export const HANDOFF_TAB_CLOSED =
   'The user closed the tab, so the sign-in was cancelled. Do not ask again unless they do.';
 export const HANDOFF_TAB_GONE =
   'The tab you handed over is gone, so nothing was handed back. Open the site again and check whether it is signed in before asking the user again.';
+export const HANDOFF_MESSAGED =
+  'The user sent you a message instead of finishing the sign-in, so the tab is yours again. Read their message and do what it says. If they want you to sign in, use a saved sign-in from spark_browser_signins; never ask for a password or type one. If they still want to sign in themselves, hand the tab over again.';
 const NOT_A_PAGE = 'Open the sign-in page in your tab first; the tab is not on a web page.';
 
 interface Waiting {
@@ -129,12 +134,20 @@ function record(
   });
 }
 
+async function announceSettled(context: SparkToolContext, approvalId: string) {
+  const card = await getApproval(context.deps.db, approvalId);
+  if (!card || card.status === 'pending') return null;
+  await context.scope.actions?.append(runEvents.approvalDecided(card)).catch(() => undefined);
+  return card;
+}
+
 function stopped(context: SparkToolContext): boolean {
   return context.signal?.aborted === true || context.scope.actions?.signal.aborted === true;
 }
 
 export async function handOver(context: SparkToolContext, tab: string | undefined) {
   const run = actionRun(context.scope);
+  const calledAt = new Date();
   const resumed = await waitingHandoff(context.deps.db, run.runId, tab);
   const waiting = resumed ?? (await startHandoff(context, tab));
   const { approvalId, agent, site, tabId } = waiting;
@@ -142,10 +155,12 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
     throw asToolError(error);
   });
   if (!resumed) record(context, waiting, 'waiting_for_user', 'waiting');
+  await endSignInWaitIfMessaged(context.deps.db, run.runId, calledAt);
   const outcome = await cardDecision(context, approvalId, HANDOFF_WAIT_MS);
   if (outcome === 'pending' && !stopped(context)) {
     return { outcome: 'waiting_for_user', tab: tabId, site, message: HANDOFF_STILL_WAITING };
   }
+  const settled = await announceSettled(context, approvalId);
   let tabClosed = false;
   const released = await holdTab(context, tabId, null).catch((error: unknown) => {
     tabClosed = error instanceof BrowserHostError && error.code === 'no_tab';
@@ -154,6 +169,10 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
   if (outcome !== 'allowed' && stopped(context)) {
     record(context, waiting, 'user_declined', 'stopped');
     return { outcome: 'cancelled', tab: tabId, site, message: HANDOFF_CANCELLED };
+  }
+  if (settled?.status === 'cancelled' && settled.decidedBy === 'user') {
+    record(context, waiting, 'user_declined', 'messaged');
+    return { outcome: 'user_sent_message', tab: tabId, site, message: HANDOFF_MESSAGED };
   }
   if (outcome !== 'allowed' && tabClosed) {
     record(context, waiting, 'user_declined', 'tab_closed');
