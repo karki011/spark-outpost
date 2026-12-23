@@ -29,11 +29,12 @@ export function withChangedInstructions(
   prompt: string,
   continued: boolean,
   keepsPrompt: boolean,
+  compacted = false,
 ): ProviderTurn {
   const stored = turn.session?.resume;
   if (!keepsPrompt || !continued || !stored || turn.session?.skipsInstructionsNote) return turn;
   const hash = sessionPromptHash(prompt);
-  if (hash === null || stored.promptHash === hash) return turn;
+  if (hash === null || (stored.promptHash === hash && !compacted)) return turn;
   const note = `${CHANGED_INSTRUCTIONS_HEADING}\n\n${prompt}`;
   const turnPreamble = [note, turn.turnPreamble].filter(Boolean).join('\n\n');
   return { ...turn, turnPreamble };

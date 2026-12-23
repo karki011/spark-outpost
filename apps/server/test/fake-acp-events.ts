@@ -79,6 +79,11 @@ export async function compactionTurn(
   say: Say,
   signal: AbortSignal,
 ): Promise<acp.StopReason> {
+  if (text.includes('#afterturn')) {
+    await say('Compacting later.');
+    setTimeout(() => void update(compacting('completed')), 50);
+    return 'end_turn';
+  }
   await update(compacting('in_progress'));
   if (text.includes('#untilstop')) {
     await say('Compacting now.');

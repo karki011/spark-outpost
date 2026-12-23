@@ -18,6 +18,10 @@ interface CompactionSeen {
 
 const NOTHING: CompactionSeen = { started: false, finished: false, line: null };
 
+export function endsCompaction(update: SessionUpdate): boolean {
+  return update.sessionUpdate === 'compaction_update' && update.status === 'completed';
+}
+
 function failedLine(error: string | null | undefined): string {
   const reason = error?.trim().slice(0, ERROR_MAX);
   return reason ? `${COMPACTION_FAILED_LINE}: ${reason}` : COMPACTION_FAILED_LINE;

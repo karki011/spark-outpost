@@ -57,6 +57,7 @@ import { stopTasksOnRequest } from './task-stop.ts';
 import type { TurnStop } from './turn-stop.ts';
 import { createTurnTokens } from './turn-tokens.ts';
 import { updateSink } from './update-sink.ts';
+import { endsCompaction } from './compaction-lines.ts';
 import { createWebReadWatch } from './web-reads.ts';
 
 export interface TurnContext {
@@ -281,7 +282,16 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         sparkAcpServer(context.tools, definition, init) !== null ||
         (definition.repoStyle === 'codex' && workspace.spark !== null),
     };
-    const told = withChangedInstructions(turn, standing, continued, keepsFirstPrompt(definition));
+    const compactedBetweenTurns = connection.updates.holds(
+      (message) => message.kind === 'session_update' && endsCompaction(message.update),
+    );
+    const told = withChangedInstructions(
+      turn,
+      standing,
+      continued,
+      keepsFirstPrompt(definition),
+      compactedBetweenTurns,
+    );
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);
