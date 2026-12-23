@@ -18,6 +18,31 @@ afterEach(async () => {
   await t.cleanup();
 });
 
+function withTransactionBarrier(phase: 'BEGIN' | 'COMMIT', barrier: () => Promise<void>) {
+  return new Proxy(t.db, {
+    get(pool, prop) {
+      if (prop === 'connect')
+        return async () => {
+          const client = await pool.connect();
+          return new Proxy(client, {
+            get(target, key) {
+              const member: unknown = Reflect.get(target, key, target);
+              if (key !== 'query' || typeof member !== 'function')
+                return typeof member === 'function' ? member.bind(target) : member;
+              return async (text: string, params?: unknown[]) => {
+                const result: unknown = await member.call(target, text, params);
+                if (text === phase) await barrier();
+                return result;
+              };
+            },
+          });
+        };
+      const value: unknown = Reflect.get(pool, prop, pool);
+      return typeof value === 'function' ? value.bind(pool) : value;
+    },
+  });
+}
+
 const EVENT = {
   title: 'Design review',
   eventKey: 'work|abc@2026-11-12T10:00:00Z',
@@ -140,21 +165,9 @@ describe('taking notes when the user joins', () => {
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const db = new Proxy(t.db, {
-      get(target, prop) {
-        const value: unknown = Reflect.get(target, prop, target);
-        if (prop !== 'query' || typeof value !== 'function') {
-          return typeof value === 'function' ? value.bind(target) : value;
-        }
-        return async (text: string, params?: unknown[]) => {
-          const result: unknown = await value.call(target, text, params);
-          if (text.startsWith('INSERT INTO meetings')) {
-            rowVisible();
-            await held;
-          }
-          return result;
-        };
-      },
+    const db = withTransactionBarrier('COMMIT', async () => {
+      rowVisible();
+      await held;
     });
     const service = createMeetingService({
       db,
@@ -197,26 +210,15 @@ describe('taking notes when the user joins', () => {
 
   it('gives two joins of the same meeting that start together one recording', async () => {
     await updateSettings(t.db, t.workspaceId, { notesOnJoin: true });
-    let inserts = 0;
-    let secondInserted: () => void = () => undefined;
+    let starts = 0;
+    let secondStarted: () => void = () => undefined;
     const second = new Promise<void>((resolve) => {
-      secondInserted = resolve;
+      secondStarted = resolve;
     });
-    const db = new Proxy(t.db, {
-      get(target, prop) {
-        const value: unknown = Reflect.get(target, prop, target);
-        if (prop !== 'query' || typeof value !== 'function') {
-          return typeof value === 'function' ? value.bind(target) : value;
-        }
-        return async (text: string, params?: unknown[]) => {
-          if (!text.startsWith('INSERT INTO meetings')) return value.call(target, text, params);
-          inserts += 1;
-          if (inserts === 1) await second;
-          const result: unknown = await value.call(target, text, params);
-          if (inserts === 2) secondInserted();
-          return result;
-        };
-      },
+    const db = withTransactionBarrier('BEGIN', async () => {
+      starts++;
+      if (starts === 1) await second;
+      else secondStarted();
     });
     const started: string[] = [];
     const meetings = createMeetingService({
@@ -236,7 +238,7 @@ describe('taking notes when the user joins', () => {
       client.send('post', '/api/meetings/join-notes', EVENT).expect(200),
       client.send('post', '/api/meetings/join-notes', EVENT).expect(200),
     ]);
-    expect(inserts).toBe(2);
+    expect(starts).toBe(2);
     expect(one.body.problem).toBeNull();
     expect(two.body.problem).toBeNull();
     expect(one.body.detail.meeting.id).toBe(two.body.detail.meeting.id);
@@ -274,5 +276,24 @@ describe('taking notes when the user joins', () => {
 
   it('is never open to a paired device', () => {
     expect(ROUTE_RULES.get('POST /api/meetings/join-notes')).toBe('never');
+  });
+});
+
+it('uses saved context when auto-recording on join', async () => {
+  await updateSettings(t.db, t.workspaceId, { notesOnJoin: true });
+  const { client } = setup();
+  await client
+    .send('post', '/api/meeting-prep', {
+      eventKey: EVENT.eventKey,
+      end: new Date(Date.now() + 3600000).toISOString(),
+      goal: 'Plan releases',
+      userNotes: 'Beta first',
+      attachmentIds: [],
+    })
+    .expect(200);
+  const result = await client.send('post', '/api/meetings/join-notes', EVENT).expect(200);
+  expect(result.body.detail.meeting).toMatchObject({
+    goal: 'Plan releases',
+    userNotes: 'Beta first',
   });
 });

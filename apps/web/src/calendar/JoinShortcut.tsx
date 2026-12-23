@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CalendarEvent, CalendarNow } from '@spark-outpost/contracts';
 import { hasModifier } from '../ui/shortcuts.ts';
@@ -22,6 +23,7 @@ function useJoinShortcut(
   choose: (choosing: Choosing) => void,
   name: (event: CalendarEvent) => string | undefined,
 ) {
+  const client = useQueryClient();
   const leadMs = useJoinLeadMs();
   const latest = useRef({ now, choose, leadMs, name });
   useEffect(() => {
@@ -36,14 +38,14 @@ function useJoinShortcut(
       if (!choice) return;
       event.preventDefault();
       if ('join' in choice) {
-        joinMeeting(choice.join, latest.current.name(choice.join));
+        joinMeeting(client, choice.join, latest.current.name(choice.join));
         return;
       }
       latest.current.choose({ meetings: choice.choose, at });
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [client]);
 }
 
 interface JoinShortcutProps {

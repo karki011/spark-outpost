@@ -181,3 +181,18 @@
 .mt-ask .composer textarea {
   padding-top: 8px;
 }
+.mt-live-switch {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.mt-live-switch button[aria-pressed='true'] {
+  background: var(--raise);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mt-with-ask:has(.mt-assist[data-hidden='true'])
+  :is(.mt-pane, .mt-live-switch, .mt-page [role='tablist']) {
+  visibility: hidden;
+}

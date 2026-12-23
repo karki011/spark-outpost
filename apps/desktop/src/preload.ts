@@ -52,15 +52,15 @@ const macOnly = {
     update: (patch: unknown) => ipcRenderer.invoke(IPC.voiceUpdate, patch),
     setShortcut: (accelerator: string | null) =>
       ipcRenderer.invoke(IPC.voiceSetShortcut, accelerator),
-    listen: (purpose: string, hint: string, file?: string) =>
-      ipcRenderer.invoke(IPC.voiceListen, purpose, hint, file),
+    listen: (purpose: string, hint: string, file?: string, holdId?: string) =>
+      ipcRenderer.invoke(IPC.voiceListen, purpose, hint, file, holdId),
     stop: (id: string) => ipcRenderer.invoke(IPC.voiceStop, id),
     cancel: (id: string) => ipcRenderer.invoke(IPC.voiceCancel, id),
     speak: (text: string) => ipcRenderer.invoke(IPC.voiceSpeak, text),
     hush: () => ipcRenderer.invoke(IPC.voiceHush),
     testPress: (file: string) => ipcRenderer.invoke(IPC.voiceTestPress, file),
     setPressTarget: (on: boolean) => ipcRenderer.invoke(IPC.voicePressTarget, on),
-    pressIsland: () => ipcRenderer.invoke(IPC.voicePressIsland),
+    pressIsland: (holdId?: string) => ipcRenderer.invoke(IPC.voicePressIsland, holdId),
     openSettings: (page: string) => ipcRenderer.invoke(IPC.voiceOpenSettings, page),
     onEvent: (callback: (event: unknown) => void) => listen(IPC.voiceEvent, callback),
     onChange: (callback: (status: unknown) => void) => listen(IPC.voiceChanged, callback),

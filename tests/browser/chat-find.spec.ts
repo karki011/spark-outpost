@@ -137,6 +137,7 @@ test('only the focused side of a split chat finds', async ({ page }) => {
   const left = page.getByRole('main');
   const right = page.getByRole('region', { name: /^Right chat: / });
   await expect(right).toHaveAccessibleName(/, focused$/);
+  await expect(composer(right)).toBeVisible();
 
   await page.keyboard.press('ControlOrMeta+f');
   await field(right).fill('plan the');

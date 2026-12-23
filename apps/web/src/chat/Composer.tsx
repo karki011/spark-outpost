@@ -28,6 +28,7 @@ import { useSlash, useSlashContext } from './composer/use-slash.ts';
 import { usePluginCommands } from './composer/use-plugin-commands.ts';
 import { useDraftRequests } from './composer/use-draft-requests.ts';
 import { useUnsentWork } from './composer/unsent-work.ts';
+import { useComposerVoice } from './composer/use-composer-voice.tsx';
 import { PlusMenu } from './composer/PlusMenu.tsx';
 import { SendButton } from './composer/SendButton.tsx';
 import { ComposerShell, composerRows } from './composer/ComposerShell.tsx';
@@ -35,10 +36,8 @@ import { MicButton } from '../voice/MicButton.tsx';
 import { PolishButton } from './composer/polish/PolishButton.tsx';
 import { useSuggestion } from './composer/suggest/use-suggestion.ts';
 import { ComposerNotices } from './composer/ComposerNotices.tsx';
-import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 import { useSendAfterDictation } from '../voice/use-send-after-dictation.ts';
-import { useVoicePressTarget } from '../voice/press-target.ts';
-import { useChatPane, usePaneFocused } from './split/chat-pane.ts';
+import { useChatPane } from './split/chat-pane.ts';
 import {
   composerHint,
   composerPlaceholder,
@@ -104,14 +103,13 @@ export function Composer({
   const [repoOpen, setRepoOpen] = useState(false);
   const [formatting, setFormatting] = useState(false);
   const [modeSlot, setModeSlot] = useState<HTMLSpanElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const voice = useDictationDraft(draft, setDraft, conversationId, () => {
-    textareaRef.current?.focus({ preventScroll: true });
-  });
-  useVoicePressTarget(
-    voice.dictation.toggle,
-    usePaneFocused() && voice.dictation.available,
-    textareaRef,
+  const provider = settings?.provider ?? null;
+  const { voice, textareaRef, paper, openPaper } = useComposerVoice(
+    conversationId,
+    draft,
+    setDraft,
+    repos,
+    provider,
   );
   const lastChoice = useRef(busyEnter);
   const secrets = useSecretGuard(draft);
@@ -134,7 +132,6 @@ export function Composer({
     onPick: addFromRepo,
   });
   const [toolsOpen, setToolsOpen] = useState(false);
-  const provider = settings?.provider ?? null;
   const chatAgent = useChatAgent(settings, providers);
   const providerLabel = chatAgent.name ?? undefined;
   const agentName = (chatAgent.custom ? providerLabel : givenAgentName) ?? providerLabel ?? 'Agent';
@@ -185,7 +182,7 @@ export function Composer({
   const closeRepo = useCallback(() => {
     setRepoOpen(false);
     textareaRef.current?.focus();
-  }, []);
+  }, [textareaRef]);
   const attachedPaths = useAttachedRepoPaths(attachments.items);
   useDraftRequests(conversationId, setDraft, textareaRef, {
     focusRequest: quotes?.focusRequest ?? 0,
@@ -340,6 +337,8 @@ export function Composer({
       bar={
         <>
           <PlusMenu
+            onPaper={openPaper}
+            paperDisabled={voice.dictation.active}
             hasProject={hasRepos}
             noProject={noProject}
             onAttach={attachments.add}
@@ -376,7 +375,7 @@ export function Composer({
               chipSlot={modeSlot}
             />
           )}
-          <PolishButton draft={voice.value} provider={provider} input={textareaRef} />
+          {!paper && <PolishButton draft={voice.value} provider={provider} input={textareaRef} />}
           <MicButton dictation={voice.dictation} />
           <SendButton
             busy={busy}
@@ -393,6 +392,7 @@ export function Composer({
         </>
       }
     >
+      {paper}
       {quotes && <QuoteChips items={quotes.items} onRemove={quotes.remove} />}
       <AttachmentChips
         items={attachments.items}

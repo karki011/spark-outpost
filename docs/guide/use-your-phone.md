@@ -7,17 +7,17 @@ order: 1010
 summary: Pair a device over Tailscale and choose what it may do.
 ---
 
-Use Spark elsewhere; work stays on that computer. About 5 minutes. Needs Tailscale or [Cloudflare](reach-with-cloudflare.md).
+About 5 minutes. Requires Tailscale or [Cloudflare](reach-with-cloudflare.md).
 
 1. **Search & commands → Remote control**. Enable Tailscale, HTTPS and remote control.
 2. On the **Devices** tab, select **Pair a device**; scan or type the code at the address.
 3. Check the codes match; **Confirm**.
 
-**Passkey.** Select **Save a passkey for this device**, then **Sign in with a passkey** in another browser. It never pairs a new device. **Devices** has **Allow passkey sign-in**.
+**Passkey.** Select **Save a passkey for this device**, then **Sign in with a passkey** in another browser. Pair each device separately.
 
-A device's **Actions**: **Rename**, **Send a test notification**, **Remove passkeys** and **Revoke**; **Remove old entry** clears a duplicate.
+**Actions** lets you rename devices, test notifications, remove passkeys, revoke access or remove duplicate entries.
 
-**Permissions** groups switches by risk. **Search & commands** has Remote control, Settings.
+Under **Permissions → High risk**, enable **Use the live meeting assistant** to let all paired devices read live transcripts and notes, ask questions, change modes and stop recording. On your phone, choose **More → Meeting assistant**.
 
 **Set up** has the address and QR; **Devices**, **Hold to disconnect all**.
 
@@ -31,7 +31,7 @@ Devices answer [cards](answer-remotely.md). On: [**Open**, **Share artifacts**](
 
 **Approve in Terminal sessions** adds **Deny** and **Allow**; Claude's dialog says so. Both off.
 
-**Awake.** With Remote control on, work or a connected device keeps the Mac awake, except a closed lid on battery.
+Work or connected devices keep the Mac awake unless closed on battery.
 
 **Notifications.** On the Mac, turn on **Notify when a chat needs you**, then **Notify this device**. A tap opens the chat or card.
 

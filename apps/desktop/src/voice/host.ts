@@ -231,7 +231,8 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   ipcMain.handle(
     IPC.voiceListen,
     guard(
-      (event, purpose, hint, file) => voice.listen(event.sender.id, purpose, hint, file),
+      (event, purpose, hint, file, holdId) =>
+        voice.listen(event.sender.id, purpose, hint, file, holdId),
       Promise.resolve<VoiceListenResult>({ ok: false, error: 'invalid' }),
     ),
   );
@@ -269,7 +270,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   );
   ipcMain.handle(
     IPC.voicePressIsland,
-    guard(() => voice.pressIsland(), undefined),
+    guard((_event, holdId) => voice.pressIsland(holdId), undefined),
   );
   ipcMain.handle(
     IPC.voiceTestPress,

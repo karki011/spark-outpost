@@ -12,35 +12,36 @@
   color: var(--danger);
 }
 
-.mic-wave rect {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: mic-listening 1.2s ease-in-out infinite alternate;
+.mic-scout {
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
 }
 
-.mic-wave rect:nth-child(2) {
-  animation-delay: -0.6s;
+.mic-scout .scout {
+  position: relative;
 }
 
-.mic-wave rect:nth-child(3) {
-  animation-delay: -0.9s;
+.mic-scout .scout .sc-body,
+.mic-scout .scout .sc-eye,
+.mic-scout .scout .sc-spark {
+  animation: none;
 }
 
-.mic-wave rect:nth-child(4) {
-  animation-delay: -0.3s;
-}
-
-.mic-wave[data-working] rect {
-  animation-duration: 1.8s;
-}
-
-@keyframes mic-listening {
-  from {
-    transform: scaleY(0.45);
-  }
-  to {
-    transform: scaleY(1);
-  }
+.mic-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  opacity: calc(var(--mic-level, 0) * 0.5);
+  transform: scale(calc(1 + var(--mic-level, 0) * 0.45));
+  transition:
+    opacity 110ms ease-out,
+    transform 110ms ease-out;
 }
 
 .mic-btn[data-listening] {
@@ -160,10 +161,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mic-wave rect {
-    animation: none;
-  }
-
   .speech-meter > span {
     transition: none;
   }

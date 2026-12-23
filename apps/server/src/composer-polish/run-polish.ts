@@ -74,11 +74,29 @@ function stopped(signal: AbortSignal, done: AbortSignal): Promise<never> {
   return promise;
 }
 
-export async function runPolish(
+export function runPolish(
   definition: AgentDefinition,
   prompt: string,
   options: PolishRunOptions,
 ): Promise<PolishReply> {
+  return withReadOnlySession(definition, options, async ({ session, model }) => {
+    const [text] = await Promise.all([session.readText(), session.prompt(prompt)]);
+    return { text, model };
+  });
+}
+
+interface ReadOnlySession {
+  ctx: acp.ClientContext;
+  session: acp.ActiveSession;
+  init: acp.InitializeResponse;
+  model: string | null;
+}
+
+export async function withReadOnlySession<T>(
+  definition: AgentDefinition,
+  options: PolishRunOptions,
+  use: (session: ReadOnlySession) => Promise<T>,
+): Promise<T> {
   const workdir = await mkdtemp(join(tmpdir(), 'spark-outpost-polish-'));
   await shareWithAgent(workdir);
   let agent: AgentProcess | null = null;
@@ -125,8 +143,7 @@ export async function runPolish(
       try {
         await chooseReadOnlyMode(ctx, session, definition);
         const model = await chooseModel(ctx, session, options.model);
-        const [text] = await Promise.all([session.readText(), session.prompt(prompt)]);
-        return { text, model };
+        return await use({ ctx, session, init, model });
       } finally {
         session.dispose();
         await deleteQuietly(ctx, init, session.sessionId);

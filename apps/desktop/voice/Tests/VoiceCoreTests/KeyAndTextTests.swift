@@ -40,11 +40,12 @@ import Testing
 
     @Test func interruptedWatchClearsMissedReleasesAndEndsAHold() {
         var keys = FnTwice(hold: true)
-        _ = keys.fn(down: true, at: 0)
-        #expect(keys.reset() == nil)
-        #expect(keys.fn(down: true, at: 0.1) == nil)
-        _ = keys.fn(down: false, at: 0.2)
-        #expect(keys.fn(down: true, at: 0.3) == .keyDown)
+        #expect(keys.fn(down: true, at: 0) == nil)
+        #expect(keys.activateHold() == .keyDown)
+        #expect(keys.reset() == .keyUp)
+        #expect(keys.fn(down: false, at: 0.2) == nil)
+        #expect(keys.fn(down: true, at: 0.3) == nil)
+        #expect(keys.activateHold() == .keyDown)
         #expect(keys.reset() == .keyUp)
         #expect(keys.reset() == nil)
     }
@@ -58,12 +59,48 @@ import Testing
         #expect(keys.fn(down: true, at: 0.2) == nil)
     }
 
+    @Test func commandFnTogglesWithoutStartingAHold() {
+        for hold in [false, true] {
+            var keys = FnTwice(hold: hold)
+            #expect(keys.fn(down: true, at: 0, command: true) == nil)
+            keys.otherKey(commandRelease: true)
+            #expect(keys.fn(down: false, at: 0.1) == .fnTwice)
+            #expect(keys.fn(down: true, at: 1, otherModifier: true) == nil)
+            #expect(keys.fn(down: false, at: 1.1) == nil)
+        }
+    }
+
+    @Test func quickTapAndInterruptedHoldNeverSendUnmatchedEvents() {
+        var keys = FnTwice(hold: true)
+        #expect(keys.fn(down: true, at: 0) == nil)
+        #expect(keys.fn(down: false, at: 0.05) == nil)
+        #expect(keys.activateHold() == nil)
+        #expect(keys.fn(down: true, at: 1) == nil)
+        #expect(keys.reset() == nil)
+        #expect(keys.activateHold() == nil)
+    }
+
+    @Test func unrelatedChordsDoNotStartOrStopVoice() {
+        for command in [true, false] {
+            var keys = FnTwice(hold: true)
+            #expect(keys.fn(down: true, at: 0, command: command) == nil)
+            keys.otherKey()
+            #expect(keys.activateHold() == nil)
+            #expect(keys.fn(down: false, at: 0.3) == nil)
+            #expect(keys.fn(down: true, at: 1, command: command, otherModifier: true) == nil)
+            #expect(keys.activateHold() == nil)
+            #expect(keys.fn(down: false, at: 1.3) == nil)
+        }
+    }
+
     @Test func holdReportsKeyDownThenKeyUp() {
         var keys = FnTwice(hold: true)
         _ = keys.fn(down: true, at: 0)
         _ = keys.fn(down: false, at: 0.1)
-        #expect(keys.fn(down: true, at: 0.2) == .keyDown)
+        #expect(keys.fn(down: true, at: 0.2) == nil)
+        #expect(keys.activateHold() == .keyDown)
         #expect(keys.fn(down: true, at: 0.3) == nil)
+        keys.otherKey()
         #expect(keys.fn(down: false, at: 2.0) == .keyUp)
     }
 }

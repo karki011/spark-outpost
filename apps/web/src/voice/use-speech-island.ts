@@ -322,7 +322,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     return projects ? projectRefs(projects) : null;
   };
 
-  const begin = async (file?: string) => {
+  const begin = async (file?: string, holdId?: string) => {
     const { state: now, lists: names, options: opts } = latest.current;
     if (!speech || now.listen) return;
     const purpose = nextPurpose(now);
@@ -336,9 +336,17 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     if (opts.panel === null || purpose === 'command') opts.openPanel(opts.panel ?? 'ask');
     const hint = speechHint(names);
-    const answer = await (file ? speech.listen(purpose, hint, file) : speech.listen(purpose, hint));
+    const answer = await (holdId
+      ? speech.listen(purpose, hint, file, holdId)
+      : file
+        ? speech.listen(purpose, hint, file)
+        : speech.listen(purpose, hint));
     if (escapedStart.current === start) {
       if (answer.ok) void speech.cancel(answer.id);
+      return;
+    }
+    if (!answer.ok && holdId && answer.error === 'invalid') {
+      dispatch({ type: 'escape' });
       return;
     }
     dispatch(
@@ -349,7 +357,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   useSpeechEvents((event) => {
     switch (event.kind) {
       case 'press':
-        return void begin(event.file);
+        return void begin(event.file, event.holdId);
       case 'level':
         return dispatch({ type: 'level', id: event.id, level: event.level });
       case 'speech':

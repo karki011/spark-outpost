@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { meetingKeys } from '../meetings/meeting-keys.ts';
 import {
   MEETING_TITLE_MAX,
   type CalendarEvent,
@@ -5,7 +7,6 @@ import {
 } from '@spark-outpost/contracts';
 import { meetingsApi } from '../meetings/index.ts';
 import { openJoin } from './today-model.ts';
-import { openTodayMeeting } from './today-request.ts';
 
 const CALENDAR_NAME_MAX = 200;
 
@@ -27,6 +28,7 @@ export function notesProblemText(problem: string): string {
 }
 
 export function startJoinNotes(
+  client: QueryClient,
   event: CalendarEvent,
   calendarName?: string,
 ): Promise<MeetingJoinNotes> {
@@ -38,14 +40,21 @@ export function startJoinNotes(
       ...(title ? { title } : {}),
       ...(calendar ? { calendarName: calendar } : {}),
     })
+    .then((result) => {
+      if (result.detail) void client.invalidateQueries({ queryKey: meetingKeys.status });
+      return result;
+    })
     .catch(() => NOTES_UNREACHABLE);
 }
 
-export function joinMeeting(event: CalendarEvent, calendarName?: string): void {
+export function joinMeeting(
+  client: QueryClient,
+  event: CalendarEvent,
+  calendarName?: string,
+): void {
   if (!event.link) return;
   openJoin(event.link.url);
-  void startJoinNotes(event, calendarName).then(({ detail, problem }) => {
-    if (detail) openTodayMeeting(detail.meeting.id);
+  void startJoinNotes(client, event, calendarName).then(({ problem }) => {
     if (problem) problemListeners.forEach((listener) => listener(problem));
   });
 }

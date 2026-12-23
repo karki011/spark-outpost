@@ -27,7 +27,11 @@ describe('switch groups', () => {
     expect([...shown].sort()).toEqual([...SHOWN_SWITCHES].sort());
     expect(shown).not.toContain('devices');
     expect(shown).not.toContain('passkeys');
-    expect(shown).toHaveLength(15);
+    expect(shown).toHaveLength(16);
+    expect(shownGroups().find((group) => group.id === 'high-risk')?.switches).toContain(
+      'meetingAssistant',
+    );
+    expect(REMOTE_SWITCH_DEFAULTS.meetingAssistant).toBe(false);
   });
 
   it('keeps the groups in risk order', () => {

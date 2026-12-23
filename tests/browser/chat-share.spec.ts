@@ -225,6 +225,7 @@ test('adds another chat from the plus menu with the keyboard', async ({ page }) 
   await expect(page.getByRole('menuitem')).toHaveText([
     'Upload a file',
     'Add a screenshot',
+    'Spark Paper',
     /Add from repo/,
     'Add a repo…',
     'Add another chat…',

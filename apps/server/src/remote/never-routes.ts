@@ -49,6 +49,9 @@ POST /api/composer/polish
 GET /api/composer/phrases
 PUT /api/model-cards/:provider/added
 POST /api/model-cards/:provider/switch-picks
+GET /api/meeting-prep
+POST /api/meeting-prep
+GET /api/meetings/:id/answers
 GET /api/meetings/status
 GET /api/meetings/model
 PUT /api/meetings/model

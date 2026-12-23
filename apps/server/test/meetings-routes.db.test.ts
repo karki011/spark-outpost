@@ -461,3 +461,31 @@ describe('meeting attachments', () => {
     );
   });
 });
+
+it('prepares one occurrence with goal, notes and retained files and removes prep on capture', async () => {
+  const { client, meetings } = setup(controllableSource());
+  const eventKey = 'pricing@2030-01-01T13:00:00Z';
+  const attachment = await uploadedAttachment();
+  const data = {
+    eventKey,
+    end: new Date(Date.now() + 3600000).toISOString(),
+    goal: 'Plan pricing',
+    userNotes: 'Keep current plans',
+    attachmentIds: [attachment],
+  };
+  await client
+    .send('post', '/api/meeting-prep', { ...data, attachmentIds: [randomUUID()] })
+    .expect(400);
+  await client.send('post', '/api/meeting-prep', data).expect(200);
+  const prepPath = '/api/meeting-prep?eventKey=' + encodeURIComponent(eventKey);
+  expect((await client.get(prepPath)).body.attachments[0].id).toBe(attachment);
+  const unrelated = await started(client, { eventKey: 'pricing@2030-01-02T13:00:00Z' });
+  expect(unrelated.meeting.goal).toBe('');
+  await meetings.stop(unrelated.meeting.id);
+  const detail = await started(client, { eventKey });
+  expect(detail.meeting).toMatchObject({ goal: data.goal, userNotes: data.userNotes });
+  expect(detail.attachments[0]?.id).toBe(attachment);
+  expect((await client.get(prepPath)).body).toEqual({ goal: '', userNotes: '', attachments: [] });
+  await client.send('post', '/api/meeting-prep', data).expect(400);
+  await meetings.stop(detail.meeting.id);
+});

@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { desktopSpeech } from './speech-bridge.ts';
 
 interface PressTarget {
-  toggle(): void;
+  toggle(holdId?: string): void;
   visible(): boolean;
   focused(): boolean;
 }
@@ -17,11 +17,11 @@ function onScreen(element: HTMLElement | null): boolean {
   return dialogs.every((dialog) => dialog.contains(element));
 }
 
-function route() {
+function route(holdId?: string) {
   const visible = [...targets].reverse().filter((each) => each.visible());
   const target = visible.find((each) => each.focused()) ?? visible[0];
-  if (target) target.toggle();
-  else void desktopSpeech()?.pressIsland?.();
+  if (target) target.toggle(holdId);
+  else void desktopSpeech()?.pressIsland?.(holdId);
 }
 
 function sync() {
@@ -29,7 +29,7 @@ function sync() {
   if (!speech?.setPressTarget) return;
   if (targets.length > 0 && !unsubscribe) {
     unsubscribe = speech.onEvent((event) => {
-      if (event.kind === 'press' && event.file === undefined) route();
+      if (event.kind === 'press' && event.file === undefined) route(event.holdId);
     });
     void speech.setPressTarget(true);
   }
@@ -41,7 +41,7 @@ function sync() {
 }
 
 export function useVoicePressTarget(
-  toggle: () => void,
+  toggle: (holdId?: string) => void,
   enabled: boolean,
   element: RefObject<HTMLElement | null>,
 ) {
@@ -52,7 +52,7 @@ export function useVoicePressTarget(
   useEffect(() => {
     if (!enabled) return;
     const target: PressTarget = {
-      toggle: () => latest.current(),
+      toggle: (holdId) => latest.current(holdId),
       visible: () => onScreen(element.current),
       focused: () => element.current?.contains(document.activeElement) === true,
     };

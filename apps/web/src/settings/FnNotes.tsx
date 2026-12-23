@@ -30,6 +30,7 @@ function OpenSettings({ page, label }: { page: PrivacyPage; label: string }) {
 }
 
 export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] }) {
+  const gesture = status.settings.hold ? 'Hold Fn' : 'Fn twice';
   const fn = status.settings.shortcutMode === 'fn';
   if (fn && status.helper !== 'ready')
     return <p className="fda-note">Fn is off. The voice helper is missing.</p>;
@@ -38,14 +39,15 @@ export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] 
     if (!status.inputMonitoring) {
       return (
         <p className="fda-note">
-          Fn twice needs Input Monitoring for Spark Outpost.{' '}
+          {gesture} needs Input Monitoring for Spark Outpost.{' '}
           <OpenSettings page="input-monitoring" label="Open Input Monitoring settings" />
         </p>
       );
     }
     return status.fnActive ? (
       <p>
-        Fn twice starts listening. <Shortcut keys={keys} /> still works.
+        {status.settings.hold ? 'Hold Fn to talk.' : 'Fn twice starts listening.'}{' '}
+        <Shortcut keys={keys} /> still works.
       </p>
     ) : (
       <p className="fda-note">
@@ -57,16 +59,16 @@ export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] 
   if (fn && status.fnTaken) {
     return (
       <p>
-        Fn twice starts listening. While Voice uses it, Spark takes the 🌐 key from macOS, so
-        pressing 🌐 won't open {use} or Dictation in any app. Pick <Shortcut keys={keys} /> to give
-        it back.
+        {status.settings.hold ? 'Hold Fn to talk.' : 'Fn twice starts listening.'} While Voice uses
+        it, Spark takes the 🌐 key from macOS, so pressing 🌐 won't open {use} or Dictation in any
+        app. Pick <Shortcut keys={keys} /> to give it back.
       </p>
     );
   }
   if (fn && status.accessibility) {
     return (
       <p className="fda-note">
-        Spark couldn't take the 🌐 key from macOS, so Fn twice is off and <Shortcut keys={keys} />{' '}
+        Spark couldn't take the 🌐 key from macOS, so {gesture} is off and <Shortcut keys={keys} />{' '}
         starts Voice. Reconnect Fn or set <b>Press 🌐 key to</b> Do Nothing and give Dictation
         another shortcut. <OpenSettings page="keyboard" label="Open Keyboard settings" />
       </p>
@@ -75,14 +77,14 @@ export function FnNotes({ status, keys }: { status: VoiceStatus; keys: string[] 
   if (status.accessibility) {
     return (
       <p className="voice-keys-hint">
-        macOS uses the 🌐 key for {use}. Picking Fn twice lets Spark take 🌐 while Voice is on, so
+        macOS uses the 🌐 key for {use}. Picking {gesture} lets Spark take 🌐 while Voice is on, so
         it won't open {use} or Dictation.
       </p>
     );
   }
   return (
     <p className="fda-note">
-      Fn twice isn't available yet: macOS uses the 🌐 key for {use}, so Spark uses{' '}
+      {gesture} isn't available yet: macOS uses the 🌐 key for {use}, so Spark uses{' '}
       <Shortcut keys={keys} />. Allow Accessibility for Spark Outpost so Spark can take 🌐 while
       Voice uses it, or set <b>Press 🌐 key to</b> Do Nothing and give Dictation another shortcut.
       Spark notices when you come back.{' '}

@@ -3,45 +3,46 @@ title: Take meeting notes (alpha)
 section: Mac app
 type: how-to
 order: 960
-summary: Alpha. Record a meeting on your Mac, get a transcript labelled You and Others, and notes written when it ends.
+summary: Record a meeting, follow the transcript, draft answers and get notes when it ends.
 ---
 
-About 3 minutes. **Alpha:** rough edges listed last.
-
-Needs the Mac app with [Voice](voice.md) on. [Calendar](calendar.md) is optional.
+About 3 minutes. Requires [Voice](voice.md) on Mac.
 
 ## Record
 
-1. In **Today**, open **Transcripts** and choose **New meeting**. Or select a calendar meeting and **Take notes**.
-2. The first time, allow **Microphone** and **System Audio Recording** for Spark Outpost.
-3. **Transcript** shows the words live, labelled **You** (your microphone) or **Others** (what your Mac plays).
-4. Choose **Stop** in the recording bar or island. It stops itself after 10 minutes with no transcript.
+1. Choose **Today → Transcripts → New meeting**. Or choose **Prepare meeting** on a [calendar](calendar.md) event to add goals, notes and files before **Take notes**. Unused preparation expires a day after the event.
+2. Allow **Microphone** and **System Audio Recording**. **You** means microphone. **Others** means Mac audio.
+3. Choose **Stop** in the recording bar or Island. Recording stops after ten silent minutes.
 
-With **Take notes when I join a meeting** on (Settings → Notifications), every join records, except Ask Spark's, or says why not.
-
-## After it ends
-
-Your AI provider writes **Notes** and names an **Untitled meeting**. **Edit** the notes, **Write again**, **Copy**, **Start a chat** with them, or [**Share…**](share-an-artifact.md#share-a-meeting).
-
-**Transcript** has every line. **Context** takes a goal, notes and files to shape the notes. **Search** covers everything.
+**Take notes when I join a meeting** records in place, except through Ask Spark.
 
 ## Ask about it
 
-In the meeting's sidebar, ask or choose **Catch me up**, **Suggest a reply** or **Action items**. Pick the model as in any chat; **Open chat** shows everything.
+Open **Live assistant** or click the recording title in Island. **On demand** waits for you. **Auto Q&A** drafts answers after questions from Others. Adjust **Pause** or switch to **Listen only**. Nothing sends automatically to participants.
+
+Choose **Suggest a reply** to draft a response to the latest speaker. Guide it with “Mention the migration timeline and keep it short,” to shape the draft. For a separate question, press Enter or use the arrow.
+
+Follow up across Island, desktop and [a paired phone](use-your-phone.md). **Phone only** hides the live panel on Mac. Check your screen share first.
+
+**Meeting chat** opens a separate conversation.
 
 ## Choose the model
 
-Settings → Notifications: **Meeting provider**, **Meeting model** and **Meeting effort** write the notes; questions start on them or Ask Spark's fast model.
+Choose the provider, model and effort in **Settings → Notifications**.
+
+## After it ends
+
+Review **Live Q&A**, edit or regenerate **Notes**, start a chat or [share notes](share-an-artifact.md#share-a-meeting). Search the transcript or edit **Context**.
 
 ## What stays on your Mac
 
-Audio is never saved and never leaves your Mac. The transcript, goal and notes go to your AI provider when notes are written or you ask a question; text files in **Context** go only for notes.
+Audio stays local. Notes and answers use your provider. Answers can use transcript excerpts, previous drafts, goals, notes and attachments. Review screenshots before adding them.
 
 ## Alpha limits
 
-- On speakers, the other side's words can appear twice, as **Others** and as **You**. Notes ignore the repeats; headphones avoid them.
-- Without System Audio Recording, only your microphone is recorded, and Spark doesn't say so yet.
-- The Voice shortcut is off while a meeting records.
-- PDFs and images in **Context** aren't read yet.
+- Speakers can duplicate speech. Use headphones.
+- Without system audio, only your microphone records.
+- The Voice shortcut pauses during recording.
+- Image and PDF support varies by provider.
 
 **Next:** [See your day](calendar.md)

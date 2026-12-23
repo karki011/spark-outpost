@@ -129,3 +129,20 @@ describe('voice press target', () => {
     expect(toggle).not.toHaveBeenCalled();
   });
 });
+
+it('forwards the hold token to the input inside the sheet', () => {
+  const { emit } = installSpeech();
+  const behind = vi.fn();
+  const paper = vi.fn();
+  render(
+    <>
+      <Input toggle={behind} enabled shown />
+      <div role="dialog" aria-modal="true">
+        <Input toggle={paper} enabled shown />
+      </div>
+    </>,
+  );
+  emit({ kind: 'press', holdId: 'held-1' });
+  expect(paper).toHaveBeenCalledWith('held-1');
+  expect(behind).not.toHaveBeenCalled();
+});

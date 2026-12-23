@@ -99,14 +99,16 @@ export function useDictation(onText: (text: string) => void, scope: string) {
     }
   });
 
-  const start = async () => {
+  const start = async (holdId?: string) => {
     if (!speech) return;
     setProblem(null);
     setState({ phase: 'starting' });
     const pending = ++generation.current;
     let answer;
     try {
-      answer = await speech.listen('dictation', '');
+      answer = await (holdId
+        ? speech.listen('dictation', '', undefined, holdId)
+        : speech.listen('dictation', ''));
     } catch {
       if (pending === generation.current) {
         setState({ phase: 'idle' });
@@ -120,6 +122,7 @@ export function useDictation(onText: (text: string) => void, scope: string) {
     }
     if (!answer.ok) {
       setState({ phase: 'idle' });
+      if (holdId && answer.error === 'invalid') return;
       setProblem(DICTATION_PROBLEMS[answer.error] ?? DICTATION_PROBLEMS.failed!);
       return;
     }
@@ -177,7 +180,7 @@ export function useDictation(onText: (text: string) => void, scope: string) {
     active,
     cancel,
     finish,
-    toggle: () =>
-      state.phase === 'idle' ? void start() : state.phase === 'starting' ? cancel() : stop(),
+    toggle: (holdId?: string) =>
+      state.phase === 'idle' ? void start(holdId) : state.phase === 'starting' ? cancel() : stop(),
   };
 }

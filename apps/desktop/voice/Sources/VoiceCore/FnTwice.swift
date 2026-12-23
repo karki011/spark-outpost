@@ -21,42 +21,57 @@ public func dropsKeyEvent(flagsChanged: Bool, keyCode: Int64, taking: Bool) -> B
 public struct FnTwice {
     public static let window: Double = 0.4
 
-    public var hold: Bool
-    private var fnDown = false
+    private enum State { case idle, ignored, arming, holding, command }
+    private let hold: Bool
+    private var state: State = .idle
     private var lastPress: Double?
-    private var holding = false
 
     public init(hold: Bool) {
         self.hold = hold
     }
 
-    public mutating func fn(down: Bool, at time: Double) -> KeyEvent? {
-        guard down != fnDown else { return nil }
-        fnDown = down
+    public var arming: Bool { state == .arming }
+
+    public mutating func fn(down: Bool, at time: Double, command: Bool = false, otherModifier: Bool = false) -> KeyEvent? {
         if !down {
-            guard holding else { return nil }
-            holding = false
-            return .keyUp
+            defer { state = .idle }
+            if state == .holding { return .keyUp }
+            if state == .command && !otherModifier { return .fnTwice }
+            return nil
+        }
+        guard state == .idle else { return nil }
+        state = .ignored
+        if otherModifier || command {
+            lastPress = nil
+            if command && !otherModifier { state = .command }
+            return nil
+        }
+        if hold {
+            state = .arming
+            return nil
         }
         if let last = lastPress, time - last <= Self.window {
             lastPress = nil
-            if hold {
-                holding = true
-                return .keyDown
-            }
             return .fnTwice
         }
         lastPress = time
         return nil
     }
 
+    public mutating func activateHold() -> KeyEvent? {
+        guard arming else { return nil }
+        state = .holding
+        return .keyDown
+    }
+
     public mutating func reset() -> KeyEvent? {
-        let release = holding
+        let release = state == .holding
         self = FnTwice(hold: hold)
         return release ? .keyUp : nil
     }
 
-    public mutating func otherKey() {
+    public mutating func otherKey(commandRelease: Bool = false) {
         lastPress = nil
+        if state == .arming || (state == .command && !commandRelease) { state = .ignored }
     }
 }

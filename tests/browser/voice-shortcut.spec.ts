@@ -114,3 +114,39 @@ test('with Voice off a chat is not a target for the shortcut', async ({ page }) 
   expect(await calls(page, 'setPressTarget')).toEqual([]);
   await expect(page.getByRole('button', { name: 'Stop dictating' })).toHaveCount(0);
 });
+
+test('Paper previews local corrections and returns dictation to the draft without sending', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await seedChats([{ title: 'Write the release notes' }]);
+  await installFakeVoice(page);
+  await openChat(page, 'Write the release notes');
+  const before = await userMessages();
+  await page.getByRole('button', { name: 'Add files and context' }).click();
+  await page.getByRole('menuitem', { name: 'Spark Paper' }).click();
+  const paper = page.getByRole('dialog', { name: 'Spark Paper' });
+  const area = paper.getByRole('textbox');
+  await expect(area).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await area.press('Enter');
+  await expect(area).toHaveValue('\n');
+  await area.fill('');
+  await emitVoice(page, { kind: 'press' });
+  await expect(paper.getByRole('button', { name: 'Stop dictating' })).toBeVisible();
+  const text =
+    'Um, check git hub PR 45 before the release.\n\nMake sure the meeting transcript keeps both speakers in order.\nThen share the release notes with the team.';
+  await emitVoice(page, { kind: 'partial', id: 'listen-1', text });
+  await expect(area).toHaveValue(text);
+  await emitVoice(page, { kind: 'final', id: 'listen-1', text, reason: 'stopped' });
+  const clean = text.replace('Um, check git hub PR 45', 'check GitHub PR #45');
+  await paper.getByText('Clean up').click();
+  await expect(area).toHaveValue(clean);
+  await area.press('Escape');
+  await expect(area).toHaveValue(text);
+  await paper.getByText('Clean up').click();
+  await paper.getByText('Use edits').click();
+  await paper.getByText('Back to chat').click();
+  await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue(clean);
+  expect(await userMessages()).toBe(before);
+});

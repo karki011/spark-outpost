@@ -231,7 +231,13 @@ test('Take notes when I join a meeting is off, and once on a Join also records',
     .getByRole('button', { name: 'Join Google Meet Live review' })
     .click();
   expect(await opened()).toEqual(['https://meet.google.com/abc-defg-hij']);
-  await expect(today(page).getByRole('region', { name: 'Recording' })).toContainText('Live review');
+  const recordingBar = today(page).getByRole('region', { name: 'Recording' });
+  await expect(recordingBar).toContainText('Live review');
+  await expect(today(page).getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await recordingBar.getByRole('button', { name: 'Live review' }).click();
   await expect(today(page).getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -271,6 +277,7 @@ test('questions about a meeting go to its own chat through the chat composer @pa
   await main.getByRole('tab', { name: 'Transcripts' }).click();
   await main.getByRole('button', { name: 'New meeting' }).click();
   await expect(main.getByRole('list', { name: 'Transcript' })).toContainText('churn');
+  await main.getByRole('button', { name: 'Meeting chat', exact: true }).click();
   const ask = main.getByRole('region', { name: 'Ask about this meeting' });
   await expect(ask.getByRole('button', { name: 'Suggest a reply' })).toBeVisible();
   await expect(ask.getByRole('button', { name: /^Model/ })).toBeVisible();

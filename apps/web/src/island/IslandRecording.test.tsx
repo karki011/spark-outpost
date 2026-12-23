@@ -25,7 +25,7 @@ function show(variant: 'line' | 'row') {
 }
 
 describe('the island while a meeting is being recorded', () => {
-  it('says Recording with the meeting’s name, and its name opens the transcript', async () => {
+  it('says Recording with the meeting’s name, and its name opens the assistant', async () => {
     const { onOpen } = show('row');
     const region = screen.getByRole('region', { name: 'Recording' });
     expect(region.textContent).toContain('Recording');
@@ -33,9 +33,9 @@ describe('the island while a meeting is being recorded', () => {
     expect(onOpen).toHaveBeenCalledWith(MEETING_ID);
   });
 
-  it('offers Open transcript on the hover line', () => {
+  it('offers Assistant on the hover line', () => {
     const { onOpen } = show('line');
-    fireEvent.click(screen.getByRole('button', { name: 'Open transcript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
     expect(onOpen).toHaveBeenCalledWith(MEETING_ID);
   });
 

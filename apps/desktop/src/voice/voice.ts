@@ -5,8 +5,6 @@ import {
   type VoiceFnSetting,
   type VoiceHelperMessage,
   type VoiceListenResult,
-  type VoiceMicPermission,
-  type VoiceModel,
   type VoiceSettings,
   type VoiceShortcutResult,
   type VoiceStatus,
@@ -14,35 +12,8 @@ import {
 } from '@spark-outpost/contracts';
 import { SHORTCUT_INVALID, SHORTCUT_TAKEN } from '../companion.ts';
 import { isAccelerator } from '../companion-settings.ts';
-import type { VoiceHelper } from './helper-process.ts';
-import type { FetchModel } from './model.ts';
+import type { VoiceEffects } from './voice-effects.ts';
 import { createModelStore, removeRetiredModels } from './model-store.ts';
-
-export interface VoiceEffects {
-  helper: VoiceHelper;
-  helperExists(): boolean;
-  settings: VoiceSettings;
-  save(settings: VoiceSettings): void;
-  micStatus(): VoiceMicPermission;
-  askMic(): Promise<boolean>;
-  modelDir: string;
-  models: readonly VoiceModel[];
-  vadPath: string;
-  fetch: FetchModel;
-  locked(): boolean;
-  register(accelerator: string, run: () => void): boolean;
-  unregister(accelerator: string): void;
-  takenBy(accelerator: string): string | null;
-  sendTo(owner: number, event: VoiceEvent): void;
-  sendIsland(event: VoiceEvent): void;
-  sendFocused(event: VoiceEvent): boolean;
-  meetingRecording(): boolean;
-  voiceOver(): boolean;
-  language: string;
-  allowFileInput: boolean;
-  changed(status: VoiceStatus): void;
-  log(line: string): void;
-}
 
 export type SettingsPatch = Partial<Pick<VoiceSettings, 'speakAnswers' | 'shortcutMode' | 'hold'>>;
 
@@ -59,7 +30,11 @@ export function createVoice(effects: VoiceEffects) {
   let loaded: Promise<boolean> | null = null;
   let registered: string | null = null;
   let shortcutFailed = false;
-  let fnActive = false;
+  let watchId: string | null = null;
+  let watchRevision = 0;
+  let binding = false;
+  let crashedHold: string | undefined;
+  let held: { token: string; listen?: string } | null = null;
   let fnPressedAt = 0;
   let fnTaken = false;
   let inputMonitoring = false;
@@ -85,7 +60,7 @@ export function createVoice(effects: VoiceEffects) {
     inputMonitoring,
     accessibility,
     fnSetting,
-    fnActive,
+    fnActive: watchId !== null,
     fnPressedAt,
     fnTaken,
     shortcutFailed,
@@ -106,7 +81,8 @@ export function createVoice(effects: VoiceEffects) {
       const answer = await helper.ask({ op: 'status' }, (message) => message.event === 'status');
       if (answer.event !== 'status') return;
       if (answer.fnWatching === false) {
-        fnActive = false;
+        watchId = null;
+        release();
         fnTaken = false;
       }
       inputMonitoring = answer.inputMonitoring;
@@ -146,19 +122,25 @@ export function createVoice(effects: VoiceEffects) {
     if (disposed) return;
     const take = fnSetting !== 'free';
     const want = settings.enabled && settings.shortcutMode === 'fn' && (!take || accessibility);
-    if (!want && !fnActive) return;
+    if (!want && !watchId && !binding) return;
+    const revision = ++watchRevision;
+    watchId = null;
+    fnTaken = false;
+    release();
     if (!effects.helperExists()) return;
+    binding = true;
     const answer = await helper
       .ask({ op: 'keys', fn: want, hold: settings.hold, take: want && take }, (message) =>
         ['keys', 'error'].includes(message.event),
       )
       .catch(() => null);
-    if (disposed) return;
+    if (disposed || revision !== watchRevision) return;
+    binding = false;
     const watching = want && answer?.event === 'keys';
     fnTaken = watching && answer?.event === 'keys' && answer.taking === true;
-    fnActive = watching && (!take || fnTaken);
-    if (want && !fnActive) effects.log('Voice Fn twice could not start the key monitor.');
-    if (watching && !fnActive) helper.send({ op: 'keys', fn: false, hold: false, take: false });
+    if (watching && (!take || fnTaken)) watchId = answer.id;
+    if (want && !watchId) effects.log('Voice could not start the Fn key monitor.');
+    if (watching && !watchId) helper.send({ op: 'keys', fn: false, hold: false, take: false });
   };
 
   const applyKeys = async () => {
@@ -211,7 +193,7 @@ export function createVoice(effects: VoiceEffects) {
     publish();
   };
 
-  const press = () => {
+  const press = (hold = false) => {
     if (!settings.enabled || effects.locked()) return;
     const active = [...listens.keys()].at(-1);
     if (active) {
@@ -219,11 +201,15 @@ export function createVoice(effects: VoiceEffects) {
       return;
     }
     hush();
-    if (!effects.sendFocused({ kind: 'press' })) effects.sendIsland({ kind: 'press' });
+    held = hold ? { token: randomUUID() } : null;
+    const event: VoiceEvent = { kind: 'press', ...(held && { holdId: held.token }) };
+    if (!effects.sendFocused(event)) effects.sendIsland(event);
   };
 
   const release = () => {
-    for (const id of listens.keys()) helper.send({ op: 'stop', id });
+    const id = held?.listen;
+    held = null;
+    if (id && listens.has(id)) helper.send({ op: 'stop', id });
   };
 
   const hush = () => {
@@ -235,15 +221,21 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   const route = (message: VoiceHelperMessage) => {
-    if (message.event === 'fn_twice' || message.event === 'key_down') {
-      if (fnActive && settings.enabled && settings.shortcutMode === 'fn' && !effects.locked()) {
+    if (
+      message.event === 'fn_twice' ||
+      message.event === 'key_down' ||
+      message.event === 'key_up'
+    ) {
+      if (!watchId || message.id !== watchId || disposed) return;
+      if (message.event === 'key_up') return release();
+      if (message.event === 'key_down' && (!settings.hold || held)) return;
+      if (settings.enabled && settings.shortcutMode === 'fn' && !effects.locked()) {
         fnPressedAt = Date.now();
-        press();
+        press(message.event === 'key_down');
         publish();
       }
       return;
     }
-    if (message.event === 'key_up') return release();
     if (message.id === null) return;
     const id = message.id;
     if (speaking?.id === id && (message.event === 'spoken' || message.event === 'interrupted')) {
@@ -278,12 +270,16 @@ export function createVoice(effects: VoiceEffects) {
 
   helper.onMessage(route);
   helper.onExit(() => {
+    crashedHold = held?.token;
     loaded = null;
     for (const [id, owner] of listens)
       effects.sendTo(owner, { kind: 'error', id, error: 'failed' });
+    held = null;
     listens.clear();
     speaking = null;
-    fnActive = false;
+    watchId = null;
+    watchRevision++;
+    binding = false;
     fnTaken = false;
     if (!disposed && settings.enabled && settings.shortcutMode === 'fn') void applyKeys();
   });
@@ -292,7 +288,7 @@ export function createVoice(effects: VoiceEffects) {
     async status(): Promise<VoiceStatus> {
       const before = `${fnSetting} ${accessibility} ${inputMonitoring}`;
       await refreshHelperStatus();
-      if (`${fnSetting} ${accessibility} ${inputMonitoring}` !== before || !fnActive)
+      if (`${fnSetting} ${accessibility} ${inputMonitoring}` !== before || !watchId)
         await watchKeys();
       await store.refresh();
       return snapshot();
@@ -335,6 +331,7 @@ export function createVoice(effects: VoiceEffects) {
     },
 
     async turnOff(): Promise<VoiceStatus> {
+      held = null;
       commit({ ...settings, enabled: false });
       const downloading = store.downloading();
       if (downloading !== null) store.cancel(downloading);
@@ -375,7 +372,17 @@ export function createVoice(effects: VoiceEffects) {
       purpose: unknown,
       hint: unknown,
       file: unknown,
+      holdId?: unknown,
     ): Promise<VoiceListenResult> {
+      const holdFailure = (): VoiceListenResult | null => {
+        if (holdId === undefined) return null;
+        if (holdId === crashedHold && !disposed && settings.enabled && !effects.locked())
+          return { ok: false, error: 'failed' };
+        if (!held || holdId !== held.token || held.listen) return { ok: false, error: 'invalid' };
+        return null;
+      };
+      const beforeLoad = holdFailure();
+      if (beforeLoad) return beforeLoad;
       const parsed = voicePurposeSchema.safeParse(purpose);
       if (!settings.enabled || !parsed.success) return { ok: false, error: 'invalid' };
       if (file !== undefined && (!effects.allowFileInput || typeof file !== 'string'))
@@ -384,9 +391,16 @@ export function createVoice(effects: VoiceEffects) {
       if (listens.size > 0) return { ok: false, error: 'busy' };
       if (file === undefined && effects.micStatus() !== 'granted')
         return { ok: false, error: 'mic_denied' };
-      if (!(await ensureLoaded())) return NOT_READY;
+      const ready = await ensureLoaded();
+      const afterLoad = holdFailure();
+      if (afterLoad) return afterLoad;
+      if (!ready) return NOT_READY;
+      if (disposed || !settings.enabled || effects.locked()) return { ok: false, error: 'invalid' };
+      if (effects.meetingRecording()) return { ok: false, error: 'meeting' };
+      if (listens.size) return { ok: false, error: 'busy' };
       speaking = null;
       const id = randomUUID();
+      if (held && holdId === held.token) held.listen = id;
       listens.set(id, owner);
       helper.send(
         {
@@ -425,6 +439,7 @@ export function createVoice(effects: VoiceEffects) {
     press,
 
     silence() {
+      held = null;
       for (const [id, owner] of [...listens]) {
         listens.delete(id);
         helper.send({ op: 'cancel', id });
@@ -450,9 +465,10 @@ export function createVoice(effects: VoiceEffects) {
       return (await ensureLoaded()) ? null : MEETING_NEEDS_MODEL;
     },
 
-    pressIsland() {
-      if (!settings.enabled || listens.size > 0) return;
-      effects.sendIsland({ kind: 'press' });
+    pressIsland(holdId?: unknown) {
+      if (!settings.enabled || listens.size > 0 || effects.locked() || disposed) return;
+      if (holdId !== undefined && (!held || held.token !== holdId || held.listen)) return;
+      effects.sendIsland({ kind: 'press', ...(typeof holdId === 'string' && { holdId }) });
     },
 
     testPress(file: unknown) {
@@ -463,6 +479,7 @@ export function createVoice(effects: VoiceEffects) {
 
     dispose() {
       disposed = true;
+      held = null;
       if (registered) effects.unregister(registered);
       registered = null;
       store.dispose();

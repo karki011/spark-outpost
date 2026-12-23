@@ -31,6 +31,7 @@ const SWITCH_COLUMNS: Record<RemoteSwitch, string> = {
   artifacts: 'can_artifacts',
   artifactShare: 'can_artifact_share',
   otherComputers: 'can_see_other_computers',
+  meetingAssistant: 'can_meeting_assistant',
 };
 
 const SWITCH_IDS = Object.keys(SWITCH_COLUMNS) as RemoteSwitch[];
