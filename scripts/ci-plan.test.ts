@@ -37,6 +37,6 @@ describe('CI plan', () => {
     const plan = ciPlan(['tests/browser/removed.spec.ts'], [], files);
     expect(plan.shards).toEqual(['1/1']);
     expect(plan.regular).not.toContain('tests/browser/removed.spec.ts');
-    expect(() => ciPlan(null, [], [], false)).toThrow();
+    expect(() => ciPlan(null, [], [])).toThrow();
   });
 });
