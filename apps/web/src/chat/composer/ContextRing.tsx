@@ -68,7 +68,7 @@ function useThresholds(): RingSettings {
 }
 
 export function coldCompacts(last: PromptCacheLast): string {
-  return `Your next message starts from a summary, so Spark doesn’t resend all ${rewriteCost(last)}. Your transcript stays.`;
+  return `With the same model, your next message starts from a summary, so Spark doesn’t resend all ${rewriteCost(last)}. Your transcript stays.`;
 }
 export const COLD_ASKS = 'Spark asks before your next message whether to start from a summary.';
 

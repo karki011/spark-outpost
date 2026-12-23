@@ -1,6 +1,6 @@
 import '../approvals/approval-card.css';
 import './checkpoint-card.css';
-import { use, useId, useState } from 'react';
+import { use, useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CHECKPOINT_OPTION,
@@ -190,6 +190,7 @@ interface Decision {
   optionId: string;
   note?: string;
   answers?: QuestionAnswerInput[];
+  from: Element | null;
 }
 
 function chosen(approval: CheckpointApproval, { optionId, note }: Decision) {
@@ -235,6 +236,12 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
     },
   });
   const sending = mutation.isPending;
+  const failedFrom = mutation.isError ? mutation.variables.from : null;
+  useEffect(() => {
+    if (failedFrom instanceof HTMLElement && document.activeElement === document.body) {
+      failedFrom.focus();
+    }
+  }, [failedFrom]);
   const decided = local ?? (sending ? chosen(incoming, mutation.variables) : null);
   const approval = decided
     ? (mergeDecision([incoming], decided)[0] as CheckpointApproval)
@@ -246,6 +253,7 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
       followRequests?.request();
       mutation.mutate({
         optionId,
+        from: document.activeElement,
         ...(note === undefined ? {} : { note }),
         ...(answers ? { answers } : {}),
       });

@@ -38,14 +38,17 @@ it('closes the question while the answer is on its way, and opens it again if it
   show();
   const box = screen.getByRole('textbox');
   fireEvent.change(box, { target: { value: 'SQLite' } });
+  screen.getByRole('button', { name: 'Send' }).focus();
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
   await screen.findByText('Sending your answer…');
   expect(screen.queryByRole('textbox')).toBeNull();
+  (document.activeElement as HTMLElement).blur();
 
   fail(new Error('The server could not be reached.'));
   expect((await screen.findByRole('alert')).textContent).toContain('could not be reached');
   await waitFor(() =>
     expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('SQLite'),
   );
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Send' }));
 });
