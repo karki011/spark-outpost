@@ -102,7 +102,7 @@ describe('notes when you join from the island or the centre card', () => {
     joinNotes.mockRestore();
   });
 
-  it('opens the transcript, where the recording bar shows, once notes start', async () => {
+  it('starts recording without opening the transcript or raising Spark', async () => {
     calendarState.notesOnJoin = true;
     const opened: string[] = [];
     vi.stubGlobal('sparkDesktop', {
@@ -117,7 +117,8 @@ describe('notes when you join from the island or the centre card', () => {
       result.current.onJoined(standup.key);
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(opened).toEqual([`today:meeting:${MEETING}`]);
+    expect(joinNotes).toHaveBeenCalledTimes(1);
+    expect(opened).toEqual([]);
     joinNotes.mockRestore();
   });
 

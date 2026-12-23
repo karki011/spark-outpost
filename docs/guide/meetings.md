@@ -17,7 +17,7 @@ Needs the Mac app with [Voice](voice.md) on. [Calendar](calendar.md) is optional
 3. **Transcript** shows the words live, labelled **You** (your microphone) or **Others** (what your Mac plays).
 4. Choose **Stop** in the recording bar or island. It stops itself after 10 minutes with no transcript.
 
-With **Take notes when I join a meeting** on (Settings → Notifications), every join records, except Ask Spark's, or says why not.
+With **Take notes when I join a meeting** on (Settings → Notifications), joining records in place, except through Ask Spark. **Rec** opens transcripts.
 
 ## After it ends
 

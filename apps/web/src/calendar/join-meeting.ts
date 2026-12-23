@@ -5,7 +5,6 @@ import {
 } from '@spark-outpost/contracts';
 import { meetingsApi } from '../meetings/index.ts';
 import { openJoin } from './today-model.ts';
-import { openTodayMeeting } from './today-request.ts';
 
 const CALENDAR_NAME_MAX = 200;
 
@@ -44,8 +43,7 @@ export function startJoinNotes(
 export function joinMeeting(event: CalendarEvent, calendarName?: string): void {
   if (!event.link) return;
   openJoin(event.link.url);
-  void startJoinNotes(event, calendarName).then(({ detail, problem }) => {
-    if (detail) openTodayMeeting(detail.meeting.id);
+  void startJoinNotes(event, calendarName).then(({ problem }) => {
     if (problem) problemListeners.forEach((listener) => listener(problem));
   });
 }

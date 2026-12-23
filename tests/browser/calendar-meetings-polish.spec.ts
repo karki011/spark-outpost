@@ -231,7 +231,13 @@ test('Take notes when I join a meeting is off, and once on a Join also records',
     .getByRole('button', { name: 'Join Google Meet Live review' })
     .click();
   expect(await opened()).toEqual(['https://meet.google.com/abc-defg-hij']);
-  await expect(today(page).getByRole('region', { name: 'Recording' })).toContainText('Live review');
+  const recordingBar = today(page).getByRole('region', { name: 'Recording' });
+  await expect(recordingBar).toContainText('Live review');
+  await expect(today(page).getByRole('tab', { name: 'Calendar' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await recordingBar.getByRole('button', { name: 'Live review' }).click();
   await expect(today(page).getByRole('tab', { name: 'Transcripts' })).toHaveAttribute(
     'aria-selected',
     'true',

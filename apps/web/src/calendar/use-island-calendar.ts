@@ -262,8 +262,7 @@ export function useIslandCalendar(
   );
   const takeNotes = (event: CalendarEvent) => {
     if (!(ready && status.data?.settings.notesOnJoin)) return;
-    void startJoinNotes(event, names.get(event.calendarKey)).then(({ detail, problem }) => {
-      if (detail) openMeetingNotes(detail.meeting.id);
+    void startJoinNotes(event, names.get(event.calendarKey)).then(({ problem }) => {
       if (problem) home.note(notesProblemText(problem), event.title, NOTES_PROBLEM_MS);
     });
   };

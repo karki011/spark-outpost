@@ -2,7 +2,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { detail, mockFetch, newClient, MEETING_ID } from '../meetings/meetings-test-support.tsx';
+import { detail, mockFetch, newClient } from '../meetings/meetings-test-support.tsx';
 import { JoinButton } from './JoinButton.tsx';
 import { onNotesProblem } from './join-meeting.ts';
 import { at, event, link, status } from './test-fixtures.ts';
@@ -52,7 +52,7 @@ describe('Join with Take notes when I join', () => {
     stop();
   });
 
-  it('opens the link and asks the Mac to record, then opens the transcript when it started', async () => {
+  it('opens the link and asks the Mac to record, without changing the current view', async () => {
     const { calls, seen } = show(true, detail({ state: 'recording', endedAt: null }, null));
     fireEvent.click(screen.getByRole('button', { name: 'Join Standup' }));
     expect(opened).toHaveBeenCalledWith(
@@ -61,8 +61,9 @@ describe('Join with Take notes when I join', () => {
       expect.anything(),
     );
     await waitFor(() =>
-      expect(seen).toHaveBeenCalledWith(expect.objectContaining({ meetingId: MEETING_ID })),
+      expect(calls.some((call) => call.path === '/meetings/join-notes')).toBe(true),
     );
+    expect(seen).not.toHaveBeenCalled();
     expect(calls.find((call) => call.path === '/meetings/join-notes')?.body).toEqual({
       eventKey: standup.key,
       title: 'Standup',
