@@ -1,7 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { dbFullRunReasons, selectBrowserSpecs, type SelectionReason } from './test-selection.ts';
+
+import {
+  specsImportingChanges,
+  dbFullRunReasons,
+  selectBrowserSpecs,
+  type SelectionReason,
+} from './test-selection.ts';
 
 const DEFAULT_BASE = 'main';
 
@@ -45,16 +50,6 @@ function runDb(changed: string[], base: string, dryRun: boolean): number {
   }
   printReasons(reasons);
   return run(['vitest', 'run', '--project', 'db'], dryRun);
-}
-
-function specsImportingChanges(mergeBase: string): string[] {
-  const listed = spawnSync(
-    'pnpm',
-    ['exec', 'playwright', 'test', '--list', '--reporter=json', `--only-changed=${mergeBase}`],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-  );
-  const report = JSON.parse(listed.stdout) as { suites?: { file: string }[] };
-  return (report.suites ?? []).map((suite) => `tests/browser/${path.basename(suite.file)}`);
 }
 
 function runBrowser(

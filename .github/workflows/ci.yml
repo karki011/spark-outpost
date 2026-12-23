@@ -47,7 +47,31 @@ jobs:
               - 'apps/desktop/scripts/bundled-binary.ts'
               - '.github/workflows/ci.yml'
 
+  plan:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      focused: ${{ steps.pick.outputs.focused }}
+      browser: ${{ steps.pick.outputs.browser }}
+      shards: ${{ steps.pick.outputs.shards }}
+      regular: ${{ steps.pick.outputs.regular }}
+      fake: ${{ steps.pick.outputs.fake }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SPARK_CI_FOCUSED: ${{ vars.SPARK_CI_FOCUSED }}
+        run: pnpm exec tsx scripts/ci-plan.ts
+
   check:
+    needs: plan
     name: check
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-24.04
@@ -57,11 +81,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: pnpm check
+      - run: pnpm check:static
+      - if: needs.plan.outputs.focused == 'true'
+        run: pnpm test apps/web/src scripts/test-selection.test.ts scripts/ci-plan.test.ts
+      - if: needs.plan.outputs.focused != 'true'
+        run: pnpm test
 
   db:
     name: db (${{ matrix.shard }})
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    needs: plan
+    if: needs.plan.outputs.focused == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -76,15 +105,41 @@ jobs:
       - uses: ./.github/actions/postgres
       - run: pnpm test:db --shard=${{ matrix.shard }} --maxWorkers=4
 
+  web:
+    needs: plan
+    if: needs.plan.outputs.browser == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build the web app
+        working-directory: apps/web
+        env:
+          VITE_SPARK_FEEDBACK_EMAIL: beta-feedback@example.test
+          SPARK_WEB_BUILD: '1'
+          SPARK_WEB_PREBUILT: '1'
+        run: node node_modules/vite/bin/vite.js build
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-web
+          path: apps/web/dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   browser:
     name: browser (${{ matrix.shard }})
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    needs: [plan, web]
+    if: needs.plan.outputs.browser == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8, fake-hosts]
+        shard: ${{ fromJSON(needs.plan.outputs.shards || '["none"]') }}
     env:
       SPARK_WEB_BUILD: '1'
       SPARK_WEB_PREBUILT: '1'
@@ -94,53 +149,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: ./.github/actions/setup
-      - name: Pick browser specs
-        id: pick
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ "$EVENT" = pull_request ]; then
-            pnpm exec tsx scripts/test-changed.ts browser --base="origin/$BASE_REF" --out=selected-specs.txt
-          else
-            echo all > selected-specs.txt
-          fi
-          if grep -qx all selected-specs.txt; then
-            printf '%s\n' tests/browser/*.spec.ts > picked.txt
-          else
-            cp selected-specs.txt picked.txt
-          fi
-          if [ "$SHARD" = fake-hosts ]; then
-            printf '%s\n' tests/browser/calendar*.spec.ts tests/browser/{browser-agent,island-ask-calendar,island-locked,island-recording,phone-pair-again,shot-order,sign-ins,sign-in-sites}.spec.ts | grep -Fxf picked.txt > shard-specs.txt || true
-          else
-            grep -v -- '-perf\.spec\.ts$' picked.txt > shard-specs.txt || true
-          fi
-          echo "Specs for this job: $(wc -l < shard-specs.txt)"
-          if [ -s shard-specs.txt ]; then echo "any=true" >> "$GITHUB_OUTPUT"; else echo "any=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.pick.outputs.any == 'true'
-        uses: ./.github/actions/postgres
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-web
+          path: apps/web/dist
+      - uses: ./.github/actions/postgres
       - id: playwright
-        if: steps.pick.outputs.any == 'true'
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - if: steps.pick.outputs.any == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - if: steps.pick.outputs.any == 'true'
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Build the web app
-        if: steps.pick.outputs.any == 'true'
-        working-directory: apps/web
-        env:
-          VITE_SPARK_FEEDBACK_EMAIL: beta-feedback@example.test
-        run: node node_modules/vite/bin/vite.js build
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Run browser specs
-        if: steps.pick.outputs.any == 'true'
+        env:
+          REGULAR: ${{ needs.plan.outputs.regular }}
+          FAKE: ${{ needs.plan.outputs.fake }}
         run: |
+          files="$REGULAR"
+          if [ "$SHARD" = fake-hosts ]; then files="$FAKE"; fi
+          jq -er '.[]' <<< "$files" > shard-specs.txt
           mapfile -t specs < shard-specs.txt
+          test "${#specs[@]}" -gt 0
           if [ "$SHARD" = fake-hosts ]; then
             export SPARK_FAKE_CALENDAR=1 SPARK_FAKE_BROWSER=1 SPARK_FAKE_MEETINGS=1
             pnpm exec playwright test --retries=1 --global-timeout=3000000 --reporter=list,html "${specs[@]}"
@@ -175,16 +206,27 @@ jobs:
 
   ci-ok:
     name: ci-ok
-    needs: [changes, check, db, browser, swift]
+    needs: [changes, plan, check, db, web, browser, swift]
     if: always() && (github.event_name == 'workflow_dispatch' || !github.event.repository.private)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Every job passed or was skipped
+      - name: Verify all planned jobs passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          JOBS: ${{ toJSON(needs) }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          echo "Results: $RESULTS"
-          for result in $RESULTS; do
-            if [ "$result" != success ] && [ "$result" != skipped ]; then exit 1; fi
-          done
+          jq -e '
+            def passed: .result == "success";
+            def expected($flag):
+              if $flag == "true" then passed
+              elif $flag == "false" then .result == "skipped"
+              else false end;
+            .plan.outputs as $p |
+            .changes.outputs.swift as $swift |
+            (.changes | passed) and (.plan | passed) and (.check | passed) and
+            (.web | expected($p.browser)) and (.browser | expected($p.browser)) and
+            ((.db.result == "success" and $p.focused == "false") or
+             (.db.result == "skipped" and $p.focused == "true")) and
+            (.swift | expected(if env.MANUAL == "true" then "true" else $swift end))
+          ' <<< "$JOBS"

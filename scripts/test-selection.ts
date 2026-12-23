@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import {
   IMPORT_TRACKED_PREFIXES,
@@ -161,4 +162,26 @@ export const CONNECTIONS_PER_STACK = 24;
 
 export function connectionShortfall(stacks: number, maxConnections: number, inUse: number): number {
   return Math.max(0, stacks * CONNECTIONS_PER_STACK + inUse - maxConnections);
+}
+
+export function specsImportingChanges(mergeBase: string): string[] {
+  const listed = spawnSync(
+    'pnpm',
+    [
+      'exec',
+      'playwright',
+      'test',
+      '--list',
+      '--pass-with-no-tests',
+      '--reporter=json',
+      `--only-changed=${mergeBase}`,
+    ],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  );
+  if (listed.status !== 0)
+    throw listed.error ?? new Error(listed.stderr || 'Playwright discovery failed');
+  const report = JSON.parse(listed.stdout) as { errors?: unknown[]; suites?: { file: string }[] };
+  if (!Array.isArray(report.suites) || !Array.isArray(report.errors) || report.errors.length)
+    throw new Error('Invalid Playwright discovery report');
+  return report.suites.map((suite) => `tests/browser/${path.basename(suite.file)}`);
 }
