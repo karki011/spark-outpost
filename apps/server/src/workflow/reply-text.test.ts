@@ -143,6 +143,32 @@ it('rebuilds the visible reply with redaction when a snapshot corrects earlier t
   expect(events).toContainEqual(expect.objectContaining({ activityType: 'spark.reply.replace' }));
 });
 
+it('does not count a title line it will hide as text that is still to show', async () => {
+  const reply = createReplyText(async () => undefined, [], true);
+  await reply.write({
+    kind: 'text_delta',
+    messageId: 'a',
+    delta: 'Started.\n\nTitle: Show the river ',
+  });
+  expect(reply.soFar()).toEqual({ shown: 'Started.', held: 0 });
+  await reply.write({ kind: 'text_delta', messageId: 'a', delta: 'paragraph' });
+  expect(reply.soFar()).toEqual({ shown: 'Started.', held: 0 });
+  await reply.write({
+    kind: 'text_delta',
+    messageId: 'b',
+    newMessage: true,
+    delta: '\n\nDone now.',
+  });
+  await reply.flush();
+  expect(reply.result().text).toBe('Started.\n\nDone now.');
+});
+
+it('still counts held text that is no title', async () => {
+  const reply = createReplyText(async () => undefined, [], true);
+  await reply.write({ kind: 'text_delta', messageId: 'a', delta: 'Started.\n\nTit' });
+  expect(reply.soFar()).toEqual({ shown: 'Started.', held: 5 });
+});
+
 describe('releasing the held word of a reply', () => {
   const shownBy = (events: readonly RunEvent[]) =>
     events.map((event) => ('delta' in event ? event.delta : '')).join('');

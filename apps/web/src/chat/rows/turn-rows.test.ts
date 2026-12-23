@@ -200,6 +200,31 @@ describe('turn rows', () => {
     if (rows![0]!.kind === 'group') expect(groupSummary(rows![0]!)).toBe('Ran 2 commands');
   });
 
+  it('keeps a sentence whole when a step counted a title line that was hidden later', () => {
+    const before = 'STARTEDSLGU4R';
+    const after = 'The background command finished, and note1.txt contains one line.';
+    const anchor = { textOffset: 61, textBefore: before, textHeld: 48 };
+    const parts = turnRowParts({
+      text: `${before}\n\n${after}`,
+      steps: [done('Read `note1.txt`', anchor)],
+      commands: [{ ...command('a', 'completed'), ...anchor }],
+    });
+    expect(parts.flatMap((part) => (part.kind === 'text' ? [part.text.trim()] : []))).toEqual([
+      before,
+      after,
+    ]);
+  });
+
+  it('keeps a step after a last word that was still held back', () => {
+    const text = 'Running the tests.\n\nAll passed.';
+    const parts = turnRowParts({
+      text,
+      steps: [done('Run', { textOffset: 18, textBefore: 'Running the ', textHeld: 6 })],
+      commands: [],
+    });
+    expect(parts[0]).toMatchObject({ kind: 'text', text: 'Running the tests.' });
+  });
+
   it('places anchored steps between prose and never folds prose into a group', () => {
     const text = 'First I look.\n\nThen I edit.';
     const parts = turnRowParts({

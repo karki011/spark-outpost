@@ -10,7 +10,7 @@ export function placeAt(text: string, anchor: Parameters<typeof anchorIndex>[1])
 
 export function stepAt(text: string, step: StepView): number {
   if (step.textOffset === undefined) return 0;
-  return placeAt(text, {
+  return rowAt(text, {
     textOffset: step.textOffset,
     textBefore: step.textBefore ?? null,
     textHeld: step.textHeld ?? null,
@@ -36,6 +36,12 @@ function shownAt(text: string, anchor: TextAnchor): number {
   if (held === 0 || anchor.textOffset === null) return placeAt(text, anchor);
   const shown = placeAt(text, { ...anchor, textOffset: anchor.textOffset - held, textHeld: 0 });
   return atParagraphEnd(text, shown) ? shown : placeAt(text, anchor);
+}
+
+export function rowAt(text: string, anchor: TextAnchor): number {
+  const at = placeAt(text, anchor);
+  const whole = at === 0 || atParagraphEnd(text, at) || SENTENCE_END.test(text.slice(0, at));
+  return whole ? at : shownAt(text, anchor);
 }
 
 export function steerPlace(text: string, steer: SteerMark): { at: number; wroteAfter: boolean } {

@@ -119,6 +119,7 @@ export interface TitleFilter {
   endMessage(onItsWay: number): void;
   finish(): SplitReply;
   pending(): number;
+  staysHidden(): number;
 }
 
 interface MessageOpening {
@@ -211,5 +212,11 @@ export function createTitleFilter(): TitleFilter {
       return { text: ending.text, title: ending.title ?? closedTitle ?? openingTitle };
     },
     pending: () => held.length,
+    staysHidden() {
+      const { text, title } = splitClosing(held);
+      if (title !== null && (atLineStart || held.startsWith('\n')))
+        return held.length - text.length;
+      return inlineClosing(held) === null ? 0 : held.length;
+    },
   };
 }
