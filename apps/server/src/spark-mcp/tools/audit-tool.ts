@@ -87,6 +87,7 @@ async function chatAudit(
   { deps, scope }: SparkToolContext,
   chat: string | undefined,
   runId: string | undefined,
+  stepOffset: number,
 ) {
   const conversationId = runId
     ? (chat ?? (await conversationOfRun(deps.db, runId)) ?? '')
@@ -96,6 +97,7 @@ async function chatAudit(
     : null;
   if (!all) throw new SparkToolError('That chat or run does not exist.');
   const runs = selectRuns(all, runId);
+  const end = stepOffset + STEPS_PER_RUN;
   const ids = runs.map((run) => run.runId);
   const [steps, approvals, unreviewed] = await Promise.all([
     runSteps(deps.db, ids),
@@ -138,8 +140,9 @@ async function chatAudit(
         toolCalls: run.toolCallCount,
         costUsd: round(run.costUsd),
         costSource: run.costSource,
-        steps: names.slice(0, STEPS_PER_RUN),
-        ...(names.length > STEPS_PER_RUN ? { moreSteps: names.length - STEPS_PER_RUN } : {}),
+        steps: names.slice(stepOffset, end),
+        ...(names.length > end ? { moreSteps: names.length - end } : {}),
+        ...(Math.max(names.length, ranWithoutReview.length) > end ? { nextStepOffset: end } : {}),
         declined: names.filter((name) => DECLINED.test(name)),
         approvals: cards.map((card) => ({
           kind: card.kind,
@@ -153,7 +156,7 @@ async function chatAudit(
           0,
         ),
         ...(ranWithoutReview.length > 0
-          ? { ranWithoutReview: ranWithoutReview.slice(0, STEPS_PER_RUN) }
+          ? { ranWithoutReview: ranWithoutReview.slice(stepOffset, end) }
           : {}),
         auditLogEntries: run.logEntries,
         ...(run.logPruned ? { logPruned: true } : {}),
@@ -195,8 +198,9 @@ export const auditTool = sparkTool({
   name: 'spark_audit',
   title: 'Audit',
   description:
-    "Audit what agents did. For a chat (default: this chat) or one run: cost, tokens and time per run, model and role, the steps and tool calls each run took, declined actions, tool calls that ran without review (no permission request, as in Bypass or Full access), and approval cards with who decided them. With days and no chat or run: totals, a health score and approval waits for that period, plus each active chat's cost and outcome. Use it to review what went right or wrong.",
+    'Audit a chat (default current) or run. Includes cost, tokens, time, model, role, steps, declines, calls that ran without review and approval decisions. For more steps and unreviewed calls pass run and stepOffset=nextStepOffset. With days alone get workspace totals, health, approval waits and chat outcomes.',
   input: {
+    stepOffset: z.number().int().nonnegative().default(0),
     chat: chatIdInput,
     run: uuidInput.optional().describe('One run (and its sub-runs) instead of the whole chat.'),
     days: z
@@ -210,5 +214,5 @@ export const auditTool = sparkTool({
   run: (args, context) =>
     args.days !== undefined && !args.chat && !args.run
       ? rangeAudit(context, args.days)
-      : chatAudit(context, args.chat, args.run),
+      : chatAudit(context, args.chat, args.run, args.stepOffset),
 });

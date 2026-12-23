@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { payloadHash } from './approval-hash.ts';
 import {
   CHECKPOINT_OPTION,
   NOTE_OPTIONS,
@@ -89,18 +89,7 @@ export function toApproval(row: ApprovalRow): Approval {
   };
 }
 
-export function payloadHash(kind: ApprovalKind, title: string, payload: ApprovalPayload): string {
-  const canonical = JSON.stringify({
-    kind,
-    title,
-    command: payload.command,
-    cwd: payload.cwd,
-    paths: payload.paths,
-    diffs: payload.diffs.map((diff) => [diff.path, diff.oldText, diff.newText]),
-    ...(payload.checkpoint ? { checkpoint: payload.checkpoint } : {}),
-  });
-  return `sha256:${createHash('sha256').update(canonical).digest('hex')}`;
-}
+export { payloadHash };
 
 export interface NewApproval {
   runId: string;
@@ -131,6 +120,7 @@ export interface AnsweringDevice {
 }
 
 export function defaultOption(approval: Pick<NewApproval, 'payload' | 'options'>): string | null {
+  if (approval.payload.sparkAction?.action === 'db_write') return null;
   const auto = approval.payload.checkpoint?.autoOption;
   if (auto) return auto;
   const allow = approval.options.find((option) => option.kind.startsWith('allow'));
@@ -327,6 +317,14 @@ function validateSparkDecision(
   decision: UserDecision,
 ): void {
   if (decision.scope !== 'once') throw new ApprovalInputError('Spark actions are allowed once.');
+  if (
+    approval.payload.sparkAction?.action === 'db_write' &&
+    option.kind === 'allow_once' &&
+    (!decision.payloadHash ||
+      decision.payloadHash !== payloadHash(approval.kind, approval.title, approval.payload))
+  ) {
+    throw new ApprovalInputError('Review the database changes on the permission card first.');
+  }
   if (!decision.edits) return;
   if (!option.kind.startsWith('allow')) {
     throw new ApprovalInputError('Edits apply only when you confirm.');

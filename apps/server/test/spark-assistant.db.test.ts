@@ -104,6 +104,7 @@ describe('Ask Spark', () => {
     const tools = sparkToolsFor(turn.sparkScope!, EVERYTHING_AVAILABLE);
     expect(tools.length).toBeGreaterThan(0);
     expect(tools.filter((tool) => tool.acts).map((tool) => tool.name)).toEqual([
+      'spark_db_write',
       'spark_create_ticket',
       'spark_comment_ticket',
       'spark_transition_ticket',

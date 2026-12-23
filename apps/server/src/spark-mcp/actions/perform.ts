@@ -39,6 +39,7 @@ import { performCrewEdit } from './crew-edit-perform.ts';
 import { performLinkRepo } from './link-repo-perform.ts';
 import { performCloneRepo } from './clone-repo-perform.ts';
 import type { StartedBy } from '../../threads/start.ts';
+import { applyDatabaseWrite } from './database-write.ts';
 import { performSaveMapNote } from './map-note-actions.ts';
 import { performPrepareSetup } from './setup-actions.ts';
 
@@ -74,6 +75,8 @@ export function performSparkAction(
       return performDeleteTeammate(context, action);
     case 'prepare_setup':
       return performPrepareSetup(context, action);
+    case 'db_write':
+      return applyDatabaseWrite(context, action, approvalId);
     case 'save_map_note':
       return performSaveMapNote(context, action);
     case 'add_mcp_server':

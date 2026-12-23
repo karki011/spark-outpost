@@ -1,3 +1,4 @@
+import { databaseWriteLabels, databaseWriteSchema } from './database-write.ts';
 import { checkPlan } from './pr-check-in.ts';
 import { z } from 'zod';
 import {
@@ -249,6 +250,7 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   switchMcpServerActionSchema,
   removeMcpServerActionSchema,
   prepareSetupActionSchema,
+  databaseWriteSchema,
   saveMapNoteActionSchema,
   ...browserActionSchemas,
   macUseAppActionSchema,
@@ -308,6 +310,7 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   switch_mcp_server: [],
   remove_mcp_server: [],
   prepare_setup: [],
+  db_write: [],
   save_map_note: [],
   read_page: [],
   open_page: [],
@@ -354,12 +357,7 @@ export function applySparkEdits(action: SparkAction, edits: SparkActionEdits | n
   return sparkActionSchema.parse({ ...action, ...picked });
 }
 
-interface SparkActionLabel {
-  question: string;
-  confirm: string;
-  doing: string;
-}
-
+type SparkActionLabel = { question: string; confirm: string; doing: string };
 export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
   create_ticket: {
     question: 'Create this ticket?',
@@ -407,6 +405,7 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
     confirm: 'Prepare',
     doing: 'Preparing the connection…',
   },
+  ...databaseWriteLabels,
   save_map_note: {
     question: 'Save this Map explanation?',
     confirm: 'Save',

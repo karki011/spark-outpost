@@ -71,6 +71,37 @@ function SettingsListener({ onOpen }: { onOpen: (section: string) => void }) {
 }
 
 describe('SparkActionCard', () => {
+  it('shows the exact SQL and each row and approves only that preview once', async () => {
+    const ids = ['5f3c1a2e-0c4b-4a61-9a4e-0d1f2c3b4a5d', '6f3c1a2e-0c4b-4a61-9a4e-0d1f2c3b4a5d'];
+    const sql = "UPDATE chats SET title='New' WHERE id IN ('" + ids.join("','") + "')";
+    const rows = ids.map((id, i) => ({
+      id,
+      field: 'chats.title',
+      before: 'Old ' + i,
+      after: 'New',
+      version: '2',
+    }));
+    const approval = card({ action: 'db_write', sql, rows }, 'Apply these database changes?');
+    approval.options[0]!.name = 'Approve once';
+    const decide = vi.spyOn(approvalsApi, 'decide').mockReturnValue(new Promise(() => undefined));
+    show(approval);
+    expect(screen.getByText(sql).textContent).toBe(sql);
+    expect(screen.getByText('2 rows affected')).toBeTruthy();
+    for (const row of rows) {
+      expect(screen.getByText(row.id)).toBeTruthy();
+      expect(screen.getByText(JSON.stringify(row.before))).toBeTruthy();
+    }
+    expect(screen.getAllByText('"New"')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve once' }));
+    await waitFor(() =>
+      expect(decide).toHaveBeenCalledWith(approval.id, {
+        optionId: 'confirm',
+        scope: 'once',
+        payloadHash: approval.payloadHash,
+      }),
+    );
+  });
+
   it('shows where the ticket goes and sends only the fields the user changed', async () => {
     const decide = vi.spyOn(approvalsApi, 'decide').mockResolvedValue({
       ...card(create, 'Create this ticket? Crash on save'),

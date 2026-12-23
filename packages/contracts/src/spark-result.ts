@@ -37,6 +37,7 @@ const REPEATABLE: ReadonlySet<SparkActionName> = new Set([
 ]);
 
 export function sparkRetryAllowed(action: SparkAction, result: SparkResult | undefined): boolean {
+  if (action.action === 'db_write') return false;
   if (result?.state === 'failed') return true;
   return result?.state === 'unknown' && REPEATABLE.has(action.action);
 }
