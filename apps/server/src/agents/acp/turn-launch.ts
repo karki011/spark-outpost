@@ -14,7 +14,7 @@ import { floorRulesNow } from '../../spark-rules/rules-store.ts';
 import { resolveUserMcp } from '../../mcp/launch.ts';
 import { together } from '../../workflow/together.ts';
 import { primaryRoot, type PathPolicy } from '../../projects/path-policy.ts';
-import { shareWithAgent } from '../../hosted/agent-user.ts';
+import { agentUser, shareWithAgent } from '../../hosted/agent-user.ts';
 import { checkoutIdAt } from '../../hosted/checkout/layout.ts';
 import { agentEnvironment, processEnvironment } from './agent-env.ts';
 import { cliEnvironment } from './agent-cli.ts';
@@ -33,6 +33,7 @@ import {
   type RepoSession,
   withClaudeConnectors,
 } from './repo-session.ts';
+import { createPushGuard, type PushGuard } from './push-guard.ts';
 import { keepsFirstPrompt } from './session-prompt.ts';
 import { openProject } from './session-start.ts';
 import {
@@ -98,6 +99,7 @@ export interface LaunchPlan {
   key: ConnectionKey;
   browsing: boolean;
   cannotPush: boolean;
+  switchesPushing: boolean;
   scratch: string | null;
 }
 
@@ -213,6 +215,7 @@ export async function planLaunch(
   if (changing && !stepEdits) assertCanChange(definition, turn);
   const working = stepEdits || turn.sparkWork === true;
   const cannotPush = working || (turn.changesProject === true && turn.publishes !== true);
+  const switchesPushing = turn.live !== undefined && agentUser() === null;
   const key = connectionKey({
     agent: definition.id,
     acpV2: turn.acpV2,
@@ -223,7 +226,7 @@ export async function planLaunch(
     files: [policy !== null, changing, turn.approvals !== undefined],
     gitControl: definition.repoStyle === 'claude' ? gitControlGlobs(policy?.roots ?? []) : [],
     browsing,
-    cannotPush,
+    cannotPush: switchesPushing ? 'switchable' : cannotPush,
     legacyPermissions,
     mcp: mcpServers,
     repo: repo ? { claude: repo.claude, codex: repo.codex } : null,
@@ -255,6 +258,7 @@ export async function planLaunch(
     key,
     browsing,
     cannotPush,
+    switchesPushing,
     scratch,
   };
 }
@@ -278,11 +282,14 @@ export async function spawnConnection(
   const located = options.launch ? {} : await cliEnvironment(definition, options.locateCli);
   const launchDir =
     definition.repoStyle === 'codex' ? await mkdtemp(join(tmpdir(), 'spark-codex-')) : null;
+  let pushGuard: PushGuard | null = null;
   const cleanup = async () => {
+    await pushGuard?.remove();
     if (plan.scratch) await rm(plan.scratch, { recursive: true, force: true });
     if (launchDir) await rm(launchDir, { recursive: true, force: true });
   };
   try {
+    pushGuard = plan.switchesPushing ? await createPushGuard(plan.cannotPush) : null;
     const prepared =
       launchDir && located.CODEX_PATH
         ? await prepareCodexLaunch(located, launchDir, legacyPermissions)
@@ -297,7 +304,7 @@ export async function spawnConnection(
       workspace.home,
       plan.browsing,
       codex,
-      plan.cannotPush,
+      plan.cannotPush && !pushGuard,
     );
     const notes =
       definition.repoStyle === 'codex' && !prepared.profiles ? [CODEX_PLAIN_SANDBOX_NOTE] : [];
@@ -310,13 +317,14 @@ export async function spawnConnection(
       launch: options.launch ?? definition.launch(),
       cwd: workspace.cwd,
       home: workspace.home,
-      env,
+      env: pushGuard ? pushGuard.guarded(env) : env,
       readsFiles: workspace.policy !== null,
       acpV2: turn.acpV2,
       tracksBackground: definition.cli === 'claude',
       cliDelivery: await claudeCliDelivery(located),
       holdsAcceptEdits: definition.id === 'claude',
       key: plan.key,
+      pushGuard,
       cleanup,
     });
     return { connection, notes };

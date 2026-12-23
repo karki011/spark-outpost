@@ -35,14 +35,22 @@ export interface AgentEnvironmentOptions {
 
 export const NO_PUSH_URL = 'spark-outpost-no-push:///';
 
-export function withoutPushing(env: Record<string, string>): Record<string, string> {
+export function withGitConfig(
+  env: Record<string, string>,
+  key: string,
+  value: string,
+): Record<string, string> {
   const index = Number.parseInt(env.GIT_CONFIG_COUNT ?? '0', 10) || 0;
   return {
     ...env,
     GIT_CONFIG_COUNT: String(index + 1),
-    [`GIT_CONFIG_KEY_${index}`]: `url.${NO_PUSH_URL}.pushInsteadOf`,
-    [`GIT_CONFIG_VALUE_${index}`]: '',
+    [`GIT_CONFIG_KEY_${index}`]: key,
+    [`GIT_CONFIG_VALUE_${index}`]: value,
   };
+}
+
+function withoutPushing(env: Record<string, string>): Record<string, string> {
+  return withGitConfig(env, `url.${NO_PUSH_URL}.pushInsteadOf`, '');
 }
 
 const NOT_FROM_LOGIN = new Set([
