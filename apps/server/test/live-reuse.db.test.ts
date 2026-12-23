@@ -69,10 +69,8 @@ describe.each(['hands-off', 'full-auto'] as const)(
       ]);
     });
 
-    it('after a publish request', async () => {
-      expect(reused(await sequence(['user', 'push', 'user'], level))).toEqual(
-        level === 'hands-off' ? [false, false, false] : [false, true, true],
-      );
+    it('reuses it after a publish request', async () => {
+      expect(reused(await sequence(['user', 'push', 'user'], level))).toEqual([false, true, true]);
     });
   },
   120_000,

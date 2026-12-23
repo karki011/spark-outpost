@@ -31,6 +31,19 @@ export function releaseReserved(connection: LiveConnection): void {
   reserved.delete(connection);
 }
 
+async function orRelease<Value>(live: LiveConnection, work: Promise<Value>): Promise<Value> {
+  try {
+    return await work;
+  } catch (error) {
+    releaseReserved(live);
+    throw error;
+  }
+}
+
+async function applyPushing(live: LiveConnection, plan: LaunchPlan): Promise<void> {
+  await live.pushGuard?.apply(plan.cannotPush);
+}
+
 export async function liveReuse(
   options: AcpProviderOptions,
   pool: LivePool,
@@ -54,6 +67,7 @@ export async function liveReuse(
   }
   if (!live.tools) {
     reserved.add(live);
+    await orRelease(live, applyPushing(live, plan));
     return { connection: live, tools: null };
   }
   if (!rebinds(options.sparkTools) || !turn.sparkScope) {
@@ -61,17 +75,13 @@ export async function liveReuse(
     return null;
   }
   reserved.add(live);
-  const tools = await regrant(options.sparkTools, live.tools, turn.sparkScope).catch(
-    (error: unknown) => {
-      releaseReserved(live);
-      throw error;
-    },
-  );
+  const tools = await orRelease(live, regrant(options.sparkTools, live.tools, turn.sparkScope));
   if ((tools.grant.offered ?? null) !== live.tools.offered) {
     console.log(`Reopening the agent session of chat ${conversationId}: spark tools`);
     await pool.close(conversationId);
     return null;
   }
+  await orRelease(live, applyPushing(live, plan));
   return { connection: live, tools };
 }
 

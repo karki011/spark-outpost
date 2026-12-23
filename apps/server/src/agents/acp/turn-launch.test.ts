@@ -148,6 +148,18 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     ]);
     expect(changedParts(before, await keyOf({ mode: 'ask' }))).toEqual(['files']);
     expect(changedParts(before, await keyOf({ publishes: false }))).toEqual(['cannotPush']);
+    const live = { live: { conversationId: 'chat' } } as Partial<ProviderTurn>;
+    const mayPush = await keyOf(live);
+    expect(changedParts(mayPush, await keyOf({ ...live, publishes: false }))).toEqual([]);
+    useAgentUser({ name: 'spark-agent', home: dir });
+    try {
+      const hosted = await keyOf(live);
+      expect(changedParts(hosted, await keyOf({ ...live, publishes: false }))).toEqual([
+        'cannotPush',
+      ]);
+    } finally {
+      useAgentUser(null);
+    }
     expect(changedParts(before, await keyOf({ planning: true }))).toEqual(['session']);
   });
 
