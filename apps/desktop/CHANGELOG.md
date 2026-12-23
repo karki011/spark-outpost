@@ -4,6 +4,31 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.6
+
+New since 0.1.6-beta.5:
+
+- **Messages arrive at once.** **Send now** reaches the agent immediately, and **Enter** sends right away while only sub-agents or background commands still run. Replies start sooner, no longer stop a word short, and stay in place when their steps fold away. Messages queued when you press **Stop** wait until you press **Send now**.
+- **Claude keeps running** when you switch branch or go from Plan to Build, and the first message in a new worktree no longer waits for dependencies.
+- **Threads live in the conversation that started them.** One line under the reply counts them; open one beside the chat, and **Settle** it when it is done.
+- **Find text in a chat** with **⌘F**, older and folded messages included.
+- **Install agents from the ACP registry** in **Settings → AI providers → Agents → Add an agent**, and update them there.
+- **Opus 5.6 and Sonnet 5.6.** New Claude chats start on Opus 5.6 with Claude Code 2.1.354 or later, and fall back to 5.5 otherwise.
+- **A live meeting assistant.** Ask questions during a recording, or choose **Auto Q&A** to draft answers after a pause. A paired phone can read the transcript, ask and stop the recording once you turn on **Use the live meeting assistant** in **Remote control**.
+- **Spark Paper.** Dictate a longer draft in **+ → Spark Paper** and return to the chat without sending. Hold **Fn** once to talk, or press **Command + Fn** for hands-free. Dictation stops when you lock the screen.
+- **Sign-in waits end when you write.** A message you send while an agent waits for you to sign in reaches it at once.
+- **Codex follows a stricter mode at once**, keeps its questions open until you answer, and shows its whole answer while a command runs.
+- **See what merged pull requests cost** in **Analytics → Spend**, and let agents audit past chats. Each database change needs your approval, even in Bypass.
+
+Since 0.1.5, also from the betas:
+
+- **Safer agent work.** Another model checks a thread's code before its report arrives, **Accept edits** asks before risky commands, and **Revert to before this run** keeps your later edits.
+- **Work waits out usage limits.** A thread or workflow run that reaches a limit continues after the reset, up to three waits in a row.
+- **Settings opens over your work** with **⌘,**, one **Session** panel shows agents, files and changes, and one sidebar holds Lookout, chats and camps.
+- **Slack works through slackcli.** The built-in Slack connection is gone. To reconnect, open **Settings → Connectors → Slack**, install slackcli and sign in.
+- **Connect more tools.** Use your claude.ai connectors in Claude chats, and sign in to an MCP server with an app you registered.
+- **Try the ACP v2 preview** in **Settings → Chats & autonomy**, message a running agent from **Agents working**, and compare response times in **Insights**.
+
 ## 0.1.6-beta.5
 
 - **A second model checks each thread.** When a thread changes code, another model reviews the work before the report reaches the camp conversation: one from another provider when you have one connected, else another model of the same provider. With no other model, the report says **Not checked**. Serious problems get one fix round. Choose the reviewer, skip a check or turn checks off in **Settings → Chats & autonomy → Thread checks**.
