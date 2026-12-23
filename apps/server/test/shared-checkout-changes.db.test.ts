@@ -132,10 +132,10 @@ describe('two chats working in one checkout', { timeout: 60_000 }, () => {
     const thread = await openChat(t, { root: repo });
     await turnIn(thread, { write: { 'thread.txt': 'thread work\n' } });
     const earlier = await turnIn(parent, { write: { 'notes.txt': 'parent notes\n' } });
+    const later = await turnIn(parent, { unannounced: { 'later.txt': 'unrecorded\n' } });
     await t.db.query(`UPDATE runs SET status = 'running', finished_at = NULL WHERE id = $1`, [
       earlier.runId,
     ]);
-    const later = await turnIn(parent, { unannounced: { 'later.txt': 'unrecorded\n' } });
 
     const listed = await runChanges(t.db, t.workspaceId, later.runId);
     expect(paths(listed.files)).toEqual(['later.txt']);

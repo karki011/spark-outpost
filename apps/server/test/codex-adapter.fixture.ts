@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { SUBAGENT_SESSIONS_CAPABILITY } from '../src/agents/acp/subagent-stream.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
 
 interface Message {
@@ -88,7 +89,10 @@ export async function startCodexAdapter(env: Record<string, string> = {}): Promi
   };
   await request('initialize', {
     protocolVersion: 1,
-    clientCapabilities: { elicitation: { form: {} } },
+    clientCapabilities: {
+      elicitation: { form: {} },
+      _meta: { jetbrains: { air: { version: 1, capabilities: [SUBAGENT_SESSIONS_CAPABILITY] } } },
+    },
   });
   const session = await request('session/new', { cwd: dir, mcpServers: [] });
   return {

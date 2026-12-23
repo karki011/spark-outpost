@@ -59,6 +59,24 @@ describe.skipIf(process.platform === 'win32')(
       },
     );
 
+    const subagentEnds = () =>
+      codex.updates.filter((update) => update.sessionUpdate === 'subagent_state_update');
+
+    it('keeps a running sub-agent open when the turn goes on in the new mode', async () => {
+      const { ended } = await openTurn('agent-full-access', { FAKE_CODEX_DELEGATES: '1' });
+      await vi.waitFor(
+        () => expect(codex.updates.map((it) => it.sessionUpdate)).toContain('subagent_spawned'),
+        5_000,
+      );
+      await setMode('ask-every-action');
+      await turnsStarted(2);
+      await vi.waitFor(() => expect(JSON.stringify(codex.updates)).toContain('answered turn-2'));
+      expect(subagentEnds()).toEqual([]);
+      codex.notify('session/cancel', { sessionId: codex.sessionId });
+      await ended;
+      expect(subagentEnds()).toMatchObject([{ state: 'cancelled' }]);
+    });
+
     it('gives a message sent right after the change to the new turn only', async () => {
       const { ended } = await openTurn('agent-full-access');
       const changed = setMode('ask-every-action');

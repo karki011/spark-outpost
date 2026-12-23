@@ -23,6 +23,7 @@ const MODEL = {
 };
 
 const threadId = '01900000-0000-7000-8000-000000000001';
+const subagentId = '01900000-0000-7000-8000-000000000002';
 const send = (message: object) =>
   process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
 const notify = (method: string, params: object) => send({ method, params });
@@ -58,12 +59,21 @@ function complete(turnId: string, status: string) {
   notify('turn/completed', { threadId, turn: turn(turnId, status) });
 }
 
+function endSubagent(status: string) {
+  notify('turn/completed', { threadId: subagentId, turn: turn('helper-turn', status) });
+}
+
 function startTurn(params: Record<string, unknown>) {
   turns += 1;
   const id = `turn-${turns}`;
   open = id;
   notify('turn/started', { threadId, turn: turn(id, 'inProgress') });
   const text = textOf(params);
+  if (process.env.FAKE_CODEX_DELEGATES === String(turns)) {
+    const child = { agentThreadId: subagentId, agentPath: '/root/helper', kind: 'started' };
+    item(id, { type: 'subAgentActivity', id: 'spawn', ...child });
+    notify('turn/started', { threadId: subagentId, turn: turn('helper-turn', 'inProgress') });
+  }
   if (text.startsWith('#wait')) return id;
   if (text.startsWith('#ask') || process.env.FAKE_CODEX_ASKS === String(turns)) {
     const questions = [{ title: 'Which store?', options: ['Redis', 'Postgres'] }];
@@ -127,7 +137,10 @@ function answer(method: string, params: Record<string, unknown>): object {
       }
       return { turnId: open };
     case 'turn/interrupt':
-      setTimeout(() => complete(String(params.turnId), 'interrupted'), 20);
+      setTimeout(() => {
+        if (params.threadId === threadId) complete(String(params.turnId), 'interrupted');
+        else endSubagent('interrupted');
+      }, 20);
       return {};
     default:
       return { data: [], nextCursor: null };

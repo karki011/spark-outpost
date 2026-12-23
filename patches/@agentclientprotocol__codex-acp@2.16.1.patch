@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707ba5cc0c67 100755
+index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..48a957473957208c6e9dc4222e182d5e85f51ad9 100755
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -36517,6 +36517,10 @@ var ModelId = class _ModelId {
@@ -137,7 +137,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    async setCollaborationMode(sessionId, mode, currentModelId) {
      await this.codexClient.threadSettingsUpdate({
        threadId: sessionId,
-@@ -43414,7 +43404,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43414,13 +43404,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
    session;
    onChildSessionEnded;
    rootModels;
@@ -146,7 +146,14 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    children = /* @__PURE__ */ new Map();
    pendingSpawns = /* @__PURE__ */ new Map();
    terminalPendingSpawns = /* @__PURE__ */ new Map();
-@@ -43435,6 +43425,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+   waiters = /* @__PURE__ */ new Set();
+   materializationWaiters = /* @__PURE__ */ new Map();
+   replayQueue = [];
++  replacedTurnId = null;
+   activeLegacyActivities = /* @__PURE__ */ new Set();
+   /**
+    * Models that Codex reported for threads of this root before their spawn named them. The root turn end and the
+@@ -43435,6 +43426,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
     */
    appliedSettings = /* @__PURE__ */ new WeakSet();
    async handle(notification) {
@@ -161,7 +168,24 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
      if (notification.method === "thread/started") {
        const thread = notification.params.thread;
        const ofThisRoot = thread.parentThreadId === this.rootSessionId || thread.parentThreadId !== null && this.children.has(thread.parentThreadId) || this.spawnsInFlight.size > 0;
-@@ -43640,11 +43638,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43465,7 +43464,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+       const state = terminalStateFromTurn(notification.params.turn.status);
+       if (!state) return childTurn;
+       if (notification.params.threadId === this.rootSessionId) {
+-        if (state !== "completed") await this.finishOutstanding(state);
++        if (state !== "completed" && notification.params.turn.id !== this.replacedTurnId) await this.finishOutstanding(state);
+       } else {
+         if (this.pendingSpawns.has(notification.params.threadId)) {
+           this.finishPending(notification.params.threadId);
+@@ -43579,6 +43578,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+       const state = terminalStateFromTurn(notification.params.turn.status);
+       if (state === void 0) return [];
+       if (notification.params.threadId === this.rootSessionId && state !== "completed") {
++        if (notification.params.turn.id === this.replacedTurnId) return [];
+         return [...this.children.keys()].flatMap((threadId) => this.closingChildSession(threadId, state));
+       }
+       return this.closingChildSession(notification.params.threadId, state);
+@@ -43640,11 +43640,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
          return "timed_out";
        }
        const changed = await new Promise((resolve2) => {
@@ -175,7 +199,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
          const onAbort = () => {
            clearTimeout(timeout);
            this.waiters.delete(onChange);
-@@ -43737,7 +43735,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43737,7 +43737,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
        await this.session.update({
          sessionUpdate: "subagent_state_update",
          subagentSessionId: child.sessionId,
@@ -185,7 +209,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
        }, child.parentSessionId);
      } catch (error62) {
        if (child.terminalState === state) delete child.terminalState;
-@@ -43819,6 +43818,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43819,6 +43820,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
      if (previous && this.modelValue(previous.model) === this.modelValue(model.model)) return;
      await this.reportModel(threadId, child.sessionId);
    }
@@ -201,7 +225,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    takeEarlyModel(threadId) {
      const model = this.earlyThreadModels.get(threadId);
      this.earlyThreadModels.delete(threadId);
-@@ -46419,6 +46427,10 @@ ${params.turnId}`;
+@@ -46419,6 +46429,10 @@ ${params.turnId}`;
      const text = stream ? stream.flush(cwd) : renderAgentMessageText(item.text, cwd);
      return this.createAgentMessageText(text, item.id, threadId);
    }
@@ -212,7 +236,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    workingDirectory(threadId) {
      return threadId !== this.sessionState.sessionId && this.subagents instanceof StandardSubagentEventRouter ? this.subagents.workingDirectory(threadId, this.sessionState.cwd) : this.sessionState.cwd;
    }
-@@ -46599,7 +46611,7 @@ ${event.details}` : event.summary;
+@@ -46599,7 +46613,7 @@ ${event.details}` : event.summary;
          return this.renderer.render(this.subagents.legacyCollaborationCompleted(event.item));
        case "agentMessage":
          this.rememberAgentMessagePhase(event.item, event.threadId);
@@ -221,7 +245,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
        case "plan":
          return await this.createCompletedPlanEvent(event.item);
        case "contextCompaction":
-@@ -47033,6 +47045,10 @@ function sameNetworkAmendment(left, right) {
+@@ -47033,6 +47047,10 @@ function sameNetworkAmendment(left, right) {
  function commandDecisionOptions(params) {
    const decisions = parseAvailableCommandDecisions(params);
    if (!decisions) return void 0;
@@ -232,7 +256,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    const options = [];
    let networkIndex = 0;
    for (const decision of decisions) {
-@@ -47106,6 +47122,12 @@ function fileChangeDecisionOptions() {
+@@ -47106,6 +47124,12 @@ function fileChangeDecisionOptions() {
        "allow_always",
        "acceptForSession"
      ),
@@ -245,7 +269,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
      decisionOption(
        ApprovalOptionId.Cancel,
        "No, and tell Codex what to do differently",
-@@ -52544,12 +52566,18 @@ var AsyncQuestionClient = class {
+@@ -52544,12 +52568,18 @@ var AsyncQuestionClient = class {
    }
    /** Sends a reply through the shared queue. Only an accepted answer can start a turn. */
    async sendReply(text, startTurnWhenIdle) {
@@ -270,7 +294,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    }
    /** Tells the user that an answer was not sent, if the client supports notices. */
    async reportDroppedAnswer() {
-@@ -52574,6 +52602,23 @@ var AsyncQuestionElicitations = class {
+@@ -52574,6 +52604,23 @@ var AsyncQuestionElicitations = class {
    clientCapabilities;
    client;
    requests = /* @__PURE__ */ new Map();
@@ -294,7 +318,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    /** Opens the questions of a completed async message without waiting for an answer. */
    handleNotification(notification) {
      switch (notification.method) {
-@@ -52592,6 +52637,7 @@ var AsyncQuestionElicitations = class {
+@@ -52592,6 +52639,7 @@ var AsyncQuestionElicitations = class {
    dispose() {
      for (const request of this.requests.values()) request.abort();
      this.requests.clear();
@@ -302,7 +326,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    }
    ask(message) {
      if (!clientSupportsFormElicitation(this.clientCapabilities) || this.requests.has(message.id)) return;
-@@ -52613,6 +52659,7 @@ var AsyncQuestionElicitations = class {
+@@ -52613,6 +52661,7 @@ var AsyncQuestionElicitations = class {
        (error62) => logger.log("Async question closed without an answer", { sessionId: this.sessionId, error: error62 })
      ).finally(() => {
        if (this.requests.get(message.id) === pending) this.requests.delete(message.id);
@@ -310,7 +334,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
      });
    }
    async answer(message, questions, response) {
-@@ -54940,7 +54987,7 @@ var CodexBackgroundTasks = class {
+@@ -54940,7 +54989,7 @@ var CodexBackgroundTasks = class {
        if (item.type === "commandExecution") {
          const modelCommand = this.reportsStandard(sessionId) && (item.source === "agent" || item.source === "unifiedExecStartup");
          const processId = item.processId ?? null;
@@ -319,7 +343,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
          const task = this.remember(threadId, sessionId, {
            itemId: item.id,
            processId,
-@@ -56808,6 +56855,7 @@ You have been logged out. Please try again.`);
+@@ -56808,6 +56857,7 @@ You have been logged out. Please try again.`);
     */
    async trackSteerLanding(sessionState, event) {
      if (event.method === "turn/completed" && event.params.threadId === sessionState.sessionId) {
@@ -327,7 +351,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
        this.finishSteerLandings(sessionState.sessionId, event.params.turn.status === "interrupted", event.params.turn.id);
        return;
      }
-@@ -56825,6 +56873,16 @@ You have been logged out. Please try again.`);
+@@ -56825,6 +56875,16 @@ You have been logged out. Please try again.`);
        }
      }
    }
@@ -344,7 +368,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    finishSteerLandings(sessionId, cancelled, turnId) {
      for (const [messageId, entry] of this.pendingSteerLandings) {
        if (entry.sessionId === sessionId && (turnId === void 0 || entry.turnId === turnId)) {
-@@ -58232,6 +58290,60 @@ You have been logged out. Please try again.`);
+@@ -58232,6 +58292,65 @@ You have been logged out. Please try again.`);
        return this.applyCollaborationModeChange(sessionState, this.stringConfigValue(params));
      }
      this.changeLocalConfigOption(sessionState, params);
@@ -381,13 +405,18 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
 +      }
 +    };
 +    activePrompt.modeRestart = modeRestart;
++    this.keepSubagentsAfter(sessionState, turn.turnId);
 +    const accepted = await this.requestTurnInterrupt(sessionState, turn.threadId, turn.turnId, "Mode change");
 +    if (accepted) return;
 +    modeRestart.settle();
 +    if (sessionState.lastEndedTurnId === turn.turnId || activePrompt.cancelRequested) return;
 +    throw RequestError.internalError(void 0, "Codex did not end the turn that runs in the earlier mode");
 +  }
++  keepSubagentsAfter(sessionState, turnId) {
++    if (sessionState.subagents instanceof CodexSubagentEventRouter) sessionState.subagents.replacedTurnId = turnId;
++  }
 +  async replaceRuntimeTurnInMode(sessionState, activePrompt) {
++    this.keepSubagentsAfter(sessionState, sessionState.codexReportedRunningTurnId);
 +    const ended = await this.requestTurnInterrupt(sessionState, sessionState.sessionId, sessionState.codexReportedRunningTurnId, "Mode change");
 +    if (ended) await activePrompt.takeFollowUp?.(this.modeRestartRequest(sessionState, []), randomUUID5());
 +  }
@@ -405,7 +434,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    }
    changeLocalConfigOption(state, params, preferredEffort) {
      switch (params.configId) {
-@@ -58498,6 +58610,7 @@ You have been logged out. Please try again.`);
+@@ -58498,6 +58617,7 @@ You have been logged out. Please try again.`);
      logger.log("Steering session requested", { sessionId: params.sessionId, prompt: params.prompt });
      const sessionState = this.getSessionState(params.sessionId);
      this.assertSteerInputSupported(params, sessionState);
@@ -413,7 +442,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
      const activePrompt = this.activePrompts.get(params.sessionId);
      const mustWait = activePrompt !== void 0 && (activePrompt.cancelRequested || activePrompt.inputKind.kind === "codexTurnCommand" && (activePrompt.inputKind.name === "compact" || activePrompt.inputKind.name === "review"));
      const turnId = mustWait ? null : await this.getSteerableTurnId(sessionState);
-@@ -58509,8 +58622,17 @@ You have been logged out. Please try again.`);
+@@ -58509,8 +58629,17 @@ You have been logged out. Please try again.`);
          return { outcome: "injected" };
        }
      }
@@ -431,7 +460,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
    /**
     * Rejects a steering prompt whose content the active model cannot accept
     * (currently: image blocks on a text-only model).
-@@ -59675,6 +59797,9 @@ You have been logged out. Please try again.`);
+@@ -59675,6 +59804,9 @@ You have been logged out. Please try again.`);
        interactionSignal: interactionAbortController.signal,
        cancelRequested: false,
        currentTurn: null,
@@ -441,7 +470,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
        requestCancel: () => {
          interactionAbortController.abort();
          abortController.abort();
-@@ -59688,6 +59813,7 @@ You have been logged out. Please try again.`);
+@@ -59688,6 +59820,7 @@ You have been logged out. Please try again.`);
          if (this.activePrompts.get(sessionId) === activePrompt) {
            this.activePrompts.delete(sessionId);
          }
@@ -449,7 +478,18 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
          resolveCompletion();
        },
        clientCancelSignal,
-@@ -60189,6 +60315,10 @@ You have been logged out. Please try again.`);
+@@ -59924,8 +60057,9 @@ You have been logged out. Please try again.`);
+     const turnId = await pendingTurnStart.promise;
+     if (!turnId) {
+       logger.log(`${requestName} request rejected: no current turn`, { sessionId: sessionState.sessionId });
++      return turnId;
+     }
+-    return turnId;
++    return this.activePrompts.get(sessionState.sessionId)?.currentTurn?.turnId ?? turnId;
+   }
+   /** Offers ordinary input to the active turn; commands wait for their own execution slot. */
+   async steerOrWaitForV2Prompt(request, messageId, reservation, canSteer, signal) {
+@@ -60189,6 +60323,10 @@ You have been logged out. Please try again.`);
      sessionState.promptTokenUsage = null;
      sessionState.interruptTurnId = null;
      const activePrompt = this.trackActivePrompt(params.sessionId, this.availableCommands.classifyPrompt(params.prompt));
@@ -460,7 +500,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
      let pendingTurnStart = null;
      const ensurePendingTurnStart = () => {
        if (pendingTurnStart === null) {
-@@ -60347,6 +60477,7 @@ You have been logged out. Please try again.`);
+@@ -60347,6 +60485,7 @@ You have been logged out. Please try again.`);
            sessionState.currentTurnId = turnId;
            pendingTurnStart?.resolve(turnId);
            onTurnStarted?.();
@@ -468,7 +508,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
          },
          ...insertion === void 0 ? {} : {
            onCommandAccepted: () => {
-@@ -60423,7 +60554,7 @@ You have been logged out. Please try again.`);
+@@ -60423,7 +60562,7 @@ You have been logged out. Please try again.`);
        if (!sessionState.supportedInputModalities.includes("image") && params.prompt.some((b) => b.type === "image")) {
          throw RequestError.invalidRequest("The current model does not support image input");
        }
@@ -477,7 +517,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
        const serviceTier = resolveServiceTier(sessionState.speedTier, sessionState.currentModelSpeedTiers);
        this.beginPromptTokenUsage(sessionState);
        ensurePendingTurnStart();
-@@ -60461,6 +60592,7 @@ You have been logged out. Please try again.`);
+@@ -60461,6 +60600,7 @@ You have been logged out. Please try again.`);
                );
              }
              onTurnStarted?.();
@@ -485,7 +525,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
            },
            () => this.promptShouldStop(params.sessionId, activePrompt),
            insertion?.clientUserMessageId,
-@@ -60480,11 +60612,98 @@ You have been logged out. Please try again.`);
+@@ -60480,11 +60620,98 @@ You have been logged out. Please try again.`);
        if (turnCompleted === null) {
          return cancelledPromptResponse();
        }
@@ -587,7 +627,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
            this.throwIfSubagentWaitLost(appServerLost.signal, sessionState, promptGeneration);
            await promptClient.waitForSessionNotifications(params.sessionId);
          } else {
-@@ -60527,7 +60746,7 @@ You have been logged out. Please try again.`);
+@@ -60527,7 +60754,7 @@ You have been logged out. Please try again.`);
              promptClient,
              () => promptClient.sendPrompt(
                implementationRequest,
@@ -596,7 +636,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
                modelId,
                serviceTier,
                disableSummary,
-@@ -60544,6 +60763,7 @@ You have been logged out. Please try again.`);
+@@ -60544,6 +60771,7 @@ You have been logged out. Please try again.`);
                  sessionState.currentTurnId = turnId;
                  recoverableSessionFailure = sessionState.sessionFailure;
                  promptNotificationsActive = true;
@@ -604,7 +644,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707b
                },
                () => this.promptShouldStop(params.sessionId, activePrompt),
                implementationClientUserMessageId,
-@@ -60693,6 +60913,10 @@ You have been logged out. Please try again.`);
+@@ -60693,6 +60921,10 @@ You have been logged out. Please try again.`);
      throw this.recovery.errorForGeneration(generation);
    }
    /** The async questions of a session, created on first use. */
