@@ -20,6 +20,8 @@ About 3 minutes. Requires [Voice](voice.md) on Mac.
 
 Open **Live assistant** or click the recording title in Island. **On demand** waits for you. **Auto Q&A** drafts answers after questions from Others. Adjust **Pause** or switch to **Listen only**. Nothing sends automatically to participants.
 
+Choose **Suggest a reply** to draft a response to the latest speaker. Guide it with “Mention the migration timeline and keep it short,” to shape the draft. For a separate question, press Enter or use the arrow.
+
 Follow up across Island, desktop and [a paired phone](use-your-phone.md). **Phone only** hides the live panel on Mac. Check your screen share first.
 
 **Meeting chat** opens a separate conversation.

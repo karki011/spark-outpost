@@ -171,7 +171,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       }
       return;
     }
-    if (action.kind !== 'ask') return;
+    if (action.kind !== 'ask' && action.kind !== 'suggestReply') return;
     const before = revision;
     if (active === action.requestId || view.entries.some((item) => item.id === action.requestId))
       return;
@@ -184,7 +184,16 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       throw new BadRequestError('Switch to Assist before asking for a reply.');
     if (active || before !== revision)
       throw new BadRequestError('Wait for the current answer or cancel it first.');
-    begin(action.question, action.requestId);
+    const question =
+      action.kind === 'ask'
+        ? action.question
+        : [
+            'Draft a reply I can say to the latest question or comment from the other participants.',
+            action.guidance && 'Follow these instructions for the reply: ' + action.guidance,
+          ]
+            .filter(Boolean)
+            .join('\n');
+    begin(question, action.requestId);
   }
   return {
     id,

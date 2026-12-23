@@ -124,7 +124,7 @@ export function Answers({
               ? 'Listening for the full question…'
               : data.mode === 'listen'
                 ? 'Switch to On demand or Auto Q&A for suggestions.'
-                : 'Ask a question or choose Answer now.'}
+                : 'Ask a question or choose Suggest a reply.'}
           </div>
         )
       )}

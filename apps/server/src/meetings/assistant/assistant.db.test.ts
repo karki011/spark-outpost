@@ -55,6 +55,17 @@ it('shares replies across reconnects, deduplicates retries and deletes them with
   await deleteMeeting(t.db, t.workspaceId, id);
   expect((await assistant.state(id)).entries).toEqual([]);
 });
+it('combines reply guidance with the request to respond to the latest speaker', async () => {
+  await assistant.act(id, {
+    kind: 'suggestReply',
+    guidance: 'Mention Friday',
+    requestId: randomUUID(),
+  });
+  await answerCount(1);
+  const { question } = (await assistant.state(id)).entries[0]!;
+  expect(question).toContain('latest question or comment');
+  expect(question).toContain('Mention Friday');
+});
 it('debounces speech and stops pending automatic answers in listen mode', async () => {
   await assistant.act(id, { kind: 'configure', mode: 'auto', pauseMs: 450, phoneOnly: true });
   await appendLines(t.db, t.workspaceId, id, [line('When do we launch?')]);

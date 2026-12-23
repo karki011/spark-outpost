@@ -73,12 +73,17 @@ function Session({
   const showTabs = !hidden && page !== 'Stop' && page !== 'Screen';
   const request = data.screenRequested && !phone;
   const send = (action: AssistantAction) => act(action).catch(() => undefined);
-  function ask(question: string, typed = false) {
-    if (disabled || listening || !question.trim()) return;
+  function ask(question: string, intent: 'preset' | 'ask' | 'reply' = 'preset') {
+    if (disabled || listening || (intent !== 'reply' && !question.trim())) return;
     setPage('Assistant');
-    void act({ kind: 'ask', question: question.trim(), requestId: crypto.randomUUID() })
+    const requestId = crypto.randomUUID();
+    void act(
+      intent === 'reply'
+        ? { kind: 'suggestReply', guidance: question.trim(), requestId }
+        : { kind: 'ask', question: question.trim(), requestId },
+    )
       .then(() => {
-        if (typed) setDraft((current) => (current === question ? '' : current));
+        if (intent !== 'preset') setDraft((current) => (current === question ? '' : current));
       })
       .catch(() => undefined);
   }
@@ -290,13 +295,13 @@ function Session({
             className="mt-assist-row"
             onSubmit={(e) => {
               e.preventDefault();
-              ask(draft, true);
+              ask(draft, 'ask');
             }}
           >
             <input
               className="inp"
               aria-label="Ask about this meeting"
-              placeholder="Ask about this meeting…"
+              placeholder="Ask or guide a reply…"
               maxLength={4000}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -311,22 +316,27 @@ function Session({
               >
                 Cancel
               </button>
-            ) : draft.trim() ? (
-              <button key="ask" className="btn primary sm" disabled={pending} aria-label="Ask">
-                <ArrowUpIcon />
-              </button>
             ) : (
-              <button
-                key="answer"
-                className="btn soft sm"
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  ask('Suggest an answer to the latest question from the other participants.')
-                }
-              >
-                Answer now
-              </button>
+              <>
+                <button
+                  className="btn soft sm"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => ask(draft, 'reply')}
+                >
+                  Suggest a reply
+                </button>
+                {draft.trim() && (
+                  <button
+                    type="submit"
+                    className="btn primary sm"
+                    disabled={pending}
+                    aria-label="Ask"
+                  >
+                    <ArrowUpIcon />
+                  </button>
+                )}
+              </>
             )}
           </form>
         </>

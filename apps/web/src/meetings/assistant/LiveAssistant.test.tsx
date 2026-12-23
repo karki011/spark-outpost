@@ -66,6 +66,31 @@ function click(name: string) {
 }
 
 describe('Live meeting assistant', () => {
+  it.each(['phone', 'desktop', 'island'] as const)(
+    'uses typed guidance only for a suggested reply on %s',
+    async (surface) => {
+      const { actions } = await show(surface);
+      const input = screen.getByRole('textbox') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'Keep it short' } });
+      expect(screen.getByRole('button', { name: 'Ask' })).toBeTruthy();
+      click('Suggest a reply');
+      await waitFor(() => expect(input.value).toBe(''));
+      expect(actions()).toEqual([
+        {
+          id: MEETING_ID,
+          action: {
+            kind: 'suggestReply',
+            guidance: 'Keep it short',
+            requestId: expect.any(String),
+          },
+        },
+      ]);
+      click('Suggest a reply');
+      await waitFor(() =>
+        expect(actions()[1]).toMatchObject({ action: { kind: 'suggestReply', guidance: '' } }),
+      );
+    },
+  );
   it('keeps questions, transcript and context on the same meeting when asking from a phone', async () => {
     const { actions } = await show('phone');
     expect(screen.getByText('The design team')).toBeTruthy();

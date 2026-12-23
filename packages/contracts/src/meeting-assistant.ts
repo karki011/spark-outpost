@@ -18,6 +18,11 @@ export const assistantActionSchema = z.discriminatedUnion('kind', [
     question: z.string().trim().min(1).max(4000),
     requestId: z.uuid(),
   }),
+  z.strictObject({
+    kind: z.literal('suggestReply'),
+    guidance: z.string().trim().max(4000),
+    requestId: z.uuid(),
+  }),
   z.strictObject({ kind: z.literal('cancel') }),
   z.strictObject({ kind: z.literal('requestScreen') }),
   z.strictObject({ kind: z.literal('dismissScreen') }),
