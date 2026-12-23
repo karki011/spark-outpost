@@ -96,6 +96,7 @@ describe('updating an agent', () => {
     const agentId = await installKiro(h);
     h.outcome = signedOut;
     expect((await h.settled((await update(agentId)).install.id))?.install.state).toBe('failed');
+    await eventually(async () => !(await exists(h.folder('3.11.0'))));
 
     await updateCustomAgent(t.db, t.workspaceId, agentId, { probe: null });
     expect((await h.settled((await update(agentId)).install.id))?.install.state).toBe('done');
