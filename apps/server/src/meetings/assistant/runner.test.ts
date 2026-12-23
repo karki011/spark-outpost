@@ -12,7 +12,10 @@ vi.mock('../model-settings.ts', () => ({
     questionsOn: { provider: 'codex', model: null, modelLabel: null, effort: null },
   }),
 }));
-vi.mock('../../persistence/acp-v2-settings.ts', () => ({ acpV2Enabled: async () => false }));
+vi.mock('../../persistence/acp-v2-settings.ts', () => ({
+  acpV2Enabled: async () => false,
+  effectiveAcpV2: () => false,
+}));
 
 function scriptedRunner() {
   const log = join(mkdtempSync(join(tmpdir(), 'meeting-runner-')), 'methods.log');

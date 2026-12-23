@@ -402,11 +402,13 @@ export function createVoice(effects: VoiceEffects) {
       if (listens.active()) return { ok: false, error: 'busy' };
       if (file === undefined && effects.micStatus() !== 'granted')
         return { ok: false, error: 'mic_denied' };
+      const begun = listens.begin(owner);
       const ready = await ensureLoaded();
+      const wanted = begun() && !disposed && settings.enabled && !effects.locked();
       const afterLoad = holdFailure();
       if (afterLoad) return afterLoad;
       if (!ready) return NOT_READY;
-      if (disposed || !settings.enabled || effects.locked()) return { ok: false, error: 'invalid' };
+      if (!wanted) return { ok: false, error: 'invalid' };
       if (effects.meetingRecording()) return { ok: false, error: 'meeting' };
       if (listens.active()) return { ok: false, error: 'busy' };
       speaking = null;
@@ -457,6 +459,7 @@ export function createVoice(effects: VoiceEffects) {
     dropOwner(owner: number) {
       listens.cancelAll(owner);
       if (speaking?.owner === owner) hush();
+      pressQueued();
     },
 
     meetingState() {

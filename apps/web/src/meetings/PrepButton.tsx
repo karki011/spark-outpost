@@ -1,37 +1,41 @@
 import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
 import { useState } from 'react';
-import {
-  skipToken,
-  useIsMutating,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { meetingPrepSchema, type MeetingPrep } from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 import { classifyFile, uploadAttachment } from '../api/attachments.ts';
 import { ContextFields } from './ContextPane.tsx';
+import { useKeptDraft } from './use-kept-draft.ts';
 import { useMeetingStatus } from './use-meetings.ts';
 
 type Props = { eventKey: string; end: string };
 const prepKey = (eventKey: string) => ['meeting-prep', eventKey] as const;
 const saveKey = (eventKey: string) => ['meeting-prep-save', eventKey] as const;
+const uploadKey = (eventKey: string) => ['meeting-prep-upload', eventKey] as const;
+
+type PrepDraft = { id: string; prep: MeetingPrep };
 
 function usePrepDraft(eventKey: string) {
-  const client = useQueryClient();
-  const queryKey = ['meeting-prep-draft', eventKey];
-  const { data: draft } = useQuery<MeetingPrep | null>({
-    queryKey,
-    queryFn: skipToken,
-    initialData: null,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  const { draft, change } = useKeptDraft<PrepDraft>(['meeting-prep-draft', eventKey]);
+  const edit = (saved: MeetingPrep, next: (draft: MeetingPrep) => MeetingPrep) =>
+    change((current) => ({
+      id: current?.id ?? crypto.randomUUID(),
+      prep: next(current?.prep ?? saved),
+    }));
   return {
-    draft: draft ?? null,
-    change: (saved: MeetingPrep, edit: (draft: MeetingPrep) => MeetingPrep) =>
-      client.setQueryData<MeetingPrep | null>(queryKey, (current) => edit(current ?? saved)),
-    clear: () => client.setQueryData<MeetingPrep | null>(queryKey, null),
+    draft: draft?.prep ?? null,
+    change: edit,
+    begin: (saved: MeetingPrep) => edit(saved, (prep) => prep)?.id,
+    attach: (id: string | undefined, file: MeetingPrep['attachments'][number]) =>
+      change((current) =>
+        current && current.id === id
+          ? {
+              id: current.id,
+              prep: { ...current.prep, attachments: [...current.prep.attachments, file] },
+            }
+          : current,
+      ),
+    clear: () => change(() => null),
   };
 }
 
@@ -65,14 +69,17 @@ function Editor({
     },
   });
   const upload = useMutation({
+    mutationKey: uploadKey(eventKey),
     scope: { id: 'prep:' + eventKey },
+    onMutate: () => edits.begin(initial),
     mutationFn: async (file: File) => {
       const classified = classifyFile(file);
       if ('error' in classified) throw new Error(classified.error);
-      const added = await uploadAttachment(file, { mediaType: classified.mediaType });
-      setDraft((prev) => ({ ...prev, attachments: [...prev.attachments, added] }));
+      return uploadAttachment(file, { mediaType: classified.mediaType });
     },
+    onSuccess: (added, _file, draftId) => edits.attach(draftId, added),
   });
+  const uploading = useIsMutating({ mutationKey: uploadKey(eventKey) }) > 0;
   function field(key: 'goal' | 'userNotes') {
     return {
       value: draft[key],
@@ -108,7 +115,7 @@ function Editor({
       <button
         type="button"
         className="btn line sm"
-        disabled={started || save.isPending || upload.isPending}
+        disabled={started || save.isPending || uploading}
         onClick={() => save.mutate()}
       >
         {save.isPending ? 'Saving…' : 'Save context'}

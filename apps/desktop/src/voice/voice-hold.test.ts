@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { setup } from './voice-test-fixture.ts';
 
+type Voice = Awaited<ReturnType<typeof setup>>['voice'];
+
 async function holdScene(model = true) {
   const scene = await setup({ enabled: true, model });
   scene.view.target = true;
@@ -176,6 +178,32 @@ describe('Fn hold', () => {
     scene.voice.dropOwner(1);
     expect(scene.sent.at(-1)).toEqual({ owner: 1, event: { kind: 'cancelled', id: result.id } });
     expect((await scene.voice.listen(2, 'dictation', '', undefined)).ok).toBe(true);
+    scene.voice.dispose();
+  });
+
+  it.each([
+    ['its window reloads', (voice: Voice) => voice.dropOwner(1)],
+    ['the Mac locks', (voice: Voice) => voice.silence()],
+  ])('leaves the microphone off when %s while the model loads', async (_name, leave) => {
+    const scene = await holdScene();
+    const listen = scene.voice.listen(1, 'dictation', '', undefined);
+    leave(scene.voice);
+    await expect(listen).resolves.toEqual({ ok: false, error: 'invalid' });
+    expect(scene.sent).toEqual([]);
+    expect((await scene.voice.listen(2, 'dictation', '', undefined)).ok).toBe(true);
+    scene.voice.dispose();
+  });
+
+  it('starts a waiting hold when the window of the last one goes away', async () => {
+    const scene = await holdScene();
+    const result = await scene.voice.listen(1, 'dictation', '', undefined, scene.hold());
+    if (!result.ok) throw new Error('not listening');
+    scene.helper.send = () => '';
+    scene.key('key_up');
+    scene.key('key_down');
+    expect(scene.focused).toHaveLength(1);
+    scene.voice.dropOwner(1);
+    expect(scene.focused).toHaveLength(2);
     scene.voice.dispose();
   });
 

@@ -1,7 +1,8 @@
-import { skipToken, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { assistantViewSchema, type AssistantAction } from '@spark-outpost/contracts';
 import { z } from 'zod';
 import { ApiError, request } from '../api/client.ts';
+import { useKeptDraft } from './use-kept-draft.ts';
 
 const path = '/meeting-assistant';
 const REFUSED = new Set([401, 403, 404]);
@@ -54,18 +55,8 @@ export function useAssistant(meetingId?: string) {
 }
 
 export function useAssistantDraft(meetingId: string) {
-  const client = useQueryClient();
-  const queryKey = ['meeting-assistant-draft', meetingId];
-  const { data: draft } = useQuery({
-    queryKey,
-    queryFn: skipToken,
-    initialData: '',
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  const { draft, change } = useKeptDraft<string>(['meeting-assistant-draft', meetingId]);
   const setDraft = (next: string | ((current: string) => string)) =>
-    client.setQueryData<string>(queryKey, (current = '') =>
-      typeof next === 'function' ? next(current) : next,
-    );
+    void change((current) => (typeof next === 'function' ? next(current ?? '') : next));
   return [draft ?? '', setDraft] as const;
 }

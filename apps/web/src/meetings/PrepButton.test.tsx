@@ -5,6 +5,15 @@ import { afterEach, it, expect, vi } from 'vitest';
 import { mockFetch, newClient } from './meetings-test-support.tsx';
 import { PrepButton } from './PrepButton.tsx';
 
+const uploads = vi.hoisted(() => ({ finish: (_file: unknown): void => undefined }));
+vi.mock('../api/attachments.ts', async (original) => ({
+  ...(await original<object>()),
+  uploadAttachment: () =>
+    new Promise((resolve) => {
+      uploads.finish = resolve;
+    }),
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -97,6 +106,47 @@ it('keeps unsaved edits when the event closes or its recording starts', async ()
   );
   fireEvent.click(screen.getByText('Cancel preparation'));
   expect(screen.queryByLabelText('Goal')).toBeNull();
+});
+
+it('drops a file that finishes uploading after its preparation was cancelled', async () => {
+  mockFetch(({ path }) =>
+    path === '/meetings/status'
+      ? { supported: true, available: true, reason: null, recordingId: null }
+      : { goal: '', userNotes: '', attachments: [] },
+  );
+  const { container } = render(
+    <QueryClientProvider client={newClient()}>
+      <PrepButton eventKey="weekly@2030-01-01T12:00:00Z" end="2030-01-01T13:00:00Z" />
+    </QueryClientProvider>,
+  );
+  const attach = async (name: string) => {
+    await screen.findByLabelText('Goal');
+    const picker = container.querySelector('input[type=file]');
+    if (!picker) throw new Error('missing file picker');
+    fireEvent.change(picker, {
+      target: { files: [new File(['notes'], name, { type: 'text/plain' })] },
+    });
+    const save = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Save context' });
+    await waitFor(() => expect(save().disabled).toBe(true));
+    await waitFor(() => expect(uploads.finish).not.toBe(idle));
+    return () => {
+      uploads.finish({ id: crypto.randomUUID(), name, mediaType: 'text/plain', size: 5 });
+      uploads.finish = idle;
+      return waitFor(() => expect(save().disabled).toBe(false));
+    };
+  };
+  const idle = uploads.finish;
+  fireEvent.click(await screen.findByText('Prepare meeting'));
+  const finishOld = await attach('old.txt');
+  fireEvent.click(screen.getByText('Cancel preparation'));
+  fireEvent.click(await screen.findByText('Prepare meeting'));
+  fireEvent.change(await screen.findByLabelText('Goal'), { target: { value: 'Interview' } });
+  await finishOld();
+  expect(screen.queryByText('old.txt')).toBeNull();
+  const finishNew = await attach('new.txt');
+  await finishNew();
+  expect(await screen.findByText('new.txt')).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Goal').value).toBe('Interview');
 });
 
 it('allows preparation for another occurrence while recording', async () => {
