@@ -52,7 +52,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      focused: ${{ steps.pick.outputs.focused }}
       browser: ${{ steps.pick.outputs.browser }}
       shards: ${{ steps.pick.outputs.shards }}
       regular: ${{ steps.pick.outputs.regular }}
@@ -66,12 +65,9 @@ jobs:
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          SPARK_CI_FOCUSED: ${{ vars.SPARK_CI_FOCUSED }}
         run: pnpm exec tsx scripts/ci-plan.ts
 
   check:
-    needs: plan
     name: check
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-24.04
@@ -81,16 +77,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: pnpm check:static
-      - if: needs.plan.outputs.focused == 'true'
-        run: pnpm test apps/web/src scripts/test-selection.test.ts scripts/ci-plan.test.ts
-      - if: needs.plan.outputs.focused != 'true'
-        run: pnpm test
+      - run: pnpm check
 
   db:
     name: db (${{ matrix.shard }})
-    needs: plan
-    if: needs.plan.outputs.focused == 'false'
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -226,7 +217,6 @@ jobs:
             .changes.outputs.swift as $swift |
             (.changes | passed) and (.plan | passed) and (.check | passed) and
             (.web | expected($p.browser)) and (.browser | expected($p.browser)) and
-            ((.db.result == "success" and $p.focused == "false") or
-             (.db.result == "skipped" and $p.focused == "true")) and
+            (.db | passed) and
             (.swift | expected(if env.MANUAL == "true" then "true" else $swift end))
           ' <<< "$JOBS"
