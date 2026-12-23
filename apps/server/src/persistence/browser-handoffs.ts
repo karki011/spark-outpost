@@ -27,29 +27,46 @@ export async function endSignInWaitsFor(
   for (const { run_id } of rows) await endSignInWaits(db, run_id);
 }
 
-const OFFERED = `(m.status = 'queued' AND m.handed_at IS NOT NULL)`;
-const WITH_AGENT = `(m.status NOT IN ('queued', 'missed') OR ${OFFERED})`;
-const UNREAD = `(m.status = 'queued' AND m.handed_at IS NULL
-  AND m.delay IS DISTINCT FROM 'next_turn')`;
+type Whereabouts = 'unread' | 'deferred' | 'offered' | 'missed' | 'taken';
 
-async function sentToRun(db: Queryable, runId: string, which = 'true'): Promise<string[]> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT m.id FROM member_messages m JOIN runs r ON r.id = $1
+interface SentMessage {
+  id: string;
+  whereabouts: Whereabouts;
+}
+
+async function sentToRun(db: Queryable, runId: string): Promise<SentMessage[]> {
+  const { rows } = await db.query<SentMessage>(
+    `SELECT m.id, CASE
+         WHEN m.status = 'missed' THEN 'missed'
+         WHEN m.status <> 'queued' THEN 'taken'
+         WHEN m.handed_at IS NOT NULL THEN 'offered'
+         WHEN m.delay = 'next_turn' THEN 'deferred'
+         ELSE 'unread' END AS whereabouts
+     FROM member_messages m JOIN runs r ON r.id = $1
      WHERE m.run_id IN (r.id, r.parent_run_id) AND m.urgency = 'now'
-       AND NOT starts_with(m.body, $2) AND ${which}`,
+       AND NOT starts_with(m.body, $2)`,
     [runId, MAIN_AGENT_NOTE],
   );
-  return rows.map((row) => row.id);
+  return rows;
 }
 
-export interface KnownMessages {
-  read: readonly string[];
-  offered: readonly string[];
-}
+export type KnownMessages = ReadonlyMap<string, Whereabouts>;
 
 export async function messagesKnownTo(db: Queryable, runId: string): Promise<KnownMessages> {
-  const offered = await sentToRun(db, runId, OFFERED);
-  return { offered, read: await sentToRun(db, runId, `NOT ${UNREAD}`) };
+  const sent = await sentToRun(db, runId);
+  return new Map(sent.map(({ id, whereabouts }) => [id, whereabouts]));
+}
+
+function hasUnseenMessage(known: KnownMessages, current: KnownMessages): boolean {
+  const arrived = [...current].some(([id, now]) => {
+    const before = known.get(id);
+    return now === 'unread' || before === undefined || before === 'unread';
+  });
+  const cameBack = [...known].some(([id, before]) => {
+    const now = current.get(id);
+    return before === 'offered' && now !== 'offered' && now !== 'taken';
+  });
+  return arrived || cameBack;
 }
 
 export async function endSignInWaitIfMessaged(
@@ -63,13 +80,7 @@ export async function endSignInWaitIfMessaged(
        WHERE id = (SELECT conversation_id FROM runs WHERE id = $1) FOR SHARE`,
       [runId],
     );
-    const sent = await sentToRun(client, runId);
-    const unread = await sentToRun(client, runId, UNREAD);
-    const withAgent = await sentToRun(client, runId, WITH_AGENT);
-    const isNew = sent.some((id) => !known.read.includes(id) && !known.offered.includes(id));
-    const cameBack = known.offered.some((id) => !withAgent.includes(id));
-    if (unread.length > 0 || isNew || cameBack) {
-      await endSignInWaits(client, runId);
-    }
+    const current = await messagesKnownTo(client, runId);
+    if (hasUnseenMessage(known, current)) await endSignInWaits(client, runId);
   });
 }
