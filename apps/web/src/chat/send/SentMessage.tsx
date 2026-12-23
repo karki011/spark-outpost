@@ -12,7 +12,7 @@ interface SentMessageProps {
 }
 
 export function SentMessage({ message, handedTo }: SentMessageProps) {
-  const entrance = useContinuedEntrance(message);
+  const entrance = useContinuedEntrance(message.id);
   return (
     <div className="msg me" data-message-id={message.id} style={entrance}>
       <MessageAttachments attachments={message.attachments} />
