@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { CHANGED_INSTRUCTIONS_HEADING } from '../src/agents/acp/session-prompt.ts';
 import { CHAT_SUMMARY_HEADING } from '../src/workflow/session-brief.ts';
 import { HISTORY_TOOL_NOTE } from '../src/workflow/session-brief.ts';
 import { AGENT_COMPACTED_NOTE } from '../src/compaction/before-turn.ts';
@@ -43,7 +44,8 @@ describe('compaction at Automatic', { timeout: 60_000 }, () => {
     const prompts = promptsOf(h, sessions[0]!.session_id);
     expect(prompts.at(-2)).toMatch(/^\/compact Write the summary as a handoff/);
     expect(prompts.at(-2)).toContain('Your decisions');
-    expect(prompts.at(-1)?.startsWith(`${AGENT_COMPACTED_NOTE}\n\nWhat was the word?`)).toBe(true);
+    expect(prompts.at(-1)?.startsWith(CHANGED_INSTRUCTIONS_HEADING)).toBe(true);
+    expect(prompts.at(-1)).toContain(`${AGENT_COMPACTED_NOTE}\n\nWhat was the word?`);
     expect(await compactionsOf(h, id)).toEqual([
       expect.objectContaining({
         method: 'agent',

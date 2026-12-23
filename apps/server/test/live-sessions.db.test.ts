@@ -323,6 +323,28 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
     await settled(runId);
   });
 
+  it.each(['claude', 'codex'] as const)(
+    'tells %s its instructions again, once, after the session was compacted',
+    async (id) => {
+      agent = id;
+      begin();
+      const conversationId = await chat();
+      await say(conversationId, 'one');
+      await updateProfile(t.db, t.workspaceId, { agentInstructions: 'End every reply: Over.' });
+      await say(conversationId, 'two');
+      await say(conversationId, '#compacting');
+      await say(conversationId, 'four');
+      await say(conversationId, 'five');
+
+      const replies = (await getConversationDetail(t.db, conversationId))!.messages
+        .filter((message) => message.role === 'assistant')
+        .map((message) => message.content);
+      expect(replies.at(-2)).toContain(CHANGED_INSTRUCTIONS_HEADING);
+      expect(replies.at(-2)).toContain('End every reply: Over.');
+      expect(replies.at(-1)).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+    },
+  );
+
   it('records the agent continuing on its own as a run of its own', async () => {
     begin();
     const conversationId = await chat();

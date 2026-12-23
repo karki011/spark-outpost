@@ -5,7 +5,7 @@ import type { AgentDefinition } from './agents.ts';
 import { objectFields } from './object-fields.ts';
 
 export const CHANGED_INSTRUCTIONS_HEADING =
-  'Your standing instructions changed after this session started, and your system prompt still shows the earlier version. Follow this version instead; it replaces the earlier one:';
+  'These are your standing instructions as they are now. Your system prompt can still show an earlier version. Follow this version; it replaces any earlier one:';
 
 export function keepsFirstPrompt(definition: Pick<AgentDefinition, 'cli' | 'repoStyle'>): boolean {
   return definition.cli === 'claude' || definition.repoStyle === 'codex';

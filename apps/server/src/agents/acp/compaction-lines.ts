@@ -56,5 +56,6 @@ export function compactionOutputs(seen: CompactionSeen): ProviderOutput[] {
           { kind: 'step_finished', name: seen.line } as const,
         ]
       : []),
+    ...(seen.line === COMPACTED_LINE ? [{ kind: 'compacted' } as const] : []),
   ];
 }

@@ -224,9 +224,16 @@ export async function recordCompacted(
 ): Promise<void> {
   await db.query(
     `UPDATE provider_sessions SET context_used = $2, context_size = $3, compact_snoozed = false,
-            last_used_at = now()
+            prompt_hash = NULL, last_used_at = now()
      WHERE id = $1 AND closed_at IS NULL`,
     [id, context.used, context.size],
+  );
+}
+
+export async function forgetSessionPrompt(db: Queryable, id: string): Promise<void> {
+  await db.query(
+    'UPDATE provider_sessions SET prompt_hash = NULL WHERE id = $1 AND closed_at IS NULL',
+    [id],
   );
 }
 

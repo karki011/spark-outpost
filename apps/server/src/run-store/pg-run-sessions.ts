@@ -3,6 +3,7 @@ import type { Db } from '../persistence/db.ts';
 import {
   closeProviderSession,
   finishProviderSession,
+  forgetSessionPrompt,
   recordReportedCost,
   startProviderSession,
   type SessionStart,
@@ -49,6 +50,7 @@ export function pgRunSessions(db: Db): RunSessions {
     recordReportedCost: (rowId, costUsd) => recordReportedCost(db, rowId, costUsd),
     recordAppliedSettings: (rowId, applied) => recordAppliedSettings(db, rowId, applied),
     recordSessionCommands: (rowId, commands) => recordSessionCommands(db, rowId, commands),
+    forgetPrompt: (rowId) => forgetSessionPrompt(db, rowId),
     settleContext: (ownerRunId, used, compaction) =>
       settleContext(db, ownerRunId, used, compaction),
     finishSession: (rowId, finish) => finishProviderSession(db, rowId, finish),
