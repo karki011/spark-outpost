@@ -38,8 +38,10 @@ export interface DependencyLock {
 }
 
 export class DependencyLockBlocked extends Error {
-  constructor(readonly folder: string) {
-    super(`Could not write to ${folder}`);
+  constructor(folder: string) {
+    super(
+      `Spark could not take its lock in ${folder}. Another program may be using that folder, or Spark may not be allowed to write there.`,
+    );
   }
 }
 

@@ -6,8 +6,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../persistence/db.ts';
 import type { DepsOptions, DepsPrep } from './worktree-deps.ts';
-import { dependencyJobs, type DepsEnded } from './dependency-jobs.ts';
-import { takeDependencyFailure } from './dependency-failure.ts';
+import { blockedDependencies, dependencyJobs, type DepsEnded } from './dependency-jobs.ts';
 import { pendingDir } from './dependency-lock.ts';
 
 vi.mock('node:fs/promises', { spy: true });
@@ -189,8 +188,8 @@ describe('dependency preparation behind a Terminal session', () => {
     expect(ended).toHaveLength(1);
   });
 
-  it('gives up with the folder to check when the lock is refused and nobody holds it', async () => {
-    const { prepare } = held();
+  it('gives up when the lock is refused and nobody holds it, and tries again on the next start', async () => {
+    const { prepare, calls, release } = held();
     const deps = dependencyJobs({ prepare, blockedLimitMs: 300 });
     const refused = vi
       .spyOn(files, 'rename')
@@ -199,10 +198,17 @@ describe('dependency preparation behind a Terminal session', () => {
     expect(refused.mock.calls.length).toBeGreaterThan(3);
     refused.mockRestore();
     expect(outcome).toBe('failed');
-    expect(prep?.note).toContain(`cannot write to ${dirname(marker)}`);
+    expect(prep?.note).toContain(`could not take its lock in ${dirname(marker)}`);
     expect(deps.status(CHAT)).toMatchObject({ state: 'failed', note: prep?.note });
     expect(prepare).not.toHaveBeenCalled();
-    expect(await takeDependencyFailure(copy)).toMatchObject({ note: prep?.note });
+    expect(await blockedDependencies(copy)).toBe(true);
+
+    const again = deps.start(CHAT, { main, copy });
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    release(prepared);
+    expect(await again).toMatchObject({ outcome: 'prepared' });
+    expect(await blockedDependencies(copy)).toBe(false);
+    expect(deps.status(CHAT)).toBeNull();
   });
 
   it('waits past that limit for an install that is really running', async () => {

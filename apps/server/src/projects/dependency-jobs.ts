@@ -75,7 +75,7 @@ type Ended = Omit<DepsResult, 'ms'>;
 const FAILED = 'Dependencies could not be prepared in this session’s worktree.';
 const STAGING_DIR = 'staging';
 const LOCK_POLL_MS = 250;
-const BLOCKED_LIMIT_MS = 5_000;
+const BLOCKED_LIMIT_MS = 30_000;
 const NOTHING: Ended = { outcome: 'nothing', prep: null };
 const STOPPED: Ended = { outcome: 'stopped', prep: null };
 
@@ -95,10 +95,6 @@ function installNews(): InstallNews {
   };
 }
 
-function blockedNote(folder: string): string {
-  return `${FAILED} Spark cannot write to ${folder}. Check that folder’s permissions.`;
-}
-
 function failedPrep(ms: number, note = FAILED): DepsPrep {
   return {
     method: 'skipped',
@@ -114,6 +110,11 @@ export async function markUnfinishedDependencies(copy: string): Promise<void> {
   if (!(await exists(path.join(copy, 'package.json')))) return;
   const pending = await pendingDir(copy);
   if (pending) await mkdir(pending, { recursive: true });
+}
+
+export async function blockedDependencies(copy: string): Promise<boolean> {
+  const pending = await pendingDir(copy);
+  return pending !== null && (await exists(pending)) && (await dependencyFailure(pending)) !== null;
 }
 
 export async function unfinishedDependencies(copy: string): Promise<boolean> {
@@ -247,7 +248,10 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
       throw error;
     });
     if (taken instanceof DependencyLockBlocked) {
-      return settled(owner, pending, failedPrep(now() - from, blockedNote(taken.folder)));
+      const prep = failedPrep(now() - from, `${FAILED} ${taken.message}`);
+      await saveDependencyFailure(pending, prep).catch(() => undefined);
+      show(owner, { state: 'failed', step: null, note: prep.note });
+      return { outcome: 'failed', prep };
     }
     const { lock, waited } = taken;
     if (!lock) return STOPPED;

@@ -8,6 +8,7 @@ import { primaryChatWorktree } from '../src/persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { getRun } from '../src/persistence/runs.ts';
 import { releaseConversation } from '../src/projects/chat-worktree-cleanup.ts';
+import { saveDependencyFailure } from '../src/projects/dependency-failure.ts';
 import { dependencyJobs, markUnfinishedDependencies } from '../src/projects/dependency-jobs.ts';
 import { pendingDir } from '../src/projects/dependency-lock.ts';
 import type { DepsOptions, DepsPrep } from '../src/projects/worktree-deps.ts';
@@ -171,6 +172,25 @@ describe('the first prompt in a new worktree', { timeout: 60_000 }, () => {
       expect((await driveToEnd(t, conversationId, runId)).run.status).toBe('succeeded');
     },
   );
+
+  it('waits, and says why, on the message after one whose lock was refused', async () => {
+    const { conversationId, runId } = await send();
+    await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 20_000 });
+    release(prepared);
+    await driveToEnd(t, conversationId, runId);
+    const pending = await marker(conversationId);
+    await mkdir(pending, { recursive: true });
+    await saveDependencyFailure(pending, failed);
+
+    const again = await send(BUILD, conversationId);
+    await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 20_000 });
+    expect(await promptText(again.runId)).toBe('[]');
+    release(failed);
+    await driveToEnd(t, conversationId, again.runId);
+    expect(await stepNames(conversationId, again.runId)).toContainEqual(
+      expect.stringContaining(failed.note!),
+    );
+  });
 
   it('waits when git does not ignore node_modules, so the install is not the agent’s change', async () => {
     await writeFile(join(root, '.gitignore'), 'dist\n');

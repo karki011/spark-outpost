@@ -2,6 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import {
+  DependencyLockBlocked,
   exists,
   pendingDir,
   stopPreparing,
@@ -43,12 +44,18 @@ async function saveSwitch(pending: string, change: DependencySwitch): Promise<vo
 }
 
 async function lockAfterStopping(copy: string, pending: string): Promise<DependencyLock> {
+  let refused = new Error(STILL_PREPARING);
   for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt += 1) {
     await stopPreparing(copy);
-    const lock = await takeDependencyLock(pending);
-    if (lock) return lock;
+    try {
+      const lock = await takeDependencyLock(pending);
+      if (lock) return lock;
+    } catch (error) {
+      if (!(error instanceof DependencyLockBlocked)) throw error;
+      refused = error;
+    }
   }
-  throw new Error(STILL_PREPARING);
+  throw refused;
 }
 
 export async function switchFiles(

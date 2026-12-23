@@ -5,6 +5,7 @@ import { latestTopRunId } from '../persistence/runs.ts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
 import {
+  blockedDependencies,
   unfinishedDependencies,
   type DependencyJobs,
   type DepsJob,
@@ -51,6 +52,7 @@ async function nodeModulesIgnored(main: string, copy: string): Promise<boolean> 
 export async function canPrepareBehind({ main, copy }: DepsJob): Promise<boolean> {
   return (
     !(await switchedDependencies(copy)) &&
+    !(await blockedDependencies(copy)) &&
     (await sameLockfile(main, copy)) &&
     (await nodeModulesIgnored(main, copy))
   );
