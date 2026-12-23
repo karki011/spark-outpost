@@ -13,16 +13,13 @@ import {
 import { SHORTCUT_INVALID, SHORTCUT_TAKEN } from '../companion.ts';
 import { isAccelerator } from '../companion-settings.ts';
 import type { VoiceEffects } from './voice-effects.ts';
+import { createListens } from './listens.ts';
+import { meetingBlocker } from './meeting-readiness.ts';
 import { createModelStore, removeRetiredModels } from './model-store.ts';
 
 export type SettingsPatch = Partial<Pick<VoiceSettings, 'speakAnswers' | 'shortcutMode' | 'hold'>>;
 
 const NOT_READY: VoiceListenResult = { ok: false, error: 'model_missing' };
-
-const MEETING_NEEDS_HELPER = 'This build of Spark Outpost cannot record meetings.';
-const MEETING_NEEDS_VOICE = 'Turn on Voice in Settings → Voice to record meetings.';
-const MEETING_NEEDS_MODEL =
-  'Voice is still getting its speech model. Settings → Voice shows its download.';
 
 export function createVoice(effects: VoiceEffects) {
   const { helper } = effects;
@@ -34,13 +31,13 @@ export function createVoice(effects: VoiceEffects) {
   let watchRevision = 0;
   let binding = false;
   let crashedHold: string | undefined;
-  let held: { token: string; listen?: string } | null = null;
+  let held: { token: string; listen?: string; queued?: boolean } | null = null;
   let fnPressedAt = 0;
   let fnTaken = false;
   let inputMonitoring = false;
   let accessibility = false;
   let fnSetting: VoiceFnSetting = 'emoji';
-  const listens = new Map<string, number>();
+  const listens = createListens(effects);
   let speaking: { id: string; owner: number } | null = null;
   let disposed = false;
 
@@ -69,6 +66,9 @@ export function createVoice(effects: VoiceEffects) {
     language: effects.language,
   });
   const publish = () => effects.changed(snapshot());
+
+  const meetingReason = (model: boolean) =>
+    meetingBlocker({ helper: effects.helperExists(), enabled: settings.enabled, model });
 
   const commit = (next: VoiceSettings) => {
     settings = next;
@@ -189,27 +189,38 @@ export function createVoice(effects: VoiceEffects) {
   const finishFetch = async () => {
     const outcome = await store.download(settings.model);
     if (outcome !== 'ready') return;
-    if (settings.enabled && listens.size === 0) await ensureLoaded();
+    if (settings.enabled && !listens.active()) await ensureLoaded();
     publish();
+  };
+
+  const sendPress = () => {
+    const event: VoiceEvent = { kind: 'press', ...(held && { holdId: held.token }) };
+    if (!effects.sendFocused(event)) effects.sendIsland(event);
   };
 
   const press = (hold = false) => {
     if (!settings.enabled || effects.locked()) return;
-    const active = [...listens.keys()].at(-1);
-    if (active) {
-      helper.send({ op: 'stop', id: active });
+    const active = listens.latest();
+    if (active && hold && listens.stopping(active)) {
+      held = { token: randomUUID(), queued: true };
       return;
     }
+    if (active) return listens.stop(active);
     hush();
     held = hold ? { token: randomUUID() } : null;
-    const event: VoiceEvent = { kind: 'press', ...(held && { holdId: held.token }) };
-    if (!effects.sendFocused(event)) effects.sendIsland(event);
+    sendPress();
+  };
+
+  const pressQueued = () => {
+    if (!held?.queued || listens.active()) return;
+    held = { token: held.token };
+    sendPress();
   };
 
   const release = () => {
     const id = held?.listen;
     held = null;
-    if (id && listens.has(id)) helper.send({ op: 'stop', id });
+    if (id) listens.stop(id);
   };
 
   const hush = () => {
@@ -244,9 +255,14 @@ export function createVoice(effects: VoiceEffects) {
       effects.sendTo(owner, { kind: 'spoken', id, interrupted: message.event === 'interrupted' });
       return;
     }
-    const owner = listens.get(id);
+    const owner = listens.owner(id);
     if (owner === undefined) return;
     const send = (event: VoiceEvent) => effects.sendTo(owner, event);
+    const end = (event: VoiceEvent) => {
+      listens.end(id);
+      send(event);
+      pressQueued();
+    };
     switch (message.event) {
       case 'level':
         return send({ kind: 'level', id, level: message.level });
@@ -255,14 +271,11 @@ export function createVoice(effects: VoiceEffects) {
       case 'partial':
         return send({ kind: 'partial', id, text: message.text });
       case 'final':
-        listens.delete(id);
-        return send({ kind: 'final', id, text: message.text, reason: message.reason });
+        return end({ kind: 'final', id, text: message.text, reason: message.reason });
       case 'cancelled':
-        listens.delete(id);
-        return send({ kind: 'cancelled', id });
+        return end({ kind: 'cancelled', id });
       case 'error':
-        listens.delete(id);
-        return send({ kind: 'error', id, error: message.error });
+        return end({ kind: 'error', id, error: message.error });
       default:
         return undefined;
     }
@@ -270,12 +283,10 @@ export function createVoice(effects: VoiceEffects) {
 
   helper.onMessage(route);
   helper.onExit(() => {
-    crashedHold = held?.token;
+    if (held) crashedHold = held.token;
     loaded = null;
-    for (const [id, owner] of listens)
-      effects.sendTo(owner, { kind: 'error', id, error: 'failed' });
     held = null;
-    listens.clear();
+    listens.failAll();
     speaking = null;
     watchId = null;
     watchRevision++;
@@ -335,7 +346,7 @@ export function createVoice(effects: VoiceEffects) {
       commit({ ...settings, enabled: false });
       const downloading = store.downloading();
       if (downloading !== null) store.cancel(downloading);
-      for (const id of listens.keys()) helper.send({ op: 'cancel', id });
+      listens.cancelAll();
       hush();
       await applyKeys();
       helper.kill();
@@ -388,7 +399,7 @@ export function createVoice(effects: VoiceEffects) {
       if (file !== undefined && (!effects.allowFileInput || typeof file !== 'string'))
         return { ok: false, error: 'file_input_off' };
       if (effects.meetingRecording()) return { ok: false, error: 'meeting' };
-      if (listens.size > 0) return { ok: false, error: 'busy' };
+      if (listens.active()) return { ok: false, error: 'busy' };
       if (file === undefined && effects.micStatus() !== 'granted')
         return { ok: false, error: 'mic_denied' };
       const ready = await ensureLoaded();
@@ -397,11 +408,11 @@ export function createVoice(effects: VoiceEffects) {
       if (!ready) return NOT_READY;
       if (disposed || !settings.enabled || effects.locked()) return { ok: false, error: 'invalid' };
       if (effects.meetingRecording()) return { ok: false, error: 'meeting' };
-      if (listens.size) return { ok: false, error: 'busy' };
+      if (listens.active()) return { ok: false, error: 'busy' };
       speaking = null;
       const id = randomUUID();
       if (held && holdId === held.token) held.listen = id;
-      listens.set(id, owner);
+      listens.add(id, owner);
       helper.send(
         {
           op: 'listen',
@@ -416,19 +427,18 @@ export function createVoice(effects: VoiceEffects) {
     },
 
     stop(owner: number, id: unknown) {
-      if (typeof id === 'string' && listens.get(id) === owner) helper.send({ op: 'stop', id });
+      if (typeof id === 'string' && listens.owner(id) === owner) listens.stop(id);
     },
 
     cancel(owner: number, id: unknown) {
-      if (typeof id !== 'string' || listens.get(id) !== owner) return;
-      listens.delete(id);
-      helper.send({ op: 'cancel', id });
-      effects.sendTo(owner, { kind: 'cancelled', id });
+      if (typeof id !== 'string' || listens.owner(id) !== owner) return;
+      listens.cancel(id);
+      pressQueued();
     },
 
     speak(owner: number, text: unknown): string | null {
       if (!settings.enabled || !settings.speakAnswers || effects.voiceOver()) return null;
-      if (typeof text !== 'string' || text.trim() === '' || listens.size > 0) return null;
+      if (typeof text !== 'string' || text.trim() === '' || listens.active()) return null;
       const id = randomUUID();
       speaking = { id, owner };
       helper.send({ op: 'speak', text: text.slice(0, 4_000) }, id);
@@ -440,34 +450,32 @@ export function createVoice(effects: VoiceEffects) {
 
     silence() {
       held = null;
-      for (const [id, owner] of [...listens]) {
-        listens.delete(id);
-        helper.send({ op: 'cancel', id });
-        effects.sendTo(owner, { kind: 'cancelled', id });
-      }
+      listens.cancelAll();
       hush();
+    },
+
+    dropOwner(owner: number) {
+      listens.cancelAll(owner);
+      if (speaking?.owner === owner) hush();
     },
 
     meetingState() {
-      if (!effects.helperExists()) return { available: false, reason: MEETING_NEEDS_HELPER };
-      if (!settings.enabled) return { available: false, reason: MEETING_NEEDS_VOICE };
-      if (store.state(settings.model).state !== 'ready') {
-        return { available: false, reason: MEETING_NEEDS_MODEL };
-      }
-      return { available: true, reason: null };
+      const reason = meetingReason(store.state(settings.model).state === 'ready');
+      return { available: reason === null, reason };
     },
 
     async prepareMeeting(): Promise<string | null> {
-      if (!effects.helperExists()) return MEETING_NEEDS_HELPER;
-      if (!settings.enabled) return MEETING_NEEDS_VOICE;
-      if (listens.size > 0) return 'Voice is listening. Start the meeting when it is done.';
+      const reason = meetingReason(true);
+      if (reason) return reason;
+      if (listens.active()) return 'Voice is listening. Start the meeting when it is done.';
       hush();
-      return (await ensureLoaded()) ? null : MEETING_NEEDS_MODEL;
+      return meetingReason(await ensureLoaded());
     },
 
     pressIsland(holdId?: unknown) {
-      if (!settings.enabled || listens.size > 0 || effects.locked() || disposed) return;
-      if (holdId !== undefined && (!held || held.token !== holdId || held.listen)) return;
+      if (!settings.enabled || listens.active() || effects.locked() || disposed) return;
+      const waiting = held !== null && held.token === holdId && !held.listen;
+      if (holdId !== undefined && holdId !== crashedHold && !waiting) return;
       effects.sendIsland({ kind: 'press', ...(typeof holdId === 'string' && { holdId }) });
     },
 

@@ -41,6 +41,33 @@ describe('Fn hold', () => {
     scene.voice.dispose();
   });
 
+  it('keeps the failure when the helper exits again before listen is called', async () => {
+    const scene = await holdScene();
+    const token = scene.hold();
+    scene.helper.kill();
+    await scene.voice.resumeKeys();
+    scene.helper.kill();
+    await expect(scene.voice.listen(1, 'dictation', '', undefined, token)).resolves.toEqual({
+      ok: false,
+      error: 'failed',
+    });
+    scene.voice.dispose();
+  });
+
+  it('sends an interrupted hold to the Island, which reports the failure', async () => {
+    const scene = await holdScene();
+    const token = scene.hold();
+    scene.helper.kill();
+    scene.voice.pressIsland(token);
+    expect(scene.island).toEqual([{ kind: 'press', holdId: token }]);
+    await expect(scene.voice.listen(1, 'dictation', '', undefined, token)).resolves.toEqual({
+      ok: false,
+      error: 'failed',
+    });
+    expect(scene.sent).toEqual([]);
+    scene.voice.dispose();
+  });
+
   it('reports a helper exit while the key is still down', async () => {
     const scene = await holdScene();
     const token = scene.hold();
@@ -97,6 +124,58 @@ describe('Fn hold', () => {
     await scene.voice.listen(1, 'dictation', '', undefined, token);
     await scene.voice.resumeKeys();
     expect(scene.sent.at(-1)).toMatchObject({ event: { kind: 'final', reason: 'stopped' } });
+    scene.voice.dispose();
+  });
+
+  it('starts a hold made while the last one is still being transcribed', async () => {
+    const scene = await holdScene();
+    const first = scene.hold();
+    const result = await scene.voice.listen(1, 'dictation', '', undefined, first);
+    if (!result.ok) throw new Error('not listening');
+    const send = scene.helper.send;
+    const stops: string[] = [];
+    scene.helper.send = (request, id) => {
+      if (request.op !== 'stop') return send(request, id);
+      stops.push(request.id);
+      return request.id;
+    };
+    scene.key('key_up');
+    scene.key('key_down');
+    expect(stops).toEqual([result.id]);
+    expect(scene.focused).toHaveLength(1);
+    send({ op: 'stop', id: result.id });
+    const next = scene.focused.at(-1);
+    expect(scene.focused).toHaveLength(2);
+    if (next?.kind !== 'press' || !next.holdId) throw new Error('missing hold');
+    expect(next.holdId).not.toBe(first);
+    const second = await scene.voice.listen(1, 'dictation', '', undefined, next.holdId);
+    expect(second.ok).toBe(true);
+    scene.voice.dispose();
+  });
+
+  it('forgets a waiting hold when the key goes up first', async () => {
+    const scene = await holdScene();
+    const result = await scene.voice.listen(1, 'dictation', '', undefined, scene.hold());
+    if (!result.ok) throw new Error('not listening');
+    const send = scene.helper.send;
+    scene.helper.send = () => '';
+    scene.key('key_up');
+    scene.key('key_down');
+    scene.key('key_up');
+    send({ op: 'stop', id: result.id });
+    expect(scene.focused).toHaveLength(1);
+    scene.voice.dispose();
+  });
+
+  it('stops the microphone when the window that asked for it goes away', async () => {
+    const scene = await holdScene();
+    const result = await scene.voice.listen(1, 'dictation', '', undefined);
+    if (!result.ok) throw new Error('not listening');
+    scene.voice.dropOwner(2);
+    expect(scene.sent.some(({ event }) => event.kind === 'cancelled')).toBe(false);
+    scene.voice.dropOwner(1);
+    expect(scene.sent.at(-1)).toEqual({ owner: 1, event: { kind: 'cancelled', id: result.id } });
+    expect((await scene.voice.listen(2, 'dictation', '', undefined)).ok).toBe(true);
     scene.voice.dispose();
   });
 

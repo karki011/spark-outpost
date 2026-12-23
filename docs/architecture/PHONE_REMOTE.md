@@ -91,8 +91,6 @@ Pairing again (the claim reads the device cookie the phone still carries; every 
 - No cookie, or one this Mac does not know: a new row. Names are never merged, because two phones can share one. The device list marks an older row as `duplicateOf` the newest row with the same name (trimmed, any case) while the older one holds no open stream; the Phone page labels it "Not seen since" and offers **Remove old entry**, which is a revoke.
 - The Devices card lists rows that can connect. Revoked and replaced rows sit behind an "N removed" toggle.
 
-**Live meeting assistant.** Only the host can grant **Use the live meeting assistant** under **Permissions → High risk**. This switch applies to every paired device and defaults off, including existing pairings (migration 0381). With it on, **More → Meeting assistant** reads the active meeting via `GET /api/meeting-assistant` (recent transcript, live words, goal, notes, attachment names and answers). `POST /api/meeting-assistant` checks the active ID for each question, mode or pause change, cancel, screenshot request and recording stop. A screenshot still needs review and approval on the host. Starting a recording, file uploads, all `/api/meetings` routes, meeting history and changes to phone-only display remain host-only. Revocation blocks the next request.
-
 Decisions the plan left open:
 
 - The phone polls rather than holding one request open, so a dropped mobile connection does not lose the pairing.
@@ -130,7 +128,7 @@ When the pairing page is shown, a `pairing_page_shown` audit row records why: `m
 
 `apps/server/src/remote/route-rules.ts` is the single list. Each `METHOD /path` is `always`, `never`, `pairing` (the two unauthenticated pairing calls), `passkey` (the two unauthenticated passkey sign-in calls, refused when their switch is off) or the name of a switch. Matching mirrors the router (any case, trailing slash, `HEAD` as `GET`); when two patterns fit one path every one of them must allow it; a path with no rule is refused. `apps/server/test/remote-policy.db.test.ts` walks the routes the app registers and fails when one has no rule, or a rule has no route.
 
-**Live meeting assistant.** Only the host can grant **Use the live meeting assistant** under **Permissions → High risk**. This switch applies to every paired device and defaults off, including existing pairings (migration 0381). With it on, **More → Meeting assistant** reads the active meeting via `GET /api/meeting-assistant` (recent transcript, live words, goal, notes, attachment names and answers). `POST /api/meeting-assistant` checks the active ID for each question, mode or pause change, cancel, screenshot request and recording stop. A screenshot still needs review and approval on the host. Starting a recording, file uploads, all `/api/meetings` routes, meeting history and changes to phone-only display remain host-only. Revocation blocks the next request.
+**Live meeting assistant.** Only the host can grant **Use the live meeting assistant** under **Permissions → High risk**. This switch applies to every paired device and defaults off, including existing pairings (migration 0381). With it on, **More → Meeting assistant** reads the active meeting via `GET /api/meeting-assistant` (recent transcript, live words, goal, notes, attachment names and answers). `POST /api/meeting-assistant` checks the active ID for each question, mode or pause change, cancel, screenshot request and recording stop. A screenshot still needs review and approval on the host. Starting a recording, file uploads, all `/api/meetings` routes, meeting history and changes to phone-only display remain host-only. Attachments come as names without their ids, so a phone cannot open the files. Revocation blocks the next request.
 
 Decisions the plan left open:
 
@@ -289,8 +287,6 @@ A left-bar entry named Phone, directly above Settings, opening a full page (`app
 - Opened on a paired phone, the page is read-only apart from **Passkey** (saved passkeys and "Save a passkey for this phone"): connected, this device, what it can do, "Change these on your Mac". The app also offers the passkey once in a dismissible notice.
 
 The server-rendered pairing page mirrors the stages (enter, waiting, paired, ended) with the same blob as inline SVG under its nonce.
-
-**Live meeting assistant.** Only the host can grant **Use the live meeting assistant** under **Permissions → High risk**. This switch applies to every paired device and defaults off, including existing pairings (migration 0381). With it on, **More → Meeting assistant** reads the active meeting via `GET /api/meeting-assistant` (recent transcript, live words, goal, notes, attachment names and answers). `POST /api/meeting-assistant` checks the active ID for each question, mode or pause change, cancel, screenshot request and recording stop. A screenshot still needs review and approval on the host. Starting a recording, file uploads, all `/api/meetings` routes, meeting history and changes to phone-only display remain host-only. Revocation blocks the next request.
 
 Decisions the plan left open:
 

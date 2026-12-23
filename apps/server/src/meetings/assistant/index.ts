@@ -98,6 +98,13 @@ function liveMeeting(
       if (token !== revision) throw new Error('Reply cancelled');
       return rows[0];
     });
+    if (saved && token !== revision) {
+      await db.query(
+        'DELETE FROM meeting_assistant_answers WHERE meeting_id=$1 AND request_id=$2',
+        [id, requestId],
+      );
+      return;
+    }
     if (saved) {
       view.entries = [
         ...view.entries,
@@ -109,7 +116,9 @@ function liveMeeting(
   function begin(question: string, requestId: string, guidance?: string, autoKey?: string) {
     if (closed || active)
       throw new BadRequestError('This meeting is unavailable or already drafting a reply.');
+    const waiting = timer !== undefined || pending;
     clearPause();
+    pending = waiting;
     const token = ++revision;
     active = requestId;
     view.busy = true;
@@ -219,9 +228,10 @@ function liveMeeting(
     partial() {
       if (timer || pending) schedule();
     },
-    close() {
+    async close() {
       closed = true;
       cancel();
+      await runner.closed();
     },
   };
 }
@@ -230,18 +240,19 @@ export function createAssistant(db: Db, workspaceId: string, deps: Dependencies)
   let live: ReturnType<typeof liveMeeting> | null = null;
   function start(id: string, initialSeq: number) {
     if (live?.id === id) return;
-    live?.close();
+    void live?.close();
     live = liveMeeting(db, workspaceId, id, deps, initialSeq);
   }
-  function shutdown() {
-    live?.close();
+  async function shutdown() {
+    const ending = live?.close();
     live = null;
+    await ending;
   }
   return {
     start,
     shutdown,
     end(id: string) {
-      if (live?.id === id) shutdown();
+      if (live?.id === id) void shutdown();
     },
     partial(id: string) {
       if (live?.id === id) live.partial();

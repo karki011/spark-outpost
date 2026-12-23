@@ -180,7 +180,10 @@ export function useDictation(onText: (text: string) => void, scope: string) {
     active,
     cancel,
     finish,
-    toggle: (holdId?: string) =>
-      state.phase === 'idle' ? void start(holdId) : state.phase === 'starting' ? cancel() : stop(),
+    toggle: (holdId?: string) => {
+      if (state.phase === 'starting') cancel();
+      else if (state.phase === 'idle' || current.current === null) void start(holdId);
+      else stop();
+    },
   };
 }

@@ -26,6 +26,7 @@ function usePolishKey(polish: Polish, focused: boolean) {
       const current = latest.current;
       if (event.key === 'Escape' && current.state.phase === 'working') {
         event.preventDefault();
+        event.stopPropagation();
         current.stop();
         return;
       }
@@ -33,8 +34,8 @@ function usePolishKey(polish: Polish, focused: boolean) {
       event.preventDefault();
       current.start();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [focused]);
 }
 

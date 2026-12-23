@@ -114,10 +114,7 @@ for (const [place, setup] of Object.entries(PLACES)) {
 test('Island opens the assistant from a recording and shares live questions and mode @packaged', async ({
   page,
 }, info) => {
-  test.skip(
-    process.env.SPARK_PACKAGED !== '1' || process.env.SPARK_FAKE_MEETINGS !== '1',
-    'needs packaged web and the meeting fixture',
-  );
+  test.skip(process.env.SPARK_FAKE_MEETINGS !== '1', 'needs SPARK_FAKE_MEETINGS=1');
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
   const started = await page.request.post('/api/meetings', { data: { title: 'Pricing review' } });
   expect(started.ok()).toBe(true);

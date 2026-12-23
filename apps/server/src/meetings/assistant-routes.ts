@@ -6,9 +6,18 @@ import type { MeetingRouteDeps } from './routes.ts';
 import { MeetingError } from './service.ts';
 import { lastLines, meetingAttachments, recordingMeeting } from './store.ts';
 
+const SCREEN_REQUEST_MS = 60_000;
+
 export function mountAssistant(router: Router, { db, workspaceId, meetings }: MeetingRouteDeps) {
   const assistant = meetings.assistant;
-  let screen: { id: string; until: number } | null = null;
+  let screen: { id: string; expiry: NodeJS.Timeout } | null = null;
+  const setScreen = (id: string, asked: boolean) => {
+    clearTimeout(screen?.expiry);
+    screen = asked
+      ? { id, expiry: setTimeout(() => setScreen(id, false), SCREEN_REQUEST_MS).unref() }
+      : null;
+    meetings.announce(id);
+  };
   router.get('/meeting-assistant', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const meeting = await recordingMeeting(db, workspaceId);
@@ -39,9 +48,11 @@ export function mountAssistant(router: Router, { db, workspaceId, meetings }: Me
         ...meeting,
         ...state,
         lines,
-        files,
+        files: isRemote(res)
+          ? files.map(({ name }, index) => ({ id: String(index), name }))
+          : files,
         words,
-        screenRequested: screen?.id === id && screen.until > Date.now(),
+        screenRequested: screen?.id === id,
       }),
     );
   });
@@ -63,14 +74,15 @@ export function mountAssistant(router: Router, { db, workspaceId, meetings }: Me
         await meetings.stop(id);
         break;
       case 'requestScreen':
-        screen = { id, until: Date.now() + 60000 };
+        setScreen(id, true);
         break;
       case 'dismissScreen':
-        screen = null;
+        setScreen(id, false);
         break;
       default:
         await assistant.act(id, action);
     }
     res.json(null);
   });
+  return { screenRequested: (id: string | null) => screen !== null && screen.id === id };
 }

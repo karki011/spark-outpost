@@ -10,13 +10,17 @@ import { attachmentParts, type PromptSupport } from '../../agents/acp/attachment
 import { promptSupport } from '../../agents/acp/conversation-prompt.ts';
 import { planConfig } from '../../agents/acp/session-config.ts';
 import type { PolisherDeps } from '../../composer-polish/polisher.ts';
-import { withReadOnlySession } from '../../composer-polish/run-polish.ts';
+import { withReadOnlySession, type PolishRunOptions } from '../../composer-polish/run-polish.ts';
 import { acpV2Enabled } from '../../persistence/acp-v2-settings.ts';
 import type { Db } from '../../persistence/db.ts';
 import { meetingModelView } from '../model-settings.ts';
 import type { Evidence } from './context.ts';
 
-export type Dependencies = Pick<PolisherDeps, 'secrets' | 'locateCli' | 'fake'>;
+export type Dependencies = Pick<PolisherDeps, 'secrets' | 'locateCli' | 'fake'> &
+  Pick<PolishRunOptions, 'launch' | 'env'>;
+
+const CLOSE_LIMIT_MS = 5_000;
+export const SESSION_PROMPT_CHARS = 400_000;
 export class AssistantError extends Error {}
 
 type Reply = (input: Evidence, update: (text: string) => void) => Promise<string>;
@@ -61,6 +65,7 @@ function open(
 ) {
   const definition = agentDefinitions[provider];
   const stop = new AbortController();
+  const finish = new AbortController();
   let ready!: (reply: Reply) => void;
   const started = new Promise<Reply>((resolve) => {
     ready = resolve;
@@ -96,10 +101,11 @@ function open(
           sharedFiles = true;
           return text;
         });
-        if (!stop.signal.aborted)
+        if (!finish.signal.aborted)
           await new Promise<void>((resolve) =>
-            stop.signal.addEventListener('abort', () => resolve(), { once: true }),
+            finish.signal.addEventListener('abort', () => resolve(), { once: true }),
           );
+        await ctx.notify(methods.agent.session.cancel, { sessionId: session.sessionId });
       },
     ),
   );
@@ -109,18 +115,32 @@ function open(
   exited.catch(() => undefined);
   const reply = Promise.race([started, exited]);
   reply.catch(() => undefined);
-  return { reply, exited, close: () => stop.abort() };
+  async function close() {
+    finish.abort();
+    const limit = setTimeout(() => stop.abort(), CLOSE_LIMIT_MS);
+    await run.catch(() => undefined);
+    clearTimeout(limit);
+  }
+  return { reply, exited, close };
 }
 
 export function createRunner(db: Db, workspaceId: string, deps: Dependencies) {
   let current: { key: string; session: ReturnType<typeof open> } | null = null;
   let revision = 0;
+  let sent = 0;
+  const closing = new Set<Promise<void>>();
   let preparing: ReturnType<typeof openTarget> | null = null;
   function close() {
     revision++;
     preparing = null;
-    current?.session.close();
+    retire();
+  }
+  function retire() {
+    if (!current) return;
+    const ending = current.session.close().finally(() => closing.delete(ending));
+    closing.add(ending);
     current = null;
+    sent = 0;
   }
   function prepare() {
     if (preparing) return preparing;
@@ -138,7 +158,7 @@ export function createRunner(db: Db, workspaceId: string, deps: Dependencies) {
       throw new AssistantError(needsGatedProvider('Meeting assistant'));
     const key = JSON.stringify(target);
     if (current?.key === key) return current.session;
-    current?.session.close();
+    retire();
     const session = open(db, workspaceId, deps, target.provider, target.model, target.effort);
     current = { key, session };
     session.exited.catch(() => {
@@ -151,8 +171,12 @@ export function createRunner(db: Db, workspaceId: string, deps: Dependencies) {
       if (!deps.fake) void prepare().catch(() => undefined);
     },
     close,
+    async closed() {
+      await Promise.all(closing);
+    },
     async answer(input: Evidence, update: (text: string) => void) {
       if (deps.fake) return 'Sample reply: ' + input.question;
+      if (sent > 0 && sent + input.prompt.length > SESSION_PROMPT_CHARS) close();
       const at = revision;
       const timeout = AbortSignal.timeout(90_000);
       const limit = new Promise<never>((_, reject) =>
@@ -166,6 +190,7 @@ export function createRunner(db: Db, workspaceId: string, deps: Dependencies) {
         const session = await Promise.race([prepare(), limit]);
         const reply = await Promise.race([session.reply, limit]);
         if (revision !== at) throw new Error('Meeting session changed.');
+        sent += input.prompt.length;
         return await Promise.race([reply(input, update), session.exited, limit]);
       } catch (error) {
         if (revision === at) close();

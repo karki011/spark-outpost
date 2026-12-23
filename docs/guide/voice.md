@@ -13,7 +13,7 @@ About 2 minutes.
 1. Enable **Settings → Voice** and allow the microphone.
 2. Press the shortcut in **Settings → Voice → Shortcut** (default **⌥⇧V**) or **Dictate**, speak, then press again. Scout responds to your microphone level. **Esc** cancels.
 
-In chat, **Enter** or **Send** finishes active dictation and sends the final words. During startup, it cancels dictation and sends only the existing draft if it has text.
+In chat, **Enter** or **Send** finishes active dictation and sends the final words. During startup, it cancels dictation and sends only the existing draft if it has text, an attachment or a quote.
 
 ## Use Fn
 

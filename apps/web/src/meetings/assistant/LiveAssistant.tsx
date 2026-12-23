@@ -4,7 +4,7 @@ import type { AssistantAction, AssistantView } from '@spark-outpost/contracts';
 import { ArrowUpIcon, ChevronIcon, EyeIcon, EyeOffIcon, XIcon } from '../../ui/icons.tsx';
 import { LoadingBlob } from '../../ui/loading/LoadingBlob.tsx';
 import { LiveElapsed } from '../../ui/LiveElapsed.tsx';
-import { useAssistant } from '../use-assistant.ts';
+import { useAssistant, useAssistantDraft } from '../use-assistant.ts';
 import { Answers, MeetingContext, Transcript } from './AssistantPages.tsx';
 import { IslandOpacity } from './IslandOpacity.tsx';
 import { Camera, ScreenCapture } from './ScreenCapture.tsx';
@@ -24,11 +24,13 @@ const pauses = [
 export function LiveAssistant(props: Props) {
   const session = useAssistant(props.meetingId);
   const { data, error } = session;
+  const unknown = data === undefined || (data === null && error !== null);
+  const hidden = props.surface !== 'phone' && (unknown || data?.phoneOnly === true);
   return (
     <section
       className={`mt-assist mt-assist-${props.surface}`}
       aria-label="Meeting assistant"
-      data-hidden={(props.surface !== 'phone' && data?.phoneOnly !== false) || undefined}
+      data-hidden={hidden || undefined}
       data-in-place
     >
       {data ? (
@@ -63,7 +65,9 @@ function Session({
   act,
 }: Props & ReturnType<typeof useAssistant> & { data: AssistantView }) {
   const [page, setPage] = useState<Tab | 'Mode' | 'Pause' | 'Screen' | 'Stop'>('Assistant');
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useAssistantDraft(data.id);
+  const [asks, setAsks] = useState(0);
+  const [filesWhenAsked, setFilesWhenAsked] = useState<number | null>(null);
   const phone = surface === 'phone';
   const island = surface === 'island';
   const desktop = surface === 'desktop';
@@ -76,6 +80,7 @@ function Session({
   function ask(question: string, intent: 'preset' | 'ask' | 'reply' = 'preset') {
     if (disabled || listening || (intent !== 'reply' && !question.trim())) return;
     setPage('Assistant');
+    setAsks((count) => count + 1);
     const requestId = crypto.randomUUID();
     void act(
       intent === 'reply'
@@ -87,6 +92,17 @@ function Session({
       })
       .catch(() => undefined);
   }
+  function requestScreen() {
+    const files = data.files.length;
+    void act({ kind: 'requestScreen' })
+      .then(() => setFilesWhenAsked(files))
+      .catch(() => undefined);
+  }
+  const unanswered =
+    filesWhenAsked !== null &&
+    !pending &&
+    !data.screenRequested &&
+    data.files.length <= filesWhenAsked;
   function finish(added: boolean) {
     if (request) void send({ kind: 'dismissScreen' });
     setPage(added && !desktop ? 'Context' : 'Assistant');
@@ -255,7 +271,12 @@ function Session({
       ) : page === 'Transcript' ? (
         <Transcript data={data} island={island} />
       ) : (
-        <Answers data={data} disabled={disabled || listening} ask={ask} />
+        <Answers data={data} asks={asks} disabled={disabled || listening} ask={ask} />
+      )}
+      {unanswered && (
+        <div className="mt-assist-note" role="status">
+          No screenshot was added. Ask again if you still need it.
+        </div>
       )}
       {(error || (!hidden && data.error)) && <div role="alert">{error ?? data.error}</div>}
       {showTabs && page !== 'Mode' && page !== 'Pause' && !listening && (
@@ -285,7 +306,7 @@ function Session({
               className="btn line xs"
               disabled={pending || (phone && data.screenRequested)}
               title={phone ? 'Ask for a screenshot on your computer' : 'Preview a screenshot'}
-              onClick={() => (phone ? void send({ kind: 'requestScreen' }) : setPage('Screen'))}
+              onClick={() => (phone ? requestScreen() : setPage('Screen'))}
             >
               <Camera />
               {phone && data.screenRequested ? 'Requested' : 'Screen'}

@@ -43,7 +43,7 @@ export function ScreenCapture({ id, finish }: { id: string; finish: (added: bool
   }
   return (
     <>
-      <div className="mt-assist-scroll">
+      <div className="mt-assist-scroll" data-capturing={pending || undefined}>
         <strong>Review screenshot</strong>
         {file && <img className="mt-assist-preview" ref={image} alt="Screenshot preview" />}
         <p>

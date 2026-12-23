@@ -95,19 +95,32 @@ export function Answers({
   data,
   ask,
   disabled,
+  asks,
 }: {
   data: AssistantView;
+  asks: number;
   ask: (question: string) => void;
   disabled: boolean;
 }) {
   const latest = data.entries.at(-1);
   const line = data.words.at(-1) ?? data.lines.at(-1);
   const viewport = useRef<HTMLDivElement>(null);
+  const atTop = useRef(true);
   useLayoutEffect(() => {
+    atTop.current = true;
     if (viewport.current) viewport.current.scrollTop = 0;
+  }, [asks]);
+  useLayoutEffect(() => {
+    if (viewport.current && atTop.current) viewport.current.scrollTop = 0;
   }, [latest?.id, data.busy]);
   return (
-    <div ref={viewport} className="mt-assist-scroll">
+    <div
+      ref={viewport}
+      className="mt-assist-scroll"
+      onScroll={({ currentTarget }) => {
+        atTop.current = currentTarget.scrollTop < 24;
+      }}
+    >
       {(!latest || data.busy) && line && <Spoken line={line} />}
       {data.busy ? (
         data.partial ? (

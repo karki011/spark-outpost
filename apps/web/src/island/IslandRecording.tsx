@@ -1,6 +1,6 @@
 import './island-recording.css';
 import type { CSSProperties } from 'react';
-import { useRecordingDetail, useStopMeeting } from '../meetings/index.ts';
+import { useMeetingStatus, useRecordingDetail, useStopMeeting } from '../meetings/index.ts';
 import { LiveElapsed } from '../ui/LiveElapsed.tsx';
 
 const SHORT_WAVE = [0.45, 0.8, 1, 0.6, 0.9, 0.5, 0.7];
@@ -27,6 +27,7 @@ interface IslandRecordingProps {
 export function IslandRecording({ id, variant, onOpen }: IslandRecordingProps) {
   const recording = useRecordingDetail(id);
   const stop = useStopMeeting();
+  const asked = useMeetingStatus().data?.screenRequested === true;
   return (
     <div
       className="isl-rec"
@@ -45,9 +46,9 @@ export function IslandRecording({ id, variant, onOpen }: IslandRecordingProps) {
       <button type="button" className="isl-rec-title" onClick={() => onOpen(id)}>
         {recording.title}
       </button>
-      {variant === 'line' && (
+      {(variant === 'line' || asked) && (
         <button type="button" className="isl-btn isl-rec-open" onClick={() => onOpen(id)}>
-          Assistant
+          {asked ? 'Review screenshot' : 'Assistant'}
         </button>
       )}
       <button

@@ -242,3 +242,72 @@ it('keeps desktop panes hidden until privacy is known, including on failure', as
   await screen.findByRole('alert');
   expect(section?.getAttribute('data-hidden')).toBe('true');
 });
+
+describe('while the server does not answer', () => {
+  function live(status: () => number, over: Partial<AssistantView> = {}) {
+    const view = {
+      id: MEETING_ID,
+      title: 'Design review',
+      startedAt: new Date().toISOString(),
+      lines: [],
+      words: [],
+      files: [],
+      goal: '',
+      userNotes: '',
+      busy: false,
+      partial: '',
+      error: null,
+      mode: 'assist',
+      pauseMs: 650,
+      phoneOnly: false,
+      screenRequested: false,
+      entries: [],
+      ...over,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify(status() === 200 ? view : { error: 'Not now' }), {
+            status: status(),
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+      ),
+    );
+    const client = newClient();
+    const tree = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <LiveAssistant surface="phone" />
+        </QueryClientProvider>,
+      );
+    return { client, tree };
+  }
+
+  it('keeps the draft through a failed refresh, and drops the meeting once access ends', async () => {
+    let status = 200;
+    const { client, tree } = live(() => status);
+    tree();
+    const input = await screen.findByRole<HTMLInputElement>('textbox');
+    fireEvent.change(input, { target: { value: 'Half a question' } });
+    status = 500;
+    await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('textbox')).toBe(input);
+    expect(input.value).toBe('Half a question');
+    status = 403;
+    await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+    await waitFor(() => expect(screen.queryByText('Design review')).toBeNull());
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('gives the draft back when the panel is opened again', async () => {
+    const { tree } = live(() => 200);
+    const first = tree();
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Half a question' } });
+    first.unmount();
+    tree();
+    expect((await screen.findByRole<HTMLInputElement>('textbox')).value).toBe('Half a question');
+  });
+});

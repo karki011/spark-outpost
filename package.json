@@ -42,7 +42,7 @@
     "test:browser:changed": "tsx scripts/test-changed.ts browser",
     "test:browser:perf": "SPARK_WEB_BUILD=1 playwright test perf.spec.ts",
     "test:browser:shards": "tsx scripts/browser-shards.ts",
-    "test:browser:packaged": "SPARK_PACKAGED=1 playwright test --grep @packaged",
+    "test:browser:packaged": "SPARK_PACKAGED=1 SPARK_FAKE_MEETINGS=1 playwright test --grep @packaged",
     "docs:screenshots": "SPARK_DOCS_SHOTS=1 playwright test tests/browser/docs-shots --workers=1",
     "db:setup": "bash infra/local/setup.sh",
     "db:up": "bash infra/local/up.sh",

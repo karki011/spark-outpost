@@ -62,6 +62,8 @@ const LIVE_WORDS_CLIENT_LIMIT = 8;
 const LIVE_WORDS_RETRY_MS = 2_000;
 const LIVE_WORDS_HEARTBEAT_MS = 15_000;
 
+const NOT_STARTED = 'Recording didn’t start. Try Take notes.';
+
 function stillRecording(title: string): string {
   return `Still recording ${title.slice(0, RECORDING_TITLE_SHOWN)}. Stop it to take notes here.`;
 }
@@ -69,7 +71,7 @@ function stillRecording(title: string): string {
 export function meetingRoutes({ db, workspaceId, meetings, sweepShares }: MeetingRouteDeps) {
   const router = Router();
   mountPrep(router, db, workspaceId);
-  mountAssistant(router, { db, workspaceId, meetings });
+  const { screenRequested } = mountAssistant(router, { db, workspaceId, meetings });
 
   async function detail(id: string): Promise<MeetingDetail> {
     const meeting = await getMeeting(db, workspaceId, id);
@@ -79,7 +81,11 @@ export function meetingRoutes({ db, workspaceId, meetings, sweepShares }: Meetin
   }
 
   router.get('/meetings/status', async (_req, res) => {
-    res.json(await meetings.status());
+    const status = await meetings.status();
+    res.json({
+      ...status,
+      ...(screenRequested(status.recordingId) ? { screenRequested: true } : {}),
+    });
   });
 
   router.get('/meetings/model', async (_req, res) => {
@@ -115,12 +121,15 @@ export function meetingRoutes({ db, workspaceId, meetings, sweepShares }: Meetin
     await meetings.started();
     const still = await getMeeting(db, workspaceId, recording.id);
     if (still?.state === 'recording') return { detail: await detail(recording.id), problem: null };
-    return { detail: null, problem: 'Recording didn’t start. Try Take notes.' };
+    return { detail: null, problem: NOT_STARTED };
   }
 
   async function startForJoin(request: StartMeetingRequest, eventKey: string) {
     try {
-      return { detail: await detail((await meetings.start(request)).id), problem: null };
+      const { id } = await meetings.start(request);
+      const started = await detail(id);
+      if (started.meeting.state === 'recording') return { detail: started, problem: null };
+      return { detail: null, problem: NOT_STARTED };
     } catch (error) {
       if (!(error instanceof MeetingError)) throw error;
       const winner = error.status === 409 ? await recordingMeeting(db, workspaceId) : null;

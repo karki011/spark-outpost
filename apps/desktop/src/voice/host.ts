@@ -188,6 +188,18 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   });
   capture = meetings;
 
+  const watch = (sender: Electron.WebContents) => {
+    if (watched.has(sender)) return;
+    watched.add(sender);
+    const forget = () => {
+      pressTargets.delete(sender.id);
+      voice.dropOwner(sender.id);
+    };
+    sender.on('did-navigate', forget);
+    sender.on('render-process-gone', forget);
+    sender.once('destroyed', forget);
+  };
+
   const guard =
     <T>(run: (event: IpcMainInvokeEvent, ...args: unknown[]) => T, fallback: T) =>
     (event: IpcMainInvokeEvent, ...args: unknown[]) =>
@@ -231,8 +243,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   ipcMain.handle(
     IPC.voiceListen,
     guard(
-      (event, purpose, hint, file, holdId) =>
-        voice.listen(event.sender.id, purpose, hint, file, holdId),
+      (event, purpose, hint, file, holdId) => {
+        watch(event.sender);
+        return voice.listen(event.sender.id, purpose, hint, file, holdId);
+      },
       Promise.resolve<VoiceListenResult>({ ok: false, error: 'invalid' }),
     ),
   );
@@ -261,11 +275,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
         return;
       }
       pressTargets.add(sender.id);
-      if (watched.has(sender)) return;
-      watched.add(sender);
-      const forget = () => pressTargets.delete(sender.id);
-      sender.on('did-navigate', forget);
-      sender.once('destroyed', forget);
+      watch(sender);
     }, undefined),
   );
   ipcMain.handle(
@@ -285,7 +295,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   );
 
   const resume = () => void voice.resumeKeys();
+  const silence = () => voice.silence();
   powerMonitor.on('resume', resume);
+  powerMonitor.on('lock-screen', silence);
+  powerMonitor.on('suspend', silence);
   void voice.start();
 
   const stopLockWatch = appLockGate.onLockedChange((locked) => {
@@ -296,6 +309,8 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     shortcut: () => voice.shortcut(),
     dispose() {
       powerMonitor.off('resume', resume);
+      powerMonitor.off('lock-screen', silence);
+      powerMonitor.off('suspend', silence);
       stopLockWatch();
       for (const channel of INVOKE) ipcMain.removeHandler(channel);
       voice.dispose();

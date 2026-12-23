@@ -38,7 +38,8 @@ export function PaperEditor({ id, projects, provider, draft, change, onClose }: 
     const area = input.current;
     if (area && mic.active) area.scrollTop = area.scrollHeight;
   }, [value, mic.active]);
-  const preview = () =>
+  const preview = () => {
+    focus();
     setReview({
       source: draft,
       result: cleanPaperText(
@@ -46,6 +47,7 @@ export function PaperEditor({ id, projects, provider, draft, change, onClose }: 
         projects.map((p) => p.name),
       ),
     });
+  };
   const finish = (apply: boolean) => {
     if (apply && review && review.source === draft) change(review.result);
     setReview(null);

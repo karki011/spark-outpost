@@ -137,10 +137,7 @@ test('pairing a phone again does not pile up devices', async ({ page }) => {
 test('a paired phone controls only a live meeting after permission is granted @packaged', async ({
   page,
 }, info) => {
-  test.skip(
-    process.env.SPARK_PACKAGED !== '1' || process.env.SPARK_FAKE_MEETINGS !== '1',
-    'needs packaged web and the meeting fixture',
-  );
+  test.skip(process.env.SPARK_FAKE_MEETINGS !== '1', 'needs SPARK_FAKE_MEETINGS=1');
   const main = await openPhonePage(page);
   const context = await newPhone(network);
   const phone = await pairPhone(main, context, 'Meeting phone');

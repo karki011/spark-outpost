@@ -74,6 +74,7 @@ const MINUTE_MS = 60_000;
 const WAVE_MS = 1_400;
 const NO_IDS: string[] = [];
 const IN_PLACE = '[data-in-place]';
+const CAPTURING = '[data-capturing]';
 
 function isRunningChat(chat: ConversationSummary): boolean {
   return !chat.archivedAt && sessionState(chat) === 'working';
@@ -262,7 +263,7 @@ export function IslandApp() {
     onHover,
     onCommand: command,
     onBlur: () => {
-      if (!sparkDesktop()) return;
+      if (!sparkDesktop() || islandRef.current?.querySelector(CAPTURING)) return;
       if (panel) closePanel();
       if (selfOpened !== null && review === selfOpened) setReview(null);
       setFocusSignal(0);
