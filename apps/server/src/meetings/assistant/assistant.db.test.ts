@@ -63,8 +63,10 @@ it('combines reply guidance with the request to respond to the latest speaker', 
   });
   await answerCount(1);
   const { question } = (await assistant.state(id)).entries[0]!;
-  expect(question).toContain('latest question or comment');
-  expect(question).toContain('Mention Friday');
+  expect(question).toBe('Mention Friday');
+  await assistant.act(id, { kind: 'suggestReply', guidance: '', requestId: randomUUID() });
+  await answerCount(2);
+  expect((await assistant.state(id)).entries[1]?.question).toBe('Suggest a reply');
 });
 it('debounces speech and stops pending automatic answers in listen mode', async () => {
   await assistant.act(id, { kind: 'configure', mode: 'auto', pauseMs: 450, phoneOnly: true });
@@ -139,4 +141,17 @@ it('grounds questions in notes, earlier facts, recent speech, previous drafts an
   ])
     expect(input.prompt).toContain(fact);
   expect(input.files[0]?.data.toString()).toEqual('pixels');
+  const guided = await evidence(
+    t.db,
+    t.workspaceId,
+    meeting!,
+    [],
+    'Suggest a reply',
+    'Mention platinum',
+  );
+  expect(guided.prompt).toContain('Platinum costs ten');
+  expect(guided.prompt).toContain('latest question or comment');
+  expect(guided.prompt).toContain('Mention platinum');
+  await appendLines(t.db, t.workspaceId, id, [line('OK')]);
+  expect((await evidence(t.db, t.workspaceId, meeting!, [], '?')).prompt).toContain('Welcome');
 });

@@ -36,3 +36,32 @@ it('prepares only the selected calendar occurrence without starting a recording'
     },
   ]);
 });
+
+it('allows preparation for another occurrence while recording', async () => {
+  const current = 'weekly@2030-01-01T12:00:00Z';
+  const next = 'weekly@2030-01-08T12:00:00Z';
+  mockFetch(({ path }) =>
+    path === '/meetings/status'
+      ? {
+          supported: true,
+          available: true,
+          reason: null,
+          recordingId: crypto.randomUUID(),
+          recordingEventKey: current,
+        }
+      : { goal: '', userNotes: '', attachments: [] },
+  );
+  render(
+    <QueryClientProvider client={newClient()}>
+      <section aria-label="Current">
+        <PrepButton eventKey={current} end="2030-01-01T13:00:00Z" />
+      </section>
+      <section aria-label="Next">
+        <PrepButton eventKey={next} end="2030-01-08T13:00:00Z" />
+      </section>
+    </QueryClientProvider>,
+  );
+  expect(
+    (await screen.findByText('Prepare meeting')).closest('section')?.getAttribute('aria-label'),
+  ).toBe('Next');
+});

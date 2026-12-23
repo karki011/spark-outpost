@@ -11,10 +11,19 @@ export interface Evidence {
 }
 
 export function directQuestion(lines: MeetingLine[], after: number) {
-  const last = lines.at(-1);
+  for (let end = lines.length - 1; end >= 0; end--) {
+    if (lines[end]!.seq <= after) break;
+    const found = questionEndingAt(lines, after, end);
+    if (found) return found;
+  }
+  return null;
+}
+
+function questionEndingAt(lines: MeetingLine[], after: number, end: number) {
+  const last = lines[end];
   if (!last || last.speaker !== 'others' || last.seq <= after) return null;
   let question = last.text.trim();
-  for (let i = lines.length - 2; i >= 0; i--) {
+  for (let i = end - 1; i >= 0; i--) {
     const line = lines[i]!;
     if (line.speaker !== 'others' || line.seq <= after || /[.!?。？！]$/u.test(line.text.trim()))
       break;
@@ -53,7 +62,7 @@ async function earlier(db: Db, id: string, before: number, question: string) {
       WHERE meeting_id=$1 AND seq<$2 AND (seq<=2 OR seq IN (SELECT seq FROM highlights)
         OR seq IN (SELECT seq FROM relevant) OR seq-1 IN (SELECT seq FROM relevant))
       ORDER BY seq`,
-    [id, before, words?.join(' | ') || ''],
+    [id, before, words?.join(' | ') || null],
   );
   return rows;
 }
@@ -100,6 +109,7 @@ export async function evidence(
   meeting: Meeting,
   entries: AssistantState['entries'],
   question: string,
+  guidance?: string,
 ): Promise<Evidence> {
   const [lines, notes, { files, documents, fileIds }] = await Promise.all([
     lastLines(db, meeting.id, 60),
@@ -115,7 +125,7 @@ export async function evidence(
     db,
     meeting.id,
     recent[0]?.seq ?? 1,
-    question + ' ' + (recent.at(-1)?.text ?? ''),
+    (guidance ?? question) + ' ' + (recent.at(-1)?.text ?? ''),
   );
   const priorDrafts = entries.slice(-8).map(({ question, answer }) => ({
     question: question.slice(0, 1000),
@@ -130,7 +140,11 @@ export async function evidence(
     highlights,
     recent,
     priorDrafts,
-    question,
+    question:
+      guidance === undefined
+        ? question
+        : 'Draft a reply I can say to the latest question or comment from the other participants.',
+    replyGuidance: guidance || undefined,
   };
   return { question, files, fileIds, prompt: instructions + '\n' + JSON.stringify(data) };
 }

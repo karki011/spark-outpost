@@ -67,10 +67,10 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
     runner.close();
   }
 
-  async function generate(question: string, requestId: string, token: number) {
+  async function generate(question: string, requestId: string, token: number, guidance?: string) {
     const meeting = await getMeeting(db, workspaceId, id);
     if (meeting?.state !== 'recording' || token !== revision) return;
-    const input = await evidence(db, workspaceId, meeting, view.entries, question);
+    const input = await evidence(db, workspaceId, meeting, view.entries, question, guidance);
     if (token !== revision) return;
     const key = JSON.stringify([meeting.title, meeting.goal, meeting.userNotes, input.fileIds]);
     if (contextKey !== null && key !== contextKey) runner.close();
@@ -93,7 +93,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       ].slice(-25);
     }
   }
-  function begin(question: string, requestId: string) {
+  function begin(question: string, requestId: string, guidance?: string) {
     if (closed || active) return;
     clearPause();
     const token = ++revision;
@@ -101,7 +101,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
     view.busy = true;
     view.partial = '';
     view.error = null;
-    void generate(question, requestId, token)
+    void generate(question, requestId, token, guidance)
       .catch((error) => {
         if (token === revision)
           view.error =
@@ -119,7 +119,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
   }
   async function check(sequence: number) {
     await ready;
-    const lines = await lastLines(db, id, 5);
+    const lines = await lastLines(db, id, 60);
     if (sequence !== serial || closed || view.mode !== 'auto') return;
     timer = undefined;
     if (active) {
@@ -165,6 +165,11 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       if (action.mode && action.mode !== view.mode) {
         if (action.mode === 'listen' || active?.startsWith('auto:')) cancel();
         else clearPause();
+        if (action.mode === 'auto') {
+          const latest = await lastLines(db, id, 1);
+          if (closed) return;
+          after = Math.max(after, latest.at(-1)?.seq ?? 0);
+        }
         const warm = view.mode === 'listen';
         view.mode = action.mode;
         if (warm) runner.warm();
@@ -184,16 +189,8 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       throw new BadRequestError('Switch to Assist before asking for a reply.');
     if (active || before !== revision)
       throw new BadRequestError('Wait for the current answer or cancel it first.');
-    const question =
-      action.kind === 'ask'
-        ? action.question
-        : [
-            'Draft a reply I can say to the latest question or comment from the other participants.',
-            action.guidance && 'Follow these instructions for the reply: ' + action.guidance,
-          ]
-            .filter(Boolean)
-            .join('\n');
-    begin(question, action.requestId);
+    if (action.kind === 'ask') begin(action.question, action.requestId);
+    else begin(action.guidance || 'Suggest a reply', action.requestId, action.guidance);
   }
   return {
     id,

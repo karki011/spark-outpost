@@ -229,3 +229,16 @@ describe('Live meeting assistant', () => {
     expect(container.querySelector('article .mt-assist-meta')?.textContent).toContain('Others');
   });
 });
+
+it('keeps desktop panes hidden until privacy is known, including on failure', async () => {
+  mockFetch(() => undefined);
+  const { container } = render(
+    <QueryClientProvider client={newClient()}>
+      <LiveAssistant surface="desktop" />
+    </QueryClientProvider>,
+  );
+  const section = container.querySelector('.mt-assist');
+  expect(section?.getAttribute('data-hidden')).toBe('true');
+  await screen.findByRole('alert');
+  expect(section?.getAttribute('data-hidden')).toBe('true');
+});

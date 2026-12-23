@@ -248,6 +248,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
         supported: source !== null,
         ...sourceState(),
         recordingId: recording?.id ?? null,
+        ...(recording?.eventKey ? { recordingEventKey: recording.eventKey } : {}),
       };
     },
 

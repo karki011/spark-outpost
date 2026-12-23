@@ -107,6 +107,7 @@ export const meetingStatusSchema = z.object({
   available: z.boolean(),
   reason: z.string().nullable(),
   recordingId: z.uuid().nullable(),
+  recordingEventKey: z.string().optional(),
 });
 export type MeetingStatus = z.infer<typeof meetingStatusSchema>;
 

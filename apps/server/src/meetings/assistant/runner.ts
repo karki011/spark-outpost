@@ -6,7 +6,7 @@ import {
   type GatedProviderId,
 } from '@spark-outpost/contracts';
 import { agentDefinitions } from '../../agents/acp/agents.ts';
-import { attachmentParts } from '../../agents/acp/attachment-parts.ts';
+import { attachmentParts, type PromptSupport } from '../../agents/acp/attachment-parts.ts';
 import { promptSupport } from '../../agents/acp/conversation-prompt.ts';
 import { planConfig } from '../../agents/acp/session-config.ts';
 import type { PolisherDeps } from '../../composer-polish/polisher.ts';
@@ -20,6 +20,19 @@ export type Dependencies = Pick<PolisherDeps, 'secrets' | 'locateCli' | 'fake'>;
 export class AssistantError extends Error {}
 
 type Reply = (input: Evidence, update: (text: string) => void) => Promise<string>;
+
+export function meetingBlocks(
+  { prompt, files }: Pick<Evidence, 'prompt' | 'files'>,
+  support: PromptSupport,
+) {
+  const blocks: acp.ContentBlock[] = [{ type: 'text', text: prompt }];
+  for (const file of files) {
+    const supported = attachmentParts(file, support).filter((part) => typeof part !== 'string');
+    if (supported.length) blocks.push(...supported);
+    else blocks.push({ type: 'text', text: JSON.stringify({ unavailableAttachment: file.name }) });
+  }
+  return blocks;
+}
 
 async function stream(session: acp.ActiveSession, update: (text: string) => void) {
   let text = '';
@@ -73,15 +86,7 @@ function open(
         const support = promptSupport(init, definition.cli === 'claude');
         let sharedFiles = false;
         ready(async ({ prompt, files }, update) => {
-          const blocks: acp.ContentBlock[] = [{ type: 'text', text: prompt }];
-          for (const file of sharedFiles ? [] : files) {
-            const parts = attachmentParts(file, support);
-            if (!parts.some((part) => typeof part !== 'string'))
-              throw new AssistantError(
-                'This model cannot read an attachment. Use a text file or remove it and retry.',
-              );
-            for (const part of parts) if (typeof part !== 'string') blocks.push(part);
-          }
+          const blocks = meetingBlocks({ prompt, files: sharedFiles ? [] : files }, support);
           const [text, result] = await Promise.all([
             stream(session, update),
             session.prompt(blocks),

@@ -90,6 +90,9 @@ function Editor({
 
 export function PrepButton(props: Props) {
   const status = useMeetingStatus();
+  const canPrepare = Boolean(
+    status.data?.supported && status.data.recordingEventKey !== props.eventKey,
+  );
   const [open, setOpen] = useState(false);
   const { data, error, refetch } = useQuery({
     queryKey: prepKey(props.eventKey),
@@ -98,11 +101,11 @@ export function PrepButton(props: Props) {
         meetingPrepSchema,
         '/meeting-prep?' + new URLSearchParams({ eventKey: props.eventKey }),
       ),
-    enabled: Boolean(status.data?.supported && !status.data.recordingId),
+    enabled: canPrepare,
     gcTime: 0,
     retry: false,
   });
-  if (!status.data?.supported || status.data.recordingId) return null;
+  if (!canPrepare) return null;
   const saved = data && (data.goal || data.userNotes || data.attachments.length);
   return (
     <div className="mt mt-context">

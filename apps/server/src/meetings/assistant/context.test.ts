@@ -23,3 +23,11 @@ it('responds only to a new question from another participant', () => {
     )?.question,
   ).toBe('When will the office open');
 });
+
+it('keeps a question across a short interruption but never repeats an earlier one', () => {
+  for (const speaker of ['you', 'others'] as const) {
+    const lines = [line, { ...line, seq: 3, speaker, text: 'One moment.' }];
+    expect(directQuestion(lines, 1)?.question).toBe(line.text);
+    expect(directQuestion(lines, 2)).toBeNull();
+  }
+});

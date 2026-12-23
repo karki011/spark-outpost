@@ -28,7 +28,7 @@ export function LiveAssistant(props: Props) {
     <section
       className={`mt-assist mt-assist-${props.surface}`}
       aria-label="Meeting assistant"
-      data-hidden={(props.surface !== 'phone' && data?.phoneOnly) || undefined}
+      data-hidden={(props.surface !== 'phone' && data?.phoneOnly !== false) || undefined}
       data-in-place
     >
       {data ? (

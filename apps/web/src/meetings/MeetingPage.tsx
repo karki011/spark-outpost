@@ -162,7 +162,7 @@ function AskDock({
   const [chat, setChat] = useState(false);
   const live = meeting.state === 'recording';
   const privacy = useLiveView(meeting.id, live && chat);
-  const showChat = chat && !privacy.data?.phoneOnly;
+  const showChat = chat && (!live || (privacy.isSuccess && privacy.data?.phoneOnly === false));
   const [width, setWidth] = useStoredPanelWidth(ASK_WIDTH);
   const shown = { '--mt-ask-w': `${width ?? ASK_WIDTH.fallback}px` } as CSSProperties;
   return (
