@@ -39,7 +39,9 @@ describe('the codex-acp patch', () => {
       source.indexOf('const settleWithFollowUps = async'),
       source.indexOf('const finishModelTurn = async'),
     );
-    expect(settle).toContain('waitForNativeSubagents(subagentWaitSignal), followUp]');
+    expect(settle).toContain(
+      'waitForNativeSubagents(subagentWaitSignal), questionsSettled]), followUp]',
+    );
     expect(settle).toContain('await runFollowUpTurn(offered)');
     expect(source).toContain('const turn = await settleWithFollowUps(completedTurn);');
   });
@@ -62,6 +64,7 @@ describe('the codex-acp patch', () => {
       const server = {
         runOnAppServer: (_generation: unknown, _client: unknown, run: () => unknown) => run(),
         promptShouldStop: () => false,
+        turnModeOf: () => null,
         cancelBeforeTurnStarted: () => new Promise(() => undefined),
         interruptLateStartedTurn,
       };
@@ -71,6 +74,7 @@ describe('the codex-acp patch', () => {
         `const params = { sessionId: 's' }, sessionState = { currentModelId: 'm' };
         const promptGeneration = 0, disableSummary = false, logger = { error() {} };
         const ModelId = { fromString: (id) => id }, resolveServiceTier = () => null;
+        const applyLateModeChange = () => {};
         let promptNotificationsActive = false;
         ${source.slice(from, to)}
         return runFollowUpTurn;`,

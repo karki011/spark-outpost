@@ -23,7 +23,7 @@ import type { LiveConnection } from './live-connection.ts';
 import { liveTools } from './live-tools.ts';
 import { discardScratch, planLaunch, spawnConnection, type LaunchPlan } from './turn-launch.ts';
 import { converse } from './turn-converse.ts';
-import { keepLive, liveReuse } from './live-turn.ts';
+import { keepLive, liveReuse, releaseReserved } from './live-turn.ts';
 import { finishTurn } from './turn-finish.ts';
 
 export const LOST_CYCLE =
@@ -102,7 +102,10 @@ async function connect(
 ) {
   const reuse = await liveReuse(options, pool, turn, plan);
   if (reuse) {
-    await discardScratch(plan);
+    await discardScratch(plan).catch((error: unknown) => {
+      releaseReserved(reuse.connection);
+      throw error;
+    });
     return reuse;
   }
   const tools = await openSparkTools(options.sparkTools, turn.sparkScope, plan.workspace.spark);
@@ -155,21 +158,20 @@ async function runSession(
     connection = connected.connection;
     agent = connection.agent;
     turn.clock?.mark(connection.opened() ? 'live session' : 'agent process');
-    const stopReason = await Promise.race([
-      converse({
-        connection,
-        definition,
-        workspace: plan.workspace,
-        turn,
-        signal,
-        mapper,
-        push,
-        tools: connected.tools,
-        ...(options.writeUpMs === undefined ? {} : { writeUpMs: options.writeUpMs }),
-        ...(options.holdCeilingMs === undefined ? {} : { holdCeilingMs: options.holdCeilingMs }),
-      }),
-      connection.agent.exited,
-    ]);
+    const conversing = converse({
+      connection,
+      definition,
+      workspace: plan.workspace,
+      turn,
+      signal,
+      mapper,
+      push,
+      tools: connected.tools,
+      ...(options.writeUpMs === undefined ? {} : { writeUpMs: options.writeUpMs }),
+      ...(options.holdCeilingMs === undefined ? {} : { holdCeilingMs: options.holdCeilingMs }),
+    });
+    releaseReserved(connection);
+    const stopReason = await Promise.race([conversing, connection.agent.exited]);
     finishTurn(definition, turn, stopReason, mapper, push);
     finished = true;
     kept = await keepLive(options, pool, turn, connection, stopReason, signal);

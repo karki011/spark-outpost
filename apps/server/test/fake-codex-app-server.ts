@@ -1,0 +1,151 @@
+import { appendFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+
+interface Call {
+  id?: number;
+  method?: string;
+  params?: Record<string, unknown>;
+}
+
+const MODEL = {
+  id: 'gpt-test',
+  model: 'gpt-test',
+  displayName: 'GPT Test',
+  description: '',
+  hidden: false,
+  supportedReasoningEfforts: [{ reasoningEffort: 'medium', description: '' }],
+  defaultReasoningEffort: 'medium',
+  inputModalities: ['text', 'image'],
+  additionalSpeedTiers: [],
+  serviceTiers: [],
+  defaultServiceTier: null,
+  isDefault: true,
+};
+
+const threadId = '01900000-0000-7000-8000-000000000001';
+const send = (message: object) =>
+  process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+const notify = (method: string, params: object) => send({ method, params });
+const textOf = (params: Record<string, unknown>) =>
+  (params.input as { text?: string }[]).map((part) => part.text ?? '').join('\n');
+
+let turns = 0;
+let open: string | null = null;
+
+function turn(id: string, status: string) {
+  return {
+    id,
+    clientTurnId: null,
+    rootTurnId: null,
+    items: [],
+    itemsView: 'full',
+    status,
+    error: null,
+    startedAt: 0,
+    completedAt: null,
+    durationMs: null,
+  };
+}
+
+function item(turnId: string, value: object) {
+  const params = { threadId, turnId, item: value, startedAtMs: 0, completedAtMs: 0 };
+  notify('item/started', params);
+  notify('item/completed', params);
+}
+
+function complete(turnId: string, status: string) {
+  open = null;
+  notify('turn/completed', { threadId, turn: turn(turnId, status) });
+}
+
+function startTurn(params: Record<string, unknown>) {
+  turns += 1;
+  const id = `turn-${turns}`;
+  open = id;
+  notify('turn/started', { threadId, turn: turn(id, 'inProgress') });
+  const text = textOf(params);
+  if (text.startsWith('#wait')) return id;
+  if (text.startsWith('#ask') || process.env.FAKE_CODEX_ASKS === String(turns)) {
+    const questions = [{ title: 'Which store?', options: ['Redis', 'Postgres'] }];
+    const asked = { type: 'agentMessage', id: 'asked', text: '', delivery: 'async', questions };
+    setTimeout(() => {
+      item(id, asked);
+      if (!text.startsWith('#ask and work')) complete(id, 'completed');
+    }, 20);
+    return id;
+  }
+  const answer = { type: 'agentMessage', id: `answer-${id}`, text: `answered ${id}`, phase: null };
+  setTimeout(() => {
+    notify('item/started', { threadId, turnId: id, item: { ...answer, text: '' }, startedAtMs: 0 });
+    notify('item/agentMessage/delta', {
+      threadId,
+      turnId: id,
+      itemId: answer.id,
+      delta: answer.text,
+    });
+    notify('item/completed', { threadId, turnId: id, item: answer, completedAtMs: 0 });
+    if (!text.startsWith('#say')) complete(id, 'completed');
+  }, 20);
+  return id;
+}
+
+function answer(method: string, params: Record<string, unknown>): object {
+  switch (method) {
+    case 'initialize':
+      return { userAgent: 'codex/0.178.0', codexHome: process.env.CODEX_HOME, platformOs: 'macos' };
+    case 'account/read':
+      return { account: { type: 'apiKey' }, requiresOpenaiAuth: false };
+    case 'config/read':
+      return { config: {}, origins: {}, layers: null };
+    case 'configRequirements/read':
+      return { requirements: null };
+    case 'model/list':
+      return { data: [MODEL], nextCursor: null };
+    case 'thread/start':
+      return {
+        thread: { id: threadId, sessionId: threadId, turns: [], cwd: params.cwd, path: null },
+        model: MODEL.id,
+        modelProvider: 'openai',
+        serviceTier: null,
+        cwd: params.cwd,
+        approvalPolicy: 'on-request',
+        approvalsReviewer: 'user',
+        sandbox: { type: 'readOnly' },
+        activePermissionProfile: null,
+        reasoningEffort: 'medium',
+      };
+    case 'turn/start':
+      return { turn: turn(startTurn(params), 'inProgress') };
+    case 'turn/steer':
+      if (!textOf(params).includes('#unread')) {
+        item(open!, {
+          type: 'userMessage',
+          id: `steer-${turns}`,
+          clientId: params.clientUserMessageId ?? null,
+          content: params.input,
+        });
+      }
+      return { turnId: open };
+    case 'turn/interrupt':
+      setTimeout(() => complete(String(params.turnId), 'interrupted'), 20);
+      return {};
+    default:
+      return { data: [], nextCursor: null };
+  }
+}
+
+createInterface({ input: process.stdin }).on('line', (line) => {
+  const { id, method, params = {} } = JSON.parse(line) as Call;
+  if (!method) return;
+  appendFileSync(process.env.FAKE_CODEX_LOG!, `${JSON.stringify({ method, params })}\n`);
+  if (id === undefined) return;
+  if (method === 'turn/steer' && open === null) {
+    send({ id, error: { code: -32600, message: 'no active turn to steer' } });
+    return;
+  }
+  if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL) {
+    send({ id, error: { code: -32600, message: 'refused' } });
+    return;
+  }
+  send({ id, result: answer(method, params) });
+});

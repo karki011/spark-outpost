@@ -1,8 +1,19 @@
 diff --git a/dist/index.js b/dist/index.js
-index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c68b07f4b 100755
+index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..7911cbf1cf77f203e9dc9bb9ef18707ba5cc0c67 100755
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -36588,6 +36588,22 @@ var AgentMode = class _AgentMode {
+@@ -36517,6 +36517,10 @@ var ModelId = class _ModelId {
+ 
+ // src/AgentMode.ts
+ var MODE_CONFIG_ID = "mode";
++var UNASKED_WORK_RANK = { "read-only": 0, "ask-every-action": 0, "workspace-write": 1, "agent": 2, "agent-full-access": 3 };
++function openTurnFitsMode(turnMode, mode) {
++  return turnMode !== null && (turnMode.id === mode.id || UNASKED_WORK_RANK[turnMode.id] < UNASKED_WORK_RANK[mode.id]);
++}
+ var PERMISSION_PROFILE_MODE_PREFIX = "permission-profile:";
+ var AgentMode = class _AgentMode {
+   constructor(id, name, description, kind, approvalPolicy, approvalsReviewer, sandboxPolicy, sandboxMode, permissionProfileId = null) {
+@@ -36588,6 +36592,22 @@ var AgentMode = class _AgentMode {
      { "type": "dangerFullAccess" },
      "danger-full-access"
    );
@@ -25,7 +36,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
    static DEFAULT_AGENT_MODE = _AgentMode.Agent;
    get codexProfileId() {
      return this.permissionProfileId ?? (this.sandboxMode === "workspace-write" ? ":workspace" : `:${this.sandboxMode}`);
-@@ -36669,23 +36685,12 @@ var AgentMode = class _AgentMode {
+@@ -36669,23 +36689,12 @@ var AgentMode = class _AgentMode {
      workspaceWritePolicy,
      modeRequirements
    } = {}) {
@@ -51,7 +62,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
      ];
      if (!modeRequirements) return modes;
      const allowed = modes.filter((mode) => mode.isAllowedBy(modeRequirements));
-@@ -39044,42 +39049,11 @@ function recordedProjectPaths(configs) {
+@@ -39044,42 +39053,11 @@ function recordedProjectPaths(configs) {
  function sessionWorkspaceConfig(response, cwd, additionalDirectories, overrides) {
    const layers = response?.layers ?? [];
    const globalLayers = layers.filter((layer) => layer.name.type !== "project" && layer.disabledReason == null);
@@ -98,7 +109,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
    };
  }
  function optionReader(layers, effectiveConfig, overrides) {
-@@ -40406,7 +40380,7 @@ var CodexAcpClient = class _CodexAcpClient {
+@@ -40406,7 +40384,7 @@ var CodexAcpClient = class _CodexAcpClient {
        // A live resume can keep old roots. Send the current set separately from persistent write grants.
        runtimeWorkspaceRoots: [cwd, ...additionalDirectories],
        ...agentMode && { approvalPolicy: agentMode.approvalPolicy, approvalsReviewer: agentMode.approvalsReviewer },
@@ -107,7 +118,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
        ...agentMode?.permissionProfileId && { permissions: agentMode.permissionProfileId },
        summary: disableSummary ? "none" : "auto",
        effort,
-@@ -40432,6 +40406,10 @@ var CodexAcpClient = class _CodexAcpClient {
+@@ -40432,6 +40410,18 @@ var CodexAcpClient = class _CodexAcpClient {
      }
      return null;
    }
@@ -115,10 +126,18 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
 +    const profiles = isJsonObject4(this.config["permissions"]) ? this.config["permissions"] : {};
 +    return isJsonObject4(profiles[agentMode.id]) ? { permissions: agentMode.id } : { sandboxPolicy: agentMode.sandboxPolicy };
 +  }
++  async setModeForLaterTurns(sessionId, agentMode) {
++    await this.codexClient.threadSettingsUpdate({
++      threadId: sessionId,
++      approvalPolicy: agentMode.approvalPolicy,
++      approvalsReviewer: agentMode.approvalsReviewer,
++      ...this.turnSandbox(agentMode)
++    });
++  }
    async setCollaborationMode(sessionId, mode, currentModelId) {
      await this.codexClient.threadSettingsUpdate({
        threadId: sessionId,
-@@ -43414,7 +43392,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43414,7 +43404,7 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
    session;
    onChildSessionEnded;
    rootModels;
@@ -127,7 +146,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
    children = /* @__PURE__ */ new Map();
    pendingSpawns = /* @__PURE__ */ new Map();
    terminalPendingSpawns = /* @__PURE__ */ new Map();
-@@ -43435,6 +43413,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43435,6 +43425,14 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
     */
    appliedSettings = /* @__PURE__ */ new WeakSet();
    async handle(notification) {
@@ -142,7 +161,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
      if (notification.method === "thread/started") {
        const thread = notification.params.thread;
        const ofThisRoot = thread.parentThreadId === this.rootSessionId || thread.parentThreadId !== null && this.children.has(thread.parentThreadId) || this.spawnsInFlight.size > 0;
-@@ -43640,11 +43626,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43640,11 +43638,11 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
          return "timed_out";
        }
        const changed = await new Promise((resolve2) => {
@@ -156,7 +175,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
          const onAbort = () => {
            clearTimeout(timeout);
            this.waiters.delete(onChange);
-@@ -43737,7 +43723,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43737,7 +43735,8 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
        await this.session.update({
          sessionUpdate: "subagent_state_update",
          subagentSessionId: child.sessionId,
@@ -166,7 +185,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
        }, child.parentSessionId);
      } catch (error62) {
        if (child.terminalState === state) delete child.terminalState;
-@@ -43819,6 +43806,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
+@@ -43819,6 +43818,15 @@ var CodexSubagentEventRouter = class _CodexSubagentEventRouter {
      if (previous && this.modelValue(previous.model) === this.modelValue(model.model)) return;
      await this.reportModel(threadId, child.sessionId);
    }
@@ -182,7 +201,27 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
    takeEarlyModel(threadId) {
      const model = this.earlyThreadModels.get(threadId);
      this.earlyThreadModels.delete(threadId);
-@@ -47033,6 +47029,10 @@ function sameNetworkAmendment(left, right) {
+@@ -46419,6 +46427,10 @@ ${params.turnId}`;
+     const text = stream ? stream.flush(cwd) : renderAgentMessageText(item.text, cwd);
+     return this.createAgentMessageText(text, item.id, threadId);
+   }
++  endAgentMessage(item, threadId) {
++    const rest = this.flushAgentMessageText(item, threadId) ?? createAgentTextMessageChunk("", item.id);
++    return { ...rest, _meta: { ...rest._meta, codex: { ...rest._meta?.codex, messageEnded: true } } };
++  }
+   workingDirectory(threadId) {
+     return threadId !== this.sessionState.sessionId && this.subagents instanceof StandardSubagentEventRouter ? this.subagents.workingDirectory(threadId, this.sessionState.cwd) : this.sessionState.cwd;
+   }
+@@ -46599,7 +46611,7 @@ ${event.details}` : event.summary;
+         return this.renderer.render(this.subagents.legacyCollaborationCompleted(event.item));
+       case "agentMessage":
+         this.rememberAgentMessagePhase(event.item, event.threadId);
+-        return this.flushAgentMessageText(event.item, event.threadId);
++        return this.endAgentMessage(event.item, event.threadId);
+       case "plan":
+         return await this.createCompletedPlanEvent(event.item);
+       case "contextCompaction":
+@@ -47033,6 +47045,10 @@ function sameNetworkAmendment(left, right) {
  function commandDecisionOptions(params) {
    const decisions = parseAvailableCommandDecisions(params);
    if (!decisions) return void 0;
@@ -193,7 +232,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
    const options = [];
    let networkIndex = 0;
    for (const decision of decisions) {
-@@ -47106,6 +47106,12 @@ function fileChangeDecisionOptions() {
+@@ -47106,6 +47122,12 @@ function fileChangeDecisionOptions() {
        "allow_always",
        "acceptForSession"
      ),
@@ -206,7 +245,72 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
      decisionOption(
        ApprovalOptionId.Cancel,
        "No, and tell Codex what to do differently",
-@@ -54940,7 +54946,7 @@ var CodexBackgroundTasks = class {
+@@ -52544,12 +52566,18 @@ var AsyncQuestionClient = class {
+   }
+   /** Sends a reply through the shared queue. Only an accepted answer can start a turn. */
+   async sendReply(text, startTurnWhenIdle) {
+-    const response = await this.steering.executeOrQueueSteeringRequest({
+-      sessionId: this.sessionId,
+-      prompt: [{ type: "text", text }],
+-      ...startTurnWhenIdle ? {} : { _meta: { steering: { idleBehavior: "promptRequired" } } }
+-    });
+-    if (response.outcome === "failed") throw new Error("Codex did not accept the answer");
++    const promptWaits = startTurnWhenIdle && this.steering.promptWaitsForQuestions(this.sessionId);
++    while (true) {
++      const response = await this.steering.executeOrQueueSteeringRequest({
++        sessionId: this.sessionId,
++        prompt: [{ type: "text", text }],
++        ...startTurnWhenIdle && !promptWaits ? {} : { _meta: { steering: { idleBehavior: "promptRequired" } } }
++      });
++      if (response.outcome === "failed") throw new Error("Codex did not accept the answer");
++      if (!promptWaits || response.outcome !== "promptRequired") return;
++      if (!this.steering.promptWaitsForQuestions(this.sessionId)) throw new Error("The prompt ended before Codex took the answer");
++      await new Promise((resolve2) => setTimeout(resolve2, 25));
++    }
+   }
+   /** Tells the user that an answer was not sent, if the client supports notices. */
+   async reportDroppedAnswer() {
+@@ -52574,6 +52602,23 @@ var AsyncQuestionElicitations = class {
+   clientCapabilities;
+   client;
+   requests = /* @__PURE__ */ new Map();
++  settledWaiters = /* @__PURE__ */ new Set();
++  whenSettled(signal) {
++    if (this.requests.size === 0 || signal.aborted) return Promise.resolve();
++    return new Promise((resolve2) => {
++      const done = () => {
++        this.settledWaiters.delete(done);
++        signal.removeEventListener("abort", done);
++        resolve2();
++      };
++      this.settledWaiters.add(done);
++      signal.addEventListener("abort", done, { once: true });
++    });
++  }
++  releaseWhenSettled() {
++    if (this.requests.size > 0) return;
++    for (const done of [...this.settledWaiters]) done();
++  }
+   /** Opens the questions of a completed async message without waiting for an answer. */
+   handleNotification(notification) {
+     switch (notification.method) {
+@@ -52592,6 +52637,7 @@ var AsyncQuestionElicitations = class {
+   dispose() {
+     for (const request of this.requests.values()) request.abort();
+     this.requests.clear();
++    this.releaseWhenSettled();
+   }
+   ask(message) {
+     if (!clientSupportsFormElicitation(this.clientCapabilities) || this.requests.has(message.id)) return;
+@@ -52613,6 +52659,7 @@ var AsyncQuestionElicitations = class {
+       (error62) => logger.log("Async question closed without an answer", { sessionId: this.sessionId, error: error62 })
+     ).finally(() => {
+       if (this.requests.get(message.id) === pending) this.requests.delete(message.id);
++      this.releaseWhenSettled();
+     });
+   }
+   async answer(message, questions, response) {
+@@ -54940,7 +54987,7 @@ var CodexBackgroundTasks = class {
        if (item.type === "commandExecution") {
          const modelCommand = this.reportsStandard(sessionId) && (item.source === "agent" || item.source === "unifiedExecStartup");
          const processId = item.processId ?? null;
@@ -215,7 +319,101 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
          const task = this.remember(threadId, sessionId, {
            itemId: item.id,
            processId,
-@@ -58509,8 +58515,17 @@ You have been logged out. Please try again.`);
+@@ -56808,6 +56855,7 @@ You have been logged out. Please try again.`);
+    */
+   async trackSteerLanding(sessionState, event) {
+     if (event.method === "turn/completed" && event.params.threadId === sessionState.sessionId) {
++      if (event.params.turn.status === "interrupted") await this.carrySteersIntoRestart(sessionState.sessionId, event.params.turn.id);
+       this.finishSteerLandings(sessionState.sessionId, event.params.turn.status === "interrupted", event.params.turn.id);
+       return;
+     }
+@@ -56825,6 +56873,16 @@ You have been logged out. Please try again.`);
+       }
+     }
+   }
++  async carrySteersIntoRestart(sessionId, turnId) {
++    const activePrompt = this.activePrompts.get(sessionId);
++    if (!activePrompt?.modeRestart || activePrompt.cancelRequested) return;
++    for (const [messageId, entry] of this.pendingSteerLandings) {
++      if (entry.sessionId !== sessionId || entry.turnId !== turnId || entry.hasLanded) continue;
++      activePrompt.modeRestart.carried.push(entry.prompt);
++      await this.emitLiveSteerUserMessage(sessionId, messageId, entry.prompt);
++      entry.inserted();
++    }
++  }
+   finishSteerLandings(sessionId, cancelled, turnId) {
+     for (const [messageId, entry] of this.pendingSteerLandings) {
+       if (entry.sessionId === sessionId && (turnId === void 0 || entry.turnId === turnId)) {
+@@ -58232,6 +58290,60 @@ You have been logged out. Please try again.`);
+       return this.applyCollaborationModeChange(sessionState, this.stringConfigValue(params));
+     }
+     this.changeLocalConfigOption(sessionState, params);
++    if (params.configId === MODE_CONFIG_ID) return this.applyModeToOpenTurn(sessionState);
++  }
++  turnModeOf(sessionState, activePrompt) {
++    activePrompt.turnMode = sessionState.restoredPermissions ? null : sessionState.agentMode;
++    return activePrompt.turnMode;
++  }
++  async applyModeToOpenTurn(sessionState) {
++    const { sessionId, agentMode } = sessionState;
++    const activePrompt = this.activePrompts.get(sessionId);
++    if (sessionState.restoredPermissions || !activePrompt || activePrompt.inputKind.kind === "localCommand" || activePrompt.cancelRequested) return;
++    if (openTurnFitsMode(activePrompt.turnMode, agentMode)) return;
++    const laterTurns = this.codexAcpClient.setModeForLaterTurns(sessionId, agentMode);
++    void laterTurns.catch(() => void 0);
++    const turn = activePrompt.currentTurn;
++    const ownsRunningTurn = turn !== null && sessionState.lastEndedTurnId !== turn.turnId;
++    const compacts = activePrompt.inputKind.kind === "codexTurnCommand" && activePrompt.inputKind.name === "compact";
++    if (!activePrompt.modeRestart && !compacts) {
++      if (ownsRunningTurn) await this.restartTurnInMode(sessionState, activePrompt, turn);
++      else if (activePrompt.takeFollowUp && sessionState.codexReportedRunningTurnId) await this.replaceRuntimeTurnInMode(sessionState, activePrompt);
++    }
++    await laterTurns;
++  }
++  async restartTurnInMode(sessionState, activePrompt, turn) {
++    const [done, resolveDone] = createDeferred();
++    const modeRestart = {
++      done,
++      carried: [],
++      settle: () => {
++        if (activePrompt.modeRestart === modeRestart) activePrompt.modeRestart = null;
++        resolveDone();
++      }
++    };
++    activePrompt.modeRestart = modeRestart;
++    const accepted = await this.requestTurnInterrupt(sessionState, turn.threadId, turn.turnId, "Mode change");
++    if (accepted) return;
++    modeRestart.settle();
++    if (sessionState.lastEndedTurnId === turn.turnId || activePrompt.cancelRequested) return;
++    throw RequestError.internalError(void 0, "Codex did not end the turn that runs in the earlier mode");
++  }
++  async replaceRuntimeTurnInMode(sessionState, activePrompt) {
++    const ended = await this.requestTurnInterrupt(sessionState, sessionState.sessionId, sessionState.codexReportedRunningTurnId, "Mode change");
++    if (ended) await activePrompt.takeFollowUp?.(this.modeRestartRequest(sessionState, []), randomUUID5());
++  }
++  async modeRestartSettled(sessionId) {
++    for (let restart = this.activePrompts.get(sessionId)?.modeRestart; restart; restart = this.activePrompts.get(sessionId)?.modeRestart) {
++      await restart.done;
++    }
++  }
++  modeRestartRequest(sessionState, carried) {
++    const text = `The user changed the permissions of this session to "${sessionState.agentMode.name}". That ended your last turn, and this turn continues it with the new permissions. The user did not cancel your work: sub-agents and background commands keep running, but a command you were waiting for may have been cut off, so check it. Answer any message from the user that you have not answered yet, then carry on.`;
++    return {
++      sessionId: sessionState.sessionId,
++      prompt: [{ type: "text", text }, ...carried.flat()]
++    };
+   }
+   changeLocalConfigOption(state, params, preferredEffort) {
+     switch (params.configId) {
+@@ -58498,6 +58610,7 @@ You have been logged out. Please try again.`);
+     logger.log("Steering session requested", { sessionId: params.sessionId, prompt: params.prompt });
+     const sessionState = this.getSessionState(params.sessionId);
+     this.assertSteerInputSupported(params, sessionState);
++    await this.modeRestartSettled(params.sessionId);
+     const activePrompt = this.activePrompts.get(params.sessionId);
+     const mustWait = activePrompt !== void 0 && (activePrompt.cancelRequested || activePrompt.inputKind.kind === "codexTurnCommand" && (activePrompt.inputKind.name === "compact" || activePrompt.inputKind.name === "review"));
+     const turnId = mustWait ? null : await this.getSteerableTurnId(sessionState);
+@@ -58509,8 +58622,17 @@ You have been logged out. Please try again.`);
          return { outcome: "injected" };
        }
      }
@@ -233,15 +431,61 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
    /**
     * Rejects a steering prompt whose content the active model cannot accept
     * (currently: image blocks on a text-only model).
-@@ -59675,6 +59690,7 @@ You have been logged out. Please try again.`);
+@@ -59675,6 +59797,9 @@ You have been logged out. Please try again.`);
        interactionSignal: interactionAbortController.signal,
        cancelRequested: false,
        currentTurn: null,
++      turnMode: null,
++      modeRestart: null,
 +      takeFollowUp: null,
        requestCancel: () => {
          interactionAbortController.abort();
          abortController.abort();
-@@ -60480,11 +60496,81 @@ You have been logged out. Please try again.`);
+@@ -59688,6 +59813,7 @@ You have been logged out. Please try again.`);
+         if (this.activePrompts.get(sessionId) === activePrompt) {
+           this.activePrompts.delete(sessionId);
+         }
++        activePrompt.modeRestart?.settle();
+         resolveCompletion();
+       },
+       clientCancelSignal,
+@@ -60189,6 +60315,10 @@ You have been logged out. Please try again.`);
+     sessionState.promptTokenUsage = null;
+     sessionState.interruptTurnId = null;
+     const activePrompt = this.trackActivePrompt(params.sessionId, this.availableCommands.classifyPrompt(params.prompt));
++    this.turnModeOf(sessionState, activePrompt);
++    const applyLateModeChange = () => {
++      this.applyModeToOpenTurn(sessionState).catch((error62) => logger.error("A mode change did not reach the turn that was starting", error62));
++    };
+     let pendingTurnStart = null;
+     const ensurePendingTurnStart = () => {
+       if (pendingTurnStart === null) {
+@@ -60347,6 +60477,7 @@ You have been logged out. Please try again.`);
+           sessionState.currentTurnId = turnId;
+           pendingTurnStart?.resolve(turnId);
+           onTurnStarted?.();
++          applyLateModeChange();
+         },
+         ...insertion === void 0 ? {} : {
+           onCommandAccepted: () => {
+@@ -60423,7 +60554,7 @@ You have been logged out. Please try again.`);
+       if (!sessionState.supportedInputModalities.includes("image") && params.prompt.some((b) => b.type === "image")) {
+         throw RequestError.invalidRequest("The current model does not support image input");
+       }
+-      const agentMode = sessionState.restoredPermissions ? null : sessionState.agentMode;
++      const agentMode = this.turnModeOf(sessionState, activePrompt);
+       const serviceTier = resolveServiceTier(sessionState.speedTier, sessionState.currentModelSpeedTiers);
+       this.beginPromptTokenUsage(sessionState);
+       ensurePendingTurnStart();
+@@ -60461,6 +60592,7 @@ You have been logged out. Please try again.`);
+               );
+             }
+             onTurnStarted?.();
++            applyLateModeChange();
+           },
+           () => this.promptShouldStop(params.sessionId, activePrompt),
+           insertion?.clientUserMessageId,
+@@ -60480,11 +60612,98 @@ You have been logged out. Please try again.`);
        if (turnCompleted === null) {
          return cancelledPromptResponse();
        }
@@ -254,7 +498,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
 +          promptClient,
 +          () => promptClient.sendPrompt(
 +            request,
-+            sessionState.restoredPermissions ? null : sessionState.agentMode,
++            this.turnModeOf(sessionState, activePrompt),
 +            ModelId.fromString(sessionState.currentModelId),
 +            resolveServiceTier(sessionState.speedTier, sessionState.currentModelSpeedTiers),
 +            disableSummary,
@@ -271,6 +515,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
 +              sessionState.currentTurnId = turnId;
 +              promptNotificationsActive = true;
 +              settleStarted(true);
++              applyLateModeChange();
 +            },
 +            () => this.promptShouldStop(params.sessionId, activePrompt),
 +            clientUserMessageId,
@@ -294,7 +539,22 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
 +      };
 +      const settleWithFollowUps = async (completedTurn) => {
 +        let turn = completedTurn;
-+        while (turn.status === "completed") {
++        while (true) {
++          const { modeRestart } = activePrompt;
++          if (modeRestart && turn.status === "interrupted" && !activePrompt.cancelRequested && !this.promptShouldStop(params.sessionId, activePrompt)) {
++            const restarted = await runFollowUpTurn({
++              request: this.modeRestartRequest(sessionState, modeRestart.carried),
++              clientUserMessageId: randomUUID5(),
++              settleStarted: modeRestart.settle
++            });
++            if (restarted === void 0) throw RequestError.internalError(void 0, "Codex could not go on with the new permissions. Send your message again.");
++            if (restarted === null) return turn;
++            await promptClient.waitForSessionNotifications(params.sessionId);
++            turn = restarted.turn;
++            continue;
++          }
++          modeRestart?.settle();
++          if (turn.status !== "completed") return turn;
 +          let offered = null;
 +          const [followUp, offerFollowUp] = createDeferred();
 +          activePrompt.takeFollowUp = (request, clientUserMessageId) => {
@@ -304,7 +564,8 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
 +            offerFollowUp();
 +            return started;
 +          };
-+          await Promise.race([promptEventHandler.waitForNativeSubagents(subagentWaitSignal), followUp]);
++          const questionsSettled = this.protocolVersion === 1 ? this.asyncQuestionsFor(sessionState).whenSettled(AbortSignal.any([subagentWaitSignal, activePrompt.interactionSignal])) : void 0;
++          await Promise.race([Promise.all([promptEventHandler.waitForNativeSubagents(subagentWaitSignal), questionsSettled]), followUp]);
 +          activePrompt.takeFollowUp = null;
 +          if (offered === null) return turn;
 +          const next = await runFollowUpTurn(offered);
@@ -326,3 +587,31 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..a378b88dd90c3d670efbaeb9e759667c
            this.throwIfSubagentWaitLost(appServerLost.signal, sessionState, promptGeneration);
            await promptClient.waitForSessionNotifications(params.sessionId);
          } else {
+@@ -60527,7 +60746,7 @@ You have been logged out. Please try again.`);
+             promptClient,
+             () => promptClient.sendPrompt(
+               implementationRequest,
+-              agentMode,
++              this.turnModeOf(sessionState, activePrompt),
+               modelId,
+               serviceTier,
+               disableSummary,
+@@ -60544,6 +60763,7 @@ You have been logged out. Please try again.`);
+                 sessionState.currentTurnId = turnId;
+                 recoverableSessionFailure = sessionState.sessionFailure;
+                 promptNotificationsActive = true;
++                applyLateModeChange();
+               },
+               () => this.promptShouldStop(params.sessionId, activePrompt),
+               implementationClientUserMessageId,
+@@ -60693,6 +60913,10 @@ You have been logged out. Please try again.`);
+     throw this.recovery.errorForGeneration(generation);
+   }
+   /** The async questions of a session, created on first use. */
++  promptWaitsForQuestions(sessionId) {
++    const activePrompt = this.activePrompts.get(sessionId);
++    return this.protocolVersion === 1 && activePrompt?.inputKind.kind === "prompt" && !activePrompt.cancelRequested && !this.promptShouldStop(sessionId, activePrompt);
++  }
+   asyncQuestionsFor(sessionState) {
+     const sessionId = sessionState.sessionId;
+     let questions = this.asyncQuestions.get(sessionId);

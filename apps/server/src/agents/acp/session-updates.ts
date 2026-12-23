@@ -19,7 +19,7 @@ import { shortWindowNote } from './long-context.ts';
 import { planOutputs, usageOutputs } from './plan-limits.ts';
 import { createFocusTracker } from './file-focus.ts';
 import { finishedToolDiffs, newToolDiffs, noteToolDiffs, type ToolDiffs } from './tool-diffs.ts';
-import { messagePhase } from './message-phase.ts';
+import { messageEnd, messagePhase } from './message-phase.ts';
 import { messageText, noticeLabel, toolTexts, type LinkSource } from './session-update-text.ts';
 import { artifactLinks } from './artifact-links.ts';
 import { COMPACTED_LINE, compactionOutputs, createCompactionLines } from './compaction-lines.ts';
@@ -321,7 +321,8 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
           ];
           const chunk = messageText(update.content);
           const replace = update._meta?.sparkV2Replace === true;
-          if (chunk === '' && !replace) return [...stopThinking(), ...linked];
+          const end = messageEnd(update._meta);
+          if (chunk === '' && !replace) return [...stopThinking(), ...linked, ...end];
           const messageId = update.messageId ?? null;
           const separator =
             !replace &&
@@ -342,7 +343,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
             ...next,
             ...(messageId ? { messageId } : {}),
           } as const;
-          return [...stopThinking(), ...linked, { ...said, ...messagePhase(update._meta) }];
+          return [...stopThinking(), ...linked, { ...said, ...messagePhase(update._meta) }, ...end];
         }
         case 'tool_call': {
           late.wrote(null);

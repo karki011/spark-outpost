@@ -7,7 +7,7 @@ order: 230
 summary: Pick a model, set how hard the agent thinks, turn on Fast mode, and choose what it may do without asking in one chat.
 ---
 
-Choose the model, effort and permissions for one chat. About 1 minute.
+Choose what one chat runs on. About 1 minute.
 
 ## Pick a model
 
@@ -23,14 +23,14 @@ A pinned name such as `sonnet` runs the agent's current model of that name; the 
 
 The agent's own default is marked, like **6.2 Sol (Codex’s default)**.
 
-The agent picks a model for each sub-agent from your [Light, Medium and Heavy choices](delegated-work-models.md). Their cards show the model and effort each reports, with a **Different model** tag when it isn't the chat's model.
+The agent picks a model for each sub-agent from your [Light, Medium and Heavy choices](delegated-work-models.md). Their cards show the model and effort, with a **Different model** tag when it isn't the chat's.
 
 ## Set the effort
 
 1. Select the **Effort** tab.
 2. Pick a level, from **Low** (quick) to **Max** (deepest, slowest and costliest).
 
-The tab lists only the levels the chosen model has, so a model with none, such as Haiku 4.5, shows no levels.
+The tab lists only the levels the chosen model has; Haiku 4.5 has none.
 
 ## Turn on Fast mode
 
@@ -49,6 +49,6 @@ What each mode allows: [Agent modes](modes-and-levels.md#agent-modes). A read-on
 
 > **Important:** No mode switches off the [protected paths](protected-paths.md).
 
-These choices apply to this chat only.
+A switch counts at once. Codex continues in a new turn when the mode is stricter; running sub-agents keep theirs.
 
 **Next:** [Choose how much Spark does alone](spark-autonomy.md)

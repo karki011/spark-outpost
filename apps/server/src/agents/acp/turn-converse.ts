@@ -231,8 +231,8 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         name: (mode) => modeName(live.options(), mode),
       },
     );
-    const modeStops = turn.modeRequests?.subscribe(
-      (mode) => void switchMode(live, mode, allowed, definition.name, push, mapper),
+    const modeStops = turn.modeRequests?.subscribe((mode) =>
+      switchMode(live, mode, allowed, definition.name, push, mapper),
     );
     const taskStops = stopTasksOnRequest(connection.ctx, session.sessionId, turn.taskStops);
     const stopRequests = () => {
@@ -264,6 +264,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);
+    await turn.modeRequests?.settled();
     if (signal.aborted) {
       stopRequests();
       signal.removeEventListener('abort', cancel);
@@ -301,7 +302,14 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
       steers: steeringSupported(init),
       readsWhileWorking: () => definition.id === 'claude' && !asks.any(),
       steer: (steering) =>
-        attachSteering(connection.ctx, init, session.sessionId, steering, { support, folder }),
+        attachSteering(
+          connection.ctx,
+          init,
+          session.sessionId,
+          steering,
+          { support, folder },
+          turn.modeRequests,
+        ),
       ...(context.writeUpMs === undefined ? {} : { writeUpMs: context.writeUpMs }),
       ...(context.holdCeilingMs === undefined ? {} : { holdCeilingMs: context.holdCeilingMs }),
     });

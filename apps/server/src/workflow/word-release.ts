@@ -11,6 +11,7 @@ import type { Append } from './agent-turn.ts';
 type TextDelta = Extract<ProviderOutput, { kind: 'text_delta' }>;
 
 export function settlesLeadWord(output: ProviderOutput): boolean {
+  if (output.kind === 'message_ended') return true;
   if (output.kind === 'main_agent') return !output.working;
   if (output.kind === 'step_started') return output.tool === true && !output.subagent;
   if (output.kind === 'tool_started' || output.kind === 'command_started') return !output.subagent;

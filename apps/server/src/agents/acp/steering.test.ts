@@ -131,4 +131,30 @@ describe('ACP steering', () => {
       }),
     ]);
   });
+
+  it('sends a message only after a mode the user just chose is applied', async () => {
+    const order: string[] = [];
+    const ctx = {
+      request: () => {
+        order.push('sent');
+        return Promise.resolve({ outcome: 'injected' });
+      },
+    } as unknown as Pick<acp.ClientContext, 'request'>;
+    let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
+    const steering = {
+      attach: (sender: (text: ProviderMessage) => Promise<SteerOutcome>) => {
+        send = sender;
+        return () => undefined;
+      },
+    };
+    const settled = async () => {
+      await Promise.resolve();
+      order.push('mode applied');
+    };
+    attachSteering(ctx, init({ steering: { supported: true } }), 's1', steering, prompt(), {
+      settled,
+    });
+    await send!('run it');
+    expect(order).toEqual(['mode applied', 'sent']);
+  });
 });

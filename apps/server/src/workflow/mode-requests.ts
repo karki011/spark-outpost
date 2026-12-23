@@ -10,7 +10,7 @@ export function watchModeRequests(
   runId: string,
   pollMs: number,
 ): ModeRequestWatch {
-  const listeners = new Set<(mode: string) => void>();
+  const listeners = new Set<(mode: string) => unknown>();
   let last: string | null = null;
   let started = false;
   let unheard: string | null = null;
@@ -24,23 +24,28 @@ export function watchModeRequests(
     if (mode === null || mode === last) return;
     last = mode;
     if (listeners.size === 0) unheard = mode;
-    for (const listener of listeners) listener(mode);
+    await Promise.all([...listeners].map((listener) => listener(mode)));
   };
   let polling: Promise<void> = Promise.resolve();
   const check = () => {
     polling = polling.then(poll).catch(() => undefined);
+    return polling;
   };
-  check();
-  const unsubscribe = requests.onSignal(runId, check);
-  const timer = setInterval(check, pollMs);
+  void check();
+  const unsubscribe = requests.onSignal(runId, () => void check());
+  const timer = setInterval(() => void check(), pollMs);
   return {
     subscribe(listener) {
       listeners.add(listener);
       const missed = unheard;
       unheard = null;
-      if (missed !== null) listener(missed);
+      if (missed !== null) {
+        const applied = listener(missed);
+        polling = polling.then(async () => void (await applied)).catch(() => undefined);
+      }
       return () => listeners.delete(listener);
     },
+    settled: check,
     dispose() {
       clearInterval(timer);
       unsubscribe();
