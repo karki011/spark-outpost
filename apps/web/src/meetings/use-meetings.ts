@@ -99,6 +99,7 @@ export function useWriteNotes(id: string) {
 export function useAttachFiles(id: string) {
   const client = useQueryClient();
   return useMutation({
+    scope: { id: 'meeting-files:' + id },
     mutationFn: async (file: File) => {
       const classified = classifyFile(file);
       if ('error' in classified) throw new Error(classified.error);

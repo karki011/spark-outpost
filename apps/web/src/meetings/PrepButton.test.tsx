@@ -5,12 +5,16 @@ import { afterEach, it, expect, vi } from 'vitest';
 import { mockFetch, newClient } from './meetings-test-support.tsx';
 import { PrepButton } from './PrepButton.tsx';
 
-const uploads = vi.hoisted(() => ({ finish: (_file: unknown): void => undefined }));
+const uploads = vi.hoisted(() => ({
+  finish: (_file: unknown): void => undefined,
+  fail: (_error: Error): void => undefined,
+}));
 vi.mock('../api/attachments.ts', async (original) => ({
   ...(await original<object>()),
   uploadAttachment: () =>
-    new Promise((resolve) => {
+    new Promise((resolve, reject) => {
       uploads.finish = resolve;
+      uploads.fail = reject;
     }),
 }));
 
@@ -147,6 +151,72 @@ it('drops a file that finishes uploading after its preparation was cancelled', a
   await finishNew();
   expect(await screen.findByText('new.txt')).toBeTruthy();
   expect(screen.getByLabelText<HTMLInputElement>('Goal').value).toBe('Interview');
+});
+
+it('keeps no draft when an upload fails and nothing was edited', async () => {
+  mockFetch(({ path }) =>
+    path === '/meetings/status'
+      ? { supported: true, available: true, reason: null, recordingId: null }
+      : { goal: '', userNotes: '', attachments: [] },
+  );
+  const client = newClient();
+  const event = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <PrepButton eventKey="weekly@2030-01-01T12:00:00Z" end="2030-01-01T13:00:00Z" />
+      </QueryClientProvider>,
+    );
+  const first = event();
+  fireEvent.click(await screen.findByText('Prepare meeting'));
+  await screen.findByLabelText('Goal');
+  const picker = first.container.querySelector('input[type=file]');
+  if (!picker) throw new Error('missing file picker');
+  const before = uploads.fail;
+  fireEvent.change(picker, {
+    target: { files: [new File(['notes'], 'notes.txt', { type: 'text/plain' })] },
+  });
+  await waitFor(() => expect(uploads.fail).not.toBe(before));
+  uploads.fail(new Error('Upload failed.'));
+  expect(await screen.findByText(/Upload failed\./)).toBeTruthy();
+  first.unmount();
+  event();
+  expect(await screen.findByText('Prepare meeting')).toBeTruthy();
+  expect(screen.queryByLabelText('Goal')).toBeNull();
+});
+
+it('stays cancelled while the rest of the picked files upload', async () => {
+  mockFetch(({ path }) =>
+    path === '/meetings/status'
+      ? { supported: true, available: true, reason: null, recordingId: null }
+      : { goal: '', userNotes: '', attachments: [] },
+  );
+  const client = newClient();
+  const event = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <PrepButton eventKey="weekly@2030-01-01T12:00:00Z" end="2030-01-01T13:00:00Z" />
+      </QueryClientProvider>,
+    );
+  const first = event();
+  fireEvent.click(await screen.findByText('Prepare meeting'));
+  await screen.findByLabelText('Goal');
+  const picker = first.container.querySelector('input[type=file]');
+  if (!picker) throw new Error('missing file picker');
+  const file = (name: string) => new File(['notes'], name, { type: 'text/plain' });
+  const added = (name: string) => ({ id: name, name, mediaType: 'text/plain', size: 5 });
+  const before = uploads.finish;
+  fireEvent.change(picker, { target: { files: [file('one.txt'), file('two.txt')] } });
+  await waitFor(() => expect(uploads.finish).not.toBe(before));
+  fireEvent.click(screen.getByText('Cancel preparation'));
+  const finishOne = uploads.finish;
+  finishOne(added('one.txt'));
+  await waitFor(() => expect(uploads.finish).not.toBe(finishOne));
+  uploads.finish(added('two.txt'));
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  first.unmount();
+  event();
+  expect(await screen.findByText('Prepare meeting')).toBeTruthy();
+  expect(screen.queryByText('two.txt')).toBeNull();
 });
 
 it('allows preparation for another occurrence while recording', async () => {

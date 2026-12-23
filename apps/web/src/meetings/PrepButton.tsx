@@ -35,6 +35,8 @@ function usePrepDraft(eventKey: string) {
             }
           : current,
       ),
+    dropUnchanged: (id: string | undefined, saved: MeetingPrep) =>
+      change((current) => (current?.id === id && current?.prep === saved ? null : current)),
     clear: () => change(() => null),
   };
 }
@@ -71,13 +73,17 @@ function Editor({
   const upload = useMutation({
     mutationKey: uploadKey(eventKey),
     scope: { id: 'prep:' + eventKey },
-    onMutate: () => edits.begin(initial),
+    onMutate: () => ({ draftId: edits.begin(initial), saved: initial }),
     mutationFn: async (file: File) => {
       const classified = classifyFile(file);
       if ('error' in classified) throw new Error(classified.error);
       return uploadAttachment(file, { mediaType: classified.mediaType });
     },
-    onSuccess: (added, _file, draftId) => edits.attach(draftId, added),
+    onSuccess: (added, _file, { draftId }) => edits.attach(draftId, added),
+    onError: (_error, _file, begun) => {
+      const last = client.isMutating({ mutationKey: uploadKey(eventKey) }) === 1;
+      if (begun && last) edits.dropUnchanged(begun.draftId, begun.saved);
+    },
   });
   const uploading = useIsMutating({ mutationKey: uploadKey(eventKey) }) > 0;
   function field(key: 'goal' | 'userNotes') {
