@@ -208,7 +208,7 @@ function OpenRail({
   const list = watches.data?.watches ?? [];
   const watch = primaryPull(list);
   const branch = workspace.data?.current ?? null;
-  const reading = latestContext(detail.runs, settings.provider);
+  const reading = latestContext(detail.runs, settings.provider, detail.compactions);
   const picked = currentModel(settings, agent.capabilities);
   const listed = picked ? pickedModelName(picked, settings, agent.capabilities, detail.runs) : null;
   const unlisted = unlistedPinName(settings, agent.capabilities, detail.runs);

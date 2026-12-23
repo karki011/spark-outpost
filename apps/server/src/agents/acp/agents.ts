@@ -288,7 +288,7 @@ export function claudeSessionMeta(
         disallowedTools: deny,
         settingSources: [],
         promptSuggestions: false,
-        ...(repo?.compactIdle ? {} : { env: NO_IDLE_COMPACTION }),
+        env: NO_IDLE_COMPACTION,
         ...(plugins.length > 0
           ? { plugins: plugins.map((path) => ({ type: 'local', path, skipMcpDiscovery: true })) }
           : {}),

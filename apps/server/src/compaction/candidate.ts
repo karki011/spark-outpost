@@ -17,7 +17,7 @@ export interface Candidate extends CompactTarget {
   settled: boolean;
 }
 
-function modeOf(agentKey: string): RunMode | null {
+export function modeOf(agentKey: string): RunMode | null {
   const mode = agentKey.slice('chat:'.length);
   return mode === 'ask' || mode === 'do' || mode === 'chat' ? mode : null;
 }

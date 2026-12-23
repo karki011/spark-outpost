@@ -35,20 +35,14 @@ const COMPACT_INFO = {
 };
 
 const IDLE_INFO = {
-  lead: 'Lets Claude compact a long conversation left idle about an hour, so your next message isn’t sent uncached.',
+  lead: 'Claude writes a summary of a long chat you left about 50 minutes ago, just before its prompt cache expires. Your next message then starts from the summary.',
   items: [
-    {
-      label: 'Applies to',
-      text: 'Claude chats from their next message, and new Claude Terminal sessions.',
-    },
+    { label: 'Applies to', text: 'Claude chats holding 100K tokens or more, once per pause.' },
+    { label: 'Cost', text: 'Each summary uses Claude, even if you never return to the chat.' },
     { label: 'Trade-off', text: 'A summary can drop detail the agent had.' },
-    { label: 'Sleeping', text: 'A turn sleeping until a wakeup can be compacted too.' },
-    {
-      label: 'Not counted',
-      text: 'In a chat it runs between turns, so its tokens and cost aren’t recorded.',
-    },
+    { label: 'Terminal', text: 'New Claude Terminal sessions use Claude’s own idle compaction.' },
   ],
-  footer: 'Off, Spark keeps Claude from compacting idle conversations. Codex is unchanged.',
+  footer: 'A message you send meanwhile goes first. Codex is unchanged.',
 };
 
 const BREAK_INFO = {
@@ -220,6 +214,13 @@ function BreakSetting({ profile }: { profile: Profile }) {
   );
 }
 
+function idleHint(on: boolean, profile: Profile): string {
+  if (!on) return 'Claude never compacts an idle chat or Terminal session.';
+  return profile.autoCompact
+    ? 'Claude summarizes a long idle chat just before its prompt cache expires.'
+    : 'Chats wait until automatic compaction is on. Terminal sessions still compact.';
+}
+
 export function CompactionSettings({ profile }: { profile: Profile }) {
   return (
     <SettingsGroup title="Context compaction">
@@ -230,11 +231,7 @@ export function CompactionSettings({ profile }: { profile: Profile }) {
         label={IDLE_COMPACT_LABEL}
         info={IDLE_INFO}
         doc={{ page: 'compaction', heading: 'compact-idle-chats' }}
-        hint={(on) =>
-          on
-            ? 'Claude compacts a long chat or Terminal session left idle about an hour.'
-            : 'Claude never compacts an idle chat or Terminal session.'
-        }
+        hint={(on) => idleHint(on, profile)}
         toUpdate={(value) => ({ compactIdleConversations: value })}
       />
       <BreakSetting profile={profile} />

@@ -335,16 +335,16 @@ test('context compaction thresholds validate inline and save from Spark settings
     'Finishing a plan or opening a PR won’t trigger compaction.',
   );
   const idle = spark.getByRole('switch', { name: 'Compact idle conversations' });
-  await expect(idle).not.toBeChecked();
+  await expect(idle).toBeChecked();
   await expect(idle).toHaveAccessibleDescription(
-    'Claude never compacts an idle chat or Terminal session.',
+    'Chats wait until automatic compaction is on. Terminal sessions still compact.',
   );
   save = saved();
   await idle.click();
   await save;
-  await expect(idle).toBeChecked();
+  await expect(idle).not.toBeChecked();
   await expect(idle).toHaveAccessibleDescription(
-    'Claude compacts a long chat or Terminal session left idle about an hour.',
+    'Claude never compacts an idle chat or Terminal session.',
   );
   const cold = spark.getByRole('switch', { name: 'Compact when the prompt cache has expired' });
   await expect(cold).toBeChecked();
@@ -361,7 +361,7 @@ test('context compaction thresholds validate inline and save from Spark settings
     compactAtPercent: 90,
     autoCompact: false,
     compactAtBreak: false,
-    compactIdleConversations: true,
+    compactIdleConversations: false,
     compactColdCache: false,
   });
 });

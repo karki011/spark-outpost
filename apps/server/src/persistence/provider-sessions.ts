@@ -221,13 +221,14 @@ export async function recordCompacted(
   db: Queryable,
   id: string,
   context: ContextReading,
-): Promise<void> {
-  await db.query(
+): Promise<boolean> {
+  const { rowCount } = await db.query(
     `UPDATE provider_sessions SET context_used = $2, context_size = $3, compact_snoozed = false,
             last_used_at = now()
      WHERE id = $1 AND (closed_at IS NULL OR close_reason = $4)`,
     [id, context.used, context.size, SESSION_CLOSE_REASONS.idle],
   );
+  return (rowCount ?? 0) > 0;
 }
 
 export async function snoozeCompaction(db: Queryable, id: string): Promise<void> {

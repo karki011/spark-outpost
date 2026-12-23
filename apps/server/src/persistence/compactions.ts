@@ -123,12 +123,22 @@ export async function latestSparkSeed(
 export async function settleTokensAfter(
   db: Queryable,
   runId: string,
+  sessionRowId: string | null,
   tokensAfter: number,
 ): Promise<void> {
   await db.query(
     `UPDATE compactions SET tokens_after = $2
-     WHERE run_id = $1 AND method IN ('spark', 'agent') AND tokens_after IS NULL`,
-    [runId, tokensAfter],
+     WHERE method IN ('spark', 'agent') AND tokens_after IS NULL
+       AND (run_id = $1 OR id = (
+         SELECT k.id FROM provider_sessions replied
+         JOIN provider_sessions summarized
+           ON summarized.conversation_id = replied.conversation_id
+           AND summarized.agent_key = replied.agent_key
+           AND summarized.session_id = replied.session_id
+         JOIN compactions k ON k.session_row_id = summarized.id
+         WHERE replied.id = $3
+         ORDER BY k.created_at DESC, k.id DESC LIMIT 1))`,
+    [runId, tokensAfter, sessionRowId],
   );
 }
 

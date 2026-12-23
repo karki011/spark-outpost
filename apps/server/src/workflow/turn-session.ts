@@ -122,7 +122,12 @@ export async function prepareTurnSession(
   const noteContext = async () => {
     if (!context) return;
     const ownerRunId = input.parentRunId ?? input.identity.runId;
-    await sessions.settleContext(ownerRunId, context.used, selfCompaction(context, ownerRunId));
+    await sessions.settleContext(
+      ownerRunId,
+      rowId,
+      context.used,
+      selfCompaction(context, ownerRunId),
+    );
   };
   return {
     target: {

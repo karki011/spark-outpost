@@ -242,7 +242,9 @@ export function WorkPanel({
   );
 
   const context = sessionContext?.detail;
-  const budget = context ? latestContext(context.runs, context.settings.provider) : null;
+  const budget = context
+    ? latestContext(context.runs, context.settings.provider, context.compactions)
+    : null;
   const usage = context?.usageTotals;
   const costLabel =
     [

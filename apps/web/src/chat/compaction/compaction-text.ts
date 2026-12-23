@@ -43,3 +43,12 @@ export function compactionsByRun(
   }
   return byRun;
 }
+
+export function splitByReply(
+  compactions: readonly Compaction[],
+  finishedAt: string | null,
+): [Compaction[], Compaction[]] {
+  const later = (compaction: Compaction) =>
+    finishedAt !== null && Date.parse(compaction.createdAt) >= Date.parse(finishedAt);
+  return [compactions.filter((entry) => !later(entry)), compactions.filter(later)];
+}
