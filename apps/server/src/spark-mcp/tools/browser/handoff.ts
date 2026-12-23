@@ -132,7 +132,10 @@ async function giveBack(context: SparkToolContext, waiting: Waiting, runId: stri
     return null;
   });
   if (released || tabClosed) unreleased.delete(waiting.approvalId);
-  else unreleased.set(waiting.approvalId, { ...waiting, runId });
+  else if (!context.scope.actions?.signal.aborted) {
+    unreleased.set(waiting.approvalId, { ...waiting, runId });
+    console.warn(`Run ${runId}: tab ${waiting.tabId} could not be given back after a sign-in.`);
+  }
   return { released, tabClosed };
 }
 
@@ -145,6 +148,14 @@ async function giveBackLeftovers(context: SparkToolContext, runId: string): Prom
 function forgetLeftover(runId: string, tabId: string): void {
   for (const left of [...unreleased.values()]) {
     if (left.runId === runId && left.tabId === tabId) unreleased.delete(left.approvalId);
+  }
+}
+
+export function forgetHandoffs(runId: string): void {
+  for (const handoffs of [leftWaiting, unreleased]) {
+    for (const [approvalId, left] of handoffs) {
+      if (left.runId === runId) handoffs.delete(approvalId);
+    }
   }
 }
 

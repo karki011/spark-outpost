@@ -13,7 +13,13 @@ import {
 import { BrowserHostError } from '../src/browser/host-client.ts';
 import { decideApproval, getApproval } from '../src/persistence/approvals.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
-import { insertMemberMessage } from '../src/persistence/member-messages.ts';
+import { endSignInWaits } from '../src/persistence/browser-handoffs.ts';
+import {
+  claimMemberMessages,
+  deliverMemberMessages,
+  insertMemberMessage,
+  setMemberMessageStatus,
+} from '../src/persistence/member-messages.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
 import {
   HANDOFF_MESSAGED_NO_TAB,
@@ -65,18 +71,20 @@ async function projectChat(mode = 'default') {
     runId,
     mode,
   ]);
-  const connected = await connectClient(
-    await host.grant({
-      workspaceId: t.workspaceId,
-      conversationId,
-      runId,
-      actions: recorded.hooks,
-    }),
-  );
+  const scope = { workspaceId: t.workspaceId, conversationId, runId, actions: recorded.hooks };
+  let grant = await host.grant(scope);
+  let connected = await connectClient(grant);
   client = connected;
   return {
     conversationId,
     runId,
+    async endAndStartAgain() {
+      grant.revoke();
+      await connected.close();
+      grant = await host.grant(scope);
+      connected = await connectClient(grant);
+      client = connected;
+    },
     async call(name: string, args: Record<string, unknown>) {
       const result = (await connected.callTool({ name, arguments: args })) as CallToolResult;
       const [first] = result.content;
@@ -221,10 +229,44 @@ describe('handing the tab to the user to sign in', () => {
     expect(result).toMatchObject({ outcome: 'user_sent_message' });
   });
 
+  it('does not wait when the agent was being given a message and did not take it', async () => {
+    const chat = await projectChat();
+    await message(chat);
+    const [offered] = await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    duringPageRead(() => setMemberMessageStatus(t.db, [offered!.id], 'queued'));
+    const result = await chat.call('spark_browser_sign_in', { handOver: true });
+    expect(result).toMatchObject({ outcome: 'user_sent_message' });
+  });
+
+  it('does not wait when a message sent before the call is saved just before the card', async () => {
+    const chat = await projectChat();
+    const sending = await t.db.connect();
+    try {
+      await sending.query('BEGIN');
+      await sending.query('SELECT 1 FROM conversations WHERE id = $1 FOR UPDATE', [
+        chat.conversationId,
+      ]);
+      await insertMemberMessage(sending, {
+        id: randomUUID(),
+        conversationId: chat.conversationId,
+        runId: chat.runId,
+        body: 'You sign in, use the saved one',
+        urgency: 'now',
+      });
+      await endSignInWaits(sending, chat.runId);
+      duringPageRead(() => sending.query('COMMIT'));
+      const result = await chat.call('spark_browser_sign_in', { handOver: true });
+      expect(result).toMatchObject({ outcome: 'user_sent_message' });
+    } finally {
+      sending.release();
+    }
+  });
+
   it('keeps waiting for the user after a message the agent already has or a note from an agent', async () => {
     const chat = await projectChat();
     await message(chat);
-    await t.db.query('UPDATE member_messages SET handed_at = now()');
+    const [had] = await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    await deliverMemberMessages(t.db, [had!.id], chat.runId);
     duringPageRead(() =>
       insertMemberMessage(t.db, {
         id: randomUUID(),
@@ -289,6 +331,29 @@ describe('handing the tab to the user to sign in', () => {
     expect(fake.requests[before]).toMatchObject({ op: 'hand_over', handoff: null });
     await finish(second.id);
     expect(await again).toMatchObject({ outcome: 'handed_back' });
+  });
+
+  it('forgets a tab it could not give back once the run ended', async () => {
+    const chat = await projectChat();
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    const card = await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    fake.failure = new BrowserHostError('failed', 'The browser did not answer.');
+    await decideApproval(t.db, t.workspaceId, card.id, {
+      optionId: SPARK_ACTION_OPTION.confirm,
+      scope: 'once',
+    });
+    expect(await calling).toMatchObject({ outcome: 'tab_gone' });
+    fake.failure = null;
+    await chat.endAndStartAgain();
+    await eventually(async () => fake.ops('end_run').length === 1);
+    const before = handOvers().length;
+    const again = chat.call('spark_browser_sign_in', { handOver: true });
+    await pendingCard(t);
+    await eventually(async () => handOvers().length > before);
+    expect(handOvers()[before]!.handoff).not.toBeNull();
+    recorded.stop();
+    await again;
   });
 
   it('frees the tab on the next call when the user answered while no call waited', async () => {

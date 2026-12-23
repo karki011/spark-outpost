@@ -15,8 +15,8 @@ export async function endSignInWaits(db: Queryable, runId: string): Promise<void
   for (const { id } of rows) await notifyApprovalChanged(db, id);
 }
 
-const UNREAD = `(m.status = 'queued' AND m.handed_at IS NULL
-  AND m.delay IS DISTINCT FROM 'next_turn')`;
+const UNREAD = `(m.status = 'queued'
+  AND COALESCE(m.delay, '') NOT IN ('next_turn', 'unanswered'))`;
 
 async function sentToRun(db: Queryable, runId: string, which = 'true'): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
