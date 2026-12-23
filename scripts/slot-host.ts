@@ -4,13 +4,17 @@ import {
   decideSlot,
   describeVerdict,
   parseProcessTable,
+  PROCESS_LIST_MAX_BYTES,
   type ProcessRow,
   type SlotDecision,
   type SlotProcess,
 } from './slot-processes.ts';
 
 function run(command: string, args: string[]): string {
-  const result = spawnSync(command, args, { encoding: 'utf8' });
+  const result = spawnSync(command, args, {
+    encoding: 'utf8',
+    maxBuffer: PROCESS_LIST_MAX_BYTES,
+  });
   return result.status === 0 ? result.stdout : '';
 }
 

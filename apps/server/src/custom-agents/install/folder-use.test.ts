@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFile, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { symlink, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,7 +37,7 @@ describe('folders in use', () => {
     async () => {
       const folder = await realpath(await mkdtemp(join(tmpdir(), 'spark-use-')));
       const inUse = folderUse(database(false), listProcesses);
-      await copyFile('/bin/sh', join(folder, 'agent'));
+      await symlink('/bin/sh', join(folder, 'agent'));
       const child = spawn(join(folder, 'agent'), ['-c', 'read line'], {
         stdio: ['pipe', 'ignore', 'ignore'],
       });

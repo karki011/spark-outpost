@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { parseProcessTable, type ProcessRow } from './slot-processes.ts';
+import { parseProcessTable, PROCESS_LIST_MAX_BYTES, type ProcessRow } from './slot-processes.ts';
 
 const SHORT_PREFIX_FOR_SOCKET_PATHS = 'sv-';
 const STOP_WAIT_MS = 2_000;
@@ -28,8 +28,12 @@ function processTable(): ProcessRow[] {
       ? spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_TABLE], {
           encoding: 'utf8',
           windowsHide: true,
+          maxBuffer: PROCESS_LIST_MAX_BYTES,
         })
-      : spawnSync('ps', ['-axww', '-o', 'pid=,ppid=,pgid=,command='], { encoding: 'utf8' });
+      : spawnSync('ps', ['-axww', '-o', 'pid=,ppid=,pgid=,command='], {
+          encoding: 'utf8',
+          maxBuffer: PROCESS_LIST_MAX_BYTES,
+        });
   return result.status === 0 ? parseProcessTable(result.stdout.replaceAll('\r', '')) : [];
 }
 

@@ -7,6 +7,12 @@ import { agentUser } from '../hosted/agent-user.ts';
 import { signalAsAgent } from '../hosted/sandbox/shared.ts';
 
 const execFileAsync = promisify(execFile);
+export const PROCESS_LIST_MAX_BYTES = 32 * 1024 * 1024;
+const READ_TABLE = {
+  encoding: 'utf8',
+  windowsHide: true,
+  maxBuffer: PROCESS_LIST_MAX_BYTES,
+} as const;
 const PS_ARGS = ['-A', '-o', 'pid=,ppid=,tpgid=,args='];
 
 export interface ProcessRow {
@@ -186,7 +192,7 @@ export async function processTableOrNull(): Promise<ProcessRow[] | null> {
   try {
     const [command, args] = tableCommand();
     const [{ stdout }, msys] = await Promise.all([
-      execFileAsync(command, args, { encoding: 'utf8', windowsHide: true }),
+      execFileAsync(command, args, READ_TABLE),
       msysTable(),
     ]);
     const rows = readTable(stdout, msys);
@@ -265,13 +271,7 @@ function signalAll(pids: readonly number[], name: NodeJS.Signals): void {
 export function processTreeNow(root: number): number[] {
   try {
     const [command, args] = tableCommand();
-    return descendantsOf(
-      root,
-      readTable(
-        execFileSync(command, args, { encoding: 'utf8', windowsHide: true }),
-        msysTableNow(),
-      ),
-    );
+    return descendantsOf(root, readTable(execFileSync(command, args, READ_TABLE), msysTableNow()));
   } catch {
     return [];
   }

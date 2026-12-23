@@ -2,17 +2,17 @@ import { realpath } from 'node:fs/promises';
 import type { Queryable } from '../../persistence/db.ts';
 import { registryAgentRunsActive } from '../../persistence/registry-agents.ts';
 import { runCommandWithBuffer } from '../../setup/command.ts';
+import { PROCESS_LIST_MAX_BYTES } from '../../terminal/process-group.ts';
 import type { SweepInput } from './engine-types.ts';
 
 const PS_TIMEOUT_MS = 10_000;
-const PS_MAX_BYTES = 32 * 1024 * 1024;
 const PATH_ENDS = new Set([undefined, '/', ' ', '\n', '\t', '"', "'", ':', ',']);
 
 export type ListProcesses = () => Promise<string | null>;
 
 async function processColumn(column: 'args' | 'comm'): Promise<string | null> {
   const args = ['-axww', '-o', `${column}=`];
-  const result = await runCommandWithBuffer('/bin/ps', args, PS_TIMEOUT_MS, PS_MAX_BYTES);
+  const result = await runCommandWithBuffer('/bin/ps', args, PS_TIMEOUT_MS, PROCESS_LIST_MAX_BYTES);
   return result.code === 0 && result.stdout ? result.stdout : null;
 }
 

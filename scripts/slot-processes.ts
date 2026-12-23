@@ -83,6 +83,8 @@ export function describeVerdict(verdict: SlotVerdict): string {
   return `pid ${verdict.process.pid} (${where}, in ${cwd}): ${verdict.command}`;
 }
 
+export const PROCESS_LIST_MAX_BYTES = 32 * 1024 * 1024;
+
 export function parseProcessTable(output: string): ProcessRow[] {
   const rows: ProcessRow[] = [];
   for (const line of output.split('\n')) {
