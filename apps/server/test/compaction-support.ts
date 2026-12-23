@@ -28,6 +28,7 @@ const TARGET = {
 export interface CompactionHarness {
   t: TestDb;
   worker: Worker;
+  providers: ReadonlyMap<string, Provider>;
   store: string;
   stop(): Promise<void>;
 }
@@ -55,10 +56,11 @@ export async function startCompactionHarness(
   const t = await createTestDb();
   const store = mkdtempSync(join(tmpdir(), 'fake-acp-compact-'));
   await connectAgents(t);
+  const providers = new Map([['claude', fakeClaude(store, commands)]]);
   const worker = startWorker({
     db: t.db,
     runStore: pgRunStore(t.db),
-    providers: new Map([['claude', fakeClaude(store, commands)]]),
+    providers,
     leaseSeconds: 30,
     pollMs: 20,
     cancelPollMs: 20,
@@ -67,6 +69,7 @@ export async function startCompactionHarness(
   return {
     t,
     worker,
+    providers,
     store,
     async stop() {
       await worker.stop();

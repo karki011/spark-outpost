@@ -37,7 +37,7 @@ export const NEW_PROFILE = {
   acpV2: process.env.SPARK_ACP_V2 === '1',
   collapseFinishedTurns: true,
   suggestAsYouType: true,
-  compactIdleConversations: false,
+  compactIdleConversations: true,
   claudeAiConnectors: false,
   checkThreads: true,
   threadReviewer: null,

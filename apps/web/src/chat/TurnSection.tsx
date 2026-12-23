@@ -5,7 +5,7 @@ import { memo } from 'react';
 import type { ConversationDetail, Message, Project, Run } from '@spark-outpost/contracts';
 import { isCrewTurn, isSparkLed } from '../crew/conversation-crew.ts';
 import { CompactionDivider, ContinuedDivider } from './compaction/CompactionDivider.tsx';
-import { compactionsByRun } from './compaction/compaction-text.ts';
+import { compactionsByRun, splitByReply } from './compaction/compaction-text.ts';
 import { CrewTurn } from './crew/CrewTurn.tsx';
 import { SparkJobs, jobMembers, mainAgentRan, pickedMembers } from './crew/SparkJobs.tsx';
 import { turnAnchor } from './outline/outline-model.ts';
@@ -76,6 +76,7 @@ function TurnBody({
   const crew = !sparkLed && isCrewTurn(orchestration) ? orchestration : null;
   const handedTo = jobMembers(orchestration);
   const compactions = compactionsByRun(detail.compactions).get(run.id) ?? [];
+  const [during, after] = splitByReply(compactions, run.finishedAt);
   const automated = isAutomatedTurn(run);
   const workflow = isWorkflowTurn(detail, run);
   const jobsShown = sparkLed !== null && (!workflow || handedTo.length > 0);
@@ -140,7 +141,7 @@ function TurnBody({
   );
   return (
     <>
-      {compactions.map((compaction) => (
+      {during.map((compaction) => (
         <CompactionDivider key={compaction.id} compaction={compaction} onOpenChat={onOpenChat} />
       ))}
       {automated ? (
@@ -181,6 +182,9 @@ function TurnBody({
             onOpenChat={onOpenChat}
           />
         ))}
+      {after.map((compaction) => (
+        <CompactionDivider key={compaction.id} compaction={compaction} onOpenChat={onOpenChat} />
+      ))}
     </>
   );
 }

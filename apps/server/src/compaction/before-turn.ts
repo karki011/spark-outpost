@@ -111,7 +111,7 @@ function withIdentifiers(summary: string, identifiers: string): string | null {
   return [summary, identifiers].filter(Boolean).join('\n\n') || null;
 }
 
-async function chatLiveState(deps: TurnDeps, input: RunInput): Promise<string> {
+export async function chatLiveState(deps: TurnDeps, input: RunInput): Promise<string> {
   const root = input.projectRoots[0] ?? null;
   const diff = await taskDiff(root ?? undefined);
   return loadLiveState(deps.db, input.identity.threadId, root, diff.files);
@@ -271,6 +271,7 @@ export async function compactBeforeTurn(
   const keep: BeforeTurn = { kind: 'continue', input };
   if (input.parentRunId !== null) return keep;
   if (input.assistant) await deps.assistantIdle?.wait(input.identity.threadId);
+  else await deps.beforeExpiry?.interrupt(input.identity.threadId);
   const candidate = await candidateFor(deps, input);
   if (!candidate) return keep;
   const thresholds = await compactionThresholds(deps.db, input.workspaceId);

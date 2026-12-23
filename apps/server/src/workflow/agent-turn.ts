@@ -61,6 +61,7 @@ import { withMoveNote } from './project-move.ts';
 import { ASSISTANT_PREAMBLE } from '../companion/assistant.ts';
 import { startAssistantTurn, type AssistantTurn } from '../companion/assistant-turn.ts';
 import type { AssistantIdleCompaction } from '../companion/assistant-idle.ts';
+import type { BeforeExpiry } from '../compaction/before-expiry.ts';
 import { createRunObservations } from '../observations/run-observations.ts';
 import { createObservedEdits } from './observed-edits.ts';
 import { observeSession } from './session-audit.ts';
@@ -90,6 +91,7 @@ export interface TurnDeps {
   browserPane?: boolean;
   slackcli?: SlackcliFinder;
   assistantIdle?: AssistantIdleCompaction;
+  beforeExpiry?: Pick<BeforeExpiry, 'interrupt'>;
   parked?: Pick<ParkedTurns, 'park'>;
   shipAccess?: GitHubAccess;
   researchCopies?: string | undefined;

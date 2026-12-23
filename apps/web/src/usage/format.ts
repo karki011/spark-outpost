@@ -1,4 +1,5 @@
 import {
+  type Compaction,
   type Run,
   type RunUsage,
   type TokenUsage,
@@ -93,9 +94,20 @@ function lastReading(runs: readonly Run[], matches: (run: Run) => boolean): Cont
   return null;
 }
 
+export function compactedSinceReply(
+  runs: readonly Run[],
+  compactions: readonly Compaction[] = [],
+): boolean {
+  const replied = runs.findLast((run) => !run.parentRunId)?.finishedAt;
+  const compacted = compactions.at(-1)?.createdAt;
+  return Boolean(replied && compacted && Date.parse(compacted) >= Date.parse(replied));
+}
+
 export function latestContext(
   runs: readonly Run[],
   provider: string | null,
+  compactions: readonly Compaction[] = [],
 ): ContextReading | null {
+  if (compactedSinceReply(runs, compactions)) return null;
   return lastReading(runs, (run) => run.provider === provider) ?? lastReading(runs, () => true);
 }

@@ -7,6 +7,7 @@ import { sweepReviewStepCopies } from '../chat-files/research-copies.ts';
 import { settleStrandedRuns } from '../crew-flows/run-records.ts';
 import { sweepSessions } from './session-sweep.ts';
 import { assistantIdleCompaction } from '../companion/assistant-idle.ts';
+import { summariesBeforeExpiry } from '../compaction/before-expiry.ts';
 import { chatTarget, drainWaiting, type ResolveTarget } from './queue-drain.ts';
 import { answerWaitingPlans } from '../plans/plan-queue-answer.ts';
 import { watchLiveSessions } from './live-sessions.ts';
@@ -42,7 +43,8 @@ export function startWorker(given: WorkerOptions): Worker {
         if (result.outcome !== 'nothing') console.log(preparedLine(result));
       },
     });
-  const options = { ...given, assistantIdle, dependencies };
+  const beforeExpiry = summariesBeforeExpiry(given);
+  const options = { ...given, assistantIdle, beforeExpiry, dependencies };
   let stopped = false;
   let lastRecovery = 0;
   const { wake, sleep } = wakeableSleep();
@@ -83,6 +85,7 @@ export function startWorker(given: WorkerOptions): Worker {
             await live.sweep();
             await sweepSessions(options.db, options.sessionLimits, live.workdirs());
             await assistantIdle.sweep();
+            await beforeExpiry.sweep();
             await answerWaitingPlans(options.db);
             await drainWaiting(options.db, queueTarget(options));
           } finally {
@@ -104,6 +107,7 @@ export function startWorker(given: WorkerOptions): Worker {
       wake();
       await loop;
       await sweeper.stop();
+      await beforeExpiry.stop();
       options.parked?.quit();
       await dependencies.stopAll();
       await executor.settle();

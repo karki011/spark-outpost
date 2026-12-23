@@ -26,7 +26,7 @@ import '../../usage/usage.css';
 import { setupApi, setupKey } from '../../api/setup.ts';
 import { CacheBadgeGlyph, CacheRow, useRingCache } from '../../usage/RingCache.tsx';
 import type { CacheBadge } from '../../usage/cache-badge.ts';
-import { useIdleCache } from '../project/chat-cache.ts';
+import { useCompactions, useIdleCache } from '../project/chat-cache.ts';
 import { formatTokens } from './model-options.ts';
 
 const RING = 50.27;
@@ -131,7 +131,7 @@ export function ContextRing({
     HTMLDivElement
   >();
   const panelId = useId();
-  const reading = latestContext(runs, provider);
+  const reading = latestContext(runs, provider, useCompactions(conversationId));
   const used = reading?.used ?? 0;
   const size = reading?.size ?? 0;
   const percent = contextPercent(used, size);
