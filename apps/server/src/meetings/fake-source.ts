@@ -25,6 +25,10 @@ const SCRIPT: ReadonlyArray<Pick<NewMeetingLine, 'speaker' | 'text'>> = [
     text: 'That works. We will announce it in December and apply it in January.',
   },
   { speaker: 'you', text: 'Good. I will write up the plan and share it tomorrow.' },
+  {
+    speaker: 'others',
+    text: 'Can you remind us when existing customers will see the price change?',
+  },
 ];
 
 export function fakeMeetingSource(env: NodeJS.ProcessEnv): MeetingSource | null {

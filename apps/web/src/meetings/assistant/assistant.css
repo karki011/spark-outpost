@@ -1,0 +1,220 @@
+.mt-assist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  font-size: 13px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  touch-action: pan-y;
+}
+.mt-assist-phone {
+  --control-sm: 44px;
+  --control-xs: 44px;
+  --control-md: 44px;
+  padding: var(--space-3);
+  background: var(--panel);
+}
+.mt-assist-phone .inp {
+  font-size: 16px;
+}
+
+.isl:has(.mt-assist-island) {
+  backdrop-filter: blur(12px);
+}
+.mt-assist-row,
+.mt-assist-recording,
+.mt-assist-meta,
+.mt-assist-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.mt-assist-row {
+  justify-content: space-between;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+.mt-assist .btn {
+  padding-inline: var(--space-2);
+}
+.mt-assist .btn .chev {
+  transform: rotate(90deg);
+}
+.mt-assist .btn.mt-assist-stop,
+.mt-assist [role='alert'] {
+  color: var(--danger);
+}
+.mt-assist [role='alert'] {
+  max-height: 5em;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.mt-assist-recording {
+  color: var(--muted);
+  margin-inline-end: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mt-assist-recording::before {
+  content: '';
+  background: var(--danger);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.mt-assist-title {
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.mt-assist-tabs {
+  border-bottom: 1px solid var(--line);
+  justify-content: start;
+  gap: 0;
+}
+.mt-assist-tabs .btn {
+  border-radius: 0;
+}
+.mt-assist-tabs .btn[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+.mt-assist-scroll {
+  flex: 1 0 100px;
+  min-height: 0;
+  padding-block: var(--space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.mt-assist-scroll p {
+  margin: var(--space-1) 0 var(--space-3);
+  font:
+    16px/1.45 Georgia,
+    serif;
+  white-space: pre-wrap;
+}
+.mt-assist-scroll article + article,
+.mt-assist-scroll .mt-assist-spoken + article {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.mt-assist-scroll .mt-assist-question {
+  font-weight: 600;
+}
+.mt-assist-meta {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mt-assist-meta span {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.mt-assist-answer {
+  padding: var(--space-3);
+}
+.mt-assist-answer .mt-assist-meta {
+  color: var(--accent-text);
+}
+.mt-assist-answer p {
+  margin-bottom: 0;
+}
+.mt-assist-answer + .mt-assist-row {
+  justify-content: end;
+}
+.mt-assist-note {
+  color: var(--muted);
+  padding-block: var(--space-3);
+}
+.mt-assist-file {
+  margin-block: var(--space-3);
+}
+.mt-assist-file svg {
+  flex-shrink: 0;
+}
+.mt-assist .mt-assist-choice {
+  width: 100%;
+  justify-content: start;
+}
+.mt-assist .mt-assist-choice[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.mt-assist .mt-assist-choice[aria-pressed='true']::after {
+  content: '✓';
+  margin-inline-start: auto;
+}
+.mt-assist-actions {
+  flex-wrap: wrap;
+  justify-content: start;
+}
+.mt-assist-actions .btn:last-child {
+  margin-inline-start: auto;
+}
+.mt-assist form {
+  gap: var(--space-2);
+  margin: 0;
+}
+.mt-assist .inp {
+  flex: 1;
+  min-width: 0;
+}
+.mt-assist-opacity {
+  position: relative;
+}
+.mt-assist-shade {
+  position: absolute;
+  display: grid;
+  top: 100%;
+  right: calc(-1 * var(--space-16));
+  width: 215px;
+  z-index: 2;
+  padding: var(--space-3);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  gap: var(--space-2);
+  box-shadow: var(--island-shadow);
+}
+.mt-assist-shade input {
+  width: 100%;
+  accent-color: var(--accent);
+  touch-action: none;
+}
+.mt-assist-shade .mt-assist-row:last-child {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mt-assist-preview {
+  display: block;
+  margin: var(--space-2) auto;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: var(--r-sm);
+}
+.mt-assist-request {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--space-1) var(--space-2);
+}
+.mt-assist-island {
+  gap: var(--space-1);
+  height: min(480px, calc(100dvh - var(--top) - 40px));
+  padding: var(--space-1) var(--space-2);
+}
+.mt-assist-desktop {
+  max-height: min(720px, 80dvh);
+  padding-inline: 0;
+}

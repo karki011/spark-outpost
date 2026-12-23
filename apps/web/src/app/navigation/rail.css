@@ -131,6 +131,22 @@
 .nav-user circle {
   stroke-width: 1.15;
 }
+.rail-assistant {
+  position: fixed;
+  margin: auto;
+  width: min(100%, 480px);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  border: none;
+  color: var(--text);
+  background: var(--panel);
+  overflow: hidden;
+}
+.rail-assistant::backdrop {
+  background: #0005;
+}
 .rail-sheet {
   position: fixed;
   inset: auto auto 12px 76px;

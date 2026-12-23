@@ -25,6 +25,7 @@ export const remoteSwitchSchema = z.enum([
   'artifacts',
   'artifactShare',
   'otherComputers',
+  'meetingAssistant',
 ]);
 export type RemoteSwitch = z.infer<typeof remoteSwitchSchema>;
 
@@ -46,6 +47,7 @@ export const remoteSwitchesSchema = z.object({
   artifacts: z.boolean(),
   artifactShare: z.boolean(),
   otherComputers: z.boolean(),
+  meetingAssistant: z.boolean(),
 });
 export type RemoteSwitches = z.infer<typeof remoteSwitchesSchema>;
 
@@ -67,6 +69,7 @@ export const REMOTE_SWITCH_DEFAULTS: RemoteSwitches = {
   artifacts: true,
   artifactShare: true,
   otherComputers: false,
+  meetingAssistant: false,
 };
 
 export const REMOTE_MAC_ONLY_SWITCHES: readonly RemoteSwitch[] = ['devices'];
@@ -90,6 +93,7 @@ export const REMOTE_SWITCH_LABELS: Record<RemoteSwitch, string> = {
   artifacts: 'Open artifacts',
   artifactShare: 'Share artifacts',
   otherComputers: 'See your other computers',
+  meetingAssistant: 'Use the live meeting assistant',
 };
 
 export const remoteCardKindSchema = z.enum(['crew', 'plugins', 'calendar', 'rules', 'macControl']);
@@ -161,7 +165,14 @@ export const REMOTE_SWITCH_GROUPS: readonly RemoteSwitchGroup[] = [
     title: 'High risk',
     description:
       'Turn these off unless you need them. A lost phone could do real damage with these.',
-    switches: ['highRiskCards', 'terminalApprove', 'signIns', 'reset', 'devices'],
+    switches: [
+      'highRiskCards',
+      'terminalApprove',
+      'meetingAssistant',
+      'signIns',
+      'reset',
+      'devices',
+    ],
   },
 ];
 

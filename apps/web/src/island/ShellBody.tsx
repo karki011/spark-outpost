@@ -1,3 +1,4 @@
+import { LiveAssistant } from '../meetings/assistant/LiveAssistant.tsx';
 import { useState, type RefObject } from 'react';
 import type { CalendarLine } from '../calendar/island-calendar.ts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
@@ -71,6 +72,8 @@ export interface IslandShellProps {
   onDraft: (draft: QuickDraft) => void;
   onTab: (panel: Panel) => void;
   onOpenChat: (id: string, runId?: string) => void;
+  assistantId?: string | null;
+  onCloseAssistant?: () => void;
   onOpenMeeting: (id: string) => void;
   onDecided: (decided: Decided) => void;
   onLater: () => void;
@@ -184,6 +187,16 @@ export function ViewBody({ props }: { props: IslandShellProps }) {
         </div>
       );
     case 'panel':
+      if (props.assistantId)
+        return (
+          <div className="isl-body">
+            <LiveAssistant
+              surface="island"
+              meetingId={props.assistantId}
+              onClose={() => props.onCloseAssistant?.()}
+            />
+          </div>
+        );
       return <PanelBody panel={view.panel} props={props} />;
     case 'card':
       return (

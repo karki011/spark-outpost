@@ -98,9 +98,11 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const viewport = useViewportWidth();
   const screenWidth = window.screen.width;
   const room = Math.max(PANEL_MIN_WIDTH, viewport - PANEL_SIDE_GAP);
-  const width = bare ? rest.blob : Math.min(viewWidth(view, notchSpan, screenWidth), room);
+  const width = bare
+    ? rest.blob
+    : Math.min(props.assistantId ? 460 : viewWidth(view, notchSpan, screenWidth), room);
   const quickKeys = useQuickKeys();
-  const hint = keyHint(view, quickKeys);
+  const hint = !props.assistantId && keyHint(view, quickKeys);
   const scout = scoutSpot(view, width, top, rest, docked, out, height);
   const setTarget = useIslandShape(
     islandRef,

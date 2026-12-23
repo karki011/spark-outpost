@@ -1,3 +1,4 @@
+import { LiveAssistant } from './assistant/LiveAssistant.tsx';
 import './meetings.css';
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { Meeting, MeetingDetail } from '@spark-outpost/contracts';
@@ -12,6 +13,7 @@ import { MeetingTitle } from './MeetingTitle.tsx';
 import { NotesPane } from './NotesPane.tsx';
 import { TranscriptPane } from './TranscriptPane.tsx';
 import { formatStarted, lengthLabel, sourceLabel } from './meeting-format.ts';
+import { useLiveView } from './use-assistant.ts';
 import { useMeeting } from './use-meetings.ts';
 
 type PaneId = 'notes' | 'transcript' | 'context';
@@ -157,6 +159,10 @@ function AskDock({
   meeting: Meeting;
   onOpenChat: ((id: string) => void) | undefined;
 }) {
+  const [chat, setChat] = useState(false);
+  const live = meeting.state === 'recording';
+  const privacy = useLiveView(meeting.id, live && chat);
+  const showChat = chat && (!live || (privacy.isSuccess && privacy.data?.phoneOnly === false));
   const [width, setWidth] = useStoredPanelWidth(ASK_WIDTH);
   const shown = { '--mt-ask-w': `${width ?? ASK_WIDTH.fallback}px` } as CSSProperties;
   return (
@@ -172,7 +178,25 @@ function AskDock({
         width={width}
         onWidth={setWidth}
       />
-      <MeetingAsk meeting={meeting} onOpenChat={onOpenChat} />
+      {live && (
+        <div className="mt-live-switch">
+          {['Live assistant', 'Meeting chat'].map((name, i) => (
+            <button
+              key={name}
+              className="btn ghost sm"
+              aria-pressed={showChat === Boolean(i)}
+              onClick={() => setChat(Boolean(i))}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      {live && !showChat ? (
+        <LiveAssistant surface="desktop" meetingId={meeting.id} />
+      ) : (
+        <MeetingAsk meeting={meeting} onOpenChat={onOpenChat} />
+      )}
     </aside>
   );
 }

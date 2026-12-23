@@ -81,6 +81,31 @@ describe('route classification', () => {
   });
 });
 
+describe('live meeting assistant', () => {
+  it('requires permission on the host and never allows access to recordings or history', async () => {
+    const path = '/api/meeting-assistant';
+    const grant = { meetingAssistant: true };
+    await phone.get(path).expect(403);
+    await phone.send('post', path).expect(403);
+    await phone.send('patch', '/api/remote/switches', grant).expect(403);
+    await setSwitches(app, grant);
+    const result = await phone.get(path).expect(200);
+    expect(result.body).toBeNull();
+    await phone.send('post', path).expect(400);
+    await phone.get('/api/meetings').expect(403);
+    const meeting = '/api/meetings/' + crypto.randomUUID();
+    await phone.get('/api/meeting-prep?eventKey=example').expect(403);
+    await phone.send('post', '/api/meeting-prep').expect(403);
+    await phone.get(meeting + '/answers').expect(403);
+    await phone.get(meeting + '/live').expect(403);
+    await phone.send('post', meeting + '/stop').expect(403);
+    await phone.send('post', meeting + '/attachments').expect(403);
+    await setSwitches(app, { meetingAssistant: false });
+    await phone.get(path).expect(403);
+    await phone.send('post', path).expect(403);
+  });
+});
+
 describe('never from a phone', () => {
   it('refuses terminal, preview, diagnostics and phone access management', async () => {
     const id = crypto.randomUUID();
@@ -191,7 +216,7 @@ describe('never from a phone', () => {
 });
 
 describe('switches', () => {
-  it('start with everything on except managing devices, Terminal sessions, notifications, artifacts and other computers', () => {
+  it('have explicit defaults for new devices', () => {
     expect(REMOTE_SWITCH_DEFAULTS).toEqual({
       settings: true,
       connections: true,
@@ -210,6 +235,7 @@ describe('switches', () => {
       artifacts: true,
       artifactShare: true,
       otherComputers: false,
+      meetingAssistant: false,
     });
   });
 

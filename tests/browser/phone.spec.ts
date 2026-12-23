@@ -252,7 +252,7 @@ test('keeps what the phone can do across reloads', async ({ page }) => {
   await turnOn(page);
   const switches = main.getByRole('region', { name: 'What paired devices can do' });
   for (const name of ['Everyday', 'Set up work', 'High risk']) await expand(switches, name);
-  await expect(switches.getByRole('switch')).toHaveCount(15);
+  await expect(switches.getByRole('switch')).toHaveCount(16);
   await expect(
     switches.getByRole('switch', { name: "Only notify my devices when I'm away from the Mac" }),
   ).toHaveAttribute('aria-checked', 'true');
@@ -263,6 +263,7 @@ test('keeps what the phone can do across reloads', async ({ page }) => {
     'Notify when a chat needs you',
     'Notify when a turn finishes or fails',
     'See your other computers',
+    'Use the live meeting assistant',
   ])
     await expect(switches.getByRole('switch', { name })).toHaveAttribute('aria-checked', 'false');
   const openArtifacts = switches.getByRole('switch', { name: 'Open artifacts' });

@@ -47,7 +47,7 @@ export function IslandRecording({ id, variant, onOpen }: IslandRecordingProps) {
       </button>
       {variant === 'line' && (
         <button type="button" className="isl-btn isl-rec-open" onClick={() => onOpen(id)}>
-          Open transcript
+          Assistant
         </button>
       )}
       <button

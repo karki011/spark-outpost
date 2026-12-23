@@ -27,7 +27,7 @@ import {
 } from '../desktop/desktop-bridge.ts';
 import { useChatListAttentionReport } from '../desktop/use-attention-report.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
-import { openMeetingNotes, useIslandCalendar } from '../calendar/use-island-calendar.ts';
+import { useIslandCalendar } from '../calendar/use-island-calendar.ts';
 import { useRecordingId } from '../meetings/index.ts';
 import { useMeetingHop } from '../calendar/use-meeting-hop.ts';
 import { useVoice } from '../spark/use-voice.ts';
@@ -96,6 +96,7 @@ export function IslandApp() {
   const data = useIslandData(hidden, NO_IDS);
   useChatListAttentionReport();
   const sparkFocused = useSparkFocus();
+  const [assistantId, setAssistantId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [opener, setOpener] = useState<PanelOpener>('user');
   const [note, setNote] = useState<IslandNote | null>(null);
@@ -129,6 +130,7 @@ export function IslandApp() {
   });
 
   const openPanel = (next: Panel, by: PanelOpener = 'user') => {
+    setAssistantId(null);
     setPanel(next);
     setOpener(by);
     setAnnouncement(PANEL_ANNOUNCEMENTS[next]);
@@ -189,6 +191,7 @@ export function IslandApp() {
   const viewAnnouncement = cardChat ? `Spark needs you: ${cardChat.title}.` : (momentText ?? '');
 
   const closePanel = () => {
+    setAssistantId(null);
     cancelHoverOpen();
     setPanel(null);
     setReview(null);
@@ -426,9 +429,11 @@ export function IslandApp() {
           focusSignal={focusSignal}
           home={home}
           strip={strip}
+          assistantId={panel === 'home' && assistantId === recordingId ? assistantId : null}
+          onCloseAssistant={closePanel}
           onOpenMeeting={(id) => {
-            closePanel();
-            openMeetingNotes(id);
+            openPanel('home');
+            setAssistantId(id);
           }}
           sparks={sparks}
           bar={{

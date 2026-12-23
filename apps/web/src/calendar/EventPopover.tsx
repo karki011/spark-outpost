@@ -12,7 +12,8 @@ import { localDate } from './use-calendar.ts';
 
 const GAP = 10;
 const WIDTH = 340;
-const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'button:not([disabled]), input:not([hidden]), textarea, a[href], [tabindex]:not([tabindex="-1"])';
 
 interface EventPopoverProps {
   event: CalendarEvent;

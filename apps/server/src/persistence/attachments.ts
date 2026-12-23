@@ -131,6 +131,9 @@ export async function linkAttachments(
 }
 
 export async function pruneUnlinkedAttachments(db: Queryable, workspaceId: string): Promise<void> {
+  await db.query('DELETE FROM meeting_prep WHERE workspace_id=$1 AND expires_at<=now()', [
+    workspaceId,
+  ]);
   await db.query(
     `DELETE FROM attachments WHERE workspace_id = $1 AND message_id IS NULL
        AND created_at < now() - interval '1 day'
@@ -143,6 +146,9 @@ export async function pruneUnlinkedAttachments(db: Queryable, workspaceId: strin
        )
        AND NOT EXISTS (
          SELECT 1 FROM meeting_attachments ma WHERE ma.attachment_id = attachments.id
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM meeting_prep mp WHERE mp.workspace_id=$1 AND attachments.id=ANY(mp.attachment_ids)
        )`,
     [workspaceId],
   );

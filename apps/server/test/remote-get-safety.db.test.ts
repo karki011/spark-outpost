@@ -26,6 +26,7 @@ beforeEach(async () => {
     artifacts: true,
     artifactShare: true,
     otherComputers: true,
+    meetingAssistant: true,
   });
 });
 

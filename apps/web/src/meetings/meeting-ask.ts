@@ -26,7 +26,7 @@ const SUGGEST_REPLY: AskPreset = {
   id: 'suggest-reply',
   label: 'Suggest a reply',
   question:
-    'Suggest a short reply I could give to the last thing Others said. Give the reply itself, in one or two sentences.',
+    'Suggest a reply I could give to the last thing Others said. Give the reply itself with enough detail to answer fully.',
 };
 const SUMMARY: AskPreset = {
   id: 'summary',

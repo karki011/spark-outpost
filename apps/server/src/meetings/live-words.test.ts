@@ -81,3 +81,22 @@ describe('live words', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 });
+
+it('keeps only the latest partial per speaker until expiry or stop', () => {
+  const live = recording();
+  vi.useFakeTimers();
+  try {
+    live.push(MEETING, others('one'));
+    live.push(MEETING, others('one more'));
+    live.push(MEETING, { ...others('yes'), speaker: 'you' });
+    expect(live.current('meeting-2')).toEqual([]);
+    expect(live.current(MEETING).map((item) => item.text)).toEqual(['one more', 'yes']);
+    vi.advanceTimersByTime(3000);
+    expect(live.current(MEETING)).toEqual([]);
+    live.push(MEETING, others('again'));
+    live.end(MEETING);
+    expect(live.current(MEETING)).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -1,3 +1,5 @@
+import { mountPrep } from './prep.ts';
+import { mountAssistant } from './assistant-routes.ts';
 import { Router } from 'express';
 import { z } from 'zod';
 import {
@@ -66,6 +68,8 @@ function stillRecording(title: string): string {
 
 export function meetingRoutes({ db, workspaceId, meetings, sweepShares }: MeetingRouteDeps) {
   const router = Router();
+  mountPrep(router, db, workspaceId);
+  mountAssistant(router, { db, workspaceId, meetings });
 
   async function detail(id: string): Promise<MeetingDetail> {
     const meeting = await getMeeting(db, workspaceId, id);
@@ -163,6 +167,17 @@ export function meetingRoutes({ db, workspaceId, meetings, sweepShares }: Meetin
     const id = paramId(req);
     if (!(await meetings.stop(id))) throw new MeetingError(404, 'Meeting not found.');
     res.json(await detail(id));
+  });
+
+  router.get('/meetings/:id/answers', async (req, res) => {
+    const id = paramId(req);
+    const meeting = await getMeeting(db, workspaceId, id);
+    if (!meeting) throw new MeetingError(404, 'Meeting not found.');
+    if (meeting.state === 'recording')
+      throw new MeetingError(409, 'This meeting is still recording.');
+    res.set('Cache-Control', 'no-store');
+    const state = await meetings.assistant?.state(id);
+    res.json(state?.entries ?? []);
   });
 
   router.get('/meetings/:id/lines', async (req, res) => {
