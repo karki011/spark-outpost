@@ -71,17 +71,17 @@ it('combines reply guidance with the request to respond to the latest speaker', 
 it('debounces speech and stops pending automatic answers in listen mode', async () => {
   await assistant.act(id, { kind: 'configure', mode: 'auto', pauseMs: 450, phoneOnly: true });
   await appendLines(t.db, t.workspaceId, id, [line('When do we launch?')]);
-  assistant.changed(id);
+  assistant.changed(id, 1);
   await new Promise((resolve) => setTimeout(resolve, 300));
   assistant.partial(id);
   await new Promise((resolve) => setTimeout(resolve, 240));
   await answerCount(0);
   await answerCount(1);
   await appendLines(t.db, t.workspaceId, id, [line('When do we launch?')]);
-  assistant.changed(id);
+  assistant.changed(id, 2);
   await new Promise((resolve) => setTimeout(resolve, 600));
   await appendLines(t.db, t.workspaceId, id, [line('Could you explain?')]);
-  assistant.changed(id);
+  assistant.changed(id, 3);
   await assistant.act(id, { kind: 'configure', mode: 'listen' });
   await new Promise((resolve) => setTimeout(resolve, 600));
   expect(await assistant.state(id)).toMatchObject({
@@ -154,4 +154,64 @@ it('grounds questions in notes, earlier facts, recent speech, previous drafts an
   expect(guided.prompt).toContain('Mention platinum');
   await appendLines(t.db, t.workspaceId, id, [line('OK')]);
   expect((await evidence(t.db, t.workspaceId, meeting!, [], '?')).prompt).toContain('Welcome');
+});
+
+it('rejects a second distinct ask instead of silently accepting both', async () => {
+  const asks = await Promise.allSettled(
+    ['One', 'Two'].map((question) =>
+      assistant.act(id, { kind: 'ask', question, requestId: randomUUID() }),
+    ),
+  );
+  expect(asks.filter((a) => a.status === 'fulfilled')).toHaveLength(1);
+  expect(asks.filter((a) => a.status === 'rejected')).toHaveLength(1);
+  await answerCount(1);
+});
+it('uses the transcript boundary at the auto switch and retries a failed question', async () => {
+  await appendLines(t.db, t.workspaceId, id, [line('Where were we?')]);
+  assistant.changed(id, 1);
+  const switching = assistant.act(id, { kind: 'configure', mode: 'auto', pauseMs: 450 });
+  await appendLines(t.db, t.workspaceId, id, [line('When is launch?')]);
+  assistant.changed(id, 2);
+  await switching;
+  await t.db.query(
+    'ALTER TABLE meeting_assistant_answers ADD CONSTRAINT prevent_save CHECK (false)',
+  );
+  await vi.waitFor(async () => expect((await assistant.state(id)).error).toBeTruthy(), {
+    timeout: 4000,
+  });
+  await t.db.query('ALTER TABLE meeting_assistant_answers DROP CONSTRAINT prevent_save');
+  await appendLines(t.db, t.workspaceId, id, [line('When is launch?')]);
+  assistant.changed(id, 3);
+  await answerCount(1);
+  expect((await assistant.state(id)).entries[0]?.id).toBe('auto:3');
+});
+
+it('rolls back a reply cancelled while the insert is blocked', async () => {
+  const lock = await t.db.connect();
+  const requestId = randomUUID();
+  try {
+    await lock.query('BEGIN');
+    await lock.query('LOCK TABLE meeting_assistant_answers IN SHARE MODE');
+    await assistant.act(id, { kind: 'ask', requestId, question: 'When?' });
+    await vi.waitFor(
+      async () => {
+        const waiting = await lock.query(
+          "SELECT 1 FROM pg_locks WHERE relation='meeting_assistant_answers'::regclass AND NOT granted",
+        );
+        expect(waiting.rowCount).toBeGreaterThan(0);
+      },
+      { timeout: 5000 },
+    );
+    await assistant.act(id, { kind: 'cancel' });
+  } finally {
+    await lock.query('ROLLBACK');
+    lock.release();
+  }
+  await assistant.act(id, { kind: 'ask', requestId: randomUUID(), question: 'Next?' });
+  await answerCount(1);
+  const saved = await t.db.query(
+    'SELECT question FROM meeting_assistant_answers WHERE meeting_id=$1',
+    [id],
+  );
+  expect(saved.rows).toEqual([{ question: 'Next?' }]);
 });

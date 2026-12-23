@@ -115,12 +115,22 @@ function open(
 export function createRunner(db: Db, workspaceId: string, deps: Dependencies) {
   let current: { key: string; session: ReturnType<typeof open> } | null = null;
   let revision = 0;
+  let preparing: ReturnType<typeof openTarget> | null = null;
   function close() {
     revision++;
+    preparing = null;
     current?.session.close();
     current = null;
   }
-  async function prepare() {
+  function prepare() {
+    if (preparing) return preparing;
+    const task = openTarget().finally(() => {
+      if (preparing === task) preparing = null;
+    });
+    preparing = task;
+    return task;
+  }
+  async function openTarget() {
     const at = revision;
     const { questionsOn: target } = await meetingModelView(db, workspaceId);
     if (at !== revision) throw new Error('Meeting session changed.');

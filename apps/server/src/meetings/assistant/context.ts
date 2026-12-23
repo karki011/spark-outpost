@@ -46,7 +46,10 @@ function questionEndingAt(lines: MeetingLine[], after: number, end: number) {
   }
   const interrogative =
     /^(?:so[, ]+|and |then |okay[, ]+)?(?:what|why|when|which|how|who|where|can|could|will|would|do|does|did|is|are|should|have you|tell (?:me|us)|walk (?:me|us) through)\b/i;
-  if (!/[?？؟]$/u.test(question) && !interrogative.test(question)) return null;
+  if (!/[?？؟]$/u.test(question) && !interrogative.test(question)) {
+    if (!interrogative.test(last.text.trim())) return null;
+    question = last.text.trim();
+  }
   return { seq: last.seq, question: question.slice(-4000) };
 }
 

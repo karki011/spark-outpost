@@ -125,7 +125,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
       const chunk = accepted.slice(from, from + MEETING_LINES_APPEND_MAX);
       const stored = await appendLines(db, workspaceId, meetingId, chunk);
       if (!stored) return;
-      options.assistant?.changed(meetingId);
+      if (stored.length) options.assistant?.changed(meetingId, stored[stored.length - 1]!.seq);
       if (silenceTimers.has(meetingId)) watchSilence(meetingId);
       announceLines(meetingId);
     }

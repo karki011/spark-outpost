@@ -41,3 +41,15 @@ it('stops at the user’s answer even for a short confirmation, and accepts a la
     );
   }
 });
+
+it('detects an unpunctuated question after an unfinished remark', () => {
+  expect(
+    directQuestion(
+      [
+        { ...line, text: 'The new plan' },
+        { ...line, seq: 3, text: 'When is launch' },
+      ],
+      0,
+    )?.question,
+  ).toBe('When is launch');
+});

@@ -1,6 +1,6 @@
 import type { AssistantAction, AssistantState } from '@spark-outpost/contracts';
 import { BadRequestError } from '../../api/validation.ts';
-import type { Db } from '../../persistence/db.ts';
+import { withTransaction, type Db } from '../../persistence/db.ts';
 import { getMeeting, lastLines } from '../store.ts';
 import { directQuestion, evidence } from './context.ts';
 import { AssistantError, createRunner, type Dependencies } from './runner.ts';
@@ -36,6 +36,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
   let timer: ReturnType<typeof setTimeout> | undefined;
   let serial = 0;
   let after = 0;
+  let latestSeq = 0;
   let active: string | null = null;
   let pending = false;
   let closed = false;
@@ -79,22 +80,29 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       if (token === revision) view.partial = text;
     });
     if (token !== revision) return;
-    const { rows } = await db.query<{ created_at: Date }>(
-      `
+    const saved = await withTransaction(db, async (client) => {
+      if (token !== revision) return;
+      const { rows } = await client.query<{ created_at: Date }>(
+        `
       INSERT INTO meeting_assistant_answers (meeting_id,request_id,question,answer)
       SELECT id,$3,$4,$5 FROM meetings WHERE workspace_id=$1 AND id=$2 AND state='recording'
       ON CONFLICT DO NOTHING RETURNING created_at`,
-      [workspaceId, id, requestId, question, answer],
-    );
-    if (token === revision && rows[0]) {
+        [workspaceId, id, requestId, question, answer],
+      );
+      if (token !== revision) throw new Error('Reply cancelled');
+      return rows[0];
+    });
+    if (saved) {
       view.entries = [
         ...view.entries,
-        { id: requestId, question, answer, createdAt: rows[0].created_at.toISOString() },
+        { id: requestId, question, answer, createdAt: saved.created_at.toISOString() },
       ].slice(-25);
+      return true;
     }
   }
-  function begin(question: string, requestId: string, guidance?: string) {
-    if (closed || active) return;
+  function begin(question: string, requestId: string, guidance?: string, autoKey?: string) {
+    if (closed || active)
+      throw new BadRequestError('This meeting is unavailable or already drafting a reply.');
     clearPause();
     const token = ++revision;
     active = requestId;
@@ -102,6 +110,9 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
     view.partial = '';
     view.error = null;
     void generate(question, requestId, token, guidance)
+      .then((saved) => {
+        if (saved && autoKey && token === revision) lastAuto = { key: autoKey, time: Date.now() };
+      })
       .catch((error) => {
         if (token === revision)
           view.error =
@@ -134,8 +145,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       .replace(/[\p{P}\s]+/gu, ' ')
       .trim();
     if (!key || (lastAuto?.key === key && Date.now() - lastAuto.time < 30_000)) return;
-    lastAuto = { key, time: Date.now() };
-    begin(found.question, 'auto:' + found.seq);
+    begin(found.question, 'auto:' + found.seq, undefined, key);
   }
   function schedule() {
     if (closed || view.mode !== 'auto') return;
@@ -150,8 +160,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
   }
 
   async function act(action: AssistantAction) {
-    await ready;
-    if (closed) return;
+    if (closed) throw new BadRequestError('This meeting is no longer recording.');
     if (action.kind === 'cancel') {
       cancel();
       return;
@@ -165,11 +174,7 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       if (action.mode && action.mode !== view.mode) {
         if (action.mode === 'listen' || active?.startsWith('auto:')) cancel();
         else clearPause();
-        if (action.mode === 'auto') {
-          const latest = await lastLines(db, id, 1);
-          if (closed) return;
-          after = Math.max(after, latest.at(-1)?.seq ?? 0);
-        }
+        if (action.mode === 'auto') after = Math.max(after, latestSeq);
         const warm = view.mode === 'listen';
         view.mode = action.mode;
         if (warm) runner.warm();
@@ -178,13 +183,15 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
     }
     if (action.kind !== 'ask' && action.kind !== 'suggestReply') return;
     const before = revision;
+    await ready;
     if (active === action.requestId || view.entries.some((item) => item.id === action.requestId))
       return;
     const { rowCount } = await db.query(
       'SELECT 1 FROM meeting_assistant_answers WHERE meeting_id=$1 AND request_id=$2',
       [id, action.requestId],
     );
-    if (rowCount || closed || active === action.requestId) return;
+    if (closed) throw new BadRequestError('This meeting is no longer recording.');
+    if (rowCount || active === action.requestId) return;
     if (view.mode === 'listen')
       throw new BadRequestError('Switch to Assist before asking for a reply.');
     if (active || before !== revision)
@@ -199,7 +206,10 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
       return { ...view };
     },
     act,
-    changed: schedule,
+    changed(seq: number) {
+      latestSeq = Math.max(latestSeq, seq);
+      schedule();
+    },
     partial() {
       if (timer || pending) schedule();
     },
@@ -230,8 +240,8 @@ export function createAssistant(db: Db, workspaceId: string, deps: Dependencies)
     partial(id: string) {
       if (live?.id === id) live.partial();
     },
-    changed(id: string) {
-      if (live?.id === id) live.changed();
+    changed(id: string, seq: number) {
+      if (live?.id === id) live.changed(seq);
     },
     async state(id: string): Promise<AssistantState> {
       if (live?.id === id) return live.state();
