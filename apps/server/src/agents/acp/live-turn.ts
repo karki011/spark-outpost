@@ -40,7 +40,12 @@ async function orRelease<Value>(live: LiveConnection, work: Promise<Value>): Pro
   }
 }
 
-async function applyPushing(live: LiveConnection, plan: LaunchPlan): Promise<void> {
+async function applyPushing(
+  live: LiveConnection,
+  turn: ProviderTurn,
+  plan: LaunchPlan,
+): Promise<void> {
+  if (turn.live?.continuation) return;
   await live.pushGuard?.apply(plan.cannotPush);
 }
 
@@ -67,7 +72,7 @@ export async function liveReuse(
   }
   if (!live.tools) {
     reserved.add(live);
-    await orRelease(live, applyPushing(live, plan));
+    await orRelease(live, applyPushing(live, turn, plan));
     return { connection: live, tools: null };
   }
   if (!rebinds(options.sparkTools) || !turn.sparkScope) {
@@ -81,7 +86,7 @@ export async function liveReuse(
     await pool.close(conversationId);
     return null;
   }
-  await orRelease(live, applyPushing(live, plan));
+  await orRelease(live, applyPushing(live, turn, plan));
   return { connection: live, tools };
 }
 

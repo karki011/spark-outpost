@@ -14,7 +14,9 @@ export interface PushGuard {
 export async function createPushGuard(cannotPush: boolean): Promise<PushGuard> {
   const dir = await mkdtemp(join(tmpdir(), 'spark-push-'));
   const file = join(dir, 'push.gitconfig');
+  let removed = false;
   const apply = async (blocked: boolean) => {
+    if (removed) return;
     await mkdir(dir, { recursive: true, mode: 0o700 });
     await writeFile(`${file}.next`, blocked ? NO_PUSHING : '');
     await rename(`${file}.next`, file);
@@ -23,6 +25,9 @@ export async function createPushGuard(cannotPush: boolean): Promise<PushGuard> {
   return {
     apply,
     guarded: (env) => withGitConfig(env, 'include.path', file),
-    remove: () => rm(dir, { recursive: true, force: true }),
+    remove: async () => {
+      removed = true;
+      await rm(dir, { recursive: true, force: true });
+    },
   };
 }
