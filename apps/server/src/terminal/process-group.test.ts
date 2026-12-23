@@ -109,6 +109,37 @@ describe('processTable', () => {
   }, 20_000);
 });
 
+describe.skipIf(process.platform === 'win32')('a process list over 1 MB', () => {
+  const PADDING = Array.from({ length: 2 }, () => 'x'.repeat(60_000));
+
+  function longCommands(count: number) {
+    const children = Array.from({ length: count }, () =>
+      spawn('/bin/sh', ['-c', 'echo up; read line', ...PADDING], {
+        stdio: ['pipe', 'pipe', 'ignore'],
+      }),
+    );
+    return {
+      up: Promise.all(children.map((child) => once(child.stdout, 'data'))),
+      pids: children.map((child) => child.pid!),
+      stop: () => children.forEach((child) => child.kill('SIGKILL')),
+    };
+  }
+
+  it('is read whole, at once and in the background', async () => {
+    const long = longCommands(12);
+    try {
+      await long.up;
+      const table = await processTable();
+      const listed = table.reduce((total, entry) => total + entry.args.length, 0);
+      expect(listed).toBeGreaterThan(1024 * 1024);
+      expect(table.map((entry) => entry.pid)).toEqual(expect.arrayContaining(long.pids));
+      expect(processTreeNow(process.pid)).toEqual(expect.arrayContaining(long.pids));
+    } finally {
+      long.stop();
+    }
+  }, 20_000);
+});
+
 describe('withoutStaleParents', () => {
   it('drops a parent link to a process that started after the child', () => {
     const rows = [
