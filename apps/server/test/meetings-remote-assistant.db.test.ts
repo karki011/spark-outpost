@@ -82,7 +82,11 @@ it('says what became of each screenshot request, and an old review leaves a newe
   await act({ kind: 'requestScreen', requestId: second });
   await act({ kind: 'dismissScreen', requestId: first, added: false });
   expect(await seen()).toEqual({ requestId: second, state: 'waiting' });
+  await act({ kind: 'dismissScreen', requestId: second, added: false });
+  expect(await seen()).toEqual({ requestId: second, state: 'declined' });
   await act({ kind: 'dismissScreen', requestId: second, added: true });
+  expect(await seen()).toEqual({ requestId: second, state: 'added' });
+  await act({ kind: 'dismissScreen', requestId: second, added: false });
   expect(await seen()).toEqual({ requestId: second, state: 'added' });
 });
 

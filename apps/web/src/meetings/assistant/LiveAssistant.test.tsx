@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantView } from '@spark-outpost/contracts';
 import { MEETING_ID, lines, mockFetch, newClient } from '../meetings-test-support.tsx';
@@ -54,8 +54,9 @@ async function show(surface: 'phone' | 'desktop' | 'island', over: Partial<Assis
     ...over,
   };
   const calls = mockFetch(({ method }) => (method === 'POST' ? null : view));
+  const client = newClient();
   const tree = render(
-    <QueryClientProvider client={newClient()}>
+    <QueryClientProvider client={client}>
       <div className="isl">
         <LiveAssistant surface={surface} />
       </div>
@@ -63,7 +64,17 @@ async function show(surface: 'phone' | 'desktop' | 'island', over: Partial<Assis
   );
   if (surface === 'desktop') await screen.findByRole('button', { name: 'Phone only' });
   else await screen.findByText('Recording');
-  return { ...tree, actions: () => calls.filter((c) => c.method === 'POST').map((c) => c.body) };
+  const update = (next: Partial<AssistantView>) =>
+    act(async () => {
+      Object.assign(view, next);
+      await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+  return {
+    ...tree,
+    update,
+    actions: () => calls.filter((c) => c.method === 'POST').map((c) => c.body),
+  };
 }
 
 function click(name: string) {
@@ -164,6 +175,25 @@ describe('Live meeting assistant', () => {
     }
     expect(revoke).toHaveBeenCalledWith('blob:preview');
     expect(upload).toHaveBeenCalledWith(file, expect.anything());
+  });
+  it('answers a request that arrives while the screenshot is being added', async () => {
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:preview', revokeObjectURL: vi.fn() });
+    capture.mockResolvedValue(new File(['slide'], 'slides.png', { type: 'image/png' }));
+    const { actions, update } = await show('desktop');
+    click('Screen');
+    click('Choose screen');
+    await screen.findByAltText('Screenshot preview');
+    click('Add to context');
+    await update({ screenRequest: SCREEN_REQUEST });
+    act(() => upload.mock.calls[0]?.[1].onSuccess());
+    await waitFor(() =>
+      expect(actions()).toEqual([
+        {
+          id: MEETING_ID,
+          action: { kind: 'dismissScreen', requestId: SCREEN_REQUEST.requestId, added: true },
+        },
+      ]),
+    );
   });
   it('supports long pauses and changing the automatic mode', async () => {
     const { actions } = await show('phone');

@@ -87,8 +87,9 @@ export function mountAssistant(router: Router, { db, workspaceId, meetings }: Me
         setScreen({ id, requestId: action.requestId, state: 'waiting' });
         break;
       case 'dismissScreen':
-        if (screen?.id === id && screen.requestId === action.requestId)
-          setScreen({ ...screen, state: action.added ? 'added' : 'declined' });
+        if (screen?.id !== id || screen.requestId !== action.requestId) break;
+        if (action.added) setScreen({ ...screen, state: 'added' });
+        else if (screen.state === 'waiting') setScreen({ ...screen, state: 'declined' });
         break;
       default:
         await assistant.act(id, action);

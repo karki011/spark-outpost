@@ -1,5 +1,5 @@
 import '../../ui/controls.css';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AssistantAction, AssistantView } from '@spark-outpost/contracts';
 import { ArrowUpIcon, ChevronIcon, EyeIcon, EyeOffIcon, XIcon } from '../../ui/icons.tsx';
 import { LoadingBlob } from '../../ui/loading/LoadingBlob.tsx';
@@ -79,6 +79,10 @@ function Session({
   const showTabs = !hidden && page !== 'Stop' && page !== 'Screen';
   const waiting = data.screenRequest?.state === 'waiting' ? data.screenRequest.requestId : null;
   const request = phone ? null : waiting;
+  const latestRequest = useRef(request);
+  useEffect(() => {
+    latestRequest.current = request;
+  });
   const send = (action: AssistantAction) => act(action).catch(() => undefined);
   function ask(question: string, intent: 'preset' | 'ask' | 'reply' = 'preset') {
     if (disabled || listening || (intent !== 'reply' && !question.trim())) return;
@@ -107,7 +111,8 @@ function Session({
   const unanswered =
     data.screenRequest?.requestId === askedScreen && data.screenRequest?.state === 'declined';
   function finish(added: boolean) {
-    if (reviewing) void send({ kind: 'dismissScreen', requestId: reviewing, added });
+    const requestId = (added && latestRequest.current) || reviewing;
+    if (requestId) void send({ kind: 'dismissScreen', requestId, added });
     setPage(added && !desktop ? 'Context' : 'Assistant');
   }
   const modeControl = (
@@ -140,7 +145,7 @@ function Session({
             disabled={pending || unread}
             onClick={() => void send({ kind: 'configure', phoneOnly: !data.phoneOnly })}
           >
-            {hidden ? <EyeOffIcon /> : <EyeIcon />}
+            {data.phoneOnly ? <EyeOffIcon /> : <EyeIcon />}
           </button>
         )}
         {!desktop && page !== 'Stop' && page !== 'Screen' && (
