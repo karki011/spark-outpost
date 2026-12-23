@@ -26,9 +26,9 @@ afterEach(async () => {
 });
 
 async function queueRuns(count: number): Promise<string[]> {
-  const conversation = await createConversation(t.db, t.workspaceId, randomUUID());
   const runIds: string[] = [];
   for (let index = 0; index < count; index += 1) {
+    const conversation = await createConversation(t.db, t.workspaceId, randomUUID());
     const sent = await sendUserMessage(
       t.db,
       conversation.id,

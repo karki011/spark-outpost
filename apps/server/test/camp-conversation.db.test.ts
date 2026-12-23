@@ -9,11 +9,8 @@ import {
   openCampConversation,
 } from '../src/persistence/camp-conversations.ts';
 import { deleteConversation, updateConversation } from '../src/persistence/conversation-actions.ts';
-import {
-  listConversations,
-  pruneEmptyConversations,
-  sendUserMessage,
-} from '../src/persistence/conversations.ts';
+import { listConversations, sendUserMessage } from '../src/persistence/conversations.ts';
+import { pruneEmptyConversations } from '../src/persistence/empty-conversations.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
 import { ProjectNotFoundError, updateProject } from '../src/projects/projects.ts';

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ANNOTATIONS_PER_MESSAGE, annotationInputSchema } from './annotations.ts';
 import { ATTACHMENTS_PER_MESSAGE } from './attachments.ts';
+import { sendMessageResponseSchema } from './conversations.ts';
 import { queuedMessageSchema } from './crew-messages.ts';
 
 export const QUEUE_LIMIT = 50;
@@ -38,3 +39,6 @@ export const queueResponseSchema = z.object({
   outcome: sendNowOutcomeSchema.optional(),
 });
 export type QueueResponse = z.infer<typeof queueResponseSchema>;
+
+export const sendOutcomeSchema = z.union([sendMessageResponseSchema, queueResponseSchema]);
+export type SendOutcome = z.infer<typeof sendOutcomeSchema>;

@@ -132,7 +132,11 @@ export async function getSummary(db: Queryable, id: string): Promise<Conversatio
   return rows[0] ? (await withNativeTerminals(db, [toConversationSummary(rows[0])]))[0]! : null;
 }
 
-async function insertConversation(db: Queryable, workspaceId: string, id: string): Promise<void> {
+export async function insertConversation(
+  db: Queryable,
+  workspaceId: string,
+  id: string,
+): Promise<void> {
   await db.query(
     `INSERT INTO conversations (id, workspace_id, title) VALUES ($1, $2, $3)
      ON CONFLICT (id) DO NOTHING`,
@@ -152,18 +156,6 @@ export async function createConversation(
   const summary = await getSummary(db, id);
   if (!summary) throw new ConversationNotFoundError(id);
   return summary;
-}
-
-export async function pruneEmptyConversations(db: Queryable, workspaceId: string): Promise<void> {
-  await db.query(
-    `DELETE FROM conversations c WHERE c.workspace_id = $1
-       AND c.updated_at < now() - interval '1 day'
-       AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id)
-       AND NOT EXISTS (SELECT 1 FROM native_terminal_sessions t WHERE t.conversation_id = c.id)
-       AND NOT EXISTS (SELECT 1 FROM threads sc WHERE sc.conversation_id = c.id)
-       AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.camp_conversation_id = c.id)`,
-    [workspaceId],
-  );
 }
 
 const DETAIL_QUERIES_AT_ONCE = 4;

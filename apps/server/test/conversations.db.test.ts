@@ -5,9 +5,9 @@ import {
   createConversation,
   getConversationDetail,
   listConversations,
-  pruneEmptyConversations,
   sendUserMessage,
 } from '../src/persistence/conversations.ts';
+import { pruneEmptyConversations } from '../src/persistence/empty-conversations.ts';
 import { reserveNativeTerminalLaunch } from '../src/persistence/native-terminal-turns.ts';
 import { createTestDb, type TestDb } from './support.ts';
 

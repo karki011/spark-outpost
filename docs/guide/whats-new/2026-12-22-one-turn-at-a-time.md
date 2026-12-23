@@ -1,0 +1,1 @@
+change: A message you send just as a turn ends now waits behind the queued ones and is answered in order. Before, it could start a second turn that failed with “This chat's agent session is still busy with another run”.

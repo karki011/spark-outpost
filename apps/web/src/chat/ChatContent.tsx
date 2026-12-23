@@ -67,6 +67,7 @@ import { panelOpensByDefault } from './rail/wide-layout.ts';
 import { createFollowRequests, FollowContext } from './follow-requests.ts';
 import { Thread } from './Thread.tsx';
 import { useQuotes } from './quotes/use-quotes.ts';
+import { acceptedIds } from './send/saved-send.ts';
 import { useChatSend } from './send/use-chat-send.ts';
 import { QueueStrip } from './queue/QueueStrip.tsx';
 import { enterWhileBusy, sendNowStatus } from './queue/send-choice.ts';
@@ -87,6 +88,7 @@ import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { useCloudSend } from '../cloud-chats/use-cloud-send.ts';
 
 const NO_REPOS: string[] = [];
+const NO_IDS: ReadonlySet<string> = new Set();
 const NO_TASKS: TaskOverview[] = [];
 const NO_COMMANDS: AgentCommand[] = [];
 const NO_RUNS: Run[] = [];
@@ -115,10 +117,7 @@ export function ChatContent({
       queryClient.invalidateQueries({ queryKey: queryKeys.conversations, exact: true }),
     ]);
 
-  const savedIds = useMemo(
-    () => new Set(detail.data?.messages.map((message) => message.id)),
-    [detail.data?.messages],
-  );
+  const savedIds = useMemo(() => (detail.data ? acceptedIds(detail.data) : NO_IDS), [detail.data]);
   const sends = useChatSend(conversationId, savedIds, refresh);
   const latestReply = useMemo(
     () => (detail.data ? latestReplyId(detail.data) : null),

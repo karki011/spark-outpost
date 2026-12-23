@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveCapabilities } from '../src/persistence/chat-settings.ts';
-import { createConversation } from '../src/persistence/conversations.ts';
+import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
 import { FAKE_CLAUDE_MODES } from '../src/providers/fake.ts';
 import { createProject } from '../src/projects/projects.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
@@ -254,10 +254,12 @@ describe('chat settings', () => {
       content: 'Build it',
     }).expect(201);
     await t.db.query(`UPDATE runs SET status = 'running' WHERE id = $1`, [first.body.run.id]);
-    const second = await send('post', `/api/conversations/${id}/messages`, {
-      id: randomUUID(),
-      content: 'And this',
-    }).expect(201);
+    const second = await sendUserMessage(
+      t.db,
+      id,
+      { id: randomUUID(), content: 'And this' },
+      { provider: 'claude', permission: 'do', agentMode: 'auto' },
+    );
     await send('patch', `/api/conversations/${id}/settings`, { agentMode: 'acceptEdits' }).expect(
       200,
     );
@@ -271,7 +273,7 @@ describe('chat settings', () => {
       agent_mode: 'auto',
       requested_mode: 'acceptEdits',
     });
-    expect(byId.get(second.body.run.id)).toMatchObject({
+    expect(byId.get(second.run.id)).toMatchObject({
       agent_mode: 'acceptEdits',
       requested_mode: null,
     });

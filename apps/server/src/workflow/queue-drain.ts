@@ -15,6 +15,17 @@ import {
   takeQueued,
 } from '../persistence/chat-queue.ts';
 import { TYPED_BY_USER } from '../persistence/queue-handoff.ts';
+import {
+  ACTIVE_STATUSES,
+  GOES_NEXT,
+  activeTurn,
+  lastTurn,
+  lockChat,
+  nextInQueue,
+  queueFlows,
+  sendAfterStop,
+  stoppedByUser,
+} from '../persistence/queue-flow.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { turnCommands } from './chat-commands.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
@@ -23,7 +34,7 @@ import { sendInTransaction, type RunTarget } from '../persistence/conversations.
 import { markRuleRetry } from '../persistence/spark-rules.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from '../persistence/db.ts';
-import { stopUsageWait } from './stop-run.ts';
+import { turnToSteer } from './turn-to-steer.ts';
 import {
   getMemberMessage,
   insertMemberMessage,
@@ -38,52 +49,6 @@ import { chatTurn, notFollowUp } from '../persistence/chat-turns.ts';
 export type ResolveTarget = (conversationId: string) => Promise<RunTarget>;
 export type DrainOutcome = 'sent' | 'busy' | 'paused' | 'held' | 'archived' | 'empty';
 
-const ACTIVE = `('queued', 'running', 'awaiting_approval')`;
-
-async function activeTurn(db: Queryable, conversationId: string): Promise<string | null> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT id FROM runs WHERE conversation_id = $1 AND ${chatTurn()}
-       AND status IN ${ACTIVE}
-     ORDER BY created_at DESC LIMIT 1`,
-    [conversationId],
-  );
-  return rows[0]?.id ?? null;
-}
-
-interface LastTurn {
-  status: string;
-  created_at: Date;
-}
-
-async function lastTurn(db: Queryable, conversationId: string): Promise<LastTurn | null> {
-  const { rows } = await db.query<LastTurn>(
-    `SELECT status, created_at FROM runs WHERE conversation_id = $1 AND ${chatTurn()}
-     ORDER BY created_at DESC LIMIT 1`,
-    [conversationId],
-  );
-  return rows[0] ?? null;
-}
-
-async function lastTurnSucceeded(db: Queryable, conversationId: string): Promise<boolean> {
-  const turn = await lastTurn(db, conversationId);
-  return !turn || turn.status === 'succeeded';
-}
-
-const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
-  SELECT q.after_stop_of IS NOT DISTINCT FROM r.id OR q.created_at >= r.cancel_requested_at
-  FROM runs r
-  WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
-  ORDER BY r.created_at DESC LIMIT 1)`;
-
-async function typedAfterStop(db: Queryable, conversationId: string): Promise<string | null> {
-  const { rows } = await db.query<{ id: string }>(
-    `SELECT q.id FROM chat_queue q WHERE q.conversation_id = $1 AND ${TYPED_AFTER_STOP}
-     ORDER BY q.position, q.created_at, q.id LIMIT 1`,
-    [conversationId],
-  );
-  return rows[0]?.id ?? null;
-}
-
 async function changesLastPlan(
   db: Queryable,
   conversationId: string,
@@ -92,18 +57,6 @@ async function changesLastPlan(
   if (!queued) return false;
   const turn = await lastTurn(db, conversationId);
   return turn !== null && queuedPlanChange(queued, turn.created_at.toISOString());
-}
-
-interface LockedChat {
-  archived: boolean;
-}
-
-async function lockChat(db: Queryable, conversationId: string): Promise<LockedChat | null> {
-  const { rows } = await db.query<LockedChat>(
-    'SELECT archived_at IS NOT NULL AS archived FROM conversations WHERE id = $1 FOR UPDATE',
-    [conversationId],
-  );
-  return rows[0] ?? null;
 }
 
 async function lockConversation(db: Queryable, conversationId: string): Promise<boolean> {
@@ -175,12 +128,11 @@ export async function drainQueue(
       if (source === 'chat') await markChatAskDelivered(client, urgent.id, 'turn', sent.run.id);
       return 'sent';
     }
-    const flows = await lastTurnSucceeded(client, conversationId);
-    const afterStop = flows ? null : await typedAfterStop(client, conversationId);
-    if (!flows && !afterStop) return 'paused';
-    const next = await takeQueued(client, conversationId, afterStop);
-    if (!next) return 'empty';
-    await sendQueued(client, conversationId, next, target, next);
+    const next = await nextInQueue(client, conversationId);
+    if (!next) return (await queueFlows(client, conversationId)) ? 'empty' : 'paused';
+    const taken = await takeQueued(client, conversationId, next);
+    if (!taken) return 'empty';
+    await sendQueued(client, conversationId, taken, target, taken);
     return 'sent';
   });
 }
@@ -200,16 +152,6 @@ const STEER_REFUSALS: Record<NonNullable<QueuedMessage['origin']>, string> = {
   chat: 'A message from another chat starts when this chat is free.',
   workflow: 'A workflow’s report starts when this chat is free.',
 };
-
-async function turnToSteer(
-  client: DbClient,
-  conversationId: string,
-  fromUser: boolean,
-): Promise<string | null> {
-  const running = await activeTurn(client, conversationId);
-  if (running && fromUser && (await stopUsageWait(client, running))) return null;
-  return running;
-}
 
 export async function relayWorkerMessage(
   db: Db,
@@ -252,19 +194,6 @@ ${text}`;
   });
 }
 
-async function stoppedByUser(client: DbClient, runId: string): Promise<boolean> {
-  const { rows } = await client.query<{ stopping: boolean }>(
-    `SELECT cancel_requested_at IS NOT NULL AS stopping FROM runs WHERE id = $1 FOR KEY SHARE`,
-    [runId],
-  );
-  if (!rows[0]?.stopping) return false;
-  const interrupting = await client.query(
-    `SELECT 1 FROM member_messages WHERE run_id = $1 AND status = 'interrupting' LIMIT 1`,
-    [runId],
-  );
-  return interrupting.rowCount === 0;
-}
-
 async function waitsForNextTurn(
   client: DbClient,
   conversationId: string,
@@ -286,12 +215,7 @@ async function waitsForNextTurn(
   if (!queued) {
     await addToQueue(client, conversationId, { ...request, content, fromCommand: command });
   }
-  if (stopping) {
-    await client.query('UPDATE chat_queue SET after_stop_of = $2 WHERE id = $1', [
-      request.id,
-      running,
-    ]);
-  }
+  if (stopping) await sendAfterStop(client, request.id, running);
   return true;
 }
 
@@ -353,16 +277,11 @@ export async function sendNow(
   });
 }
 
-const LAST_TURN_FLOWS = `COALESCE((
-  SELECT r.status FROM runs r WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
-  ORDER BY r.created_at DESC LIMIT 1
-), 'succeeded') = 'succeeded'`;
-
 export async function waitingQueues(db: Queryable, limit = 20): Promise<string[]> {
   const { rows } = await db.query<{ conversation_id: string }>(
     `SELECT c.conversation_id FROM (
        SELECT q.conversation_id, q.created_at FROM chat_queue q
-       WHERE (${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP})
+       WHERE ${GOES_NEXT}
        UNION ALL
        SELECT m.conversation_id, m.created_at FROM member_messages m
        JOIN runs target ON target.id = m.run_id
@@ -375,7 +294,7 @@ export async function waitingQueues(db: Queryable, limit = 20): Promise<string[]
      WHERE NOT ${sparkPausedForChat('c.conversation_id')}
      AND NOT EXISTS (
        SELECT 1 FROM runs r WHERE r.conversation_id = c.conversation_id
-         AND ${chatTurn('r')} AND r.status IN ${ACTIVE}
+         AND ${chatTurn('r')} AND r.status IN ${ACTIVE_STATUSES}
      )
      GROUP BY c.conversation_id
      ORDER BY min(c.created_at)

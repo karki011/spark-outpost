@@ -1,3 +1,4 @@
+import { chatTurn } from './chat-turns.ts';
 import type { Queryable } from './db.ts';
 import { newId } from './ids.ts';
 
@@ -7,6 +8,13 @@ export interface Lease {
   token: string;
   attempt: number;
 }
+
+const WAITS_FOR_TURN = `(${chatTurn('r')} AND EXISTS (
+  SELECT 1 FROM runs ahead
+  WHERE ahead.conversation_id = r.conversation_id AND ahead.id <> r.id AND ${chatTurn('ahead')}
+    AND (ahead.status IN ('running', 'awaiting_approval')
+      OR (ahead.status = 'queued' AND ahead.usage_wait_until IS NULL
+        AND (ahead.created_at, ahead.id) < (r.created_at, r.id)))))`;
 
 export async function claimNextJob(db: Queryable, leaseSeconds: number): Promise<Lease | null> {
   const { rows } = await db.query<{
@@ -22,10 +30,10 @@ export async function claimNextJob(db: Queryable, leaseSeconds: number): Promise
        lease_expires_at = now() + make_interval(secs => $2),
        updated_at = now()
      WHERE id = (
-       SELECT id FROM jobs
-       WHERE status = 'queued' AND available_at <= now()
-       ORDER BY available_at, created_at
-       FOR UPDATE SKIP LOCKED
+       SELECT j.id FROM jobs j JOIN runs r ON r.id = j.run_id
+       WHERE j.status = 'queued' AND j.available_at <= now() AND NOT ${WAITS_FOR_TURN}
+       ORDER BY j.available_at, j.created_at
+       FOR UPDATE OF j SKIP LOCKED
        LIMIT 1
      )
      RETURNING id, run_id, lease_token, attempts`,

@@ -7,7 +7,7 @@ import { saveCapabilities } from '../src/persistence/chat-settings.ts';
 import { listModelStats } from '../src/persistence/model-stats.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import { createTestApp, ORIGIN, LOCAL_HEADERS } from './app-support.ts';
-import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
+import { connectCliProvider, createTestDb, type TestDb, finishTurns } from './support.ts';
 
 let t: TestDb;
 let app: ReturnType<typeof createTestApp>;
@@ -148,6 +148,7 @@ describe('effective default model', () => {
       provider: 'codex',
       model: 'gpt-6-astra',
     }).expect(200);
+    await finishTurns(t, id);
     const pinned = await send('post', `/api/conversations/${id}/messages`, {
       id: randomUUID(),
       content: 'Again',

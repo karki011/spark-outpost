@@ -7,7 +7,7 @@ import { linkTicketForBuild, linkTicketForReply } from '../src/tickets/chat-link
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { JIRA_EMAIL, JIRA_TOKEN } from './fake-jira.ts';
 import { LINEAR_KEY } from './fake-linear.ts';
-import { createTestDb, type TestDb } from './support.ts';
+import { createTestDb, type TestDb, finishTurns } from './support.ts';
 import { startTicketStubs, type TicketStubs } from './ticket-support.ts';
 
 let t: TestDb;
@@ -49,6 +49,7 @@ async function connectJira() {
 }
 
 async function say(content: string, conversationId: string = randomUUID()) {
+  await finishTurns(t, conversationId);
   await post(`/api/conversations/${conversationId}/messages`, { id: randomUUID(), content }).expect(
     201,
   );
