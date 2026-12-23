@@ -6,6 +6,7 @@ import {
 import { addToQueue, alreadySent, assertMessageOwner } from '../persistence/chat-queue.ts';
 import {
   insertConversation,
+  MessageConflictError,
   sendInTransaction,
   type RunTarget,
   type SendMessageInput,
@@ -18,13 +19,16 @@ import { turnCommands } from './chat-commands.ts';
 import { drainQueue } from './queue-drain.ts';
 import { turnToSteer } from './turn-to-steer.ts';
 
-async function acceptedBefore(client: DbClient, id: string): Promise<boolean> {
-  const { rowCount } = await client.query(
-    `SELECT 1 FROM chat_queue WHERE id = $1
-     UNION ALL SELECT 1 FROM member_messages WHERE id = $1`,
-    [id],
+async function acceptedBefore(client: DbClient, request: SendMessageInput): Promise<boolean> {
+  const { rows } = await client.query<{ content: string }>(
+    `SELECT content FROM chat_queue WHERE id = $1
+     UNION ALL SELECT body FROM member_messages WHERE id = $1`,
+    [request.id],
   );
-  return (rowCount ?? 0) > 0;
+  if (rows.some((row) => row.content !== request.content)) {
+    throw new MessageConflictError(request.id);
+  }
+  return rows.length > 0;
 }
 
 async function othersGoFirst(client: DbClient, conversationId: string): Promise<boolean> {
@@ -44,7 +48,7 @@ async function waitsItsTurn(
   const chat = await lockChat(client, conversationId);
   if (!chat || chat.terminal || (await alreadySent(client, request.id))) return false;
   await assertMessageOwner(client, conversationId, request.id);
-  if (await acceptedBefore(client, request.id)) return true;
+  if (await acceptedBefore(client, request)) return true;
   const running = await turnToSteer(client, conversationId, true);
   if (!running && !(await othersGoFirst(client, conversationId))) return false;
   const commands = await turnCommands(client, conversationId);

@@ -77,6 +77,25 @@ describe.skipIf(process.platform === 'win32')(
       expect(subagentEnds()).toMatchObject([{ state: 'cancelled' }]);
     });
 
+    it('ends the sub-agents with a turn Codex would not let the change replace', async () => {
+      codex = await startCodexAdapter({
+        FAKE_CODEX_DELEGATES: '1',
+        FAKE_CODEX_GOES_ON: '1',
+        FAKE_CODEX_INTERRUPT_FAIL: '1',
+      });
+      await setMode('agent-full-access');
+      const ended = codex.request('session/prompt', {
+        sessionId: codex.sessionId,
+        prompt: text('hello'),
+      });
+      ended.catch(() => undefined);
+      await vi.waitFor(() => expect(JSON.stringify(codex.updates)).toContain('answered turn-1'));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await setMode('ask-every-action').catch(() => undefined);
+      expect(await codex.calls('turn/interrupt')).toHaveLength(1);
+      await vi.waitFor(() => expect(subagentEnds()).toMatchObject([{ state: 'failed' }]), 5_000);
+    });
+
     it('gives a message sent right after the change to the new turn only', async () => {
       const { ended } = await openTurn('agent-full-access');
       const changed = setMode('ask-every-action');

@@ -118,6 +118,14 @@ describe('a send that arrives twice', () => {
     expect(again.body.message.id).toBe(id);
     expect(await turns(conversationId)).toHaveLength(2);
   });
+
+  it('is refused when its text changed, and keeps the first text', async () => {
+    const { conversationId } = await startChat(t, 'First');
+    const id = randomUUID();
+    await send(conversationId, id, 'Typed');
+    expect((await send(conversationId, id, 'Something else')).status).toBe(409);
+    expect(await queued(conversationId)).toEqual(['Typed']);
+  });
 });
 
 describe('a send while the turn does not simply run', () => {
@@ -161,6 +169,25 @@ describe('the worker', () => {
     expect((await claimNextJob(t.db, 30))?.runId).toBe(other.runId);
     expect(await claimNextJob(t.db, 30)).toBeNull();
     await finish(runId);
+    expect((await claimNextJob(t.db, 30))?.runId).toBe(next.run.id);
+  });
+
+  it('keeps a later turn behind one held for a usage limit', async () => {
+    const { conversationId, runId } = await startChat(t, 'First');
+    const next = await sendUserMessage(
+      t.db,
+      conversationId,
+      { id: randomUUID(), content: 'Second' },
+      await target(),
+    );
+    await t.db.query(`UPDATE runs SET usage_wait_until = now() + interval '1 hour' WHERE id = $1`, [
+      runId,
+    ]);
+    await t.db.query(`UPDATE jobs SET available_at = now() + interval '1 hour' WHERE run_id = $1`, [
+      runId,
+    ]);
+    expect(await claimNextJob(t.db, 30)).toBeNull();
+    await finish(runId, 'cancelled');
     expect((await claimNextJob(t.db, 30))?.runId).toBe(next.run.id);
   });
 

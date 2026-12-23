@@ -13,7 +13,7 @@ const WAITS_FOR_TURN = `(${chatTurn('r')} AND EXISTS (
   SELECT 1 FROM runs ahead
   WHERE ahead.conversation_id = r.conversation_id AND ahead.id <> r.id AND ${chatTurn('ahead')}
     AND (ahead.status IN ('running', 'awaiting_approval')
-      OR (ahead.status = 'queued' AND ahead.usage_wait_until IS NULL
+      OR (ahead.status = 'queued'
         AND (ahead.created_at, ahead.id) < (r.created_at, r.id)))))`;
 
 export async function claimNextJob(db: Queryable, leaseSeconds: number): Promise<Lease | null> {

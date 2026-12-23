@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { freeForNudge } from '../src/threads/result-nudge.ts';
+import { CHAT_TASK_QUEUED } from '../src/persistence/thread-facts.ts';
 import { startAgentCycleRun } from '../src/persistence/agent-cycle-runs.ts';
 import {
   addToQueue,
@@ -73,6 +75,16 @@ async function stoppedWith(contents: string[], status = 'cancelled') {
 }
 
 describe('a message queued before a Stop', () => {
+  it('is not work that still waits, right after the Stop', async () => {
+    const { conversationId } = await stoppedWith(['Before']);
+    const { rows } = await t.db.query<{ queued: boolean }>(
+      `SELECT ${CHAT_TASK_QUEUED} AS queued FROM conversations c WHERE c.id = $1`,
+      [conversationId],
+    );
+    expect(rows).toEqual([{ queued: false }]);
+    expect(await freeForNudge(t.db, conversationId)).toBe(true);
+  });
+
   it('stays paused after a message typed later started and finished a turn', async () => {
     const { conversationId } = await stoppedWith(['Before']);
     expect(await paused(conversationId)).toEqual(['Before']);

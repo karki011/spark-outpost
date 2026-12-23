@@ -56,4 +56,29 @@ describe('watchModeRequests', () => {
     expect(applied).toBe('manual');
     watch.dispose();
   });
+
+  it('waits for a mode chosen while the check it started was already reading', async () => {
+    let mode: string | null = null;
+    const answers: (() => void)[] = [];
+    const requestedMode = () => {
+      const read = mode;
+      return new Promise<string | null>((resolve) => answers.push(() => resolve(read)));
+    };
+    const watch = watchModeRequests({ requestedMode, onSignal: onRunSignal }, 'run-4', 60_000);
+    const answerNext = async () => {
+      await settle();
+      answers.shift()!();
+    };
+    let applied = '';
+    watch.subscribe((next) => (applied = next));
+    await answerNext();
+    const settled = watch.settled().then(() => applied);
+    await settle();
+    mode = 'manual';
+    dispatchRunSignal('run-4');
+    await answerNext();
+    await answerNext();
+    expect(await settled).toBe('manual');
+    watch.dispose();
+  });
 });

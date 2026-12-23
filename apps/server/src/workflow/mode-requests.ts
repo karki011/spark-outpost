@@ -31,6 +31,14 @@ export function watchModeRequests(
     polling = polling.then(poll).catch(() => undefined);
     return polling;
   };
+  const settled = async () => {
+    let latest = check();
+    await latest;
+    while (latest !== polling) {
+      latest = polling;
+      await latest;
+    }
+  };
   void check();
   const unsubscribe = requests.onSignal(runId, () => void check());
   const timer = setInterval(() => void check(), pollMs);
@@ -45,7 +53,7 @@ export function watchModeRequests(
       }
       return () => listeners.delete(listener);
     },
-    settled: check,
+    settled,
     dispose() {
       clearInterval(timer);
       unsubscribe();

@@ -95,6 +95,9 @@ function startTurn(params: Record<string, unknown>) {
     });
     notify('item/completed', { threadId, turnId: id, item: answer, completedAtMs: 0 });
     if (!text.startsWith('#say')) complete(id, 'completed');
+    if (process.env.FAKE_CODEX_GOES_ON) {
+      notify('turn/started', { threadId, turn: turn('own-turn', 'inProgress') });
+    }
   }, 20);
   return id;
 }
@@ -158,6 +161,11 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   }
   if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL) {
     send({ id, error: { code: -32600, message: 'refused' } });
+    return;
+  }
+  if (method === 'turn/interrupt' && process.env.FAKE_CODEX_INTERRUPT_FAIL) {
+    send({ id, error: { code: -32600, message: 'refused' } });
+    setTimeout(() => complete(String(params.turnId), 'failed'), 20);
     return;
   }
   send({ id, result: answer(method, params) });

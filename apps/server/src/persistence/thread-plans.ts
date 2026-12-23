@@ -1,5 +1,6 @@
 import { threadProgress, type PlanPiece } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
+import { PAUSED_BY_STOP } from './queue-pause.ts';
 
 export const OWED_TO_PARENT = `(a.kind = 'task' OR a.from_conversation_id = s.parent_conversation_id)`;
 
@@ -45,7 +46,7 @@ const SELECT_PLAN = `SELECT s.conversation_id, s.parent_conversation_id, c.works
       ), 'succeeded') = 'succeeded'
       AND (
         EXISTS (SELECT 1 FROM chat_queue q
-          WHERE q.conversation_id = s.conversation_id AND NOT q.paused_by_stop)
+          WHERE q.conversation_id = s.conversation_id AND NOT ${PAUSED_BY_STOP})
         OR EXISTS (
           SELECT 1 FROM chat_asks a
           WHERE a.to_conversation_id = s.conversation_id AND a.delivered_as IS NULL
