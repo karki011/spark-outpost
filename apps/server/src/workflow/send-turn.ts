@@ -20,12 +20,15 @@ import { drainQueue } from './queue-drain.ts';
 import { turnToSteer } from './turn-to-steer.ts';
 
 async function acceptedBefore(client: DbClient, request: SendMessageInput): Promise<boolean> {
-  const { rows } = await client.query<{ content: string }>(
-    `SELECT content FROM chat_queue WHERE id = $1
-     UNION ALL SELECT body FROM member_messages WHERE id = $1`,
+  const { rows } = await client.query<{ content: string; attachment_ids: string[] }>(
+    `SELECT content, attachment_ids FROM chat_queue WHERE id = $1
+     UNION ALL SELECT body, attachment_ids FROM member_messages WHERE id = $1`,
     [request.id],
   );
-  if (rows.some((row) => row.content !== request.content)) {
+  const asked = new Set(request.attachmentIds ?? []);
+  const sameFiles = (ids: readonly string[]) =>
+    new Set(ids).size === asked.size && ids.every((id) => asked.has(id));
+  if (rows.some((row) => row.content !== request.content || !sameFiles(row.attachment_ids))) {
     throw new MessageConflictError(request.id);
   }
   return rows.length > 0;

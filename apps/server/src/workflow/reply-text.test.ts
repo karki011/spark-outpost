@@ -163,6 +163,23 @@ it('does not count a title line it will hide as text that is still to show', asy
   expect(reply.result().text).toBe('Started.\n\nDone now.');
 });
 
+it('places a step before a title line that may still come back, not inside it', async () => {
+  const reply = createReplyText(async () => undefined, [], true);
+  await reply.write({
+    kind: 'text_delta',
+    messageId: 'a',
+    delta: 'Started.\n\nTitle: Show the river\n\nBye now. ',
+  });
+  expect(reply.soFar()).toEqual({ shown: 'Started.', held: 0 });
+  await reply.write({
+    kind: 'text_delta',
+    messageId: 'a',
+    delta: 'This line is far too long to be a short sign-off.',
+  });
+  await reply.flush();
+  expect(reply.result().text).toContain('Started.\n\nTitle: Show the river\n\nBye now.');
+});
+
 it('still counts held text that is no title', async () => {
   const reply = createReplyText(async () => undefined, [], true);
   await reply.write({ kind: 'text_delta', messageId: 'a', delta: 'Started.\n\nTit' });

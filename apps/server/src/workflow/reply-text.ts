@@ -89,8 +89,11 @@ export function createReplyText(
   };
   const reply: ReplyText = {
     soFar() {
-      const hidden = titles?.staysHidden() ?? 0;
-      return { shown: text, held: hidden > 0 ? (titles?.pending() ?? 0) - hidden : pending() };
+      const fromTitle = titles?.heldFromTitle() ?? 0;
+      return {
+        shown: text,
+        held: fromTitle > 0 ? (titles?.pending() ?? 0) - fromTitle : pending(),
+      };
     },
     releaseWord: () => inTurn(() => reply.say(clean(redaction.releaseWord()))),
     flush: () => inTurn(() => reply.say(clean(redaction.finish()))),
