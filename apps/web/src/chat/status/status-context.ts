@@ -12,12 +12,12 @@ export function usePendingEntry(
   pending: boolean,
 ): void {
   const store = use(StatusContext);
-  const { action, subject, code, full } = summary;
+  const { action, subject, code, full, signIn = false } = summary;
   useEffect(() => {
     if (!store || !pending) return;
-    store.register({ id, order, summary: { action, subject, code, full } });
+    store.register({ id, order, summary: { action, subject, code, full, signIn } });
     return () => store.unregister(id);
-  }, [store, pending, id, order, action, subject, code, full]);
+  }, [store, pending, id, order, action, subject, code, full, signIn]);
 }
 
 function openStep(steps: readonly RunStep[]): string | null {

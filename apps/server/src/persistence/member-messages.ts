@@ -4,6 +4,7 @@ import type {
   MemberMessageStatus,
   MemberMessageUrgency,
 } from '@spark-outpost/contracts';
+import { endSignInWaitsFor } from './browser-handoffs.ts';
 import type { ShotAnchor } from './browser-screenshots.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { notFollowUp } from './chat-turns.ts';
@@ -215,22 +216,36 @@ export async function deferToNextTurn(db: Queryable, runId: string): Promise<Lat
 }
 
 export async function setMemberMessageStatus(
-  db: Queryable,
+  db: Db,
   ids: readonly string[],
   status: Extract<MemberMessageStatus, 'queued' | 'interrupting' | 'missed'>,
 ): Promise<void> {
   if (ids.length === 0) return;
-  await db.query(
-    `UPDATE member_messages SET status = $2, handed_at = NULL, handed_run_id = NULL,
+  await withTransaction(db, async (client) => {
+    await client.query(
+      `SELECT 1 FROM conversations
+     WHERE id IN (SELECT conversation_id FROM member_messages WHERE id = ANY($1::uuid[]))
+     ORDER BY id FOR NO KEY UPDATE`,
+      [ids],
+    );
+    const { rows } = await client.query<{ id: string }>(
+      `UPDATE member_messages SET status = $2, handed_at = NULL, handed_run_id = NULL,
        delay = CASE WHEN $2 = 'queued' THEN ${HELD_ONLY} END,
        delivered_at = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_at END,
        delivered_run_id = CASE WHEN $2 = 'queued' THEN NULL ELSE delivered_run_id END,
        delivered_text_offset = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_offset END,
        delivered_text_before = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_before END,
        delivered_text_held = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_held END
-     WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')`,
-    [ids, status],
-  );
+     WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')
+     RETURNING id`,
+      [ids, status],
+    );
+    if (status !== 'interrupting')
+      await endSignInWaitsFor(
+        client,
+        rows.map((row) => row.id),
+      );
+  });
 }
 
 export async function interruptForMessages(

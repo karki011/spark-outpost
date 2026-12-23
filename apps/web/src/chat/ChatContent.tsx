@@ -4,7 +4,6 @@ import { useSessionChoice, type useSessionDraft } from './use-session-choice.tsx
 import { DraftHeader, DraftHeading, RecentChats } from './NewChat.tsx';
 import {
   DEFAULT_INVOLVEMENT_LEVEL,
-  DEFAULT_BUSY_ENTER,
   DEFAULT_WIDE_WINDOW,
   EMPTY_CONVERSATION_USAGE,
   type AgentCommand,
@@ -70,7 +69,8 @@ import { useQuotes } from './quotes/use-quotes.ts';
 import { acceptedIds } from './send/saved-send.ts';
 import { useChatSend } from './send/use-chat-send.ts';
 import { QueueStrip } from './queue/QueueStrip.tsx';
-import { enterWhileBusy, sendNowStatus } from './queue/send-choice.ts';
+import { sendNowStatus } from './queue/send-choice.ts';
+import { useBusyEnter } from './queue/use-busy-enter.ts';
 import { queueMode } from './queue/queue-model.ts';
 import { useSparkPause } from '../app/pause/use-spark-pause.ts';
 import { useChatQueue } from './queue/use-chat-queue.ts';
@@ -218,6 +218,7 @@ export function ChatContent({
   const openAudit = canAudit ? () => setAuditOpen(true) : undefined;
   const tickets = useChatTickets(conversationId, (detail.data?.messages.length ?? 0) > 0);
   const [status] = useState(createStatusStore);
+  const busyEnter = useBusyEnter(status, setup.data?.profile.busyEnter, waitingOn);
   const [followRequests] = useState(createFollowRequests);
   const browsing = panel.open && panel.view === 'browser';
   const toggleBrowser = useStableCallback(() => {
@@ -402,10 +403,7 @@ export function ChatContent({
                   followRequests.request();
                   return queue.sendFirst(content, files, annotations);
                 }}
-                busyEnter={enterWhileBusy(
-                  setup.data?.profile.busyEnter ?? DEFAULT_BUSY_ENTER,
-                  waitingOn,
-                )}
+                busyEnter={busyEnter}
                 waitingOn={waitingOn}
                 waitingBackground={
                   running ? (detail.data?.conversation.latestRun?.background ?? null) : null

@@ -1,4 +1,9 @@
-import type { BusyEnterAction, MemberMessage, Run } from '@spark-outpost/contracts';
+import {
+  DEFAULT_BUSY_ENTER,
+  type BusyEnterAction,
+  type MemberMessage,
+  type Run,
+} from '@spark-outpost/contracts';
 
 export interface ModifierKeys {
   metaKey: boolean;
@@ -34,8 +39,12 @@ export function choiceKey(action: BusyEnterAction, preferred: BusyEnterAction, m
   return action === preferred ? 'Enter' : modifiedEnter(mac);
 }
 
-export function enterWhileBusy(preferred: BusyEnterAction, waitingOn: number): BusyEnterAction {
-  return waitingOn > 0 ? 'now' : preferred;
+export function enterWhileBusy(
+  preferred: BusyEnterAction = DEFAULT_BUSY_ENTER,
+  waitingOn: number,
+  signInOpen = false,
+): BusyEnterAction {
+  return waitingOn > 0 || signInOpen ? 'now' : preferred;
 }
 
 const ACTIVE = new Set<Run['status']>(['queued', 'running', 'awaiting_approval']);

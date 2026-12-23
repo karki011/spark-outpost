@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { addToQueue } from '../src/persistence/chat-queue.ts';
 import { urgentLeftovers } from '../src/persistence/member-messages.ts';
 import { roundResumeKey, startRoundWith } from '../src/pr-follow-up/deps.ts';
-import { MAIN_AGENT_NOTE } from '../src/pr-follow-up/prompt.ts';
+import { MAIN_AGENT_NOTE } from '../src/workflow/message-notes.ts';
 import { drainQueue, sendNow } from '../src/workflow/queue-drain.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { openPull, startFakeWorker, type OpenPull } from './pr-follow-up-support.ts';

@@ -33,6 +33,22 @@ const decided = (change: Partial<Approval>): Approval => ({
 });
 
 describe('approval outcome', () => {
+  it('says a message ended the wait for a sign-in', () => {
+    const sparkAction: SparkAction = {
+      action: 'browser_handoff',
+      agent: 'Claude',
+      site: 'https://app.example',
+      tabId: 'tab1',
+    };
+    const payload = { ...pending.payload, sparkAction };
+    expect(outcome(decided({ status: 'cancelled', payload })).label).toBe(
+      'You sent a message instead.',
+    );
+    expect(outcome(decided({ status: 'cancelled', decidedBy: 'stop', payload })).label).toBe(
+      'Cancelled.',
+    );
+  });
+
   it("says Spark's policy blocked a call, never that you declined it", () => {
     const blocked = outcome(
       decided({ status: 'denied', decidedBy: 'policy', decisionOptionId: 'no', reason: 'x' }),

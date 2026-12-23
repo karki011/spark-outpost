@@ -1,5 +1,5 @@
 import { access, rm } from 'node:fs/promises';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AcpRegistryEntry } from '@spark-outpost/contracts';
 import {
   deleteCustomAgent,
@@ -9,6 +9,7 @@ import {
 import { listRegistryAgents } from '../src/persistence/registry-agents.ts';
 import { customAgentSecret } from '../src/setup/secrets.ts';
 import {
+  READY,
   confirmEntry,
   confirmKiro,
   installHarness,
@@ -99,6 +100,32 @@ describe('updating an agent', () => {
 
     await updateCustomAgent(t.db, t.workspaceId, agentId, { probe: null });
     expect((await h.settled((await update(agentId)).install.id))?.install.state).toBe('done');
+  });
+
+  it('keeps the files of an update started while the failed one is still being cleaned up', async () => {
+    let finishCleaning: () => void = () => undefined;
+    const cleaned = new Promise<void>((resolve) => {
+      finishCleaning = resolve;
+    });
+    const checking = vi.fn(async () => {
+      await cleaned;
+      return false;
+    });
+    await h.cleanup();
+    h = await installHarness(t, { now: () => now, inUse: checking });
+    const agentId = await installKiro(h);
+    h.outcome = { problem: 'not_acp', message: 'It did not speak ACP.', probe: null };
+    await h.settled((await update(agentId)).install.id);
+    await eventually(async () => checking.mock.calls.length > 0);
+
+    h.outcome = READY;
+    const { install } = await update(agentId);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    finishCleaning();
+
+    expect((await h.settled(install.id))?.install.state).toBe('done');
+    await eventually(async () => !(await exists(h.folder('3.10.2'))));
+    expect(await exists(h.folder('3.11.0'))).toBe(true);
   });
 
   it('keeps the user’s own values and defaults', async () => {

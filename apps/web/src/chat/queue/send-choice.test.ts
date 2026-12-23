@@ -48,6 +48,11 @@ describe('what Enter does while a turn runs', () => {
     expect(enterWhileBusy('now', 0)).toBe('now');
   });
 
+  it('makes Enter send now while the agent waits for the user to sign in', () => {
+    expect(enterWhileBusy('queue', 0, true)).toBe('now');
+    expect(enterWhileBusy('queue', 0, false)).toBe('queue');
+  });
+
   it('labels each choice with its key', () => {
     expect(choiceKey('queue', 'queue', true)).toBe('Enter');
     expect(choiceKey('now', 'queue', false)).toBe('Ctrl+Enter');

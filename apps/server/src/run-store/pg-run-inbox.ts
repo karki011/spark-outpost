@@ -1,4 +1,5 @@
 import { queuedAttachmentFiles } from '../persistence/attachments.ts';
+import { endSignInWaitsFor } from '../persistence/browser-handoffs.ts';
 import { addToQueue } from '../persistence/chat-queue.ts';
 import { chatAsksById, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { withTransaction, type Db } from '../persistence/db.ts';
@@ -26,10 +27,9 @@ async function requeueMessages(
 ): Promise<void> {
   await withTransaction(db, async (client) => {
     await client.query('SELECT id FROM conversations WHERE id = $1 FOR UPDATE', [conversationId]);
-    await removeMemberMessages(
-      client,
-      messages.map(({ message }) => message.id),
-    );
+    const ids = messages.map(({ message }) => message.id);
+    await endSignInWaitsFor(client, ids);
+    await removeMemberMessages(client, ids);
     for (const { message, fromChat } of [...messages].reverse()) {
       const { id, body, attachmentIds, annotations, createdAt } = message;
       const origin = fromChat ? { origin: 'chat' as const } : {};

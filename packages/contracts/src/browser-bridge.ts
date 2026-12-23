@@ -120,6 +120,7 @@ export const browserHostRequestSchema = z.discriminatedUnion('op', [
     ...chat,
     tab: z.string().min(1).max(40),
     handoff: browserHandoffSchema.nullable(),
+    releases: browserHandoffSchema.shape.approvalId.optional(),
   }),
   z.object({
     op: z.literal('act'),

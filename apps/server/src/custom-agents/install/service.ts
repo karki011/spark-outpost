@@ -106,6 +106,7 @@ export function createAgentInstalls(deps: AgentInstallDeps): AgentInstalls {
   const now = deps.now ?? (() => new Date());
   const jobs = new Map<string, { controller: AbortController; done: Promise<void> }>();
   let recovered: Promise<unknown> = Promise.resolve();
+  let swept: Promise<unknown> = Promise.resolve();
 
   const context = async (): Promise<PlanContext> => {
     const [programs, pins] = await Promise.all([deps.programs(), listVersionPins(db, workspaceId)]);
@@ -135,7 +136,7 @@ export function createAgentInstalls(deps: AgentInstallDeps): AgentInstalls {
     return decision.plan;
   };
 
-  const sweep = async () => {
+  const sweepOnce = async () => {
     try {
       await engine.sweep({
         references: async () => ({
@@ -149,10 +150,24 @@ export function createAgentInstalls(deps: AgentInstallDeps): AgentInstalls {
     }
   };
 
+  const sweep = async () => {
+    const sweeping = sweepOnce();
+    swept = Promise.all([swept, sweeping]);
+    await sweeping;
+  };
+
+  const placesAfterSweep: InstallEngine = {
+    ...engine,
+    async place(job) {
+      await swept;
+      return engine.place(job);
+    },
+  };
+
   const run = (stored: StoredInstall) => {
     const { id } = stored.install;
     const controller = new AbortController();
-    const done = runAgentInstall(deps, stored, controller.signal)
+    const done = runAgentInstall({ ...deps, engine: placesAfterSweep }, stored, controller.signal)
       .catch((error: unknown) => console.error('Could not finish an agent install', error))
       .finally(() => jobs.delete(id))
       .then(sweep);

@@ -230,6 +230,10 @@ async function handOver(panes: BrowserPanes, request: Request<'hand_over'>) {
   const tab = panes.tab(request.chatId, request.tab);
   if (!tab) throw new BrowserOpError('no_tab', `There is no tab ${request.tab} in this chat.`);
   if (!request.handoff) {
+    const heldFor = tab.handoff?.approvalId;
+    if (heldFor && request.releases && heldFor !== request.releases) {
+      return { ...tabFacts(tab), masked: 0 };
+    }
     const masked = await releaseHandoff(tab);
     panes.noteChange(request.chatId);
     return { ...tabFacts(tab), masked };
