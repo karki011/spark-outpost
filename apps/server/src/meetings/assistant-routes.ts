@@ -1,14 +1,33 @@
 import type { Router } from 'express';
-import { assistantRequestSchema, assistantViewSchema } from '@spark-outpost/contracts';
+import {
+  assistantRequestSchema,
+  assistantViewSchema,
+  type AssistantView,
+} from '@spark-outpost/contracts';
 import { parseBody } from '../api/validation.ts';
 import { isRemote } from '../remote/principal.ts';
 import type { MeetingRouteDeps } from './routes.ts';
 import { MeetingError } from './service.ts';
 import { lastLines, meetingAttachments, recordingMeeting } from './store.ts';
 
+const SCREEN_REQUEST_MS = 60_000;
+
+type ScreenRequest = NonNullable<AssistantView['screenRequest']> & { id: string };
+
 export function mountAssistant(router: Router, { db, workspaceId, meetings }: MeetingRouteDeps) {
   const assistant = meetings.assistant;
-  let screen: { id: string; until: number } | null = null;
+  let screen: ScreenRequest | null = null;
+  let expiry: NodeJS.Timeout | undefined;
+  const setScreen = (next: ScreenRequest) => {
+    clearTimeout(expiry);
+    screen = next;
+    if (next.state === 'waiting')
+      expiry = setTimeout(
+        () => setScreen({ ...next, state: 'declined' }),
+        SCREEN_REQUEST_MS,
+      ).unref();
+    meetings.announce(next.id);
+  };
   router.get('/meeting-assistant', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const meeting = await recordingMeeting(db, workspaceId);
@@ -39,9 +58,11 @@ export function mountAssistant(router: Router, { db, workspaceId, meetings }: Me
         ...meeting,
         ...state,
         lines,
-        files,
+        files: isRemote(res)
+          ? files.map(({ name }, index) => ({ id: String(index), name }))
+          : files,
         words,
-        screenRequested: screen?.id === id && screen.until > Date.now(),
+        screenRequest: screen?.id === id ? screen : null,
       }),
     );
   });
@@ -63,14 +84,19 @@ export function mountAssistant(router: Router, { db, workspaceId, meetings }: Me
         await meetings.stop(id);
         break;
       case 'requestScreen':
-        screen = { id, until: Date.now() + 60000 };
+        setScreen({ id, requestId: action.requestId, state: 'waiting' });
         break;
       case 'dismissScreen':
-        screen = null;
+        if (screen?.id !== id || screen.requestId !== action.requestId) break;
+        if (action.added) setScreen({ ...screen, state: 'added' });
+        else if (screen.state === 'waiting') setScreen({ ...screen, state: 'declined' });
         break;
       default:
         await assistant.act(id, action);
     }
     res.json(null);
   });
+  return {
+    screenRequested: (id: string | null) => screen?.id === id && screen?.state === 'waiting',
+  };
 }

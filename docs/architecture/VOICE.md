@@ -33,7 +33,9 @@ The usage string: "Spark Outpost listens only while you press the Voice shortcut
 
 **Which process macOS credits.** A child a signed app starts from its bundle should count as **Spark Outpost**, as [with Accessibility](MAC_CONTROL.md#how-macos-attributes-the-permissions); in dev it is **Electron**. **To verify** on a Developer ID build: the Microphone and Input Monitoring entries, and that the helper gets `audio-input` through `entitlementsInherit`.
 
-**Only the helper records.** Chromium asks macOS for the microphone before Electron's permission handlers run, so while the app's permission is undetermined a page's `getUserMedia` would raise the system prompt and wait. Phase 1 registers a session preload (`media-guard-page.ts`) on the app session and every Browser pane partition that makes `getUserMedia` and the legacy calls reject at once with `NotAllowedError`, in every frame of a pane page; the handlers still deny `media`.
+**Only the helper records.** Chromium asks macOS for the microphone before Electron's permission handlers run, so while the app's permission is undetermined a page's `getUserMedia` would raise the system prompt and wait. Phase 1 registers a session preload (`media-guard-page.ts`) on the app session and every Browser pane partition that makes `getUserMedia` and the legacy calls reject at once with `NotAllowedError`, in every frame of a pane page; the handlers still deny `media`, except on the app session for a main frame's request with no media types, which is how Electron 44 reports `getDisplayMedia` (the screenshot button; checked against 44.9.1 on 2026-12-23).
+
+**The microphone never outlives its listener.** Push-to-talk is cancelled when the macOS screen locks, the Mac sleeps, Spark's privacy screen locks, or the window that started it closes, reloads or crashes. A hold made while the last one is still being transcribed waits for it and starts if the key is still down.
 
 ## The shortcut
 
@@ -230,6 +232,8 @@ No Phase 1 PR is done until each check below has run on this Mac and the PR repo
 | Real Claude, chat              | A dictated message sent in a Spark chat; Claude answers                                |
 | Real Claude, Terminal session  | A dictated message reaches a Claude Terminal session through the message route         |
 | Ask Spark                      | A spoken free-form question, sent, answered and spoken                                 |
+| Lock or sleep                  | Dictation stops and the mic indicator goes off; a meeting keeps recording              |
+| Fn hold, twice in a row        | A hold made while the last one is transcribed starts its own listen                    |
 
 ## Built in Phase 1
 
@@ -250,7 +254,7 @@ How Phase 1 settles what the design left open:
 - **Spark Paper** shares the chat draft. Local edits are previewed before applying. Polish uses the existing explicit provider action. Neither sends a chat message. Meeting transcripts use the same sheet style and retain their separate live feed.
 - **Ticket starts** from a voice chat use the ticket start route with **Move to In Progress** on by default; a spoken `open` of a ticket shows its status in Ask Spark (the island has no ticket page).
 - **A phrase that isn't yes, no or a pick** while a result is open is matched as a new command.
-- **Partial dictation** appears in the existing input as a local preview, replacing earlier provisional words without saving them. Final text commits once; cancelling restores the committed draft. Editing during speech cancels dictation and keeps the edited text. During startup, Enter or Send cancels the pending listen and sends an existing nonempty draft without speech. Enter or Send while dictating stops the listen and sends the draft with the final text once it arrives (`finish` in `use-dictation.ts`); Esc, a cancel or an error before then sends nothing, and so does a final text that hasn't come 8 s after the press (`FINAL_WAIT_MS`), which shows "Voice stopped. Try again.". The send uses the composer as it is when the final text arrives (`use-send-after-dictation.ts`), so attachments added or removed meanwhile count. A fixed-size Scout reacts to levels from the active mic; reduced motion keeps it static. Errors remain visible.
+- **Partial dictation** appears in the existing input as a local preview, replacing earlier provisional words without saving them. Final text commits once; cancelling restores the committed draft. Editing during speech cancels dictation and keeps the edited text. During startup, Enter or Send cancels the pending listen and sends an existing draft that has text, an attachment or a quote, without speech. Enter or Send while dictating stops the listen and sends the draft with the final text once it arrives (`finish` in `use-dictation.ts`); Esc, a cancel or an error before then sends nothing, and so does a final text that hasn't come 8 s after the press (`FINAL_WAIT_MS`), which shows "Voice stopped. Try again.". The send uses the composer as it is when the final text arrives (`use-send-after-dictation.ts`), so attachments added or removed meanwhile count. A fixed-size Scout reacts to levels from the active mic; reduced motion keeps it static. Errors remain visible.
 - **Terminal sessions:** **Dictate** fills a one-line box, sent with **Send to <agent>** through `POST /conversations/:id/terminal/message`, its refusals shown as returned.
 
 ### Verified, and not

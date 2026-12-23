@@ -70,23 +70,18 @@ export function mockFetch(router: Router) {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init?: RequestInit) => {
+    vi.fn(async (url: string, init?: RequestInit) => {
       const call: Call = {
         path: url.replace(/^\/api/, ''),
         method: init?.method ?? 'GET',
         body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
       };
       calls.push(call);
-      const result = router(call);
+      const result = await router(call);
       const status = result === undefined ? 404 : 200;
-      return Promise.resolve(
-        new Response(
-          result === undefined ? JSON.stringify({ error: 'Not found' }) : JSON.stringify(result),
-          {
-            status,
-            headers: { 'content-type': 'application/json' },
-          },
-        ),
+      return new Response(
+        result === undefined ? JSON.stringify({ error: 'Not found' }) : JSON.stringify(result),
+        { status, headers: { 'content-type': 'application/json' } },
       );
     }),
   );

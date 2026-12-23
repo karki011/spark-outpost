@@ -189,6 +189,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
   );
 
   async function stopSource(meetingId: string, state: 'ended' | 'interrupted'): Promise<void> {
+    options.assistant?.end(meetingId);
     try {
       await source?.stop(meetingId);
     } finally {

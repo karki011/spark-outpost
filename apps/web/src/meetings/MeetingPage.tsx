@@ -14,7 +14,7 @@ import { NotesPane } from './NotesPane.tsx';
 import { TranscriptPane } from './TranscriptPane.tsx';
 import { formatStarted, lengthLabel, sourceLabel } from './meeting-format.ts';
 import { useLiveView } from './use-assistant.ts';
-import { useMeeting } from './use-meetings.ts';
+import { useMeeting, useMeetingStatus } from './use-meetings.ts';
 
 type PaneId = 'notes' | 'transcript' | 'context';
 
@@ -162,7 +162,8 @@ function AskDock({
   const [chat, setChat] = useState(false);
   const live = meeting.state === 'recording';
   const privacy = useLiveView(meeting.id, live && chat);
-  const showChat = chat && (!live || (privacy.isSuccess && privacy.data?.phoneOnly === false));
+  const showChat = chat && (!live || privacy.data?.phoneOnly === false);
+  const asked = useMeetingStatus().data?.screenRequested === true;
   const [width, setWidth] = useStoredPanelWidth(ASK_WIDTH);
   const shown = { '--mt-ask-w': `${width ?? ASK_WIDTH.fallback}px` } as CSSProperties;
   return (
@@ -190,6 +191,13 @@ function AskDock({
               {name}
             </button>
           ))}
+        </div>
+      )}
+      {live && showChat && asked && (
+        <div className="mt-live-switch" role="status">
+          <button type="button" className="btn soft sm" onClick={() => setChat(false)}>
+            Phone requested a screenshot. Review
+          </button>
         </div>
       )}
       {live && !showChat ? (

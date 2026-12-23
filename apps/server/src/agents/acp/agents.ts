@@ -235,6 +235,15 @@ function sessionHooks(repo: ClaudeRepoOptions | null): object {
   return { hooks: { ...hooks, PreToolUse: [...(hooks.PreToolUse ?? []), ask] } };
 }
 
+function claudeUnsavedSessionMeta(): Record<string, unknown> {
+  const meta = claudeSessionMeta([], [], null);
+  const claudeCode = meta.claudeCode as { options: Record<string, unknown> };
+  return {
+    ...meta,
+    claudeCode: { ...claudeCode, options: { ...claudeCode.options, persistSession: false } },
+  };
+}
+
 export function claudeSessionMeta(
   tools: readonly string[],
   extraRoots: readonly string[],
@@ -379,7 +388,7 @@ const claudeSessions = {
   conversationSessionMeta: (repo?: ClaudeRepoOptions | null) =>
     claudeSessionMeta(CLAUDE_QUESTION_TOOLS, [], repo ?? null),
   probeSessionMeta: claudeSessionMeta([], [], null, false, true),
-  polishSessionMeta: claudeSessionMeta([], [], null),
+  polishSessionMeta: claudeUnsavedSessionMeta(),
   projectSessionMeta: (
     extraRoots: readonly string[],
     repo?: ClaudeRepoOptions | null,

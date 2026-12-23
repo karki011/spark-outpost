@@ -137,6 +137,7 @@ const restartable = (command: string) =>
   `while :; do ${command}; [ -e ${restartFlag} ] || break; rm -f ${restartFlag}; done`;
 const shutdown = { signal: 'SIGTERM', timeout: 5_000 } as const;
 const buildsWeb = PACKAGED || Boolean(process.env.SPARK_WEB_BUILD);
+const servesBuiltWeb = PACKAGED || Boolean(process.env.SPARK_WEB_PREBUILT);
 const viteBuild = `${node} node_modules/vite/bin/vite.js build`;
 const packagedBuild = PACKAGED ? `(cd ../web && ${viteBuild}) && ` : '';
 
@@ -188,7 +189,8 @@ export default defineConfig({
       env: {
         ...serverEnv,
         ...(process.platform === 'darwin' ? { NODE_EXTRA_CA_CERTS: AGENT_DOWNLOADS_CERT } : {}),
-        ...(PACKAGED ? { ...WEB_BUILD_ENV, WEB_ROOT: path.resolve('apps/web/dist') } : {}),
+        ...(PACKAGED ? WEB_BUILD_ENV : {}),
+        ...(servesBuiltWeb ? { WEB_ROOT: path.resolve('apps/web/dist') } : {}),
         [API_TOKEN_ENV]: apiToken,
         SPARK_TEST_PORT_SLOT: String(slot),
         TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',

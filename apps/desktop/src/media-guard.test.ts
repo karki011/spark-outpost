@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { guardMediaInPage } from './media-guard-page.ts';
+import { capturesDisplay, guardMediaInPage, hideDisplayCapture } from './media-guard-page.ts';
 import { guardSessionMedia, mediaGuardPreload } from './media-guard.ts';
 
 function fakePage() {
@@ -55,10 +55,35 @@ describe('guardMediaInPage', () => {
   });
 });
 
+describe('screen capture in a page', () => {
+  it('is offered only where macOS has its own picker', () => {
+    expect(capturesDisplay('darwin', '15.0')).toBe(true);
+    expect(capturesDisplay('darwin', '26.5.2')).toBe(true);
+    expect(capturesDisplay('darwin', '14.7.1')).toBe(false);
+    expect(capturesDisplay('win32', '10.0.26100')).toBe(false);
+  });
+
+  it('is hidden so the page shows its fallback', () => {
+    class MediaDevices {
+      getDisplayMedia() {
+        return Promise.resolve('screen');
+      }
+    }
+    const mediaDevices = new MediaDevices();
+    hideDisplayCapture({ MediaDevices, navigator: { mediaDevices } });
+    expect(typeof mediaDevices.getDisplayMedia).toBe('undefined');
+  });
+});
+
 describe('guardSessionMedia', () => {
   it('denies the microphone, keeps other permissions, and loads the guard in every frame', () => {
     let request:
-      | ((contents: unknown, permission: string, callback: (granted: boolean) => void) => void)
+      | ((
+          contents: unknown,
+          permission: string,
+          callback: (granted: boolean) => void,
+          details?: { requestingUrl?: string; isMainFrame?: boolean; mediaTypes?: string[] },
+        ) => void)
       | null = null;
     let check: ((contents: unknown, permission: string) => boolean) | null = null;
     const preloads: { type: string; filePath: string }[] = [];
@@ -76,6 +101,15 @@ describe('guardSessionMedia', () => {
     for (const permission of ['media', 'speaker-selection', 'notifications'])
       request!(null, permission, (granted) => void (answers[permission] = granted));
     expect(answers).toEqual({ media: false, 'speaker-selection': false, notifications: true });
+    const media = (details: { isMainFrame?: boolean; mediaTypes?: string[] }) => {
+      let granted = false;
+      request!(null, 'media', (answer) => void (granted = answer), details);
+      return granted;
+    };
+    expect(media({ isMainFrame: true, mediaTypes: [] })).toBe(true);
+    expect(media({ isMainFrame: false, mediaTypes: [] })).toBe(false);
+    expect(media({ isMainFrame: true, mediaTypes: ['audio'] })).toBe(false);
+    expect(media({ isMainFrame: true, mediaTypes: ['video'] })).toBe(false);
     expect(check!(null, 'media')).toBe(false);
     expect(check!(null, 'clipboard-read')).toBe(true);
     expect(preloads).toEqual([

@@ -173,6 +173,13 @@ describe('Claude session options', () => {
     expect(chat.allowDangerouslySkipPermissions).toBe(false);
   });
 
+  it('stores no transcript of a polished draft or a meeting', () => {
+    expect(optionsOf(agentDefinitions.claude.polishSessionMeta)).toMatchObject({
+      persistSession: false,
+    });
+    expect(chat).not.toHaveProperty('persistSession');
+  });
+
   it("runs Ask in Claude's default mode, since plan mode points the model at tools Ask doesn't have", () => {
     expect(agentDefinitions.claude.askMode).toBe('default');
     expect(agentDefinitions.claude.doMode).toBe('default');

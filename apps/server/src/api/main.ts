@@ -439,7 +439,7 @@ const shutdown = async (keepTerminals = false) => {
     ['clones', () => clones.stopAll()],
     ['agent upkeep', () => agentUpkeep?.stop()],
     ['agent installs', () => agentInstalls?.stop()],
-    ['meeting assistant', async () => assistant.shutdown()],
+    ['meeting assistant', () => assistant.shutdown()],
     ['polish runs', () => polisher.stopAll()],
     [
       'Terminal sessions',

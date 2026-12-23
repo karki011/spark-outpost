@@ -1,10 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { assistantViewSchema, type AssistantAction } from '@spark-outpost/contracts';
 import { z } from 'zod';
-import { request } from '../api/client.ts';
+import { ApiError, request } from '../api/client.ts';
+import { useKeptDraft } from './use-kept-draft.ts';
 
 const path = '/meeting-assistant';
+const REFUSED = new Set([401, 403, 404]);
+
+function refused(error: unknown): boolean {
+  return error instanceof ApiError && REFUSED.has(error.status);
+}
+
 export function useLiveView(meetingId?: string, enabled = true) {
+  const client = useQueryClient();
   const queryKey = ['meeting-assistant', meetingId ?? 'current'];
   return useQuery({
     enabled,
@@ -13,6 +21,9 @@ export function useLiveView(meetingId?: string, enabled = true) {
       const result = await request(assistantViewSchema.nullable(), path, {
         signal,
         cache: 'no-store',
+      }).catch((error: unknown) => {
+        if (refused(error)) client.setQueryData(queryKey, null);
+        throw error;
       });
       return meetingId && result?.id !== meetingId ? null : result;
     },
@@ -25,8 +36,10 @@ export function useLiveView(meetingId?: string, enabled = true) {
 export function useAssistant(meetingId?: string) {
   const client = useQueryClient();
   const view = useLiveView(meetingId);
-  const data = view.isError ? null : view.data;
+  const data = refused(view.error) || (view.isError && !view.data) ? null : view.data;
+  const shown = data ? `${data.id}:${data.entries.at(-1)?.id ?? ''}` : null;
   const command = useMutation({
+    onMutate: () => ({ shown }),
     mutationFn: async (action: AssistantAction) => {
       if (!data) throw new Error('Meeting is unavailable.');
       await request(z.null(), path, {
@@ -36,10 +49,19 @@ export function useAssistant(meetingId?: string) {
     },
     onSettled: () => client.invalidateQueries({ queryKey: ['meeting-assistant'] }),
   });
+  const failed = command.context?.shown === shown ? command.error : null;
   return {
     data,
-    error: view.error?.message ?? command.error?.message ?? null,
+    unread: view.isError,
+    error: view.error?.message ?? failed?.message ?? null,
     pending: command.isPending,
     act: command.mutateAsync,
   };
+}
+
+export function useAssistantDraft(meetingId: string) {
+  const { draft, change } = useKeptDraft<string>(['meeting-assistant-draft', meetingId]);
+  const setDraft = (next: string | ((current: string) => string)) =>
+    void change((current) => (typeof next === 'function' ? next(current ?? '') : next));
+  return [draft ?? '', setDraft] as const;
 }

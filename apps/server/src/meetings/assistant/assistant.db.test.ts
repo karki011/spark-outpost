@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createTestDb, type TestDb } from '../../../test/support.ts';
 import {
@@ -214,6 +215,54 @@ it('rolls back a reply cancelled while the insert is blocked', async () => {
     [id],
   );
   expect(saved.rows).toEqual([{ question: 'Next?' }]);
+});
+
+it('removes a reply cancelled just after it was saved', async () => {
+  const connect = t.db.connect.bind(t.db) as (...args: unknown[]) => Promise<PoolClient>;
+  let cancelled = false;
+  const spy = vi.spyOn(t.db, 'connect').mockImplementation(async (...args: unknown[]) => {
+    if (args.length > 0) return connect(...args);
+    const client = await connect();
+    const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
+    return new Proxy(client, {
+      get(target, key) {
+        if (key === 'query') {
+          return async (...args: unknown[]) => {
+            const result = await query(...args);
+            if (args[0] === 'COMMIT' && !cancelled) {
+              cancelled = true;
+              await assistant.act(id, { kind: 'cancel' });
+            }
+            return result;
+          };
+        }
+        const member: unknown = Reflect.get(target, key, target);
+        return typeof member === 'function' ? member.bind(target) : member;
+      },
+    });
+  });
+  await assistant.act(id, { kind: 'ask', requestId: randomUUID(), question: 'When?' });
+  await vi.waitFor(() => expect(cancelled).toBe(true), { timeout: 3000 });
+  spy.mockRestore();
+  await vi.waitFor(async () => {
+    const saved = await t.db.query('SELECT 1 FROM meeting_assistant_answers WHERE meeting_id=$1', [
+      id,
+    ]);
+    expect(saved.rowCount).toBe(0);
+  });
+  expect((await assistant.state(id)).entries).toEqual([]);
+});
+
+it('answers a question that was waiting for its pause when the user asked something else', async () => {
+  await assistant.act(id, { kind: 'configure', mode: 'auto', pauseMs: 450 });
+  await appendLines(t.db, t.workspaceId, id, [line('When do we launch?')]);
+  assistant.changed(id, 1);
+  await assistant.act(id, { kind: 'ask', requestId: randomUUID(), question: 'Catch me up' });
+  await answerCount(2);
+  expect((await assistant.state(id)).entries.map((entry) => entry.question)).toEqual([
+    'Catch me up',
+    'When do we launch?',
+  ]);
 });
 
 it('does not revive an old question when restarting with existing lines', async () => {

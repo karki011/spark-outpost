@@ -28,3 +28,16 @@ export function guardMediaInPage(scope: PageScope = globalThis as unknown as Pag
     if (navigatorObject && key in navigatorObject) lock(navigatorObject, key, legacy);
   }
 }
+
+export function capturesDisplay(platform: string, systemVersion: string): boolean {
+  return platform === 'darwin' && Number.parseInt(systemVersion, 10) >= 15;
+}
+
+export function hideDisplayCapture(scope: PageScope = globalThis as unknown as PageScope): void {
+  if (!scope.MediaDevices) return;
+  Object.defineProperty(scope.MediaDevices.prototype, 'getDisplayMedia', {
+    value: undefined,
+    writable: false,
+    configurable: false,
+  });
+}

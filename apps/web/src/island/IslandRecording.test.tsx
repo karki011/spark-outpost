@@ -10,9 +10,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function show(variant: 'line' | 'row') {
+function show(variant: 'line' | 'row', screenRequested = false) {
   const onOpen = vi.fn();
   const calls = mockFetch(({ path }) => {
+    if (path === '/meetings/status')
+      return {
+        supported: true,
+        available: true,
+        reason: null,
+        recordingId: MEETING_ID,
+        screenRequested,
+      };
     if (path === `/meetings/${MEETING_ID}`) return detail({ title: 'Pricing sync' });
     if (path === `/meetings/${MEETING_ID}/stop`) return detail({ title: 'Pricing sync' });
   });
@@ -36,6 +44,12 @@ describe('the island while a meeting is being recorded', () => {
   it('offers Assistant on the hover line', () => {
     const { onOpen } = show('line');
     fireEvent.click(screen.getByRole('button', { name: 'Assistant' }));
+    expect(onOpen).toHaveBeenCalledWith(MEETING_ID);
+  });
+
+  it('says when a phone asked for a screenshot, in an open panel too', async () => {
+    const { onOpen } = show('row', true);
+    fireEvent.click(await screen.findByRole('button', { name: 'Review screenshot' }));
     expect(onOpen).toHaveBeenCalledWith(MEETING_ID);
   });
 

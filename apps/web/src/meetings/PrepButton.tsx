@@ -1,24 +1,64 @@
 import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { meetingPrepSchema, type MeetingPrep } from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
 import { classifyFile, uploadAttachment } from '../api/attachments.ts';
 import { ContextFields } from './ContextPane.tsx';
+import { useKeptDraft } from './use-kept-draft.ts';
 import { useMeetingStatus } from './use-meetings.ts';
 
 type Props = { eventKey: string; end: string };
 const prepKey = (eventKey: string) => ['meeting-prep', eventKey] as const;
+const saveKey = (eventKey: string) => ['meeting-prep-save', eventKey] as const;
+const uploadKey = (eventKey: string) => ['meeting-prep-upload', eventKey] as const;
+
+type PrepDraft = { id: string; prep: MeetingPrep; edited: boolean };
+type PickedFile = { file: File; draftId: string | undefined };
+
+function usePrepDraft(eventKey: string) {
+  const { draft, read, change } = useKeptDraft<PrepDraft>(['meeting-prep-draft', eventKey]);
+  return {
+    draft: draft?.prep ?? null,
+    change: (saved: MeetingPrep, edit: (draft: MeetingPrep) => MeetingPrep) =>
+      change((current) => ({
+        id: current?.id ?? crypto.randomUUID(),
+        prep: edit(current?.prep ?? saved),
+        edited: true,
+      })),
+    begin: (saved: MeetingPrep) =>
+      change((current) => current ?? { id: crypto.randomUUID(), prep: saved, edited: false })?.id,
+    holds: (id: string | undefined) => id !== undefined && read()?.id === id,
+    attach: (id: string | undefined, file: MeetingPrep['attachments'][number]) =>
+      change((current) =>
+        current && current.id === id
+          ? {
+              id: current.id,
+              prep: { ...current.prep, attachments: [...current.prep.attachments, file] },
+              edited: true,
+            }
+          : current,
+      ),
+    dropUnedited: (id: string | undefined) =>
+      change((current) => (current?.id === id && !current?.edited ? null : current)),
+    clear: () => change(() => null),
+  };
+}
 
 function Editor({
   eventKey,
   end,
   initial,
+  started,
+  saving,
   done,
-}: Props & { initial: MeetingPrep; done: () => void }) {
-  const [draft, setDraft] = useState(initial);
+}: Props & { initial: MeetingPrep; started: boolean; saving: boolean; done: () => void }) {
+  const edits = usePrepDraft(eventKey);
+  const draft = edits.draft ?? initial;
+  const setDraft = (edit: (draft: MeetingPrep) => MeetingPrep) => edits.change(initial, edit);
   const client = useQueryClient();
   const save = useMutation({
+    mutationKey: saveKey(eventKey),
     mutationFn: () =>
       request(meetingPrepSchema, '/meeting-prep', {
         method: 'POST',
@@ -36,14 +76,23 @@ function Editor({
     },
   });
   const upload = useMutation({
+    mutationKey: uploadKey(eventKey),
     scope: { id: 'prep:' + eventKey },
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, draftId }: PickedFile) => {
+      if (!edits.holds(draftId)) return null;
       const classified = classifyFile(file);
       if ('error' in classified) throw new Error(classified.error);
-      const added = await uploadAttachment(file, { mediaType: classified.mediaType });
-      setDraft((prev) => ({ ...prev, attachments: [...prev.attachments, added] }));
+      return uploadAttachment(file, { mediaType: classified.mediaType });
+    },
+    onSuccess: (added, { draftId }) => {
+      if (added) edits.attach(draftId, added);
+    },
+    onError: (_error, { draftId }) => {
+      const last = client.isMutating({ mutationKey: uploadKey(eventKey) }) === 1;
+      if (last) edits.dropUnedited(draftId);
     },
   });
+  const uploading = useIsMutating({ mutationKey: uploadKey(eventKey) }) > 0;
   function field(key: 'goal' | 'userNotes') {
     return {
       value: draft[key],
@@ -54,16 +103,21 @@ function Editor({
   }
   return (
     <div className="mt mt-context">
-      <p className="mt-hint">
-        Save for this occurrence only. Spark adds this context to the recording and can share it
-        with your meeting model.
+      <p className="mt-hint" role={started ? 'status' : undefined}>
+        {started
+          ? 'Recording started without these edits. Copy what you need into the meeting’s Context pane.'
+          : 'Save for this occurrence only. Spark adds this context to the recording and can share it with your meeting model.'}
       </p>
-      <fieldset disabled={save.isPending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <ContextFields
           attachments={draft.attachments}
           goal={field('goal')}
           notes={field('userNotes')}
-          attach={upload}
+          attach={{
+            isPending: uploading,
+            error: upload.error,
+            mutateAsync: (file) => upload.mutateAsync({ file, draftId: edits.begin(initial) }),
+          }}
           detach={{
             isPending: false,
             error: null,
@@ -78,10 +132,10 @@ function Editor({
       <button
         type="button"
         className="btn line sm"
-        disabled={save.isPending || upload.isPending}
+        disabled={started || saving || uploading}
         onClick={() => save.mutate()}
       >
-        {save.isPending ? 'Saving…' : 'Save context'}
+        {saving ? 'Saving…' : 'Save context'}
       </button>
       {save.error && <span role="alert">{save.error.message}</span>}
     </div>
@@ -90,10 +144,11 @@ function Editor({
 
 export function PrepButton(props: Props) {
   const status = useMeetingStatus();
-  const canPrepare = Boolean(
-    status.data?.supported && status.data.recordingEventKey !== props.eventKey,
-  );
-  const [open, setOpen] = useState(false);
+  const started = status.data?.recordingEventKey === props.eventKey;
+  const canPrepare = status.data?.supported === true && !started;
+  const { draft, clear } = usePrepDraft(props.eventKey);
+  const [open, setOpen] = useState(draft !== null);
+  const saving = useIsMutating({ mutationKey: saveKey(props.eventKey) }) > 0;
   const { data, error, refetch } = useQuery({
     queryKey: prepKey(props.eventKey),
     queryFn: () =>
@@ -105,7 +160,12 @@ export function PrepButton(props: Props) {
     gcTime: 0,
     retry: false,
   });
-  if (!canPrepare) return null;
+  if (!canPrepare && !(started && draft)) return null;
+  const close = () => {
+    clear();
+    setOpen(false);
+  };
+  const initial = data ?? draft;
   const saved = data && (data.goal || data.userNotes || data.attachments.length);
   return (
     <div className="mt mt-context">
@@ -113,18 +173,20 @@ export function PrepButton(props: Props) {
         type="button"
         className="btn ghost sm"
         aria-expanded={open}
+        disabled={saving}
         onClick={() => {
-          if (error && !open) void refetch();
-          setOpen(!open);
+          if (open) return close();
+          if (error) void refetch();
+          setOpen(true);
         }}
       >
         {open ? 'Cancel preparation' : saved ? 'Edit saved context' : 'Prepare meeting'}
       </button>
       {open &&
-        (error ? (
+        (initial ? (
+          <Editor {...props} initial={initial} started={started} saving={saving} done={close} />
+        ) : error ? (
           <span role="alert">{error.message}</span>
-        ) : data ? (
-          <Editor {...props} initial={data} done={() => setOpen(false)} />
         ) : (
           <LoadingBlob line="Opening context…" />
         ))}

@@ -113,10 +113,7 @@ export function ContextFields({
               MEETING_ATTACHMENTS_MAX - attachments.length,
             );
             event.target.value = '';
-            files.reduce(
-              (chain, file) => chain.then(() => attach.mutateAsync(file).catch(() => undefined)),
-              Promise.resolve<unknown>(undefined),
-            );
+            for (const file of files) void attach.mutateAsync(file).catch(() => undefined);
           }}
         />
         <button

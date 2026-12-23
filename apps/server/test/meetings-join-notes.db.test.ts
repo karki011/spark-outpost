@@ -49,7 +49,7 @@ const EVENT = {
   calendarName: 'Work',
 };
 
-function setup(available = true) {
+function setup(available = true, overrides: Partial<MeetingSource> = {}) {
   const started: string[] = [];
   const source: MeetingSource = {
     state: () => ({ available, reason: available ? null : 'Voice is off.' }),
@@ -57,6 +57,7 @@ function setup(available = true) {
       started.push(id);
     },
     stop: async () => undefined,
+    ...overrides,
   };
   const meetings = createMeetingService({
     db: t.db,
@@ -93,6 +94,24 @@ describe('taking notes when the user joins', () => {
     expect((await client.get('/api/meetings/status')).body.recordingId).toBe(
       answer.body.detail.meeting.id,
     );
+  });
+
+  it('says so when the recording ends just after it started', async () => {
+    await updateSettings(t.db, t.workspaceId, { notesOnJoin: true });
+    const { client } = setup(true, {
+      start: async (id, _deliver, lost) => {
+        lost();
+        await vi.waitFor(async () => {
+          const { rows } = await t.db.query('SELECT state FROM meetings WHERE id = $1', [id]);
+          expect(rows).toEqual([{ state: 'interrupted' }]);
+        });
+      },
+    });
+    const answer = await client.send('post', '/api/meetings/join-notes', EVENT).expect(200);
+    expect(answer.body).toEqual({
+      detail: null,
+      problem: 'Recording didn’t start. Try Take notes.',
+    });
   });
 
   it('answers a second join of the meeting already recording with that recording', async () => {

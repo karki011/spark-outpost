@@ -6,13 +6,19 @@ export const MEDIA_GUARD_ID = 'spark-media-guard';
 
 export const RECORDING_PERMISSIONS: ReadonlySet<string> = new Set(['media', 'speaker-selection']);
 
+interface MediaRequestDetails {
+  requestingUrl?: string;
+  isMainFrame?: boolean;
+  mediaTypes?: readonly string[];
+}
+
 export interface MediaGuardTarget {
   setPermissionRequestHandler(
     handler: (
       contents: unknown,
       permission: string,
       callback: (granted: boolean) => void,
-      details?: { requestingUrl?: string },
+      details?: MediaRequestDetails,
     ) => void,
   ): void;
   setPermissionCheckHandler(
@@ -27,6 +33,12 @@ export function mediaGuardPreload(dir: string = import.meta.dirname): string {
 
 const guarded = new WeakSet<object>();
 
+function asksForDisplay(permission: string, details?: MediaRequestDetails): boolean {
+  return (
+    permission === 'media' && details?.isMainFrame === true && details.mediaTypes?.length === 0
+  );
+}
+
 export function guardSessionMedia(
   target: MediaGuardTarget,
   preload: string = mediaGuardPreload(),
@@ -34,7 +46,10 @@ export function guardSessionMedia(
   if (guarded.has(target)) return;
   guarded.add(target);
   target.setPermissionRequestHandler((_contents, permission, callback, details) =>
-    callback(!RECORDING_PERMISSIONS.has(permission) && !fromArtifactPage(details?.requestingUrl)),
+    callback(
+      (!RECORDING_PERMISSIONS.has(permission) || asksForDisplay(permission, details)) &&
+        !fromArtifactPage(details?.requestingUrl),
+    ),
   );
   target.setPermissionCheckHandler(
     (_contents, permission, requestingOrigin) =>
