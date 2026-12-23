@@ -40,7 +40,7 @@ const SPEAK_INFO = {
 
 const SHORTCUT_LABEL = 'Shortcut';
 const SHORTCUT_TAKEN =
-  'Another app is using this shortcut, so only Fn twice and the mic buttons work. Pick a different one.';
+  'Another app is using this shortcut, so only the Fn shortcut and the mic buttons work. Pick a different one.';
 const HOLD_LABEL = 'Hold to talk';
 
 export const VOICE_ROWS = [
@@ -171,7 +171,7 @@ function Shortcut({
               checked={fn}
               onChange={() => void speech.update({ shortcutMode: 'fn' }).then(onStatus)}
             />{' '}
-            Use Fn twice
+            {status.settings.hold ? 'Hold Fn' : 'Use Fn twice'}
           </label>
         </div>
         <p
@@ -208,8 +208,8 @@ function Shortcut({
         )}
         {fn && status.fnActive && island?.enabled === false && (
           <p className="voice-keys-hint">
-            Close Settings and double-tap Fn in a chat to dictate. To use Fn outside chats, turn on
-            Show Spark Island in Notifications.
+            Close Settings and {status.settings.hold ? 'hold Fn' : 'double-tap Fn'} in a chat to
+            dictate. To use Fn outside chats, turn on Show Spark Island in Notifications.
           </p>
         )}
         <FnNotes status={status} keys={keys} />
@@ -291,14 +291,14 @@ export function VoiceSection() {
         <VoiceSwitch
           label={HOLD_LABEL}
           info={{
-            lead: 'Listen while the second Fn press is held, and stop when you let go.',
+            lead: 'Hold Fn to dictate, release to finish. Press ⌘ Fn to toggle hands-free recording.',
             items: [],
           }}
           checked={status.settings.hold}
           hint={
             status.settings.hold
-              ? 'Hold Fn after the second press.'
-              : 'Off. Press to start and to stop.'
+              ? 'Hold Fn to talk. ⌘ Fn toggles hands-free.'
+              : 'Double-tap Fn or press ⌘ Fn to start and stop.'
           }
           onChange={(next) => void speech.update({ hold: next }).then(take)}
         />

@@ -9,6 +9,8 @@ import { ChatPicker } from './ChatPicker.tsx';
 import { shortcutText } from '../../ui/shortcuts.ts';
 
 interface PlusMenuProps {
+  onPaper: () => void;
+  paperDisabled: boolean;
   hasProject: boolean;
   noProject?: boolean;
   onAttach: (files: File[]) => void;
@@ -22,7 +24,7 @@ interface PlusMenuProps {
   onFormatting: () => void;
 }
 
-type MenuAction = 'upload' | 'screenshot' | 'repo' | 'add-repo' | 'chat' | 'tools';
+type MenuAction = 'upload' | 'screenshot' | 'repo' | 'add-repo' | 'chat' | 'tools' | 'paper';
 
 const ITEMS: { label: string; icon: ReactNode; action: MenuAction }[] = [
   { label: 'Upload a file', icon: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />, action: 'upload' },
@@ -36,6 +38,7 @@ const ITEMS: { label: string; icon: ReactNode; action: MenuAction }[] = [
     ),
     action: 'screenshot',
   },
+  { label: 'Spark Paper', icon: <path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3" />, action: 'paper' },
   { label: 'Add from repo', icon: <path d="M4 6h16M4 12h10M4 18h6" />, action: 'repo' },
   {
     label: 'Add a repo…',
@@ -58,6 +61,8 @@ const ITEMS: { label: string; icon: ReactNode; action: MenuAction }[] = [
 
 export function PlusMenu({
   hasProject,
+  onPaper,
+  paperDisabled,
   noProject = false,
   onAttach,
   onNotice,
@@ -100,6 +105,7 @@ export function PlusMenu({
     if (action === 'upload') fileInput.current?.click();
     else if (action === 'screenshot') addScreenshot();
     else if (action === 'chat') setPickingChat(true);
+    else if (action === 'paper') onPaper();
     else if (action === 'tools') onTools();
     else if (action === 'repo' && hasProject) onAddFromRepo();
     else onAddRepo();
@@ -155,6 +161,7 @@ export function PlusMenu({
           return (
             <button
               key={item.label}
+              disabled={item.action === 'paper' && paperDisabled}
               type="button"
               className="mopt"
               role="menuitem"

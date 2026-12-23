@@ -224,7 +224,7 @@ export interface VoiceShortcutResult {
 }
 
 export type VoiceEvent =
-  | { kind: 'press'; file?: string }
+  | { kind: 'press'; file?: string; holdId?: string }
   | { kind: 'release' }
   | { kind: 'level'; id: string; level: number }
   | { kind: 'speech'; id: string }

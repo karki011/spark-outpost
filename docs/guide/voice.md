@@ -10,27 +10,31 @@ About 2 minutes.
 
 ## Turn it on
 
-1. In **Settings → Voice**, switch on **Voice** and allow the microphone.
-2. Press **⌥⇧V** (yours from **Shortcut**) or **Dictate**, speak, then press again. **Esc** cancels.
+1. Enable **Settings → Voice** and allow the microphone.
+2. Press **⌥⇧V** or **Dictate**, speak, then press again. Scout responds to your microphone level. **Esc** cancels. In chat, **Enter** or **Send** finishes dictation and sends the final words.
 
-Close Settings and double-tap Fn in a chat to dictate. For voice outside chats, turn on **Settings → Notifications → Show Spark Island**.
+## Use Fn
 
-For **Fn twice**, pick it under **Shortcut** and allow Accessibility for Spark Outpost; while Voice uses Fn, 🌐 opens no Emoji, input source or Dictation. Or set **Press 🌐 key to** to **Do Nothing** and give Dictation another shortcut.
+Choose Fn under **Shortcut**. Allow the permission shown. If Spark takes over 🌐, Emoji, input switching and macOS Dictation lose that key while Voice uses it.
 
-If Fn does nothing, check **Settings → Voice**. Allow the permission shown, then click **Reconnect Fn**. Look for **Fn active** and double-tap quickly. Your keyboard shortcut still works.
+Close Settings and double-tap Fn. With **Hold to talk**, hold Fn once and release to finish. In either mode, hold Command and tap Fn to start or stop hands-free dictation.
 
-Live words appear; the final text counts. **Enter** or **Send** while dictating stops and sends with the final words. Esc restores drafts.
+If Fn does nothing, click **Reconnect Fn** in Voice and check for **Fn active**. Your keyboard shortcut still works.
 
-Ask Spark [acts](companion-quick-chat.md#let-ask-spark-act) as with typing. Send with **Enter**, or say "send" after pressing again.
+## Write in Spark Paper
 
-With **Speak answers** on, Spark reads the reply to a spoken question even when you press **Enter** to send it. Typed questions stay silent.
+Open **+ → Spark Paper** in chat. Type or dictate. **Clean up** previews local edits to filler words, project names and PR numbers. Drafts containing fenced code are skipped.
+
+Choose **Keep original** or **Use edits**. **Polish draft** uses your AI provider when available. **Back to chat** keeps the draft without sending.
+
+During meeting transcription, scroll up to review earlier lines. Choose **Jump to live** to follow the speakers again.
+
+## Outside chats
+
+Enable **Settings → Notifications → Show Spark Island**. Ask Spark [acts](companion-quick-chat.md#let-ask-spark-act) as with typing. Press **Enter** or press the shortcut again and say “send”. **Speak answers** reads replies to spoken questions only.
 
 ## The speech model
 
-Voice uses one model, **Parakeet**. Switching on **Voice** downloads it once, about 549 MB; **Speech model** shows progress, **Cancel** and **Download**.
-
-If it is missing when Spark starts with Voice on, Spark downloads it again. Whisper models from earlier versions are deleted.
-
-If your Mac's language is one Parakeet doesn't cover, **Speech model** says it may transcribe that language poorly.
+Voice downloads **Parakeet** (about 549 MB) and replaces older Whisper models. **Speech model** shows progress, download controls and language warnings. Spark downloads a missing model again on startup if Voice is on.
 
 **Next:** [Mac privacy settings](mac-privacy.md)

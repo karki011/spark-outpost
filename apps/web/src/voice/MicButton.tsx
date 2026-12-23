@@ -1,4 +1,8 @@
 import './speech.css';
+import { useRef } from 'react';
+import { BlobScout } from '../brand/BlobScout.tsx';
+import { useReducedMotion } from '../ui/motion.ts';
+import { useSpeechEvents } from './speech-bridge.ts';
 import { MicIcon } from '../ui/icons.tsx';
 import type { useDictation } from './use-dictation.ts';
 
@@ -44,27 +48,33 @@ export function MicButton({ dictation, className = 'icon-btn' }: MicButtonProps)
         aria-pressed={dictation.active}
         title={label}
         data-listening={dictation.active || undefined}
-        onClick={dictation.toggle}
+        onClick={() => dictation.toggle()}
       >
         {dictation.active ? (
-          <svg
-            className="mic-wave"
-            data-working={state.phase === 'working' || undefined}
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <rect x="3" y="8" width="3" height="8" rx="1.5" />
-            <rect x="8" y="4" width="3" height="16" rx="1.5" />
-            <rect x="13" y="6" width="3" height="12" rx="1.5" />
-            <rect x="18" y="9" width="3" height="6" rx="1.5" />
-          </svg>
+          <MicScout listeningId={state.phase === 'listening' ? state.id : undefined} />
         ) : (
           <MicIcon />
         )}
       </button>
     </span>
   );
+}
+
+function MicScout({ listeningId }: { listeningId: string | undefined }) {
+  const reduced = useReducedMotion();
+  return (
+    <span className="mic-scout" aria-hidden="true">
+      {listeningId && !reduced && <LevelGlow key={listeningId} id={listeningId} />}
+      <BlobScout size={18} />
+    </span>
+  );
+}
+
+function LevelGlow({ id }: { id: string }) {
+  const glow = useRef<HTMLSpanElement>(null);
+  useSpeechEvents((event) => {
+    if (event.kind !== 'level' || event.id !== id || document.hidden) return;
+    glow.current?.style.setProperty('--mic-level', String(Math.max(0, Math.min(1, event.level))));
+  });
+  return <span ref={glow} className="mic-glow" />;
 }

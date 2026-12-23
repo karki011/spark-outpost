@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeetingLiveWords } from '@spark-outpost/contracts';
 import { TranscriptPane } from './TranscriptPane.tsx';
@@ -97,6 +97,26 @@ describe('Transcript live words', () => {
     expect(live[0]?.textContent).toContain('and then');
   });
 
+  it('keeps the reading position until Jump to live restores focus and following', async () => {
+    show(2);
+    const pane = await screen.findByRole('region', { name: 'Meeting transcript' });
+    Object.defineProperties(pane, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 420, configurable: true },
+    });
+    pane.scrollTop = 150;
+    fireEvent.scroll(pane);
+    hear({ speaker: 'others', text: 'new words', startMs: 3_000 });
+    expect(pane.scrollTop).toBe(150);
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to live' }));
+    expect(document.activeElement).toBe(pane);
+    expect(pane.scrollTop).toBe(420);
+    expect(screen.queryByRole('button', { name: 'Jump to live' })).toBeNull();
+    Object.defineProperty(pane, 'scrollHeight', { value: 470 });
+    hear({ speaker: 'others', text: 'new words appear', startMs: 3_000 });
+    expect(pane.scrollTop).toBe(470);
+  });
+
   it('ignores a message that is not live words', async () => {
     show(1);
     const list = await screen.findByRole('list', { name: 'Transcript' });
@@ -116,6 +136,7 @@ describe('Transcript live words', () => {
     );
     await screen.findByRole('list', { name: 'Transcript' });
     expect(FakeEventSource.opened).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Jump to live' })).toBeNull();
   });
 });
 

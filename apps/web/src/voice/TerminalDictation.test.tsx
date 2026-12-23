@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { VoiceEvent } from '@spark-outpost/contracts';
 import { TerminalDictation } from './TerminalDictation.tsx';
@@ -10,17 +11,26 @@ const fake = vi.hoisted(() => ({
   stop: vi.fn(async () => undefined),
   cancel: vi.fn(async () => undefined),
   message: vi.fn(async () => undefined),
-  event: null as ((event: VoiceEvent) => void) | null,
+  listeners: new Set<(event: VoiceEvent) => void>(),
 }));
 vi.mock('./speech-bridge.ts', () => ({
   desktopSpeech: () => fake,
   useSpeechStatus: () => ({ settings: { enabled: true } }),
   useSpeechEvents: (callback: (event: VoiceEvent) => void) => {
-    fake.event = callback;
+    useEffect(() => {
+      fake.listeners.add(callback);
+      return () => {
+        fake.listeners.delete(callback);
+      };
+    }, [callback]);
   },
 }));
 vi.mock('../terminal/terminal-api.ts', () => ({ terminalRemoteApi: { message: fake.message } }));
 afterEach(cleanup);
+
+function emit(event: VoiceEvent) {
+  fake.listeners.forEach((listener) => listener(event));
+}
 
 it('returns focus from Stop dictating to the terminal message without sending automatically', async () => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -34,7 +44,7 @@ it('returns focus from Stop dictating to the terminal message without sending au
   stop.focus();
   fireEvent.click(stop);
   act(() =>
-    fake.event?.({
+    emit({
       kind: 'final',
       id: 'listen',
       text: 'Please inspect the build',
@@ -61,8 +71,8 @@ it('previews live words in the terminal message without sending them', async () 
     </QueryClientProvider>,
   );
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Dictate' })));
-  act(() => fake.event?.({ kind: 'partial', id: 'listen', text: 'Please' }));
-  act(() => fake.event?.({ kind: 'partial', id: 'listen', text: 'Please inspect the' }));
+  act(() => emit({ kind: 'partial', id: 'listen', text: 'Please' }));
+  act(() => emit({ kind: 'partial', id: 'listen', text: 'Please inspect the' }));
   const input = screen.getByRole('textbox', { name: 'Dictated message for Claude' });
   expect((input as HTMLInputElement).value).toBe('Please inspect the');
   expect(

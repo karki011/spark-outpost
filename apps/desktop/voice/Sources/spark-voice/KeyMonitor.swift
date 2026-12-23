@@ -9,6 +9,17 @@ final class KeyMonitor {
     private var detector = FnTwice(hold: false)
     private var onKey: ((KeyEvent) -> Void)?
     private var taking = false
+    private var pending: DispatchWorkItem?
+
+    private func disarm() {
+        cancelPending()
+        if detector.reset() == .keyUp { onKey?(.keyUp) }
+    }
+
+    private func cancelPending() {
+        pending?.cancel()
+        pending = nil
+    }
 
     var active: Bool {
         guard let tap, CFMachPortIsValid(tap) else { return false }
@@ -43,6 +54,7 @@ final class KeyMonitor {
     }
 
     func stop() {
+        disarm()
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
         if let tap { CFMachPortInvalidate(tap) }
         tap = nil
@@ -97,17 +109,33 @@ final class KeyMonitor {
         let now = ProcessInfo.processInfo.systemUptime
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            if detector.reset() == .keyUp { onKey?(.keyUp) }
+            disarm()
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
         case .keyDown:
+            cancelPending()
             detector.otherKey()
         case .flagsChanged:
-            guard event.getIntegerValueField(.keyboardEventKeycode) == fnKeyCode else {
-                detector.otherKey()
+            let code = event.getIntegerValueField(.keyboardEventKeycode)
+            guard code == fnKeyCode else {
+                cancelPending()
+                detector.otherKey(commandRelease: (code == 54 || code == 55) && !event.flags.contains(.maskCommand))
                 return
             }
             let down = event.flags.contains(.maskSecondaryFn)
-            if let key = detector.fn(down: down, at: now) { onKey?(key) }
+            let other = !event.flags.intersection([.maskAlternate, .maskShift, .maskControl]).isEmpty
+            let key = detector.fn(down: down, at: now, command: event.flags.contains(.maskCommand),
+                                  otherModifier: other)
+            if !detector.arming { cancelPending() }
+            if let key { onKey?(key) }
+            if detector.arming && pending == nil {
+                let start = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    self.pending = nil
+                    if let key = self.detector.activateHold() { self.onKey?(key) }
+                }
+                pending = start
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(120), execute: start)
+            }
         default:
             break
         }

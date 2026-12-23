@@ -22,13 +22,18 @@ export interface DesktopSpeech {
     patch: Partial<Pick<VoiceSettings, 'speakAnswers' | 'shortcutMode' | 'hold'>>,
   ): Promise<VoiceStatus | null>;
   setShortcut(accelerator: string | null): Promise<VoiceShortcutResult | null>;
-  listen(purpose: VoicePurpose, hint: string, file?: string): Promise<VoiceListenResult>;
+  listen(
+    purpose: VoicePurpose,
+    hint: string,
+    file?: string,
+    holdId?: string,
+  ): Promise<VoiceListenResult>;
   stop(id: string): Promise<void>;
   cancel(id: string): Promise<void>;
   speak(text: string): Promise<string | null>;
   hush(): Promise<void>;
   setPressTarget?(on: boolean): Promise<void>;
-  pressIsland?(): Promise<void>;
+  pressIsland?(holdId?: string): Promise<void>;
   openSettings(page: PrivacyPage): Promise<void>;
   onEvent(callback: (event: VoiceEvent) => void): Unsubscribe;
   onChange(callback: (status: VoiceStatus) => void): Unsubscribe;
