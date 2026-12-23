@@ -86,8 +86,14 @@ export function CacheBadgeGlyph({ badge }: { badge: CacheBadge }) {
   );
 }
 
-export function CacheRow({ badge, action }: { badge: CacheBadge; action?: string | null }) {
-  const tip = action ? `${badge.tip} ${action}` : badge.tip;
+interface CacheRowProps {
+  badge: CacheBadge;
+  action?: string | null;
+  outcome?: string;
+}
+
+export function CacheRow({ badge, action, outcome }: CacheRowProps) {
+  const tip = outcome ?? (action ? `${badge.tip} ${action}` : badge.tip);
   return (
     <div className="ctx-cache">
       <div className="ctx-cache-h">

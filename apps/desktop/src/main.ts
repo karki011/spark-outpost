@@ -89,6 +89,7 @@ const background = isBackgroundLaunch(process.env);
 if (background) applyBackgroundLaunch(app, process.platform);
 
 setAppIdentity(config, icons.app);
+app.commandLine.appendSwitch('ignore-connections-limit', LOOPBACK);
 app.setPath('userData', paths.userData);
 app.setAppLogsPath(paths.logs);
 process.env.LC_ALL = POSTGRES_LOCALE;

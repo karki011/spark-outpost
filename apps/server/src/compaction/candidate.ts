@@ -1,5 +1,9 @@
 import type { RunMode } from '@spark-outpost/contracts';
-import type { ContextReading, ProviderSessionRecord } from '../persistence/provider-sessions.ts';
+import {
+  SESSION_CLOSE_REASONS,
+  type ContextReading,
+  type ProviderSessionRecord,
+} from '../persistence/provider-sessions.ts';
 import { sessionCommands } from '../persistence/session-commands.ts';
 import type { TurnDeps } from '../workflow/agent-turn.ts';
 import type { RunInput } from '../workflow/run-input.ts';
@@ -32,7 +36,9 @@ async function lastPick(deps: TurnDeps, input: RunInput, session: ProviderSessio
 export async function candidateFor(deps: TurnDeps, input: RunInput): Promise<Candidate | null> {
   const idleMs = deps.sessionLimits?.idleMs ?? SESSION_IDLE_MS;
   const { stored: session, decision } = await turnResume(deps.db, input, idleMs, new Date());
-  if (!session || session.closedAt !== null || !decision.resume) return null;
+  if (!session || !decision.resume) return null;
+  const closed = session.closedAt !== null && session.closeReason !== SESSION_CLOSE_REASONS.idle;
+  if (closed) return null;
   const reading = readingOf(session.contextUsed, session.contextSize);
   if (!reading) return null;
   const commands = await sessionCommands(deps.db, session.id);

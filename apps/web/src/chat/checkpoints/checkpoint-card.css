@@ -82,3 +82,7 @@
 .appr.ck.clarify .btn.deny:hover:not(:disabled) {
   color: var(--danger);
 }
+
+.ck-form:not([hidden]) {
+  display: contents;
+}

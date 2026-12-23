@@ -26,6 +26,7 @@ import '../../usage/usage.css';
 import { setupApi, setupKey } from '../../api/setup.ts';
 import { CacheBadgeGlyph, CacheRow, useRingCache } from '../../usage/RingCache.tsx';
 import type { CacheBadge } from '../../usage/cache-badge.ts';
+import { rewriteCost } from '../../usage/cache-view.ts';
 import { useCompactions, useIdleCache } from '../project/chat-cache.ts';
 import { formatTokens } from './model-options.ts';
 
@@ -66,7 +67,9 @@ function useThresholds(): RingSettings {
   };
 }
 
-export const COLD_COMPACTS = 'Spark may start your next message from a summary.';
+export function coldCompacts(last: PromptCacheLast): string {
+  return `With the same model, your next message starts from a summary, so Spark doesn’t resend all ${rewriteCost(last)}. Your transcript stays.`;
+}
 export const COLD_ASKS = 'Spark asks before your next message whether to start from a summary.';
 
 function coldAction(
@@ -80,7 +83,23 @@ function coldAction(
   if (!coldCacheApplies(used, settings.compactColdCache)) return null;
   if (badge.kind !== 'expired')
     return 'Cache expiry can trigger compaction independently of context use.';
-  return settings.autoCompact ? COLD_COMPACTS : COLD_ASKS;
+  return settings.autoCompact ? null : COLD_ASKS;
+}
+
+function startsFromSummary(
+  last: PromptCacheLast | null,
+  badge: CacheBadge | null,
+  used: number,
+  settings: RingSettings,
+  resumesCleanly: boolean,
+): last is PromptCacheLast {
+  return (
+    resumesCleanly &&
+    settings.autoCompact &&
+    badge?.kind === 'expired' &&
+    last?.ttlSeconds != null &&
+    coldCacheApplies(used, settings.compactColdCache)
+  );
 }
 
 interface ContextRingProps {
@@ -234,6 +253,9 @@ export function ContextRing({
               <CacheRow
                 badge={cache.badge}
                 action={coldAction(lastCache, cache.badge, used, thresholds, resumesCleanly)}
+                {...(startsFromSummary(lastCache, cache.badge, used, thresholds, resumesCleanly)
+                  ? { outcome: coldCompacts(lastCache) }
+                  : {})}
               />
             )}
             {chat && (

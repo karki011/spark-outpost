@@ -168,3 +168,34 @@ test('each chat row shows a mark for its state, the same after a reload', async 
   expect([box?.width, box?.height]).toEqual([12, 12]);
   expect([waiting?.width, waiting?.height]).toEqual([12, 12]);
 });
+
+test('the selected title keeps the hover accent after the pointer leaves', async ({ page }) => {
+  await seedChats([
+    { title: 'Checkout rewrite', run: { status: 'running' } },
+    { title: 'Tax tables', run: { status: 'succeeded' } },
+    { title: 'Draft release notes' },
+  ]);
+  await openChats(page);
+  for (const [skin, title] of [
+    ['apricot', 'Checkout rewrite'],
+    ['dark', 'Tax tables'],
+  ] as const) {
+    await page.evaluate((skin) => {
+      document.documentElement.dataset.skin = skin;
+    }, skin);
+    const selected = row(page, title);
+    await selected.locator('.row-open').click();
+    await expect(selected).toHaveClass(/active/);
+    await page.mouse.move(0, 0);
+    const accent = await selected.evaluate(
+      (el) => getComputedStyle(el, '::before').backgroundColor,
+    );
+    await expect(selected.locator('.tt > span')).toHaveCSS('color', accent);
+    await expect(selected).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    if (SHOTS) await sidebar(page).screenshot({ path: `${SHOTS}/selected-${skin}.png` });
+    const other = row(page, 'Draft release notes');
+    await other.hover();
+    await expect(other.locator('.tt > span')).toHaveCSS('color', accent);
+    await expect(selected.locator('.tt > span')).toHaveCSS('color', accent);
+  }
+});

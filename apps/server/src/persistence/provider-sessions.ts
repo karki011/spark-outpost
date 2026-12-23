@@ -225,8 +225,8 @@ export async function recordCompacted(
   const { rowCount } = await db.query(
     `UPDATE provider_sessions SET context_used = $2, context_size = $3, compact_snoozed = false,
             last_used_at = now()
-     WHERE id = $1 AND closed_at IS NULL`,
-    [id, context.used, context.size],
+     WHERE id = $1 AND (closed_at IS NULL OR close_reason = $4)`,
+    [id, context.used, context.size, SESSION_CLOSE_REASONS.idle],
   );
   return (rowCount ?? 0) > 0;
 }
@@ -268,8 +268,8 @@ export async function closeConversationSessions(
     `UPDATE provider_sessions s SET closed_at = now(), close_reason = $3
      FROM conversations c
      WHERE c.id = s.conversation_id AND c.workspace_id = $1 AND s.conversation_id = $2
-       AND s.closed_at IS NULL`,
-    [workspaceId, conversationId, reason],
+       AND (s.closed_at IS NULL OR s.close_reason = $4)`,
+    [workspaceId, conversationId, reason, SESSION_CLOSE_REASONS.idle],
   );
   return rowCount ?? 0;
 }
@@ -343,8 +343,9 @@ export async function closeKeyedSessions(
 ): Promise<number> {
   const { rowCount } = await db.query(
     `UPDATE provider_sessions SET closed_at = now(), close_reason = $3
-     WHERE conversation_id = $1 AND starts_with(agent_key, $2) AND closed_at IS NULL`,
-    [conversationId, keyPrefix, reason],
+     WHERE conversation_id = $1 AND starts_with(agent_key, $2)
+       AND (closed_at IS NULL OR close_reason = $4)`,
+    [conversationId, keyPrefix, reason, SESSION_CLOSE_REASONS.idle],
   );
   return rowCount ?? 0;
 }
