@@ -218,7 +218,7 @@ export const Thread = memo(function Thread({
                 )}
               </CommandDockContext>
               <CampMoveOffer detail={detail} />
-              <PendingSends sends={sends} />
+              <PendingSends sends={sends} messages={detail.messages} />
             </ShownSendsContext>
           </div>
         </div>

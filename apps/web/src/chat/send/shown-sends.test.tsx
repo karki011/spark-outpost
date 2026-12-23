@@ -32,7 +32,7 @@ afterEach(() => {
 it('carries the entrance on from when the pending message first appeared', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1_000);
   const wrapper = view();
-  const sends = renderHook((rows: PendingSend[]) => useShownSends(rows), {
+  const sends = renderHook((rows: PendingSend[]) => useShownSends(rows, []), {
     initialProps: [pending('m1')],
     wrapper,
   });
@@ -50,24 +50,29 @@ it('leaves the entrance alone for a message this view never showed as pending', 
   expect(saved.result.current).toBeUndefined();
 });
 
-it('remembers a bounded number of sends, never dropping one still pending', () => {
+it('does not fade a message from another device in again when its turn comes back', () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(1_000);
-  const shown: ShownSends = new Map();
-  const wrapper = view(shown);
-  const slow = pending('slow');
-  const sends = renderHook((rows: PendingSend[]) => useShownSends(rows), {
-    initialProps: [slow],
-    wrapper,
-  });
-  for (let index = 0; index < REMEMBERED_SENDS + 50; index += 1) {
-    sends.rerender([slow, pending(`m${index}`)]);
-  }
-  expect(shown.size).toBe(REMEMBERED_SENDS);
-  expect(shown.has('slow')).toBe(true);
-  expect(shown.has('m0')).toBe(false);
-
+  const wrapper = view();
+  const first = renderHook(() => useContinuedEntrance('phone'), { wrapper });
+  expect(first.result.current).toBeUndefined();
+  first.unmount();
   clock.mockReturnValue(6_000);
-  const last = `m${REMEMBERED_SENDS + 49}`;
-  const again = renderHook(() => useContinuedEntrance(last), { wrapper });
+  const again = renderHook(() => useContinuedEntrance('phone'), { wrapper });
   expect(again.result.current).toEqual({ animationDelay: '-5000ms' });
+});
+
+it('forgets discarded sends after a long burst, never one pending or in the chat', () => {
+  const shown: ShownSends = new Map();
+  const slow = pending('slow');
+  const inChat = [{ id: 'm0' }, { id: 'm1' }];
+  const sends = renderHook((rows: PendingSend[]) => useShownSends(rows, inChat), {
+    initialProps: [slow],
+    wrapper: view(shown),
+  });
+  for (let index = 0; index < REMEMBERED_SENDS * 3; index += 1) {
+    sends.rerender([slow, pending(`m${index}`)]);
+    expect(shown.size).toBeLessThanOrEqual(REMEMBERED_SENDS);
+  }
+  expect([...shown.keys()].slice(0, 3)).toEqual(['slow', 'm0', 'm1']);
+  expect(shown.has('m2')).toBe(false);
 });
