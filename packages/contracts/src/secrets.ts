@@ -95,6 +95,23 @@ const PREFIXED_TOKEN_RULES: TextRule[] = [
   { kind: 'aws_key', pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
 ];
 
+const TOKEN_STARTS = [
+  'eyJ',
+  'github_pat_',
+  ...['ghp_', 'gho_', 'ghu_', 'ghs_', 'ghr_'],
+  ...['xox', 'xapp-'],
+  ...['sk-', 'rk_', 'sk_', 'pk_'],
+  ...['AIza', 'AKIA', 'ASIA'],
+];
+
+const UNFINISHED_STARTS = TOKEN_STARTS.flatMap((start) =>
+  Array.from({ length: start.length - 1 }, (_, index) => start.slice(0, index + 1)),
+);
+
+export const SECRET_TOKEN_START = new RegExp(
+  `\\b(?:${TOKEN_STARTS.join('|')}|(?:${UNFINISHED_STARTS.join('|')})$)`,
+);
+
 const ENCODED_TOKEN_RULES = [JWT_RULE, ...PREFIXED_TOKEN_RULES];
 
 function encodedTokenSpans(decoded: string) {

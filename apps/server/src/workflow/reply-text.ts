@@ -18,6 +18,7 @@ type TextDelta = Extract<ProviderOutput, { kind: 'text_delta' }>;
 interface ReplyText {
   soFar(): { shown: string; held: number };
   write(output: TextDelta): Promise<void>;
+  releaseWord(): Promise<void>;
   flush(): Promise<void>;
   endTitle(): Promise<{ title: string | null } | null>;
   say(delta: string): Promise<void>;
@@ -48,46 +49,54 @@ export function createReplyText(
   let titles = hideTitle ? createTitleFilter() : null;
   const phases = new Map<string, MessagePhase | undefined>();
   const clean = (delta: string) => (titles ? titles.push(delta) : delta);
+  let lastWork: Promise<unknown> = Promise.resolve();
+  const inTurn = <Result>(work: () => Promise<Result>): Promise<Result> => {
+    const working = lastWork.then(work);
+    lastWork = working.catch(() => undefined);
+    return working;
+  };
+  const writeDelta = async (output: TextDelta) => {
+    reply.noteAgent(output);
+    if (output.messageId && !phases.has(output.messageId))
+      phases.set(output.messageId, output.phase);
+    if (output.replace && output.messageId) {
+      redaction = createRedactionFilter(secrets);
+      titles = hideTitle ? createTitleFilter() : null;
+      finalStart = null;
+      inFinal = false;
+      text = '';
+      let first = true;
+      for (const [id, raw] of agentTexts) {
+        const starts = reply.mark(phases.get(id), reply.soFar().held);
+        if (!first) titles?.endMessage(redaction.pending());
+        if (starts) titles?.startMessage(redaction.pending());
+        text += clean(redaction.push((first ? '' : MESSAGE_SEPARATOR) + raw));
+        first = false;
+      }
+      if (messageId) await append(runEvents.activity(messageId, 'spark.reply.replace', { text }));
+      else {
+        const shown = text;
+        text = '';
+        await reply.say(shown);
+      }
+      return;
+    }
+    const starts = reply.mark(output.phase, reply.soFar().held);
+    if (output.newMessage) titles?.endMessage(redaction.pending());
+    if (starts) titles?.startMessage(redaction.pending());
+    await reply.say(clean(redaction.push(output.delta)));
+  };
   const reply: ReplyText = {
     soFar: () => ({ shown: text, held: redaction.pending() + (titles?.pending() ?? 0) }),
-    flush: () => reply.say(clean(redaction.finish())),
+    releaseWord: () => inTurn(() => reply.say(clean(redaction.releaseWord()))),
+    flush: () => inTurn(() => reply.say(clean(redaction.finish()))),
     async endTitle() {
       if (!titles) return null;
       const ending = titles.finish();
       await reply.say(ending.text);
       return ending;
     },
-    async write(output) {
-      reply.noteAgent(output);
-      if (output.messageId && !phases.has(output.messageId))
-        phases.set(output.messageId, output.phase);
-      if (output.replace && output.messageId) {
-        redaction = createRedactionFilter(secrets);
-        titles = hideTitle ? createTitleFilter() : null;
-        finalStart = null;
-        inFinal = false;
-        text = '';
-        let first = true;
-        for (const [id, raw] of agentTexts) {
-          const starts = reply.mark(phases.get(id), reply.soFar().held);
-          if (!first) titles?.endMessage(redaction.pending());
-          if (starts) titles?.startMessage(redaction.pending());
-          text += clean(redaction.push((first ? '' : MESSAGE_SEPARATOR) + raw));
-          first = false;
-        }
-        if (messageId) await append(runEvents.activity(messageId, 'spark.reply.replace', { text }));
-        else {
-          const shown = text;
-          text = '';
-          await reply.say(shown);
-        }
-        return;
-      }
-      const starts = reply.mark(output.phase, reply.soFar().held);
-      if (output.newMessage) titles?.endMessage(redaction.pending());
-      if (starts) titles?.startMessage(redaction.pending());
-      await reply.say(clean(redaction.push(output.delta)));
-    },
+    write: (output) => inTurn(() => writeDelta(output)),
     async say(delta) {
       if (!delta) return;
       if (!messageId) {

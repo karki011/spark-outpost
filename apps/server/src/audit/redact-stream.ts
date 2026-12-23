@@ -1,4 +1,4 @@
-import { ENV_KEY, redacted, redactText } from './redact.ts';
+import { ENV_KEY, redacted, redactText, SECRET_TOKEN_START } from './redact.ts';
 
 const ENV_LINE = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${ENV_KEY.source}[ \\t]*(?:=|$)`);
 const SPANNING_SECRETS = [
@@ -7,12 +7,14 @@ const SPANNING_SECRETS = [
   /\bBasic\s+\S*/gi,
   /\bAuthorization:\s*(?:token\s+)?\S*/gi,
 ];
+const VALUE_SIGNS = /[\s=%]|:\/\/|":|[\uD800-\uDBFF]$/;
 const MID_LINE = '\u0001';
 const KEY_BEGIN = '-----BEGIN ';
 const KEY_END = '-----END ';
 
 export interface RedactionFilter {
   push(delta: string): string;
+  releaseWord(): string;
   finish(): string;
   pending(): number;
 }
@@ -50,33 +52,73 @@ function unfinishedFrom(line: string): number {
   return cut;
 }
 
+function withoutValues(text: string, values: readonly string[]): string {
+  return values.reduce((result, value) => result.replaceAll(value, redacted('secret_value')), text);
+}
+
 export function redactSecrets(text: string, values: readonly string[]): string {
-  const withoutValues = values.reduce(
-    (result, value) => result.replaceAll(value, redacted('secret_value')),
-    text,
+  return redactText(withoutValues(text, values));
+}
+
+function endsInsideValue(text: string, value: string): boolean {
+  const longest = Math.min(text.length, value.length - 1);
+  return Array.from({ length: longest }, (_, index) => value.slice(0, index + 1)).some((start) =>
+    text.endsWith(start),
   );
-  return redactText(withoutValues);
+}
+
+function mayHoldSecret(text: string, values: readonly string[]): boolean {
+  return (
+    VALUE_SIGNS.test(text) ||
+    SECRET_TOKEN_START.test(text) ||
+    SECRET_TOKEN_START.test(withoutValues(text, values)) ||
+    values.some((value) => endsInsideValue(text, value))
+  );
+}
+
+function sharedLength(one: string, other: string): number {
+  let length = 0;
+  while (length < one.length && one[length] === other[length]) length += 1;
+  return length;
 }
 
 export function createRedactionFilter(values: readonly string[]): RedactionFilter {
   let held = '';
+  let early = { chars: 0, text: '' };
   let atLineStart = true;
+  const redactedFrom = (text: string) =>
+    atLineStart
+      ? redactSecrets(text, values)
+      : redactSecrets(`${MID_LINE}${text}`, values).slice(MID_LINE.length);
+  const notYetShown = (clean: string) => clean.slice(sharedLength(clean, early.text));
   const release = (end: number) => {
+    if (end <= early.chars) return '';
     const out = held.slice(0, end);
+    const shown = notYetShown(redactedFrom(out));
     held = held.slice(end);
-    if (out === '') return '';
-    const clean = atLineStart
-      ? redactSecrets(out, values)
-      : redactSecrets(`${MID_LINE}${out}`, values).slice(MID_LINE.length);
+    early = { chars: 0, text: '' };
     atLineStart = out.endsWith('\n');
-    return clean;
+    return shown;
   };
   return {
     push(delta) {
       held += delta;
       return release(safeEnd(held, atLineStart));
     },
-    finish: () => release(held.length),
-    pending: () => held.length,
+    releaseWord() {
+      if (mayHoldSecret(held, values)) return '';
+      const clean = redactedFrom(held);
+      const shown = notYetShown(clean);
+      early = { chars: held.length, text: clean };
+      return shown;
+    },
+    finish() {
+      const shown = release(held.length);
+      if (held !== '') atLineStart = held.endsWith('\n');
+      held = '';
+      early = { chars: 0, text: '' };
+      return shown;
+    },
+    pending: () => held.length - early.chars,
   };
 }

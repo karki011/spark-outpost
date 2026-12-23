@@ -34,13 +34,14 @@ import { createOutputQuiet } from './output-quiet.ts';
 import { watchTurn, type TurnWatchOptions } from './turn-watch.ts';
 import { guardedRun, modelSwitchEvents } from './model-guard.ts';
 import { createReplyText } from './reply-text.ts';
+import { createWordRelease } from './word-release.ts';
 import type { RunInput } from './run-input.ts';
 import { spendRecorder } from './run-metadata.ts';
 import { runEvents } from './run-events.ts';
 import { TEST_RUNNER_ALLOWLIST } from '../approvals/command-kinds.ts';
 import { proposedPlan } from '../plans/codex-plan.ts';
 import { plansThisTurn } from '../plans/plan-mode.ts';
-import { createPlanRecorder, readPlanFile } from './plan-recorder.ts';
+import { createPlanRecorder, recordPlanOutput } from './plan-recorder.ts';
 import { createTaskRecorder } from './task-recorder.ts';
 import type { GitHubAccess } from '../tasks/agent-pull-request.ts';
 import { createCommandRecorder } from './command-recorder.ts';
@@ -197,6 +198,8 @@ export async function runAgentTurn(
       .catch((error: unknown) => console.error('Could not record run metrics', error));
   };
   const reply = createReplyText(append, secretValues, hidesTitleLine(input));
+  const words = createWordRelease(append, reply);
+  const appendCard = words.append;
   let turnSession: TurnSession | null = null;
   let assistantTurn: AssistantTurn | null = null;
   const ended = async (settled: TurnResult) => {
@@ -276,7 +279,7 @@ export async function runAgentTurn(
       mode: input.agentMode,
       modes,
       extraAllowlist: () => [...trustedCommands, ...TEST_RUNNER_ALLOWLIST],
-      append,
+      append: appendCard,
       waiters: deps.approvalWaiters,
       pollMs: deps.approvalPollMs,
       timeoutMs: deps.approvalTimeoutMs,
@@ -387,7 +390,7 @@ export async function runAgentTurn(
           publish,
           commands: commandScope,
           actions: {
-            append,
+            append: appendCard,
             waiters: deps.approvalWaiters ?? new ApprovalWaiters(),
             signal: control.signal,
             timeoutMs: deps.approvalTimeoutMs ?? APPROVAL_TIMEOUT_MS,
@@ -413,6 +416,7 @@ export async function runAgentTurn(
         continue;
       }
       options.onOutput?.(output);
+      await words.before(output);
       await events.observe(output);
       if (isReport(output)) await store.recordReport(reported, output);
       if (output.kind === 'usage') await recordSpend(output);
@@ -420,19 +424,10 @@ export async function runAgentTurn(
       await sessionTitle.see(output);
       await tasks.observe(output);
       await observeSession({ audit, input, session }, output);
-      if (output.kind === 'plan_proposed') {
-        await plans.propose(output.plan, output.source, output.toolCallId);
-      }
-      if (output.kind === 'plan_draft') {
-        await plans.draft(withoutSecretValues(output.plan, secretValues));
-      }
-      if (output.kind === 'plan_file_changed') {
-        const body = await readPlanFile(input.projectRoots, output.path);
-        if (body) await plans.draft(withoutSecretValues(body, secretValues));
-      }
+      await recordPlanOutput(plans, output, input.projectRoots, secretValues);
       if (output.kind === 'session_settings') {
         for (const settled of await store.recordSessionSettings(lease.runId, output)) {
-          await append(runEvents.approvalDecided(settled)).catch(() => undefined);
+          await words.append(runEvents.approvalDecided(settled)).catch(() => undefined);
         }
       }
       if (output.kind === 'rail_flag') await rails?.record(output.flag);
@@ -446,7 +441,7 @@ export async function runAgentTurn(
       if (output.kind === 'web_read') {
         for (const label of output.labels) observations.record({ source: 'web_page', label });
       }
-      if (output.kind === 'text_delta') await reply.write(output);
+      if (output.kind === 'text_delta') await words.write(output);
       if (parking.observe(output)) await reply.flush();
       await commands.observe(output);
     }
