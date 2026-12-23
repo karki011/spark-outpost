@@ -15,7 +15,12 @@ interface PolishButtonProps {
   input: React.RefObject<HTMLTextAreaElement | null>;
 }
 
-function usePolishKey(polish: Polish, focused: boolean) {
+function inAnotherDialog(target: EventTarget | null, input: HTMLElement | null): boolean {
+  const dialog = target instanceof Element ? target.closest('[role="dialog"]') : null;
+  return dialog !== null && !dialog.contains(input);
+}
+
+function usePolishKey(polish: Polish, focused: boolean, input: PolishButtonProps['input']) {
   const latest = useRef(polish);
   useEffect(() => {
     latest.current = polish;
@@ -25,6 +30,7 @@ function usePolishKey(polish: Polish, focused: boolean) {
     const onKey = (event: KeyboardEvent) => {
       const current = latest.current;
       if (event.key === 'Escape' && current.state.phase === 'working') {
+        if (inAnotherDialog(event.target, input.current)) return;
         event.preventDefault();
         event.stopPropagation();
         current.stop();
@@ -36,7 +42,7 @@ function usePolishKey(polish: Polish, focused: boolean) {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [focused]);
+  }, [focused, input]);
 }
 
 function typesIntoDraft(event: React.KeyboardEvent): boolean {
@@ -140,7 +146,7 @@ export function PolishButton(props: PolishButtonProps) {
 function MacPolishButton({ draft, provider, input }: PolishButtonProps) {
   const polish = usePolish(draft, provider, input);
   const focused = usePaneFocused();
-  usePolishKey(polish, focused);
+  usePolishKey(polish, focused, input);
   const working = polish.state.phase === 'working';
   const again = polish.again && polish.canPolish && !working;
   const label = `${again ? 'Polish again' : 'Polish draft'} (${POLISH_KEYS})`;

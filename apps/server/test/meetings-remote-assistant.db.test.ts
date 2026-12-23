@@ -63,12 +63,27 @@ it('gives a phone the names of meeting files but never an id it could open them 
 it('tells every window on the Mac that a screenshot was asked for', async () => {
   const { id, local } = await recording();
   const status = async () => (await local.get('/api/meetings/status').expect(200)).body;
-  const act = (kind: string) => local.send('post', PATH, { id, action: { kind } }).expect(200);
+  const act = (action: object) => local.send('post', PATH, { id, action }).expect(200);
   expect(await status()).not.toHaveProperty('screenRequested');
-  await act('requestScreen');
+  const requestId = randomUUID();
+  await act({ kind: 'requestScreen', requestId });
   expect(await status()).toMatchObject({ recordingId: id, screenRequested: true });
-  await act('dismissScreen');
+  await act({ kind: 'dismissScreen', requestId, added: false });
   expect(await status()).not.toHaveProperty('screenRequested');
+});
+
+it('says what became of each screenshot request, and an old review leaves a newer one waiting', async () => {
+  const { id, local } = await recording();
+  const act = (action: object) => local.send('post', PATH, { id, action }).expect(200);
+  const seen = async () => (await local.get(PATH).expect(200)).body.screenRequest;
+  expect(await seen()).toBeNull();
+  const [first, second] = [randomUUID(), randomUUID()];
+  await act({ kind: 'requestScreen', requestId: first });
+  await act({ kind: 'requestScreen', requestId: second });
+  await act({ kind: 'dismissScreen', requestId: first, added: false });
+  expect(await seen()).toEqual({ requestId: second, state: 'waiting' });
+  await act({ kind: 'dismissScreen', requestId: second, added: true });
+  expect(await seen()).toEqual({ requestId: second, state: 'added' });
 });
 
 it('stops answering before the recording has finished stopping', async () => {

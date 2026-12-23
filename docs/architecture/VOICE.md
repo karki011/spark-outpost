@@ -232,6 +232,8 @@ No Phase 1 PR is done until each check below has run on this Mac and the PR repo
 | Real Claude, chat              | A dictated message sent in a Spark chat; Claude answers                                |
 | Real Claude, Terminal session  | A dictated message reaches a Claude Terminal session through the message route         |
 | Ask Spark                      | A spoken free-form question, sent, answered and spoken                                 |
+| Lock or sleep                  | Dictation stops and the mic indicator goes off; a meeting keeps recording              |
+| Fn hold, twice in a row        | A hold made while the last one is transcribed starts its own listen                    |
 
 ## Built in Phase 1
 

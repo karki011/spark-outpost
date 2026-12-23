@@ -24,8 +24,12 @@ export const assistantActionSchema = z.discriminatedUnion('kind', [
     requestId: z.uuid(),
   }),
   z.strictObject({ kind: z.literal('cancel') }),
-  z.strictObject({ kind: z.literal('requestScreen') }),
-  z.strictObject({ kind: z.literal('dismissScreen') }),
+  z.strictObject({ kind: z.literal('requestScreen'), requestId: z.uuid() }),
+  z.strictObject({
+    kind: z.literal('dismissScreen'),
+    requestId: z.uuid(),
+    added: z.boolean(),
+  }),
   z.strictObject({ kind: z.literal('stop') }),
 ]);
 export type AssistantAction = z.infer<typeof assistantActionSchema>;
@@ -42,7 +46,9 @@ export const assistantStateSchema = z.object({
 });
 export type AssistantState = z.infer<typeof assistantStateSchema>;
 export const assistantViewSchema = assistantStateSchema.extend({
-  screenRequested: z.boolean(),
+  screenRequest: z
+    .object({ requestId: z.uuid(), state: z.enum(['waiting', 'added', 'declined']) })
+    .nullable(),
   id: z.uuid(),
   title: z.string(),
   startedAt: z.string(),

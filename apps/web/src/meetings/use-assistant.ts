@@ -7,11 +7,12 @@ import { useKeptDraft } from './use-kept-draft.ts';
 const path = '/meeting-assistant';
 const REFUSED = new Set([401, 403, 404]);
 
-function refused(error: Error | null): boolean {
+function refused(error: unknown): boolean {
   return error instanceof ApiError && REFUSED.has(error.status);
 }
 
 export function useLiveView(meetingId?: string, enabled = true) {
+  const client = useQueryClient();
   const queryKey = ['meeting-assistant', meetingId ?? 'current'];
   return useQuery({
     enabled,
@@ -20,6 +21,9 @@ export function useLiveView(meetingId?: string, enabled = true) {
       const result = await request(assistantViewSchema.nullable(), path, {
         signal,
         cache: 'no-store',
+      }).catch((error: unknown) => {
+        if (refused(error)) client.setQueryData(queryKey, null);
+        throw error;
       });
       return meetingId && result?.id !== meetingId ? null : result;
     },
@@ -48,6 +52,7 @@ export function useAssistant(meetingId?: string) {
   const failed = command.context?.shown === shown ? command.error : null;
   return {
     data,
+    unread: view.isError,
     error: view.error?.message ?? failed?.message ?? null,
     pending: command.isPending,
     act: command.mutateAsync,

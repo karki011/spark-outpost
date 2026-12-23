@@ -238,21 +238,27 @@ function liveMeeting(
 
 export function createAssistant(db: Db, workspaceId: string, deps: Dependencies) {
   let live: ReturnType<typeof liveMeeting> | null = null;
+  const closing = new Set<Promise<void>>();
+  function retire() {
+    if (!live) return;
+    const ending = live.close().finally(() => closing.delete(ending));
+    closing.add(ending);
+    live = null;
+  }
   function start(id: string, initialSeq: number) {
     if (live?.id === id) return;
-    void live?.close();
+    retire();
     live = liveMeeting(db, workspaceId, id, deps, initialSeq);
   }
   async function shutdown() {
-    const ending = live?.close();
-    live = null;
-    await ending;
+    retire();
+    await Promise.all(closing);
   }
   return {
     start,
     shutdown,
     end(id: string) {
-      if (live?.id === id) void shutdown();
+      if (live?.id === id) retire();
     },
     partial(id: string) {
       if (live?.id === id) live.partial();

@@ -74,6 +74,38 @@ it('cannot be cancelled while the context is being saved', async () => {
   expect(await screen.findByText('Edit saved context')).toBeTruthy();
 });
 
+it('takes no edits in a reopened event until its save has finished', async () => {
+  let finish: (value: unknown) => void = () => undefined;
+  mockFetch(({ path, method }) => {
+    if (path === '/meetings/status')
+      return { supported: true, available: true, reason: null, recordingId: null };
+    if (method === 'POST')
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    return { goal: '', userNotes: '', attachments: [] };
+  });
+  const client = newClient();
+  const event = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <PrepButton eventKey="weekly@2030-01-01T12:00:00Z" end="2030-01-01T13:00:00Z" />
+      </QueryClientProvider>,
+    );
+  const first = event();
+  fireEvent.click(await screen.findByText('Prepare meeting'));
+  fireEvent.change(await screen.findByLabelText('Goal'), { target: { value: 'Interview' } });
+  fireEvent.click(screen.getByText('Save context'));
+  await screen.findByText('Saving…');
+  first.unmount();
+  event();
+  const goal = await screen.findByLabelText<HTMLInputElement>('Goal');
+  expect(goal.closest('fieldset')?.disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Saving…' }).disabled).toBe(true);
+  finish({ goal: 'Interview', userNotes: '', attachments: [] });
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+});
+
 it('keeps unsaved edits when the event closes or its recording starts', async () => {
   const eventKey = 'weekly@2030-01-01T12:00:00Z';
   let recording = false;

@@ -159,6 +159,7 @@ export function createRunner(db: Db, workspaceId: string, deps: Dependencies) {
     const key = JSON.stringify(target);
     if (current?.key === key) return current.session;
     retire();
+    sent = 0;
     const session = open(db, workspaceId, deps, target.provider, target.model, target.effort);
     current = { key, session };
     session.exited.catch(() => {

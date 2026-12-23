@@ -50,8 +50,9 @@ function Editor({
   end,
   initial,
   started,
+  saving,
   done,
-}: Props & { initial: MeetingPrep; started: boolean; done: () => void }) {
+}: Props & { initial: MeetingPrep; started: boolean; saving: boolean; done: () => void }) {
   const edits = usePrepDraft(eventKey);
   const draft = edits.draft ?? initial;
   const setDraft = (edit: (draft: MeetingPrep) => MeetingPrep) => edits.change(initial, edit);
@@ -107,7 +108,7 @@ function Editor({
           ? 'Recording started without these edits. Copy what you need into the meeting’s Context pane.'
           : 'Save for this occurrence only. Spark adds this context to the recording and can share it with your meeting model.'}
       </p>
-      <fieldset disabled={save.isPending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <ContextFields
           attachments={draft.attachments}
           goal={field('goal')}
@@ -131,10 +132,10 @@ function Editor({
       <button
         type="button"
         className="btn line sm"
-        disabled={started || save.isPending || uploading}
+        disabled={started || saving || uploading}
         onClick={() => save.mutate()}
       >
-        {save.isPending ? 'Saving…' : 'Save context'}
+        {saving ? 'Saving…' : 'Save context'}
       </button>
       {save.error && <span role="alert">{save.error.message}</span>}
     </div>
@@ -183,7 +184,7 @@ export function PrepButton(props: Props) {
       </button>
       {open &&
         (initial ? (
-          <Editor {...props} initial={initial} started={started} done={close} />
+          <Editor {...props} initial={initial} started={started} saving={saving} done={close} />
         ) : error ? (
           <span role="alert">{error.message}</span>
         ) : (

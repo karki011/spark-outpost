@@ -23,8 +23,8 @@ const pauses = [
 
 export function LiveAssistant(props: Props) {
   const session = useAssistant(props.meetingId);
-  const { data, error } = session;
-  const unknown = data === undefined || (data === null && error !== null);
+  const { data, error, unread } = session;
+  const unknown = data === undefined || unread;
   const hidden = props.surface !== 'phone' && (unknown || data?.phoneOnly === true);
   return (
     <section
@@ -61,21 +61,24 @@ function Session({
   onClose,
   data,
   error,
+  unread,
   pending,
   act,
 }: Props & ReturnType<typeof useAssistant> & { data: AssistantView }) {
   const [page, setPage] = useState<Tab | 'Mode' | 'Pause' | 'Screen' | 'Stop'>('Assistant');
   const [draft, setDraft] = useAssistantDraft(data.id);
   const [asks, setAsks] = useState(0);
-  const [filesWhenAsked, setFilesWhenAsked] = useState<number | null>(null);
+  const [askedScreen, setAskedScreen] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
   const phone = surface === 'phone';
   const island = surface === 'island';
   const desktop = surface === 'desktop';
-  const hidden = data.phoneOnly && !phone;
+  const hidden = (data.phoneOnly || unread) && !phone;
   const disabled = pending || data.busy;
   const listening = data.mode === 'listen';
   const showTabs = !hidden && page !== 'Stop' && page !== 'Screen';
-  const request = data.screenRequested && !phone;
+  const waiting = data.screenRequest?.state === 'waiting' ? data.screenRequest.requestId : null;
+  const request = phone ? null : waiting;
   const send = (action: AssistantAction) => act(action).catch(() => undefined);
   function ask(question: string, intent: 'preset' | 'ask' | 'reply' = 'preset') {
     if (disabled || listening || (intent !== 'reply' && !question.trim())) return;
@@ -93,18 +96,18 @@ function Session({
       .catch(() => undefined);
   }
   function requestScreen() {
-    const files = data.files.length;
-    void act({ kind: 'requestScreen' })
-      .then(() => setFilesWhenAsked(files))
-      .catch(() => undefined);
+    const requestId = crypto.randomUUID();
+    setAskedScreen(requestId);
+    void send({ kind: 'requestScreen', requestId });
+  }
+  function openScreen() {
+    setReviewing(request);
+    setPage('Screen');
   }
   const unanswered =
-    filesWhenAsked !== null &&
-    !pending &&
-    !data.screenRequested &&
-    data.files.length <= filesWhenAsked;
+    data.screenRequest?.requestId === askedScreen && data.screenRequest?.state === 'declined';
   function finish(added: boolean) {
-    if (request) void send({ kind: 'dismissScreen' });
+    if (reviewing) void send({ kind: 'dismissScreen', requestId: reviewing, added });
     setPage(added && !desktop ? 'Context' : 'Assistant');
   }
   const modeControl = (
@@ -132,10 +135,10 @@ function Session({
           <button
             className="btn ghost xs"
             aria-label="Phone only"
-            title={hidden ? 'Show on this computer' : 'Show assistant on phone only'}
-            aria-pressed={hidden}
-            disabled={pending}
-            onClick={() => void send({ kind: 'configure', phoneOnly: !hidden })}
+            title={data.phoneOnly ? 'Show on this computer' : 'Show assistant on phone only'}
+            aria-pressed={data.phoneOnly}
+            disabled={pending || unread}
+            onClick={() => void send({ kind: 'configure', phoneOnly: !data.phoneOnly })}
           >
             {hidden ? <EyeOffIcon /> : <EyeIcon />}
           </button>
@@ -184,11 +187,11 @@ function Session({
           <button
             className="btn ghost xs"
             disabled={pending}
-            onClick={() => void send({ kind: 'dismissScreen' })}
+            onClick={() => void send({ kind: 'dismissScreen', requestId: request, added: false })}
           >
             Dismiss
           </button>
-          <button className="btn soft xs" onClick={() => setPage('Screen')}>
+          <button className="btn soft xs" onClick={openScreen}>
             Review
           </button>
         </div>
@@ -213,8 +216,9 @@ function Session({
         <ScreenCapture id={data.id} finish={finish} />
       ) : hidden ? (
         <div className="mt-assist-note">
-          Live assistant hidden here. Open the meeting on a paired phone or use the eye button to
-          show it here. Other windows may still be visible when sharing your screen.
+          {data.phoneOnly
+            ? 'Live assistant hidden here. Open the meeting on a paired phone or use the eye button to show it here. Other windows may still be visible when sharing your screen.'
+            : 'Live assistant hidden until Spark can read this meeting again.'}
         </div>
       ) : page === 'Mode' ? (
         <div className="mt-assist-scroll">
@@ -304,12 +308,12 @@ function Session({
             </button>
             <button
               className="btn line xs"
-              disabled={pending || (phone && data.screenRequested)}
+              disabled={pending || (phone && waiting !== null)}
               title={phone ? 'Ask for a screenshot on your computer' : 'Preview a screenshot'}
-              onClick={() => (phone ? requestScreen() : setPage('Screen'))}
+              onClick={() => (phone ? requestScreen() : openScreen())}
             >
               <Camera />
-              {phone && data.screenRequested ? 'Requested' : 'Screen'}
+              {phone && waiting ? 'Requested' : 'Screen'}
             </button>
           </div>
           <form

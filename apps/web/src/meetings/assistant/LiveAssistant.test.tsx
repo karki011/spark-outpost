@@ -21,6 +21,11 @@ afterEach(() => {
   localStorage.clear();
 });
 
+const SCREEN_REQUEST = {
+  requestId: '22222222-2222-4222-8222-222222222222',
+  state: 'waiting' as const,
+};
+
 async function show(surface: 'phone' | 'desktop' | 'island', over: Partial<AssistantView> = {}) {
   const view: AssistantView = {
     id: MEETING_ID,
@@ -37,7 +42,7 @@ async function show(surface: 'phone' | 'desktop' | 'island', over: Partial<Assis
     mode: 'auto',
     pauseMs: 650,
     phoneOnly: false,
-    screenRequested: false,
+    screenRequest: null,
     entries: [
       {
         id: 'a',
@@ -114,14 +119,23 @@ describe('Live meeting assistant', () => {
     expect(screen.getByText('The design team')).toBeTruthy();
   });
   it('keeps phone-only answers and transcript off the Island, including when a screenshot is requested', async () => {
-    const { actions } = await show('island', { phoneOnly: true, screenRequested: true });
+    const { actions } = await show('island', { phoneOnly: true, screenRequest: SCREEN_REQUEST });
     expect(screen.queryByText('The design team')).toBeNull();
     expect(screen.queryByText('Design review')).toBeNull();
     expect(screen.queryByText('Transcript')).toBeNull();
     expect(capture).not.toHaveBeenCalled();
     click('Dismiss');
     await waitFor(() =>
-      expect(actions()).toEqual([{ id: MEETING_ID, action: { kind: 'dismissScreen' } }]),
+      expect(actions()).toEqual([
+        {
+          id: MEETING_ID,
+          action: {
+            kind: 'dismissScreen',
+            requestId: SCREEN_REQUEST.requestId,
+            added: false,
+          },
+        },
+      ]),
     );
   });
   it('only requests a screenshot from a paired phone', async () => {
@@ -129,7 +143,9 @@ describe('Live meeting assistant', () => {
     expect(screen.queryByRole('button', { name: 'Phone only' })).toBeNull();
     click('Screen');
     await waitFor(() =>
-      expect(actions()).toEqual([{ id: MEETING_ID, action: { kind: 'requestScreen' } }]),
+      expect(actions()).toEqual([
+        { id: MEETING_ID, action: { kind: 'requestScreen', requestId: expect.any(String) } },
+      ]),
     );
     expect(capture).not.toHaveBeenCalled();
   });
@@ -203,7 +219,7 @@ describe('Live meeting assistant', () => {
   });
 
   it('uses the main meeting controls on desktop and still offers local screenshot review when private', async () => {
-    const { container } = await show('desktop', { phoneOnly: true, screenRequested: true });
+    const { container } = await show('desktop', { phoneOnly: true, screenRequest: SCREEN_REQUEST });
     expect(container.querySelector('.mt-assist')?.getAttribute('data-hidden')).toBe('true');
     for (const name of ['Stop', 'Transcript', 'Context · 1'])
       expect(screen.queryByRole('button', { name })).toBeNull();
@@ -244,7 +260,11 @@ it('keeps desktop panes hidden until privacy is known, including on failure', as
 });
 
 describe('while the server does not answer', () => {
-  function live(status: () => number, over: Partial<AssistantView> = {}) {
+  function live(
+    status: () => number,
+    over: Partial<AssistantView> = {},
+    surface: 'phone' | 'desktop' = 'phone',
+  ) {
     const view = {
       id: MEETING_ID,
       title: 'Design review',
@@ -260,7 +280,7 @@ describe('while the server does not answer', () => {
       mode: 'assist',
       pauseMs: 650,
       phoneOnly: false,
-      screenRequested: false,
+      screenRequest: null,
       entries: [],
       ...over,
     };
@@ -279,7 +299,7 @@ describe('while the server does not answer', () => {
     const tree = () =>
       render(
         <QueryClientProvider client={client}>
-          <LiveAssistant surface="phone" />
+          <LiveAssistant surface={surface} />
         </QueryClientProvider>,
       );
     return { client, tree };
@@ -300,6 +320,34 @@ describe('while the server does not answer', () => {
     await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
     await waitFor(() => expect(screen.queryByText('Design review')).toBeNull());
     expect(screen.queryByRole('textbox')).toBeNull();
+    status = 500;
+    await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByText('Design review')).toBeNull();
+  });
+
+  it('hides the meeting on the Mac while it cannot check Phone only', async () => {
+    let status = 200;
+    const { client, tree } = live(
+      () => status,
+      {
+        goal: '',
+        entries: [{ id: 'a', question: 'Who decided?', answer: 'Design', createdAt: '' }],
+      },
+      'desktop',
+    );
+    const { container } = tree();
+    const panel = () => container.querySelector('.mt-assist')?.getAttribute('data-hidden');
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Half a question' } });
+    expect(panel()).toBeNull();
+    status = 500;
+    await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+    await waitFor(() => expect(screen.queryByText('Who decided?')).toBeNull());
+    expect(panel()).toBe('true');
+    status = 200;
+    await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+    expect(await screen.findByText('Who decided?')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Half a question');
   });
 
   it('gives the draft back when the panel is opened again', async () => {

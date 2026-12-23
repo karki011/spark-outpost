@@ -198,9 +198,9 @@ test('a paired phone controls only a live meeting after permission is granted @p
     await panel.getByRole('button', { name: 'Screen', exact: true }).click();
     await expect(panel.getByRole('button', { name: 'Requested' })).toBeDisabled();
     expect(
-      ((await (await page.request.get(path)).json()) as { screenRequested: boolean })
-        .screenRequested,
-    ).toBe(true);
+      ((await (await page.request.get(path)).json()) as { screenRequest: { state: string } })
+        .screenRequest.state,
+    ).toBe('waiting');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await expect(panel.getByText(phoneQuestion, { exact: true })).toHaveCount(0);
