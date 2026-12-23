@@ -32,7 +32,7 @@ import { useChatFind } from './find/use-chat-find.ts';
 import { QuoteMarks } from './quotes/QuoteMarks.tsx';
 import { QuoteToolbar } from './quotes/QuoteToolbar.tsx';
 import { PendingSends } from './send/PendingSends.tsx';
-import { ShownSendsContext, type ShownSends } from './send/shown-sends.ts';
+import { newShownSends, ShownSendsContext } from './send/shown-sends.ts';
 import type { ChatSends } from './send/use-chat-send.ts';
 import type { QuotesState } from './quotes/use-quotes.ts';
 import { FollowContext } from './follow-requests.ts';
@@ -65,7 +65,7 @@ export const Thread = memo(function Thread({
   quotes,
 }: ThreadProps) {
   const voice = useVoice();
-  const [shownSends] = useState<ShownSends>(() => new Map());
+  const [shownSends] = useState(newShownSends);
   usePlanTabOpens(detail);
   const { remote } = useRemoteClient();
   useRestoredAgentTabs(remote ? null : detail.conversation.id);
