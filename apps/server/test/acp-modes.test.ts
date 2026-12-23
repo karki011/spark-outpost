@@ -57,6 +57,7 @@ function requests(): ModeRequests & { emit(mode: string): void } {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    settled: async () => undefined,
     emit(mode) {
       for (const listener of listeners) listener(mode);
     },

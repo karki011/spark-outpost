@@ -1,6 +1,7 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
 import { z } from 'zod';
 import type {
+  ModeRequests,
   ProviderMessage,
   ProviderTurn,
   SteerRequests,
@@ -65,13 +66,17 @@ export function attachSteering(
   sessionId: string,
   steering: SteerRequests | undefined,
   prompt: PromptFiles,
+  modes?: Pick<ModeRequests, 'settled'>,
 ): () => void {
   if (!steering) return () => undefined;
   if (!steeringSupported(init)) {
     steering.cannotSteer?.();
     return () => undefined;
   }
-  return steering.attach((text) => steer(ctx, sessionId, text, prompt));
+  return steering.attach(async (text) => {
+    await modes?.settled();
+    return steer(ctx, sessionId, text, prompt);
+  });
 }
 
 export async function nextMessage(

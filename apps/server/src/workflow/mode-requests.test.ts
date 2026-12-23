@@ -41,4 +41,19 @@ describe('watchModeRequests', () => {
     expect(heard).toEqual([]);
     watch.dispose();
   });
+
+  it('settles only once a mode requested a moment ago has been applied', async () => {
+    const state = { mode: null as string | null };
+    const watch = watchModeRequests(fakeRequests(state), 'run-3', 60_000);
+    let applied = '';
+    watch.subscribe(async (mode) => {
+      await settle();
+      applied = mode;
+    });
+    await watch.settled();
+    state.mode = 'manual';
+    await watch.settled();
+    expect(applied).toBe('manual');
+    watch.dispose();
+  });
 });

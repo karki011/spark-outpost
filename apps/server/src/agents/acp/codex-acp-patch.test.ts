@@ -62,6 +62,7 @@ describe('the codex-acp patch', () => {
       const server = {
         runOnAppServer: (_generation: unknown, _client: unknown, run: () => unknown) => run(),
         promptShouldStop: () => false,
+        turnModeOf: () => null,
         cancelBeforeTurnStarted: () => new Promise(() => undefined),
         interruptLateStartedTurn,
       };
@@ -71,6 +72,7 @@ describe('the codex-acp patch', () => {
         `const params = { sessionId: 's' }, sessionState = { currentModelId: 'm' };
         const promptGeneration = 0, disableSummary = false, logger = { error() {} };
         const ModelId = { fromString: (id) => id }, resolveServiceTier = () => null;
+        const applyLateModeChange = () => {};
         let promptNotificationsActive = false;
         ${source.slice(from, to)}
         return runFollowUpTurn;`,

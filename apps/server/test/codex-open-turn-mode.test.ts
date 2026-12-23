@@ -1,0 +1,120 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { startCodexAdapter, type CodexAdapter } from './codex-adapter.fixture.ts';
+
+const text = (value: string) => [{ type: 'text', text: value }];
+
+describe.skipIf(process.platform === 'win32')(
+  'a mode change while a Codex turn is open',
+  { timeout: 15_000 },
+  () => {
+    let codex: CodexAdapter;
+
+    afterEach(() => codex.stop());
+
+    const setMode = (value: string) =>
+      codex.request('session/set_config_option', {
+        sessionId: codex.sessionId,
+        configId: 'mode',
+        value,
+      });
+    const steer = (value: string) =>
+      codex.request('_session/steering', {
+        sessionId: codex.sessionId,
+        prompt: text(value),
+        _meta: { steering: { idleBehavior: 'promptRequired' } },
+      });
+    const turnsStarted = (count: number) =>
+      vi.waitFor(async () => expect(await codex.calls('turn/start')).toHaveLength(count), 5_000);
+
+    async function openTurn(mode: string, env: Record<string, string> = {}) {
+      codex = await startCodexAdapter(env);
+      await setMode(mode);
+      const ended = codex.request('session/prompt', {
+        sessionId: codex.sessionId,
+        prompt: text('#wait for the sub-agent'),
+      });
+      ended.catch(() => undefined);
+      await turnsStarted(1);
+      return { ended };
+    }
+
+    it.each(['agent', 'agent-full-access', 'workspace-write'])(
+      'goes on in a new turn that asks every time after %s, in the same prompt',
+      async (before) => {
+        const { ended } = await openTurn(before);
+        await setMode('ask-every-action');
+        expect(await ended).toMatchObject({ stopReason: 'end_turn' });
+        const [first, second] = await codex.calls('turn/start');
+        expect(await codex.calls('turn/interrupt')).toHaveLength(1);
+        expect(first!.params.approvalPolicy).not.toBe('untrusted');
+        expect(second!.params).toMatchObject({
+          approvalPolicy: 'untrusted',
+          approvalsReviewer: 'user',
+        });
+        expect(JSON.stringify(second!.params.input)).toContain('did not cancel your work');
+        expect((await codex.calls('thread/settings/update')).at(-1)!.params).toMatchObject({
+          approvalPolicy: 'untrusted',
+          approvalsReviewer: 'user',
+        });
+      },
+    );
+
+    it('gives a message sent right after the change to the new turn only', async () => {
+      const { ended } = await openTurn('agent-full-access');
+      const changed = setMode('ask-every-action');
+      const outcome = await steer('run the command');
+      await changed;
+      await ended;
+      const steers = await codex.calls('turn/steer');
+      expect(steers.map((call) => call.params.expectedTurnId)).not.toContain('turn-1');
+      expect(['injected', 'promptRequired']).toContain(outcome.outcome);
+    });
+
+    it('carries a message Codex had not read yet into the new turn, once', async () => {
+      const { ended } = await openTurn('agent-full-access');
+      const steered = steer('#unread message');
+      await vi.waitFor(async () => expect(await codex.calls('turn/steer')).toHaveLength(1), 5_000);
+      await setMode('ask-every-action');
+      await ended;
+      expect(await steered).toMatchObject({ outcome: 'injected' });
+      const [, second] = await codex.calls('turn/start');
+      expect(JSON.stringify(second!.params.input).split('#unread message')).toHaveLength(2);
+    });
+
+    it.each([
+      ['ask-every-action', 'agent-full-access'],
+      ['workspace-write', 'agent'],
+    ])('keeps the turn when %s becomes the looser %s', async (before, after) => {
+      const { ended } = await openTurn(before);
+      await setMode(after);
+      expect(await codex.calls('turn/interrupt')).toHaveLength(0);
+      codex.notify('session/cancel', { sessionId: codex.sessionId });
+      expect(await ended).toMatchObject({ stopReason: 'cancelled' });
+      expect(await codex.calls('turn/start')).toHaveLength(1);
+    });
+
+    it('starts one turn for a prompt when no mode was chosen', async () => {
+      codex = await startCodexAdapter();
+      const prompt = text('hello');
+      await codex.request('session/prompt', { sessionId: codex.sessionId, prompt });
+      expect(await codex.calls('turn/start')).toHaveLength(1);
+      expect(await codex.calls('turn/interrupt')).toHaveLength(0);
+    });
+
+    it('stays stopped when the user stops during the change', async () => {
+      const { ended } = await openTurn('agent-full-access');
+      const changed = setMode('ask-every-action');
+      codex.notify('session/cancel', { sessionId: codex.sessionId });
+      expect(await ended).toMatchObject({ stopReason: 'cancelled' });
+      await changed.catch(() => undefined);
+      expect(await codex.calls('turn/start')).toHaveLength(1);
+    });
+
+    it('reports a change Codex refuses for later turns, and still ends the open turn', async () => {
+      const { ended } = await openTurn('agent-full-access', { FAKE_CODEX_SETTINGS_FAIL: '1' });
+      await expect(setMode('ask-every-action')).rejects.toThrow();
+      expect(await ended).toMatchObject({ stopReason: 'end_turn' });
+      expect((await codex.calls('turn/start'))[1]!.params.approvalPolicy).toBe('untrusted');
+    });
+  },
+);

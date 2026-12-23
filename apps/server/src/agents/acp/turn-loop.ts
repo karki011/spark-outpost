@@ -162,11 +162,12 @@ async function converse(
     const attachments = typeof message === 'string' ? [] : message.attachments;
     const ready = loop.folder
       .prepare(attachments, loop.followUp.support ?? TEXT_ONLY)
-      .then((paths) =>
-        signal.aborted || receipt?.prompted() === false
+      .then(async (paths) => {
+        await loop.turn.modeRequests?.settled();
+        return signal.aborted || receipt?.prompted() === false
           ? null
-          : followUpBlocks(text, { ...loop.followUp, attachments, paths }),
-      );
+          : followUpBlocks(text, { ...loop.followUp, attachments, paths });
+      });
     const sent = ready.then((blocks) =>
       blocks === null
         ? undefined
