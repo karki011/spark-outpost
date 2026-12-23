@@ -243,6 +243,25 @@ describe('a tab handed to the user to sign in', () => {
     expect(JSON.stringify(logged)).not.toContain('hunter2');
   });
 
+  it('keeps a newer handoff when an older one is released late', async () => {
+    const tabId = await agentOpens('https://idp.example.com/login');
+    const release = (releases: string) =>
+      runBrowserOp(
+        panes,
+        { op: 'hand_over', chatId: CHAT, runId: RUN, tab: tabId, handoff: null, releases },
+        signal,
+      );
+    await runBrowserOp(
+      panes,
+      { op: 'hand_over', chatId: CHAT, runId: RUN, tab: tabId, handoff },
+      signal,
+    );
+    await release('44444444-2222-4333-8444-555555555555');
+    expect(panes.tab(CHAT, tabId)!.handoff).toEqual(handoff);
+    await release(handoff.approvalId);
+    expect(panes.tab(CHAT, tabId)!.handoff).toBeNull();
+  });
+
   it('refuses to hand over a tab the user owns', async () => {
     const tab = panes.createTab(CHAT, {
       owner: 'user',

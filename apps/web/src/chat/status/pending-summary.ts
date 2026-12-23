@@ -6,6 +6,7 @@ export interface PendingSummary {
   subject: string | null;
   code: boolean;
   full: string;
+  signIn?: boolean;
 }
 
 const APPROVE_COMMAND_CHARS = 28;
@@ -39,6 +40,7 @@ export function commandApproval(command: string): PendingSummary {
 export function approvalSummary(approval: Approval, heading: string): PendingSummary {
   const { payload } = approval;
   if (payload.plan) return PLAN;
+  if (payload.sparkAction?.action === 'browser_handoff') return { ...only(heading), signIn: true };
   if (payload.sparkAction) return only(heading);
   if (approval.kind === 'execute' && payload.command) return commandApproval(payload.command);
   if (approval.kind === 'edit' && payload.paths.length > 0) {

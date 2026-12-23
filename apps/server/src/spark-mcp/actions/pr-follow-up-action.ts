@@ -13,7 +13,7 @@ import {
 import type { Queryable } from '../../persistence/db.ts';
 import { newId } from '../../persistence/ids.ts';
 import { insertMemberMessage } from '../../persistence/member-messages.ts';
-import { MAIN_AGENT_NOTE } from '../../pr-follow-up/prompt.ts';
+import { MAIN_AGENT_NOTE } from '../../workflow/message-notes.ts';
 import { stopRun } from '../../workflow/stop-run.ts';
 import { sparkTool, SparkToolError, type SparkToolContext } from '../tool.ts';
 import { pullNumberInput, watchesFor } from '../tools/pr-follow-up-tool.ts';

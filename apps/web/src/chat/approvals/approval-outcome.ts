@@ -68,6 +68,14 @@ function stoppedOutcome(approval: Approval): Outcome | null {
   if (approval.status === 'cancelled' && approval.decidedBy === 'policy' && approval.note) {
     return { icon: 'no', label: approval.note, detail: 'Nothing changed.' };
   }
+  const handoff = approval.payload.sparkAction?.action === 'browser_handoff';
+  if (approval.status === 'cancelled' && approval.decidedBy === 'user' && handoff) {
+    return {
+      icon: 'no',
+      label: 'You sent a message instead.',
+      detail: 'The wait ended.',
+    };
+  }
   if (approval.status === 'cancelled') {
     return { icon: 'no', label: 'Cancelled.', detail: 'The run stopped before you answered.' };
   }

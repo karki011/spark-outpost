@@ -44,7 +44,7 @@ export function targetTab(
 }
 
 const SIGNING_IN =
-  'The user is signing in on this tab. Wait for spark_browser_sign_in to return, then go on.';
+  'The user is signing in on this tab. Wait for spark_browser_sign_in to return, or call it again with handOver true, then go on.';
 
 export function refuseHeld(tab: PaneTab): void {
   if (tab.picking) {

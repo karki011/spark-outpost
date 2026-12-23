@@ -13,6 +13,7 @@ import {
   QueueError,
   takeQueued,
 } from '../persistence/chat-queue.ts';
+import { endSignInWaits } from '../persistence/browser-handoffs.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
 import { reopenThread } from '../persistence/thread-settle.ts';
@@ -227,6 +228,7 @@ ${text}`;
       urgency: 'now',
     });
     if (stored.runId !== runId || stored.body !== body) return false;
+    await endSignInWaits(client, runId);
     await rememberRemoteMessage(client, id);
     return true;
   });
@@ -282,6 +284,7 @@ export async function sendNow(
       attachmentIds,
       annotations,
     });
+    await endSignInWaits(client, running);
     await assertMessageOwner(client, conversationId, request.id);
     await reopenThread(client, conversationId);
     await rememberRemoteMessage(client, request.id);

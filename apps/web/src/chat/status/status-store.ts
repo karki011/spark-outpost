@@ -51,7 +51,13 @@ function byAge(a: PendingEntry, b: PendingEntry): number {
 }
 
 function sameSummary(a: PendingSummary, b: PendingSummary): boolean {
-  return a.action === b.action && a.subject === b.subject && a.code === b.code && a.full === b.full;
+  return (
+    a.action === b.action &&
+    a.subject === b.subject &&
+    a.code === b.code &&
+    a.full === b.full &&
+    a.signIn === b.signIn
+  );
 }
 
 function sameEntry(a: PendingEntry | undefined, b: PendingEntry): boolean {

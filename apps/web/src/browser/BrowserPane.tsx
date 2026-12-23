@@ -315,7 +315,9 @@ export function BrowserPane({
         )}
         <PreviewBadge chatId={chatId} />
       </div>
-      {tab?.handoff && <HandoffBanner key={tab.handoff.approvalId} handoff={tab.handoff} />}
+      {tab?.handoff && (
+        <HandoffBanner key={tab.handoff.approvalId} chatId={chatId} handoff={tab.handoff} />
+      )}
       <div
         className="bp-view"
         id="bp-view"
