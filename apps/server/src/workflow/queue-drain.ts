@@ -19,7 +19,6 @@ import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.
 import { reopenThread } from '../persistence/thread-settle.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
 import { markRuleRetry } from '../persistence/spark-rules.ts';
-import { RELAY_NOTE } from './message-notes.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from '../persistence/db.ts';
 import { stopUsageWait } from './stop-run.ts';
@@ -212,7 +211,7 @@ export async function relayWorkerMessage(
       [runId],
     );
     if (!active.rowCount) return false;
-    const body = `${RELAY_NOTE} ${agentId} via collaboration.send_message (or send_input). If it has finished, use collaboration.followup_task on that same worker. Wait for its response and report it back here automatically. Do not answer on its behalf or create another worker. If you cannot reach this exact worker, say so.
+    const body = `Relay this user message immediately to your existing delegated worker with agent ID ${agentId} via collaboration.send_message (or send_input). If it has finished, use collaboration.followup_task on that same worker. Wait for its response and report it back here automatically. Do not answer on its behalf or create another worker. If you cannot reach this exact worker, say so.
 
 ${text}`;
     await assertMessageOwner(client, conversationId, id);
@@ -229,6 +228,7 @@ ${text}`;
       urgency: 'now',
     });
     if (stored.runId !== runId || stored.body !== body) return false;
+    await endSignInWaits(client, runId);
     await rememberRemoteMessage(client, id);
     return true;
   });

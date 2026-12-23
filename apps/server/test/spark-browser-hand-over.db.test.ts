@@ -20,7 +20,7 @@ import {
   HANDOFF_WAIT_MS,
 } from '../src/spark-mcp/tools/browser/handoff.ts';
 import { MAIN_AGENT_NOTE } from '../src/workflow/message-notes.ts';
-import { sendNow } from '../src/workflow/queue-drain.ts';
+import { relayWorkerMessage, sendNow } from '../src/workflow/queue-drain.ts';
 import { linkedConversation, sendDo } from './approval-support.ts';
 import { FakeBrowserHost, ORIGIN } from './spark-browser-sign-in-fake.ts';
 import {
@@ -232,6 +232,18 @@ describe('handing the tab to the user to sign in', () => {
     expect((await getApproval(t.db, card.id))!.status).toBe('pending');
     recorded.stop();
     await calling;
+  });
+
+  it('ends the wait when the user writes to a worker, so the agent can pass it on', async () => {
+    const chat = await projectChat();
+    await t.db.query(`UPDATE runs SET status = 'running' WHERE id = $1`, [chat.runId]);
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    await pendingCard(t);
+    const { conversationId, runId } = chat;
+    expect(
+      await relayWorkerMessage(t.db, conversationId, runId, randomUUID(), 'worker-1', 'Hurry'),
+    ).toBe(true);
+    expect(await calling).toMatchObject({ outcome: 'user_sent_message' });
   });
 
   it('does not say the tab is back when the user closed it and sent a message', async () => {

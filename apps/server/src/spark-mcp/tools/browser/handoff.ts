@@ -43,7 +43,13 @@ interface Waiting {
   agent: string;
 }
 
-const leftWaiting = new Map<string, Waiting>();
+const leftWaiting = new Map<string, Waiting & { runId: string }>();
+
+function leftBy(runId: string, tab: string | undefined): Waiting | undefined {
+  return [...leftWaiting.values()].findLast(
+    (left) => left.runId === runId && (tab === undefined || left.tabId === tab),
+  );
+}
 
 async function agentName(db: Queryable, runId: string): Promise<string> {
   const { rows } = await db.query<{ provider: string | null }>(
@@ -152,11 +158,7 @@ function stopped(context: SparkToolContext): boolean {
 export async function handOver(context: SparkToolContext, tab: string | undefined) {
   const run = actionRun(context.scope);
   const sentBefore = await sentToRun(context.deps.db, run.runId);
-  const left = leftWaiting.get(run.runId);
-  const resumed =
-    left && (tab === undefined || tab === left.tabId)
-      ? left
-      : await waitingHandoff(context.deps.db, run.runId, tab);
+  const resumed = leftBy(run.runId, tab) ?? (await waitingHandoff(context.deps.db, run.runId, tab));
   const waiting = resumed ?? (await startHandoff(context, tab));
   const { approvalId, agent, site, tabId } = waiting;
   const answered =
@@ -170,7 +172,7 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
   await endSignInWaitIfMessaged(context.deps.db, run.runId, sentBefore);
   const outcome = await cardDecision(context, approvalId, HANDOFF_WAIT_MS);
   if (outcome === 'pending' && !stopped(context)) {
-    leftWaiting.set(run.runId, waiting);
+    leftWaiting.set(approvalId, { ...waiting, runId: run.runId });
     return { outcome: 'waiting_for_user', tab: tabId, site, message: HANDOFF_STILL_WAITING };
   }
   let tabClosed = false;
@@ -178,8 +180,8 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
     tabClosed = error instanceof BrowserHostError && error.code === 'no_tab';
     return null;
   });
-  if (released || tabClosed) leftWaiting.delete(run.runId);
-  else leftWaiting.set(run.runId, waiting);
+  if (released || tabClosed) leftWaiting.delete(approvalId);
+  else leftWaiting.set(approvalId, { ...waiting, runId: run.runId });
   const settled = await announceSettled(context, approvalId).catch(() => null);
   if (outcome !== 'allowed' && stopped(context)) {
     record(context, waiting, 'user_declined', 'stopped');
