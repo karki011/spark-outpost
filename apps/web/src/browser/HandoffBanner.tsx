@@ -18,10 +18,14 @@ export function HandoffBanner({ chatId, handoff }: HandoffBannerProps) {
   const decide = useMutation({
     mutationFn: (optionId: string) =>
       approvalsApi.decide(handoff.approvalId, { optionId, scope: 'once' }),
-    onSuccess: (decided) =>
-      queryClient.setQueryData<ConversationDetail>(queryKeys.conversation(chatId), (detail) =>
+    onSuccess: async (decided) => {
+      const queryKey = queryKeys.conversation(chatId);
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData<ConversationDetail>(queryKey, (detail) =>
         detail ? { ...detail, approvals: mergeDecision(detail.approvals, decided) } : detail,
-      ),
+      );
+      void queryClient.invalidateQueries({ queryKey, exact: true });
+    },
   });
   return (
     <div className="bp-handoff" role="region" aria-label="Sign in for the agent">
