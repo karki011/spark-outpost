@@ -31,3 +31,13 @@ it('keeps a question across a short interruption but never repeats an earlier on
     expect(directQuestion(lines, 2)).toBeNull();
   }
 });
+
+it('stops at the user’s answer even for a short confirmation, and accepts a later question', () => {
+  for (const text of ['Five thousand, approved.', 'Yes.', 'Monday.']) {
+    const answered = [line, { ...line, seq: 3, speaker: 'you' as const, text }];
+    expect(directQuestion(answered, 0)).toBeNull();
+    expect(directQuestion([...answered, { ...line, seq: 4, text: 'Who owns it?' }], 0)?.seq).toBe(
+      4,
+    );
+  }
+});

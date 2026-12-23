@@ -12,7 +12,23 @@ export interface Evidence {
 
 export function directQuestion(lines: MeetingLine[], after: number) {
   for (let end = lines.length - 1; end >= 0; end--) {
-    if (lines[end]!.seq <= after) break;
+    const line = lines[end]!;
+    if (line.seq <= after) break;
+    if (line.speaker === 'you') {
+      // Only explicit hesitation or requests for time leave a question open.
+      const words = line.text
+        .trim()
+        .replace(/[.!…]+$/u, '')
+        .trim();
+      if (
+        words &&
+        !/^(?:u+h+|u+m+|h+m+|one (?:moment|sec(?:ond)?)|hold on|let me (?:think|check)|give me a (?:moment|second))(?:,? please)?$/i.test(
+          words,
+        )
+      )
+        break;
+      continue;
+    }
     const found = questionEndingAt(lines, after, end);
     if (found) return found;
   }
