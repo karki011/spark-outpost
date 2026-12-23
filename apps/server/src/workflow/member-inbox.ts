@@ -40,6 +40,7 @@ interface InboxOptions {
   conversationId: string;
   runId: string;
   topRunId: string;
+  provider?: string;
   lease?: Lease;
   pollMs: number;
   answerWaitMs?: number;
@@ -63,12 +64,17 @@ interface Handing {
 }
 
 const ACT_ON_MESSAGE =
+  'The user sent this to you directly while you work. Act on it first, then finish what you were doing and reply with both.';
+const CLAUDE_ACT_ON_MESSAGE =
   'The user sent this to you directly. Act on it first. If you are still in the middle of something, finish that as well and reply with both. If you had already given your answer, reply to this message only and do not repeat the earlier answer.';
 
-export function messagePrompt(messages: readonly Pick<MemberMessage, 'body'>[]): string {
+export function messagePrompt(
+  messages: readonly Pick<MemberMessage, 'body'>[],
+  provider?: string,
+): string {
   const bodies = messages.map((message) => message.body.trim());
   const shown = bodies.length === 1 ? bodies[0]! : bodies.map((body) => `- ${body}`).join('\n');
-  return `${MESSAGE_HEADING}\n${shown}\n\n${ACT_ON_MESSAGE}`;
+  return `${MESSAGE_HEADING}\n${shown}\n\n${provider === 'claude' ? CLAUDE_ACT_ON_MESSAGE : ACT_ON_MESSAGE}`;
 }
 
 const idsOf = (messages: readonly MemberMessage[]) => messages.map((message) => message.id);
@@ -343,7 +349,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const ids = messages.flatMap((message) => message.attachmentIds ?? []);
     try {
       const steered = await Promise.all(asksAmong(messages).map((ask) => asks.prompt(ask)));
-      const text = [...(own.length > 0 ? [messagePrompt(own)] : []), ...steered].join('\n\n');
+      const text = [
+        ...(own.length > 0 ? [messagePrompt(own, options.provider)] : []),
+        ...steered,
+      ].join('\n\n');
       return ids.length
         ? { text, attachments: await inbox.messageAttachments(conversationId, ids) }
         : text;

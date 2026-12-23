@@ -55,7 +55,7 @@ let worker: Worker | null = null;
 let log: MethodLog;
 let agent: 'claude' | 'codex' = 'claude';
 
-function begin(extraEnv: Record<string, string> = {}) {
+function begin(extraEnv: Record<string, string> = {}, recoveryEveryMs = 100) {
   const provider = createAcpProvider({
     definition: { ...agentDefinitions[agent], name: 'Fake', ...FAKE_AGENT_MODES },
     launch: FAKE_ACP_LAUNCH,
@@ -78,7 +78,7 @@ function begin(extraEnv: Record<string, string> = {}) {
     pollMs: 20,
     cancelPollMs: 20,
     approvalPollMs: 20,
-    recoveryEveryMs: 100,
+    recoveryEveryMs,
   });
 }
 
@@ -339,6 +339,16 @@ describe('one live agent session per chat', { timeout: 60_000 }, () => {
     const reply = detail?.messages.find((message) => message.runId === continued.id);
     expect(reply?.content).toBe('Woke up on my own: checked.');
     expect(log.count('session/prompt')).toBe(1);
+  });
+
+  it('shows the agent continuing at once when it began before its last turn was closed', async () => {
+    begin({ FAKE_ACP_BACKGROUND_MS: '0' }, 60_000);
+    const conversationId = await chat();
+    expect((await say(conversationId, '#later')).status).toBe('succeeded');
+
+    const continued = await agentRun(conversationId);
+
+    expect((await settled(continued.id)).status).toBe('succeeded');
   });
 
   it('asks on a card in the agent’s own turn for a request that came between turns, and counts that turn in the task', async () => {

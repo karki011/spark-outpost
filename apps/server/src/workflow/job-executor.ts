@@ -45,7 +45,7 @@ async function runLease(options: ExecutorOptions, lease: Lease): Promise<void> {
 export function jobExecutor(
   options: ExecutorOptions,
   exclusive: Exclusive,
-  wake: () => void,
+  jobEnded: () => void,
 ): JobExecutor {
   const store = options.runStore;
   const active = new Set<Promise<void>>();
@@ -61,7 +61,7 @@ export function jobExecutor(
           .finally(() => {
             done?.();
             active.delete(task);
-            wake();
+            jobEnded();
           });
         active.add(task);
       }
