@@ -1,3 +1,4 @@
+import { databaseTools } from './tools/database-tools.ts';
 import { handToSparkTool } from './tools/ask-spark-handoff.ts';
 import { askSparkIslandTools } from './tools/ask-spark-island-tools.ts';
 import { askSparkTools } from './tools/ask-spark-tools.ts';
@@ -90,6 +91,7 @@ export const SPARK_TOOLS: readonly SparkTool[] = [
   runTool,
   taskTool,
   auditTool,
+  ...databaseTools,
   ...workTools,
   ...usageTools,
   terminalTool,

@@ -295,6 +295,8 @@ describe('the Spark tools server', () => {
       'spark_create_ticket',
       'spark_crew',
       'spark_crew_edit',
+      'spark_db_query',
+      'spark_db_schema',
       'spark_docs',
       'spark_find',
       'spark_find_repo',

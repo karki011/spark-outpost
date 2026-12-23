@@ -24,6 +24,7 @@ summary: What agents can look up about Spark, the confirm card they show before 
 | Saved sign-ins, without values                           | `spark_browser_signins`                                                                                               |
 | Tickets, one in full, a search of all                    | `spark_tickets`                                                                                                       |
 | Sparks, [their files](crew-files.md), `@` mention jobs   | `spark_sparks`, `spark_crew`, `spark_chat`                                                                            |
+| Chat metadata SQL                                        | `spark_db_schema`, `spark_db_query`                                                                                   |
 | Run audit, unreviewed calls, paging (`stepOffset`)       | `spark_audit`                                                                                                         |
 | How Spark works, this guide                              | `spark_guide`, `spark_docs`                                                                                           |
 | [Calendar](calendar.md#let-agents-use-it)                | `spark_calendar`                                                                                                      |
