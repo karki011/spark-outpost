@@ -207,11 +207,15 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
     }
   }
 
-  async function startSource(active: MeetingSource, meetingId: string): Promise<void> {
+  async function startSource(
+    active: MeetingSource,
+    meetingId: string,
+    lineCount: number,
+  ): Promise<void> {
     words.begin(meetingId);
     watchSilence(meetingId);
     try {
-      options.assistant?.start(meetingId);
+      options.assistant?.start(meetingId, lineCount);
       await active.start(
         meetingId,
         deliverTo(meetingId),
@@ -265,7 +269,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
       try {
         const meeting = await createRecording(request);
         announce(meeting.id);
-        await startSource(source, meeting.id);
+        await startSource(source, meeting.id, meeting.lineCount);
         if (meeting.eventKey)
           await clearPrep(db, workspaceId, meeting.eventKey).catch(() => undefined);
         return (await getMeeting(db, workspaceId, meeting.id)) ?? meeting;

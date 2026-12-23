@@ -30,13 +30,19 @@ function initial(): AssistantState {
   };
 }
 
-function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies) {
+function liveMeeting(
+  db: Db,
+  workspaceId: string,
+  id: string,
+  deps: Dependencies,
+  initialSeq: number,
+) {
   const runner = createRunner(db, workspaceId, deps);
   const view = initial();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let serial = 0;
   let after = 0;
-  let latestSeq = 0;
+  let latestSeq = initialSeq;
   let active: string | null = null;
   let pending = false;
   let closed = false;
@@ -222,10 +228,10 @@ function liveMeeting(db: Db, workspaceId: string, id: string, deps: Dependencies
 
 export function createAssistant(db: Db, workspaceId: string, deps: Dependencies) {
   let live: ReturnType<typeof liveMeeting> | null = null;
-  function start(id: string) {
+  function start(id: string, initialSeq: number) {
     if (live?.id === id) return;
     live?.close();
-    live = liveMeeting(db, workspaceId, id, deps);
+    live = liveMeeting(db, workspaceId, id, deps, initialSeq);
   }
   function shutdown() {
     live?.close();

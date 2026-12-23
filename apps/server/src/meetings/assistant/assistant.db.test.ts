@@ -20,7 +20,7 @@ beforeEach(async () => {
   t = await createTestDb();
   id = (await createMeeting(t.db, t.workspaceId, { goal: 'Agree on pricing' })).id;
   assistant = createAssistant(t.db, t.workspaceId, fake);
-  assistant.start(id);
+  assistant.start(id, 0);
 });
 afterEach(async () => {
   assistant?.shutdown();
@@ -44,7 +44,7 @@ it('shares replies across reconnects, deduplicates retries and deletes them with
   await Promise.all([assistant.act(id, request), assistant.act(id, request)]);
   await answerCount(1);
   assistant.shutdown();
-  assistant.start(id);
+  assistant.start(id, 0);
   await assistant.act(id, request);
   expect((await assistant.state(id)).entries.map((row) => row.question)).toEqual([
     request.question,
@@ -214,4 +214,16 @@ it('rolls back a reply cancelled while the insert is blocked', async () => {
     [id],
   );
   expect(saved.rows).toEqual([{ question: 'Next?' }]);
+});
+
+it('does not revive an old question when restarting with existing lines', async () => {
+  assistant.shutdown();
+  await appendLines(t.db, t.workspaceId, id, [line('What was the old plan?')]);
+  const meeting = await getMeeting(t.db, t.workspaceId, id);
+  assistant.start(id, meeting!.lineCount);
+  await assistant.act(id, { kind: 'configure', mode: 'auto', pauseMs: 450 });
+  await appendLines(t.db, t.workspaceId, id, [line('One moment.', 'you')]);
+  assistant.changed(id, 2);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  await answerCount(0);
 });
