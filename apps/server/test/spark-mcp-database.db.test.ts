@@ -51,6 +51,8 @@ it('joins archived and current chats for this workspace only', async () => {
 it('rejects writes, unsafe functions, hidden columns and non-audit tables', async () => {
   await startChat(t, 'private');
   for (const sql of [
+    'UPDATE chats SET archived_at = now()',
+    "INSERT INTO messages (role) VALUES ('user')",
     'DELETE FROM chats',
     'SELECT * FROM runs; DELETE FROM runs',
     'SELECT * FROM public.runs',
@@ -68,6 +70,19 @@ it('rejects writes, unsafe functions, hidden columns and non-audit tables', asyn
   ])
     expect((await query(sql)).isError, sql).toBe(true);
   expect((await query('SELECT count(*) FROM chats')).json()).toMatchObject({ rows: [['1']] });
+});
+
+it('keeps the query tool read-only even in Bypass', async () => {
+  await tools.close();
+  const chat = await startChat(t, 'Audit every chat');
+  await t.db.query(
+    "UPDATE runs SET provider='claude', agent_mode='bypassPermissions' WHERE id=$1",
+    [chat.runId],
+  );
+  tools = await startSparkTools(t, { conversationId: chat.conversationId, runId: chat.runId });
+  const write = await query('UPDATE chats SET archived_at=now()');
+  expect(write.isError).toBe(true);
+  expect((await query('SELECT archived_at FROM chats')).json()).toMatchObject({ rows: [[null]] });
 });
 
 it('bounds responses and handles a blocked read without retaining transaction settings', async () => {
