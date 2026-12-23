@@ -11,7 +11,7 @@ summary: What agents can look up about Spark, the confirm card they show before 
 | About                                                    | Tool                                                                                                                  |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | What needs you, failed chats, flagged tickets            | `spark_attention`                                                                                                     |
-| Chats, matching lines, a shared chat, runs, queue, turns | `spark_chats`, `spark_chat`, `spark_chat_history`                                                                     |
+| All chats (`audit=true`, `includeArchived=true`), search | `spark_chats`, `spark_chat`, `spark_chat_history`                                                                     |
 | A run or task: plan, files changed, cost                 | `spark_run`, `spark_task`                                                                                             |
 | Spend, activity, analytics, morning brief                | `spark_spend`, `spark_activity`, `spark_analytics`, `spark_brief`                                                     |
 | Pull requests, checks, reviews                           | `spark_pull_requests`, `spark_pr`, `spark_pr_follow_up`                                                               |
@@ -24,7 +24,7 @@ summary: What agents can look up about Spark, the confirm card they show before 
 | Saved sign-ins, without values                           | `spark_browser_signins`                                                                                               |
 | Tickets, one in full, a search of all                    | `spark_tickets`                                                                                                       |
 | Sparks, [their files](crew-files.md), `@` mention jobs   | `spark_sparks`, `spark_crew`, `spark_chat`                                                                            |
-| The audit, including what ran without review             | `spark_audit`                                                                                                         |
+| Run audit, unreviewed calls, paging (`stepOffset`)       | `spark_audit`                                                                                                         |
 | How Spark works, this guide                              | `spark_guide`, `spark_docs`                                                                                           |
 | [Calendar](calendar.md#let-agents-use-it)                | `spark_calendar`                                                                                                      |
 | [Jira](jira-tools.md), Confluence or ServiceNow          | `spark_jira`, `spark_confluence`, `spark_servicenow`                                                                  |

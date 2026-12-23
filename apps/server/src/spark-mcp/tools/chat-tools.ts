@@ -20,6 +20,7 @@ import {
 } from '../../chat-share/digest.ts';
 import { resolveChatSettings } from '../../persistence/chat-settings.ts';
 import { primaryChatWorktree } from '../../persistence/chat-worktrees.ts';
+import { LISTED_CHAT } from '../../persistence/conversation-search.ts';
 import { getConversationDetail, listConversations } from '../../persistence/conversations.ts';
 import type { Queryable } from '../../persistence/db.ts';
 import { snippetText } from '../../persistence/search-snippet.ts';
@@ -65,12 +66,59 @@ async function chats(
     project?: string | undefined;
     state?: ChatState | undefined;
     filter?: 'my_threads' | undefined;
+    audit?: boolean | undefined;
     includeArchived: boolean;
     limit: number;
     offset: number;
   },
 ) {
   const { deps, scope } = context;
+  if (args.audit) {
+    if (args.query || args.project || args.state || args.filter) {
+      throw new SparkToolError('Audit accepts only includeArchived, limit and offset.');
+    }
+    const { rows } = await deps.db.query<{
+      total: number;
+      id: string | null;
+      title: string | null;
+      archived: boolean | null;
+      created_at: Date | null;
+    }>(
+      `WITH eligible AS (
+         SELECT c.id, c.created_at FROM conversations c
+         WHERE ${LISTED_CHAT} AND ($2 OR c.archived_at IS NULL)
+       ), batch AS (
+         SELECT id FROM eligible ORDER BY created_at, id LIMIT $3 OFFSET $4
+       )
+       SELECT counts.total, c.id, c.title, c.created_at, c.archived_at IS NOT NULL AS archived
+       FROM (SELECT count(*)::int AS total FROM eligible) counts
+       LEFT JOIN batch ON true LEFT JOIN conversations c ON c.id = batch.id
+       ORDER BY c.created_at, c.id`,
+      [scope.workspaceId, args.includeArchived, args.limit, args.offset],
+    );
+    const total = rows[0]!.total;
+    const items = rows.flatMap((row) =>
+      row.id
+        ? [
+            {
+              id: row.id,
+              title: redactText(row.title ?? '').slice(0, 300),
+              createdAt: row.created_at,
+              archived: row.archived,
+              ...(row.id === scope.conversationId ? { thisChat: true } : {}),
+            },
+          ]
+        : [],
+    );
+    const next = args.offset + items.length;
+    return {
+      total,
+      offset: args.offset,
+      items,
+      ...(next < total ? { nextOffset: next } : {}),
+      untrusted: CHAT_SHARE_UNTRUSTED_NOTE,
+    };
+  }
   const project = args.project ? await findProject(context, args.project) : null;
   const [all, projects] = await Promise.all([
     listConversations(deps.db, scope.workspaceId, args.query ?? ''),
@@ -332,8 +380,9 @@ export const chatTools = [
     privateData: true,
     title: 'Chats',
     description:
-      'List or search chats (title and message text): title, camps, last update, state (working, needs_you, failed, done, idle), provider, model, mode and autonomy. Newest first, paged; a query puts the best match first, with a snippet.',
+      'List recent chats or search titles and messages. When asked to audit all chats, use audit=true and includeArchived=true without filters. Follow nextOffset oldest first. Inspect each id with spark_audit or spark_chat_history. Report coverage and gaps.',
     input: {
+      audit: z.boolean().optional(),
       query: z
         .string()
         .max(CONVERSATION_SEARCH_MAX_LENGTH)

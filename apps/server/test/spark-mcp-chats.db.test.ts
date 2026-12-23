@@ -193,6 +193,66 @@ describe('spark_chats and spark_chat', () => {
 });
 
 describe('spark_audit', () => {
+  it('pages past 500 visible chats in creation order with archives only on request', async () => {
+    const chat = await startChat(t, 'Current');
+    const harness = await open(chat.conversationId);
+    const other = randomUUID();
+    await t.db.query("INSERT INTO workspaces (id, slug, name) VALUES ($1, 'other', 'Other')", [
+      other,
+    ]);
+    const ids = Array.from({ length: 502 }, () => randomUUID()).sort();
+    await t.db.query(
+      `INSERT INTO conversations (id, workspace_id, title, created_at, archived_at)
+       SELECT id, $2, $3, now() - interval '1 year', now() FROM unnest($1::uuid[]) AS x(id)`,
+      [ids, t.workspaceId, LEAKED],
+    );
+    await t.db.query(
+      `INSERT INTO messages (id, conversation_id, role, content)
+       SELECT gen_random_uuid(), id, 'user', 'private body' FROM unnest($1::uuid[]) AS x(id)`,
+      [ids],
+    );
+    await t.db.query('UPDATE conversations SET workspace_id = $1 WHERE id = $2', [
+      other,
+      ids.pop(),
+    ]);
+    const active = await harness.call('spark_chats', { audit: true });
+    expect(active.json()).toMatchObject({ total: 1, items: [{ id: chat.conversationId }] });
+    const seen: string[] = [];
+    let offset: number | undefined = 0;
+    do {
+      const result = await harness.call('spark_chats', {
+        audit: true,
+        includeArchived: true,
+        limit: 50,
+        offset,
+      });
+      expect(result.text).not.toContain(LEAKED);
+      expect(result.text).not.toContain('private body');
+      const batch: { total: number; items: { id: string }[]; nextOffset?: number } = result.json();
+      expect(batch.total).toBe(502);
+      seen.push(...batch.items.map((item) => item.id));
+      offset = batch.nextOffset;
+    } while (offset !== undefined && seen.length <= 502);
+    expect(seen).toEqual([...ids, chat.conversationId]);
+    const past = await harness.call('spark_chat_history', { chat: seen[0] });
+    expect(past.json()).toMatchObject({ turns: [{ text: 'private body' }] });
+    const audit = await harness.call('spark_audit', { chat: seen[0] });
+    expect(audit.json()).toMatchObject({ chat: seen[0], runs: [] });
+    expect((await harness.call('spark_chats', { audit: true, query: 'test' })).isError).toBe(true);
+  });
+
+  it('continues a long audit past the first 25 steps', async () => {
+    const chat = await startChat(t, 'Long task');
+    for (let i = 1; i <= 26; i++) await step(chat.runId, i, 'Read ' + i);
+    const harness = await open(chat.conversationId);
+    expect((await harness.call('spark_audit')).json()).toMatchObject({
+      runs: [{ moreSteps: 1, nextStepOffset: 25 }],
+    });
+    const last = await harness.call('spark_audit', { run: chat.runId, stepOffset: 25 });
+    expect(last.json()).toMatchObject({ runs: [{ steps: ['Read 26'] }] });
+    expect(last.text).not.toContain('nextStepOffset');
+  });
+
   it('summarizes this chat: steps, declined actions, approvals and cost per run', async () => {
     const chat = await startChat(t, 'Audit me');
     await finish(chat.runId, 0.3, 'ok');
