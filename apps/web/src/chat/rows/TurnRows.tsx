@@ -42,14 +42,8 @@ export function TurnRows(props: TurnRowsProps) {
   };
   return (
     <CommandUiContext value={commands}>
-      {fold ? (
-        <>
-          <FoldedWork {...shared} fold={fold} />
-          <Parts {...shared} shown={(index) => !foldedPart(parts, index, fold.open)} />
-        </>
-      ) : (
-        <Parts {...shared} />
-      )}
+      {fold ? <FoldedWork {...shared} fold={fold} /> : null}
+      <Parts {...shared} shown={(index) => !fold || !foldedPart(parts, index, fold.open)} />
     </CommandUiContext>
   );
 }

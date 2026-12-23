@@ -19,9 +19,19 @@ const PER_RUN_KEYS = new Set<DetailKey>([
   'approvals',
   'commands',
   'tasks',
+  'subagents',
+  'backgroundTasks',
+  'promptCache',
 ]);
 
-const UNREAD_CONVERSATION_KEYS = new Set<keyof Conversation>(['latestRun']);
+const UNREAD_KEYS = new Set<DetailKey>(['usageTotals']);
+
+const UNREAD_CONVERSATION_KEYS = new Set<keyof Conversation>([
+  'latestRun',
+  'unread',
+  'updatedAt',
+  'seenAt',
+]);
 
 export function turnRunIds(detail: ConversationDetail, runId: string): string[] {
   const orchestration = detail.orchestrations?.[runId];
@@ -107,6 +117,9 @@ function sameRunSlices(before: ConversationDetail, after: ConversationDetail, ru
     if (before.activity[id] !== after.activity[id]) return false;
     if (before.orchestrations?.[id] !== after.orchestrations?.[id]) return false;
     if (before.advice?.[id] !== after.advice?.[id]) return false;
+    if (before.subagents?.[id] !== after.subagents?.[id]) return false;
+    if (before.backgroundTasks?.[id] !== after.backgroundTasks?.[id]) return false;
+    if (before.promptCache?.rebuilds[id] !== after.promptCache?.rebuilds[id]) return false;
   }
   return (
     sameSlices(before.approvals, after.approvals, approvalsByRun, family) &&
@@ -123,7 +136,7 @@ export function sameTurnDetail(
   if (before === after) return true;
   const keys = new Set([...Object.keys(before), ...Object.keys(after)] as DetailKey[]);
   for (const key of keys) {
-    if (PER_RUN_KEYS.has(key)) continue;
+    if (PER_RUN_KEYS.has(key) || UNREAD_KEYS.has(key)) continue;
     if (before[key] !== after[key]) return false;
   }
   return (

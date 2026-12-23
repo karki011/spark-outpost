@@ -4,16 +4,12 @@ import { notesOfRuns } from './memory/memory-notes.ts';
 import { memo } from 'react';
 import type { ConversationDetail, Message, Project, Run } from '@spark-outpost/contracts';
 import { isCrewTurn, isSparkLed } from '../crew/conversation-crew.ts';
-import { MessageAttachments } from './attachments/MessageAttachments.tsx';
 import { CompactionDivider, ContinuedDivider } from './compaction/CompactionDivider.tsx';
 import { compactionsByRun } from './compaction/compaction-text.ts';
 import { CrewTurn } from './crew/CrewTurn.tsx';
 import { SparkJobs, jobMembers, mainAgentRan, pickedMembers } from './crew/SparkJobs.tsx';
-import { SparkTag } from '../teammates/SparkCrewFace.tsx';
-import { LinkCards } from './link-cards/LinkCards.tsx';
-import { MessageActions } from './message-actions/MessageActions.tsx';
-import { QuotedText } from './quotes/QuotedText.tsx';
 import { turnAnchor } from './outline/outline-model.ts';
+import { SentMessage } from './send/SentMessage.tsx';
 import { SoloTurn } from './SoloTurn.tsx';
 import { TurnSteers } from './steer/SteeredMessage.tsx';
 import { sameTurnDetail, turnRunIds } from './turn-props.ts';
@@ -164,38 +160,7 @@ function TurnBody({
               onOpenChat={onOpenChat}
             />
           ) : (
-            userMessage && (
-              <div className="msg me" data-message-id={userMessage.id}>
-                <MessageAttachments attachments={userMessage.attachments} />
-                {userMessage.content && (
-                  <>
-                    <div className="bubble">
-                      <QuotedText text={userMessage.content} />
-                    </div>
-                    <LinkCards text={userMessage.content} />
-                    <MessageActions
-                      text={userMessage.content}
-                      createdAt={userMessage.createdAt}
-                      copyLabel="Copy message"
-                      side="user"
-                    />
-                  </>
-                )}
-                {handedTo.length > 0 && (
-                  <p className="msg-sparks">
-                    Handed to
-                    {handedTo.map((member) => (
-                      <SparkTag
-                        key={member.runId}
-                        sparkId={member.spark?.id ?? ''}
-                        name={member.name}
-                        role={member.spark?.role ?? ''}
-                      />
-                    ))}
-                  </p>
-                )}
-              </div>
-            )
+            userMessage && <SentMessage message={userMessage} handedTo={handedTo} />
           )}
           {work}
         </>
