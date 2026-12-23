@@ -57,7 +57,7 @@ import { stopTasksOnRequest } from './task-stop.ts';
 import type { TurnStop } from './turn-stop.ts';
 import { createTurnTokens } from './turn-tokens.ts';
 import { updateSink } from './update-sink.ts';
-import { endsCompaction } from './compaction-lines.ts';
+import { completedCompactions, markToldCompactions } from './compaction-lines.ts';
 import { createWebReadWatch } from './web-reads.ts';
 
 export interface TurnContext {
@@ -282,19 +282,24 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         sparkAcpServer(context.tools, definition, init) !== null ||
         (definition.repoStyle === 'codex' && workspace.spark !== null),
     };
-    const compactedBetweenTurns = connection.updates.holds(
-      (message) => message.kind === 'session_update' && endsCompaction(message.update),
+    const compactions = completedCompactions(
+      connection.updates
+        .waiting()
+        .flatMap((message) => (message.kind === 'session_update' ? [message.update] : [])),
     );
     const told = withChangedInstructions(
       turn,
       standing,
       continued,
       keepsFirstPrompt(definition),
-      compactedBetweenTurns,
+      compactions > 0,
     );
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);
+    const markTold = markToldCompactions(
+      blocks && carriesChangedInstructions(told) ? compactions : 0,
+    );
     await turn.modeRequests?.settled();
     if (signal.aborted) {
       stopRequests();
@@ -327,7 +332,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         flagsRails: gates.doing !== null,
         webReads: createWebReadWatch(),
         backgroundPulls: connection.backgroundPulls,
-        push,
+        push: (outputs) => push(markTold(outputs)),
       }),
       background: connection.background,
       steers: steeringSupported(init),

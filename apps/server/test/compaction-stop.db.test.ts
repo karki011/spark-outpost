@@ -52,18 +52,20 @@ describe('a compaction that ends as the user presses Stop', { timeout: 60_000 },
   });
 });
 
-it('tells the next message its instructions after a compaction between turns', async () => {
+it('tells only the next message its instructions after a compaction between turns', async () => {
   h = await startCompactionHarness();
   const id = await newChat(h, 'hands-off');
   await say(h, id, 'Start');
   await say(h, id, 'Go on #compacting #afterturn');
   await delay(400);
   await say(h, id, 'Next');
+  await say(h, id, 'After that');
 
   const sessions = await sessionsOf(h, id);
   expect(sessions).toHaveLength(1);
   const prompts = promptsOf(h, sessions[0]!.session_id);
-  expect(prompts.at(-2)).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
-  expect(prompts.at(-1)).toContain(CHANGED_INSTRUCTIONS_HEADING);
-  expect(prompts.at(-1)).toContain('Next');
+  expect(prompts.at(-3)).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
+  expect(prompts.at(-2)).toContain(CHANGED_INSTRUCTIONS_HEADING);
+  expect(prompts.at(-2)).toContain('Next');
+  expect(prompts.at(-1)).not.toContain(CHANGED_INSTRUCTIONS_HEADING);
 }, 60_000);

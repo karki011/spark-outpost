@@ -18,8 +18,25 @@ interface CompactionSeen {
 
 const NOTHING: CompactionSeen = { started: false, finished: false, line: null };
 
-export function endsCompaction(update: SessionUpdate): boolean {
-  return update.sessionUpdate === 'compaction_update' && update.status === 'completed';
+export function completedCompactions(updates: readonly SessionUpdate[]): number {
+  const ids = updates.flatMap((update) =>
+    update.sessionUpdate === 'compaction_update' && update.status === 'completed'
+      ? [update.compactionId]
+      : [],
+  );
+  return new Set(ids).size;
+}
+
+export function markToldCompactions(
+  count: number,
+): (outputs: ProviderOutput[]) => ProviderOutput[] {
+  let left = count;
+  return (outputs) =>
+    outputs.map((output) => {
+      if (output.kind !== 'compacted' || left === 0) return output;
+      left -= 1;
+      return { ...output, told: true };
+    });
 }
 
 function failedLine(error: string | null | undefined): string {
