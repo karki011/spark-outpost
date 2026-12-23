@@ -1,6 +1,7 @@
 import { chatTurn } from './chat-turns.ts';
 import type { Queryable } from './db.ts';
 import { TYPED_BY_USER } from './queue-handoff.ts';
+import { PAUSED_BY_STOP } from './queue-pause.ts';
 
 export const ACTIVE_STATUSES = `('queued', 'running', 'awaiting_approval')`;
 
@@ -28,9 +29,14 @@ export async function lastTurn(db: Queryable, conversationId: string): Promise<L
   return rows[0] ?? null;
 }
 
-export async function queueFlows(db: Queryable, conversationId: string): Promise<boolean> {
+export async function queueHolds(db: Queryable, conversationId: string): Promise<boolean> {
   const turn = await lastTurn(db, conversationId);
-  return !turn || turn.status === 'succeeded';
+  if (turn && turn.status !== 'succeeded') return true;
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM chat_queue q WHERE q.conversation_id = $1 AND ${PAUSED_BY_STOP} LIMIT 1`,
+    [conversationId],
+  );
+  return rowCount === 1;
 }
 
 const LAST_TURN_FLOWS = `COALESCE((
@@ -44,7 +50,8 @@ const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
   WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
   ORDER BY r.created_at DESC LIMIT 1)`;
 
-export const GOES_NEXT = `((${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP}))`;
+export const GOES_NEXT = `(NOT ${PAUSED_BY_STOP}
+  AND ((${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP})))`;
 
 export async function nextInQueue(db: Queryable, conversationId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>(

@@ -38,6 +38,7 @@ import { listBrowserShots } from './browser-screenshots.ts';
 import { listCommands } from './run-commands.ts';
 import { listRailFlags } from './rail-flags.ts';
 import { newId } from './ids.ts';
+import { keepPausedByStop } from './queue-pause.ts';
 import { CHAT_LIST_ORDER, chatListPage, searchConversations } from './conversation-search.ts';
 import { summaryQuery } from './summary-query.ts';
 import { taskForNewRun } from './tasks.ts';
@@ -394,6 +395,7 @@ export async function sendInTransaction(
     request.attachmentIds ?? [],
   );
   await insertAnnotations(client, conversationId, request.id, request.annotations ?? []);
+  await keepPausedByStop(client, conversationId);
   const runId = newId();
   const terminal = current.session_type === 'terminal';
   const task = await taskForNewRun(client, conversationId);

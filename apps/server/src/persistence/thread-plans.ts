@@ -44,7 +44,8 @@ const SELECT_PLAN = `SELECT s.conversation_id, s.parent_conversation_id, c.works
         ORDER BY r.created_at DESC LIMIT 1
       ), 'succeeded') = 'succeeded'
       AND (
-        EXISTS (SELECT 1 FROM chat_queue q WHERE q.conversation_id = s.conversation_id)
+        EXISTS (SELECT 1 FROM chat_queue q
+          WHERE q.conversation_id = s.conversation_id AND NOT q.paused_by_stop)
         OR EXISTS (
           SELECT 1 FROM chat_asks a
           WHERE a.to_conversation_id = s.conversation_id AND a.delivered_as IS NULL

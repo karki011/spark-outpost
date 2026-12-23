@@ -1,6 +1,7 @@
 import { startsWithCommand } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { turnCommands } from '../workflow/chat-commands.ts';
+import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { chatSparkPaused } from './spark-pause.ts';
 import { runWaitingOn } from './subagents.ts';
 
@@ -15,7 +16,8 @@ async function typedBeforeCommand(
 ): Promise<string[]> {
   const { rows } = await db.query<{ id: string; content: string }>(
     `SELECT q.id, q.content FROM chat_queue q
-     WHERE q.conversation_id = $1 AND ${TYPED_BY_USER} AND NOT q.id = ANY($2::uuid[])
+     WHERE q.conversation_id = $1 AND ${TYPED_BY_USER} AND NOT ${PAUSED_BY_STOP}
+       AND NOT q.id = ANY($2::uuid[])
      ORDER BY q.position, q.created_at, q.id ${lock}`,
     [conversationId, skip],
   );

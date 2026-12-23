@@ -40,7 +40,7 @@ export function typedByUser(item: Authored): boolean {
 
 const FIRST_PLAN_CHANGE_NOTE = 'Will ask for the first change when the plan is ready';
 
-type Queued = Authored & Pick<QueuedMessage, 'content'>;
+type Queued = Authored & Pick<QueuedMessage, 'content' | 'paused'>;
 
 type Commands = readonly Pick<AgentCommand, 'name'>[];
 
@@ -49,11 +49,29 @@ function goesWhileAgentWaits(items: readonly Queued[], commands: Commands): bool
   return first !== undefined && !startsWithCommand(first.content, commands);
 }
 
+export function goesOn<Item extends Pick<QueuedMessage, 'paused'>>(items: readonly Item[]): Item[] {
+  return items.filter((item) => !item.paused);
+}
+
 export function stripNote(
   mode: QueueMode,
   items: readonly Queued[],
   nextChangesPlan = false,
   commands: Commands = [],
+): string {
+  if (mode === 'paused' || mode === 'held') return queueNote(mode, items.length);
+  const going = goesOn(items);
+  if (going.length === 0) return 'Paused because you stopped a turn. Send one now to go on.';
+  const note = goingNote(mode, going, nextChangesPlan, commands);
+  const paused = items.length - going.length;
+  return paused === 0 ? note : `${note} · ${paused} paused`;
+}
+
+function goingNote(
+  mode: QueueMode,
+  items: readonly Queued[],
+  nextChangesPlan: boolean,
+  commands: Commands,
 ): string {
   if (nextChangesPlan && (mode === 'waiting' || mode === 'agent-waits')) {
     return items.length === 1 ? PLAN_CHANGE_QUEUED_NOTE : FIRST_PLAN_CHANGE_NOTE;
@@ -85,6 +103,10 @@ const THREAD_TAGS: Record<NonNullable<QueuedMessage['threadNote']>, string> = {
   wrap_up: 'Threads wrap-up',
   suggestion: 'Thread suggestion',
 };
+
+export function pausedTag(item: Pick<QueuedMessage, 'paused'>, mode: QueueMode): string | null {
+  return item.paused && mode !== 'paused' && mode !== 'held' ? 'Paused' : null;
+}
 
 export function authorTag(item: Authored): string | null {
   if (item.sparkRuleCardId) return 'Retry';

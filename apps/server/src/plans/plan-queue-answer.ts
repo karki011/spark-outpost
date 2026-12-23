@@ -111,7 +111,7 @@ export async function answerPlanFromQueue(db: Db, approvalId: string): Promise<A
     await client.query('SELECT 1 FROM conversations WHERE id = $1 FOR UPDATE', [conversationId]);
     const plan = await firstWaitingPlan(client, conversationId, approvalId);
     if (!plan || !wasPlanning(plan)) return null;
-    const next = (await listQueue(client, conversationId))[0];
+    const next = (await listQueue(client, conversationId)).find((item) => !item.paused);
     if (!next || !queuedPlanChange(next, plan.turn_started_at.toISOString())) return null;
     const keepPlanning = rejectOption(toApproval(plan).options);
     if (!keepPlanning) return null;

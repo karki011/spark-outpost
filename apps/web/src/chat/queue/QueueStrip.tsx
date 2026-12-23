@@ -7,6 +7,7 @@ import {
   authorTag,
   canEdit,
   canSendNow,
+  pausedTag,
   queuedCount,
   stripNote,
   type QueueMode,
@@ -139,6 +140,7 @@ function QueueItem({ item, index, count, queue, mode, editing, onEdit, onSave }:
   const label = `Queued message ${index + 1}`;
   const editable = canEdit(item);
   const tag = authorTag(item);
+  const paused = pausedTag(item, mode);
   return (
     <li className="qs-item" aria-label={label}>
       <span className="qs-n" aria-hidden="true">
@@ -149,6 +151,7 @@ function QueueItem({ item, index, count, queue, mode, editing, onEdit, onSave }:
       ) : (
         <>
           <span className="qs-text" title={item.content}>
+            {paused && <b className="qs-tag">{paused} · </b>}
             {item.continueRunId && <b className="qs-tag">Continue · </b>}
             {tag && <b className="qs-tag">{tag} · </b>}
             {item.content}

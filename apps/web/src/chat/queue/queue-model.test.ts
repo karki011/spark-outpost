@@ -6,6 +6,7 @@ import {
   canSendNow,
   inOrder,
   movedIds,
+  pausedTag,
   queueMode,
   queueNote,
   queuedItem,
@@ -39,6 +40,24 @@ describe('queue model', () => {
     expect(queueNote('waiting', 1)).toBe('Sends when this turn ends');
     expect(queueNote('waiting', 3)).toBe('Send in order when this turn ends');
     expect(queueNote('paused', 2)).toMatch(/^Paused because the last turn stopped/);
+  });
+
+  it('keeps saying what a Stop paused, also once later turns go on', () => {
+    const paused = { ...item('a', 1), paused: true };
+    const resume = 'Paused because you stopped a turn. Send one now to go on.';
+    expect(stripNote('waiting', [paused])).toBe(resume);
+    expect(stripNote('next', [paused])).toBe(resume);
+    expect(stripNote('agent-waits', [paused])).toBe(resume);
+    expect(stripNote('waiting', [paused, item('b', 2)])).toBe(
+      'Sends when this turn ends · 1 paused',
+    );
+    expect(stripNote('agent-waits', [paused, item('b', 2)])).toBe(
+      'Sends to the agent while it waits · 1 paused',
+    );
+    expect(stripNote('paused', [paused])).toMatch(/^Paused because the last turn stopped/);
+    expect(pausedTag(paused, 'waiting')).toBe('Paused');
+    expect(pausedTag(paused, 'paused')).toBeNull();
+    expect(pausedTag(item('b', 2), 'waiting')).toBeNull();
   });
 
   it('moves one message up or down and refuses to move past either end', () => {

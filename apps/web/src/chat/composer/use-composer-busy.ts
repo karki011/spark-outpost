@@ -2,6 +2,7 @@ import type { BackgroundWait, ConversationDetail } from '@spark-outpost/contract
 import { useQuery } from '@tanstack/react-query';
 import { api, queryKeys } from '../../api/client.ts';
 import { busyWait, type BusyFacts } from '../queue/busy-wording.ts';
+import { goesOn } from '../queue/queue-model.ts';
 import { sendNowStatus } from '../queue/send-choice.ts';
 import { runSparks, sparkReader } from '../queue/spark-wait.ts';
 import { activeRun } from '../turns.ts';
@@ -26,7 +27,7 @@ export function busyOf(detail: ConversationDetail | undefined, input: BusyInput)
   const facts: BusyFacts = {
     wait: busyWait(sparks, input.waitingOn, input.background),
     agent: input.agent,
-    queued: detail?.queue?.length ?? 0,
+    queued: goesOn(detail?.queue ?? []).length,
   };
   if (!detail || sparks.length === 0) return { facts, notice: input.notice };
   const reader = sparkReader(sparks);

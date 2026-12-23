@@ -1,5 +1,6 @@
 import { QUEUE_LIMIT, type QueuedMessage } from '@spark-outpost/contracts';
 import { validateQueuedAttachments } from './queued-attachments.ts';
+import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts';
 import { signalChatTurns } from './run-signals.ts';
@@ -26,6 +27,7 @@ interface QueueRow {
   ask_kind?: string | null;
   suggested?: string[] | null;
   from_command?: boolean;
+  paused?: boolean;
   attachment_ids?: string[];
   annotations?: QueuedMessage['annotations'];
 }
@@ -64,6 +66,7 @@ function toQueued(row: QueueRow): QueuedMessage {
     ...(row.from_chat ? { fromChat: row.from_chat } : {}),
     ...(threadNote(row) ? { threadNote: threadNote(row) } : {}),
     ...(row.from_command ? { fromCommand: true } : {}),
+    ...(row.paused ? { paused: true } : {}),
     ...(row.annotations?.length ? { annotations: row.annotations } : {}),
     ...(row.attachment_ids?.length ? { attachmentIds: row.attachment_ids } : {}),
   };
@@ -82,9 +85,10 @@ export interface NewQueued {
 
 export async function listQueue(db: Queryable, conversationId: string): Promise<QueuedMessage[]> {
   const { rows } = await db.query<QueueRow>(
-    `SELECT q.*, (SELECT COALESCE(sender.title, a.from_title) FROM chat_asks a
-                  LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
-                  WHERE a.id = q.id) AS from_chat,
+    `SELECT q.*, ${PAUSED_BY_STOP} AS paused,
+       (SELECT COALESCE(sender.title, a.from_title) FROM chat_asks a
+        LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
+        WHERE a.id = q.id) AS from_chat,
        (SELECT a.kind FROM chat_asks a WHERE a.id = q.id) AS ask_kind,
        (SELECT array_agg(s.title ORDER BY s.position) FROM thread_suggestions s
         WHERE s.ask_id = q.id) AS suggested

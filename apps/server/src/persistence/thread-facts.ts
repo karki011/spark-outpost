@@ -11,7 +11,8 @@ import {
 import { CHAT_CHECK_STAGE, checkRunning, checkStageLine } from '../threads/checks/stage.ts';
 
 export const CHAT_TASK_QUEUED = `(
-      EXISTS (SELECT 1 FROM chat_queue waiting WHERE waiting.conversation_id = c.id)
+      EXISTS (SELECT 1 FROM chat_queue waiting
+        WHERE waiting.conversation_id = c.id AND NOT waiting.paused_by_stop)
       OR EXISTS (
         SELECT 1 FROM chat_asks ask
         WHERE ask.to_conversation_id = c.id AND ask.delivered_as IS NULL

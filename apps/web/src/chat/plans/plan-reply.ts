@@ -45,7 +45,7 @@ interface PlanningFacts {
 }
 
 export function nextAsksForPlanChange({ phase, turnStartedAt, queue }: PlanningFacts): boolean {
-  const next = queue[0];
+  const next = queue.find((item) => !item.paused);
   if (phase !== 'planning' || !turnStartedAt || !next) return false;
   return queuedPlanChange(next, turnStartedAt);
 }

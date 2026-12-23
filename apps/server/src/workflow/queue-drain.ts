@@ -22,10 +22,11 @@ import {
   lastTurn,
   lockChat,
   nextInQueue,
-  queueFlows,
+  queueHolds,
   sendAfterStop,
   stoppedByUser,
 } from '../persistence/queue-flow.ts';
+import { resumeQueued } from '../persistence/queue-pause.ts';
 import { isOpenChatAsk, markChatAskDelivered } from '../persistence/chat-asks.ts';
 import { turnCommands } from './chat-commands.ts';
 import { chatSparkPaused, sparkPausedForChat } from '../persistence/spark-pause.ts';
@@ -129,7 +130,7 @@ export async function drainQueue(
       return 'sent';
     }
     const next = await nextInQueue(client, conversationId);
-    if (!next) return (await queueFlows(client, conversationId)) ? 'empty' : 'paused';
+    if (!next) return (await queueHolds(client, conversationId)) ? 'paused' : 'empty';
     const taken = await takeQueued(client, conversationId, next);
     if (!taken) return 'empty';
     await sendQueued(client, conversationId, taken, target, taken);
@@ -215,6 +216,7 @@ async function waitsForNextTurn(
   if (!queued) {
     await addToQueue(client, conversationId, { ...request, content, fromCommand: command });
   }
+  await resumeQueued(client, request.id);
   if (stopping) await sendAfterStop(client, request.id, running);
   return true;
 }

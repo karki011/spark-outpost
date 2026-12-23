@@ -1,7 +1,9 @@
 import type { QueuedMessage } from './crew-messages.ts';
 
 export type QueuedPlanChange = Pick<QueuedMessage, 'content' | 'createdAt'> &
-  Partial<Pick<QueuedMessage, 'continueRunId' | 'sparkRuleCardId' | 'origin' | 'fromCommand'>>;
+  Partial<
+    Pick<QueuedMessage, 'continueRunId' | 'sparkRuleCardId' | 'origin' | 'fromCommand' | 'paused'>
+  >;
 
 export const PLAN_CHANGE_QUEUED_NOTE = 'Will ask for this change when the plan is ready';
 

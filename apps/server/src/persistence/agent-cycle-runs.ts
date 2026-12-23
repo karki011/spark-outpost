@@ -3,6 +3,7 @@ import { runMode, type RunTarget } from './conversations.ts';
 import { withTransaction, type Db } from './db.ts';
 import { newId } from './ids.ts';
 import { chatTurn } from './chat-turns.ts';
+import { keepPausedByStop } from './queue-pause.ts';
 import { isSettledThread } from './thread-settle.ts';
 
 export const AGENT_CYCLE_SOURCE = 'agent_cycle';
@@ -27,6 +28,7 @@ export async function startAgentCycleRun(
       [conversationId],
     );
     if (active.rowCount) return null;
+    await keepPausedByStop(client, conversationId);
     const runId = newId();
     const mode = await runMode(client, conversationId, target.permission ?? null);
     const { rowCount } = await client.query(
