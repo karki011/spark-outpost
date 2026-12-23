@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import {
-  type AgentCommandsResponse,
   conversationOrderRequestSchema,
   updateConversationRequestSchema,
 } from '@spark-outpost/contracts';
@@ -19,11 +18,8 @@ import {
 import { removeWorkdirs } from '../workflow/session-sweep.ts';
 import { removeChatFolder } from '../chat-files/folders.ts';
 import { finishArchive } from '../workflow/archive-chat.ts';
-import { resumesNextTurn } from '../workflow/conversation-session.ts';
+import { offeredCommands } from '../workflow/chat-commands.ts';
 import { releaseConversation } from '../projects/chat-worktree-cleanup.ts';
-import { allowedCommands } from '../agents/acp/slash-commands.ts';
-import { resolveChatSettings } from '../persistence/chat-settings.ts';
-import { latestChatCommands } from '../persistence/session-commands.ts';
 import type { TerminalSessions } from '../terminal/sessions.ts';
 import type { NativeRuntime } from '../terminal/native-runtime.ts';
 import { DEFAULT_SETTLE_MS, stopConversationWork } from '../workflow/stop-conversation.ts';
@@ -81,11 +77,7 @@ export function conversationActionRoutes({
 
   router.get('/conversations/:id/agent-commands', async (req, res) => {
     const id = paramId(req);
-    const { provider } = await resolveChatSettings(db, id);
-    const latest = provider ? await latestChatCommands(db, workspaceId, id, provider) : null;
-    const commands = latest && resumesNextTurn(latest.closeReason) ? latest.commands : [];
-    const response: AgentCommandsResponse = { provider, commands: allowedCommands(commands) };
-    res.json(response);
+    res.json(await offeredCommands(db, workspaceId, id));
   });
 
   router.post('/conversations/:id/seen', async (req, res) => {

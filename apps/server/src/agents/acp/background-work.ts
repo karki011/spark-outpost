@@ -27,8 +27,12 @@ const originSchema = z.object({ kind: z.string().min(1) });
 export function endsAgentCycle(update: SessionUpdate): boolean {
   if (update.sessionUpdate === 'session_info_update') return update._meta?.sparkV2Idle === true;
   if (update.sessionUpdate !== 'usage_update' || update._meta?.sparkV2Usage === true) return false;
-  if (update.cost) return true;
-  return originSchema.safeParse(objectFields(update._meta)[ORIGIN_KEY]).success;
+  return Boolean(update.cost) || cycleOrigin(update) !== null;
+}
+
+export function cycleOrigin(update: SessionUpdate): string | null {
+  const origin = originSchema.safeParse(objectFields(update._meta)[ORIGIN_KEY]);
+  return origin.success ? origin.data.kind : null;
 }
 
 export function startsForegroundWork(update: SessionUpdate): boolean {

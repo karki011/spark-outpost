@@ -11,6 +11,14 @@ function untilCancelled(signal: AbortSignal): Promise<never> {
   });
 }
 
+const OWN_PART_DONE = {
+  sessionUpdate: 'usage_update',
+  used: 1_500,
+  size: 1_000_000,
+  cost: { amount: 0.25, currency: 'USD' },
+  _meta: { '_claude/origin': { kind: 'human' } },
+};
+
 export async function subagentsTurn(
   client: acp.AgentContext,
   rootId: string,
@@ -70,6 +78,7 @@ export async function subagentsTurn(
     content: { type: 'text', text: 'child words' },
   });
   if (hold) {
+    await send(rootId, OWN_PART_DONE);
     await untilCancelled(hold).catch(async (stopped: unknown) => {
       await end(rootId, 'sub-1', 'cancelled');
       await end(rootId, 'sub-2', 'cancelled');
@@ -285,6 +294,7 @@ export async function wideSubagentTurn(
     status: 'in_progress',
     rawInput: { command: WIDE_COMMAND },
   });
+  await send(rootId, OWN_PART_DONE);
   await untilCancelled(signal).catch(async (stopped: unknown) => {
     await send(rootId, {
       sessionUpdate: 'subagent_state_update',

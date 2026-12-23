@@ -1,7 +1,9 @@
 import { QUEUE_LIMIT, type QueuedMessage } from '@spark-outpost/contracts';
 import { validateQueuedAttachments } from './queued-attachments.ts';
+import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts';
+import { signalChatTurns } from './run-signals.ts';
 import { reopenThread } from './thread-settle.ts';
 
 export class QueueError extends Error {
@@ -25,6 +27,7 @@ interface QueueRow {
   ask_kind?: string | null;
   suggested?: string[] | null;
   from_command?: boolean;
+  paused?: boolean;
   attachment_ids?: string[];
   annotations?: QueuedMessage['annotations'];
 }
@@ -63,6 +66,7 @@ function toQueued(row: QueueRow): QueuedMessage {
     ...(row.from_chat ? { fromChat: row.from_chat } : {}),
     ...(threadNote(row) ? { threadNote: threadNote(row) } : {}),
     ...(row.from_command ? { fromCommand: true } : {}),
+    ...(row.paused ? { paused: true } : {}),
     ...(row.annotations?.length ? { annotations: row.annotations } : {}),
     ...(row.attachment_ids?.length ? { attachmentIds: row.attachment_ids } : {}),
   };
@@ -74,15 +78,17 @@ export interface NewQueued {
   sparkRuleCardId?: string | null;
   origin?: QueuedMessage['origin'];
   fromCommand?: boolean | undefined;
+  createdAt?: string | undefined;
   attachmentIds?: readonly string[] | undefined;
   annotations?: QueuedMessage['annotations'];
 }
 
 export async function listQueue(db: Queryable, conversationId: string): Promise<QueuedMessage[]> {
   const { rows } = await db.query<QueueRow>(
-    `SELECT q.*, (SELECT COALESCE(sender.title, a.from_title) FROM chat_asks a
-                  LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
-                  WHERE a.id = q.id) AS from_chat,
+    `SELECT q.*, ${PAUSED_BY_STOP} AS paused,
+       (SELECT COALESCE(sender.title, a.from_title) FROM chat_asks a
+        LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
+        WHERE a.id = q.id) AS from_chat,
        (SELECT a.kind FROM chat_asks a WHERE a.id = q.id) AS ask_kind,
        (SELECT array_agg(s.title ORDER BY s.position) FROM thread_suggestions s
         WHERE s.ask_id = q.id) AS suggested
@@ -163,8 +169,9 @@ async function addInTransaction(
   }
   const { rowCount: added } = await db.query(
     `INSERT INTO chat_queue (id, conversation_id, position, content,
-       spark_rule_card_id, origin, attachment_ids, annotations, from_command)
-     SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7, $8
+       spark_rule_card_id, origin, attachment_ids, annotations, from_command, created_at)
+     SELECT $1, $2, ${PLACED_POSITION[place]}, $3, $4, $5, $6, $7, $8,
+       COALESCE($9::timestamptz, now())
      FROM chat_queue WHERE conversation_id = $2
      ON CONFLICT (id) DO NOTHING`,
     [
@@ -176,11 +183,13 @@ async function addInTransaction(
       [...(item.attachmentIds ?? [])],
       JSON.stringify(item.annotations ?? []),
       item.fromCommand === true,
+      item.createdAt ?? null,
     ],
   );
   await assertMessageOwner(db, conversationId, item.id);
   if (added === 1 && !item.origin && !item.sparkRuleCardId) await reopenThread(db, conversationId);
   await rememberRemoteMessage(db, item.id);
+  if (added === 1) await signalChatTurns(db, conversationId);
 }
 
 interface KeptRow {

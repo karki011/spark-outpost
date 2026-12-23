@@ -20,7 +20,6 @@ import {
   getConversationDetail,
   listConversations,
   listConversationsAfter,
-  sendUserMessage,
 } from '../persistence/conversations.ts';
 import { getConversationRuns } from '../persistence/conversation-runs.ts';
 import { listHealthConversations } from '../persistence/health-chats.ts';
@@ -29,6 +28,8 @@ import { AnnotationError, listAnnotations } from '../persistence/annotations.ts'
 import { reasoningText } from '../persistence/run-events.ts';
 import { countActiveRuns, getRun } from '../persistence/runs.ts';
 import { commandOutput } from '../persistence/run-commands.ts';
+import { listQueue } from '../persistence/chat-queue.ts';
+import { sendWhenFree } from '../workflow/send-turn.ts';
 import { stopRun } from '../workflow/stop-run.ts';
 import { isTerminalRun } from '../persistence/native-terminal-turns.ts';
 import { loadOrchestration } from '../persistence/orchestrations.ts';
@@ -149,7 +150,9 @@ export function apiRoutes(deps: RouteDeps): Router {
     const conversationId = paramId(req);
     const target = await runTarget(conversationId);
     await deps.warmTicketMentions?.(request.content);
-    res.status(201).json(await sendUserMessage(db, conversationId, request, target, workspaceId));
+    const sent = await sendWhenFree(db, conversationId, request, target, workspaceId);
+    if (sent) res.status(201).json(sent);
+    else res.status(202).json({ queue: await listQueue(db, conversationId), outcome: 'queued' });
   });
 
   router.get('/conversations/:id/annotations', async (req, res) => {

@@ -7,6 +7,7 @@ import {
   authorTag,
   canEdit,
   canSendNow,
+  pausedTag,
   queuedCount,
   stripNote,
   type QueueMode,
@@ -129,15 +130,17 @@ interface ItemProps {
   index: number;
   count: number;
   queue: ChatQueue;
+  mode: QueueMode;
   editing: boolean;
   onEdit: (id: string | null) => void;
   onSave: (content: string) => void;
 }
 
-function QueueItem({ item, index, count, queue, editing, onEdit, onSave }: ItemProps) {
+function QueueItem({ item, index, count, queue, mode, editing, onEdit, onSave }: ItemProps) {
   const label = `Queued message ${index + 1}`;
   const editable = canEdit(item);
   const tag = authorTag(item);
+  const paused = pausedTag(item, mode);
   return (
     <li className="qs-item" aria-label={label}>
       <span className="qs-n" aria-hidden="true">
@@ -148,6 +151,7 @@ function QueueItem({ item, index, count, queue, editing, onEdit, onSave }: ItemP
       ) : (
         <>
           <span className="qs-text" title={item.content}>
+            {paused && <b className="qs-tag">{paused} · </b>}
             {item.continueRunId && <b className="qs-tag">Continue · </b>}
             {tag && <b className="qs-tag">{tag} · </b>}
             {item.content}
@@ -188,7 +192,7 @@ function QueueItem({ item, index, count, queue, editing, onEdit, onSave }: ItemP
             >
               <ArrowDownIcon />
             </button>
-            {canSendNow(item) && (
+            {canSendNow(item, mode, queue.commands) && (
               <button
                 type="button"
                 className="qs-btn now"
@@ -235,7 +239,7 @@ export function QueueStrip({ queue, mode }: QueueStripProps) {
         <div className="qs-h">
           <b id={headId}>{queuedCount(items.length)}</b>
           {items.length > 0 && (
-            <span className="qs-note">{stripNote(mode, items, changesPlan)}</span>
+            <span className="qs-note">{stripNote(mode, items, changesPlan, queue.commands)}</span>
           )}
         </div>
         {stranded !== null && (
@@ -249,6 +253,7 @@ export function QueueStrip({ queue, mode }: QueueStripProps) {
               index={index}
               count={items.length}
               queue={queue}
+              mode={mode}
               editing={editing === item.id}
               onEdit={setEditing}
               onSave={(content) => save(item.id, content)}

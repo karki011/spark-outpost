@@ -84,6 +84,9 @@ async function finishedRun(conversationId: string, spec: RunSpec): Promise<strin
     },
   });
   await recordRunMetrics(t.db, lease.runId, { durationMs: 1500, toolCallCount: 2 }, 0, !spec.fast);
+  await t.db.query(`UPDATE runs SET status = 'succeeded', finished_at = now() WHERE id = $1`, [
+    lease.runId,
+  ]);
   return lease.runId;
 }
 

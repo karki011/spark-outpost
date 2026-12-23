@@ -50,6 +50,7 @@ import { turnGates, turnHandlers, type TurnGates } from './turn-handlers.ts';
 import type { Workspace } from './turn-launch.ts';
 import { nameSession, type SessionName } from './session-name.ts';
 import { assertSignedIn } from './auth-status.ts';
+import { createOpenAsks } from './open-asks.ts';
 import { createRequestLog, runPrompts } from './turn-loop.ts';
 import { stopTasksOnRequest } from './task-stop.ts';
 import type { TurnStop } from './turn-stop.ts';
@@ -180,20 +181,20 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     definition.cli,
   );
   const requests = createRequestLog();
+  const asks = createOpenAsks();
   const folder = createAttachmentFolder(policy !== null);
-  const unbind = connection.bind(
-    turnHandlers({
-      definition,
-      policy,
-      gates,
-      signal,
-      mapper,
-      requests,
-      push,
-      audit: workspace.replay.observer,
-      attachedFiles: () => folder.files(),
-    }),
-  );
+  const handlers = turnHandlers({
+    definition,
+    policy,
+    gates,
+    signal,
+    mapper,
+    requests,
+    push,
+    audit: workspace.replay.observer,
+    attachedFiles: () => folder.files(),
+  });
+  const unbind = connection.bind(asks.watch(handlers));
   try {
     const started = connection.opened()
       ? liveSession(connection)
@@ -251,8 +252,8 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         name: (mode) => modeName(live.options(), mode),
       },
     );
-    const modeStops = turn.modeRequests?.subscribe(
-      (mode) => void switchMode(live, mode, allowed, definition.name, push, mapper),
+    const modeStops = turn.modeRequests?.subscribe((mode) =>
+      switchMode(live, mode, allowed, definition.name, push, mapper),
     );
     const taskStops = stopTasksOnRequest(connection.ctx, session.sessionId, turn.taskStops);
     const stopRequests = () => {
@@ -283,6 +284,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);
+    await turn.modeRequests?.settled();
     if (signal.aborted) {
       stopRequests();
       signal.removeEventListener('abort', cancel);
@@ -318,8 +320,16 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
       }),
       background: connection.background,
       steers: steeringSupported(init),
+      readsWhileWorking: () => definition.id === 'claude' && !asks.any(),
       steer: (steering) =>
-        attachSteering(connection.ctx, init, session.sessionId, steering, { support, folder }),
+        attachSteering(
+          connection.ctx,
+          init,
+          session.sessionId,
+          steering,
+          { support, folder },
+          turn.modeRequests,
+        ),
       ...(context.writeUpMs === undefined ? {} : { writeUpMs: context.writeUpMs }),
       ...(context.holdCeilingMs === undefined ? {} : { holdCeilingMs: context.holdCeilingMs }),
     });

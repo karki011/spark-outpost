@@ -1,16 +1,41 @@
 import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import type { SparkSessionPrefs } from '@spark-outpost/contracts';
 import { LOST_CYCLE } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
+import type { SparkToolsAccess } from '../src/agents/acp/spark-tools.ts';
 import type { PermissionGate } from '../src/providers/provider.ts';
+import type { SparkScope } from '../src/spark-mcp/deps.ts';
 import { chat, providerFor, send, sparkToolsOffering, store } from './acp-live-chat-support.ts';
 import { methodLog, waitFor } from './live-session-support.ts';
 
 const claude = agentDefinitions.claude;
 
 describe('ACP provider with one live session per chat', { timeout: 30_000 }, () => {
+  it('refuses a second run that starts before the first has the session, and leaves the first', async () => {
+    const log = methodLog(store);
+    const tools = sparkToolsOffering(() => 'same');
+    const rebind: SparkToolsAccess['rebind'] = async (...args) => {
+      await delay(50);
+      return tools.rebind!(...args);
+    };
+    const target = chat(providerFor(claude, log.file, undefined, { ...tools, rebind }));
+    const scope = { sparkScope: {} as SparkScope };
+    await send(target, { prompt: 'one', ...scope });
+
+    const both = await Promise.allSettled([
+      send(target, { prompt: 'two', ...scope }),
+      send(target, { prompt: 'three', ...scope }),
+    ]);
+    const refused = both.flatMap((run) => (run.status === 'rejected' ? [String(run.reason)] : []));
+    expect(refused).toEqual([expect.stringContaining('still busy with another run')]);
+
+    await send(target, { prompt: 'four', ...scope });
+    expect(log.pids().size).toBe(1);
+  });
+
   it('sends later messages to the live session without a new initialize or resume', async () => {
     const log = methodLog(store);
     const target = chat(providerFor(claude, log.file));

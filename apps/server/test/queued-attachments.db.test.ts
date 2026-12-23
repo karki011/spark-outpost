@@ -7,11 +7,16 @@ import {
   pruneUnlinkedAttachments,
 } from '../src/persistence/attachments.ts';
 import { addToQueue, editQueued, listQueue } from '../src/persistence/chat-queue.ts';
-import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
+import {
+  createConversation,
+  MessageConflictError,
+  sendUserMessage,
+} from '../src/persistence/conversations.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import * as attachmentStore from '../src/persistence/attachments.ts';
 import { drainQueue, resendMissed, sendNow } from '../src/workflow/queue-drain.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
+import { sendWhenFree } from '../src/workflow/send-turn.ts';
 import { listAnnotations } from '../src/persistence/annotations.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
@@ -91,6 +96,36 @@ describe('attachments during an active turn', () => {
       await inbox.dispose();
     }
   });
+
+  it.each(['queued', 'handed to the turn'])(
+    'refuses a retry with other files while the message is %s',
+    async (state) => {
+      const { conversationId, file } = await setup();
+      const other = await saveAttachment(t.db, t.workspaceId, {
+        name: 'other.txt',
+        mediaType: 'text/plain',
+        data: Buffer.from('other context'),
+      });
+      const id = randomUUID();
+      const send = (attachmentIds: string[]) =>
+        sendWhenFree(
+          t.db,
+          conversationId,
+          { id, content: 'See this', attachmentIds },
+          { provider: 'fake' },
+          t.workspaceId,
+        );
+      if (state === 'queued') expect(await send([file.id])).toBeNull();
+      else {
+        const message = { id, content: 'See this', attachmentIds: [file.id] };
+        expect(await sendNow(t.db, conversationId, message, target)).toBe('steering');
+      }
+
+      expect(await send([file.id])).toBeNull();
+      await expect(send([other.id])).rejects.toBeInstanceOf(MessageConflictError);
+      await expect(send([])).rejects.toBeInstanceOf(MessageConflictError);
+    },
+  );
 
   it('preserves an unclaimed steer through turn completion into the next turn', async () => {
     const { conversationId, runId, file } = await setup();

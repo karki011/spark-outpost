@@ -48,15 +48,23 @@ function fitsAfterTitle(lines: readonly string[]): boolean {
   );
 }
 
-function splitClosing(reply: string): SplitReply {
+interface SplitClosing extends SplitReply {
+  beforeTitle: number;
+}
+
+function splitClosing(reply: string): SplitClosing {
   const lines = reply.split('\n');
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     const after = lines.slice(index + 1);
     if (!fitsAfterTitle(after)) break;
     const title = titleOfLine(lines[index]!);
-    if (title) return { text: [...lines.slice(0, index), ...after].join('\n').trimEnd(), title };
+    if (title) {
+      const before = lines.slice(0, index);
+      const text = [...before, ...after].join('\n').trimEnd();
+      return { text, title, beforeTitle: before.join('\n').trimEnd().length };
+    }
   }
-  return { text: reply, title: null };
+  return { text: reply, title: null, beforeTitle: reply.length };
 }
 
 export function splitTitle(reply: string): SplitReply {
@@ -119,6 +127,7 @@ export interface TitleFilter {
   endMessage(onItsWay: number): void;
   finish(): SplitReply;
   pending(): number;
+  heldFromTitle(): number;
 }
 
 interface MessageOpening {
@@ -211,5 +220,11 @@ export function createTitleFilter(): TitleFilter {
       return { text: ending.text, title: ending.title ?? closedTitle ?? openingTitle };
     },
     pending: () => held.length,
+    heldFromTitle() {
+      const { title, beforeTitle } = splitClosing(held);
+      if (title !== null && (atLineStart || held.startsWith('\n')))
+        return held.length - beforeTitle;
+      return inlineClosing(held) === null ? 0 : held.length;
+    },
   };
 }

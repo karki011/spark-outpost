@@ -1,0 +1,1 @@
+change: Picking a stricter mode, such as **Ask every time**, while Codex works now counts at once. Codex ends its open turn and continues in a new one with the new mode; before, it kept running commands without asking until that turn ended. Sub-agents that are already running keep their old mode.

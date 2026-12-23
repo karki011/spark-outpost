@@ -133,6 +133,7 @@ export function watchTurn(options: TurnWatchOptions): TurnWatcher {
   return {
     observe(output) {
       repeats.observe(output);
+      if (output.kind === 'main_agent') return;
       if (output.kind !== 'background_work') return heard();
       const parked = parkedBy(output);
       facts.parked = parked ? { ...parked, since: facts.parked?.since ?? now() } : null;

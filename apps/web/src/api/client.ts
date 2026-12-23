@@ -26,11 +26,13 @@ import {
   type QuietTurn,
   runSchema,
   sendMessageResponseSchema,
+  sendOutcomeSchema,
   type ConversationDetail,
   type ConversationRuns,
   type ConversationSummary,
   type Run,
   type SendMessageResponse,
+  type SendOutcome,
 } from '@spark-outpost/contracts';
 
 export class ApiError extends Error {
@@ -188,7 +190,7 @@ export const api = {
       body: '{}',
     }),
   getAgentCommands: async (id: string): Promise<AgentCommandsResponse> => {
-    if (drafts.has(id)) return { provider: null, commands: [] };
+    if (drafts.has(id)) return { provider: null, commands: [], turnCommands: [] };
     return request(agentCommandsResponseSchema, `/conversations/${id}/agent-commands`);
   },
   deleteConversation: (id: string): Promise<null> =>
@@ -221,8 +223,8 @@ export const api = {
     content: string,
     attachmentIds: string[] = [],
     annotations: AnnotationInput[] = [],
-  ): Promise<SendMessageResponse> =>
-    request(sendMessageResponseSchema, `/conversations/${conversationId}/messages`, {
+  ): Promise<SendOutcome> =>
+    request(sendOutcomeSchema, `/conversations/${conversationId}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         id,

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { saveCapabilities, type CapabilitySnapshot } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { createTestApp, ORIGIN, LOCAL_HEADERS } from './app-support.ts';
-import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
+import { connectCliProvider, createTestDb, type TestDb, finishTurns } from './support.ts';
 
 let t: TestDb;
 
@@ -36,6 +36,7 @@ function client() {
 }
 
 async function sendMessage(send: ReturnType<typeof client>, conversationId: string) {
+  await finishTurns(t, conversationId);
   const response = await send('post', `/api/conversations/${conversationId}/messages`, {
     id: randomUUID(),
     content: 'Keep building',

@@ -48,8 +48,11 @@ export function startWorker(given: WorkerOptions): Worker {
   const { wake, sleep } = wakeableSleep();
 
   const sweeper = startWorktreeSweeper(options.db);
-  const executor = jobExecutor(options, sweeper.exclusive, wake);
   const live = watchLiveSessions(options.db, options.providers, queueTarget(options), wake);
+  const executor = jobExecutor(options, sweeper.exclusive, () => {
+    wake();
+    if (!stopped) void live.startWaitingCycles();
+  });
 
   void resumeUnfinishedDependencies(options.db, dependencies).catch((error: unknown) =>
     console.error('Could not resume preparing dependencies', error),

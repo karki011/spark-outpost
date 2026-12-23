@@ -4,7 +4,7 @@ import { sweepBuilderChats } from '../crew-flows/builder-chat.ts';
 import { sweepTestRuns } from '../crew-flows/test-run.ts';
 import { pruneUnlinkedAttachments } from '../persistence/attachments.ts';
 import { pruneProtocolLog } from '../persistence/audit-log.ts';
-import { pruneEmptyConversations } from '../persistence/conversations.ts';
+import { pruneEmptyConversations } from '../persistence/empty-conversations.ts';
 import type { Db } from '../persistence/db.ts';
 import { pruneRemoteAudit } from '../remote/store.ts';
 import { pruneHostedAudit } from '../hosted/providers.ts';

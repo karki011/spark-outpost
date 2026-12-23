@@ -2,7 +2,8 @@ import type { Approval, RunEvent } from '@spark-outpost/contracts';
 import { describe, expect, it } from 'vitest';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { runEvents } from './run-events.ts';
-import { createWordRelease, startsLeadWork } from './word-release.ts';
+import { createReplyText } from './reply-text.ts';
+import { createWordRelease, settlesLeadWord } from './word-release.ts';
 
 const command = { kind: 'command_started', id: 'c', command: 'ls', cwd: null, live: true } as const;
 
@@ -20,9 +21,12 @@ describe('when the held word may be shown', () => {
     ],
     ["a sub-agent's call", { kind: 'tool_started', id: 't', name: 'Read', subagent: 's' }, false],
     ["a sub-agent's command", { ...command, subagent: 's' }, false],
+    ['the main agent stopping', { kind: 'main_agent', working: false }, true],
+    ['the main agent going on', { kind: 'main_agent', working: true }, false],
+    ['the end of a message', { kind: 'message_ended' }, true],
     ['more text', { kind: 'text_delta', delta: 'and' }, false],
   ])('%s', (_name, output, releases) => {
-    expect(startsLeadWork(output)).toBe(releases);
+    expect(settlesLeadWord(output)).toBe(releases);
   });
 });
 
@@ -86,4 +90,30 @@ describe('cards', () => {
     await words.write({ kind: 'text_delta', delta: 'Going on' });
     expect(order).toEqual(['text']);
   });
+});
+
+describe('a finished message while a command still runs', () => {
+  async function shownAfter(delta: string) {
+    const reply = createReplyText(async () => undefined);
+    const words = createWordRelease(async () => undefined as never, reply);
+    await words.write({ kind: 'text_delta', delta });
+    const before = reply.text();
+    await words.before({ kind: 'message_ended' });
+    return { before, after: reply.text() };
+  }
+
+  it('shows the last word at once', async () => {
+    expect(await shownAfter('The answer is 42')).toEqual({
+      before: 'The answer is ',
+      after: 'The answer is 42',
+    });
+  });
+
+  it.each(['The key is sk-ant-api03-abcd', 'Authorization: Bearer abc', 'API_KEY=abc'])(
+    'still holds what may be a secret: %s',
+    async (delta) => {
+      const { before, after } = await shownAfter(delta);
+      expect(after).toBe(before);
+    },
+  );
 });

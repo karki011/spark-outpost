@@ -19,8 +19,8 @@ About 2 minutes.
 6. Edits show **+N −M**; open as diffs.
 7. Done to-dos fold.
 8. Sidebar blobs show **Agent TV**.
-9. **Agents working** → task → **Send**. Agents report back automatically. **Esc** returns.
-10. Under **Started**, click a thread title to message it directly.
+9. **Agents working** → task → **Send**. Agents report back. **Esc** returns.
+10. Under **Started**, click a thread to message.
 
 **Open in terminal** shows failures in a [dock tab](terminals.md#watch-an-agents-command).
 
@@ -38,14 +38,14 @@ Agent waits stop at 30 minutes (**Continued on its own**).
 
 Queues survive restarts; drafts stay in this browser.
 
-1. **Enter** mid-turn queues.
+1. **Enter** queues while the main agent works.
 2. **⌘Enter** sends now, before the queue: **Sending**, **Sent**, then **Claude took this in**.
-3. Waiting on sub-agents, **Enter** sends now; a running Spark reads it.
+3. Waiting on sub-agents or tasks, **Enter** sends now; a running Spark reads it.
 4. Queued: **Edit**, **Move up**, **Move down**, **Remove**, **Send now**; **Retry** is read-only.
 
 | When                      | Spark                                 |
 | ------------------------- | ------------------------------------- |
-| The turn finishes         | Sends the queue in order.             |
+| The turn finishes         | Sends in order.                       |
 | Stopped or failed         | Paused until **Send now**.            |
 | You stop before it's read | **Send as next message** or **Edit**. |
 | Agent can't take it       | Queued first.                         |

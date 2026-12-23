@@ -8,10 +8,12 @@ import {
   threadStatus,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
+import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { CHAT_CHECK_STAGE, checkRunning, checkStageLine } from '../threads/checks/stage.ts';
 
 export const CHAT_TASK_QUEUED = `(
-      EXISTS (SELECT 1 FROM chat_queue waiting WHERE waiting.conversation_id = c.id)
+      EXISTS (SELECT 1 FROM chat_queue q
+        WHERE q.conversation_id = c.id AND NOT ${PAUSED_BY_STOP})
       OR EXISTS (
         SELECT 1 FROM chat_asks ask
         WHERE ask.to_conversation_id = c.id AND ask.delivered_as IS NULL

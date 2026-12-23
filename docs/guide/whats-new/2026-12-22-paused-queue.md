@@ -1,0 +1,1 @@
+change: Messages that were queued when you pressed **Stop** now stay paused until you press **Send now**, and the queue says so. Before, they went out by themselves after your next message was answered.

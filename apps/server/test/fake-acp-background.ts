@@ -13,23 +13,30 @@ function sender(client: acp.AgentContext) {
     client.notify(acp.methods.client.session.update, { sessionId, update } as never);
 }
 
-async function cycleEnd(client: acp.AgentContext, rootId: string): Promise<void> {
-  await client.notify('_claude/sdkMessage', {
+const CYCLE_REQUEST = {
+  input_tokens: 10,
+  output_tokens: 20,
+  cache_read_input_tokens: 30,
+  cache_creation_input_tokens: 40,
+};
+const PROMPT_REQUEST = {
+  input_tokens: 120,
+  output_tokens: 60,
+  cache_read_input_tokens: 100,
+  cache_creation_input_tokens: 0,
+};
+
+const reportRequest = (client: acp.AgentContext, id: string, usage: typeof CYCLE_REQUEST) =>
+  client.notify('_claude/sdkMessage', {
     message: {
       type: 'assistant',
       parent_tool_use_id: null,
-      message: {
-        id: 'msg-background',
-        model: 'claude-opus-5-5',
-        usage: {
-          input_tokens: 10,
-          output_tokens: 20,
-          cache_read_input_tokens: 30,
-          cache_creation_input_tokens: 40,
-        },
-      },
+      message: { id, model: 'claude-opus-5-5', usage },
     },
   });
+
+async function cycleEnd(client: acp.AgentContext, rootId: string): Promise<void> {
+  await reportRequest(client, 'msg-background', CYCLE_REQUEST);
   await sender(client)(rootId, {
     sessionUpdate: 'usage_update',
     used: 2_000,
@@ -69,20 +76,67 @@ async function reportLater(client: acp.AgentContext, rootId: string): Promise<vo
 
 export const CYCLE_TRIGGER = '#ownfollowup';
 export const NO_CYCLE_END_TRIGGER = '#nocycleend';
-let followUpRunning = false;
+const TASKS_TRIGGER = '#withtasks';
+const TASK_MS = 6_000;
+export const LONG_ANSWER_TRIGGER = '#longanswer';
+const CYCLE_USAGE = {
+  totalTokens: 100,
+  inputTokens: 10,
+  outputTokens: 20,
+  cachedReadTokens: 30,
+  cachedWriteTokens: 40,
+};
 
-export function promptWouldFold(): boolean {
-  return followUpRunning;
+interface Cycle {
+  folds: boolean;
+  prompts: string[];
+  ended: Promise<void>;
+}
+
+let cycle: Cycle | null = null;
+
+function aborted(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) resolve();
+    else signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+}
+
+export async function foldedIntoCycle(
+  client: acp.AgentContext,
+  text: string,
+  signal: AbortSignal,
+): Promise<acp.PromptResponse | null> {
+  const running = cycle;
+  if (!running) return null;
+  if (running.folds) running.prompts.push(text);
+  const folded = running.folds;
+  await Promise.race([running.ended, aborted(signal)]);
+  if (folded) return { stopReason: 'end_turn', usage: CYCLE_USAGE };
+  await reportRequest(client, 'msg-prompt', PROMPT_REQUEST);
+  return null;
 }
 
 async function followUpCycle(
   client: acp.AgentContext,
   rootId: string,
-  reportsEnd: boolean,
+  text: string,
 ): Promise<void> {
   const send = sender(client);
-  await delay(100);
-  followUpRunning = true;
+  const besideTasks = text.includes(TASKS_TRIGGER);
+  const endTask = (asyncTaskId: string) =>
+    send(rootId, { sessionUpdate: 'async_task_state_update', asyncTaskId, state: 'completed' });
+  await delay(besideTasks ? TASK_MS : 100);
+  if (besideTasks) await endTask('own-task-1');
+  let end: () => void = () => undefined;
+  const running: Cycle = {
+    folds: true,
+    prompts: [],
+    ended: new Promise((resolve) => {
+      end = resolve;
+    }),
+  };
+  cycle = running;
   await send(rootId, {
     sessionUpdate: 'tool_call',
     toolCallId: 'followup-1',
@@ -90,7 +144,7 @@ async function followUpCycle(
     kind: 'execute',
     status: 'in_progress',
   });
-  await delay(LATER_MS);
+  await delay(besideTasks ? TASK_MS : LATER_MS);
   await send(rootId, {
     sessionUpdate: 'tool_call_update',
     toolCallId: 'followup-1',
@@ -101,8 +155,19 @@ async function followUpCycle(
     messageId: 'm-followup',
     content: { type: 'text', text: 'FIRST-DONE.' },
   });
-  if (reportsEnd) await cycleEnd(client, rootId);
-  followUpRunning = false;
+  running.folds = false;
+  if (text.includes(LONG_ANSWER_TRIGGER)) await delay(LATER_MS);
+  for (const prompt of running.prompts) {
+    await send(rootId, {
+      sessionUpdate: 'agent_message_chunk',
+      messageId: 'm-followup',
+      content: { type: 'text', text: ` prompt=${prompt}` },
+    });
+  }
+  if (besideTasks) await endTask('own-task-2');
+  if (!text.includes(NO_CYCLE_END_TRIGGER)) await cycleEnd(client, rootId);
+  cycle = null;
+  end();
 }
 
 export async function ownFollowUpTurn(
@@ -124,8 +189,19 @@ export async function ownFollowUpTurn(
     subagentSessionId: 'own-1',
     state: 'completed',
   });
+  for (const id of text.includes(TASKS_TRIGGER) ? ['own-task-1', 'own-task-2'] : []) {
+    await send(rootId, {
+      sessionUpdate: 'async_task_spawned',
+      asyncTaskId: id,
+      name: id,
+      taskType: 'shell',
+      description: id,
+      showInTranscript: false,
+      canStop: true,
+    });
+  }
   await say('Started. ');
-  void followUpCycle(client, rootId, !text.includes(NO_CYCLE_END_TRIGGER));
+  void followUpCycle(client, rootId, text);
   return 'end_turn';
 }
 

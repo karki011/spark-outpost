@@ -161,6 +161,13 @@ export async function startChat(
   return { conversationId, runId: sent.run.id };
 }
 
+export async function finishTurns(t: TestDb, conversationId: string): Promise<void> {
+  await t.db.query(
+    `UPDATE runs SET status = 'succeeded' WHERE conversation_id = $1 AND status = 'queued'`,
+    [conversationId],
+  );
+}
+
 export async function refuseModel(t: TestDb, provider: ProviderId, model: ModelRef): Promise<void> {
   const { runId } = await startChat(t, 'Hello there');
   const refused = [{ ...model, at: new Date().toISOString() }];

@@ -51,7 +51,8 @@ export interface AgentSettings {
 }
 
 export interface ModeRequests {
-  subscribe(listener: (mode: string) => void): () => void;
+  subscribe(listener: (mode: string) => unknown): () => void;
+  settled(): Promise<void>;
 }
 
 export interface TaskStopRequests {
@@ -330,7 +331,9 @@ export type ProviderOutput =
       diffs?: ProviderDiff[];
       subagent?: string;
       waits?: boolean;
+      leftRunning?: boolean;
     }
+  | { kind: 'step_left_running' }
   | ({ kind: 'file_focus' } & FileFocus)
   | {
       kind: 'text_delta';
@@ -340,6 +343,7 @@ export type ProviderOutput =
       replace?: boolean;
       messageId?: string;
     }
+  | { kind: 'message_ended' }
   | { kind: 'thought_delta'; delta: string; messageId?: string; replace?: boolean }
   | { kind: 'tool_started'; id: string; name: string; subagent?: string }
   | {
@@ -359,6 +363,7 @@ export type ProviderOutput =
       names: string[];
       wakesAt?: number;
     }
+  | { kind: 'main_agent'; working: boolean }
   | { kind: 'background_task'; task: TaskRecord }
   | { kind: 'tool_input'; id: string; input: unknown; secret: boolean }
   | { kind: 'tool_result'; id: string; output: unknown; secret: boolean }

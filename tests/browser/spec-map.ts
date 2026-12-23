@@ -25,6 +25,7 @@ export const SPEC_GROUPS = {
     'chat-rail-lines',
     'chat-rail-steady',
     'chat-send',
+    'claude-continues',
     'chat-share',
     'chat-split',
     'chat-ticks',

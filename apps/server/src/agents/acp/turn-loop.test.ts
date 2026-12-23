@@ -4,38 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { ProviderOutput, ProviderTurn } from '../../providers/provider.ts';
 import { createAttachmentFolder } from './attachment-files.ts';
 import { createTurnMapper } from './subagent-updates.ts';
-import { createRequestLog, runPrompts, type PromptLoop } from './turn-loop.ts';
+import { scriptedSession as agent } from './turn-loop.fixture.ts';
+import { createRequestLog, runPrompts } from './turn-loop.ts';
 import { stopMeta } from './turn-stop.ts';
 import { createTurnTokens } from './turn-tokens.ts';
-
-type SessionMessage = Awaited<ReturnType<PromptLoop['session']['nextUpdate']>>;
-
-function agent() {
-  const queued: SessionMessage[] = [];
-  let wake: (() => void) | null = null;
-  const say = (message: SessionMessage) => {
-    queued.push(message);
-    wake?.();
-    wake = null;
-  };
-  const nextUpdate = async (): Promise<SessionMessage> => {
-    while (queued.length === 0) {
-      await new Promise<void>((resolve) => {
-        wake = resolve;
-      });
-    }
-    return queued.shift()!;
-  };
-  const stop = (_meta: Record<string, unknown>) =>
-    say({ kind: 'stop', stopReason: 'end_turn', response: { stopReason: 'end_turn', _meta } });
-  const update = (sent: acp.SessionUpdate) =>
-    say({
-      kind: 'session_update',
-      notification: { sessionId: 'root', update: sent },
-      update: sent,
-    });
-  return { nextUpdate, stop, update };
-}
 
 function run(session: Pick<ReturnType<typeof agent>, 'nextUpdate'>, laterWorkMs = 10_000) {
   const seen: acp.SessionUpdate[] = [];

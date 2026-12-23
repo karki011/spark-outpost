@@ -1,21 +1,26 @@
 import { useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  AgentCommand,
+  AgentCommandsResponse,
   Attachment,
   AnnotationInput,
   ConversationDetail,
   QueuedMessage,
   QueueResponse,
 } from '@spark-outpost/contracts';
-import { ApiError, queryKeys } from '../../api/client.ts';
+import { api, ApiError, queryKeys } from '../../api/client.ts';
 import { inOrder, movedIds, queuedItem } from './queue-model.ts';
 import { queueApi } from './queue-api.ts';
+import { stopSent } from '../use-stop.ts';
 import { withSteer } from '../steer/steer-model.ts';
 
 const NO_QUEUE: QueuedMessage[] = [];
+const NO_COMMANDS: AgentCommand[] = [];
 
 export interface ChatQueue {
   items: readonly QueuedMessage[];
+  commands: readonly AgentCommand[];
   add: (
     content: string,
     attachments?: readonly Attachment[],
@@ -151,7 +156,10 @@ export function useChatQueue(
     );
   const mutation = useMutation({
     mutationKey: ['queue', conversationId],
-    mutationFn: (change: Change) => call(conversationId, change),
+    mutationFn: async (change: Change) => {
+      await stopSent(conversationId);
+      return call(conversationId, change);
+    },
     retry: (failures, error) => failures < 2 && error instanceof ApiError && error.status === 0,
     onMutate: async (change) => {
       await queryClient.cancelQueries({ queryKey: key });
@@ -168,13 +176,20 @@ export function useChatQueue(
     },
     onError: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+  const known = useQuery<AgentCommandsResponse>({
+    queryKey: queryKeys.agentCommands(conversationId),
+    queryFn: () => api.getAgentCommands(conversationId),
+    enabled: false,
+  });
+  const commands = known.data?.turnCommands ?? NO_COMMANDS;
   const items = queue ?? NO_QUEUE;
   const { mutate, mutateAsync } = mutation;
   const error = mutation.error?.message ?? null;
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    return {
       items,
       error,
+      commands,
       add: async (content, attachments = [], annotations = [], fromCommand = false) => {
         await mutateAsync({
           kind: 'add',
@@ -203,7 +218,6 @@ export function useChatQueue(
           annotations: [...annotations],
         });
       },
-    }),
-    [items, error, mutate, mutateAsync],
-  );
+    };
+  }, [items, commands, error, mutate, mutateAsync]);
 }

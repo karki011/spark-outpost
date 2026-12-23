@@ -1,0 +1,1 @@
+change: When Claude has answered a message and only its sub-agents or background commands still run, **Enter** sends your next message at once and the last word of the answer shows right away. Before, Claude counted as working for about three more seconds.

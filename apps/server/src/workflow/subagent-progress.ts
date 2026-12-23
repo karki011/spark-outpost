@@ -59,7 +59,10 @@ export function createSubagentProgress({
 }: ProgressOptions): SubagentProgress {
   const working = new Set<string>();
   let ownOpen = 0;
+  let waitsOpen = 0;
   let background: BackgroundWait | null = null;
+  let mainWorks: boolean | null = null;
+  let seemsToWork = false;
   let shown = '';
 
   const lifecycle = (output: ProviderOutput): RunEvent[] => {
@@ -120,13 +123,21 @@ export function createSubagentProgress({
     return [{ type: EventType.CUSTOM, name: SUBAGENT_REPORT, value: report }];
   };
 
-  const countOwn = (output: ProviderOutput) => {
-    const own =
-      (output.kind === 'step_started' || output.kind === 'step_finished') &&
-      !output.subagent &&
-      !output.waits;
-    if (!own) return;
-    ownOpen = output.kind === 'step_started' ? ownOpen + 1 : Math.max(0, ownOpen - 1);
+  const noteMain = (output: ProviderOutput) => {
+    if (output.kind === 'main_agent') mainWorks = output.working;
+    if (output.kind === 'step_left_running') ownOpen = Math.max(0, ownOpen - 1);
+    if (output.kind === 'text_delta') seemsToWork = output.phase === 'commentary';
+    const step = output.kind === 'step_started' || output.kind === 'step_finished';
+    if (!step || output.subagent) return;
+    if (output.kind === 'step_finished' && output.leftRunning) return;
+    const change = output.kind === 'step_started' ? 1 : -1;
+    if (output.waits) {
+      waitsOpen = Math.max(0, waitsOpen + change);
+      seemsToWork = false;
+      return;
+    }
+    ownOpen = Math.max(0, ownOpen + change);
+    if (output.kind === 'step_started' && output.tool) seemsToWork = true;
   };
 
   const noteBackground = (output: ProviderOutput) => {
@@ -140,12 +151,14 @@ export function createSubagentProgress({
   };
 
   const wait = (): { waitingOn: number; background?: BackgroundWait } => {
+    const busy =
+      mainWorks !== false && (ownOpen > 0 || (waitsOpen === 0 && (mainWorks ?? seemsToWork)));
     if (background) {
       const sleeping = background.wakesAt === undefined ? 0 : 1;
-      const waitingOn = ownOpen > 0 ? 0 : background.agents + background.tasks + sleeping;
+      const waitingOn = busy ? 0 : background.agents + background.tasks + sleeping;
       return { waitingOn, background };
     }
-    return { waitingOn: ownOpen > 0 ? 0 : working.size };
+    return { waitingOn: busy ? 0 : working.size };
   };
 
   return {
@@ -155,7 +168,7 @@ export function createSubagentProgress({
         ...reported(output),
         ...backgroundTaskEvent(output, storable),
       ];
-      countOwn(output);
+      noteMain(output);
       noteBackground(output);
       const content = wait();
       const key = JSON.stringify(content);

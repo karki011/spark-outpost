@@ -127,7 +127,7 @@ index 0000000000000000000000000000000000000000..26636fac4577f529ac7094403bded760
 +    return { continue: true, hookSpecificOutput: { hookEventName, additionalContext: text } };
 +}
 diff --git a/dist/v1/acp-agent.js b/dist/v1/acp-agent.js
-index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4c6e2c0ce 100644
+index fb29aaab98dd114c31a875aa657b16af8cb59958..2cf3f678bffca2c5d5987b01c953a736948e09cb 100644
 --- a/dist/v1/acp-agent.js
 +++ b/dist/v1/acp-agent.js
 @@ -1,3 +1,4 @@
@@ -135,7 +135,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4
  import { agent as acpAgent, methods, RequestError, } from "@agentclientprotocol/sdk/unstable";
  import { getSessionMessages, listSessions, query, } from "@anthropic-ai/claude-agent-sdk";
  import { GOAL_ACTIONS, GOAL_CONTROL_METHOD, GOAL_EXTENSION_VERSION, goalUpdateFromPrompt, parseGoalRequest, toGoalSnapshot, } from "./goal-extension.js";
-@@ -4105,6 +4106,7 @@ export class ClaudeAcpAgent {
+@@ -4096,6 +4097,7 @@ export class ClaudeAcpAgent {
                                      this.logger.log(`Ignoring task_progress for task ${message.task_id} from earlier run ${message.run_id}`);
                                      break;
                                  }
@@ -143,7 +143,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4
                                  await asyncTasks.taskProgress({
                                      task_id: message.task_id,
                                      description: message.description,
-@@ -4185,6 +4187,8 @@ export class ClaudeAcpAgent {
+@@ -4176,6 +4178,8 @@ export class ClaudeAcpAgent {
                                  // from it, so its registry entry can be dropped.
                                  await subagents.finishTask(message.task_id, message.status, sendUpdate, message.tool_use_id, {
                                      reason: message.reason,
@@ -152,7 +152,21 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4
                                      foreground: session.liveBackgroundTasks.get(message.task_id)?.backgrounded === false,
                                  });
                                  await asyncTasks.taskNotification({
-@@ -5629,7 +5633,13 @@ export class ClaudeAcpAgent {
+@@ -4646,9 +4650,10 @@ export class ClaudeAcpAgent {
+                                             amount: message.total_cost_usd,
+                                             currency: "USD",
+                                         },
+-                                        ...(message.origin && {
+-                                            _meta: { "_claude/origin": message.origin },
+-                                        }),
++                                        _meta: {
++                                            ...(message.origin && { "_claude/origin": message.origin }),
++                                            "_spark/waitingSteers": session.activeTurn?.steeredEchoes?.size ?? 0,
++                                        },
+                                     }),
+                                 });
+                             }
+@@ -5617,7 +5622,13 @@ export class ClaudeAcpAgent {
                          // With partial messages on, the SDK sends this before the turn's
                          // first assistant frame, while there is no usage yet to send it with.
                          if (lastAssistantTotalUsage === null) {
@@ -167,7 +181,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4
                          }
                          else {
                              await sendUpdate({
-@@ -7465,7 +7475,7 @@ export class ClaudeAcpAgent {
+@@ -7453,7 +7464,7 @@ export class ClaudeAcpAgent {
              await session.nativeSubagentRuntime
                  ?.reportConfiguration(input.agent_id, options)
                  .catch((error) => this.logger.error(`Session ${sessionId}: failed to report subagent configuration: ${error}`));
@@ -176,7 +190,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4
          };
      }
      canUseTool(sessionId) {
-@@ -9547,6 +9557,8 @@ export function v1AgentApp(logger, onAgent) {
+@@ -9535,6 +9546,8 @@ export function v1AgentApp(logger, onAgent) {
      ofRootSession("rewind", (ctx) => agent.airRewindSession(ctx.params)))
          // Before `session/prompt`, as `_session/rewind` is.
          .onRequest(methods.agent.session.rewind, ofRootSession("rewind", (ctx) => agent.rewindSession(ctx.params)))
@@ -186,7 +200,7 @@ index 593f9b63a57ed4fd0fab522f3a5706a40014a703..dc6e5b3b71e41214adcac0ee131893b4
          .onNotification(methods.agent.session.cancel, (ctx) => agent.cancel(ctx.params))
          .onRequest(STEER_METHOD, { parse: parseSteerRequest }, (ctx) => agent.steer(ctx.params))
 diff --git a/dist/v2/agent.js b/dist/v2/agent.js
-index 3a5cb3e20643f61ee706d4aef678736cc04690bc..1ac31683d3080cde8c2debac06ba9db6e5785814 100644
+index 368c709ba860842bbe2a06407a270017b7690ccd..8e432aada4d98e9cd2ac3c5729d5f7134199469a 100644
 --- a/dist/v2/agent.js
 +++ b/dist/v2/agent.js
 @@ -9,6 +9,7 @@
@@ -206,7 +220,7 @@ index 3a5cb3e20643f61ee706d4aef678736cc04690bc..1ac31683d3080cde8c2debac06ba9db6
          .onRequest(v2.methods.agent.session.prompt, ({ params, signal }) => agent.prompt(params, signal))
          .onRequest(v2.methods.agent.terminal.cancel, ({ params }) => agent.cancelItem(params.sessionId, { terminalId: params.terminalId }))
          .onRequest(v2.methods.agent.toolCall.cancel, ({ params }) => agent.cancelItem(params.sessionId, { toolCallId: params.toolCallId }))
-@@ -1147,8 +1150,14 @@ class V2Agent {
+@@ -1138,8 +1141,14 @@ class V2Agent {
              ...(request.additionalDirectories ?? []),
          ];
          const session = new V2Session(sessionId, request.cwd, request.additionalDirectories ?? [], this, input, perTaskStopAffordance, additionalDirectories, sessionAdapterOptions(params));
@@ -262,7 +276,7 @@ index 51396b5eb2d031d0077bda1b89f2e78ac65658d4..c7dd76eaf7c70c4f99de23a4ac4a6ad7
                  }
                  this.output.assistant(message);
 diff --git a/package.json b/package.json
-index 51c1e5b0d542f73451821c096ce03a2d9ca4e0f9..7548bb370b8115a1c8543d1b68215d7ad09f106e 100644
+index 9301d6c3075e76a2bd8d8579991b6ff10b2fd986..977dc5ee7d881dac75c3d41c43994f10793e2642 100644
 --- a/package.json
 +++ b/package.json
 @@ -16,7 +16,8 @@

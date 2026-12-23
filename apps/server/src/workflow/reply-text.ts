@@ -48,6 +48,7 @@ export function createReplyText(
   let redaction = createRedactionFilter(secrets);
   let titles = hideTitle ? createTitleFilter() : null;
   const phases = new Map<string, MessagePhase | undefined>();
+  const pending = () => redaction.pending() + (titles?.pending() ?? 0);
   const clean = (delta: string) => (titles ? titles.push(delta) : delta);
   let lastWork: Promise<unknown> = Promise.resolve();
   const inTurn = <Result>(work: () => Promise<Result>): Promise<Result> => {
@@ -67,7 +68,7 @@ export function createReplyText(
       text = '';
       let first = true;
       for (const [id, raw] of agentTexts) {
-        const starts = reply.mark(phases.get(id), reply.soFar().held);
+        const starts = reply.mark(phases.get(id), pending());
         if (!first) titles?.endMessage(redaction.pending());
         if (starts) titles?.startMessage(redaction.pending());
         text += clean(redaction.push((first ? '' : MESSAGE_SEPARATOR) + raw));
@@ -81,13 +82,19 @@ export function createReplyText(
       }
       return;
     }
-    const starts = reply.mark(output.phase, reply.soFar().held);
+    const starts = reply.mark(output.phase, pending());
     if (output.newMessage) titles?.endMessage(redaction.pending());
     if (starts) titles?.startMessage(redaction.pending());
     await reply.say(clean(redaction.push(output.delta)));
   };
   const reply: ReplyText = {
-    soFar: () => ({ shown: text, held: redaction.pending() + (titles?.pending() ?? 0) }),
+    soFar() {
+      const fromTitle = titles?.heldFromTitle() ?? 0;
+      return {
+        shown: text,
+        held: fromTitle > 0 ? (titles?.pending() ?? 0) - fromTitle : pending(),
+      };
+    },
     releaseWord: () => inTurn(() => reply.say(clean(redaction.releaseWord()))),
     flush: () => inTurn(() => reply.say(clean(redaction.finish()))),
     async endTitle() {

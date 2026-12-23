@@ -129,6 +129,7 @@ describe('annotation API', () => {
       id: randomUUID(),
       content: 'Then run the migration first, then deploy',
     }).expect(201);
+    await t.db.query(`UPDATE runs SET status = 'succeeded' WHERE id = $1`, [first.body.run.id]);
     const annotation = comment(first.body.message.id as string, '  Is this safe?  ');
     const sent = await post(`/api/conversations/${conversationId}/messages`, {
       id: randomUUID(),

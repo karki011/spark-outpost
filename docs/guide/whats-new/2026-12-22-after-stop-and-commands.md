@@ -1,0 +1,1 @@
+change: A message you send right after **Stop** now starts the next turn; before, it could stay queued as paused. A command such as `/context` sent while the agent works or waits now runs when the turn ends; before, it could reach Claude as plain text.

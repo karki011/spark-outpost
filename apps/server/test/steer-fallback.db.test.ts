@@ -2,15 +2,18 @@ import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import { EventType, SUBAGENTS_ACTIVITY, type RunEvent } from '@spark-outpost/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { addToQueue, listQueue } from '../src/persistence/chat-queue.ts';
+import { addToQueue, editQueued, listQueue } from '../src/persistence/chat-queue.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
 import { handQueueToWaitingTurn } from '../src/persistence/queue-handoff.ts';
+import { SESSION_CLOSE_REASONS } from '../src/persistence/provider-sessions.ts';
 import { setSparkPaused } from '../src/persistence/spark-pause.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
+import { requestCancel } from '../src/persistence/runs.ts';
 import { appendRunEvent } from '../src/persistence/run-events.ts';
 import { openMemberInbox } from '../src/workflow/member-inbox.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
-import { createTestDb, startChat, type TestDb } from './support.ts';
+import { duringUnsavedStop, untilBlockedBy } from './lock-support.ts';
+import { connectCliProvider, createTestDb, startChat, type TestDb } from './support.ts';
 
 let t: TestDb;
 const target = async () => ({ provider: 'fake' });
@@ -36,6 +39,27 @@ async function waitingTurn() {
   const lease = (await claimNextJob(t.db, 30))!;
   await appendRunEvent(t.db, lease, waitingOn(1), { transition: { status: 'running' } });
   return { ...chat, lease };
+}
+
+async function offerCommands(
+  conversationId: string,
+  { closeReason = null as string | null, provider = 'fake', name = 'context' } = {},
+) {
+  await t.db.query(
+    `INSERT INTO provider_sessions
+       (id, conversation_id, provider, agent_key, session_id, cwd, settings_hash, available_commands,
+        closed_at, close_reason)
+     VALUES ($1, $2, $6::text, 'chat:' || $6::text, $3, '/work', 'h', $4::jsonb,
+       CASE WHEN $5::text IS NULL THEN NULL ELSE now() END, $5)`,
+    [
+      randomUUID(),
+      conversationId,
+      randomUUID(),
+      JSON.stringify([{ name, description: '', hint: null }]),
+      closeReason,
+      provider,
+    ],
+  );
 }
 
 async function queued(conversationId: string, content: string) {
@@ -65,6 +89,91 @@ describe('queued messages while the agent only waits', () => {
     expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [bounced])).toEqual([]);
   });
 
+  it('keeps a command, and what was written after it, for the end of the turn', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId);
+    const first = await queued(conversationId, 'First');
+    const command = await queued(conversationId, '/context');
+    await queued(conversationId, 'After');
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([first]);
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
+
+    expect(await sendNow(t.db, conversationId, { id: command }, target)).toBe('queued');
+    const sent = { id: randomUUID(), content: '/context' };
+    expect(await sendNow(t.db, conversationId, sent, target)).toBe('queued');
+    expect(await contents(conversationId)).toEqual(['/context', 'After', '/context']);
+    expect(await getMemberMessage(t.db, sent.id)).toBeNull();
+  });
+
+  it('holds /plan and blocked commands whatever the agent offers, and no command of a session that was closed', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId, { closeReason: SESSION_CLOSE_REASONS.fresh });
+    const plan = { id: randomUUID(), content: '/plan add search' };
+    expect(await sendNow(t.db, conversationId, plan, target)).toBe('queued');
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
+    const clear = { id: randomUUID(), content: '/clear' };
+    expect(await sendNow(t.db, conversationId, clear, target)).toBe('queued');
+    const gone = { id: randomUUID(), content: '/context' };
+    expect(await sendNow(t.db, conversationId, gone, target)).toBe('steering');
+  });
+
+  it('goes by the commands of the agent that runs, not the one picked for the next turn', async () => {
+    const { conversationId } = await waitingTurn();
+    await offerCommands(conversationId);
+    await connectCliProvider(t, 'claude');
+    await offerCommands(conversationId, { provider: 'claude', name: 'review' });
+    const running = { id: randomUUID(), content: '/context' };
+    expect(await sendNow(t.db, conversationId, running, target)).toBe('queued');
+    const next = { id: randomUUID(), content: '/review this' };
+    expect(await sendNow(t.db, conversationId, next, target)).toBe('steering');
+  });
+
+  it('hands over a message that starts with a path, not a command', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId);
+    const path = await queued(conversationId, '/tmp is full, can you check?');
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([path]);
+    const now = { id: randomUUID(), content: '/tmp is still full' };
+    expect(await sendNow(t.db, conversationId, now, target)).toBe('steering');
+  });
+
+  it('leaves the queue alone once the user stopped the turn', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await queued(conversationId, 'Typed before');
+    await requestCancel(t.db, runId);
+    expect(await handQueueToWaitingTurn(t.db, conversationId, runId, [])).toEqual([]);
+    expect(await contents(conversationId)).toEqual(['Typed before']);
+  });
+
+  it('leaves the queue alone when a Stop is still being saved', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await queued(conversationId, 'Typed');
+    await duringUnsavedStop(t, runId, async (stopSaved) => {
+      const handed = handQueueToWaitingTurn(t.db, conversationId, runId, []);
+      await stopSaved();
+      expect(await handed).toEqual([]);
+    });
+    expect(await contents(conversationId)).toEqual(['Typed']);
+  });
+
+  it('keeps a message that an edit turns into a command during the handoff', async () => {
+    const { conversationId, runId } = await waitingTurn();
+    await offerCommands(conversationId);
+    const id = await queued(conversationId, 'Plain');
+    const editor = await t.db.connect();
+    try {
+      await editor.query('BEGIN');
+      await editQueued(editor, conversationId, id, '/context');
+      const handed = handQueueToWaitingTurn(t.db, conversationId, runId, []);
+      await untilBlockedBy(t, editor);
+      await editor.query('COMMIT');
+      expect(await handed).toEqual([]);
+    } finally {
+      editor.release();
+    }
+    expect(await contents(conversationId)).toEqual(['/context']);
+  });
+
   it('never stops the turn for a queued message the agent could not take', async () => {
     const { conversationId, runId, lease } = await waitingTurn();
     const id = await queued(conversationId, 'Typed');
@@ -75,13 +184,16 @@ describe('queued messages while the agent only waits', () => {
       pollMs: 10,
       append: async () => null,
     });
+    let asked = 0;
     inbox.attach(async () => {
       await appendRunEvent(t.db, lease, waitingOn(0));
+      asked += 1;
       return false;
     });
     try {
+      await expect.poll(() => asked).toBe(1);
       await expect.poll(() => contents(conversationId)).toEqual(['Typed']);
-      expect(await getMemberMessage(t.db, id)).toBeNull();
+      await expect.poll(() => getMemberMessage(t.db, id)).toBeNull();
       const { rows } = await t.db.query<{ asked: Date | null }>(
         'SELECT cancel_requested_at AS asked FROM runs WHERE id = $1',
         [runId],

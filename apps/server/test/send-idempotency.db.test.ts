@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { listQueue } from '../src/persistence/chat-queue.ts';
 import { createTestApp, LOCAL_HEADERS, ORIGIN } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
 
@@ -62,12 +63,14 @@ describe('sending the same message more than once', () => {
   it('keeps messages with different keys apart', async () => {
     const chat = randomUUID();
 
-    await Promise.all([
-      sendMessage(chat, { id: randomUUID(), content: 'open PR' }).expect(201),
-      sendMessage(chat, { id: randomUUID(), content: 'open pr' }).expect(201),
+    const sent = await Promise.all([
+      sendMessage(chat, { id: randomUUID(), content: 'open PR' }),
+      sendMessage(chat, { id: randomUUID(), content: 'open pr' }),
     ]);
 
-    expect(await counts(chat)).toEqual({ messages: 2, runs: 2, jobs: 2 });
+    expect(sent.map((response) => response.status).sort()).toEqual([201, 202]);
+    expect(await counts(chat)).toEqual({ messages: 1, runs: 1, jobs: 1 });
+    expect(await listQueue(t.db, chat)).toHaveLength(1);
   });
 
   it('refuses to reuse a key for different text', async () => {

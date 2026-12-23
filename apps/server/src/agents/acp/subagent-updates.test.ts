@@ -361,6 +361,19 @@ describe('sub-agent updates', () => {
     });
   });
 
+  it("does not report the end of a sub-agent's message as the end of the main agent's", () => {
+    const { spawn, send } = harness();
+    spawn('root', 'a');
+    const ended = {
+      sessionUpdate: 'agent_message_chunk',
+      messageId: 'm1',
+      content: { type: 'text', text: 'Done.' },
+      _meta: { codex: { messageEnded: true } },
+    };
+    expect(send('a', ended)).toEqual([]);
+    expect(kinds(send('root', ended))).toContain('message_ended');
+  });
+
   it('keeps no summary for a sub-agent that delivered a report, also when it arrives later', () => {
     const { spawn, send } = harness();
     spawn('root', 'a');

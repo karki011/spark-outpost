@@ -6,6 +6,7 @@ import {
   canSendNow,
   inOrder,
   movedIds,
+  pausedTag,
   queueMode,
   queueNote,
   queuedItem,
@@ -17,6 +18,8 @@ function item(id: string, position: number): QueuedMessage {
 }
 
 const items = [item('a', 1), item('b', 2), item('c', 3)];
+
+const KNOWN = [{ name: 'context' }];
 
 describe('queue model', () => {
   it('waits while a turn runs, sends next after a success, and pauses after a stop or failure', () => {
@@ -37,6 +40,24 @@ describe('queue model', () => {
     expect(queueNote('waiting', 1)).toBe('Sends when this turn ends');
     expect(queueNote('waiting', 3)).toBe('Send in order when this turn ends');
     expect(queueNote('paused', 2)).toMatch(/^Paused because the last turn stopped/);
+  });
+
+  it('keeps saying what a Stop paused, also once later turns go on', () => {
+    const paused = { ...item('a', 1), paused: true };
+    const resume = 'Paused because you stopped a turn. Send one now to go on.';
+    expect(stripNote('waiting', [paused])).toBe(resume);
+    expect(stripNote('next', [paused])).toBe(resume);
+    expect(stripNote('agent-waits', [paused])).toBe(resume);
+    expect(stripNote('waiting', [paused, item('b', 2)])).toBe(
+      'Sends when this turn ends · 1 paused',
+    );
+    expect(stripNote('agent-waits', [paused, item('b', 2)])).toBe(
+      'Sends to the agent while it waits · 1 paused',
+    );
+    expect(stripNote('paused', [paused])).toMatch(/^Paused because the last turn stopped/);
+    expect(pausedTag(paused, 'waiting')).toBe('Paused');
+    expect(pausedTag(paused, 'paused')).toBeNull();
+    expect(pausedTag(item('b', 2), 'waiting')).toBeNull();
   });
 
   it('moves one message up or down and refuses to move past either end', () => {
@@ -60,8 +81,22 @@ describe('queue model', () => {
     expect(canEdit({ ...item('a', 1), origin: 'chat' })).toBe(false);
     expect(canEdit({ ...item('a', 1), origin: 'workflow' })).toBe(false);
     expect(authorTag({ ...item('a', 1), origin: 'workflow' })).toBe('Workflow report');
-    expect(canSendNow(item('a', 1))).toBe(true);
-    expect(canSendNow({ ...item('a', 1), origin: 'chat' })).toBe(false);
+    expect(canSendNow(item('a', 1), 'waiting', KNOWN)).toBe(true);
+    expect(canSendNow({ ...item('a', 1), origin: 'chat' }, 'waiting', KNOWN)).toBe(false);
+  });
+
+  it('keeps a command for the end of the turn, since no agent runs one in the middle', () => {
+    const command = { ...item('a', 1), content: '/context' };
+    expect(canSendNow(command, 'waiting', KNOWN)).toBe(false);
+    expect(canSendNow(command, 'agent-waits', KNOWN)).toBe(false);
+    expect(canSendNow(command, 'paused', KNOWN)).toBe(true);
+    expect(canSendNow({ ...command, content: '/tmp is full' }, 'waiting', KNOWN)).toBe(true);
+    expect(canSendNow({ ...command, content: '/plan add search' }, 'waiting', [])).toBe(false);
+    expect(canSendNow({ ...command, content: '/clear' }, 'waiting', [])).toBe(false);
+    expect(stripNote('agent-waits', [command], false, KNOWN)).toBe('Sends when this turn ends');
+    expect(stripNote('agent-waits', [item('b', 1), command], false, KNOWN)).toBe(
+      'Sends to the agent while it waits',
+    );
   });
 
   it('adds a new message after the last one', () => {

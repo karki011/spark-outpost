@@ -13,6 +13,7 @@ export type AgentCommand = z.infer<typeof agentCommandSchema>;
 export const agentCommandsResponseSchema = z.object({
   provider: z.string().nullable(),
   commands: z.array(agentCommandSchema),
+  turnCommands: z.array(agentCommandSchema),
 });
 export type AgentCommandsResponse = z.infer<typeof agentCommandsResponseSchema>;
 
@@ -66,6 +67,20 @@ const BLOCKED_AGENT_COMMANDS: Readonly<Record<string, string>> = {
 
 export function commandKey(name: string): string {
   return name.trim().replace(/^\//, '').toLowerCase();
+}
+
+const FIRST_WORD = /^\s*\/(\S+)/;
+
+export function startsWithCommand(
+  text: string,
+  commands: readonly Pick<AgentCommand, 'name'>[],
+): boolean {
+  const name = FIRST_WORD.exec(text)?.[1];
+  if (name === undefined) return false;
+  const key = commandKey(name);
+  return (
+    blockedReason(name) !== null || commands.some((command) => commandKey(command.name) === key)
+  );
 }
 
 export function blockedReason(name: string): string | null {

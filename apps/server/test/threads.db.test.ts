@@ -7,7 +7,7 @@ import type {
   ThreadsResponse,
 } from '@spark-outpost/contracts';
 import { deleteConversation } from '../src/persistence/conversation-actions.ts';
-import { pruneEmptyConversations } from '../src/persistence/conversations.ts';
+import { pruneEmptyConversations } from '../src/persistence/empty-conversations.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import {
   ALREADY_A_THREAD,

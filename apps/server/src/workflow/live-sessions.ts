@@ -4,6 +4,7 @@ import type { LiveSessions, Provider } from '../providers/provider.ts';
 import type { ResolveTarget } from './queue-drain.ts';
 
 export interface LiveSessionWatch {
+  startWaitingCycles(): Promise<void>;
   sweep(): Promise<void>;
   workdirs(): string[];
   closeAll(): Promise<void>;
@@ -34,14 +35,20 @@ export function watchLiveSessions(
   for (const [provider, sessions] of watched) {
     sessions.onCycle((conversationId) => void tryCycle(provider, conversationId));
   }
+  const startWaitingCycles = async () => {
+    for (const [provider, sessions] of watched) {
+      for (const conversationId of sessions.waiting()) await tryCycle(provider, conversationId);
+    }
+  };
   return {
+    startWaitingCycles,
     async sweep() {
-      for (const [provider, sessions] of watched) {
+      for (const [, sessions] of watched) {
         for (const conversationId of await closedChats(db, sessions.conversations())) {
           await sessions.close(conversationId);
         }
-        for (const conversationId of sessions.waiting()) await tryCycle(provider, conversationId);
       }
+      await startWaitingCycles();
     },
     workdirs: () => watched.flatMap(([, sessions]) => sessions.workdirs()),
     async closeAll() {

@@ -22,6 +22,7 @@ function item(overrides: Partial<QueuedMessage> = {}): QueuedMessage {
 function chatQueue(overrides: Partial<ChatQueue> = {}): ChatQueue {
   return {
     items: [item()],
+    commands: [],
     add: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn().mockResolvedValue(undefined),
     remove: vi.fn(),

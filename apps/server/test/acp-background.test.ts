@@ -35,14 +35,19 @@ const writingUp = createAcpProvider({
   cancelGraceMs: 2_000,
   writeUpMs: 1_500,
 });
+const holding = createAcpProvider({
+  definition: { ...agentDefinitions.claude, id: 'zai', name: 'Fake', ...FAKE_AGENT_MODES },
+  launch,
+  cancelGraceMs: 2_000,
+});
 const impatient = createAcpProvider({
-  definition: { ...agentDefinitions.claude, name: 'Fake', ...FAKE_AGENT_MODES },
+  definition: { ...agentDefinitions.claude, id: 'zai', name: 'Fake', ...FAKE_AGENT_MODES },
   launch,
   cancelGraceMs: 2_000,
   holdCeilingMs: 700,
 });
 const unwaiting = createAcpProvider({
-  definition: { ...agentDefinitions.claude, name: 'Fake', ...FAKE_AGENT_MODES },
+  definition: { ...agentDefinitions.claude, id: 'zai', name: 'Fake', ...FAKE_AGENT_MODES },
   launch,
   cancelGraceMs: 2_000,
   holdCeilingMs: 0,
@@ -166,10 +171,71 @@ describe(
         return { steering, offer };
       }
 
+      const lastTokens = (outputs: readonly ProviderOutput[]) =>
+        outputs.filter((output) => output.kind === 'tokens').at(-1)?.tokens.total;
+      const timesAnswered = (outputs: readonly ProviderOutput[]) =>
+        replyText(outputs).match(/prompt=Any news\?/g)?.length ?? 0;
+
+      it('gives Claude the message at once during a tool call, and one answer covers both', async () => {
+        const sent: SteerOutcome[] = [];
+        const { steering, offer } = steeringInto(sent);
+        const outputs = await collect('#ownfollowup', {
+          steering,
+          onOutput: (output) => {
+            if (output.kind === 'tool_started') void delay(30).then(() => offer('Any news?'));
+          },
+        });
+
+        expect(sent).toEqual([true]);
+        expect(replyText(outputs)).toContain('FIRST-DONE.');
+        expect(timesAnswered(outputs)).toBe(1);
+        expect(lastTokens(outputs)).toBe(280);
+      });
+
+      it.each([
+        ['while Claude writes its answer', 50],
+        ['just before Claude finishes', 390],
+      ])('sends it at once %s, and counts both answers', async (_when, wait) => {
+        const sent: SteerOutcome[] = [];
+        const { steering, offer } = steeringInto(sent);
+        let asked = false;
+        const outputs = await collect('#ownfollowup #longanswer', {
+          steering,
+          onOutput: (output) => {
+            const writes = output.kind === 'text_delta' && output.delta.includes('FIRST-DONE.');
+            if (!writes || asked) return;
+            asked = true;
+            void delay(wait).then(() => offer('Any news?'));
+          },
+        });
+
+        expect(sent).toEqual([true]);
+        expect(timesAnswered(outputs)).toBe(1);
+        expect(lastTokens(outputs)).toBe(460);
+      });
+
+      it('ends as stopped when the user stops after sending it', async () => {
+        const sent: SteerOutcome[] = [];
+        const { steering, offer } = steeringInto(sent);
+        const outputs = await collect('#ownfollowup', {
+          steering,
+          onOutput: (output, controller) => {
+            if (output.kind !== 'tool_started') return;
+            void delay(30)
+              .then(() => offer('Any news?'))
+              .then(() => controller.abort());
+          },
+        });
+
+        expect(sent).toEqual([true]);
+        expect(replyText(outputs)).not.toContain('FIRST-DONE.');
+      });
+
       it('holds the message until the follow-up ends and keeps the follow-up reply', async () => {
         const sent: SteerOutcome[] = [];
         const { steering, offer } = steeringInto(sent);
         const outputs = await collect('#ownfollowup', {
+          provider: holding,
           steering,
           onOutput: (output) => {
             if (output.kind !== 'tool_started') return;
@@ -189,6 +255,7 @@ describe(
         const sent: SteerOutcome[] = [];
         const { steering, offer } = steeringInto(sent);
         const outputs = await collect('#ownfollowup', {
+          provider: holding,
           steering,
           onOutput: (output, controller) => {
             if (output.kind !== 'tool_started') return;
@@ -206,6 +273,7 @@ describe(
         const { steering, offer } = steeringInto(sent);
         let claims = 0;
         const outputs = await collect('#ownfollowup', {
+          provider: holding,
           steering,
           inbox: {
             take: async () => {

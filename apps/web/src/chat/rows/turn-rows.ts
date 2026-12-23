@@ -8,7 +8,7 @@ import {
   type BrowserShot,
   type StepDiff,
 } from '@spark-outpost/contracts';
-import { placeAt, sentenceSafe, stepAt, steerPlace } from './row-placement.ts';
+import { placeAt, rowAt, sentenceSafe, stepAt, steerPlace } from './row-placement.ts';
 import type { TextAnchor } from '../../browser/shot-order.ts';
 import type { AgentTerminalView } from '../commands/agent-terminal-model.ts';
 import type { CommandView } from '../commands/command-model.ts';
@@ -303,19 +303,19 @@ function placedItems(input: TurnRowInput): Placed[] {
     }),
     ...commands.map((command): Placed => ({
       kind: 'item',
-      at: placeAt(text, command),
+      at: rowAt(text, command),
       time: Date.parse(command.startedAt),
       item: { kind: 'command', key: `command-${command.id}`, command },
     })),
     ...shots.map((shot): Placed => ({
       kind: 'shot',
-      at: placeAt(text, shot),
+      at: rowAt(text, shot),
       time: Date.parse(shot.createdAt),
       shot,
     })),
     ...terminals.map((terminal): Placed => ({
       kind: 'terminal',
-      at: placeAt(text, terminal),
+      at: rowAt(text, terminal),
       time: Date.parse(terminal.startedAt),
       terminal,
     })),

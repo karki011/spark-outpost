@@ -8,7 +8,7 @@ import {
 } from '../src/persistence/chat-settings.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { createTestApp, ORIGIN, LOCAL_HEADERS } from './app-support.ts';
-import { connectCliProvider, createTestDb, type TestDb } from './support.ts';
+import { connectCliProvider, createTestDb, type TestDb, finishTurns } from './support.ts';
 
 let t: TestDb;
 let app: ReturnType<typeof createTestApp>;
@@ -54,6 +54,7 @@ describe('fast mode per chat', () => {
   }
 
   const configOf = async (id: string) => {
+    await finishTurns(t, id);
     const sent = await send('post', `/api/conversations/${id}/messages`, {
       id: randomUUID(),
       content: 'Hi',

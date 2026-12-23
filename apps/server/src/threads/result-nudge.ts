@@ -4,6 +4,7 @@ import { chatTurn } from '../persistence/chat-turns.ts';
 import { sendInTransaction } from '../persistence/conversations.ts';
 import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
+import { PAUSED_BY_STOP } from '../persistence/queue-pause.ts';
 import { chatSparkPaused } from '../persistence/spark-pause.ts';
 import {
   countNudge,
@@ -39,7 +40,8 @@ export async function freeForNudge(db: Queryable, conversationId: string): Promi
     `SELECT c.archived_at IS NOT NULL AS archived,
        EXISTS (SELECT 1 FROM runs WHERE conversation_id = c.id AND ${chatTurn()}
                AND status IN ('queued', 'running', 'awaiting_approval')) AS busy,
-       EXISTS (SELECT 1 FROM chat_queue q WHERE q.conversation_id = c.id) AS waiting
+       EXISTS (SELECT 1 FROM chat_queue q
+               WHERE q.conversation_id = c.id AND NOT ${PAUSED_BY_STOP}) AS waiting
      FROM conversations c WHERE c.id = $1`,
     [conversationId],
   );

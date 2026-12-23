@@ -10,6 +10,7 @@ import { withTransaction, type Db, type Queryable } from './db.ts';
 import { notFollowUp } from './chat-turns.ts';
 import type { Lease } from './jobs.ts';
 import { holdsLease } from './run-events.ts';
+import { RUN_SIGNAL_CHANNEL } from './run-signals.ts';
 
 interface MemberMessageRow {
   id: string;
@@ -74,8 +75,10 @@ export async function insertMemberMessage(
   message: NewMemberMessage,
 ): Promise<MemberMessage> {
   await db.query(
-    `INSERT INTO member_messages (id, conversation_id, run_id, body, urgency, status, message_id, attachment_ids, annotations)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING`,
+    `WITH inserted AS (
+       INSERT INTO member_messages (id, conversation_id, run_id, body, urgency, status, message_id, attachment_ids, annotations)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING RETURNING run_id
+     ) SELECT pg_notify('${RUN_SIGNAL_CHANNEL}', run_id::text) FROM inserted`,
     [
       message.id,
       message.conversationId,
