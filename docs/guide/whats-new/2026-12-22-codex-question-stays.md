@@ -1,0 +1,1 @@
+change: A question from Codex stays open until you answer it, skip it or stop the chat, and Codex gets your answer. Before, the card could close about a second after it opened, when Codex ended its turn.

@@ -19,9 +19,15 @@ export interface CodexCall {
   params: Record<string, unknown>;
 }
 
+interface AskedQuestion {
+  params: Record<string, unknown>;
+  answer(result: object): void;
+}
+
 export interface CodexAdapter {
   sessionId: string;
   updates: Record<string, unknown>[];
+  asked: AskedQuestion[];
   request(method: string, params: object): Promise<Record<string, unknown>>;
   notify(method: string, params: object): void;
   calls(method: string): Promise<CodexCall[]>;
@@ -56,13 +62,17 @@ export async function startCodexAdapter(env: Record<string, string> = {}): Promi
   child.stderr.resume();
   const waiting = new Map<number, (message: Message) => void>();
   const updates: Record<string, unknown>[] = [];
+  const asked: AskedQuestion[] = [];
   const send = (message: object) =>
     child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
   createInterface({ input: child.stdout }).on('line', (line) => {
     const message = JSON.parse(line) as Message;
     if (message.method === 'session/update') updates.push(message.params!.update!);
     else if (message.method === undefined) waiting.get(message.id as number)?.(message);
-    else if (message.id !== undefined) send({ id: message.id, result: {} });
+    else if (message.method === 'elicitation/create') {
+      const { id, params = {} } = message;
+      asked.push({ params, answer: (result) => void send({ id, result }) });
+    } else if (message.id !== undefined) send({ id: message.id, result: {} });
   });
   let next = 0;
   const request: CodexAdapter['request'] = (method, params) => {
@@ -76,11 +86,15 @@ export async function startCodexAdapter(env: Record<string, string> = {}): Promi
     send({ id, method, params });
     return reply;
   };
-  await request('initialize', { protocolVersion: 1, clientCapabilities: {} });
+  await request('initialize', {
+    protocolVersion: 1,
+    clientCapabilities: { elicitation: { form: {} } },
+  });
   const session = await request('session/new', { cwd: dir, mcpServers: [] });
   return {
     sessionId: String(session.sessionId),
     updates,
+    asked,
     request,
     notify: (method, params) => void send({ method, params }),
     calls: async (method) =>

@@ -65,6 +65,15 @@ function startTurn(params: Record<string, unknown>) {
   notify('turn/started', { threadId, turn: turn(id, 'inProgress') });
   const text = textOf(params);
   if (text.startsWith('#wait')) return id;
+  if (text.startsWith('#ask') || process.env.FAKE_CODEX_ASKS === String(turns)) {
+    const questions = [{ title: 'Which store?', options: ['Redis', 'Postgres'] }];
+    const asked = { type: 'agentMessage', id: 'asked', text: '', delivery: 'async', questions };
+    setTimeout(() => {
+      item(id, asked);
+      if (!text.startsWith('#ask and work')) complete(id, 'completed');
+    }, 20);
+    return id;
+  }
   const answer = { type: 'agentMessage', id: `answer-${id}`, text: `answered ${id}`, phase: null };
   setTimeout(() => {
     notify('item/started', { threadId, turnId: id, item: { ...answer, text: '' }, startedAtMs: 0 });
@@ -130,6 +139,10 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   if (!method) return;
   appendFileSync(process.env.FAKE_CODEX_LOG!, `${JSON.stringify({ method, params })}\n`);
   if (id === undefined) return;
+  if (method === 'turn/steer' && open === null) {
+    send({ id, error: { code: -32600, message: 'no active turn to steer' } });
+    return;
+  }
   if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL) {
     send({ id, error: { code: -32600, message: 'refused' } });
     return;
