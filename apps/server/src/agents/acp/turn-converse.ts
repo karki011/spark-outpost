@@ -292,14 +292,12 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
       standing,
       continued,
       keepsFirstPrompt(definition),
-      compactions > 0,
+      compactions.size > 0,
     );
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);
-    const markTold = markToldCompactions(
-      blocks && carriesChangedInstructions(told) ? compactions : 0,
-    );
+    const toldIds = blocks && carriesChangedInstructions(told) ? compactions : new Set<string>();
     await turn.modeRequests?.settled();
     if (signal.aborted) {
       stopRequests();
@@ -332,7 +330,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         flagsRails: gates.doing !== null,
         webReads: createWebReadWatch(),
         backgroundPulls: connection.backgroundPulls,
-        push: (outputs) => push(markTold(outputs)),
+        push: (outputs) => push(markToldCompactions(outputs, toldIds)),
       }),
       background: connection.background,
       steers: steeringSupported(init),

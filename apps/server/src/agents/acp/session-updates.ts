@@ -443,7 +443,7 @@ export function createUpdateMapper(agentName = 'The agent', checksWindow = false
         case 'compaction_update': {
           const seen = compactionLine(update);
           if (seen.line === COMPACTED_LINE) worked = true;
-          const outputs = compactionOutputs(seen);
+          const outputs = compactionOutputs(seen, update.compactionId);
           return outputs.length > 0 ? [...stopThinking(), ...outputs] : [];
         }
         case 'available_commands_update':

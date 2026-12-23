@@ -414,7 +414,7 @@ export type ProviderOutput =
     }
   | { kind: 'artifact_link'; conversationId: string; artifactId: string }
   | { kind: 'commands'; commands: AgentCommand[] }
-  | { kind: 'compacted'; told?: boolean }
+  | { kind: 'compacted'; compactionId: string; told?: boolean }
   | { kind: 'instructions'; files: string[] }
   | { kind: 'rail_flag'; flag: ObservedRail }
   | { kind: 'secret_read'; paths: string[] }

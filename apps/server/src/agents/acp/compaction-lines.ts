@@ -18,25 +18,25 @@ interface CompactionSeen {
 
 const NOTHING: CompactionSeen = { started: false, finished: false, line: null };
 
-export function completedCompactions(updates: readonly SessionUpdate[]): number {
-  const ids = updates.flatMap((update) =>
-    update.sessionUpdate === 'compaction_update' && update.status === 'completed'
-      ? [update.compactionId]
-      : [],
+export function completedCompactions(updates: readonly SessionUpdate[]): ReadonlySet<string> {
+  return new Set(
+    updates.flatMap((update) =>
+      update.sessionUpdate === 'compaction_update' && update.status === 'completed'
+        ? [update.compactionId]
+        : [],
+    ),
   );
-  return new Set(ids).size;
 }
 
 export function markToldCompactions(
-  count: number,
-): (outputs: ProviderOutput[]) => ProviderOutput[] {
-  let left = count;
-  return (outputs) =>
-    outputs.map((output) => {
-      if (output.kind !== 'compacted' || left === 0) return output;
-      left -= 1;
-      return { ...output, told: true };
-    });
+  outputs: ProviderOutput[],
+  toldIds: ReadonlySet<string>,
+): ProviderOutput[] {
+  return outputs.map((output) =>
+    output.kind === 'compacted' && toldIds.has(output.compactionId)
+      ? { ...output, told: true }
+      : output,
+  );
 }
 
 function failedLine(error: string | null | undefined): string {
@@ -67,7 +67,7 @@ export function createCompactionLines(): (update: CompactionUpdate) => Compactio
   };
 }
 
-export function compactionOutputs(seen: CompactionSeen): ProviderOutput[] {
+export function compactionOutputs(seen: CompactionSeen, compactionId: string): ProviderOutput[] {
   return [
     ...(seen.started ? [{ kind: 'step_started', name: COMPACTING_STEP } as const] : []),
     ...(seen.finished ? [{ kind: 'step_finished', name: COMPACTING_STEP } as const] : []),
@@ -77,6 +77,6 @@ export function compactionOutputs(seen: CompactionSeen): ProviderOutput[] {
           { kind: 'step_finished', name: seen.line } as const,
         ]
       : []),
-    ...(seen.line === COMPACTED_LINE ? [{ kind: 'compacted' } as const] : []),
+    ...(seen.line === COMPACTED_LINE ? [{ kind: 'compacted', compactionId } as const] : []),
   ];
 }

@@ -1,7 +1,13 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
 import type { ProviderOutput } from '../../providers/provider.ts';
-import { COMPACTED_LINE, COMPACTING_STEP, COMPACTION_FAILED_LINE } from './compaction-lines.ts';
+import {
+  COMPACTED_LINE,
+  COMPACTING_STEP,
+  COMPACTION_FAILED_LINE,
+  completedCompactions,
+  markToldCompactions,
+} from './compaction-lines.ts';
 import { createUpdateMapper } from './session-updates.ts';
 
 const compaction = (compactionId: string, status: string, error?: string): SessionUpdate => ({
@@ -49,6 +55,20 @@ describe('ACP compaction updates', () => {
       compaction('c3', 'completed'),
     ]);
     expect(lines(outputs)).toEqual([COMPACTED_LINE, `${COMPACTION_FAILED_LINE}: too large`]);
+  });
+
+  it('marks only the compactions the prompt covered, not a later one in the turn', () => {
+    const waiting = [
+      compaction('c1', 'cancelled'),
+      compaction('c1', 'completed'),
+      compaction('c2', 'completed'),
+    ];
+    const { outputs } = mapAll([...waiting, compaction('c3', 'completed')]);
+    const marked = markToldCompactions(outputs, completedCompactions(waiting));
+    expect(marked.filter((output) => output.kind === 'compacted')).toEqual([
+      { kind: 'compacted', compactionId: 'c2', told: true },
+      { kind: 'compacted', compactionId: 'c3' },
+    ]);
   });
 
   it('gives each compaction in a turn its own line', () => {
