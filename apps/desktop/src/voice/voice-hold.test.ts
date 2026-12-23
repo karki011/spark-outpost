@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { setup } from './voice-test-fixture.ts';
 
-async function holdScene() {
-  const scene = await setup({ enabled: true });
+async function holdScene(model = true) {
+  const scene = await setup({ enabled: true, model });
   scene.view.target = true;
   await scene.voice.update({ shortcutMode: 'fn', hold: true });
   const hold = () => {
@@ -15,6 +15,21 @@ async function holdScene() {
 }
 
 describe('Fn hold', () => {
+  it('ignores expired holds before reporting meeting or missing-model errors', async () => {
+    const scene = await holdScene(false);
+    const token = scene.hold();
+    const listen = scene.voice.listen(1, 'dictation', '', undefined, token);
+    scene.key('key_up');
+    await expect(listen).resolves.toEqual({ ok: false, error: 'invalid' });
+    scene.view.meeting = true;
+    await expect(scene.voice.listen(1, 'dictation', '', undefined, token)).resolves.toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+    expect(scene.sent).toEqual([]);
+    scene.voice.dispose();
+  });
+
   it('rejects a release during model startup and skips a late Island fallback', async () => {
     const scene = await holdScene();
     const token = scene.hold();

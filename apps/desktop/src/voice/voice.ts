@@ -372,6 +372,9 @@ export function createVoice(effects: VoiceEffects) {
       file: unknown,
       holdId?: unknown,
     ): Promise<VoiceListenResult> {
+      const staleHold = () =>
+        holdId !== undefined && (!held || holdId !== held.token || held.listen);
+      if (staleHold()) return { ok: false, error: 'invalid' };
       const parsed = voicePurposeSchema.safeParse(purpose);
       if (!settings.enabled || !parsed.success) return { ok: false, error: 'invalid' };
       if (file !== undefined && (!effects.allowFileInput || typeof file !== 'string'))
@@ -380,13 +383,12 @@ export function createVoice(effects: VoiceEffects) {
       if (listens.size > 0) return { ok: false, error: 'busy' };
       if (file === undefined && effects.micStatus() !== 'granted')
         return { ok: false, error: 'mic_denied' };
-      if (!(await ensureLoaded())) return NOT_READY;
+      const ready = await ensureLoaded();
+      if (staleHold()) return { ok: false, error: 'invalid' };
+      if (!ready) return NOT_READY;
       if (disposed || !settings.enabled || effects.locked()) return { ok: false, error: 'invalid' };
       if (effects.meetingRecording()) return { ok: false, error: 'meeting' };
       if (listens.size) return { ok: false, error: 'busy' };
-      if (holdId !== undefined && (!held || holdId !== held.token || held.listen)) {
-        return { ok: false, error: 'invalid' };
-      }
       speaking = null;
       const id = randomUUID();
       if (held && holdId === held.token) held.listen = id;
