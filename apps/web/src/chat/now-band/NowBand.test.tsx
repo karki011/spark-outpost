@@ -169,6 +169,25 @@ describe('the band above the message box', () => {
     expect(toggle().textContent).not.toContain('starting');
   });
 
+  it('names the question the agent asks, not an action to allow', () => {
+    const detail = chat([run(TURN, { status: 'awaiting_approval' })]);
+    detail.approvals.push({
+      id: '00000000-0000-4000-8000-0000000000e2',
+      runId: TURN,
+      toolCallId: 'call-2',
+      kind: 'clarify',
+      title: 'Which colour?',
+      status: 'pending',
+      payload: {
+        paths: [],
+        checkpoint: { kind: 'clarify', questions: [{ question: 'Which colour?', options: [] }] },
+      },
+    } as unknown as ConversationDetail['approvals'][number]);
+    show(detail);
+    expect(toggle().textContent).toContain('Which colour?');
+    expect(toggle().textContent).not.toContain('Allow this action?');
+  });
+
   it('leaves the turn to its working line while that line is in view, and still says it aloud', async () => {
     const view = show(chat([run(TURN), run(ROUND, { prFollowUp: true })]));
     act(() => view.store.showHead(TURN, true));

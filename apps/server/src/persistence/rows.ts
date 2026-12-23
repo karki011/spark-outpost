@@ -295,6 +295,7 @@ function latestDoing(row: ConversationSummaryRow): string | null {
 }
 
 function latestStep(row: ConversationSummaryRow): string | null {
+  if (row.latest_run_status !== 'running') return null;
   const wait = latestWait(row);
   const agents = latestAgents(row);
   if (wait && agents.working > 0 && !wait.background) {

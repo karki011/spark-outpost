@@ -172,6 +172,7 @@ async function runSession(
     });
     releaseReserved(connection);
     const stopReason = await Promise.race([conversing, connection.agent.exited]);
+    if (stopReason === 'end_turn' && !signal.aborted) turn.inbox?.ended?.();
     finishTurn(definition, turn, stopReason, mapper, push);
     finished = true;
     kept = await keepLive(options, pool, turn, connection, stopReason, signal);

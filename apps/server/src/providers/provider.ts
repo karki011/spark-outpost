@@ -83,6 +83,7 @@ export interface TakenMessage {
 }
 
 export interface TurnInbox {
+  ended?(): void;
   take(): Promise<TakenMessage | null>;
 }
 

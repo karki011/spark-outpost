@@ -13,7 +13,7 @@ export function messagePhase(meta: unknown): { phase?: MessagePhase } {
 }
 
 export function messageEnd(meta: unknown): ProviderOutput[] {
-  return objectFields(objectFields(meta).codex).messageEnded === true
-    ? [{ kind: 'message_ended' }]
-    : [];
+  const { codex, spark } = objectFields(meta);
+  const ended = [codex, spark].some((from) => objectFields(from).messageEnded === true);
+  return ended ? [{ kind: 'message_ended' }] : [];
 }

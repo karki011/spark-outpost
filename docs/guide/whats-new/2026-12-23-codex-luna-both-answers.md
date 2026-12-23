@@ -1,0 +1,1 @@
+change: With the Codex model Luna, a message sent right after another no longer replaces it: both get an answer. Spark waits for Luna's first words before it passes the second one on, for up to 5 seconds.

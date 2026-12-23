@@ -67,6 +67,7 @@ export function attachSteering(
   steering: SteerRequests | undefined,
   prompt: PromptFiles,
   modes?: Pick<ModeRequests, 'settled'>,
+  ready?: () => Promise<void>,
 ): () => void {
   if (!steering) return () => undefined;
   if (!steeringSupported(init)) {
@@ -75,6 +76,7 @@ export function attachSteering(
   }
   return steering.attach(async (text) => {
     await modes?.settled();
+    await ready?.();
     return steer(ctx, sessionId, text, prompt);
   });
 }

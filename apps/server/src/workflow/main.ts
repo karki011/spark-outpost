@@ -9,6 +9,7 @@ import { createDb, POOL_MAX } from '../persistence/db.ts';
 import { configuredBackup } from '../persistence/startup-backup.ts';
 import { migrateOrExit } from '../persistence/migrate-startup.ts';
 import { listen } from '../persistence/notifications.ts';
+import { claimSoleWorker, expireDeadLeases } from '../persistence/sole-worker.ts';
 import { dispatchRunSignal, RUN_SIGNAL_CHANNEL } from '../persistence/run-signals.ts';
 import { runCommand } from '../setup/command.ts';
 import { configuredSecretStore } from '../setup/secrets.ts';
@@ -52,6 +53,8 @@ const { deps: sparkDeps, clones } = sparkToolDeps({ ...executorContext, codeScan
 const sparkTools = await startSparkMcpHost(sparkDeps);
 desktopBrowser?.blockPorts([sparkTools.port]);
 const sparkActions = await startSparkActionFollowThrough(sparkDeps);
+const soleWorker = await claimSoleWorker(config.DATABASE_URL);
+if (soleWorker.alone) await expireDeadLeases(db);
 const worker = startWorker(
   executorOptions(executorContext, {
     activeWork,
@@ -104,6 +107,7 @@ const shutdown = async () => {
   await projectMap.stop();
   await prFollowUp.stop();
   await worker.stop();
+  await soleWorker.close();
   await flushBufferedText();
   clones.stopAll();
   await sparkActions.stop();

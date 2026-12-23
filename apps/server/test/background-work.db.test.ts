@@ -126,6 +126,10 @@ describe('a Claude chat whose turn ends with background work running', { timeout
       background: { agents: 1, tasks: 0, names: ['Schema'] },
     });
 
+    await t.db.query("UPDATE runs SET status = 'awaiting_approval' WHERE id = $1", [runId]);
+    expect(await latestRun(conversationId)).toMatchObject({ waitingOn: 1, step: null });
+    await t.db.query("UPDATE runs SET status = 'running' WHERE id = $1", [runId]);
+
     await stopRun(t.db, runId);
     expect((await settled(runId)).status).toBe('cancelled');
     await expectConformantRun(t.db, runId);
