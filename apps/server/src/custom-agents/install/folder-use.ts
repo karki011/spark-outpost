@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 import type { Queryable } from '../../persistence/db.ts';
 import { registryAgentRunsActive } from '../../persistence/registry-agents.ts';
 import { runCommandWithBuffer } from '../../setup/command.ts';
-import { PROCESS_LIST_MAX_BYTES } from '../../terminal/process-group.ts';
+import { PROCESS_LIST_MAX_BYTES } from '../../setup/process-list.ts';
 import type { SweepInput } from './engine-types.ts';
 
 const PS_TIMEOUT_MS = 10_000;

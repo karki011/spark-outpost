@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
+import { PROCESS_LIST_MAX_BYTES } from '../apps/server/src/setup/process-list.ts';
 import type { ShardPlan } from './test-selection.ts';
 import {
   decideSlot,
   describeVerdict,
   parseProcessTable,
-  PROCESS_LIST_MAX_BYTES,
   type ProcessRow,
   type SlotDecision,
   type SlotProcess,
