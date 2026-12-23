@@ -142,7 +142,6 @@ export function withClaudeSpark(
     ),
     agentTool: hasTools,
     readDirs,
-    ...(prefs.compactIdleConversations ? { compactIdle: true } : {}),
   };
 }
 

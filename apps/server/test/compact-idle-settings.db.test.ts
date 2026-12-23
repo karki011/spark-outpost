@@ -13,19 +13,19 @@ afterEach(async () => {
   await t.cleanup();
 });
 
-it('keeps idle compaction off until the user turns it on, for chats and Terminal sessions', async () => {
+it('summarizes idle chats until the user turns it off, for chats and Terminal sessions', async () => {
   const conversationId = (await createConversation(t.db, t.workspaceId, randomUUID())).id;
-  expect((await getSetupState(t.db, t.workspaceId)).profile.compactIdleConversations).toBe(false);
-  expect((await sparkPreferences(t.db, t.workspaceId)).compactIdleConversations).toBe(false);
-  expect((await terminalLaunchSettings(t.db, conversationId)).compactIdle).toBe(false);
-
-  await updateProfile(t.db, t.workspaceId, { compactIdleConversations: true });
-  await updateProfile(t.db, t.workspaceId, { displayName: 'Saved choice' });
-
   expect((await getSetupState(t.db, t.workspaceId)).profile.compactIdleConversations).toBe(true);
   expect((await sparkPreferences(t.db, t.workspaceId)).compactIdleConversations).toBe(true);
+  expect((await terminalLaunchSettings(t.db, conversationId)).compactIdle).toBe(true);
+
+  await updateProfile(t.db, t.workspaceId, { compactIdleConversations: false });
+  await updateProfile(t.db, t.workspaceId, { displayName: 'Saved choice' });
+
+  expect((await getSetupState(t.db, t.workspaceId)).profile.compactIdleConversations).toBe(false);
+  expect((await sparkPreferences(t.db, t.workspaceId)).compactIdleConversations).toBe(false);
   expect(await terminalLaunchSettings(t.db, conversationId)).toEqual({
     recordLikeChat: true,
-    compactIdle: true,
+    compactIdle: false,
   });
 });

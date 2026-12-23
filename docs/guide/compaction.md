@@ -40,12 +40,11 @@ A handoff: goal, state, finished outputs, next steps, **Your decisions**, open q
 
 ## Compact idle chats
 
-Claude can compact a chat idle for about an hour, so your next message isn't sent uncached. Off by default.
+Claude summarizes a chat of 100K tokens or more 50 minutes after its last reply, before its cache expires. Your messages go first.
 
-1. In **Context compaction**, switch on **Compact idle conversations**.
-2. Chats use it from their next message; Claude [Terminal](terminals.md) sessions follow `idleCompaction`.
+To stop it, switch off **Compact idle conversations** in **Context compaction**. Claude [Terminal](terminals.md) sessions follow `idleCompaction`.
 
-Summaries can drop detail; Spark doesn't count their cost.
+Summaries use Claude, uncounted by Spark, and can drop detail.
 
 ## Answer the card
 

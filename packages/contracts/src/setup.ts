@@ -204,7 +204,7 @@ export const profileSchema = z.object({
   acpV2: z.boolean().optional(),
   collapseFinishedTurns: z.boolean().default(true),
   suggestAsYouType: z.boolean().default(true),
-  compactIdleConversations: z.boolean().default(false),
+  compactIdleConversations: z.boolean().default(true),
   claudeAiConnectors: z.boolean().default(false),
   checkThreads: z.boolean().default(true),
   threadReviewer: threadReviewerSchema.nullable().default(null),

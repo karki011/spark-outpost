@@ -35,10 +35,11 @@ async function startSession(
 async function settleContext(
   db: Db,
   ownerRunId: string,
+  sessionRowId: string | null,
   used: number,
   compaction: NewCompaction | null,
 ): Promise<void> {
-  await settleTokensAfter(db, ownerRunId, used);
+  await settleTokensAfter(db, ownerRunId, sessionRowId, used);
   if (compaction) await insertCompaction(db, compaction);
 }
 
@@ -51,8 +52,8 @@ export function pgRunSessions(db: Db): RunSessions {
     recordAppliedSettings: (rowId, applied) => recordAppliedSettings(db, rowId, applied),
     recordSessionCommands: (rowId, commands) => recordSessionCommands(db, rowId, commands),
     forgetPrompt: (rowId) => forgetSessionPrompt(db, rowId),
-    settleContext: (ownerRunId, used, compaction) =>
-      settleContext(db, ownerRunId, used, compaction),
+    settleContext: (ownerRunId, sessionRowId, used, compaction) =>
+      settleContext(db, ownerRunId, sessionRowId, used, compaction),
     finishSession: (rowId, finish) => finishProviderSession(db, rowId, finish),
     closeSession: (rowId, reason) => closeProviderSession(db, rowId, reason),
   };

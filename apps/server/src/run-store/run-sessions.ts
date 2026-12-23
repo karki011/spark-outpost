@@ -42,7 +42,12 @@ export interface RunSessions {
   ): Promise<void>;
   recordSessionCommands(sessionRowId: string, commands: readonly AgentCommand[]): Promise<void>;
   forgetPrompt(sessionRowId: string): Promise<void>;
-  settleContext(ownerRunId: string, used: number, compaction: NewCompaction | null): Promise<void>;
+  settleContext(
+    ownerRunId: string,
+    sessionRowId: string | null,
+    used: number,
+    compaction: NewCompaction | null,
+  ): Promise<void>;
   finishSession(sessionRowId: string, finish: SessionFinish): Promise<void>;
   closeSession(sessionRowId: string, reason: string): Promise<void>;
 }

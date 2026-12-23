@@ -168,6 +168,6 @@ export async function compactInSession(
     signal.removeEventListener('abort', stop);
     await audit.close().catch(() => audit.discard());
   }
-  if (!resumed || signal.aborted) return null;
+  if (!resumed || (signal.aborted && !after)) return null;
   return { after, text: text.trim() };
 }

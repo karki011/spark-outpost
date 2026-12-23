@@ -108,6 +108,9 @@ describe('the compaction card with automatic compaction off', { timeout: 60_000 
       return latest?.finishedAt ? latest : null;
     }, 20_000);
     expect(freshRun.status).toBe('succeeded');
+    const [settled] = await compactionsOf(h, fresh);
+    expect(settled?.tokens_after).toBe(freshRun.usage?.contextUsed);
+    expect(settled?.tokens_after).toBeGreaterThan(0);
     const [session] = await sessionsOf(h, fresh);
     const [first] = promptsOf(h, session!.session_id);
     expect(first).toContain(CHAT_SUMMARY_HEADING);

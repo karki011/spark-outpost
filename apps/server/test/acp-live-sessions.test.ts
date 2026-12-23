@@ -2,7 +2,6 @@ import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
-import type { SparkSessionPrefs } from '@spark-outpost/contracts';
 import { LOST_CYCLE } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import type { SparkToolsAccess } from '../src/agents/acp/spark-tools.ts';
@@ -139,28 +138,6 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
     await send(target, { sparkScope });
     offered = 'calendar on';
     const after = await send(target, { prompt: 'after', sparkScope });
-
-    expect(after.text).toContain('prompt=after');
-    expect(log.count('initialize')).toBe(2);
-    expect(log.count('session/resume')).toBe(1);
-  });
-
-  it('reopens with a resume when Compact idle conversations changes between messages', async () => {
-    const log = methodLog(store);
-    const target = chat(providerFor(claude, log.file));
-    const spark: SparkSessionPrefs = {
-      displayName: 'Sam',
-      personality: 'facts',
-      agentInstructions: '',
-      compactIdleConversations: false,
-    };
-
-    await send(target, { spark });
-    await send(target, { spark });
-    const after = await send(target, {
-      prompt: 'after',
-      spark: { ...spark, compactIdleConversations: true },
-    });
 
     expect(after.text).toContain('prompt=after');
     expect(log.count('initialize')).toBe(2);

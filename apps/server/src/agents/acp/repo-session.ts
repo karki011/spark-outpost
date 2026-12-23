@@ -25,7 +25,6 @@ export interface ClaudeRepoOptions {
   redirects?: RedirectSettings | null;
   floor?: SparkFloor;
   readDirs?: readonly string[];
-  compactIdle?: boolean;
   connectors?: readonly string[];
 }
 

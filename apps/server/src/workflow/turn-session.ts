@@ -131,7 +131,7 @@ export async function prepareTurnSession(
     const ownerRunId = input.parentRunId ?? input.identity.runId;
     const compaction = selfCompaction(context, ownerRunId);
     if (compaction && !toldAfterCompaction) await forgetPrompt();
-    await sessions.settleContext(ownerRunId, context.used, compaction);
+    await sessions.settleContext(ownerRunId, rowId, context.used, compaction);
   };
   return {
     target: {

@@ -9,8 +9,8 @@ import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { updateChatSettings } from '../src/persistence/chat-settings.ts';
 import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
 import { getRun } from '../src/persistence/runs.ts';
-import type { Provider } from '../src/providers/provider.ts';
-import { startWorker, type Worker } from '../src/workflow/worker.ts';
+import type { Provider, ProviderTurn } from '../src/providers/provider.ts';
+import { startWorker, type Worker, type WorkerOptions } from '../src/workflow/worker.ts';
 import { FAKE_ACP_LAUNCH } from './fake-acp-support.ts';
 import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
 import { AGENT_MODELS, connectAgents } from './turn-worker.ts';
@@ -28,6 +28,8 @@ const TARGET = {
 export interface CompactionHarness {
   t: TestDb;
   worker: Worker;
+  providers: ReadonlyMap<string, Provider>;
+  turns: ProviderTurn[];
   store: string;
   stop(): Promise<void>;
 }
@@ -49,24 +51,46 @@ function fakeClaude(store: string, commands: readonly string[]): Provider {
   });
 }
 
+interface HarnessOptions extends Partial<Pick<WorkerOptions, 'chatFolders' | 'recoveryEveryMs'>> {
+  beforeCompact?: (turn: ProviderTurn) => Promise<void>;
+  summaries?: (deps: WorkerOptions) => WorkerOptions['beforeExpiry'];
+}
+
 export async function startCompactionHarness(
   commands: readonly string[] = ['compact'],
+  { beforeCompact, summaries, ...options }: HarnessOptions = {},
 ): Promise<CompactionHarness> {
   const t = await createTestDb();
   const store = mkdtempSync(join(tmpdir(), 'fake-acp-compact-'));
   await connectAgents(t);
-  const worker = startWorker({
+  const turns: ProviderTurn[] = [];
+  const claude = fakeClaude(store, commands);
+  const recorded: Provider = {
+    ...claude,
+    async *run(turn) {
+      turns.push(turn);
+      if (turn.prompt.startsWith('/compact')) await beforeCompact?.(turn);
+      yield* claude.run(turn);
+    },
+  };
+  const providers = new Map([['claude', recorded]]);
+  const deps: WorkerOptions = {
     db: t.db,
     runStore: pgRunStore(t.db),
-    providers: new Map([['claude', fakeClaude(store, commands)]]),
+    providers,
     leaseSeconds: 30,
     pollMs: 20,
     cancelPollMs: 20,
     approvalPollMs: 20,
-  });
+    ...options,
+  };
+  const beforeExpiry = summaries?.(deps);
+  const worker = startWorker({ ...deps, ...(beforeExpiry ? { beforeExpiry } : {}) });
   return {
     t,
     worker,
+    providers,
+    turns,
     store,
     async stop() {
       await worker.stop();

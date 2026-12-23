@@ -111,7 +111,7 @@ function withIdentifiers(summary: string, identifiers: string): string | null {
   return [summary, identifiers].filter(Boolean).join('\n\n') || null;
 }
 
-async function chatLiveState(deps: TurnDeps, input: RunInput): Promise<string> {
+export async function chatLiveState(deps: TurnDeps, input: RunInput): Promise<string> {
   const root = input.projectRoots[0] ?? null;
   const diff = await taskDiff(root ?? undefined);
   return loadLiveState(deps.db, input.identity.threadId, root, diff.files);
@@ -138,6 +138,7 @@ async function compactWithAgent(
     handoffInstructions(liveState, new Date()),
   );
   if (!compacted || !agentCompactWorked(candidate.reading, compacted.after)) return null;
+  if (control.signal.aborted) return null;
   const { after } = compacted;
   const identifiers = startsWithCommand(input) ? '' : await chatIdentifiers(deps.db, input);
   await recordCompacted(deps.db, candidate.session.id, after);
