@@ -103,6 +103,22 @@ describe('a summary before the prompt cache expires', { timeout: 60_000 }, () =>
     expect(await compactionsOf(h, id)).toHaveLength(1);
   });
 
+  it('goes by the last reply of the chat, not by a workflow run in its lane', async () => {
+    const id = await newChat(h, 'hands-off');
+    const reply = await say(h, id, 'Build the parser #ctx55');
+    const lane = await say(h, id, 'Run the workflow #ctx56');
+    await h.t.db.query(`UPDATE runs SET route = '{"workflowLane": true}' WHERE id = $1`, [
+      lane.run.id,
+    ]);
+    await lastRequest(lane.run.id, 52);
+    await sweep();
+    expect(await compactPrompts(id)).toBe(0);
+
+    await lastRequest(reply.run.id, 52);
+    await sweep();
+    expect(await compactPrompts(id)).toBe(1);
+  });
+
   it('leaves a settled thread alone', async () => {
     const id = await newChat(h, 'hands-off');
     const first = await say(h, id, 'Build the parser #ctx55');

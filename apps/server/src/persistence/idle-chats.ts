@@ -1,3 +1,4 @@
+import { chatTurn } from './chat-turns.ts';
 import type { Queryable } from './db.ts';
 
 export interface NearExpiry {
@@ -27,12 +28,13 @@ export async function chatsNearExpiry(
        AND cache.last_at <= $1::timestamptz - make_interval(mins => $2)
        AND p.compact_idle_conversations AND p.auto_compact AND p.spark_paused_at IS NULL
        AND p.assistant_conversation_id IS DISTINCT FROM c.id
-       AND r.parent_run_id IS NULL AND r.status = 'succeeded' AND r.provider = 'claude'
+       AND ${chatTurn('r')} AND r.status = 'succeeded' AND r.provider = 'claude'
        AND c.archived_at IS NULL AND c.session_type IS DISTINCT FROM 'terminal'
        AND NOT EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id
          AND s.settled_at IS NOT NULL)
        AND NOT EXISTS (SELECT 1 FROM runs later WHERE later.conversation_id = c.id
-         AND later.parent_run_id IS NULL AND later.created_at > r.created_at)
+         AND ${chatTurn('later')}
+         AND later.created_at > r.created_at)
        AND NOT EXISTS (SELECT 1 FROM runs busy WHERE busy.conversation_id = c.id
          AND busy.status IN ('queued', 'running', 'awaiting_approval'))
        AND NOT EXISTS (SELECT 1 FROM compactions k WHERE k.conversation_id = c.id
