@@ -52,6 +52,27 @@ describe('ACP steering', () => {
     expect(send).toBeNull();
   });
 
+  it('does not send a message whose turn was stopped while it waited', async () => {
+    const calls: string[] = [];
+    const ctx = {
+      request: (method: string) => {
+        calls.push(method);
+        return Promise.resolve({ outcome: 'injected' });
+      },
+    } as unknown as Pick<acp.ClientContext, 'request'>;
+    let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
+    const steering = {
+      attach: (sender: (text: ProviderMessage) => Promise<SteerOutcome>) => {
+        send = sender;
+        return () => undefined;
+      },
+    };
+    const supported = init({ steering: { supported: true } });
+    attachSteering(ctx, supported, 's1', steering, prompt(), undefined, async () => false);
+    expect(await send!('Use UTC')).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
   it('tells the inbox when the adapter cannot steer, so it may stop the turn to send', () => {
     const ctx = { request: () => Promise.resolve({}) } as unknown as Pick<
       acp.ClientContext,

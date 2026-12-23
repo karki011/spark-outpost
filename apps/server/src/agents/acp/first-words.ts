@@ -15,9 +15,10 @@ export async function firstWords(
   started: () => boolean,
   signal: AbortSignal,
   limitMs = FIRST_WORDS_LIMIT_MS,
-): Promise<void> {
+): Promise<boolean> {
   const until = Date.now() + limitMs;
   while (!started() && !signal.aborted && Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, CHECK_EVERY_MS));
   }
+  return !signal.aborted;
 }

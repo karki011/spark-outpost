@@ -15,7 +15,7 @@ import { runAgent } from '../../crew/crew-projection.ts';
 import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
 import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
-import { checkpointSummary, summaryText } from '../status/pending-summary.ts';
+import { checkpointSummary } from '../status/pending-summary.ts';
 import { hideSecrets } from '../status/status-text.ts';
 import { usageWaitLine } from '../wait-label.ts';
 import { stepKind, UNNAMED_COMMAND } from '../status/step-activity.ts';
@@ -73,7 +73,7 @@ function quietOf(leads: LeadSteps, runId: string, work: LiveReport | null | unde
 function askedTitle(card: Approval): string {
   const { checkpoint } = card.payload;
   if (!checkpoint) return titleText(cardTitle(card));
-  return summaryText(checkpointSummary(checkpoint, checkpointTitle(checkpoint)));
+  return checkpointSummary(checkpoint, checkpointTitle(checkpoint)).full;
 }
 
 function waitingOn(detail: ConversationDetail, run: Run): TurnFact['waitingOn'] {

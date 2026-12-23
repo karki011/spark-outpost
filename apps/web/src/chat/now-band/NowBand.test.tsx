@@ -184,7 +184,7 @@ describe('the band above the message box', () => {
       },
     } as unknown as ConversationDetail['approvals'][number]);
     show(detail);
-    expect(toggle().textContent).toContain('Which colour?');
+    expect(toggle().textContent).toContain('Waiting for you · Which colour?');
     expect(toggle().textContent).not.toContain('Allow this action?');
   });
 
