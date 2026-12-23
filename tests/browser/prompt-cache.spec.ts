@@ -156,7 +156,7 @@ test('an expired cache on a large chat says Spark starts the next message from a
   await expect(badge(page)).toHaveAttribute('data-cache-badge', 'expired');
   await ring(page).click();
   const row = page.locator('.ctx-cache');
-  await expect(row).toContainText('Spark may start your next message from a summary.');
+  await expect(row).toContainText('your next message starts from a summary');
   await expect(row).not.toContainText('it changes nothing');
   await page.keyboard.press('Escape');
 

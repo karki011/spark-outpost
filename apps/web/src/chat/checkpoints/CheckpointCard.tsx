@@ -1,6 +1,6 @@
 import '../approvals/approval-card.css';
 import './checkpoint-card.css';
-import { use, useId, useState } from 'react';
+import { use, useEffect, useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CHECKPOINT_OPTION,
@@ -190,6 +190,20 @@ interface Decision {
   optionId: string;
   note?: string;
   answers?: QuestionAnswerInput[];
+  from: Element | null;
+}
+
+function chosen(approval: CheckpointApproval, { optionId, note }: Decision) {
+  const option = approval.options.find((offered) => offered.optionId === optionId);
+  return {
+    id: approval.id,
+    status: option?.kind.startsWith('allow') ? ('allowed' as const) : ('denied' as const),
+    decisionOptionId: optionId,
+    scope: 'once' as const,
+    decidedBy: 'user' as const,
+    decidedAt: new Date().toISOString(),
+    note: note ?? null,
+  };
 }
 
 const GENERIC_FORM_MESSAGE = /^please answer the following questions?\.?$/i;
@@ -207,13 +221,12 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
   const queryClient = useQueryClient();
   const headingId = useId();
   const [local, setLocal] = useState<ApprovalDecidedValue | null>(null);
-  const approval = local ? (mergeDecision([incoming], local)[0] as CheckpointApproval) : incoming;
   const mutation = useMutation({
     mutationFn: ({ optionId, note, answers }: Decision) =>
-      approvalsApi.decide(approval.id, {
+      approvalsApi.decide(incoming.id, {
         optionId,
         scope: 'once',
-        payloadHash: approval.payloadHash,
+        payloadHash: incoming.payloadHash,
         ...(note ? { note } : {}),
         ...(answers ? { answers } : {}),
       }),
@@ -222,6 +235,17 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
       void queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
     },
   });
+  const sending = mutation.isPending;
+  const failedFrom = mutation.isError ? mutation.variables.from : null;
+  useEffect(() => {
+    if (failedFrom instanceof HTMLElement && document.activeElement === document.body) {
+      failedFrom.focus();
+    }
+  }, [failedFrom]);
+  const decided = local ?? (sending ? chosen(incoming, mutation.variables) : null);
+  const approval = decided
+    ? (mergeDecision([incoming], decided)[0] as CheckpointApproval)
+    : incoming;
   const { countdown, hold } = useAutoContinue(approval);
   const followRequests = use(FollowContext);
   const decide: Decide = Object.assign(
@@ -229,11 +253,12 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
       followRequests?.request();
       mutation.mutate({
         optionId,
+        from: document.activeElement,
         ...(note === undefined ? {} : { note }),
         ...(answers ? { answers } : {}),
       });
     },
-    { busy: mutation.isPending, countdown, hold },
+    { busy: sending, countdown, hold },
   );
   const checkpoint = approval.payload.checkpoint;
   const pending = approval.status === 'pending';
@@ -243,6 +268,7 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
 
   const title = checkpointTitle(checkpoint);
   const questions = asksQuestions(checkpoint);
+  const savingLine = questions ? 'Sending your answer…' : 'Saving your choice…';
   const one = questions && checkpoint.questions.length === 1 ? checkpoint.questions[0]! : null;
   const said = saidNote(approval);
   const kind = questions ? `${checkpoint.kind} asks` : checkpoint.kind;
@@ -288,12 +314,15 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
         {checkpoint.reason && !questions && <p>{checkpoint.reason}</p>}
         <CheckpointNotes payload={checkpoint} />
         {questions && !pending && !one && <AskedList approval={approval} />}
-        {pending ? (
-          <PendingBody approval={approval} decide={decide} />
-        ) : (
+        {(pending || sending) && (
+          <div className="ck-form" hidden={!pending}>
+            <PendingBody approval={incoming} decide={decide} />
+          </div>
+        )}
+        {!pending && (
           <div className="appr-res" role="status">
             {stopped ? <XIcon /> : <CheckIcon />}
-            <b>{checkpointResult(approval)}</b>
+            <b>{sending ? savingLine : checkpointResult(approval)}</b>
             {one && askedAnswer(approval) && (
               <span className="ask-done-a">{askedAnswer(approval)}</span>
             )}

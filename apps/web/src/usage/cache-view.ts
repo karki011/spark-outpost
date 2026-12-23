@@ -53,6 +53,10 @@ function knownTip(last: PromptCacheLast): string {
 
 const UNKNOWN_TIP = 'Cache lifetime unknown. Spark shows when it last received usage data.';
 
+export function rewriteCost(last: PromptCacheLast): string {
+  return tokensText(last.contextTokens, last.rewriteUsd);
+}
+
 export function rewriteSentence(last: PromptCacheLast): string {
   return `possible rewrite ${rewriteText(last.contextTokens, last.rewriteUsd)}`;
 }

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { CHECKPOINT_OPTION } from '@spark-outpost/contracts';
 import { decideApproval } from '../src/persistence/approvals.ts';
+import {
+  SESSION_CLOSE_REASONS,
+  closeConversationSessions,
+  sweepProviderSessions,
+} from '../src/persistence/provider-sessions.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import {
   compactionsOf,
@@ -60,6 +65,48 @@ describe('compaction when the prompt cache expired', { timeout: 60_000 }, () => 
         false,
       );
     }
+  });
+
+  it('still starts from a summary after the idle sweep closed the session', async () => {
+    h = await startCompactionHarness(['compact']);
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 12 * HOUR, HOUR);
+    await h.t.db.query(
+      `UPDATE provider_sessions SET last_used_at = now() - interval '12 hours'
+       WHERE conversation_id = $1`,
+      [id],
+    );
+    await sweepProviderSessions(h.t.db, { idleMs: 4 * HOUR * 1000 });
+
+    const next = await say(h, id, 'Good morning, now the docs');
+
+    expect(next.run.status).toBe('succeeded');
+    expect((await compactionsOf(h, id)).map((row) => row.method)).toEqual(['spark']);
+    const reasons = (await sessionsOf(h, id)).map((session) => session.close_reason);
+    expect(reasons).toContain('compacted');
+    expect(reasons).toHaveLength(2);
+  });
+
+  it('starts fresh after the idle sweep closed the session', async () => {
+    h = await startCompactionHarness(['compact']);
+    const id = await newChat(h, 'hands-off');
+    await say(h, id, 'Build the parser #ctx55');
+    await h.t.db.query(
+      `UPDATE provider_sessions SET last_used_at = now() - interval '12 hours'
+       WHERE conversation_id = $1`,
+      [id],
+    );
+    await sweepProviderSessions(h.t.db, { idleMs: 4 * HOUR * 1000 });
+    await closeConversationSessions(h.t.db, h.t.workspaceId, id, SESSION_CLOSE_REASONS.fresh);
+
+    const next = await say(h, id, 'Now the docs');
+
+    expect(next.run.status).toBe('succeeded');
+    expect(await compactionsOf(h, id)).toEqual([]);
+    const reasons = (await sessionsOf(h, id)).map((session) => session.close_reason);
+    expect(reasons).toHaveLength(2);
+    expect(reasons).toContain('started fresh');
   });
 
   it('resumes while the cache is warm, by the lifetime the last request reported', async () => {
