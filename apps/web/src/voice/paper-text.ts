@@ -7,7 +7,7 @@ export function cleanPaperText(text: string, projects: readonly string[]): strin
     names.set(spoken, names.has(spoken) ? null : name);
   }
   return text
-    .split(/(`[^`]*(?:`|$)|https?:\/\/\S+)/g)
+    .split(/(``[\s\S]*?(?:``|$)|`[^`]*(?:`|$)|https?:\/\/\S+)/g)
     .map((part, i) => {
       if (i % 2) return part;
       let clean = part

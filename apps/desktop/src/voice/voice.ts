@@ -33,6 +33,7 @@ export function createVoice(effects: VoiceEffects) {
   let watchId: string | null = null;
   let watchRevision = 0;
   let binding = false;
+  let crashedHold: string | undefined;
   let held: { token: string; listen?: string } | null = null;
   let fnPressedAt = 0;
   let fnTaken = false;
@@ -269,6 +270,7 @@ export function createVoice(effects: VoiceEffects) {
 
   helper.onMessage(route);
   helper.onExit(() => {
+    crashedHold = held?.token;
     loaded = null;
     for (const [id, owner] of listens)
       effects.sendTo(owner, { kind: 'error', id, error: 'failed' });
@@ -384,6 +386,14 @@ export function createVoice(effects: VoiceEffects) {
       if (file === undefined && effects.micStatus() !== 'granted')
         return { ok: false, error: 'mic_denied' };
       const ready = await ensureLoaded();
+      if (
+        holdId !== undefined &&
+        holdId === crashedHold &&
+        !disposed &&
+        settings.enabled &&
+        !effects.locked()
+      )
+        return { ok: false, error: 'failed' };
       if (staleHold()) return { ok: false, error: 'invalid' };
       if (!ready) return NOT_READY;
       if (disposed || !settings.enabled || effects.locked()) return { ok: false, error: 'invalid' };

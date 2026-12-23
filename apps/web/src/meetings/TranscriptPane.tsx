@@ -54,6 +54,7 @@ export function TranscriptPane({ meeting }: { meeting: Meeting }) {
   const scroller = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const [following, setFollowing] = useState(meeting.state === 'recording');
+  const followNow = useRef(following);
   const anchor = useRef<{ firstSeq: number; height: number } | null>(null);
   const firstSeq = lines[0]?.seq;
   const lastSeq = lines.at(-1)?.seq;
@@ -76,11 +77,11 @@ export function TranscriptPane({ meeting }: { meeting: Meeting }) {
     const content = list.current;
     if (!shown || !element || !content || typeof ResizeObserver !== 'function') return;
     const observer = new ResizeObserver(() => {
-      if (following && !anchor.current) element.scrollTop = element.scrollHeight;
+      if (followNow.current && !anchor.current) element.scrollTop = element.scrollHeight;
     });
     observer.observe(content);
     return () => observer.disconnect();
-  }, [shown, following]);
+  }, [shown]);
 
   function requestEarlier() {
     const element = scroller.current;
@@ -91,14 +92,15 @@ export function TranscriptPane({ meeting }: { meeting: Meeting }) {
 
   function onScroll(event: UIEvent<HTMLDivElement>) {
     const element = event.currentTarget;
-    setFollowing(
-      element.scrollHeight - element.scrollTop - element.clientHeight <= BOTTOM_SLACK_PX,
-    );
+    followNow.current =
+      element.scrollHeight - element.scrollTop - element.clientHeight <= BOTTOM_SLACK_PX;
+    setFollowing(followNow.current);
     if (element.scrollTop < TOP_TRIGGER_PX) requestEarlier();
   }
 
   function jumpToLive() {
     anchor.current = null;
+    followNow.current = true;
     setFollowing(true);
     scroller.current?.focus({ preventScroll: true });
   }

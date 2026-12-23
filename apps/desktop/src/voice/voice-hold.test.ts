@@ -30,6 +30,15 @@ describe('Fn hold', () => {
     scene.voice.dispose();
   });
 
+  it('reports a helper exit while the key is still down', async () => {
+    const scene = await holdScene();
+    const token = scene.hold();
+    const listen = scene.voice.listen(1, 'dictation', '', undefined, token);
+    scene.helper.kill();
+    await expect(listen).resolves.toEqual({ ok: false, error: 'failed' });
+    scene.voice.dispose();
+  });
+
   it('rejects a release during model startup and skips a late Island fallback', async () => {
     const scene = await holdScene();
     const token = scene.hold();
