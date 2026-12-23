@@ -5,6 +5,7 @@ import type { TerminalDependencies } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import { endRecordedProcess, recordProcess } from '../terminal/process-identity.ts';
 import {
+  DependencyLockBlocked,
   dependencyLockHeld,
   exists,
   pendingDir,
@@ -46,6 +47,7 @@ export interface DependencyJobsOptions {
   changed?: (owner: string) => void;
   ended?: (result: DepsEnded) => void;
   now?: () => number;
+  blockedLimitMs?: number;
 }
 
 export interface DependencyJobs {
@@ -73,6 +75,7 @@ type Ended = Omit<DepsResult, 'ms'>;
 const FAILED = 'Dependencies could not be prepared in this session’s worktree.';
 const STAGING_DIR = 'staging';
 const LOCK_POLL_MS = 250;
+const BLOCKED_LIMIT_MS = 5_000;
 const NOTHING: Ended = { outcome: 'nothing', prep: null };
 const STOPPED: Ended = { outcome: 'stopped', prep: null };
 
@@ -92,11 +95,15 @@ function installNews(): InstallNews {
   };
 }
 
-function failedPrep(ms: number): DepsPrep {
+function blockedNote(folder: string): string {
+  return `${FAILED} Spark cannot write to ${folder}. Check that folder’s permissions.`;
+}
+
+function failedPrep(ms: number, note = FAILED): DepsPrep {
   return {
     method: 'skipped',
     durationMs: Math.round(ms),
-    note: FAILED,
+    note,
     folders: 0,
     lockfileMatched: null,
     stale: true,
@@ -117,9 +124,23 @@ export async function unfinishedDependencies(copy: string): Promise<boolean> {
 async function lockWhenFree(
   pending: string,
   signal: AbortSignal,
+  blockedLimitMs: number,
 ): Promise<{ lock: DependencyLock | null; waited: boolean }> {
+  let blockedFrom: number | null = null;
+  const take = async () => {
+    try {
+      const lock = await takeDependencyLock(pending);
+      blockedFrom = null;
+      return lock;
+    } catch (error) {
+      if (!(error instanceof DependencyLockBlocked)) throw error;
+      blockedFrom ??= performance.now();
+      if (performance.now() - blockedFrom >= blockedLimitMs) throw error;
+      return null;
+    }
+  };
   for (let waited = false; ; waited = true) {
-    const lock = await takeDependencyLock(pending);
+    const lock = await take();
     if (lock || signal.aborted) return { lock, waited };
     await pause(LOCK_POLL_MS, undefined, { signal }).catch(() => undefined);
   }
@@ -144,6 +165,20 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     if (status) shown.set(owner, status);
     else if (!shown.delete(owner)) return;
     options.changed?.(owner);
+  };
+
+  const settled = async (
+    owner: string,
+    pending: string | null,
+    prep: DepsPrep | null,
+  ): Promise<Ended> => {
+    const failure = prep?.stale ? (prep.note ?? FAILED) : null;
+    if (pending) {
+      if (prep?.stale) await saveDependencyFailure(pending, prep).catch(() => undefined);
+      await rm(pending, { recursive: true, force: true }).catch(() => undefined);
+    }
+    show(owner, failure ? { state: 'failed', step: null, note: failure } : null);
+    return { outcome: failure ? 'failed' : 'prepared', prep };
   };
 
   const preparing = async (
@@ -186,14 +221,7 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     } catch {
       prep = failedPrep(now() - from);
     }
-    if (signal.aborted) return STOPPED;
-    const failure = prep?.stale ? (prep.note ?? FAILED) : null;
-    if (pending) {
-      if (prep?.stale) await saveDependencyFailure(pending, prep).catch(() => undefined);
-      await rm(pending, { recursive: true, force: true }).catch(() => undefined);
-    }
-    show(owner, failure ? { state: 'failed', step: null, note: failure } : null);
-    return { outcome: failure ? 'failed' : 'prepared', prep };
+    return signal.aborted ? STOPPED : settled(owner, pending, prep);
   };
 
   const locked = async (
@@ -209,7 +237,19 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     } else {
       await mkdir(pending, { recursive: true });
     }
-    const { lock, waited } = await lockWhenFree(pending, signal);
+    const from = now();
+    const taken = await lockWhenFree(
+      pending,
+      signal,
+      options.blockedLimitMs ?? BLOCKED_LIMIT_MS,
+    ).catch((error: unknown) => {
+      if (error instanceof DependencyLockBlocked) return error;
+      throw error;
+    });
+    if (taken instanceof DependencyLockBlocked) {
+      return settled(owner, pending, failedPrep(now() - from, blockedNote(taken.folder)));
+    }
+    const { lock, waited } = taken;
     if (!lock) return STOPPED;
     const unwatch = stopWhenAsked(lock, controller);
     try {

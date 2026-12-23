@@ -99,6 +99,7 @@ async function stepWaits({ conversationId }: BranchChat, runId: string) {
     expect(detail!.activity[runId]).toContainEqual(
       expect.objectContaining({ name: PLACE_STEPS.dependencies, done: false }),
     );
+    expect(mains).toHaveLength(1);
   }, SOON);
   const { rows } = await t.db.query('SELECT id FROM runs WHERE parent_run_id = $1', [runId]);
   expect(rows).toEqual([]);

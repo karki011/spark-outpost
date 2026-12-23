@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLACE_STEPS } from '@spark-outpost/contracts';
@@ -148,6 +148,29 @@ describe('the first prompt in a new worktree', { timeout: 60_000 }, () => {
     expect(await promptText(runId)).not.toContain('still preparing this worktree');
     expect(await depsAudit(runId)).toHaveLength(1);
   });
+
+  it.each(['added', 'removed'])(
+    'waits when the chat’s branch has the lockfile %s',
+    async (change) => {
+      if (change === 'removed') {
+        await rm(join(root, 'pnpm-lock.yaml'));
+        commit('no lockfile');
+        await lockfileDiffers();
+      } else {
+        await rm(join(root, 'pnpm-lock.yaml'));
+      }
+      const { conversationId, runId } = await send();
+      await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 20_000 });
+      await vi.waitFor(async () =>
+        expect(await steps(conversationId, runId)).toContainEqual(
+          expect.objectContaining({ name: PLACE_STEPS.dependencies, done: false }),
+        ),
+      );
+      expect(await promptText(runId)).toBe('[]');
+      release(prepared);
+      expect((await driveToEnd(t, conversationId, runId)).run.status).toBe('succeeded');
+    },
+  );
 
   it('waits when git does not ignore node_modules, so the install is not the agent’s change', async () => {
     await writeFile(join(root, '.gitignore'), 'dist\n');

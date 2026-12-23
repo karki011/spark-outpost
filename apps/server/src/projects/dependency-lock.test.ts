@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stillRuns } from '../terminal/process-identity.ts';
 import {
+  DependencyLockBlocked,
   dependencyLockHeld,
   pendingDir,
   stopPreparing,
@@ -79,6 +80,23 @@ describe('the lock on preparing a worktree’s dependencies', () => {
     await released;
     expect(await dependencyLockHeld(pending)).toBe(false);
     expect(await takeDependencyLock(pending)).not.toBeNull();
+  });
+
+  it('says it is blocked when the folder refuses it and nobody holds it, and leaves nothing behind', async () => {
+    const denied = Object.assign(new Error('denied'), { code: 'EACCES' });
+    vi.mocked(files.rename).mockRejectedValue(denied);
+    await expect(takeDependencyLock(pending)).rejects.toThrow(DependencyLockBlocked);
+    expect(await files.readdir(join(root, '.git'))).not.toContainEqual(
+      expect.stringContaining('spark-deps'),
+    );
+  });
+
+  it('is held, not blocked, when the refusal comes from a live owner', async () => {
+    await takeDependencyLock(pending);
+    vi.mocked(files.rename).mockRejectedValue(
+      Object.assign(new Error('denied'), { code: 'EPERM' }),
+    );
+    expect(await takeDependencyLock(pending)).toBeNull();
   });
 
   it('tells its owner to stop, and not the owner after it', async () => {

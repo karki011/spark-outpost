@@ -1,12 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import * as files from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../persistence/db.ts';
 import type { DepsOptions, DepsPrep } from './worktree-deps.ts';
 import { dependencyJobs, type DepsEnded } from './dependency-jobs.ts';
+import { takeDependencyFailure } from './dependency-failure.ts';
 import { pendingDir } from './dependency-lock.ts';
+
+vi.mock('node:fs/promises', { spy: true });
 
 const CHAT = 'chat-1';
 const prepared: DepsPrep = {
@@ -183,6 +187,36 @@ describe('dependency preparation behind a Terminal session', () => {
     expect(existsSync(marker)).toBe(true);
     expect(await deps.start(CHAT, { main, copy })).toMatchObject({ outcome: 'stopped' });
     expect(ended).toHaveLength(1);
+  });
+
+  it('gives up with the folder to check when the lock is refused and nobody holds it', async () => {
+    const { prepare } = held();
+    const deps = dependencyJobs({ prepare, blockedLimitMs: 300 });
+    const refused = vi
+      .spyOn(files, 'rename')
+      .mockRejectedValue(Object.assign(new Error('denied'), { code: 'EACCES' }));
+    const { outcome, prep } = await deps.start(CHAT, { main, copy });
+    expect(refused.mock.calls.length).toBeGreaterThan(3);
+    refused.mockRestore();
+    expect(outcome).toBe('failed');
+    expect(prep?.note).toContain(`cannot write to ${dirname(marker)}`);
+    expect(deps.status(CHAT)).toMatchObject({ state: 'failed', note: prep?.note });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(await takeDependencyFailure(copy)).toMatchObject({ note: prep?.note });
+  });
+
+  it('waits past that limit for an install that is really running', async () => {
+    const first = held();
+    const second = held();
+    const chatWork = watched(first.prepare).deps.start(copy, { main, copy });
+    await vi.waitFor(() => expect(first.calls).toHaveLength(1));
+    const other = dependencyJobs({ prepare: second.prepare, blockedLimitMs: 0 });
+    const waiting = other.start(CHAT, { main, copy });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(other.running(CHAT)).toBe(true);
+    first.release(prepared);
+    expect(await chatWork).toMatchObject({ outcome: 'prepared' });
+    expect(await waiting).toMatchObject({ outcome: 'nothing' });
   });
 
   it('runs one step for a chat and a Terminal session on the same worktree', async () => {

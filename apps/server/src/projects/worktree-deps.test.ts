@@ -152,7 +152,7 @@ describe('preparing dependencies in a worktree', () => {
   });
 
   it('reports copying and installing as each begins', async () => {
-    await put(join(copy, 'package-lock.json'), '{}');
+    for (const root of [main, copy]) await put(join(root, 'package-lock.json'), '{}');
     const phases: string[] = [];
     const run: RunCommand = async (argv) => (argv[0] === 'cp' ? { ...ok, exitCode: 1 } : ok);
     await prepareDependencies(main, copy, {
@@ -165,7 +165,7 @@ describe('preparing dependencies in a worktree', () => {
   });
 
   it('clones first for npm and falls back to an offline install', async () => {
-    await put(join(copy, 'package-lock.json'), '{}');
+    for (const root of [main, copy]) await put(join(root, 'package-lock.json'), '{}');
     const calls: string[][] = [];
     const run: RunCommand = async (argv) => {
       calls.push(argv);

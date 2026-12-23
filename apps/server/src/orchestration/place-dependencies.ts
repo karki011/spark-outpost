@@ -38,7 +38,7 @@ async function sameLockfile(main: string, copy: string): Promise<boolean> {
     lockfileFingerprint(main),
     lockfileFingerprint(copy),
   ]);
-  return !mainLock || !copyLock || mainLock === copyLock;
+  return mainLock === copyLock;
 }
 
 async function nodeModulesIgnored(main: string, copy: string): Promise<boolean> {

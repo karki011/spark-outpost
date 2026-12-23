@@ -37,6 +37,12 @@ export interface DependencyLock {
   release(): Promise<void>;
 }
 
+export class DependencyLockBlocked extends Error {
+  constructor(readonly folder: string) {
+    super(`Could not write to ${folder}`);
+  }
+}
+
 export async function exists(target: string): Promise<boolean> {
   return access(target).then(
     () => true,
@@ -136,17 +142,20 @@ export async function takeDependencyLock(pending: string): Promise<DependencyLoc
     JSON.stringify({ ...(await thisProcess()), token }),
     { mode: 0o600 },
   );
-  for (let attempt = 0; attempt < TAKE_ATTEMPTS; attempt += 1) {
-    if (await placed(staged, lock)) {
-      return {
-        stopAsked: () => exists(path.join(lock, stopFile(token))),
-        release: () => letGo(lock, ownerFile(token)),
-      };
+  try {
+    for (let attempt = 0; attempt < TAKE_ATTEMPTS; attempt += 1) {
+      if (await placed(staged, lock)) {
+        return {
+          stopAsked: () => exists(path.join(lock, stopFile(token))),
+          release: () => letGo(lock, ownerFile(token)),
+        };
+      }
+      if (!(await clearDeadLock(lock))) return null;
     }
-    if (!(await clearDeadLock(lock))) break;
+    throw new DependencyLockBlocked(path.dirname(lock));
+  } finally {
+    await rm(staged, { recursive: true, force: true });
   }
-  await rm(staged, { recursive: true, force: true });
-  return null;
 }
 
 export async function dependencyLockHeld(pending: string): Promise<boolean> {
