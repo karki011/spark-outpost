@@ -3,14 +3,19 @@ import { useConcealed } from '../../app-lock/use-app-lock.ts';
 import {
   type ComponentPropsWithoutRef,
   type ReactNode,
+  lazy,
+  Suspense,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { phoneKeys } from '../../phone/phone-api.ts';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { useSidebarLayout } from '../../conversations/sidebar-layout.tsx';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { useRecordingId } from '../../meetings/index.ts';
-import { SearchIcon, StrokeIcon, XIcon } from '../../ui/icons.tsx';
+import { MicIcon, SearchIcon, StrokeIcon, XIcon } from '../../ui/icons.tsx';
 import { useNavigation } from './navigation-context.ts';
 import { preloadSettings, preloadView } from '../lazy-views.tsx';
 import { SETTINGS_ICON } from '../navigation-icons.tsx';
@@ -22,7 +27,11 @@ import { RailProfile } from './RailProfile.tsx';
 import { ShortcutEditor } from './ShortcutEditor.tsx';
 import './rail.css';
 
-type Panel = 'More' | 'Customize navigation' | 'Profile';
+const LiveAssistant = lazy(async () => ({
+  default: (await import('../../meetings/assistant/LiveAssistant.tsx')).LiveAssistant,
+}));
+
+type Panel = 'More' | 'Customize navigation' | 'Profile' | 'Meeting assistant';
 function RailButton({
   tip,
   onPointerEnter,
@@ -80,11 +89,13 @@ export function NavigationRail({ children }: { children: ReactNode }) {
   const { destinations, pins, view, onView, onSettings, shortcuts, search } = useNavigation();
   const layout = useSidebarLayout();
   const phone = !!layout?.narrow;
-  const { remote } = useRemoteClient();
+  const { remote, session } = useRemoteClient();
+  const queryClient = useQueryClient();
+  const assistant = remote && session?.switches.meetingAssistant === true;
   const recording = useRecordingId();
   const [panel, setPanel] = useState<Panel | null>(null);
   const locked = useConcealed();
-  if (locked && panel) setPanel(null);
+  if (panel && (locked || (panel === 'Meeting assistant' && !assistant))) setPanel(null);
   const dialog = useRef<HTMLDialogElement>(null);
   function close() {
     dialog.current?.close();
@@ -106,7 +117,10 @@ export function NavigationRail({ children }: { children: ReactNode }) {
       aria-haspopup="dialog"
       aria-expanded={panel === 'More'}
       aria-current={!visible.includes(view) && view !== 'threads' ? 'page' : undefined}
-      onClick={() => setPanel('More')}
+      onClick={() => {
+        if (remote) void queryClient.invalidateQueries({ queryKey: phoneKeys.session });
+        setPanel('More');
+      }}
     >
       <span className="rail-icon">
         <StrokeIcon path="M4 12h1M11.5 12h1M19 12h1" />
@@ -197,7 +211,7 @@ export function NavigationRail({ children }: { children: ReactNode }) {
         <dialog
           key={panel}
           ref={dialog}
-          className="rail-sheet"
+          className={panel === 'Meeting assistant' ? 'rail-assistant' : 'rail-sheet'}
           data-panel={panel}
           aria-modal="true"
           aria-label={panel}
@@ -209,51 +223,68 @@ export function NavigationRail({ children }: { children: ReactNode }) {
             }
           }}
         >
-          <div className="rail-content">
-            <header>
-              <strong>{panel}</strong>
-              <button className="icon-btn" type="button" aria-label="Close" onClick={close}>
-                <XIcon />
-              </button>
-            </header>
-            {panel === 'Customize navigation' ? (
-              <ShortcutEditor key={phone ? 'phone' : 'desktop'} phone={phone} close={close} />
-            ) : panel === 'Profile' ? (
-              <RailProfile details onSelect={close} />
-            ) : (
-              <>
-                {phone && (
-                  <div className="rail-account">
-                    <RailProfile phone onSelect={() => setPanel('Profile')} />
-                    {settings}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="rail-link"
-                  onClick={() => setPanel('Customize navigation')}
-                >
-                  <StrokeIcon path="M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6h4V4zM13 14v6h4v-6z" />
-                  Customize navigation
+          {panel === 'Meeting assistant' ? (
+            <Suspense fallback={<Skeleton label="Loading meeting assistant" />}>
+              <LiveAssistant surface="phone" onClose={close} />
+            </Suspense>
+          ) : (
+            <div className="rail-content">
+              <header>
+                <strong>{panel}</strong>
+                <button className="icon-btn" type="button" aria-label="Close" onClick={close}>
+                  <XIcon />
                 </button>
-                <button
-                  type="button"
-                  className="rail-link"
-                  onClick={() => {
-                    close();
-                    search();
-                  }}
-                >
-                  <SearchIcon />
-                  Search &amp; commands
-                </button>
-                <hr />
-                {destinations
-                  .filter((d) => !visible.includes(d.id))
-                  .map((d) => destination(d.id, true))}
-              </>
-            )}
-          </div>
+              </header>
+              {panel === 'Customize navigation' ? (
+                <ShortcutEditor key={phone ? 'phone' : 'desktop'} phone={phone} close={close} />
+              ) : panel === 'Profile' ? (
+                <RailProfile details onSelect={close} />
+              ) : (
+                <>
+                  {phone && (
+                    <div className="rail-account">
+                      <RailProfile phone onSelect={() => setPanel('Profile')} />
+                      {settings}
+                    </div>
+                  )}
+                  {assistant && (
+                    <button
+                      type="button"
+                      className="rail-link"
+                      aria-haspopup="dialog"
+                      onClick={() => setPanel('Meeting assistant')}
+                    >
+                      <MicIcon />
+                      Meeting assistant
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="rail-link"
+                    onClick={() => setPanel('Customize navigation')}
+                  >
+                    <StrokeIcon path="M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6h4V4zM13 14v6h4v-6z" />
+                    Customize navigation
+                  </button>
+                  <button
+                    type="button"
+                    className="rail-link"
+                    onClick={() => {
+                      close();
+                      search();
+                    }}
+                  >
+                    <SearchIcon />
+                    Search &amp; commands
+                  </button>
+                  <hr />
+                  {destinations
+                    .filter((d) => !visible.includes(d.id))
+                    .map((d) => destination(d.id, true))}
+                </>
+              )}
+            </div>
+          )}
         </dialog>
       )}
     </>

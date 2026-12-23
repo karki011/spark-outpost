@@ -183,3 +183,19 @@ export function meetingDurationMs(meeting: Pick<Meeting, 'startedAt' | 'endedAt'
   const end = meeting.endedAt ? Date.parse(meeting.endedAt) : now;
   return Math.max(0, end - Date.parse(meeting.startedAt));
 }
+
+export const meetingPrepKeySchema = z.strictObject({
+  eventKey: startMeetingRequestSchema.shape.eventKey.unwrap(),
+});
+export const meetingPrepSchema = z.object({
+  goal: z.string().max(MEETING_GOAL_MAX),
+  userNotes: z.string().max(MEETING_USER_NOTES_MAX),
+  attachments: z.array(meetingAttachmentSchema).max(MEETING_ATTACHMENTS_MAX),
+});
+export type MeetingPrep = z.infer<typeof meetingPrepSchema>;
+export const meetingPrepSaveSchema = meetingPrepKeySchema.extend({
+  goal: meetingPrepSchema.shape.goal,
+  userNotes: meetingPrepSchema.shape.userNotes,
+  attachmentIds: z.array(z.uuid()).max(MEETING_ATTACHMENTS_MAX),
+  end: z.iso.datetime({ offset: true }),
+});

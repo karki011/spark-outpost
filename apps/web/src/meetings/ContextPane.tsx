@@ -4,6 +4,7 @@ import {
   MEETING_GOAL_MAX,
   MEETING_USER_NOTES_MAX,
   type MeetingDetail,
+  type MeetingAttachment,
 } from '@spark-outpost/contracts';
 import { formatBytes } from '../api/attachments.ts';
 import { PlusIcon, XIcon } from '../ui/icons.tsx';
@@ -21,11 +22,33 @@ export function ContextPane({ detail }: { detail: MeetingDetail }) {
   const patch = usePatchMeeting(meeting.id);
   const attach = useAttachFiles(meeting.id);
   const detach = useDetachFile(meeting.id);
-  const picker = useRef<HTMLInputElement>(null);
+
   const goal = useSavedField(meeting.goal, (value) => patch.mutateAsync({ goal: value }));
   const notes = useSavedField(meeting.userNotes, (value) =>
     patch.mutateAsync({ userNotes: value }),
   );
+  return <ContextFields {...{ attachments, goal, notes, attach, detach }} />;
+}
+
+type Saved = ReturnType<typeof useSavedField>;
+export function ContextFields({
+  attachments,
+  goal,
+  notes,
+  attach,
+  detach,
+}: {
+  attachments: MeetingAttachment[];
+  goal: Saved;
+  notes: Saved;
+  attach: {
+    isPending: boolean;
+    mutateAsync: (file: File) => Promise<unknown>;
+    error: Error | null;
+  };
+  detach: { isPending: boolean; mutate: (id: string) => void; error: Error | null };
+}) {
+  const picker = useRef<HTMLInputElement>(null);
   const full = attachments.length >= MEETING_ATTACHMENTS_MAX;
 
   return (
@@ -108,8 +131,8 @@ export function ContextPane({ detail }: { detail: MeetingDetail }) {
         {full && (
           <p className="mt-hint">A meeting holds at most {MEETING_ATTACHMENTS_MAX} files.</p>
         )}
-        {attach.isError && <p role="alert">Couldn’t add the file. {attach.error.message}</p>}
-        {detach.isError && <p role="alert">Couldn’t remove the file. {detach.error.message}</p>}
+        {attach.error && <p role="alert">Couldn’t add the file. {attach.error.message}</p>}
+        {detach.error && <p role="alert">Couldn’t remove the file. {detach.error.message}</p>}
       </section>
     </div>
   );

@@ -18,6 +18,7 @@ import { useRunStream } from '../chat/use-run-stream.ts';
 import { useStop } from '../chat/use-stop.ts';
 import { SparkleIcon } from '../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
+import { SavedAnswers } from './assistant/SavedAnswers.tsx';
 import { askPresets, meetingChatId } from './meeting-ask.ts';
 import { meetingAttachment } from './meeting-ask-attachment.ts';
 import { askEntries, liveAnswer, repins } from './meeting-ask-live.ts';
@@ -156,6 +157,7 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
 
   return (
     <section className="mt-ask" aria-labelledby={`${ids}-title`}>
+      {meeting.state !== 'recording' && <SavedAnswers key={meeting.id} meeting={meeting} />}
       <div className="mt-ask-head">
         <h3 id={`${ids}-title`} className="mt-ask-title">
           <SparkleIcon />

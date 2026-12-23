@@ -53,6 +53,7 @@ const SWITCHES = {
   artifacts: false,
   artifactShare: false,
   otherComputers: false,
+  meetingAssistant: false,
 };
 
 async function actAsPhone(page: Page, projects: boolean) {

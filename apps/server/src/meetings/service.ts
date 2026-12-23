@@ -1,3 +1,6 @@
+import { clearPrep, createPreparedMeeting } from './prep.ts';
+import type { createAssistant } from './assistant/index.ts';
+import type { MeetingLiveWords } from '@spark-outpost/contracts';
 import {
   MEETING_LINES_APPEND_MAX,
   newMeetingLineSchema,
@@ -12,7 +15,6 @@ import { MEETINGS_NEED_THE_MAC_APP, MeetingSourceError, type MeetingSource } fro
 import {
   MeetingAlreadyRecording,
   appendLines,
-  createMeeting,
   deleteMeeting,
   endMeeting,
   failInterruptedNotes,
@@ -35,6 +37,7 @@ export function meetingErrorStatus(error: unknown): { status: number; message: s
 }
 
 export interface MeetingServiceOptions {
+  assistant?: ReturnType<typeof createAssistant>;
   db: Db;
   workspaceId: string;
   source: MeetingSource | null;
@@ -51,6 +54,8 @@ const LINES_ANNOUNCE_MS = 1_000;
 const SILENCE_STOP_MS = 10 * 60_000;
 
 export interface MeetingService {
+  assistant?: ReturnType<typeof createAssistant> | undefined;
+  currentWords?: (id: string) => MeetingLiveWords[];
   readonly writeNotes: ((meetingId: string) => Promise<void>) | undefined;
   announce(meetingId: string): void;
   watchWords(meetingId: string, listener: WordsListener, onEnd: () => void): () => void;
@@ -120,6 +125,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
       const chunk = accepted.slice(from, from + MEETING_LINES_APPEND_MAX);
       const stored = await appendLines(db, workspaceId, meetingId, chunk);
       if (!stored) return;
+      options.assistant?.changed(meetingId);
       if (silenceTimers.has(meetingId)) watchSilence(meetingId);
       announceLines(meetingId);
     }
@@ -166,6 +172,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
 
   async function finish(meetingId: string, state: 'ended' | 'interrupted'): Promise<void> {
     endSilenceWatch(meetingId);
+    options.assistant?.end(meetingId);
     words.end(meetingId);
     const ended = await endMeeting(db, workspaceId, meetingId, state);
     if (!ended) return;
@@ -193,7 +200,7 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
 
   async function createRecording(request: StartMeetingRequest): Promise<Meeting> {
     try {
-      return await createMeeting(db, workspaceId, request);
+      return await createPreparedMeeting(db, workspaceId, request);
     } catch (error) {
       if (error instanceof MeetingAlreadyRecording) throw new MeetingError(409, error.message);
       throw error;
@@ -204,16 +211,21 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
     words.begin(meetingId);
     watchSilence(meetingId);
     try {
+      options.assistant?.start(meetingId);
       await active.start(
         meetingId,
         deliverTo(meetingId),
         () => {
           void finish(meetingId, 'interrupted').catch(() => undefined);
         },
-        (heard) => words.push(meetingId, heard),
+        (heard) => {
+          words.push(meetingId, heard);
+          options.assistant?.partial(meetingId);
+        },
       );
     } catch (error) {
       endSilenceWatch(meetingId);
+      options.assistant?.end(meetingId);
       words.end(meetingId);
       await deleteMeeting(db, workspaceId, meetingId);
       announce(meetingId);
@@ -225,6 +237,8 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
   return {
     writeNotes: options.writeNotes,
     announce,
+    assistant: options.assistant,
+    currentWords: words.current,
     watchWords: words.watch,
     wordsWatchers: words.watchers,
 
@@ -251,6 +265,8 @@ export function createMeetingService(options: MeetingServiceOptions): MeetingSer
         const meeting = await createRecording(request);
         announce(meeting.id);
         await startSource(source, meeting.id);
+        if (meeting.eventKey)
+          await clearPrep(db, workspaceId, meeting.eventKey).catch(() => undefined);
         return (await getMeeting(db, workspaceId, meeting.id)) ?? meeting;
       } finally {
         settle();

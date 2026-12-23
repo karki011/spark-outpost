@@ -347,6 +347,10 @@ async function launch(): Promise<void> {
   );
 
   attachApiToken(apiUrl, token);
+  if (process.platform === 'darwin')
+    session.defaultSession.setDisplayMediaRequestHandler((_request, respond) => respond(null), {
+      useSystemPicker: true,
+    });
   guardDownloads(session.defaultSession, {
     focus: () => spark?.focus(),
     log: log('downloads'),

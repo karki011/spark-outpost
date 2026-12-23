@@ -86,7 +86,7 @@ for (const [place, setup] of Object.entries(PLACES)) {
     await shot(page, `rest-${place}`);
   });
 
-  test(`${place}: the hover line keeps a long title, Open transcript and Stop on one row`, async ({
+  test(`${place}: the hover line keeps a long title, Assistant and Stop on one row`, async ({
     page,
   }) => {
     await resetTestDatabase({ onboarded: true });
@@ -98,7 +98,7 @@ for (const [place, setup] of Object.entries(PLACES)) {
     await expect(line).toBeVisible();
     await expect(island(page).locator('.isl-rec-tag')).toHaveCount(0);
     await settled(page);
-    const open = (await line.getByRole('button', { name: 'Open transcript' }).boundingBox())!;
+    const open = (await line.getByRole('button', { name: 'Assistant' }).boundingBox())!;
     const stop = (await line.getByRole('button', { name: 'Stop' }).boundingBox())!;
     const title = (await line.getByRole('button', { name: /^Quarterly/ }).boundingBox())!;
     const frame = (await line.boundingBox())!;
@@ -110,3 +110,68 @@ for (const [place, setup] of Object.entries(PLACES)) {
     await shot(page, `line-${place}`);
   });
 }
+
+test('Island opens the assistant from a recording and shares live questions and mode @packaged', async ({
+  page,
+}, info) => {
+  test.skip(
+    process.env.SPARK_PACKAGED !== '1' || process.env.SPARK_FAKE_MEETINGS !== '1',
+    'needs packaged web and the meeting fixture',
+  );
+  await resetTestDatabase({ onboarded: true, connected: ['claude'] });
+  const started = await page.request.post('/api/meetings', { data: { title: 'Pricing review' } });
+  expect(started.ok()).toBe(true);
+  const {
+    meeting: { id },
+  } = (await started.json()) as { meeting: { id: string } };
+  try {
+    await openNotchIsland(page, { size: 'large', autoExpand: false });
+    await expect(island(page).locator('.isl-rec-tag')).toBeVisible();
+    await pointAtScout(page);
+    await island(page)
+      .getByRole('region', { name: 'Recording' })
+      .getByRole('button', { name: 'Assistant' })
+      .click();
+    const panel = island(page).getByRole('region', { name: 'Meeting assistant' });
+    await expect(panel.getByText('Pricing review')).toBeVisible();
+    await panel.getByRole('button', { name: 'Transcript' }).click();
+    await expect(panel).toContainText('apply it in January', { timeout: 15000 });
+    await expect(panel.getByRole('button', { name: 'Open full transcript' })).toBeVisible();
+    await settled(page);
+    await page.screenshot({ path: info.outputPath('island-transcript.png') });
+    const question = 'Which plan saw churn drop?';
+    await panel.getByRole('textbox', { name: 'Ask about this meeting' }).fill(question);
+    await panel.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(panel.getByText(question, { exact: true })).toBeVisible();
+    await expect(panel.locator('.mt-assist-answer p').first()).not.toBeEmpty();
+    await panel.getByRole('button', { name: 'On demand' }).click();
+    await panel.getByRole('button', { name: 'Auto Q&A' }).click();
+    await panel.getByRole('button', { name: 'Pause · 0.65 s' }).click();
+    await panel.getByRole('button', { name: 'Relaxed · 1.2 s' }).click();
+    await expect(panel.getByRole('button', { name: 'Pause · 1.2 s' })).toBeVisible();
+    const state = (await (await page.request.get('/api/meeting-assistant')).json()) as {
+      entries: { question: string; answer: string }[];
+    };
+    expect(state).toMatchObject({ id, mode: 'auto', pauseMs: 1200 });
+    expect(state.entries.at(-1)?.question).toBe(question);
+    await expect(panel.locator('.mt-assist-answer p').first()).toHaveText(
+      state.entries.at(-1)!.answer,
+    );
+    await panel.getByRole('button', { name: 'Island opacity' }).click();
+    const slider = panel.getByRole('slider', { name: 'Island opacity' });
+    await slider.press('End');
+    await expect(slider).toHaveValue('100');
+    await slider.press('ArrowLeft');
+    await expect(panel.getByText('99%')).toBeVisible();
+    await slider.press('Escape');
+    await expect(slider).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    await page.screenshot({ path: info.outputPath('island-assistant.png') });
+    await panel.getByRole('button', { name: 'Collapse assistant' }).click();
+    await expect(panel).toHaveCount(0);
+    const status = await (await page.request.get('/api/meetings/status')).json();
+    expect(status).toMatchObject({ recordingId: id });
+  } finally {
+    await page.request.post(`/api/meetings/${id}/stop`);
+  }
+});

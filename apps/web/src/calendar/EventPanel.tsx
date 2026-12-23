@@ -17,7 +17,7 @@ import { ClashTag } from './ClashTag.tsx';
 import { dateOf, span } from './calendar-format.ts';
 import { EventInfo } from './EventDetails.tsx';
 import { JoinButton } from './JoinButton.tsx';
-import { TakeNotesButton } from '../meetings/index.ts';
+import { PrepButton, TakeNotesButton } from '../meetings/index.ts';
 import { EventReply } from './EventReply.tsx';
 import { replyState } from './reply-status.ts';
 import { openJoin } from './today-model.ts';
@@ -185,6 +185,9 @@ export function EventActions({ event, calendarName, now, onStartChat }: EventAct
           calendarName={calendarName}
           onStarted={(meeting) => openTodayMeeting(meeting.id)}
         />
+      )}
+      {!event.allDay && !ended && (
+        <PrepButton key={event.key} eventKey={event.key} end={event.end} />
       )}
       <Act
         icon={<ExternalLinkIcon />}

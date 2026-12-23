@@ -203,6 +203,7 @@ export * from './calendar.ts';
 export * from './calendar-clash.ts';
 export * from './calendar-bridge.ts';
 export * from './meetings.ts';
+export * from './meeting-assistant.ts';
 export * from './meeting-bridge.ts';
 export * from './presence-bridge.ts';
 export * from './calendar-api.ts';

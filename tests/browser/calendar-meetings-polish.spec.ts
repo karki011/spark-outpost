@@ -277,6 +277,7 @@ test('questions about a meeting go to its own chat through the chat composer @pa
   await main.getByRole('tab', { name: 'Transcripts' }).click();
   await main.getByRole('button', { name: 'New meeting' }).click();
   await expect(main.getByRole('list', { name: 'Transcript' })).toContainText('churn');
+  await main.getByRole('button', { name: 'Meeting chat', exact: true }).click();
   const ask = main.getByRole('region', { name: 'Ask about this meeting' });
   await expect(ask.getByRole('button', { name: 'Suggest a reply' })).toBeVisible();
   await expect(ask.getByRole('button', { name: /^Model/ })).toBeVisible();

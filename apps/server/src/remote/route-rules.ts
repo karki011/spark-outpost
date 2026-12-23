@@ -327,6 +327,10 @@ GET /api/artifacts/:id/versions/:version/share
 POST /api/artifacts/:id/versions/:version/share
 DELETE /api/artifacts/:id/versions/:version/share
 `,
+  meetingAssistant: `
+GET /api/meeting-assistant
+POST /api/meeting-assistant
+`,
   otherComputers: `
 GET /api/remote-sparks/links
 `,

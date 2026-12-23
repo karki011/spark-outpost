@@ -97,6 +97,8 @@ function switchNotes(): Partial<Record<RemoteSwitch, string>> {
     notifyUpdates: NOTIFY_UPDATES_NOTE,
     notifyAwayOnly: notifyAwayOnlyNote(),
     otherComputers: OTHER_COMPUTERS_NOTE,
+    meetingAssistant:
+      'All paired devices can read the live transcript, meeting notes, file names and replies, ask questions, change answer modes and stop recording.',
     artifactShare: ARTIFACT_SHARE_NOTE,
   };
 }

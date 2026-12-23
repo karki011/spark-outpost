@@ -65,10 +65,6 @@ import { startPushServices } from '../remote/push-services.ts';
 import { connectRemoteSparkPort } from '../remote-sparks/bridge.ts';
 import { connectDesktopCalendar } from '../calendar/host-client.ts';
 import { startCalendarTicker, type CalendarTicker } from '../calendar/ticker.ts';
-import { connectDesktopMeetings } from '../meetings/desktop-source.ts';
-import { fakeMeetingSource } from '../meetings/fake-source.ts';
-import { meetingNotesWriter } from '../meetings/notes.ts';
-import { createMeetingService } from '../meetings/service.ts';
 import { googleClientConfig } from '../calendar/google/config.ts';
 import { cloudflareClientConfig } from '../cloudflare/client.ts';
 import { createTunnelRunner } from '../cloudflare/tunnel-runner.ts';
@@ -83,6 +79,7 @@ import { cloneJobsFor } from './project-clone-routes.ts';
 import { connectDesktopBrowser } from '../browser/host-client.ts';
 import { createCodeScanner } from '../codescan/scanner.ts';
 import { scanIndexPace } from '../map/scan-index-pace.ts';
+import { meetingRuntime } from '../meetings/runtime.ts';
 import { loginShellEnv, loginShellPath, userLoginShell } from '../setup/login-path.ts';
 import { locateCli } from '../setup/verify.ts';
 import { startSparkMcpHost } from '../spark-mcp/host.ts';
@@ -167,16 +164,12 @@ const appEvents = new AppEventFeed(undefined, (event) => {
   }
 });
 const appEventListener = await listenForAppEvents(config.DATABASE_URL, appEvents);
-const writeMeetingNotes = meetingNotesWriter(db, workspaceId, async (event) => {
-  appEvents.publish(JSON.stringify(event));
-});
-const meetings = createMeetingService({
-  db,
-  workspaceId,
-  source: fakeMeetingSource(process.env) ?? connectDesktopMeetings(process.env, process),
-  publish: (event) => appEvents.publish(event),
-  onEnded: (meeting) => void writeMeetingNotes(meeting.id).catch(() => undefined),
-  writeNotes: writeMeetingNotes,
+const fake = config.AGENT_RUNTIME === 'fake';
+const cliLocator = loginShellLocator(loginShell);
+const { meetings, assistant } = meetingRuntime(db, workspaceId, appEvents, {
+  secrets,
+  fake,
+  locateCli: cliLocator,
 });
 const cloneDeps = {
   db,
@@ -311,8 +304,7 @@ const shares = shareWiring({ db, secrets, origin: config.SPARK_SHARE_URL });
 const tunnelRunner = existsSync(config.SPARK_CLOUDFLARED_BIN)
   ? createTunnelRunner({ bin: config.SPARK_CLOUDFLARED_BIN })
   : null;
-const fake = config.AGENT_RUNTIME === 'fake';
-const cliLocator = loginShellLocator(loginShell);
+
 const agentProbe = agentProbes(fake, secrets, cliLocator, db, workspaceId);
 const polisher = createPolisher({ db, workspaceId, secrets, fake, locateCli: cliLocator });
 const hosted = hostedAccessOf(config, fetch);
@@ -447,6 +439,7 @@ const shutdown = async (keepTerminals = false) => {
     ['clones', () => clones.stopAll()],
     ['agent upkeep', () => agentUpkeep?.stop()],
     ['agent installs', () => agentInstalls?.stop()],
+    ['meeting assistant', async () => assistant.shutdown()],
     ['polish runs', () => polisher.stopAll()],
     [
       'Terminal sessions',
