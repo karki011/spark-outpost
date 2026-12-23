@@ -15,7 +15,10 @@ import { decideApproval, getApproval } from '../src/persistence/approvals.ts';
 import { addToQueue } from '../src/persistence/chat-queue.ts';
 import { insertMemberMessage } from '../src/persistence/member-messages.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
-import { HANDOFF_WAIT_MS } from '../src/spark-mcp/tools/browser/handoff.ts';
+import {
+  HANDOFF_MESSAGED_NO_TAB,
+  HANDOFF_WAIT_MS,
+} from '../src/spark-mcp/tools/browser/handoff.ts';
 import { MAIN_AGENT_NOTE } from '../src/workflow/message-notes.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
 import { linkedConversation, sendDo } from './approval-support.ts';
@@ -229,6 +232,19 @@ describe('handing the tab to the user to sign in', () => {
     expect((await getApproval(t.db, card.id))!.status).toBe('pending');
     recorded.stop();
     await calling;
+  });
+
+  it('does not say the tab is back when the user closed it and sent a message', async () => {
+    const chat = await projectChat();
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    fake.failure = new BrowserHostError('no_tab', 'There is no tab tab1 in this chat.');
+    await message(chat);
+    expect(await calling).toMatchObject({
+      outcome: 'user_sent_message',
+      message: HANDOFF_MESSAGED_NO_TAB,
+    });
   });
 
   it('frees the tab on the next call when the user answered while no call waited', async () => {

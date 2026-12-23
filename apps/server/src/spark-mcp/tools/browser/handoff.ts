@@ -32,6 +32,8 @@ export const HANDOFF_TAB_GONE =
   'The tab you handed over is gone, so nothing was handed back. Open the site again and check whether it is signed in before asking the user again.';
 export const HANDOFF_MESSAGED =
   'The user sent you a message instead of finishing the sign-in, so the tab is yours again. Read their message and do what it says. If they want you to sign in, use a saved sign-in from spark_browser_signins; never ask for a password or type one. If they still want to sign in themselves, hand the tab over again.';
+export const HANDOFF_MESSAGED_NO_TAB =
+  'The user sent you a message instead of finishing the sign-in, and the tab could not be handed back. Read their message and do what it says; open the site again if you still need it.';
 const NOT_A_PAGE = 'Open the sign-in page in your tab first; the tab is not on a web page.';
 
 interface Waiting {
@@ -171,20 +173,22 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
     leftWaiting.set(run.runId, waiting);
     return { outcome: 'waiting_for_user', tab: tabId, site, message: HANDOFF_STILL_WAITING };
   }
-  leftWaiting.delete(run.runId);
-  const settled = await announceSettled(context, approvalId);
   let tabClosed = false;
   const released = await holdTab(context, tabId, null).catch((error: unknown) => {
     tabClosed = error instanceof BrowserHostError && error.code === 'no_tab';
     return null;
   });
+  if (released || tabClosed) leftWaiting.delete(run.runId);
+  else leftWaiting.set(run.runId, waiting);
+  const settled = await announceSettled(context, approvalId).catch(() => null);
   if (outcome !== 'allowed' && stopped(context)) {
     record(context, waiting, 'user_declined', 'stopped');
     return { outcome: 'cancelled', tab: tabId, site, message: HANDOFF_CANCELLED };
   }
   if (settled?.status === 'cancelled' && settled.decidedBy === 'user') {
     record(context, waiting, 'user_declined', 'messaged');
-    return { outcome: 'user_sent_message', tab: tabId, site, message: HANDOFF_MESSAGED };
+    const message = released ? HANDOFF_MESSAGED : HANDOFF_MESSAGED_NO_TAB;
+    return { outcome: 'user_sent_message', tab: tabId, site, message };
   }
   if (outcome !== 'allowed' && tabClosed) {
     record(context, waiting, 'user_declined', 'tab_closed');

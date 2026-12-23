@@ -73,7 +73,7 @@ function stoppedOutcome(approval: Approval): Outcome | null {
     return {
       icon: 'no',
       label: 'You sent a message instead.',
-      detail: 'The agent has its tab back.',
+      detail: 'The wait ended.',
     };
   }
   if (approval.status === 'cancelled') {
