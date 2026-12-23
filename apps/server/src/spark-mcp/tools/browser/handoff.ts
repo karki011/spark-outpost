@@ -8,7 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import { BrowserHostError } from '../../../browser/host-client.ts';
 import { getApproval } from '../../../persistence/approvals.ts';
-import { endSignInWaitIfMessaged } from '../../../persistence/browser-handoffs.ts';
+import { endSignInWaitIfMessaged, sentToRun } from '../../../persistence/browser-handoffs.ts';
 import type { Queryable } from '../../../persistence/db.ts';
 import { runEvents } from '../../../workflow/run-events.ts';
 import { actionRun, postCard } from '../../actions/confirm.ts';
@@ -40,6 +40,8 @@ interface Waiting {
   site: string;
   agent: string;
 }
+
+const leftWaiting = new Map<string, Waiting>();
 
 async function agentName(db: Queryable, runId: string): Promise<string> {
   const { rows } = await db.query<{ provider: string | null }>(
@@ -147,19 +149,29 @@ function stopped(context: SparkToolContext): boolean {
 
 export async function handOver(context: SparkToolContext, tab: string | undefined) {
   const run = actionRun(context.scope);
-  const calledAt = new Date();
-  const resumed = await waitingHandoff(context.deps.db, run.runId, tab);
+  const sentBefore = await sentToRun(context.deps.db, run.runId);
+  const left = leftWaiting.get(run.runId);
+  const resumed =
+    left && (tab === undefined || tab === left.tabId)
+      ? left
+      : await waitingHandoff(context.deps.db, run.runId, tab);
   const waiting = resumed ?? (await startHandoff(context, tab));
   const { approvalId, agent, site, tabId } = waiting;
-  await holdTab(context, tabId, { agent, site, approvalId }).catch((error: unknown) => {
-    throw asToolError(error);
-  });
+  const answered =
+    resumed !== null && (await getApproval(context.deps.db, approvalId))?.status !== 'pending';
+  if (!answered) {
+    await holdTab(context, tabId, { agent, site, approvalId }).catch((error: unknown) => {
+      throw asToolError(error);
+    });
+  }
   if (!resumed) record(context, waiting, 'waiting_for_user', 'waiting');
-  await endSignInWaitIfMessaged(context.deps.db, run.runId, calledAt);
+  await endSignInWaitIfMessaged(context.deps.db, run.runId, sentBefore);
   const outcome = await cardDecision(context, approvalId, HANDOFF_WAIT_MS);
   if (outcome === 'pending' && !stopped(context)) {
+    leftWaiting.set(run.runId, waiting);
     return { outcome: 'waiting_for_user', tab: tabId, site, message: HANDOFF_STILL_WAITING };
   }
+  leftWaiting.delete(run.runId);
   const settled = await announceSettled(context, approvalId);
   let tabClosed = false;
   const released = await holdTab(context, tabId, null).catch((error: unknown) => {
