@@ -10,5 +10,5 @@ export function useKeptDraft<T>(queryKey: QueryKey) {
     client.setQueryData<T | null>(queryKey, (current) => edit(current ?? null));
     return read();
   };
-  return { draft, change };
+  return { draft, read, change };
 }

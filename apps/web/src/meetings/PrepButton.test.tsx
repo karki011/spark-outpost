@@ -184,7 +184,7 @@ it('keeps no draft when an upload fails and nothing was edited', async () => {
   expect(screen.queryByLabelText('Goal')).toBeNull();
 });
 
-it('stays cancelled while the rest of the picked files upload', async () => {
+it('stays cancelled and uploads no more of the picked files', async () => {
   mockFetch(({ path }) =>
     path === '/meetings/status'
       ? { supported: true, available: true, reason: null, recordingId: null }
@@ -210,13 +210,11 @@ it('stays cancelled while the rest of the picked files upload', async () => {
   fireEvent.click(screen.getByText('Cancel preparation'));
   const finishOne = uploads.finish;
   finishOne(added('one.txt'));
-  await waitFor(() => expect(uploads.finish).not.toBe(finishOne));
-  uploads.finish(added('two.txt'));
   await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(uploads.finish).toBe(finishOne);
   first.unmount();
   event();
   expect(await screen.findByText('Prepare meeting')).toBeTruthy();
-  expect(screen.queryByText('two.txt')).toBeNull();
 });
 
 it('allows preparation for another occurrence while recording', async () => {

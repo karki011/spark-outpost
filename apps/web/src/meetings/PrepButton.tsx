@@ -14,9 +14,10 @@ const saveKey = (eventKey: string) => ['meeting-prep-save', eventKey] as const;
 const uploadKey = (eventKey: string) => ['meeting-prep-upload', eventKey] as const;
 
 type PrepDraft = { id: string; prep: MeetingPrep };
+type PickedFile = { file: File; draftId: string | undefined; saved: MeetingPrep };
 
 function usePrepDraft(eventKey: string) {
-  const { draft, change } = useKeptDraft<PrepDraft>(['meeting-prep-draft', eventKey]);
+  const { draft, read, change } = useKeptDraft<PrepDraft>(['meeting-prep-draft', eventKey]);
   const edit = (saved: MeetingPrep, next: (draft: MeetingPrep) => MeetingPrep) =>
     change((current) => ({
       id: current?.id ?? crypto.randomUUID(),
@@ -26,6 +27,7 @@ function usePrepDraft(eventKey: string) {
     draft: draft?.prep ?? null,
     change: edit,
     begin: (saved: MeetingPrep) => edit(saved, (prep) => prep)?.id,
+    holds: (id: string | undefined) => id !== undefined && read()?.id === id,
     attach: (id: string | undefined, file: MeetingPrep['attachments'][number]) =>
       change((current) =>
         current && current.id === id
@@ -73,16 +75,18 @@ function Editor({
   const upload = useMutation({
     mutationKey: uploadKey(eventKey),
     scope: { id: 'prep:' + eventKey },
-    onMutate: () => ({ draftId: edits.begin(initial), saved: initial }),
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, draftId }: PickedFile) => {
+      if (!edits.holds(draftId)) return null;
       const classified = classifyFile(file);
       if ('error' in classified) throw new Error(classified.error);
       return uploadAttachment(file, { mediaType: classified.mediaType });
     },
-    onSuccess: (added, _file, { draftId }) => edits.attach(draftId, added),
-    onError: (_error, _file, begun) => {
+    onSuccess: (added, { draftId }) => {
+      if (added) edits.attach(draftId, added);
+    },
+    onError: (_error, { draftId, saved }) => {
       const last = client.isMutating({ mutationKey: uploadKey(eventKey) }) === 1;
-      if (begun && last) edits.dropUnchanged(begun.draftId, begun.saved);
+      if (last) edits.dropUnchanged(draftId, saved);
     },
   });
   const uploading = useIsMutating({ mutationKey: uploadKey(eventKey) }) > 0;
@@ -106,7 +110,12 @@ function Editor({
           attachments={draft.attachments}
           goal={field('goal')}
           notes={field('userNotes')}
-          attach={upload}
+          attach={{
+            isPending: uploading,
+            error: upload.error,
+            mutateAsync: (file) =>
+              upload.mutateAsync({ file, draftId: edits.begin(initial), saved: initial }),
+          }}
           detach={{
             isPending: false,
             error: null,
