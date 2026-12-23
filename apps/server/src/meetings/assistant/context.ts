@@ -15,7 +15,6 @@ export function directQuestion(lines: MeetingLine[], after: number) {
     const line = lines[end]!;
     if (line.seq <= after) break;
     if (line.speaker === 'you') {
-      // Only explicit hesitation or requests for time leave a question open.
       const words = line.text
         .trim()
         .replace(/[.!…]+$/u, '')
