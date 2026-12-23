@@ -117,7 +117,6 @@ export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
     return await converse(loop, inbox, taken, main);
   } finally {
     taken.answered();
-    main.dispose();
     inbox.close();
     detach();
   }

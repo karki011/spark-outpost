@@ -26,6 +26,5 @@ export function createThreadMainAgent(push: (outputs: ProviderOutput[]) => void)
     prompted: () => undefined,
     parked: () => undefined,
     noting: (steering) => steering,
-    dispose: () => undefined,
   };
 }

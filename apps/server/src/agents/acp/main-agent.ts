@@ -1,7 +1,7 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import type { ProviderOutput, SteerRequests } from '../../providers/provider.ts';
-import { STEER_FOLLOW_MS } from '../../providers/steer-limits.ts';
 import { cycleOrigin, endsAgentCycle, startsForegroundWork } from './background-work.ts';
+import { objectFields } from './object-fields.ts';
 import { subagentMark } from './subagent-stream.ts';
 
 export interface MainAgent {
@@ -9,8 +9,9 @@ export interface MainAgent {
   see(update: SessionUpdate): void;
   parked(): void;
   noting(steering: SteerRequests | undefined): SteerRequests | undefined;
-  dispose(): void;
 }
+
+const WAITING_STEERS_KEY = '_spark/waitingSteers';
 
 const MAIN_STARTS = new Set<SessionUpdate['sessionUpdate']>([
   'agent_message_chunk',
@@ -35,26 +36,23 @@ function answersPrompt(update: SessionUpdate): boolean {
   return origin === null || origin === 'human';
 }
 
-export function createMainAgent(
-  push: (outputs: ProviderOutput[]) => void,
-  followMs = STEER_FOLLOW_MS,
-): MainAgent {
+function messagesWait(update: SessionUpdate): boolean {
+  const waiting = objectFields(update._meta)[WAITING_STEERS_KEY];
+  return typeof waiting === 'number' && waiting > 0;
+}
+
+export function createMainAgent(push: (outputs: ProviderOutput[]) => void): MainAgent {
   let working: boolean | null = null;
   let isParked = true;
   let promptOpen = false;
-  let steered = false;
-  let following: ReturnType<typeof setTimeout> | undefined;
 
   const report = (next: boolean) => {
-    clearTimeout(following);
     if (next === working) return;
     working = next;
     push([{ kind: 'main_agent', working }]);
   };
   const tookSteer = () => {
-    if (isParked) return;
-    steered = true;
-    report(true);
+    if (!isParked) report(true);
   };
 
   return {
@@ -68,15 +66,11 @@ export function createMainAgent(
       if (!endsMainWork(update)) return;
       if (promptOpen && !answersPrompt(update)) return;
       promptOpen = false;
-      if (!steered) return report(false);
-      steered = false;
-      clearTimeout(following);
-      following = setTimeout(() => report(false), followMs);
+      if (!messagesWait(update)) report(false);
     },
     parked() {
       isParked = true;
       promptOpen = false;
-      steered = false;
       report(false);
     },
     noting(steering) {
@@ -91,6 +85,5 @@ export function createMainAgent(
         cannotSteer: () => steering.cannotSteer?.(),
       };
     },
-    dispose: () => clearTimeout(following),
   };
 }
