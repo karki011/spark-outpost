@@ -60,14 +60,23 @@ it('starts the agent’s own turn when the run it was refused beside has ended',
   });
   await sendUserMessage(t.db, id, { id: randomUUID(), content: 'Hello' }, { provider: 'fake' });
 
-  const statuses = await eventually(async () => {
-    const { rows } = await t.db.query<{ source: string; status: string }>(
-      'SELECT source, status FROM runs WHERE conversation_id = $1 ORDER BY created_at, id',
+  const [first, own] = await eventually(async () => {
+    const { rows } = await t.db.query<{
+      source: string | null;
+      status: string;
+      created_at: Date;
+      finished_at: Date | null;
+    }>(
+      `SELECT source, status, created_at, finished_at FROM runs
+       WHERE conversation_id = $1 ORDER BY created_at, id`,
       [id],
     );
     return rows[1]?.status === 'succeeded' ? rows : null;
   }, 20_000);
 
-  expect(statuses.map((run) => run.source)).toEqual([expect.any(String), 'agent_cycle']);
-  expect(statuses[0]?.status).toBe('succeeded');
+  expect(first?.status).toBe('succeeded');
+  expect(own?.source).toBe('agent_cycle');
+  const waitedMs = own!.created_at.getTime() - first!.finished_at!.getTime();
+  expect(waitedMs).toBeGreaterThanOrEqual(0);
+  expect(waitedMs).toBeLessThan(5_000);
 });
