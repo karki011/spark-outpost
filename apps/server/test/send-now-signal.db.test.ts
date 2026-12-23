@@ -207,4 +207,24 @@ describe('a message queued while a turn runs', () => {
     await sendNow(t.db, chat.conversationId, { id }, async () => ({ provider: 'fake' }));
     await until(() => timesRead(read, 'And the docs') === 1);
   });
+
+  it('is left for the next turn, without a stop, when the agent finished as it arrived', async () => {
+    await listening();
+    const chat = await steeredTurn(t);
+    const { inbox, read, attach } = open(chat, NEVER_MS);
+    attach(false);
+    const id = await steerSent(t, chat.conversationId, 'One more thing');
+    await until(() => timesRead(read, 'One more thing') === 1);
+    inbox.ended?.();
+    await inbox.dispose();
+
+    const { rows } = await t.db.query('SELECT cancel_requested_at FROM runs WHERE id = $1', [
+      chat.runId,
+    ]);
+    expect(rows).toEqual([{ cancel_requested_at: null }]);
+    expect(await getMemberMessage(t.db, id)).toMatchObject({
+      status: 'queued',
+      delay: 'next_turn',
+    });
+  });
 });

@@ -16,6 +16,7 @@ import type {
 } from '../providers/provider.ts';
 import {
   INBOX_HOLD_CEILING_MS,
+  TURN_END_GRACE_MS,
   STEER_ANSWER_TIMEOUT_MS,
   STEER_NOTICE_MS,
 } from '../providers/steer-limits.ts';
@@ -26,6 +27,7 @@ import { pollInbox } from './inbox-poll.ts';
 import { deferrals } from './late-inbox.ts';
 import { answerAction, outcomeUnknown } from './message-fate.ts';
 import { runEvents } from './run-events.ts';
+import { createTurnEnd } from './turn-end.ts';
 
 export const MESSAGE_HEADING = '## Message from the user';
 export const NOTE_HEADING = '## Note from Spark';
@@ -102,6 +104,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const closing = new Promise<'closing'>((resolve) => {
     close = () => resolve('closing');
   });
+  const turnEnd = createTurnEnd();
   const unanswered = new Set<string>();
   const doubted = new Set<string>();
   const refusedLate = new Set<string>();
@@ -146,6 +149,9 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   };
   const interrupt = async (messages: readonly MemberMessage[]) => {
     if (done) return;
+    const over = await turnEnd.within(TURN_END_GRACE_MS);
+    if (stopping) return leaveForStop(messages);
+    if (over || done) return putBack(messages);
     if (!(await inbox.interruptFor(idsOf(messages), topRunId))) return leaveForStop(messages);
     await announce(messages, 'interrupting');
   };
@@ -386,7 +392,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     else await deferral.defer();
   };
   const poll = async () => {
-    if (done) return;
+    if (done || turnEnd.reached()) return;
     await handQueue().catch(() => undefined);
     const sender = send;
     if (sender === null) return pollUnattached();
@@ -414,6 +420,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       const first = await answerWithin(answered, steerTimeoutMs);
       return first === true || first === 'overdue';
     },
+    ended: turnEnd.reach,
     async take() {
       if (done) return null;
       const claimed = await claim(false);

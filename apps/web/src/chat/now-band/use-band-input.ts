@@ -2,17 +2,20 @@ import { useSyncExternalStore } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import {
   isTerminalRunStatus,
+  type Approval,
   type ConversationDetail,
   type Run,
   type WorkflowRun,
 } from '@spark-outpost/contracts';
 import { workingSparkMembers } from '../../crew/conversation-crew.ts';
 import { cardTitle, titleText } from '../approvals/approval-title.ts';
+import { checkpointTitle } from '../checkpoints/checkpoint-model.ts';
 import { useLeadSteps, type LeadSteps } from '../../crew/lead-steps.ts';
 import { runAgent } from '../../crew/crew-projection.ts';
 import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
 import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { checkpointSummary } from '../status/pending-summary.ts';
 import { hideSecrets } from '../status/status-text.ts';
 import { usageWaitLine } from '../wait-label.ts';
 import { stepKind, UNNAMED_COMMAND } from '../status/step-activity.ts';
@@ -67,6 +70,12 @@ function quietOf(leads: LeadSteps, runId: string, work: LiveReport | null | unde
   return lead ? (lead.quietSince ?? null) : liveQuiet(work);
 }
 
+function askedTitle(card: Approval): string {
+  const { checkpoint } = card.payload;
+  if (!checkpoint) return titleText(cardTitle(card));
+  return checkpointSummary(checkpoint, checkpointTitle(checkpoint)).full;
+}
+
 function waitingOn(detail: ConversationDetail, run: Run): TurnFact['waitingOn'] {
   if (run.status !== 'awaiting_approval') return undefined;
   const runIds = new Set([
@@ -76,7 +85,7 @@ function waitingOn(detail: ConversationDetail, run: Run): TurnFact['waitingOn'] 
   const card = detail.approvals.find(
     (approval) => approval.status === 'pending' && runIds.has(approval.runId),
   );
-  return { title: card ? titleText(cardTitle(card)) : null };
+  return { title: card ? askedTitle(card) : null };
 }
 
 function hasShownWork(detail: ConversationDetail, runId: string): boolean {

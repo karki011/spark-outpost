@@ -27,6 +27,7 @@ import { parseRequestUsage, SDK_MESSAGE_METHOD } from './request-usage.ts';
 import type { RequestUsage } from '../../providers/provider.ts';
 import type { LiveTools } from './live-tools.ts';
 import { closeQuietly, deleteQuietly } from './session-open.ts';
+import { markMessageEnds } from './claude-message-end.ts';
 import { routeSubagents } from './subagent-stream.ts';
 import { rememberToolCalls } from './tool-call-memory.ts';
 import { holdAcceptEdits } from './held-accept-edits.ts';
@@ -147,7 +148,9 @@ export async function startLiveConnection(spec: ConnectionSpec): Promise<LiveCon
   });
   const done = client.connectWith(
     routeSubagents(
-      rememberToolCalls(spec.holdsAcceptEdits ? holdAcceptEdits(agent.stream) : agent.stream),
+      markMessageEnds(
+        rememberToolCalls(spec.holdsAcceptEdits ? holdAcceptEdits(agent.stream) : agent.stream),
+      ),
     ),
     async (ctx) => {
       ready(ctx);

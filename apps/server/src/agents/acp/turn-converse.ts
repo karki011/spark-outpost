@@ -21,6 +21,7 @@ import {
   TEXT_ONLY,
 } from './conversation-prompt.ts';
 import { assertProtocolVersion } from './errors.ts';
+import { firstWords, needsFirstWords } from './first-words.ts';
 import type { LiveConnection } from './live-connection.ts';
 import { watchRanModel } from './ran-model.ts';
 import {
@@ -329,6 +330,9 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
           steering,
           { support, folder },
           turn.modeRequests,
+          needsFirstWords(definition, applied.current.model)
+            ? () => firstWords(() => mapper.repliedWithText() || mapper.didWork(), signal)
+            : undefined,
         ),
       ...(context.writeUpMs === undefined ? {} : { writeUpMs: context.writeUpMs }),
       ...(context.holdCeilingMs === undefined ? {} : { holdCeilingMs: context.holdCeilingMs }),

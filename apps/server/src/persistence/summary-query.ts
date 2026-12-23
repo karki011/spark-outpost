@@ -39,7 +39,7 @@ export const summaryQuery = `
       WHERE e.run_id = r.id AND e.type = 'STEP_STARTED' AND NOT (e.payload ? 'subagentRunId')
       ORDER BY e.seq DESC LIMIT 1
     ) END AS latest_run_step,
-    CASE WHEN r.status = 'running' THEN (
+    CASE WHEN r.status IN ('running', 'awaiting_approval') THEN (
       SELECT e.payload->'content' FROM run_events e
       WHERE e.run_id = r.id AND e.type = 'ACTIVITY_SNAPSHOT'
         AND e.payload->>'activityType' = 'subagents'
