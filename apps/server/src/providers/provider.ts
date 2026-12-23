@@ -343,6 +343,7 @@ export type ProviderOutput =
       replace?: boolean;
       messageId?: string;
     }
+  | { kind: 'message_ended' }
   | { kind: 'thought_delta'; delta: string; messageId?: string; replace?: boolean }
   | { kind: 'tool_started'; id: string; name: string; subagent?: string }
   | {

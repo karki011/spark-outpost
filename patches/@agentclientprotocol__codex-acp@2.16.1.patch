@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d2eceecef 100755
+index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..46f2f93ce7a3d160d4f572efe30792fef853fc15 100755
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -36517,6 +36517,10 @@ var ModelId = class _ModelId {
@@ -201,7 +201,27 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
    takeEarlyModel(threadId) {
      const model = this.earlyThreadModels.get(threadId);
      this.earlyThreadModels.delete(threadId);
-@@ -47033,6 +47041,10 @@ function sameNetworkAmendment(left, right) {
+@@ -46419,6 +46427,10 @@ ${params.turnId}`;
+     const text = stream ? stream.flush(cwd) : renderAgentMessageText(item.text, cwd);
+     return this.createAgentMessageText(text, item.id, threadId);
+   }
++  endAgentMessage(item, threadId) {
++    const rest = this.flushAgentMessageText(item, threadId) ?? createAgentTextMessageChunk("", item.id);
++    return { ...rest, _meta: { ...rest._meta, codex: { ...rest._meta?.codex, messageEnded: true } } };
++  }
+   workingDirectory(threadId) {
+     return threadId !== this.sessionState.sessionId && this.subagents instanceof StandardSubagentEventRouter ? this.subagents.workingDirectory(threadId, this.sessionState.cwd) : this.sessionState.cwd;
+   }
+@@ -46599,7 +46611,7 @@ ${event.details}` : event.summary;
+         return this.renderer.render(this.subagents.legacyCollaborationCompleted(event.item));
+       case "agentMessage":
+         this.rememberAgentMessagePhase(event.item, event.threadId);
+-        return this.flushAgentMessageText(event.item, event.threadId);
++        return this.endAgentMessage(event.item, event.threadId);
+       case "plan":
+         return await this.createCompletedPlanEvent(event.item);
+       case "contextCompaction":
+@@ -47033,6 +47045,10 @@ function sameNetworkAmendment(left, right) {
  function commandDecisionOptions(params) {
    const decisions = parseAvailableCommandDecisions(params);
    if (!decisions) return void 0;
@@ -212,7 +232,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
    const options = [];
    let networkIndex = 0;
    for (const decision of decisions) {
-@@ -47106,6 +47118,12 @@ function fileChangeDecisionOptions() {
+@@ -47106,6 +47122,12 @@ function fileChangeDecisionOptions() {
        "allow_always",
        "acceptForSession"
      ),
@@ -225,7 +245,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
      decisionOption(
        ApprovalOptionId.Cancel,
        "No, and tell Codex what to do differently",
-@@ -54940,7 +54958,7 @@ var CodexBackgroundTasks = class {
+@@ -54940,7 +54962,7 @@ var CodexBackgroundTasks = class {
        if (item.type === "commandExecution") {
          const modelCommand = this.reportsStandard(sessionId) && (item.source === "agent" || item.source === "unifiedExecStartup");
          const processId = item.processId ?? null;
@@ -234,7 +254,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
          const task = this.remember(threadId, sessionId, {
            itemId: item.id,
            processId,
-@@ -56808,6 +56826,7 @@ You have been logged out. Please try again.`);
+@@ -56808,6 +56830,7 @@ You have been logged out. Please try again.`);
     */
    async trackSteerLanding(sessionState, event) {
      if (event.method === "turn/completed" && event.params.threadId === sessionState.sessionId) {
@@ -242,7 +262,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
        this.finishSteerLandings(sessionState.sessionId, event.params.turn.status === "interrupted", event.params.turn.id);
        return;
      }
-@@ -56825,6 +56844,16 @@ You have been logged out. Please try again.`);
+@@ -56825,6 +56848,16 @@ You have been logged out. Please try again.`);
        }
      }
    }
@@ -259,7 +279,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
    finishSteerLandings(sessionId, cancelled, turnId) {
      for (const [messageId, entry] of this.pendingSteerLandings) {
        if (entry.sessionId === sessionId && (turnId === void 0 || entry.turnId === turnId)) {
-@@ -58232,6 +58261,60 @@ You have been logged out. Please try again.`);
+@@ -58232,6 +58265,60 @@ You have been logged out. Please try again.`);
        return this.applyCollaborationModeChange(sessionState, this.stringConfigValue(params));
      }
      this.changeLocalConfigOption(sessionState, params);
@@ -320,7 +340,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
    }
    changeLocalConfigOption(state, params, preferredEffort) {
      switch (params.configId) {
-@@ -58498,6 +58581,7 @@ You have been logged out. Please try again.`);
+@@ -58498,6 +58585,7 @@ You have been logged out. Please try again.`);
      logger.log("Steering session requested", { sessionId: params.sessionId, prompt: params.prompt });
      const sessionState = this.getSessionState(params.sessionId);
      this.assertSteerInputSupported(params, sessionState);
@@ -328,7 +348,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
      const activePrompt = this.activePrompts.get(params.sessionId);
      const mustWait = activePrompt !== void 0 && (activePrompt.cancelRequested || activePrompt.inputKind.kind === "codexTurnCommand" && (activePrompt.inputKind.name === "compact" || activePrompt.inputKind.name === "review"));
      const turnId = mustWait ? null : await this.getSteerableTurnId(sessionState);
-@@ -58509,8 +58593,17 @@ You have been logged out. Please try again.`);
+@@ -58509,8 +58597,17 @@ You have been logged out. Please try again.`);
          return { outcome: "injected" };
        }
      }
@@ -346,7 +366,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
    /**
     * Rejects a steering prompt whose content the active model cannot accept
     * (currently: image blocks on a text-only model).
-@@ -59675,6 +59768,9 @@ You have been logged out. Please try again.`);
+@@ -59675,6 +59772,9 @@ You have been logged out. Please try again.`);
        interactionSignal: interactionAbortController.signal,
        cancelRequested: false,
        currentTurn: null,
@@ -356,7 +376,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
        requestCancel: () => {
          interactionAbortController.abort();
          abortController.abort();
-@@ -59688,6 +59784,7 @@ You have been logged out. Please try again.`);
+@@ -59688,6 +59788,7 @@ You have been logged out. Please try again.`);
          if (this.activePrompts.get(sessionId) === activePrompt) {
            this.activePrompts.delete(sessionId);
          }
@@ -364,7 +384,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
          resolveCompletion();
        },
        clientCancelSignal,
-@@ -60189,6 +60286,10 @@ You have been logged out. Please try again.`);
+@@ -60189,6 +60290,10 @@ You have been logged out. Please try again.`);
      sessionState.promptTokenUsage = null;
      sessionState.interruptTurnId = null;
      const activePrompt = this.trackActivePrompt(params.sessionId, this.availableCommands.classifyPrompt(params.prompt));
@@ -375,7 +395,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
      let pendingTurnStart = null;
      const ensurePendingTurnStart = () => {
        if (pendingTurnStart === null) {
-@@ -60347,6 +60448,7 @@ You have been logged out. Please try again.`);
+@@ -60347,6 +60452,7 @@ You have been logged out. Please try again.`);
            sessionState.currentTurnId = turnId;
            pendingTurnStart?.resolve(turnId);
            onTurnStarted?.();
@@ -383,7 +403,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
          },
          ...insertion === void 0 ? {} : {
            onCommandAccepted: () => {
-@@ -60423,7 +60525,7 @@ You have been logged out. Please try again.`);
+@@ -60423,7 +60529,7 @@ You have been logged out. Please try again.`);
        if (!sessionState.supportedInputModalities.includes("image") && params.prompt.some((b) => b.type === "image")) {
          throw RequestError.invalidRequest("The current model does not support image input");
        }
@@ -392,7 +412,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
        const serviceTier = resolveServiceTier(sessionState.speedTier, sessionState.currentModelSpeedTiers);
        this.beginPromptTokenUsage(sessionState);
        ensurePendingTurnStart();
-@@ -60461,6 +60563,7 @@ You have been logged out. Please try again.`);
+@@ -60461,6 +60567,7 @@ You have been logged out. Please try again.`);
                );
              }
              onTurnStarted?.();
@@ -400,7 +420,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
            },
            () => this.promptShouldStop(params.sessionId, activePrompt),
            insertion?.clientUserMessageId,
-@@ -60480,11 +60583,97 @@ You have been logged out. Please try again.`);
+@@ -60480,11 +60587,97 @@ You have been logged out. Please try again.`);
        if (turnCompleted === null) {
          return cancelledPromptResponse();
        }
@@ -501,7 +521,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
            this.throwIfSubagentWaitLost(appServerLost.signal, sessionState, promptGeneration);
            await promptClient.waitForSessionNotifications(params.sessionId);
          } else {
-@@ -60527,7 +60716,7 @@ You have been logged out. Please try again.`);
+@@ -60527,7 +60720,7 @@ You have been logged out. Please try again.`);
              promptClient,
              () => promptClient.sendPrompt(
                implementationRequest,
@@ -510,7 +530,7 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..f0d12e7c85e7e7e541d3a75ad82e0d4d
                modelId,
                serviceTier,
                disableSummary,
-@@ -60544,6 +60733,7 @@ You have been logged out. Please try again.`);
+@@ -60544,6 +60737,7 @@ You have been logged out. Please try again.`);
                  sessionState.currentTurnId = turnId;
                  recoverableSessionFailure = sessionState.sessionFailure;
                  promptNotificationsActive = true;
