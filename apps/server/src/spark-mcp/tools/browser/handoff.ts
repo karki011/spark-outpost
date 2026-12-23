@@ -180,9 +180,8 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
     tabClosed = error instanceof BrowserHostError && error.code === 'no_tab';
     return null;
   });
-  if (released || tabClosed) leftWaiting.delete(approvalId);
-  else leftWaiting.set(approvalId, { ...waiting, runId: run.runId });
-  const settled = await announceSettled(context, approvalId).catch(() => null);
+  leftWaiting.delete(approvalId);
+  const settled = await announceSettled(context, approvalId);
   if (outcome !== 'allowed' && stopped(context)) {
     record(context, waiting, 'user_declined', 'stopped');
     return { outcome: 'cancelled', tab: tabId, site, message: HANDOFF_CANCELLED };
