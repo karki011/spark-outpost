@@ -91,6 +91,7 @@ export interface Send {
   compacts?: boolean;
   approvals?: PermissionGate;
   project?: string;
+  publishes?: boolean;
   signal?: AbortSignal;
   onOutput?: (output: ProviderOutput) => void;
   sparkScope?: SparkScope;
@@ -137,6 +138,7 @@ export async function send(target: Chat, send: Send = {}) {
     ...(send.sparkScope ? { sparkScope: send.sparkScope } : {}),
     ...(send.spark ? { spark: send.spark } : {}),
     ...(send.project ? { projectRoots: [send.project], mode: 'do' as const } : {}),
+    ...(send.publishes === undefined ? {} : { changesProject: true, publishes: send.publishes }),
   })) {
     outputs.push(output);
     send.onOutput?.(output);

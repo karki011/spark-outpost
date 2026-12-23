@@ -14,6 +14,7 @@ import { createBackgroundPullWatch, type BackgroundPullWatch } from './backgroun
 import { createBackgroundWork, type BackgroundWork } from './background-work.ts';
 import { CLIENT_INFO } from './client-info.ts';
 import type { ConnectionKey } from './connection-key.ts';
+import type { PushGuard } from './push-guard.ts';
 import type { SessionName } from './session-name.ts';
 import {
   createBindingSlot,
@@ -46,6 +47,7 @@ export interface ConnectionSpec {
   cliDelivery?: ClaudeCliDelivery | null;
   holdsAcceptEdits?: boolean;
   key: ConnectionKey | null;
+  pushGuard?: PushGuard | null;
   cleanup: () => Promise<void>;
 }
 
@@ -60,6 +62,7 @@ export interface LiveConnection {
   readonly agent: AgentProcess;
   readonly ctx: acp.ClientContext;
   readonly key: ConnectionKey | null;
+  readonly pushGuard: PushGuard | null;
   readonly background: BackgroundWork | null;
   readonly backgroundPulls: BackgroundPullWatch;
   readonly updates: MessageQueue<SessionMessage>;
@@ -215,6 +218,7 @@ export async function startLiveConnection(spec: ConnectionSpec): Promise<LiveCon
     agent,
     ctx,
     key: spec.key,
+    pushGuard: spec.pushGuard ?? null,
     background,
     backgroundPulls: createBackgroundPullWatch(),
     updates,

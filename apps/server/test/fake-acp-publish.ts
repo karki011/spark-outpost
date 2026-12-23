@@ -71,6 +71,11 @@ async function command(turn: FakeTurn, id: string, file: string, args: string[])
 }
 
 export async function publishTurn(turn: FakeTurn): Promise<acp.StopReason | null> {
+  if (turn.text.includes('#pushaddress')) {
+    const address = await shell('git', ['remote', 'get-url', '--push', 'origin'], turn.cwd);
+    await turn.say(address.output.trim());
+    return 'end_turn';
+  }
   const at = turn.text.lastIndexOf(PUBLISH_HEADING);
   if (at < 0) return null;
   const asked = turn.text.slice(at);
