@@ -31,6 +31,7 @@ export interface TurnSession {
   started(output: SessionOutput): Promise<void>;
   commands(commands: readonly AgentCommand[]): Promise<void>;
   settings(output: SettingsOutput): Promise<void>;
+  compacted(told?: boolean): Promise<void>;
   noteSession(output: SessionOutput): void;
   usage(output: UsageOutput): Promise<UsageOutput>;
   finished(result: TurnEnd): Promise<void>;
@@ -119,15 +120,18 @@ export async function prepareTurnSession(
       lastMessageId: null,
     };
   };
+  let toldAfterCompaction = false;
+  const forgetPrompt = async (told = false) => {
+    if (told) toldAfterCompaction = true;
+    else promptHash = null;
+    if (rowId) await sessions.forgetPrompt(rowId);
+  };
   const noteContext = async () => {
     if (!context) return;
     const ownerRunId = input.parentRunId ?? input.identity.runId;
-    await sessions.settleContext(
-      ownerRunId,
-      rowId,
-      context.used,
-      selfCompaction(context, ownerRunId),
-    );
+    const compaction = selfCompaction(context, ownerRunId);
+    if (compaction && !toldAfterCompaction) await forgetPrompt();
+    await sessions.settleContext(ownerRunId, rowId, context.used, compaction);
   };
   return {
     target: {
@@ -178,6 +182,7 @@ export async function prepareTurnSession(
     async commands(commands) {
       if (rowId) await sessions.recordSessionCommands(rowId, commands);
     },
+    compacted: forgetPrompt,
     async usage(output) {
       context = readingOf(output.contextUsed, output.contextSize) ?? context;
       if (output.costUsd === null) return output;
@@ -188,6 +193,7 @@ export async function prepareTurnSession(
     async finished(result) {
       if (!rowId) return;
       if (resumableStop(input, result)) {
+        if (context && selfCompaction(context, input.identity.runId)) await forgetPrompt();
         await sessions.finishSession(rowId, {
           lastMessageId: chatTurn ? result.messageId : null,
           replyHash: STOPPED_REPLY,

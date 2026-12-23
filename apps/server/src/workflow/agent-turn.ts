@@ -412,6 +412,7 @@ export async function runAgentTurn(
           await store.recordReport(reported, output);
         }
         if (output.kind === 'usage') await recordSpend(output);
+        if (output.kind === 'compacted') await session?.compacted();
         if (keptAfterCancel(output)) {
           await events.observe(output);
           await commands.observe(output);

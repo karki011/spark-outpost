@@ -74,6 +74,7 @@ export interface MessageQueue<T> {
   next(): Promise<T>;
   release(): void;
   size(): number;
+  waiting(): readonly T[];
   fail(error: Error): void;
 }
 
@@ -106,6 +107,7 @@ export function createMessageQueue<T>(): MessageQueue<T> {
       waiter = null;
     },
     size: () => items.length,
+    waiting: () => [...items],
     fail(error) {
       failure = error;
       waiter?.reject(error);

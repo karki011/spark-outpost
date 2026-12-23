@@ -41,6 +41,7 @@ export interface RunSessions {
     applied: Extract<ProviderOutput, { kind: 'session_settings' }>,
   ): Promise<void>;
   recordSessionCommands(sessionRowId: string, commands: readonly AgentCommand[]): Promise<void>;
+  forgetPrompt(sessionRowId: string): Promise<void>;
   settleContext(
     ownerRunId: string,
     sessionRowId: string | null,

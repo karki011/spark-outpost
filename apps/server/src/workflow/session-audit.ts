@@ -18,5 +18,6 @@ export async function observeSession(
     auditContinuedSession(audit, input, session?.target, output);
   }
   if (output.kind === 'commands') await session?.commands(output.commands);
+  if (output.kind === 'compacted') await session?.compacted(output.told);
   if (output.kind === 'session_settings') await session?.settings(output);
 }

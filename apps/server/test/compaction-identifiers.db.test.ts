@@ -90,9 +90,11 @@ describe('exact identifiers after compaction', { timeout: 120_000 }, () => {
     expect(next.steps).toContain('Sent /compact to the agent (180K tokens)');
     const sessions = await sessionsOf(h, id);
     const sent = promptsOf(h, sessions[0]!.session_id).at(-1)!;
-    expect(sent.startsWith(`${AGENT_COMPACTED_NOTE}\n\n${IDENTIFIERS_HEADING}\n`)).toBe(true);
-    expect(sent).toContain('Which pull request and commit was that?');
-    expectOnlyInIdentifiers(sent.slice(0, sent.indexOf('Which pull request')));
+    const noted = sent.indexOf(`${AGENT_COMPACTED_NOTE}\n\n${IDENTIFIERS_HEADING}\n`);
+    const asked = sent.indexOf('Which pull request and commit was that?');
+    expect(noted).toBeGreaterThan(-1);
+    expect(asked).toBeGreaterThan(noted);
+    expectOnlyInIdentifiers(sent.slice(noted, asked));
     const [compaction] = await compactionsOf(h, id);
     expect(
       compaction!.summary!.startsWith(`${FAKE_ACP_COMPACT_REPLY}\n\n${IDENTIFIERS_HEADING}`),

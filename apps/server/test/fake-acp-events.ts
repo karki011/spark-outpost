@@ -73,8 +73,24 @@ const compacting = (status: string): acp.SessionUpdate => ({
   status,
 });
 
-export async function compactionTurn(update: Update, say: Say): Promise<acp.StopReason> {
+export async function compactionTurn(
+  text: string,
+  update: Update,
+  say: Say,
+  signal: AbortSignal,
+): Promise<acp.StopReason> {
+  if (text.includes('#afterturn')) {
+    await say('Compacting later.');
+    setTimeout(() => void update(compacting('completed')), 50);
+    return 'end_turn';
+  }
   await update(compacting('in_progress'));
+  if (text.includes('#untilstop')) {
+    await say('Compacting now.');
+    await new Promise((resolve) => signal.addEventListener('abort', resolve));
+    await update(compacting('completed'));
+    return 'cancelled';
+  }
   await update({
     sessionUpdate: 'compaction_summary_chunk',
     compactionId: 'compaction-1',
