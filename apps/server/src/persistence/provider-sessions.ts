@@ -113,6 +113,7 @@ export interface SessionStart {
   replacedReason: string;
   agentTitle?: string | null;
   promptHash?: string | null;
+  forgetsPrompt?: boolean;
 }
 
 export async function startProviderSession(db: Db, start: SessionStart): Promise<string | null> {
@@ -125,7 +126,7 @@ export async function startProviderSession(db: Db, start: SessionStart): Promise
     const { rows } = await client.query<{ id: string }>(
       `UPDATE provider_sessions SET last_used_at = now(), last_message_id = NULL,
               last_reply_hash = NULL, agent_title = COALESCE($5, agent_title),
-              prompt_hash = COALESCE($6, prompt_hash)
+              prompt_hash = CASE WHEN $7 THEN NULL ELSE COALESCE($6, prompt_hash) END
        WHERE conversation_id = $1 AND agent_key = $2 AND session_id = $3
          AND settings_hash = $4 AND closed_at IS NULL
        RETURNING id`,
@@ -136,6 +137,7 @@ export async function startProviderSession(db: Db, start: SessionStart): Promise
         start.settingsHash,
         start.agentTitle ?? null,
         start.promptHash ?? null,
+        start.forgetsPrompt === true,
       ],
     );
     if (rows[0]) return rows[0].id;

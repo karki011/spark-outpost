@@ -7,6 +7,7 @@ import {
   NO_PERMISSION_RULES,
   type PermissionRules,
 } from '../../agent-config/permission-rules.ts';
+import { gitControlGlobs } from '../../approvals/git-dirs.ts';
 import { ProviderError, type ProviderTurn } from '../../providers/provider.ts';
 import { sparkFloor, type SparkFloor } from '../../spark-rules/floor-flags.ts';
 import { floorRulesNow } from '../../spark-rules/rules-store.ts';
@@ -32,6 +33,7 @@ import {
   type RepoSession,
   withClaudeConnectors,
 } from './repo-session.ts';
+import { keepsFirstPrompt } from './session-prompt.ts';
 import { openProject } from './session-start.ts';
 import {
   prepareUserPlugins,
@@ -219,6 +221,7 @@ export async function planLaunch(
     cwd,
     roots: policy?.roots.map((root) => root.path) ?? [],
     files: [policy !== null, changing, turn.approvals !== undefined],
+    gitControl: definition.repoStyle === 'claude' ? gitControlGlobs(policy?.roots ?? []) : [],
     browsing,
     cannotPush,
     legacyPermissions,
@@ -227,7 +230,7 @@ export async function planLaunch(
     ...(plugins
       ? { userPlugins: (turn.userPlugins ?? []).map((plugin) => plugin.fingerprint) }
       : {}),
-    instructions: launchInstructions(turn, definition.repoStyle === 'codex'),
+    instructions: launchInstructions(turn, keepsFirstPrompt(definition)),
     sparkTools: spark,
     session: [turn.changesProject === true, turn.planning === true, stepEdits],
     codexServers: own,

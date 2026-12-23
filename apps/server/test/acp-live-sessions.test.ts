@@ -1,123 +1,12 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { SparkSessionPrefs } from '@spark-outpost/contracts';
-import { createAcpProvider, LOST_CYCLE } from '../src/agents/acp/acp-provider.ts';
-import { agentDefinitions, type AgentDefinition } from '../src/agents/acp/agents.ts';
-import { childEnvironment } from '../src/setup/environment.ts';
-import type {
-  AgentSettings,
-  PermissionGate,
-  Provider,
-  ProviderOutput,
-  SessionTarget,
-} from '../src/providers/provider.ts';
-import type { SparkToolsAccess } from '../src/agents/acp/spark-tools.ts';
-import type { SparkScope } from '../src/spark-mcp/deps.ts';
-import type { SparkGrant } from '../src/spark-mcp/host.ts';
-import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
-import { FAKE_ACP_LAUNCH as launch, replyText } from './fake-acp-support.ts';
-import { methodLog, sessionOf, waitFor } from './live-session-support.ts';
-
-const store = mkdtempSync(join(tmpdir(), 'fake-acp-live-'));
-afterAll(() => rmSync(store, { recursive: true, force: true }));
-
-const CAPABILITIES = { resume: {}, close: {} };
-const settings: AgentSettings = { method: 'cli', model: null, modelLabel: null, effort: null };
-const providers: Provider[] = [];
-
-function sparkToolsOffering(offered: () => string): SparkToolsAccess {
-  const grant = async (): Promise<SparkGrant> => ({
-    url: 'http://127.0.0.1:9/mcp',
-    token: 'token',
-    offered: offered(),
-    revoke: () => undefined,
-  });
-  return { grant, rebind: grant, browser: false };
-}
-
-function providerFor(
-  base: AgentDefinition,
-  log: string,
-  liveIdleMs?: number,
-  sparkTools?: SparkToolsAccess,
-): Provider {
-  const provider = createAcpProvider({
-    definition: { ...base, name: 'Fake', ...FAKE_AGENT_MODES },
-    launch,
-    ...(sparkTools ? { sparkTools } : {}),
-    cancelGraceMs: 2_000,
-    ...(liveIdleMs ? { liveIdleMs } : {}),
-    env: {
-      ...childEnvironment(process.env),
-      FAKE_ACP_SESSION_STORE: store,
-      FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify(CAPABILITIES),
-      FAKE_ACP_METHOD_LOG: log,
-      FAKE_ACP_BACKGROUND_MS: '200',
-    },
-  });
-  providers.push(provider);
-  return provider;
-}
-
-afterEach(async () => {
-  await Promise.all(providers.splice(0).map((provider) => provider.sessions?.closeAll()));
-});
-
-interface Chat {
-  provider: Provider;
-  conversationId: string;
-  workdir: string;
-  session: SessionTarget['resume'];
-}
-
-function chat(provider: Provider): Chat {
-  return {
-    provider,
-    conversationId: crypto.randomUUID(),
-    workdir: mkdtempSync(join(store, 'chat-')),
-    session: null,
-  };
-}
-
-interface Send {
-  acpV2?: boolean;
-  prompt?: string;
-  mode?: string;
-  continuation?: boolean;
-  approvals?: PermissionGate;
-  project?: string;
-  signal?: AbortSignal;
-  onOutput?: (output: ProviderOutput) => void;
-  sparkScope?: SparkScope;
-  spark?: SparkSessionPrefs;
-}
-
-async function send(target: Chat, send: Send = {}) {
-  const outputs: ProviderOutput[] = [];
-  for await (const output of target.provider.run({
-    prompt: send.prompt ?? 'hello',
-    ...(send.acpV2 !== undefined ? { acpV2: send.acpV2 } : {}),
-    history: [],
-    settings: { ...settings, mode: send.mode ?? null },
-    signal: send.signal ?? new AbortController().signal,
-    session: { workdir: target.workdir, resume: target.session, freshReason: null },
-    live: {
-      conversationId: target.conversationId,
-      ...(send.continuation ? { continuation: true } : {}),
-    },
-    ...(send.approvals ? { approvals: send.approvals } : {}),
-    ...(send.sparkScope ? { sparkScope: send.sparkScope } : {}),
-    ...(send.spark ? { spark: send.spark } : {}),
-    ...(send.project ? { projectRoots: [send.project], mode: 'do' as const } : {}),
-  })) {
-    outputs.push(output);
-    send.onOutput?.(output);
-  }
-  target.session = sessionOf(outputs) ?? target.session;
-  return { outputs, text: replyText(outputs) };
-}
+import { LOST_CYCLE } from '../src/agents/acp/acp-provider.ts';
+import { agentDefinitions } from '../src/agents/acp/agents.ts';
+import type { PermissionGate } from '../src/providers/provider.ts';
+import { chat, providerFor, send, sparkToolsOffering, store } from './acp-live-chat-support.ts';
+import { methodLog, waitFor } from './live-session-support.ts';
 
 const claude = agentDefinitions.claude;
 
@@ -229,31 +118,6 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
     expect(after.text).toContain('prompt=after');
     expect(log.count('initialize')).toBe(2);
     expect(log.count('session/resume')).toBe(1);
-  });
-
-  it('updates generated Codex instructions once without restarting the agent', async () => {
-    const log = methodLog(store);
-    const target = chat(providerFor(agentDefinitions.codex, log.file));
-    const spark: SparkSessionPrefs = {
-      displayName: 'Sam',
-      personality: 'facts',
-      agentInstructions: '',
-      chatPrompt: 'Use default delegation.',
-    };
-    await send(target, { spark });
-    const updated = { ...spark, chatPrompt: 'Use available tier models.' };
-    const second = await send(target, { spark: updated });
-    const third = await send(target, { spark: updated });
-    expect(second.text.split(updated.chatPrompt)).toHaveLength(2);
-    expect(second.text).not.toContain('Use default delegation.');
-    expect(third.text).not.toContain(updated.chatPrompt);
-    const restored = await send(target, { spark });
-    expect(restored.text.split('Use default delegation.')).toHaveLength(2);
-    expect(restored.text).not.toContain(updated.chatPrompt);
-    expect(log.count('initialize')).toBe(1);
-    expect(log.count('session/resume')).toBe(0);
-    await send(target, { spark: { ...updated, agentInstructions: 'New custom instructions.' } });
-    expect(log.count('initialize')).toBe(2);
   });
 
   it('reopens with a resume when Compact idle conversations changes between messages', async () => {
