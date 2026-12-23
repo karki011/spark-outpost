@@ -5,7 +5,7 @@ import type { AgentDefinition } from './agents.ts';
 import { objectFields } from './object-fields.ts';
 
 export const CHANGED_INSTRUCTIONS_HEADING =
-  'These are your standing instructions as they are now. Your system prompt can still show an earlier version. Follow this version; it replaces any earlier one:';
+  'These are your standing instructions as they are now. Your system prompt or developer message was written when this session started and can be out of date, also when it is shown again after a compaction. Wherever the two differ, such as the folder or the branch, only this version is true and it replaces the earlier one:';
 
 export function keepsFirstPrompt(definition: Pick<AgentDefinition, 'cli' | 'repoStyle'>): boolean {
   return definition.cli === 'claude' || definition.repoStyle === 'codex';
