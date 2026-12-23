@@ -6,6 +6,7 @@ import type { ProviderTurn } from '../src/providers/provider.ts';
 import { summariesBeforeExpiry, type BeforeExpiry } from '../src/compaction/before-expiry.ts';
 import {
   closeConversationSessions,
+  closeProviderSession,
   SESSION_CLOSE_REASONS,
 } from '../src/persistence/provider-sessions.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
@@ -89,6 +90,39 @@ describe('a summary before the prompt cache expires', { timeout: 60_000 }, () =>
     expect(settled).toHaveLength(1);
     expect(settled[0]?.tokens_after).toBe(next.run.usage?.contextUsed);
     expect(await sessionsOf(h, id)).toHaveLength(1);
+  });
+
+  it('records the size after when the session was closed as idle and resumed', async () => {
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    await lastRequest(first.run.id, 52);
+    await sweep();
+    const [summarized] = await sessionsOf(h, id);
+    await closeProviderSession(h.t.db, summarized!.id, SESSION_CLOSE_REASONS.idle);
+
+    const next = await say(h, id, 'Now the docs');
+    const sessions = await sessionsOf(h, id);
+    expect(sessions).toHaveLength(2);
+    expect(sessions[1]?.session_id).toBe(summarized?.session_id);
+    const [summary] = await compactionsOf(h, id);
+    expect(summary?.tokens_after).toBe(next.run.usage?.contextUsed);
+  });
+
+  it('gives the size of a reply to the newest summary of the session only', async () => {
+    const id = await newChat(h, 'hands-off');
+    const first = await say(h, id, 'Build the parser #ctx55');
+    const [session] = await sessionsOf(h, id);
+    await h.t.db.query(
+      `INSERT INTO compactions (id, conversation_id, session_row_id, method, created_at)
+       VALUES (gen_random_uuid(), $1, $2, 'agent', now() - interval '1 day')`,
+      [id, session!.id],
+    );
+    await lastRequest(first.run.id, 52);
+    await sweep();
+
+    const next = await say(h, id, 'Now the docs');
+    const sizes = (await compactionsOf(h, id)).map((row) => row.tokens_after);
+    expect(sizes).toEqual([null, next.run.usage?.contextUsed]);
   });
 
   it('summarizes a chat without a camp in its own folder', async () => {

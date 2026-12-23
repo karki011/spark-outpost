@@ -129,7 +129,15 @@ export async function settleTokensAfter(
   await db.query(
     `UPDATE compactions SET tokens_after = $2
      WHERE method IN ('spark', 'agent') AND tokens_after IS NULL
-       AND (run_id = $1 OR session_row_id = $3)`,
+       AND (run_id = $1 OR id = (
+         SELECT k.id FROM provider_sessions replied
+         JOIN provider_sessions summarized
+           ON summarized.conversation_id = replied.conversation_id
+           AND summarized.agent_key = replied.agent_key
+           AND summarized.session_id = replied.session_id
+         JOIN compactions k ON k.session_row_id = summarized.id
+         WHERE replied.id = $3
+         ORDER BY k.created_at DESC, k.id DESC LIMIT 1))`,
     [runId, tokensAfter, sessionRowId],
   );
 }
