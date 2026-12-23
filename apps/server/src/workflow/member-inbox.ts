@@ -62,10 +62,13 @@ interface Handing {
   receipt: SteerReceipt;
 }
 
+const ACT_ON_MESSAGE =
+  'The user sent this to you directly. Act on it first. If you are still in the middle of something, finish that as well and reply with both. If you had already given your answer, reply to this message only and do not repeat the earlier answer.';
+
 export function messagePrompt(messages: readonly Pick<MemberMessage, 'body'>[]): string {
   const bodies = messages.map((message) => message.body.trim());
   const shown = bodies.length === 1 ? bodies[0]! : bodies.map((body) => `- ${body}`).join('\n');
-  return `${MESSAGE_HEADING}\n${shown}\n\nThe user sent this to you directly while you work. Act on it first, then finish what you were doing and reply with both.`;
+  return `${MESSAGE_HEADING}\n${shown}\n\n${ACT_ON_MESSAGE}`;
 }
 
 const idsOf = (messages: readonly MemberMessage[]) => messages.map((message) => message.id);
