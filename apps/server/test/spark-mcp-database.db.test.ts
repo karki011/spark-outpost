@@ -109,3 +109,16 @@ it('bounds responses and handles a blocked read without retaining transaction se
   }
   expect((await query('SELECT count(*) FROM approvals')).json()).toMatchObject({ rows: [['0']] });
 });
+
+it('returns ISO strings for timestamp columns and computed dates and preserves nulls', async () => {
+  const chat = await startChat(t, 'Date audit');
+  const instant = '2026-10-28T12:34:56.789Z';
+  await t.db.query('UPDATE conversations SET created_at=$1 WHERE id=$2', [
+    instant,
+    chat.conversationId,
+  ]);
+  const result = await query(
+    "SELECT created_at, date_trunc('second', created_at), archived_at FROM chats",
+  );
+  expect(result.json()).toMatchObject({ rows: [[instant, '2026-10-28T12:34:56.000Z', null]] });
+});

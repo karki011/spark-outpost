@@ -97,19 +97,26 @@ async function chats(
       [scope.workspaceId, args.includeArchived, args.limit, args.offset],
     );
     const total = rows[0]!.total;
-    const items = rows.flatMap((row) =>
+    const batch = rows.flatMap((row) =>
       row.id
         ? [
             {
               id: row.id,
               title: redactText(row.title ?? '').slice(0, 300),
-              createdAt: row.created_at,
+              createdAt: row.created_at?.toISOString(),
               archived: row.archived,
               ...(row.id === scope.conversationId ? { thisChat: true } : {}),
             },
           ]
         : [],
     );
+    let size = 0;
+    const items = [];
+    for (const item of batch) {
+      size += JSON.stringify(item).length;
+      if (size > 16000) break;
+      items.push(item);
+    }
     const next = args.offset + items.length;
     return {
       total,

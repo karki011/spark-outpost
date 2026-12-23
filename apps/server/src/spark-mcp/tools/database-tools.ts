@@ -82,7 +82,7 @@ export const databaseTools = [
           for (const row of result.rows.slice(0, query.limit)) {
             size += JSON.stringify(row).length;
             if (size > 12500) break;
-            rows.push(row);
+            rows.push(row.map((cell) => (cell instanceof Date ? cell.toISOString() : cell)));
           }
           if (!rows.length && result.rows.length)
             throw new SparkToolError('Row too large. Select fewer columns.');

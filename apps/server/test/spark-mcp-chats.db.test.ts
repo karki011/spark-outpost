@@ -204,7 +204,7 @@ describe('spark_audit', () => {
     await t.db.query(
       `INSERT INTO conversations (id, workspace_id, title, created_at, archived_at)
        SELECT id, $2, $3, now() - interval '1 year', now() FROM unnest($1::uuid[]) AS x(id)`,
-      [ids, t.workspaceId, LEAKED],
+      [ids, t.workspaceId, LEAKED + ' long title'.repeat(25)],
     );
     await t.db.query(
       `INSERT INTO messages (id, conversation_id, role, content)
@@ -216,7 +216,12 @@ describe('spark_audit', () => {
       ids.pop(),
     ]);
     const active = await harness.call('spark_chats', { audit: true });
-    expect(active.json()).toMatchObject({ total: 1, items: [{ id: chat.conversationId }] });
+    expect(active.json()).toMatchObject({
+      total: 1,
+      items: [
+        { id: chat.conversationId, createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/) },
+      ],
+    });
     const seen: string[] = [];
     let offset: number | undefined = 0;
     do {
