@@ -268,6 +268,7 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
 
   const title = checkpointTitle(checkpoint);
   const questions = asksQuestions(checkpoint);
+  const savingLine = questions ? 'Sending your answer…' : 'Saving your choice…';
   const one = questions && checkpoint.questions.length === 1 ? checkpoint.questions[0]! : null;
   const said = saidNote(approval);
   const kind = questions ? `${checkpoint.kind} asks` : checkpoint.kind;
@@ -321,7 +322,7 @@ export function CheckpointCard({ approval: incoming }: { approval: CheckpointApp
         {!pending && (
           <div className="appr-res" role="status">
             {stopped ? <XIcon /> : <CheckIcon />}
-            <b>{sending ? 'Sending your answer…' : checkpointResult(approval)}</b>
+            <b>{sending ? savingLine : checkpointResult(approval)}</b>
             {one && askedAnswer(approval) && (
               <span className="ask-done-a">{askedAnswer(approval)}</span>
             )}

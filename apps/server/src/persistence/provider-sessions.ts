@@ -267,8 +267,8 @@ export async function closeConversationSessions(
     `UPDATE provider_sessions s SET closed_at = now(), close_reason = $3
      FROM conversations c
      WHERE c.id = s.conversation_id AND c.workspace_id = $1 AND s.conversation_id = $2
-       AND s.closed_at IS NULL`,
-    [workspaceId, conversationId, reason],
+       AND (s.closed_at IS NULL OR s.close_reason = $4)`,
+    [workspaceId, conversationId, reason, SESSION_CLOSE_REASONS.idle],
   );
   return rowCount ?? 0;
 }
