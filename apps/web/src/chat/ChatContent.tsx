@@ -177,7 +177,7 @@ export function ChatContent({
     roomy,
     panelOpen: panel.open,
     layout: wideLayout,
-    turns: detail.data?.runs.length ?? 0,
+    turns: detail.data?.runs.length ?? (summary?.latestRun ? 1 : 0),
   });
   const crew = conversationCrew(detail.data);
   const openChat = useStableCallback(onOpenChat);

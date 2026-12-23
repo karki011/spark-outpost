@@ -85,9 +85,10 @@
 
 .ctx-usage b {
   margin-left: auto;
+  min-width: 0;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: right;
 }
 
 .usage-range {

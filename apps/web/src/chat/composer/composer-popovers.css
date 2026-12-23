@@ -238,7 +238,7 @@
   color: var(--danger);
 }
 .ctxpop {
-  width: 300px;
+  width: min(340px, calc(100vw - 24px));
   padding: 14px;
 }
 .ctx-h {
