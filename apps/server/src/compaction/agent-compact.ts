@@ -5,7 +5,11 @@ import { conversationProjectIds } from '../agent-config/store.ts';
 import { loadUserMcp } from '../mcp/launch.ts';
 import { insertProtocolEntries } from '../persistence/audit-log.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import type { ContextReading, ProviderSessionRecord } from '../persistence/provider-sessions.ts';
+import {
+  forgetSessionPrompt,
+  type ContextReading,
+  type ProviderSessionRecord,
+} from '../persistence/provider-sessions.ts';
 import { sparkPreferences } from '../persistence/setup.ts';
 import type { PermissionGate, ProviderTurn } from '../providers/provider.ts';
 import type { ProtocolEntry } from '../audit/protocol-entry.ts';
@@ -152,6 +156,7 @@ export async function compactInSession(
         resumed = false;
         own.abort();
       }
+      if (output.kind === 'compacted') await forgetSessionPrompt(deps.db, session.id);
       if (output.kind === 'usage') {
         after = readingOf(output.contextUsed, output.contextSize) ?? after;
       }

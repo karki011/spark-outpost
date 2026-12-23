@@ -326,7 +326,7 @@ async function turn(
   if (text.includes('#auth')) throw acp.RequestError.authRequired();
   if (text.includes('#refuse')) return 'refusal';
   if (text.includes('#secret')) return leakSecrets(update, say);
-  if (text.includes('#compacting')) return compactionTurn(update, say);
+  if (text.includes('#compacting')) return compactionTurn(text, update, say, signal);
   if (text.includes('#twins') || text.includes('#hang') || text.includes('#diffs'))
     return eventsTurn(text, update, say, signal);
   if (text.includes('#failure')) {

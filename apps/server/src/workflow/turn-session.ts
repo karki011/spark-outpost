@@ -191,6 +191,7 @@ export async function prepareTurnSession(
     async finished(result) {
       if (!rowId) return;
       if (resumableStop(input, result)) {
+        if (context && selfCompaction(context, input.identity.runId)) await forgetPrompt();
         await sessions.finishSession(rowId, {
           lastMessageId: chatTurn ? result.messageId : null,
           replyHash: STOPPED_REPLY,
