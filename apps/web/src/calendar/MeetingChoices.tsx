@@ -1,4 +1,5 @@
 import './calendar-parts.css';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { joinOpen, spanOf, type CalendarEvent } from '@spark-outpost/contracts';
 import { clock } from './calendar-format.ts';
@@ -26,6 +27,7 @@ function ChoiceAction(props: {
   notes: ((event: CalendarEvent) => string) | null;
 }) {
   const { event } = props;
+  const client = useQueryClient();
   const leadMs = useJoinLeadMs();
   const link = event.link;
   if (link && joinOpen(spanOf(event), props.now, leadMs)) {
@@ -35,7 +37,7 @@ function ChoiceAction(props: {
         className={props.buttonClass.join}
         aria-label={`Join ${event.title}`}
         onClick={() => {
-          if (props.notes) joinMeeting(event, props.notes(event));
+          if (props.notes) joinMeeting(client, event, props.notes(event));
           else openJoin(link.url);
           props.onJoined?.(event);
         }}

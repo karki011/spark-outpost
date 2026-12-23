@@ -1,4 +1,5 @@
 import './calendar-parts.css';
+import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { joinOpen, spanOf, type CalendarEvent } from '@spark-outpost/contracts';
 import { useTooltip } from '../ui/Tooltip.tsx';
@@ -87,6 +88,7 @@ export function JoinButton({
   notes = false,
   calendarName,
 }: JoinButtonProps) {
+  const client = useQueryClient();
   const leadMs = useJoinLeadMs();
   const link = event.link;
   if (!link) return null;
@@ -109,7 +111,7 @@ export function JoinButton({
       data-open
       aria-label={name}
       onClick={() => {
-        if (notes) joinMeeting(event, calendarName);
+        if (notes) joinMeeting(client, event, calendarName);
         else openJoin(link.url);
         onJoined?.(event);
       }}

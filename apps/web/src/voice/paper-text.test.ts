@@ -16,6 +16,7 @@ it('leaves ambiguous projects, negation, and unfamiliar numbers alone', () => {
 });
 
 it('preserves code fences and unfinished inline code', () => {
+  expect(cleanPaperText('git hub ``git hub `x` `` c i', [])).toBe('GitHub ``git hub `x` `` CI');
   const draft = 'Check git hub\n```sh\necho `git hub`\n```';
   expect(cleanPaperText(draft, [])).toBe(draft);
   expect(cleanPaperText('git hub `git hub', [])).toBe('GitHub `git hub');

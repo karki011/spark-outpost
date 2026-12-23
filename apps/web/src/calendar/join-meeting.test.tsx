@@ -33,13 +33,15 @@ function show(notes: boolean, started: unknown, problem: string | null = null) {
     if (path === '/calendar/status') return status();
     if (path === '/meetings/join-notes') return { detail: started, problem };
   });
+  const client = newClient();
+  const refresh = vi.spyOn(client, 'invalidateQueries');
   render(
-    <QueryClientProvider client={newClient()}>
+    <QueryClientProvider client={client}>
       <Requests seen={seen} />
       <JoinButton event={standup} now={at(10, 1)} notes={notes} calendarName="Work" />
     </QueryClientProvider>,
   );
-  return { calls, seen };
+  return { calls, seen, refresh };
 }
 
 describe('Join with Take notes when I join', () => {
@@ -53,7 +55,10 @@ describe('Join with Take notes when I join', () => {
   });
 
   it('opens the link and asks the Mac to record, without changing the current view', async () => {
-    const { calls, seen } = show(true, detail({ state: 'recording', endedAt: null }, null));
+    const { calls, seen, refresh } = show(
+      true,
+      detail({ state: 'recording', endedAt: null }, null),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Join Standup' }));
     expect(opened).toHaveBeenCalledWith(
       'https://acme.zoom.us/j/1',
@@ -63,6 +68,7 @@ describe('Join with Take notes when I join', () => {
     await waitFor(() =>
       expect(calls.some((call) => call.path === '/meetings/join-notes')).toBe(true),
     );
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(seen).not.toHaveBeenCalled();
     expect(calls.find((call) => call.path === '/meetings/join-notes')?.body).toEqual({
       eventKey: standup.key,

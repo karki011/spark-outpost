@@ -229,6 +229,7 @@ export function useIslandCalendar(
   chats: readonly ConversationSummary[],
   home: IslandHomePanel,
 ): IslandCalendar {
+  const client = useQueryClient();
   const status = useCalendarStatus();
   const ready = status.data !== undefined && todayState(status.data) === 'ready';
   const nowQuery = useCalendarNow(ready);
@@ -262,7 +263,7 @@ export function useIslandCalendar(
   );
   const takeNotes = (event: CalendarEvent) => {
     if (!(ready && status.data?.settings.notesOnJoin)) return;
-    void startJoinNotes(event, names.get(event.calendarKey)).then(({ problem }) => {
+    void startJoinNotes(client, event, names.get(event.calendarKey)).then(({ problem }) => {
       if (problem) home.note(notesProblemText(problem), event.title, NOTES_PROBLEM_MS);
     });
   };
