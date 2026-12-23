@@ -432,11 +432,40 @@ describe('handing the tab to the user to sign in', () => {
     await again;
   });
 
-  it('frees the tab on the next call when the user answered while no call waited', async () => {
+  it('gives the same answer on the next call when the card could not be read', async () => {
     const chat = await projectChat();
     const calling = chat.call('spark_browser_sign_in', { handOver: true });
-    await pendingCard(t);
+    const card = await pendingCard(t);
     await eventually(async () => handOvers().length === 1);
+    const query = t.db.query.bind(t.db) as (...args: unknown[]) => Promise<unknown>;
+    let failed = false;
+    const reading = vi.spyOn(t.db, 'query').mockImplementation(((...args: unknown[]) => {
+      if (!failed && handOvers().length === 2 && /FROM approvals/.test(String(args[0]))) {
+        failed = true;
+        return Promise.reject(new Error('The database went away.'));
+      }
+      return query(...args);
+    }) as typeof t.db.query);
+    await decideApproval(t.db, t.workspaceId, card.id, {
+      optionId: SPARK_ACTION_OPTION.decline,
+      scope: 'once',
+    });
+    await calling.catch(() => undefined);
+    reading.mockRestore();
+    expect(failed).toBe(true);
+    const again = await chat.call('spark_browser_sign_in', { handOver: true });
+    expect(again).toMatchObject({ outcome: 'cancelled' });
+    const { rows } = await t.db.query('SELECT id FROM approvals');
+    expect(rows).toHaveLength(1);
+    expect(handOvers().at(-1)).toMatchObject({ handoff: null, releases: card.id });
+  });
+
+  it('frees the tab on the next call when the user answered while no call waited', async () => {
+    const chat = await projectChat();
+    const waiting = vi.spyOn(recorded.hooks.waiters, 'wait');
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    await pendingCard(t);
+    await eventually(async () => waiting.mock.calls.length > 0);
     const now = Date.now;
     const later = vi.spyOn(Date, 'now').mockImplementation(() => now() + HANDOFF_WAIT_MS);
     expect(await calling).toMatchObject({ outcome: 'waiting_for_user' });
