@@ -8,7 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import { BrowserHostError } from '../../../browser/host-client.ts';
 import { getApproval } from '../../../persistence/approvals.ts';
-import { endSignInWaitIfMessaged, readByRun } from '../../../persistence/browser-handoffs.ts';
+import { endSignInWaitIfMessaged, messagesKnownTo } from '../../../persistence/browser-handoffs.ts';
 import type { Queryable } from '../../../persistence/db.ts';
 import { runEvents } from '../../../workflow/run-events.ts';
 import { actionRun, postCard } from '../../actions/confirm.ts';
@@ -192,7 +192,7 @@ function stopped(context: SparkToolContext): boolean {
 
 export async function handOver(context: SparkToolContext, tab: string | undefined) {
   const run = actionRun(context.scope);
-  const alreadyRead = await readByRun(context.deps.db, run.runId);
+  const known = await messagesKnownTo(context.deps.db, run.runId);
   await giveBackLeftovers(context, run.runId);
   const resumed = leftBy(run.runId, tab) ?? (await waitingHandoff(context.deps.db, run.runId, tab));
   const waiting = resumed ?? (await startHandoff(context, tab));
@@ -206,7 +206,7 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
     forgetLeftover(run.runId, tabId);
   }
   if (!resumed) record(context, waiting, 'waiting_for_user', 'waiting');
-  await endSignInWaitIfMessaged(context.deps.db, run.runId, alreadyRead);
+  await endSignInWaitIfMessaged(context.deps.db, run.runId, known);
   const outcome = await cardDecision(context, approvalId, HANDOFF_WAIT_MS);
   if (outcome === 'pending' && !stopped(context)) {
     leftWaiting.set(approvalId, { ...waiting, runId: run.runId });

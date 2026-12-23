@@ -9,6 +9,7 @@ import {
   SPARK_ACTION_OPTION,
   macOnlyCard,
   type BrowserHostRequest,
+  type MemberMessage,
 } from '@spark-outpost/contracts';
 import { BrowserHostError } from '../src/browser/host-client.ts';
 import { decideApproval, getApproval } from '../src/persistence/approvals.ts';
@@ -21,6 +22,7 @@ import {
   noteMessageDelay,
   setMemberMessageStatus,
 } from '../src/persistence/member-messages.ts';
+import { pgRunInbox } from '../src/run-store/pg-run-inbox.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
 import {
   HANDOFF_MESSAGED_NO_TAB,
@@ -237,6 +239,65 @@ describe('handing the tab to the user to sign in', () => {
     duringPageRead(() => setMemberMessageStatus(t.db, [offered!.id], 'queued'));
     const result = await chat.call('spark_browser_sign_in', { handOver: true });
     expect(result).toMatchObject({ outcome: 'user_sent_message' });
+  });
+
+  const offer = async (chat: Awaited<ReturnType<typeof projectChat>>) => {
+    await message(chat);
+    const [offered] = await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    return offered!;
+  };
+  const leavesTheAgent = [
+    [
+      'moved to the chat queue',
+      (conversationId: string, sent: MemberMessage) =>
+        pgRunInbox(t.db).requeueMessages(conversationId, [{ message: sent, fromChat: false }]),
+    ],
+    [
+      'missed',
+      (_conversationId: string, sent: MemberMessage) =>
+        setMemberMessageStatus(t.db, [sent.id], 'missed'),
+    ],
+  ] as const;
+
+  it.each(leavesTheAgent)('stops waiting when an offered message is %s', async (_how, leave) => {
+    const chat = await projectChat();
+    const offered = await offer(chat);
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    await leave(chat.conversationId, offered);
+    expect(await calling).toMatchObject({ outcome: 'user_sent_message' });
+  });
+
+  it.each(leavesTheAgent)(
+    'does not wait when an offered message is %s just before the card',
+    async (_how, leave) => {
+      const chat = await projectChat();
+      const offered = await offer(chat);
+      duringPageRead(() => leave(chat.conversationId, offered));
+      const result = await chat.call('spark_browser_sign_in', { handOver: true });
+      expect(result).toMatchObject({ outcome: 'user_sent_message' });
+    },
+  );
+
+  it('keeps the message with the agent when the sign-in wait cannot be ended', async () => {
+    const chat = await projectChat();
+    const offered = await offer(chat);
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    const card = await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    await t.db.query(
+      `ALTER TABLE approvals ADD CONSTRAINT no_cancel CHECK (status <> 'cancelled') NOT VALID`,
+    );
+    await expect(setMemberMessageStatus(t.db, [offered.id], 'queued')).rejects.toThrow('no_cancel');
+    await t.db.query('ALTER TABLE approvals DROP CONSTRAINT no_cancel');
+    const { rows } = await t.db.query('SELECT handed_at FROM member_messages WHERE id = $1', [
+      offered.id,
+    ]);
+    expect(rows[0].handed_at).not.toBeNull();
+    expect((await getApproval(t.db, card.id))!.status).toBe('pending');
+    recorded.stop();
+    await calling;
   });
 
   it('waits while the agent may have a message, and stops once it turns out it does not', async () => {
