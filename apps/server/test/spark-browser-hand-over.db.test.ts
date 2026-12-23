@@ -214,9 +214,17 @@ describe('handing the tab to the user to sign in', () => {
     expect(result).toMatchObject({ outcome: 'user_sent_message' });
   });
 
-  it('keeps waiting for the user after a message they sent earlier or a note from an agent', async () => {
+  it('does not wait when a message the agent has not been given came before the call', async () => {
     const chat = await projectChat();
     await message(chat);
+    const result = await chat.call('spark_browser_sign_in', { handOver: true });
+    expect(result).toMatchObject({ outcome: 'user_sent_message' });
+  });
+
+  it('keeps waiting for the user after a message the agent already has or a note from an agent', async () => {
+    const chat = await projectChat();
+    await message(chat);
+    await t.db.query('UPDATE member_messages SET handed_at = now()');
     duringPageRead(() =>
       insertMemberMessage(t.db, {
         id: randomUUID(),
@@ -257,6 +265,30 @@ describe('handing the tab to the user to sign in', () => {
       outcome: 'user_sent_message',
       message: HANDOFF_MESSAGED_NO_TAB,
     });
+  });
+
+  it('frees a tab it could not give back on the next call, then asks again', async () => {
+    const chat = await projectChat();
+    const finish = async (cardId: string) =>
+      decideApproval(t.db, t.workspaceId, cardId, {
+        optionId: SPARK_ACTION_OPTION.confirm,
+        scope: 'once',
+      });
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    const first = await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    fake.failure = new BrowserHostError('failed', 'The browser did not answer.');
+    await finish(first.id);
+    expect(await calling).toMatchObject({ outcome: 'tab_gone' });
+    fake.failure = null;
+    const before = fake.requests.length;
+    const again = chat.call('spark_browser_sign_in', { handOver: true });
+    const second = await pendingCard(t);
+    expect(second.id).not.toBe(first.id);
+    await eventually(async () => handOvers().length === 4);
+    expect(fake.requests[before]).toMatchObject({ op: 'hand_over', handoff: null });
+    await finish(second.id);
+    expect(await again).toMatchObject({ outcome: 'handed_back' });
   });
 
   it('frees the tab on the next call when the user answered while no call waited', async () => {

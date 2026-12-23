@@ -8,7 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import { BrowserHostError } from '../../../browser/host-client.ts';
 import { getApproval } from '../../../persistence/approvals.ts';
-import { endSignInWaitIfMessaged, sentToRun } from '../../../persistence/browser-handoffs.ts';
+import { endSignInWaitIfMessaged, readByRun } from '../../../persistence/browser-handoffs.ts';
 import type { Queryable } from '../../../persistence/db.ts';
 import { runEvents } from '../../../workflow/run-events.ts';
 import { actionRun, postCard } from '../../actions/confirm.ts';
@@ -44,6 +44,7 @@ interface Waiting {
 }
 
 const leftWaiting = new Map<string, Waiting & { runId: string }>();
+const unreleased = new Map<string, Waiting & { runId: string }>();
 
 function leftBy(runId: string, tab: string | undefined): Waiting | undefined {
   return [...leftWaiting.values()].findLast(
@@ -124,6 +125,29 @@ function holdTab(context: SparkToolContext, tabId: string, handoff: BrowserHando
   });
 }
 
+async function giveBack(context: SparkToolContext, waiting: Waiting, runId: string) {
+  let tabClosed = false;
+  const released = await holdTab(context, waiting.tabId, null).catch((error: unknown) => {
+    tabClosed = error instanceof BrowserHostError && error.code === 'no_tab';
+    return null;
+  });
+  if (released || tabClosed) unreleased.delete(waiting.approvalId);
+  else unreleased.set(waiting.approvalId, { ...waiting, runId });
+  return { released, tabClosed };
+}
+
+async function giveBackLeftovers(context: SparkToolContext, runId: string): Promise<void> {
+  for (const left of [...unreleased.values()]) {
+    if (left.runId === runId) await giveBack(context, left, runId);
+  }
+}
+
+function forgetLeftover(runId: string, tabId: string): void {
+  for (const left of [...unreleased.values()]) {
+    if (left.runId === runId && left.tabId === tabId) unreleased.delete(left.approvalId);
+  }
+}
+
 function record(
   context: SparkToolContext,
   waiting: Waiting,
@@ -157,7 +181,8 @@ function stopped(context: SparkToolContext): boolean {
 
 export async function handOver(context: SparkToolContext, tab: string | undefined) {
   const run = actionRun(context.scope);
-  const sentBefore = await sentToRun(context.deps.db, run.runId);
+  const alreadyRead = await readByRun(context.deps.db, run.runId);
+  await giveBackLeftovers(context, run.runId);
   const resumed = leftBy(run.runId, tab) ?? (await waitingHandoff(context.deps.db, run.runId, tab));
   const waiting = resumed ?? (await startHandoff(context, tab));
   const { approvalId, agent, site, tabId } = waiting;
@@ -167,21 +192,21 @@ export async function handOver(context: SparkToolContext, tab: string | undefine
     await holdTab(context, tabId, { agent, site, approvalId }).catch((error: unknown) => {
       throw asToolError(error);
     });
+    forgetLeftover(run.runId, tabId);
   }
   if (!resumed) record(context, waiting, 'waiting_for_user', 'waiting');
-  await endSignInWaitIfMessaged(context.deps.db, run.runId, sentBefore);
+  await endSignInWaitIfMessaged(context.deps.db, run.runId, alreadyRead);
   const outcome = await cardDecision(context, approvalId, HANDOFF_WAIT_MS);
   if (outcome === 'pending' && !stopped(context)) {
     leftWaiting.set(approvalId, { ...waiting, runId: run.runId });
     return { outcome: 'waiting_for_user', tab: tabId, site, message: HANDOFF_STILL_WAITING };
   }
-  let tabClosed = false;
-  const released = await holdTab(context, tabId, null).catch((error: unknown) => {
-    tabClosed = error instanceof BrowserHostError && error.code === 'no_tab';
-    return null;
-  });
+  const { released, tabClosed } = await giveBack(context, waiting, run.runId);
   leftWaiting.delete(approvalId);
-  const settled = await announceSettled(context, approvalId);
+  const settled = await announceSettled(context, approvalId).catch((error: unknown) => {
+    if (outcome === 'allowed' || stopped(context)) return null;
+    throw error;
+  });
   if (outcome !== 'allowed' && stopped(context)) {
     record(context, waiting, 'user_declined', 'stopped');
     return { outcome: 'cancelled', tab: tabId, site, message: HANDOFF_CANCELLED };

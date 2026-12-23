@@ -15,20 +15,27 @@ export async function endSignInWaits(db: Queryable, runId: string): Promise<void
   for (const { id } of rows) await notifyApprovalChanged(db, id);
 }
 
-export async function sentToRun(db: Queryable, runId: string): Promise<string[]> {
+const UNREAD = `(m.status = 'queued' AND m.handed_at IS NULL
+  AND m.delay IS DISTINCT FROM 'next_turn')`;
+
+async function sentToRun(db: Queryable, runId: string, which = 'true'): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
     `SELECT m.id FROM member_messages m JOIN runs r ON r.id = $1
      WHERE m.run_id IN (r.id, r.parent_run_id) AND m.urgency = 'now'
-       AND NOT starts_with(m.body, $2)`,
+       AND NOT starts_with(m.body, $2) AND ${which}`,
     [runId, MAIN_AGENT_NOTE],
   );
   return rows.map((row) => row.id);
 }
 
+export function readByRun(db: Queryable, runId: string): Promise<string[]> {
+  return sentToRun(db, runId, `NOT ${UNREAD}`);
+}
+
 export async function endSignInWaitIfMessaged(
   db: Db,
   runId: string,
-  sentBefore: readonly string[],
+  alreadyRead: readonly string[],
 ): Promise<void> {
   await withTransaction(db, async (client) => {
     await client.query(
@@ -37,6 +44,6 @@ export async function endSignInWaitIfMessaged(
       [runId],
     );
     const sent = await sentToRun(client, runId);
-    if (sent.some((id) => !sentBefore.includes(id))) await endSignInWaits(client, runId);
+    if (sent.some((id) => !alreadyRead.includes(id))) await endSignInWaits(client, runId);
   });
 }
