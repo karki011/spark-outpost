@@ -4,6 +4,8 @@ import type {
   MemberMessageStatus,
   MemberMessageUrgency,
 } from '@spark-outpost/contracts';
+import { MAIN_AGENT_NOTE } from '../workflow/message-notes.ts';
+import { endSignInWaits } from './browser-handoffs.ts';
 import type { ShotAnchor } from './browser-screenshots.ts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
 import { notFollowUp } from './chat-turns.ts';
@@ -217,7 +219,7 @@ export async function setMemberMessageStatus(
   status: Extract<MemberMessageStatus, 'queued' | 'interrupting' | 'missed'>,
 ): Promise<void> {
   if (ids.length === 0) return;
-  await db.query(
+  const { rows } = await db.query<{ run_id: string; from_user: boolean }>(
     `UPDATE member_messages SET status = $2, handed_at = NULL, handed_run_id = NULL,
        delay = CASE WHEN $2 = 'queued' THEN ${HELD_ONLY} END,
        delivered_at = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_at END,
@@ -225,9 +227,13 @@ export async function setMemberMessageStatus(
        delivered_text_offset = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_offset END,
        delivered_text_before = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_before END,
        delivered_text_held = CASE WHEN $2 IN ('queued', 'missed') THEN NULL ELSE delivered_text_held END
-     WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')`,
-    [ids, status],
+     WHERE id = ANY($1::uuid[]) AND status IN ('queued', 'interrupting')
+     RETURNING run_id, urgency = 'now' AND NOT starts_with(body, $3) AS from_user`,
+    [ids, status, MAIN_AGENT_NOTE],
   );
+  if (status !== 'queued') return;
+  const runIds = new Set(rows.filter((row) => row.from_user).map((row) => row.run_id));
+  for (const runId of runIds) await endSignInWaits(db, runId);
 }
 
 export async function interruptForMessages(

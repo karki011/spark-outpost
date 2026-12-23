@@ -18,6 +18,7 @@ import {
   claimMemberMessages,
   deliverMemberMessages,
   insertMemberMessage,
+  noteMessageDelay,
   setMemberMessageStatus,
 } from '../src/persistence/member-messages.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
@@ -236,6 +237,20 @@ describe('handing the tab to the user to sign in', () => {
     duringPageRead(() => setMemberMessageStatus(t.db, [offered!.id], 'queued'));
     const result = await chat.call('spark_browser_sign_in', { handOver: true });
     expect(result).toMatchObject({ outcome: 'user_sent_message' });
+  });
+
+  it('waits while the agent may have a message, and stops once it turns out it does not', async () => {
+    const chat = await projectChat();
+    await message(chat);
+    const [offered] = await claimMemberMessages(t.db, chat.runId, chat.runId, false);
+    await noteMessageDelay(t.db, [offered!.id], 'unanswered');
+    const calling = chat.call('spark_browser_sign_in', { handOver: true });
+    const card = await pendingCard(t);
+    await eventually(async () => handOvers().length === 1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect((await getApproval(t.db, card.id))!.status).toBe('pending');
+    await setMemberMessageStatus(t.db, [offered!.id], 'queued');
+    expect(await calling).toMatchObject({ outcome: 'user_sent_message' });
   });
 
   it('does not wait when a message sent before the call is saved just before the card', async () => {
