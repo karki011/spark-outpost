@@ -84,6 +84,7 @@ async function quietly(work: Promise<unknown>): Promise<void> {
 }
 
 function cardTitle(action: SparkAction): string {
+  if (action.action === 'db_write') return sparkActionQuestion(action);
   if (action.action === 'ask_spark') return action.summary;
   if (
     action.action === 'rules_edit' ||
@@ -388,7 +389,7 @@ export async function proposeAction(
     observed = [...decided.observed];
     if (observed.length > 0) audit = { ...audit, readBefore: observed };
   }
-  if (facts.customAgent) path = 'confirm';
+  if (facts.customAgent || action.action === 'db_write') path = 'confirm';
   const card = await postCard(context.deps.db, run, action, {
     path,
     requested: facts.requested,

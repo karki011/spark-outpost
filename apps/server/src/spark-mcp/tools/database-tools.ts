@@ -6,6 +6,9 @@ import { sparkTool, SparkToolError } from '../tool.ts';
 import { compileAudit, functions } from './audit-sql.ts';
 
 const tables = {
+  conversation_tags: 'conversation_id, key, value',
+  work_items: 'id, conversation_id, status',
+  message_annotations: 'id, conversation_id, kind',
   chats: 'id, created_at, updated_at, archived_at',
   runs: 'id, chat_id, parent_run_id, provider, model, role, status, created_at, started_at, finished_at, duration_ms, tool_call_count, input_tokens, output_tokens, cached_read_tokens, total_tokens, cost_usd',
   messages: 'id, chat_id, run_id, role, created_at',
@@ -23,6 +26,12 @@ const views = `WITH chats (${tables.chats}) AS (
   SELECT m.id,m.conversation_id,m.run_id,m.role,m.created_at FROM messages m JOIN chats c ON m.conversation_id=c.id
 ), approvals (${tables.approvals}) AS (
   SELECT a.id,a.run_id,a.kind,a.status,a.created_at,a.decided_at FROM approvals a JOIN runs r ON r.id=a.run_id
+), conversation_tags AS (
+ SELECT t.conversation_id,t.key,t.value FROM conversation_tags t JOIN chats c ON c.id=t.conversation_id
+), work_items AS (
+ SELECT w.id,w.conversation_id,w.status FROM work_items w JOIN chats c ON c.id=w.conversation_id WHERE w.workspace_id=$1
+), message_annotations AS (
+ SELECT a.id,a.conversation_id,a.kind FROM message_annotations a JOIN chats c ON c.id=a.conversation_id
 ) `;
 
 export const databaseTools = [
@@ -33,6 +42,13 @@ export const databaseTools = [
     input: {},
     run: async () => ({
       tables,
+      writes: [
+        "spark_db_write always requires the user's one-time approval. One statement, string literals and up to 10 exact IDs. Use id IN ('uuid','uuid') for batches.",
+        "UPDATE chats SET title='New title' WHERE id='uuid' (also work_items.title or message_annotations.note)",
+        "INSERT INTO conversation_tags (conversation_id,key,value) VALUES ('uuid','key','value')",
+        "UPDATE conversation_tags SET value='new' WHERE conversation_id='uuid' AND key='key'",
+        "DELETE FROM conversation_tags WHERE conversation_id='uuid' AND key='key'",
+      ],
       joins: 'chat_id = chats.id, run_id and parent_run_id = runs.id',
       functions,
       sql: 'One PostgreSQL SELECT, INNER/LEFT JOIN ON, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT (max 50), OFFSET. Use ISO dates. No subqueries or casts. Order by a unique key for paging.',

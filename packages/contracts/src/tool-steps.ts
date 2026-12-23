@@ -13,6 +13,7 @@ export const SPARK_TOOL_STEPS: Readonly<Record<string, string>> = {
   spark_run: 'Checking run status',
   spark_task: 'Reading the task and plan',
   spark_db_schema: 'Checking the chat schema',
+  spark_db_write: 'Requesting a database change',
   spark_db_query: 'Querying chat records',
   spark_audit: 'Reading the audit',
   spark_tickets: 'Looking at tickets',

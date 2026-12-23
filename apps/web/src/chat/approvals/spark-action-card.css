@@ -144,3 +144,22 @@
     min-height: 44px;
   }
 }
+.sac-db {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.sac-db-rows {
+  max-height: 28vh;
+  overflow: auto;
+}
+.sac-db-rows .sac-facts {
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sac-db-rows dd {
+  white-space: pre-wrap;
+}

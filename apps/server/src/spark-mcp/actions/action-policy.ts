@@ -71,6 +71,7 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
   update_teammate: asked(CREW_CHANGE_VERB, CREW_NOUN),
   delete_teammate: asked('delete|remove|drop|get rid of', 'sparks?|teammates?'),
   prepare_setup: asked('connect|set up|configure|add|link|sign in|prepare', SETUP_NOUN),
+  db_write: null,
   save_map_note: asked(
     'save|write|record|add|update|document|explain',
     'map|areas?|explanations?|notes?|wiki',

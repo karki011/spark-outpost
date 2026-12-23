@@ -146,6 +146,8 @@ export function cardRefusal(
   if (cardChat.terminal) return ASK_SPARK_REFUSALS.terminal;
   if (holdsToConfirm(approval.payload)) return ASK_SPARK_REFUSALS.held;
   if (approval.payload.instructionFiles !== undefined) return ASK_SPARK_REFUSALS.instructions;
+  if (approval.payload.sparkAction?.action === 'db_write')
+    return 'Only the user can decide a database write.';
   if (approval.payload.form) return ASK_SPARK_REFUSALS.question;
   if (approval.payload.openAddress) return ASK_SPARK_REFUSALS.openAddress;
   if (approval.payload.sparkAction?.action === 'rules_edit') return ASK_SPARK_REFUSALS.rules;

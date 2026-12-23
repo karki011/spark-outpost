@@ -1,4 +1,5 @@
 import './spark-action-card.css';
+import { DatabaseWriteFacts } from './DatabaseWriteFacts.tsx';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -141,6 +142,8 @@ function Facts({ action }: { action: SparkAction }) {
       return <TeammateFacts action={action} />;
     case 'prepare_setup':
       return <SetupFacts action={action} />;
+    case 'db_write':
+      return <DatabaseWriteFacts action={action} />;
     case 'save_map_note':
       return (
         <dl className="sac-facts">
