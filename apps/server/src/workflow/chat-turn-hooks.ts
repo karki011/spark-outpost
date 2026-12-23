@@ -1,11 +1,13 @@
 import type { RunChange } from '@spark-outpost/contracts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
+import type { DependencyJobs } from '../projects/dependency-jobs.ts';
 import type { Append, RunControl, TurnResult } from './agent-turn.ts';
 import type { PublishStepDeps } from './publish-step.ts';
 import type { RunInput } from './run-input.ts';
 
 export interface ChatTurnDeps extends PublishStepDeps {
+  dependencies: DependencyJobs;
   checkpointTimeoutMs?: number;
   chatFolders?: string;
   researchCopies?: string | undefined;

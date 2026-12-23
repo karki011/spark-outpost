@@ -25,6 +25,7 @@ import type { LiveConnection } from './live-connection.ts';
 import { watchRanModel } from './ran-model.ts';
 import {
   carriesChangedInstructions,
+  keepsFirstPrompt,
   sessionPromptText,
   withChangedInstructions,
 } from './session-prompt.ts';
@@ -38,7 +39,7 @@ import {
   type OpenedSession,
 } from './session-open.ts';
 import { withPermissionRules, withSparkFloor } from './repo-session.ts';
-import { newSessionRequest } from './session-request.ts';
+import { newSessionRequest, type SessionRequestPlan } from './session-request.ts';
 import { extraRoots, sessionMeta } from './session-start.ts';
 import { slashPrompt } from './slash-commands.ts';
 import { sparkReadDirs, withClaudeSpark } from './spark-instructions.ts';
@@ -78,8 +79,53 @@ interface SessionStart {
   name: SessionName | null;
 }
 
+function sessionRequest(
+  context: TurnContext,
+  gates: TurnGates,
+  init: acp.InitializeResponse,
+): SessionRequestPlan {
+  const { connection, definition, workspace, turn, tools } = context;
+  const { policy } = workspace;
+  const spark = sparkAcpServer(tools, definition, init);
+  const claude = withClaudeSpark(
+    withSparkFloor(
+      withPermissionRules(workspace.repo?.claude ?? null, workspace.rules),
+      workspace.floor,
+    ),
+    turn.spark,
+    policy !== null,
+    spark && workspace.spark
+      ? { ...workspace.spark, prChecks: tools?.grant.prChecks === true }
+      : null,
+  );
+  return newSessionRequest({
+    agentName: definition.name,
+    cwd: workspace.cwd,
+    extraRoots: extraRoots(policy),
+    meta: sessionMeta(definition, policy, gates.doing !== null, claude, turn),
+    init,
+    mcpServers: workspace.mcpServers,
+    spark,
+    cliDelivery: connection.cliDelivery,
+  });
+}
+
+function standingInstructions(
+  context: TurnContext,
+  gates: TurnGates,
+  init: acp.InitializeResponse,
+): string {
+  const { definition, workspace, turn } = context;
+  if (turn.live?.continuation) return '';
+  if (definition.repoStyle !== 'codex') {
+    return sessionPromptText(sessionRequest(context, gates, init).request);
+  }
+  const codex = withCodexSpark(workspace.repo?.codex ?? null, turn.spark, workspace.spark);
+  return codex?.developerInstructions ?? '';
+}
+
 async function startSession(context: TurnContext, gates: TurnGates): Promise<SessionStart> {
-  const { connection, definition, workspace, turn, signal, tools } = context;
+  const { connection, definition, workspace, turn, signal } = context;
   const { ctx } = connection;
   const { policy } = workspace;
   const init = await ctx.request<acp.InitializeResponse, acp.InitializeRequest>(
@@ -94,28 +140,7 @@ async function startSession(context: TurnContext, gates: TurnGates): Promise<Ses
   turn.clock?.mark('initialize');
   await assertSignedIn(ctx, init, definition.name);
   turn.clock?.mark('sign-in check');
-  const spark = sparkAcpServer(tools, definition, init);
-  const claude = withClaudeSpark(
-    withSparkFloor(
-      withPermissionRules(workspace.repo?.claude ?? null, workspace.rules),
-      workspace.floor,
-    ),
-    turn.spark,
-    policy !== null,
-    spark && workspace.spark
-      ? { ...workspace.spark, prChecks: tools?.grant.prChecks === true }
-      : null,
-  );
-  const plan = newSessionRequest({
-    agentName: definition.name,
-    cwd: workspace.cwd,
-    extraRoots: extraRoots(policy),
-    meta: sessionMeta(definition, policy, gates.doing !== null, claude, turn),
-    init,
-    mcpServers: workspace.mcpServers,
-    spark,
-    cliDelivery: connection.cliDelivery,
-  });
+  const plan = sessionRequest(context, gates, init);
   const opened = await openSession(
     ctx,
     plan.request,
@@ -193,11 +218,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     );
     const attached = connection.opened();
     if (attached) attached.name = name;
-    const codexTold = definition.repoStyle === 'codex';
-    const standing = codexTold
-      ? (withCodexSpark(workspace.repo?.codex ?? null, turn.spark, workspace.spark)
-          ?.developerInstructions ?? '')
-      : sessionPromptText(newSession);
+    const standing = standingInstructions(context, gates, init);
     if (turn.session) {
       push([sessionOutput(newSession, opened, turn.session.freshReason, name, standing)]);
     }
@@ -259,8 +280,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
         sparkAcpServer(context.tools, definition, init) !== null ||
         (definition.repoStyle === 'codex' && workspace.spark !== null),
     };
-    const keepsFirstPrompt = definition.cli === 'claude' || codexTold;
-    const told = withChangedInstructions(turn, standing, continued, keepsFirstPrompt);
+    const told = withChangedInstructions(turn, standing, continued, keepsFirstPrompt(definition));
     const blocks = turn.live?.continuation
       ? null
       : await firstBlocks(told, continued, promptOptions, folder, mapper, push, definition);

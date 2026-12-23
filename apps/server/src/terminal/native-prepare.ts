@@ -15,7 +15,7 @@ import { withPublishNote } from '../workflow/publish-context.ts';
 import { placeChat, type PlacePhase } from '../orchestration/chat-place.ts';
 import { DEFAULT_BRANCH_PREFIX } from '../projects/worktrees.ts';
 import type { NativeTerminalRow } from '../persistence/native-terminals.ts';
-import type { DepsJob } from './session-deps.ts';
+import type { DepsJob } from '../projects/dependency-jobs.ts';
 import { shellFolder } from './shell-folder.ts';
 import { nativeModeArgs } from './native-launch.ts';
 import { nativeLaunchError, NativeRuntimeError } from './native-control.ts';

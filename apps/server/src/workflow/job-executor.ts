@@ -12,7 +12,7 @@ import type { ParkedTurns } from './parked-turns.ts';
 import type { IdleLimits } from '../companion/assistant-idle.ts';
 import type { ResolveTarget } from './queue-drain.ts';
 
-export interface WorkerOptions extends ChatTurnDeps {
+export interface ExecutorOptions extends ChatTurnDeps {
   pollMs?: number;
   recoveryEveryMs?: number;
   activeWork?: ActiveWork;
@@ -21,13 +21,16 @@ export interface WorkerOptions extends ChatTurnDeps {
   assistantIdleLimits?: IdleLimits;
 }
 
+export type WorkerOptions = Omit<ExecutorOptions, 'dependencies'> &
+  Partial<Pick<ExecutorOptions, 'dependencies'>>;
+
 export interface JobExecutor {
   startQueued(isStopped: () => boolean): Promise<void>;
   settle(): Promise<void>;
   idle(): Promise<void>;
 }
 
-async function runLease(options: WorkerOptions, lease: Lease): Promise<void> {
+async function runLease(options: ExecutorOptions, lease: Lease): Promise<void> {
   const store = options.runStore;
   const run = await store.runKind(lease.runId);
   if (run.kind === 'plugin_review') return executePluginReview(options, lease);
@@ -40,7 +43,7 @@ async function runLease(options: WorkerOptions, lease: Lease): Promise<void> {
 }
 
 export function jobExecutor(
-  options: WorkerOptions,
+  options: ExecutorOptions,
   exclusive: Exclusive,
   wake: () => void,
 ): JobExecutor {

@@ -1,0 +1,1 @@
+change: The first message in a new worktree reaches the agent without waiting for dependencies, and the chat names each step: getting the latest code, making this chat’s copy, preparing dependencies. The agent still waits when the lockfile differs from your checkout’s. If installing them fails after a restart, or for a pull request you took into a chat, the next message says so.

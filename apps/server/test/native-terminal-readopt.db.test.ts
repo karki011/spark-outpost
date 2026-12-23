@@ -16,7 +16,7 @@ import {
   type NativeRuntimeDeps,
 } from '../src/terminal/native-runtime.ts';
 import { insertChatWorktree } from '../src/persistence/chat-worktrees.ts';
-import { pendingDir } from '../src/terminal/session-deps.ts';
+import { pendingDir } from '../src/projects/dependency-lock.ts';
 import { isAlive } from '../src/terminal/process-group.ts';
 import { loginShellSpawner } from '../src/terminal/pty.ts';
 import { TerminalSessions } from '../src/terminal/sessions.ts';

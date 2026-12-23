@@ -19,7 +19,7 @@ import { decidedFirst, hasPending } from './approvals/approval-events.ts';
 import { BrowserCheckMeta } from '../browser/BrowserCheckMeta.tsx';
 import { turnShots } from '../browser/browser-check.ts';
 import { askedBeforeTimeout, isLatestTurn } from './approvals/timed-out.ts';
-import { askedQuestions, OptionReply } from './options/ReplyOptions.tsx';
+import { askedQuestions, ReplyText } from './options/ReplyOptions.tsx';
 import { turnReplyOptions } from './options/reply-options.ts';
 import { taskForRuns } from './changes/FilesChanged.tsx';
 import { ChatFiles } from './files/ChatFiles.tsx';
@@ -35,7 +35,6 @@ import { useChatAgentTerminals } from './commands/use-agent-terminals.ts';
 import { isCheckpoint } from './checkpoints/checkpoint-model.ts';
 import { turnCheckpoints } from './checkpoints/turn-checkpoints.ts';
 import { MessageActions } from './message-actions/MessageActions.tsx';
-import { Markdown } from './markdown/Markdown.tsx';
 import { keepCardHost } from './outcomes/feedback-host.ts';
 import { AgreedReplyLine } from './plans/AgreedReplyLine.tsx';
 import { PlanningLine } from './plans/PlanningLine.tsx';
@@ -101,6 +100,7 @@ interface SoloTurnProps {
 }
 
 const NO_RUNS: readonly string[] = [];
+const NO_OPTIONS: readonly string[] = [];
 
 function useCollapseFinishedTurns(): boolean {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
@@ -380,18 +380,15 @@ export function SoloTurn({
         }
         fold={fold}
       >
-        {(part, last, lastText) =>
-          lastText && options.length > 0 ? (
-            <OptionReply
-              text={part}
-              options={options}
-              runId={run.id}
-              conversationId={conversationId}
-            />
-          ) : (
-            <Markdown text={part} streaming={last && leads && active && !publishing} />
-          )
-        }
+        {(part, last, lastText) => (
+          <ReplyText
+            text={part}
+            streaming={last && leads && active && !publishing}
+            options={lastText ? options : NO_OPTIONS}
+            runId={run.id}
+            conversationId={conversationId}
+          />
+        )}
       </TurnRows>
       <ChatFiles files={(detail.chatFiles ?? []).filter((file) => file.runId === run.id)} />
       <ArtifactCards chatId={detail.conversation.id} runId={run.id} pages={detail.artifactPages} />

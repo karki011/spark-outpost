@@ -1,7 +1,9 @@
 import './send.css';
+import type { Message } from '@spark-outpost/contracts';
 import { MessageAttachments } from '../attachments/MessageAttachments.tsx';
 import { QuotedText } from '../quotes/QuotedText.tsx';
 import type { PendingSend } from './send-state.ts';
+import { useShownSends } from './shown-sends.ts';
 import type { ChatSends } from './use-chat-send.ts';
 
 function SendStatus({ send, sends }: { send: PendingSend; sends: ChatSends }) {
@@ -32,7 +34,13 @@ function SendStatus({ send, sends }: { send: PendingSend; sends: ChatSends }) {
   );
 }
 
-export function PendingSends({ sends }: { sends: ChatSends }) {
+interface PendingSendsProps {
+  sends: ChatSends;
+  messages: readonly Message[];
+}
+
+export function PendingSends({ sends, messages }: PendingSendsProps) {
+  useShownSends(sends.pending, messages);
   return sends.pending.map((send) => (
     <div key={send.message.id} className="msg me" data-send={send.phase}>
       <MessageAttachments attachments={send.message.attachments} />

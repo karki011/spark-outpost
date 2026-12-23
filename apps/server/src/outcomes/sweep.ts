@@ -12,8 +12,16 @@ async function unsettledTurns(db: Db, workspaceId: string): Promise<string[]> {
      LEFT JOIN task_outcomes o ON o.run_id = r.id
      WHERE c.workspace_id = $1 AND r.parent_run_id IS NULL AND r.role IS DISTINCT FROM 'digest'
        AND r.status IN ('succeeded', 'failed', 'cancelled', 'outcome_unknown')
-       AND r.finished_at > now() - make_interval(days => $2)
-       AND (o.run_id IS NULL OR o.settled_at IS NULL)
+       AND ((r.finished_at > now() - make_interval(days => $2)
+           AND (o.run_id IS NULL OR o.settled_at IS NULL))
+         OR r.id IN (
+           SELECT COALESCE(opener.parent_run_id, opener.id)
+           FROM pr_watches w JOIN runs opener ON opener.id = w.opened_run_id
+           WHERE w.workspace_id = $1 AND w.pr_state = 'merged'
+             AND w.merged_at > now() - make_interval(days => $2)
+             AND (o.settled_at IS NULL OR NOT EXISTS (SELECT 1 FROM outcome_signals s
+               WHERE s.run_id = COALESCE(opener.parent_run_id, opener.id)
+                 AND s.kind = 'pr_merged'))))
      ORDER BY r.finished_at
      LIMIT $3`,
     [workspaceId, SWEEP_LOOKBACK_DAYS, SWEEP_BATCH],

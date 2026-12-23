@@ -7,7 +7,7 @@ import { CREW_HOW_TO, crewEditRefusal, crewReadRefusal } from '../crew/tool-offe
 import { postGrant } from '../github-inbox/review/post.ts';
 import { listProjects } from '../projects/projects.ts';
 import { chatMessagesNeed, threadNeeds } from '../threads/availability.ts';
-import { gitHubReachability } from '../ship/github/access.ts';
+import { lastKnownGitHubReachability } from '../ship/github/access.ts';
 import { productLive } from '../atlassian/session.ts';
 import { connectedSources } from '../tickets/connections.ts';
 import { gitHubDepsFor, ticketDepsFor, type SparkScope, type SparkToolDeps } from './deps.ts';
@@ -101,7 +101,7 @@ const ASK_SPARK_HOW_TO: Partial<Record<SparkToolNeed, string>> = {
 };
 
 async function gitHubReach(deps: SparkToolDeps, scope: SparkScope) {
-  const { saved, ghLogin } = await gitHubReachability(gitHubDepsFor(deps, scope));
+  const { saved, ghLogin } = await lastKnownGitHubReachability(gitHubDepsFor(deps, scope));
   const gh = ghLogin !== null;
   return { connected: saved || gh, ownLogin: saved && !gh };
 }

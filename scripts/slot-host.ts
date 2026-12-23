@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { PROCESS_LIST_MAX_BYTES } from '../apps/server/src/setup/process-list.ts';
 import type { ShardPlan } from './test-selection.ts';
 import {
   decideSlot,
@@ -10,7 +11,10 @@ import {
 } from './slot-processes.ts';
 
 function run(command: string, args: string[]): string {
-  const result = spawnSync(command, args, { encoding: 'utf8' });
+  const result = spawnSync(command, args, {
+    encoding: 'utf8',
+    maxBuffer: PROCESS_LIST_MAX_BYTES,
+  });
   return result.status === 0 ? result.stdout : '';
 }
 

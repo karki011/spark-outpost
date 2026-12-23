@@ -36,14 +36,14 @@ interface Ready {
 }
 
 async function readyToWork(start: Start, asked: RunInput): Promise<Ready | null> {
-  const { deps, lease, append, hooks } = start;
+  const { deps, append, hooks } = start;
   const prefs = await deps.runStore.preferences(asked.workspaceId);
   if (prefs.instructionsNote) await planNote(append, prefs.instructionsNote);
   const input = hooks.planTurn
     ? await hooks.planTurn(deps.db, asked)
     : { ...asked, planning: plansThisTurn(asked) };
   if (input.mode !== 'do') return { input, prefs };
-  const placed = await placeChatOrStop(deps, input, append, true, lease);
+  const placed = await placeChatOrStop(deps, input, start, { create: true });
   return placed ? { input: placed.input, prefs } : null;
 }
 
@@ -103,7 +103,10 @@ const NO_LANE_RUN = 'This workflow run could not be found, so it did not start.'
 
 async function runWorkflowLane(start: Start, input: RunInput): Promise<boolean> {
   const { deps, lease, append, control } = start;
-  const placed = await placeChatOrStop(deps, input, append, false);
+  const placed = await placeChatOrStop(deps, input, start, {
+    create: false,
+    waitForDependencies: true,
+  });
   if (!placed) return false;
   const ended = await workflowTurn({ deps, lease, input: placed.input, append, control }, false);
   if (ended === 'held') return true;
@@ -128,7 +131,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
       return;
     }
     input = await noteProjectMove(deps.db, input, append, deps.chatFolders);
-    const placed = await placeChatOrStop(deps, input, append, false);
+    const placed = await placeChatOrStop(deps, input, start, { create: false });
     if (!placed) return;
     const prepared = await prepareTurn(deps, lease, placed.input, append, control);
     if (!prepared) return;

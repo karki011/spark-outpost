@@ -185,7 +185,7 @@ export async function prepareDependencies(
     lockfileFingerprint(main),
     lockfileFingerprint(copy),
   ]);
-  const lockfileMatched = mainLock && copyLock ? mainLock === copyLock : null;
+  const lockfileMatched = mainLock || copyLock ? mainLock === copyLock : null;
   const done = (method: DepsMethod, note: string | null, stale = false): DepsPrep => {
     if (copyLock) rememberDeps(copy, copyLock, stale ? note : null);
     return {
@@ -223,7 +223,7 @@ export async function prepareDependencies(
   const note = () => (notes.length > 0 ? notes.join('; ') : null);
   const cloned = platform === 'darwin' ? 'clone' : 'copy';
   const manager = packageManager(present, await readFile(path.join(copy, 'package.json'), 'utf8'));
-  if (lockfileMatched === false) {
+  if (lockfileMatched === false && copyLock) {
     if (manager === 'pnpm' && (await tryInstall())) return done('offline_install', note());
     const seeded = manager !== 'npm' && (await tryClone());
     const command = installCommand(manager, present, true);

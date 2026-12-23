@@ -51,6 +51,14 @@ export async function outcomeRow(db: Queryable, runId: string): Promise<OutcomeR
   return rows[0] ?? null;
 }
 
+export async function lockOutcome(db: Queryable, runId: string): Promise<OutcomeRow> {
+  const { rows } = await db.query<OutcomeRow>(
+    'SELECT * FROM task_outcomes WHERE run_id = $1 FOR UPDATE',
+    [runId],
+  );
+  return rows[0]!;
+}
+
 export async function ensureOutcomeRow(
   db: Queryable,
   runId: string,
@@ -106,6 +114,28 @@ export async function insertSignals(
       ],
     );
   }
+}
+
+export async function mergedPullOf(
+  db: Queryable,
+  runId: string,
+): Promise<{ url: string; mergedAt: Date } | null> {
+  const { rows } = await db.query<{ url: string; merged_at: Date }>(
+    `SELECT w.url, w.merged_at FROM pr_watches w JOIN runs opener ON opener.id = w.opened_run_id
+     WHERE COALESCE(opener.parent_run_id, opener.id) = $1 AND w.pr_state = 'merged'
+     ORDER BY w.merged_at LIMIT 1`,
+    [runId],
+  );
+  return rows[0] ? { url: rows[0].url, mergedAt: rows[0].merged_at } : null;
+}
+
+export async function reopenForMerge(db: Queryable, runId: string): Promise<void> {
+  await db.query(
+    `UPDATE task_outcomes SET settled_at = NULL
+     WHERE run_id = $1 AND settled_at IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM outcome_signals s WHERE s.run_id = $1 AND s.kind = 'pr_merged')`,
+    [runId],
+  );
 }
 
 export async function outcomeSignals(db: Queryable, runId: string): Promise<OutcomeSignal[]> {

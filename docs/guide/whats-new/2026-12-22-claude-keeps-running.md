@@ -1,0 +1,1 @@
+change: Claude no longer restarts when only a chat's instructions change, such as after you switch branch in your own checkout or go from Plan to Build. Your next message carries the new instructions once.

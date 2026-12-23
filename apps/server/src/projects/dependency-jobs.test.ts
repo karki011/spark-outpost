@@ -1,11 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import * as files from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../persistence/db.ts';
-import type { DepsOptions, DepsPrep } from '../projects/worktree-deps.ts';
-import { pendingDir, sessionDeps, type DepsEnded } from './session-deps.ts';
+import type { DepsOptions, DepsPrep } from './worktree-deps.ts';
+import { blockedDependencies, dependencyJobs, type DepsEnded } from './dependency-jobs.ts';
+import { pendingDir } from './dependency-lock.ts';
+
+vi.mock('node:fs/promises', { spy: true });
 
 const CHAT = 'chat-1';
 const prepared: DepsPrep = {
@@ -38,7 +42,7 @@ function held() {
 function watched(prepare: ReturnType<typeof held>['prepare']) {
   const changed = vi.fn();
   const ended: DepsEnded[] = [];
-  const deps = sessionDeps({
+  const deps = dependencyJobs({
     prepare,
     changed,
     ended: (result) => ended.push(result),
@@ -70,20 +74,20 @@ describe('dependency preparation behind a Terminal session', () => {
   it('shows preparing with the step it is on, then nothing once it is done', async () => {
     const { prepare, calls, release } = held();
     const { deps, changed, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(deps.status(CHAT)).toEqual({ state: 'preparing', step: null, note: null });
     expect(existsSync(marker)).toBe(true);
     expect(calls[0]).toMatchObject({ root: main, staging: join(marker, 'staging') });
     calls[0]!.onPhase?.('install');
     expect(deps.status(CHAT)).toEqual({ state: 'preparing', step: 'install', note: null });
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     release(prepared);
     await vi.waitFor(() => expect(ended).toHaveLength(1));
     expect(prepare).toHaveBeenCalledTimes(1);
     expect(deps.status(CHAT)).toBeNull();
     expect(existsSync(marker)).toBe(false);
-    expect(ended[0]).toEqual({ conversationId: CHAT, outcome: 'prepared', method: 'clone', ms: 0 });
+    expect(ended[0]).toEqual({ owner: CHAT, outcome: 'prepared', method: 'clone', ms: 0 });
     expect(changed.mock.calls.every(([id]) => id === CHAT)).toBe(true);
     expect(changed).toHaveBeenCalledTimes(3);
   });
@@ -91,7 +95,7 @@ describe('dependency preparation behind a Terminal session', () => {
   it('keeps the failure wording in the line when installing failed, and is done trying', async () => {
     const { prepare, calls, release } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     release({
       ...prepared,
@@ -112,7 +116,7 @@ describe('dependency preparation behind a Terminal session', () => {
   it('says plainly that preparing failed when the step threw, never the error', async () => {
     const { prepare, calls, release } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     release(new Error(`EACCES ${copy}`));
     await vi.waitFor(() => expect(ended).toHaveLength(1));
@@ -124,7 +128,7 @@ describe('dependency preparation behind a Terminal session', () => {
   it('stops the step when asked, clears the line and leaves the work marked unfinished', async () => {
     const { prepare, calls } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     mkdirSync(join(marker, 'staging', '0'));
     await deps.stop(CHAT);
@@ -156,7 +160,7 @@ describe('dependency preparation behind a Terminal session', () => {
     rmSync(join(copy, 'package.json'));
     const { prepare } = held();
     const { deps, changed, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(ended).toHaveLength(1));
     expect(ended[0]).toMatchObject({ outcome: 'nothing', method: null });
     expect(prepare).not.toHaveBeenCalled();
@@ -166,9 +170,91 @@ describe('dependency preparation behind a Terminal session', () => {
   it('stops every running step when Spark quits', async () => {
     const { prepare, calls } = held();
     const { deps, ended } = watched(prepare);
-    deps.start(CHAT, { main, copy });
+    void deps.start(CHAT, { main, copy });
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     await deps.stopAll();
     expect(ended.map((result) => result.outcome)).toEqual(['stopped']);
+  });
+
+  it('keeps the work marked unfinished when it is stopped at once, and starts nothing after a quit', async () => {
+    const { prepare } = held();
+    const { deps, ended } = watched(prepare);
+    const work = deps.start(CHAT, { main, copy });
+    await deps.stopAll();
+    expect(await work).toMatchObject({ outcome: 'stopped' });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(existsSync(marker)).toBe(true);
+    expect(await deps.start(CHAT, { main, copy })).toMatchObject({ outcome: 'stopped' });
+    expect(ended).toHaveLength(1);
+  });
+
+  it('gives up when the lock is refused and nobody holds it, and tries again on the next start', async () => {
+    const { prepare, calls, release } = held();
+    const deps = dependencyJobs({ prepare, blockedLimitMs: 300 });
+    const refused = vi
+      .spyOn(files, 'rename')
+      .mockRejectedValue(Object.assign(new Error('denied'), { code: 'EACCES' }));
+    const { outcome, prep } = await deps.start(CHAT, { main, copy });
+    expect(refused.mock.calls.length).toBeGreaterThan(3);
+    refused.mockRestore();
+    expect(outcome).toBe('failed');
+    expect(prep?.note).toContain(`could not take its lock in ${dirname(marker)}`);
+    expect(deps.status(CHAT)).toMatchObject({ state: 'failed', note: prep?.note });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(await blockedDependencies(copy)).toBe(true);
+
+    const again = deps.start(CHAT, { main, copy });
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    release(prepared);
+    expect(await again).toMatchObject({ outcome: 'prepared' });
+    expect(await blockedDependencies(copy)).toBe(false);
+    expect(deps.status(CHAT)).toBeNull();
+  });
+
+  it('reports nothing wrong when another job finished the work while the lock was refused', async () => {
+    const { prepare } = held();
+    const deps = dependencyJobs({ prepare, blockedLimitMs: 300 });
+    const refused = vi.spyOn(files, 'rename').mockImplementation(async () => {
+      rmSync(marker, { recursive: true, force: true });
+      throw Object.assign(new Error('denied'), { code: 'EPERM' });
+    });
+    const ended = await deps.start(CHAT, { main, copy });
+    refused.mockRestore();
+    expect(ended).toMatchObject({ outcome: 'nothing', prep: null });
+    expect(deps.status(CHAT)).toBeNull();
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it('waits past that limit for an install that is really running', async () => {
+    const first = held();
+    const second = held();
+    const chatWork = watched(first.prepare).deps.start(copy, { main, copy });
+    await vi.waitFor(() => expect(first.calls).toHaveLength(1));
+    const other = dependencyJobs({ prepare: second.prepare, blockedLimitMs: 0 });
+    const waiting = other.start(CHAT, { main, copy });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(other.running(CHAT)).toBe(true);
+    first.release(prepared);
+    expect(await chatWork).toMatchObject({ outcome: 'prepared' });
+    expect(await waiting).toMatchObject({ outcome: 'nothing' });
+  });
+
+  it('runs one step for a chat and a Terminal session on the same worktree', async () => {
+    const first = held();
+    const second = held();
+    const chat = watched(first.prepare);
+    const terminal = watched(second.prepare);
+    const chatWork = chat.deps.start(copy, { main, copy });
+    await vi.waitFor(() => expect(first.calls).toHaveLength(1));
+    await terminal.deps.resume(db([{ repo_root: main }]), CHAT, copy);
+    await vi.waitFor(() =>
+      expect(terminal.deps.status(CHAT)).toMatchObject({ state: 'preparing' }),
+    );
+    first.release(prepared);
+    expect(await chatWork).toMatchObject({ outcome: 'prepared' });
+    await vi.waitFor(() => expect(terminal.ended).toHaveLength(1));
+    expect(terminal.ended[0]).toMatchObject({ outcome: 'nothing' });
+    expect(terminal.deps.status(CHAT)).toBeNull();
+    expect(second.prepare).not.toHaveBeenCalled();
   });
 });

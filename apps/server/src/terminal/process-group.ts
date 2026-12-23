@@ -3,10 +3,20 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { msysTable, msysTableNow, withMsysParents } from './msys-processes.ts';
 import type { PtyProcess } from './pty.ts';
+import {
+  PROCESS_LIST_MAX_BYTES,
+  processListRead,
+  processListUnread,
+} from '../setup/process-list.ts';
 import { agentUser } from '../hosted/agent-user.ts';
 import { signalAsAgent } from '../hosted/sandbox/shared.ts';
 
 const execFileAsync = promisify(execFile);
+const READ_TABLE = {
+  encoding: 'utf8',
+  windowsHide: true,
+  maxBuffer: PROCESS_LIST_MAX_BYTES,
+} as const;
 const PS_ARGS = ['-A', '-o', 'pid=,ppid=,tpgid=,args='];
 
 export interface ProcessRow {
@@ -186,12 +196,14 @@ export async function processTableOrNull(): Promise<ProcessRow[] | null> {
   try {
     const [command, args] = tableCommand();
     const [{ stdout }, msys] = await Promise.all([
-      execFileAsync(command, args, { encoding: 'utf8', windowsHide: true }),
+      execFileAsync(command, args, READ_TABLE),
       msysTable(),
     ]);
+    processListRead();
     const rows = readTable(stdout, msys);
     return rows.length > 0 ? rows : null;
-  } catch {
+  } catch (error) {
+    processListUnread(error);
     return null;
   }
 }
@@ -265,14 +277,11 @@ function signalAll(pids: readonly number[], name: NodeJS.Signals): void {
 export function processTreeNow(root: number): number[] {
   try {
     const [command, args] = tableCommand();
-    return descendantsOf(
-      root,
-      readTable(
-        execFileSync(command, args, { encoding: 'utf8', windowsHide: true }),
-        msysTableNow(),
-      ),
-    );
-  } catch {
+    const output = execFileSync(command, args, READ_TABLE);
+    processListRead();
+    return descendantsOf(root, readTable(output, msysTableNow()));
+  } catch (error) {
+    processListUnread(error);
     return [];
   }
 }

@@ -222,6 +222,17 @@ function snakeStep(title: string): string {
 
 export const WRITE_UP_STEP = 'Writing up results';
 export const CONTINUED_SESSION_STEP = 'Continued session';
+export const PLACE_STEPS = {
+  fetch: 'Getting the latest code',
+  worktree: 'Making this chat’s copy',
+  dependencies: 'Preparing dependencies',
+  background: 'Preparing dependencies in the background',
+} as const;
+const SPARK_STEPS: ReadonlySet<string> = new Set([
+  WRITE_UP_STEP,
+  CONTINUED_SESSION_STEP,
+  ...Object.values(PLACE_STEPS),
+]);
 
 export const STEP_END_PREFIXES = { failed: 'Failed: ', stopped: 'Stopped: ' } as const;
 export type StepEnd = keyof typeof STEP_END_PREFIXES;
@@ -271,8 +282,9 @@ function isAllowedNote(name: string): boolean {
 }
 
 export function isSparkNote(name: string): boolean {
-  if (name === WRITE_UP_STEP || name === CONTINUED_SESSION_STEP) return true;
-  return isAllowedNote(name) || SPARK_NOTES.some((note) => note.test(name));
+  return (
+    SPARK_STEPS.has(name) || isAllowedNote(name) || SPARK_NOTES.some((note) => note.test(name))
+  );
 }
 
 const TOOL_LABELS: Readonly<Record<string, string>> = {

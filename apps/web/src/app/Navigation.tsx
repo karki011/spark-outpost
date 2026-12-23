@@ -165,11 +165,12 @@ export function Navigation({
   return (
     <Context.Provider value={value}>
       <NavigationRail key={phone ? 'phone' : 'desktop'}>
-        {!phone && view !== 'chats' && view !== 'threads' && (
+        {!phone && (
           <RecentChats
             chats={chats}
             id={focusedId}
             narrow={false}
+            inChat={view === 'chats'}
             onReturn={() => {
               onView('chats');
               layout?.reveal();

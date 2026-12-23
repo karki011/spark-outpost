@@ -103,6 +103,7 @@ export interface TurnWorkerOptions extends FakeAgentOptions {
   cancelPollMs?: number;
   chatFolders?: string;
   recoveryEveryMs?: number;
+  dependencies?: WorkerOptions['dependencies'];
 }
 
 export const NO_RECOVERY_SWEEP = Number.POSITIVE_INFINITY;
@@ -118,6 +119,7 @@ export function startTurnWorker(t: TestDb, options: TurnWorkerOptions = {}): Wor
     approvalPollMs: 20,
     ...(options.shipAccess ? { shipAccess: options.shipAccess } : {}),
     ...(options.chatFolders ? { chatFolders: options.chatFolders } : {}),
+    ...(options.dependencies ? { dependencies: options.dependencies } : {}),
     ...(options.recoveryEveryMs === undefined ? {} : { recoveryEveryMs: options.recoveryEveryMs }),
   });
 }

@@ -27,10 +27,10 @@ export function changedParts(before: ConnectionKey, after: ConnectionKey): strin
   return [...names].filter((name) => before[name] !== after[name]).sort();
 }
 
-export function launchInstructions(turn: ProviderTurn, codex: boolean) {
+export function launchInstructions(turn: ProviderTurn, toldInNote: boolean) {
   if (!turn.spark) return null;
   const prefs = { ...turn.spark, acpV2: undefined };
-  if (codex && prefs.chatPrompt && !turn.session?.skipsInstructionsNote) {
+  if (toldInNote && prefs.chatPrompt && !turn.session?.skipsInstructionsNote) {
     return { ...prefs, chatPrompt: true };
   }
   return prefs;

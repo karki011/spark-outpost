@@ -126,9 +126,10 @@ async function analytics(
     const { days: daily, ...rest } = await overviewReport(deps.db, scope.workspaceId, window);
     return { ...rest, busiestDays: daily.filter((day) => day.turns > 0 || day.runs > 0) };
   }
-  const { days: daily, ...rest } = await spendReport(deps.db, scope.workspaceId, window);
+  const { days: daily, delivery, ...rest } = await spendReport(deps.db, scope.workspaceId, window);
   return {
     ...rest,
+    delivery: { ...delivery, pulls: undefined },
     daysWithSpend: daily.filter((day) => day.reportedUsd + day.estimatedUsd > 0),
   };
 }
@@ -216,7 +217,7 @@ export const workTools = [
     name: 'spark_analytics',
     title: 'Analytics',
     description:
-      'Spark analytics for the last N days. overview: turns, runs, cost, outcomes (good, bad, mixed), keep and revert rates, checks and a health score. spend: reported and estimated cost by camp, provider and model, cost per task and per good outcome, Jev spend, top cost drivers. outcomes: how turns turned out (good, bad, mixed, unclear, score), thumbs up and down from feedback, kept, reverted, committed and corrected, grouped by groupBy.',
+      'Spark analytics for the last N days. overview: turns, runs, cost, outcomes (good, bad, mixed), keep and revert rates, checks and a health score. spend: reported and estimated cost by camp, provider and model, cost per task, per good outcome and per merged pull request, time to merge, Jev spend, top cost drivers. outcomes: how turns turned out (good, bad, mixed, unclear, score), thumbs up and down from feedback, kept, reverted, committed and corrected, grouped by groupBy.',
     input: {
       report: z.enum(REPORTS).default('overview'),
       days: z.number().int().min(1).max(90).default(7),

@@ -2,6 +2,7 @@ import { TEAMMATE_COLORS, TEAMMATE_SHAPES } from '../../packages/contracts/src/t
 import { withTransaction } from '../../apps/server/src/persistence/db.ts';
 import { ensureLocalWorkspace } from '../../apps/server/src/persistence/conversations.ts';
 import { seedRealisticAnalytics } from '../../apps/server/test/analytics-realistic.ts';
+import { seedAnalyticsTurn, seedProjectChat } from '../../apps/server/test/analytics-seed.ts';
 import { openTestDb } from './database.ts';
 
 export async function seedAnalytics(days = 90): Promise<number> {
@@ -99,6 +100,48 @@ export async function seedMemoryImpact(): Promise<void> {
         WHERE parent_run_id IS NULL`,
       [spark.rows[0]!.id],
     );
+  } finally {
+    await db.end();
+  }
+}
+
+const MERGED_PULLS = [
+  { title: 'Move the date helpers into one module', workHours: 5, openHours: 3, costUsd: 1.4 },
+  { title: 'Show a clear error when the export fails', workHours: 26, openHours: 20, costUsd: 3.1 },
+  { title: 'Keep the filter when a list reloads', workHours: 60, openHours: 52, costUsd: 2.25 },
+];
+
+export async function seedMergedPulls(): Promise<void> {
+  const db = openTestDb();
+  try {
+    const workspaceId = await ensureLocalWorkspace(db);
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    for (const [index, pull] of MERGED_PULLS.entries()) {
+      const merged = 24 * (index + 1);
+      const number = 41 + index;
+      const conversationId = await seedProjectChat(db, workspaceId, 'pantry-api');
+      await seedAnalyticsTurn(db, {
+        conversationId,
+        createdAt: hoursAgo(merged + pull.workHours),
+        costUsd: pull.costUsd,
+      });
+      await db.query(
+        `INSERT INTO pr_watches (id, workspace_id, conversation_id, host, owner, repo, number, url,
+           branch, title, opened_via, pr_state, phase, pull_created_at, merged_at)
+         VALUES (gen_random_uuid(), $1, $2, 'github.com', 'pantry', 'pantry-api', $3, $4, $5, $6,
+           'agent', 'merged', 'done', $7, $8)`,
+        [
+          workspaceId,
+          conversationId,
+          number,
+          `https://github.com/pantry/pantry-api/pull/${number}`,
+          `spark/${number}`,
+          pull.title,
+          hoursAgo(merged + pull.openHours),
+          hoursAgo(merged),
+        ],
+      );
+    }
   } finally {
     await db.end();
   }

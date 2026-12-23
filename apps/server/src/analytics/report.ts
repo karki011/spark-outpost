@@ -19,7 +19,9 @@ import {
   spendLeaves,
   type DailySpend,
 } from '../persistence/analytics-spend.ts';
+import { mergedPullWork } from '../persistence/analytics-delivery.ts';
 import { approvalWaits } from '../persistence/analytics-waits.ts';
+import { delivery } from './delivery.ts';
 import { turnCost, type TurnFact } from './facts.ts';
 import { checkSummary, loopSummary, waitSummary } from './summaries.ts';
 import { healthScore } from './health.ts';
@@ -152,12 +154,13 @@ export async function spendReport(
   workspaceId: string,
   window: AnalyticsWindow,
 ): Promise<AnalyticsSpend> {
-  const [facts, leaves, days, jev, sessions] = await Promise.all([
+  const [facts, leaves, days, jev, sessions, merged] = await Promise.all([
     turnFacts(db, workspaceId, window),
     spendLeaves(db, workspaceId, window),
     dailySpend(db, workspaceId, window),
     jevSpend(db, workspaceId, window),
     sessionRuns(db, workspaceId, window),
+    mergedPullWork(db, workspaceId, window),
   ]);
   const perTask = taskCosts(facts);
   const { reported, estimated } = spendTotals(days);
@@ -177,6 +180,7 @@ export async function spendReport(
     finishedTasks: finished,
     costPerGoodUsd: good && good.tasks > 0 ? roundTo(finishedCost / good.tasks, 6) : null,
     resume: resumeSavings(sessions),
+    delivery: delivery(merged),
   };
 }
 

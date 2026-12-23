@@ -45,7 +45,7 @@ Queues survive restarts; drafts stay in this browser.
 
 | When                      | Spark                                 |
 | ------------------------- | ------------------------------------- |
-| The turn finishes         | Sends the queue in order.             |
+| The turn finishes         | Sends in order.                       |
 | Stopped or failed         | Paused until **Send now**.            |
 | You stop before it's read | **Send as next message** or **Edit**. |
 | Agent can't take it       | Queued first.                         |
@@ -56,7 +56,7 @@ Select **… → Delete → Confirm delete**; **Undo** restores it.
 
 ## After a turn
 
-Steps fold under **Worked for …**; steered replies don't.
+Steps fold under **Worked for …**, except steered replies; selections stay.
 
 | Under a reply                    | Use it to                                       |
 | -------------------------------- | ----------------------------------------------- |

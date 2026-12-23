@@ -59,6 +59,7 @@ export const SPEC_GROUPS = {
     'send-or-queue',
     'slash-commands',
     'start-fresh',
+    'steady-reply',
     'step-callouts',
     'stored-crew-turn',
     'stream-scroll',

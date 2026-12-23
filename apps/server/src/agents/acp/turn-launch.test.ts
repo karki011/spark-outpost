@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -96,6 +97,87 @@ describe.skipIf(process.platform === 'win32')('planning a launch', () => {
     } finally {
       useAgentUser(null);
     }
+  });
+
+  it('keeps a changed chat prompt out of the key only for agents that are told in a note', async () => {
+    const workdir = join(dir, 'told-chat');
+    const session = { workdir } as NonNullable<ProviderTurn['session']>;
+    const spark = (chatPrompt: string) => ({
+      displayName: 'Sam',
+      personality: 'facts' as const,
+      agentInstructions: '',
+      chatPrompt,
+    });
+    const changed = async (id: 'claude' | 'codex' | 'acp') => {
+      const agent = { ...options, definition: agentDefinitions[id] };
+      const before = await planLaunch(agent, turn({ session, spark: spark('main') }), false);
+      const after = await planLaunch(agent, turn({ session, spark: spark('feature') }), false);
+      return changedParts(before.key, after.key);
+    };
+    expect(await changed('claude')).toEqual([]);
+    expect(await changed('codex')).toEqual([]);
+    expect(await changed('acp')).toEqual(['instructions']);
+  });
+
+  it('restarts Claude for a change of access even when the chat prompt changes with it', async () => {
+    const project = join(dir, 'project');
+    const linked = join(dir, 'linked');
+    await Promise.all([mkdir(project), mkdir(linked)]);
+    const approvals = { review: async () => ({ outcome: 'cancelled', note: '' }) };
+    const base = {
+      session: { workdir: join(dir, 'chat') },
+      projectRoots: [project],
+      mode: 'do',
+      approvals,
+      changesProject: true,
+      publishes: true,
+    } as unknown as Partial<ProviderTurn>;
+    const prefs = { displayName: 'Sam', personality: 'facts' as const, agentInstructions: '' };
+    const keyOf = async (extra: Partial<ProviderTurn>, chatPrompt = 'after') =>
+      (
+        await planLaunch(
+          options,
+          turn({ ...base, spark: { ...prefs, chatPrompt }, ...extra }),
+          false,
+        )
+      ).key;
+    const before = await keyOf({}, 'before');
+    expect(changedParts(before, await keyOf({}))).toEqual([]);
+    expect(changedParts(before, await keyOf({ projectRoots: [project, linked] }))).toEqual([
+      'roots',
+    ]);
+    expect(changedParts(before, await keyOf({ mode: 'ask' }))).toEqual(['files']);
+    expect(changedParts(before, await keyOf({ publishes: false }))).toEqual(['cannotPush']);
+    expect(changedParts(before, await keyOf({ planning: true }))).toEqual(['session']);
+  });
+
+  it('restarts Claude when the git folder of a camp folder moves outside it, not for a branch', async () => {
+    const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args]);
+    const elsewhere = join(dir, 'elsewhere');
+    const project = join(dir, 'project');
+    await Promise.all([mkdir(elsewhere), mkdir(project)]);
+    git(project, 'init', '-q');
+    git(elsewhere, 'init', '-q');
+    const author = ['-c', 'user.name=Sam', '-c', 'user.email=sam@example.com'];
+    git(elsewhere, ...author, 'commit', '-q', '--allow-empty', '-m', 'first');
+    const base = {
+      session: { workdir: join(dir, 'chat') },
+      projectRoots: [project],
+      mode: 'do',
+      approvals: { review: async () => ({ outcome: 'cancelled', note: '' }) },
+      changesProject: true,
+      publishes: true,
+    } as unknown as Partial<ProviderTurn>;
+    const keyNow = async () => (await planLaunch(options, turn(base), false)).key;
+
+    const before = await keyNow();
+    await rm(project, { recursive: true });
+    git(elsewhere, 'worktree', 'add', '-q', '-b', 'moved', project);
+    const moved = await keyNow();
+    git(project, 'checkout', '-q', '-b', 'feature');
+
+    expect(changedParts(before, moved)).toEqual(['gitControl']);
+    expect(changedParts(moved, await keyNow())).toEqual([]);
   });
 
   it('starts the agent in the sandbox under the run of the checkout it works in', async () => {

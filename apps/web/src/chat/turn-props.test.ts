@@ -74,6 +74,40 @@ describe('turn detail comparison', () => {
     expect(sameTurnDetail(first, task, live)).toBe(false);
   });
 
+  it('skips usage totals and the seen, unread and last-changed marks', () => {
+    const chat = { id: 'c', title: 'Chat', unread: true, seenAt: null, updatedAt: '1' };
+    const first = { ...before, conversation: chat } as unknown as ConversationDetail;
+    const seen = {
+      ...first,
+      usageTotals: { costUsd: 1 },
+      conversation: { ...chat, unread: false, seenAt: '2', updatedAt: '2' },
+    } as unknown as ConversationDetail;
+    expect(sameTurnDetail(first, seen, old)).toBe(true);
+    expect(sameTurnDetail(first, seen, live)).toBe(true);
+  });
+
+  it.each([
+    ['a sub-agent', (rows: object) => ({ subagents: rows })],
+    ['a background task', (rows: object) => ({ backgroundTasks: rows })],
+    ['a cache rebuild', (rows: object) => ({ promptCache: { last: {}, rebuilds: rows } })],
+  ])('re-renders only the turn with %s that changed', (_, patch) => {
+    const kept = [{ id: 'kept' }];
+    const at = (rows: object) => ({ ...before, ...patch(rows) }) as unknown as ConversationDetail;
+    const first = at({ old: kept, live: [{ id: 'a' }] });
+    const after = at({ old: kept, live: [{ id: 'b' }] });
+    expect(sameTurnDetail(first, after, old)).toBe(true);
+    expect(sameTurnDetail(first, after, live)).toBe(false);
+    expect(sameTurnDetail(before, first, old)).toBe(false);
+  });
+
+  it('re-renders a turn when a sub-agent of a run started under it changes', () => {
+    const nested = run('nested', { parentRunId: 'old' });
+    const first = { ...before, runs: [old, live, nested] };
+    const working = { ...first, subagents: { nested: [] } } as ConversationDetail;
+    expect(sameTurnDetail(first, working, old)).toBe(false);
+    expect(sameTurnDetail(first, working, live)).toBe(true);
+  });
+
   it('counts a card on a run started under the turn', () => {
     const nested = run('nested', { parentRunId: 'old' });
     const first = { ...before, runs: [old, live, nested] } as unknown as ConversationDetail;

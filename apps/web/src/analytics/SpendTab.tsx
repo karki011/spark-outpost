@@ -12,6 +12,7 @@ import {
   verdictFill,
   VerdictPatterns,
 } from './charts/VerdictShape.tsx';
+import { MergedPullsCard } from './MergedPullsCard.tsx';
 import {
   savingsSummary,
   sourceSummary,
@@ -69,6 +70,7 @@ export function SpendTab({ data }: { data: AnalyticsSpend }) {
           <SpendTreemap leaves={data.leaves} total={agentUsd} />
         )}
       </ChartCard>
+      <MergedPullsCard data={data} />
       <ChartCard
         title="Cost per finished turn"
         summary={taskCostSummary(data)}

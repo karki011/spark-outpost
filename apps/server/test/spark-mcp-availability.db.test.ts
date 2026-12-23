@@ -74,6 +74,23 @@ const ghLoggedIn = {
   runCommand: async () => ({ code: 0, stdout: 'Logged in to github.com account octo', stderr: '' }),
 };
 
+function ghWithClock() {
+  const gh = {
+    now: 0,
+    signedIn: true,
+    hangs: false,
+    deps: {
+      ...ghLoggedIn,
+      now: () => gh.now,
+      runCommand: async () => {
+        if (gh.hangs) return new Promise<never>(() => {});
+        return gh.signedIn ? ghLoggedIn.runCommand() : { code: 1, stdout: '', stderr: '' };
+      },
+    },
+  };
+  return gh;
+}
+
 describe('what a Spark tools session can use', () => {
   it('finds nothing in a plain chat with nothing connected', async () => {
     const chat = await startChat(t, 'Hello');
@@ -273,6 +290,19 @@ describe('what a Spark tools session can use', () => {
     expect(loggedOut.pull_requests).toBe(false);
   });
 
+  it('offers GitHub from an old signed-in answer without waiting for the next gh check', async () => {
+    const linked = await chatWithProject();
+    const gh = ghWithClock();
+    const withGh = deps({ github: gh.deps });
+    await sparkAvailability(withGh, scopeOf(linked));
+    gh.now = 120_000;
+    gh.hangs = true;
+    expect(await sparkAvailability(withGh, scopeOf(linked))).toMatchObject({
+      github: true,
+      pull_requests: true,
+    });
+  });
+
   it('follows whether the host has the Browser pane', async () => {
     const withPane = deps({ browser: {} as NonNullable<SparkToolDeps['browser']> });
     expect((await sparkAvailability(withPane, scopeOf(null))).browser).toBe(true);
@@ -280,6 +310,23 @@ describe('what a Spark tools session can use', () => {
 });
 
 describe('a running Spark tools session', () => {
+  it('gets the GitHub tools at its start when gh signed in after an old signed-out check', async () => {
+    const linked = await chatWithProject();
+    const gh = ghWithClock();
+    gh.signedIn = false;
+    host = await startSparkMcpHost(deps({ github: gh.deps }));
+    const before = await connectClient(await host.grant(scopeOf(linked)));
+    const without = (await before.listTools()).tools.map((tool) => tool.name);
+    expect(without).not.toContain('spark_github_repos');
+    gh.signedIn = true;
+    gh.now = 120_000;
+    const after = await connectClient(await host.grant(scopeOf(linked)));
+    const names = (await after.listTools()).tools.map((tool) => tool.name);
+    expect(names).toContain('spark_github_repos');
+    await before.close();
+    await after.close();
+  });
+
   it('keeps its tools when a connector is added, and the next session gets the new ones', async () => {
     host = await startSparkMcpHost(deps());
     const chat = await startChat(t, 'Create a ticket for this');
