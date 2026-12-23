@@ -184,6 +184,43 @@ it('keeps no draft when an upload fails and nothing was edited', async () => {
   expect(screen.queryByLabelText('Goal')).toBeNull();
 });
 
+it('keeps edits when an upload fails before the saved context has loaded', async () => {
+  let reopened = false;
+  mockFetch(({ path }) => {
+    if (path === '/meetings/status')
+      return { supported: true, available: true, reason: null, recordingId: null };
+    return reopened ? new Promise(() => undefined) : { goal: '', userNotes: '', attachments: [] };
+  });
+  const client = newClient();
+  const event = () =>
+    render(
+      <QueryClientProvider client={client}>
+        <PrepButton eventKey="weekly@2030-01-01T12:00:00Z" end="2030-01-01T13:00:00Z" />
+      </QueryClientProvider>,
+    );
+  const first = event();
+  fireEvent.click(await screen.findByText('Prepare meeting'));
+  fireEvent.change(await screen.findByLabelText('Goal'), { target: { value: 'Interview' } });
+  first.unmount();
+  client.removeQueries({ queryKey: ['meeting-prep'] });
+  reopened = true;
+  const second = event();
+  await screen.findByLabelText('Goal');
+  const picker = second.container.querySelector('input[type=file]');
+  if (!picker) throw new Error('missing file picker');
+  const before = uploads.fail;
+  fireEvent.change(picker, {
+    target: { files: [new File(['notes'], 'notes.txt', { type: 'text/plain' })] },
+  });
+  await waitFor(() => expect(uploads.fail).not.toBe(before));
+  uploads.fail(new Error('Upload failed.'));
+  expect(await screen.findByText(/Upload failed\./)).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Goal').value).toBe('Interview');
+  second.unmount();
+  event();
+  expect((await screen.findByLabelText<HTMLInputElement>('Goal')).value).toBe('Interview');
+});
+
 it('stays cancelled and uploads no more of the picked files', async () => {
   mockFetch(({ path }) =>
     path === '/meetings/status'

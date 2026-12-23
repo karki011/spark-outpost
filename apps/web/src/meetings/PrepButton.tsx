@@ -13,20 +13,21 @@ const prepKey = (eventKey: string) => ['meeting-prep', eventKey] as const;
 const saveKey = (eventKey: string) => ['meeting-prep-save', eventKey] as const;
 const uploadKey = (eventKey: string) => ['meeting-prep-upload', eventKey] as const;
 
-type PrepDraft = { id: string; prep: MeetingPrep };
-type PickedFile = { file: File; draftId: string | undefined; saved: MeetingPrep };
+type PrepDraft = { id: string; prep: MeetingPrep; edited: boolean };
+type PickedFile = { file: File; draftId: string | undefined };
 
 function usePrepDraft(eventKey: string) {
   const { draft, read, change } = useKeptDraft<PrepDraft>(['meeting-prep-draft', eventKey]);
-  const edit = (saved: MeetingPrep, next: (draft: MeetingPrep) => MeetingPrep) =>
-    change((current) => ({
-      id: current?.id ?? crypto.randomUUID(),
-      prep: next(current?.prep ?? saved),
-    }));
   return {
     draft: draft?.prep ?? null,
-    change: edit,
-    begin: (saved: MeetingPrep) => edit(saved, (prep) => prep)?.id,
+    change: (saved: MeetingPrep, edit: (draft: MeetingPrep) => MeetingPrep) =>
+      change((current) => ({
+        id: current?.id ?? crypto.randomUUID(),
+        prep: edit(current?.prep ?? saved),
+        edited: true,
+      })),
+    begin: (saved: MeetingPrep) =>
+      change((current) => current ?? { id: crypto.randomUUID(), prep: saved, edited: false })?.id,
     holds: (id: string | undefined) => id !== undefined && read()?.id === id,
     attach: (id: string | undefined, file: MeetingPrep['attachments'][number]) =>
       change((current) =>
@@ -34,11 +35,12 @@ function usePrepDraft(eventKey: string) {
           ? {
               id: current.id,
               prep: { ...current.prep, attachments: [...current.prep.attachments, file] },
+              edited: true,
             }
           : current,
       ),
-    dropUnchanged: (id: string | undefined, saved: MeetingPrep) =>
-      change((current) => (current?.id === id && current?.prep === saved ? null : current)),
+    dropUnedited: (id: string | undefined) =>
+      change((current) => (current?.id === id && !current?.edited ? null : current)),
     clear: () => change(() => null),
   };
 }
@@ -84,9 +86,9 @@ function Editor({
     onSuccess: (added, { draftId }) => {
       if (added) edits.attach(draftId, added);
     },
-    onError: (_error, { draftId, saved }) => {
+    onError: (_error, { draftId }) => {
       const last = client.isMutating({ mutationKey: uploadKey(eventKey) }) === 1;
-      if (last) edits.dropUnchanged(draftId, saved);
+      if (last) edits.dropUnedited(draftId);
     },
   });
   const uploading = useIsMutating({ mutationKey: uploadKey(eventKey) }) > 0;
@@ -113,8 +115,7 @@ function Editor({
           attach={{
             isPending: uploading,
             error: upload.error,
-            mutateAsync: (file) =>
-              upload.mutateAsync({ file, draftId: edits.begin(initial), saved: initial }),
+            mutateAsync: (file) => upload.mutateAsync({ file, draftId: edits.begin(initial) }),
           }}
           detach={{
             isPending: false,
