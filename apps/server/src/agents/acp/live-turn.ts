@@ -25,6 +25,12 @@ function reopenReason(live: LiveConnection, turn: ProviderTurn, plan: LaunchPlan
   return changed.length > 0 ? changed : null;
 }
 
+const reserved = new WeakSet<LiveConnection>();
+
+export function releaseReserved(connection: LiveConnection): void {
+  reserved.delete(connection);
+}
+
 export async function liveReuse(
   options: AcpProviderOptions,
   pool: LivePool,
@@ -39,19 +45,28 @@ export async function liveReuse(
   const { conversationId } = turn.live;
   const live = pool.get(conversationId);
   if (!live?.opened()) return null;
-  if (live.bound()) throw new ProviderError(BUSY);
+  if (live.bound() || reserved.has(live)) throw new ProviderError(BUSY);
   const changed = reopenReason(live, turn, plan);
   if (changed) {
     console.log(`Reopening the agent session of chat ${conversationId}: ${changed.join(', ')}`);
     await pool.close(conversationId);
     return null;
   }
-  if (!live.tools) return { connection: live, tools: null };
+  if (!live.tools) {
+    reserved.add(live);
+    return { connection: live, tools: null };
+  }
   if (!rebinds(options.sparkTools) || !turn.sparkScope) {
     await pool.close(conversationId);
     return null;
   }
-  const tools = await regrant(options.sparkTools, live.tools, turn.sparkScope);
+  reserved.add(live);
+  const tools = await regrant(options.sparkTools, live.tools, turn.sparkScope).catch(
+    (error: unknown) => {
+      releaseReserved(live);
+      throw error;
+    },
+  );
   if ((tools.grant.offered ?? null) !== live.tools.offered) {
     console.log(`Reopening the agent session of chat ${conversationId}: spark tools`);
     await pool.close(conversationId);
