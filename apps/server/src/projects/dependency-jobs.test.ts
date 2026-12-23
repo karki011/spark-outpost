@@ -211,6 +211,20 @@ describe('dependency preparation behind a Terminal session', () => {
     expect(deps.status(CHAT)).toBeNull();
   });
 
+  it('reports nothing wrong when another job finished the work while the lock was refused', async () => {
+    const { prepare } = held();
+    const deps = dependencyJobs({ prepare, blockedLimitMs: 300 });
+    const refused = vi.spyOn(files, 'rename').mockImplementation(async () => {
+      rmSync(marker, { recursive: true, force: true });
+      throw Object.assign(new Error('denied'), { code: 'EPERM' });
+    });
+    const ended = await deps.start(CHAT, { main, copy });
+    refused.mockRestore();
+    expect(ended).toMatchObject({ outcome: 'nothing', prep: null });
+    expect(deps.status(CHAT)).toBeNull();
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
   it('waits past that limit for an install that is really running', async () => {
     const first = held();
     const second = held();

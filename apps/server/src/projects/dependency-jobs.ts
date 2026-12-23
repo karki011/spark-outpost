@@ -136,7 +136,9 @@ async function lockWhenFree(
     } catch (error) {
       if (!(error instanceof DependencyLockBlocked)) throw error;
       blockedFrom ??= performance.now();
-      if (performance.now() - blockedFrom >= blockedLimitMs) throw error;
+      if (performance.now() - blockedFrom < blockedLimitMs) return null;
+      if (!(await dependencyLockHeld(pending))) throw error;
+      blockedFrom = null;
       return null;
     }
   };
@@ -225,6 +227,12 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     return signal.aborted ? STOPPED : settled(owner, pending, prep);
   };
 
+  const doneElsewhere = async (owner: string, pending: string): Promise<Ended> => {
+    const prep = await dependencyFailure(pending);
+    show(owner, prep ? { state: 'failed', step: null, note: prep.note ?? FAILED } : null);
+    return prep ? { outcome: 'failed', prep } : NOTHING;
+  };
+
   const locked = async (
     owner: string,
     job: DepsJob,
@@ -248,6 +256,7 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
       throw error;
     });
     if (taken instanceof DependencyLockBlocked) {
+      if (!(await exists(pending))) return doneElsewhere(owner, pending);
       const prep = failedPrep(now() - from, `${FAILED} ${taken.message}`);
       await saveDependencyFailure(pending, prep).catch(() => undefined);
       show(owner, { state: 'failed', step: null, note: prep.note });
@@ -258,9 +267,7 @@ export function dependencyJobs(options: DependencyJobsOptions = {}): DependencyJ
     const unwatch = stopWhenAsked(lock, controller);
     try {
       if ((held || waited) && !(await exists(pending))) {
-        const prep = await dependencyFailure(pending);
-        show(owner, prep ? { state: 'failed', step: null, note: prep.note ?? FAILED } : null);
-        return prep ? { outcome: 'failed', prep } : NOTHING;
+        return await doneElsewhere(owner, pending);
       }
       return await preparing(owner, job, signal, pending);
     } finally {
