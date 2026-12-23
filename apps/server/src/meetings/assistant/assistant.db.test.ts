@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createTestDb, type TestDb } from '../../../test/support.ts';
 import {
@@ -217,9 +218,10 @@ it('rolls back a reply cancelled while the insert is blocked', async () => {
 });
 
 it('removes a reply cancelled just after it was saved', async () => {
-  const connect = t.db.connect.bind(t.db);
+  const connect = t.db.connect.bind(t.db) as (...args: unknown[]) => Promise<PoolClient>;
   let cancelled = false;
-  const spy = vi.spyOn(t.db, 'connect').mockImplementation(async () => {
+  const spy = vi.spyOn(t.db, 'connect').mockImplementation(async (...args: unknown[]) => {
+    if (args.length > 0) return connect(...args);
     const client = await connect();
     const query = client.query.bind(client) as (...args: unknown[]) => Promise<unknown>;
     return new Proxy(client, {

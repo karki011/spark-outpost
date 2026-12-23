@@ -18,20 +18,25 @@ vi.mock('../../persistence/acp-v2-settings.ts', () => ({
 }));
 
 function scriptedRunner() {
-  const log = join(mkdtempSync(join(tmpdir(), 'meeting-runner-')), 'methods.log');
+  const folder = mkdtempSync(join(tmpdir(), 'meeting-runner-'));
+  const log = join(folder, 'methods.log');
   const runner = createRunner({} as Db, 'workspace', {
     secrets: { get: async () => null },
     launch,
     env: {
       ...childEnvironment(process.env),
       FAKE_ACP_METHOD_LOG: log,
+      FAKE_ACP_SESSION_STORE: join(folder, 'sessions'),
       FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify({ delete: {} }),
     },
   });
   const deleted = () =>
     existsSync(log) ? readFileSync(log, 'utf8').split('session/delete').length - 1 : 0;
   const answer = (prompt: string) =>
-    runner.answer({ prompt, question: 'What changed?', files: [], fileIds: [] }, () => undefined);
+    runner.answer(
+      { prompt: `#recall ${prompt}`, question: 'What changed?', files: [], fileIds: [] },
+      () => undefined,
+    );
   return { runner, deleted, answer };
 }
 
