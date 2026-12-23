@@ -116,10 +116,17 @@ describe('a queue whose last turn the user stopped', () => {
     expect(await drainQueue(t.db, conversationId, target)).toBe('sent');
     const detail = await getConversationDetail(t.db, conversationId);
     expect(detail?.messages.at(-1)?.content).toBe('Chosen');
-    expect((await listQueue(t.db, conversationId)).map((item) => item.id)).toEqual([
-      first,
-      typed.id,
-    ]);
+    const left = async () => (await listQueue(t.db, conversationId)).map((item) => item.id);
+    expect(await left()).toEqual([first, typed.id]);
+
+    await t.db.query(
+      `UPDATE runs SET status = 'cancelled', cancel_requested_at = clock_timestamp()
+       WHERE conversation_id = $1 AND id <> $2`,
+      [conversationId, runId],
+    );
+    expect(await waitingQueues(t.db)).toEqual([]);
+    expect(await drainQueue(t.db, conversationId, target)).toBe('paused');
+    expect(await left()).toEqual([first, typed.id]);
   });
 
   it('sees a Stop that is still being saved', async () => {

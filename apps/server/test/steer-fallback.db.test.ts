@@ -184,13 +184,16 @@ describe('queued messages while the agent only waits', () => {
       pollMs: 10,
       append: async () => null,
     });
+    let asked = 0;
     inbox.attach(async () => {
       await appendRunEvent(t.db, lease, waitingOn(0));
+      asked += 1;
       return false;
     });
     try {
+      await expect.poll(() => asked).toBe(1);
       await expect.poll(() => contents(conversationId)).toEqual(['Typed']);
-      expect(await getMemberMessage(t.db, id)).toBeNull();
+      await expect.poll(() => getMemberMessage(t.db, id)).toBeNull();
       const { rows } = await t.db.query<{ asked: Date | null }>(
         'SELECT cancel_requested_at AS asked FROM runs WHERE id = $1',
         [runId],

@@ -7,6 +7,8 @@ import {
   noteMessageDelay,
   settleRunMessages,
 } from '../src/persistence/member-messages.ts';
+import { listQueue } from '../src/persistence/chat-queue.ts';
+import { getConversationDetail } from '../src/persistence/conversations.ts';
 import type { SteerOutcome } from '../src/providers/provider.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import type { RunInbox } from '../src/run-store/run-inbox.ts';
@@ -330,7 +332,7 @@ describe('the note that a steering request went unanswered', () => {
 });
 
 describe('a message sent after the user pressed Stop, while the turn is still closing', () => {
-  it('is never handed to the agent and ends missed', async () => {
+  it('is never handed to the stopping agent and starts the next turn once', async () => {
     const chat = await runningTurn();
     const { inbox } = inboxOf(chat);
     const requests = recordingSender(inbox);
@@ -339,9 +341,16 @@ describe('a message sent after the user pressed Stop, while the turn is still cl
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(requests).toEqual([]);
-    expect((await saved(id))?.handedAt).toBeUndefined();
     await inbox.dispose(true);
-    expect(await saved(id)).toMatchObject({ status: 'missed' });
+    expect(await saved(id)).toBeNull();
+    expect((await listQueue(t.db, chat.conversationId)).map((item) => item.id)).toEqual([id]);
+
+    await t.db.query(`UPDATE runs SET status = 'cancelled' WHERE id = $1`, [chat.runId]);
+    expect(await drainQueue(t.db, chat.conversationId, target)).toBe('sent');
+    expect(await drainQueue(t.db, chat.conversationId, target)).not.toBe('sent');
+    const detail = await getConversationDetail(t.db, chat.conversationId);
+    expect(detail?.runs.filter((run) => run.userMessageId === id)).toHaveLength(1);
+    expect(await listQueue(t.db, chat.conversationId)).toEqual([]);
   });
 });
 

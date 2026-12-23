@@ -1,1 +1,1 @@
-ALTER TABLE chat_queue ADD COLUMN after_stop boolean NOT NULL DEFAULT false;
+ALTER TABLE chat_queue ADD COLUMN after_stop_of uuid REFERENCES runs (id) ON DELETE SET NULL;

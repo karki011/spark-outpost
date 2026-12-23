@@ -69,10 +69,11 @@ async function lastTurnSucceeded(db: Queryable, conversationId: string): Promise
   return !turn || turn.status === 'succeeded';
 }
 
-const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (q.after_stop OR q.created_at >= (
-  SELECT r.cancel_requested_at FROM runs r
+const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
+  SELECT q.after_stop_of IS NOT DISTINCT FROM r.id OR q.created_at >= r.cancel_requested_at
+  FROM runs r
   WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
-  ORDER BY r.created_at DESC LIMIT 1))`;
+  ORDER BY r.created_at DESC LIMIT 1)`;
 
 async function typedAfterStop(db: Queryable, conversationId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>(
@@ -286,7 +287,10 @@ async function waitsForNextTurn(
     await addToQueue(client, conversationId, { ...request, content, fromCommand: command });
   }
   if (stopping) {
-    await client.query('UPDATE chat_queue SET after_stop = true WHERE id = $1', [request.id]);
+    await client.query('UPDATE chat_queue SET after_stop_of = $2 WHERE id = $1', [
+      request.id,
+      running,
+    ]);
   }
   return true;
 }
