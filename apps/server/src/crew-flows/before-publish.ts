@@ -10,6 +10,7 @@ import { clearHolds, holdPublish, lastGateHash, openHold } from './publish-holds
 import { insertWorkflowRun, recordBlocking, workflowRunById } from './run-records.ts';
 import { runWorkflow, type WorkflowEnd } from './run-workflow.ts';
 import { runnableWorkflow } from './runnable.ts';
+import { waitForStepDependencies } from './step-edits.ts';
 import { workspaceSparkIds } from './step-sparks.ts';
 import { triggersWith } from './trigger-records.ts';
 import { workflowStore, type WorkflowStore } from './workflow-store.ts';
@@ -86,6 +87,7 @@ async function runGate(gate: Gate, workflowId: string): Promise<GateEnd | 'stopp
   });
   const turn = await workflowRunById(db, id);
   if (!turn) return null;
+  await waitForStepDependencies(h);
   const end = await runWorkflow(h, turn, { findings: true });
   if (end !== 'lease_lost') {
     await updateOrchestration(db, h.lease.runId, { phase: 'finished' });

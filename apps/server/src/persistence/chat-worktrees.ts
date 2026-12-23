@@ -222,6 +222,16 @@ export async function allLiveChatWorktrees(db: Queryable): Promise<ChatWorktree[
   return rows.map(toRecord);
 }
 
+export async function allChatWorktreesInUse(db: Queryable): Promise<ChatWorktree[]> {
+  const { rows } = await db.query<Row>(
+    `SELECT cw.* FROM chat_worktrees cw JOIN conversations c ON c.id = cw.conversation_id
+     WHERE cw.removed_at IS NULL AND NOT cw.in_place
+       AND c.archived_at IS NULL AND c.session_type <> 'terminal'
+     ORDER BY cw.created_at`,
+  );
+  return rows.map(toRecord);
+}
+
 export async function markChatWorktreeRemoved(db: Queryable, id: string): Promise<void> {
   await db.query('UPDATE chat_worktrees SET removed_at = now() WHERE id = $1', [id]);
 }

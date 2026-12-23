@@ -13,6 +13,7 @@ import type { SparkScope } from '../spark-mcp/deps.ts';
 import type { SparkGrant, SparkMcpHost } from '../spark-mcp/host.ts';
 import type { ApprovalWaiters } from '../workflow/approval-waiters.ts';
 import type { placeChat } from '../orchestration/chat-place.ts';
+import type { DependencyJobs } from '../projects/dependency-jobs.ts';
 import type { prepareDependencies } from '../projects/worktree-deps.ts';
 import type { NativeTurnContext } from './native-context.ts';
 import type { WatchTranscript } from './native-tail.ts';
@@ -68,6 +69,7 @@ export interface NativeRuntime {
   stopSession(id: string): Promise<boolean>;
   attachSession(id: string): Promise<CreateShellResponse | null>;
   saveImage(conversationId: string, attachmentId: string): Promise<string>;
+  dependencies: DependencyJobs;
   recover(): Promise<void>;
   detach(): Promise<void>;
   dispose(): Promise<void>;

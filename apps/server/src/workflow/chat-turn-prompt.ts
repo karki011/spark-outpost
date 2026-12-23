@@ -14,6 +14,8 @@ import { sparkPreferences, type SparkPreferences } from '../persistence/setup.ts
 import { currentBranch } from '../projects/chat-worktrees.ts';
 import { isGitWorkTree } from '../projects/snapshot.ts';
 import { remotes } from '../ship/git.ts';
+import { PREPARING_NOTE } from '../orchestration/deps-audit.ts';
+import type { DependencyJobs } from '../projects/dependency-jobs.ts';
 import type { TurnDeps } from './agent-turn.ts';
 import {
   chatPromptParts,
@@ -140,7 +142,9 @@ function learnedNoteFor(db: Db, input: RunInput): Promise<string> {
 }
 
 export async function withChatPrompt<
-  Deps extends Pick<TurnDeps, 'db' | 'providers' | 'browserPane' | 'slackcli'>,
+  Deps extends Pick<TurnDeps, 'db' | 'providers' | 'browserPane' | 'slackcli'> & {
+    dependencies?: Pick<DependencyJobs, 'running'>;
+  },
 >(
   deps: Deps,
   input: RunInput,
@@ -168,7 +172,9 @@ export async function withChatPrompt<
     run: (turn) => {
       const spark = turn.spark ? { ...turn.spark, chatPrompt: block.text } : turn.spark;
       const slack = slackcli ? slackcliNote(slackcli) : null;
-      const turnPreamble = [note, slack, learned, camp.text, turn.turnPreamble]
+      const folder = input.projectRoots[0] ?? '';
+      const preparing = deps.dependencies?.running(folder) ? PREPARING_NOTE : null;
+      const turnPreamble = [note, preparing, slack, learned, camp.text, turn.turnPreamble]
         .filter(Boolean)
         .join('\n\n');
       delivery = memoryDelivery(

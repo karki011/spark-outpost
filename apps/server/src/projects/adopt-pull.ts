@@ -34,7 +34,12 @@ import {
 import { getProject } from './projects.ts';
 import type { WorktreeSource } from './chat-worktrees.ts';
 import { git, isGitWorkTree } from './snapshot.ts';
-import { prepareDependencies } from './worktree-deps.ts';
+import { prepareOutsideTurn } from '../orchestration/place-dependencies.ts';
+import {
+  markUnfinishedDependencies,
+  type DependencyJobs,
+  type DepsJob,
+} from './dependency-jobs.ts';
 
 export class AdoptError extends Error {
   constructor(
@@ -50,6 +55,7 @@ export interface AdoptDeps {
   workspaceId: string;
   branchPrefix: string;
   runner: () => Promise<GhRunner | null>;
+  dependencies: DependencyJobs;
 }
 
 const NO_GH = 'Install the GitHub CLI (gh) and sign in with gh auth login to list pull requests.';
@@ -224,7 +230,7 @@ async function switchedHere(
       commit: (await git(current.path, ['rev-parse', 'HEAD'])).trim(),
     });
   } else {
-    await switchInPlace(deps.db, current, source, base);
+    await switchInPlace(deps, current, source, base);
   }
   return current;
 }
@@ -239,8 +245,12 @@ async function newCopy(
   const placeDeps = {
     db: deps.db,
     branchPrefix: deps.branchPrefix,
-    prepareLater: (job: { main: string; copy: string }) =>
-      void prepareDependencies(job.main, job.copy, { root: job.main }).catch(() => null),
+    prepareLater: async (job: DepsJob) => {
+      const owner = target.conversationId;
+      await markUnfinishedDependencies(job.copy);
+      void prepareOutsideTurn(deps.db, deps.dependencies, owner, { ...job, owner });
+      return null;
+    },
   };
   return (await createCopy(placeDeps, target, planned)).record;
 }

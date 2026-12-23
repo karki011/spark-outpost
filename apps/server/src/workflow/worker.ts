@@ -11,6 +11,9 @@ import { chatTarget, drainWaiting, type ResolveTarget } from './queue-drain.ts';
 import { answerWaitingPlans } from '../plans/plan-queue-answer.ts';
 import { watchLiveSessions } from './live-sessions.ts';
 import { jobExecutor, type WorkerOptions } from './job-executor.ts';
+import { resumeUnfinishedDependencies } from '../orchestration/place-dependencies.ts';
+import { preparedLine } from '../orchestration/deps-audit.ts';
+import { dependencyJobs } from '../projects/dependency-jobs.ts';
 import { wakeableSleep } from './wakeable-sleep.ts';
 
 export type { WorkerOptions };
@@ -32,7 +35,14 @@ export function startWorker(given: WorkerOptions): Worker {
   const assistantIdle =
     given.assistantIdle ??
     assistantIdleCompaction(given.db, given.providers, given.assistantIdleLimits);
-  const options = { ...given, assistantIdle };
+  const dependencies =
+    given.dependencies ??
+    dependencyJobs({
+      ended: (result) => {
+        if (result.outcome !== 'nothing') console.log(preparedLine(result));
+      },
+    });
+  const options = { ...given, assistantIdle, dependencies };
   let stopped = false;
   let lastRecovery = 0;
   const { wake, sleep } = wakeableSleep();
@@ -40,6 +50,10 @@ export function startWorker(given: WorkerOptions): Worker {
   const sweeper = startWorktreeSweeper(options.db);
   const executor = jobExecutor(options, sweeper.exclusive, wake);
   const live = watchLiveSessions(options.db, options.providers, queueTarget(options), wake);
+
+  void resumeUnfinishedDependencies(options.db, dependencies).catch((error: unknown) =>
+    console.error('Could not resume preparing dependencies', error),
+  );
 
   const loop = (async () => {
     while (!stopped) {
@@ -88,6 +102,7 @@ export function startWorker(given: WorkerOptions): Worker {
       await loop;
       await sweeper.stop();
       options.parked?.quit();
+      await dependencies.stopAll();
       await executor.settle();
       await live.closeAll();
     },

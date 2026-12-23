@@ -13,6 +13,7 @@ import {
 } from '../src/persistence/chat-worktrees.ts';
 import { ROUTE_RULES } from '../src/remote/route-rules.ts';
 import { adoptPull, openPullsFor, type AdoptDeps } from '../src/projects/adopt-pull.ts';
+import { dependencyJobs } from '../src/projects/dependency-jobs.ts';
 import type { CommandResult } from '../src/setup/command.ts';
 import { createApprovalGate } from '../src/workflow/approval-gate.ts';
 import { ApprovalWaiters } from '../src/workflow/approval-waiters.ts';
@@ -92,6 +93,7 @@ function deps(pull: GhPull, protectedHead = false): AdoptDeps {
     workspaceId: t.workspaceId,
     branchPrefix: 'spark',
     runner: fakeGh(pull, protectedHead),
+    dependencies: dependencyJobs(),
   };
 }
 

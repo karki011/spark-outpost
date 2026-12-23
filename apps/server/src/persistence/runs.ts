@@ -18,6 +18,18 @@ export async function getRun(db: Queryable, id: string): Promise<Run | null> {
   return rows[0] ? toRun(rows[0]) : null;
 }
 
+export async function latestTopRunId(
+  db: Queryable,
+  conversationId: string,
+): Promise<string | null> {
+  const { rows } = await db.query<{ id: string }>(
+    `SELECT id FROM runs WHERE conversation_id = $1 AND parent_run_id IS NULL
+     ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [conversationId],
+  );
+  return rows[0]?.id ?? null;
+}
+
 export async function countActiveRuns(db: Queryable): Promise<number> {
   const { rows } = await db.query<{ count: number }>(
     `SELECT count(*)::int AS count FROM runs

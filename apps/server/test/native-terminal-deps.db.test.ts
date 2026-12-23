@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { placeChat } from '../src/orchestration/chat-place.ts';
 import type { DepsOptions, DepsPrep } from '../src/projects/worktree-deps.ts';
-import { pendingDir } from '../src/terminal/session-deps.ts';
+import { pendingDir } from '../src/projects/dependency-lock.ts';
 import { nativeRuntimeFixture, type NativeRuntimeFixture } from './native-terminal-fixture.ts';
 
 const prepared: DepsPrep = {

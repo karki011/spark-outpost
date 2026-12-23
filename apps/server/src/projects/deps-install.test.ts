@@ -108,6 +108,24 @@ describe('dependencies for a copy whose lockfile differs from the checkout', () 
     expect(announced).toEqual(['pnpm install --frozen-lockfile --prefer-offline']);
   });
 
+  it('installs a lockfile that only the copy has, instead of trusting the old modules', async () => {
+    await rm(join(main, 'pnpm-lock.yaml'));
+    const { run, commands } = recorder((argv) =>
+      argv.includes('--offline') ? { ...ok, exitCode: 1 } : ok,
+    );
+    const prep = await prepareDependencies(main, copy, { root: main, platform: 'darwin', run });
+    expect(prep).toMatchObject({ method: 'install', lockfileMatched: false, stale: false });
+    expect(commands().at(-1)).toBe('pnpm install --frozen-lockfile --prefer-offline');
+  });
+
+  it('says the lockfiles differ when the copy has none, and takes the modules it can get', async () => {
+    await rm(join(copy, 'pnpm-lock.yaml'));
+    const { run, calls } = recorder();
+    const prep = await prepareDependencies(main, copy, { root: main, platform: 'darwin', run });
+    expect(prep).toMatchObject({ method: 'clone', lockfileMatched: false, stale: false });
+    expect(calls.map((call) => call.argv[0])).toEqual(['cp']);
+  });
+
   it('says in plain words why the install failed, keeps going, and marks the copy out of date', async () => {
     await put(join(copy, 'pnpm-lock.yaml'), 'lockfileVersion: 9\nnewer: true\n');
     const { run } = recorder((argv) => (argv[0] === 'pnpm' ? LOGIN_EXPIRED : ok));

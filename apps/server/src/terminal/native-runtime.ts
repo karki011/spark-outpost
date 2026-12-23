@@ -38,7 +38,7 @@ import { prepareNativeLaunch, type NativeLaunch } from './native-launch.ts';
 import { prepareNativeSession } from './native-prepare.ts';
 import { placeChat } from '../orchestration/chat-place.ts';
 import { dependenciesLine, startTimer, type StartTimer } from './start-timing.ts';
-import { sessionDeps } from './session-deps.ts';
+import { dependencyJobs } from '../projects/dependency-jobs.ts';
 import { startPhases } from './start-phases.ts';
 import {
   assertTerminalChat,
@@ -68,11 +68,11 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
   const stoppedLaunches = new Set<string>();
   const waiters = deps.approvalWaiters ?? new ApprovalWaiters();
   const phases = startPhases(deps.onStartPhase ?? (() => undefined));
-  const dependencies = sessionDeps({
+  const dependencies = dependencyJobs({
     ...(deps.prepareDependencies ? { prepare: deps.prepareDependencies } : {}),
     ...(deps.onStartPhase ? { changed: deps.onStartPhase } : {}),
     ended: (result) => {
-      const sessionId = live.get(result.conversationId)?.row.id ?? null;
+      const sessionId = live.get(result.owner)?.row.id ?? null;
       if (result.outcome !== 'nothing')
         (deps.logStart ?? console.log)(dependenciesLine({ ...result, sessionId }));
     },
@@ -164,7 +164,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           ...deps,
           place: timer.place(deps.place ?? placeChat),
           onPhase: (phase) => phases.set(conversationId, phase),
-          prepareLater: (job) => dependencies.start(conversationId, job),
+          prepareLater: (job) => void dependencies.start(conversationId, job),
         },
         conversationId,
         provider,
@@ -455,6 +455,7 @@ export async function createNativeRuntime(deps: NativeRuntimeDeps): Promise<Nati
           .resume(deps.db, session.row.conversation_id, session.row.cwd)
           .catch(() => undefined);
     },
+    dependencies,
     async detach() {
       disposed = true;
       screenWaits.stop();

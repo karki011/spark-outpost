@@ -29,6 +29,28 @@ export async function processStartedAt(pid: number): Promise<string | null> {
   }
 }
 
+export interface ProcessIdentity {
+  pid: number;
+  started: string;
+}
+
+let self: Promise<ProcessIdentity> | null = null;
+
+export function thisProcess(): Promise<ProcessIdentity> {
+  self ??= processStartedAt(process.pid).then((started) => ({
+    pid: process.pid,
+    started: started ?? '',
+  }));
+  return self;
+}
+
+export async function stillRuns({ pid, started }: ProcessIdentity): Promise<boolean> {
+  if (!isAlive(pid)) return false;
+  if (pid === process.pid || started === '') return true;
+  const seen = await processStartedAt(pid);
+  return seen === null ? isAlive(pid) : seen === started;
+}
+
 const pendingRecords = new Map<string, Promise<void>>();
 
 export function recordProcess(file: string, pid: number): Promise<void> {
