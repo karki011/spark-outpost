@@ -78,11 +78,16 @@
               </ul>
             </div>
             <div>
-              <h3>Refused, whatever your rules</h3>
+              <h3>Refused in modes that ask, whatever your rules</h3>
               <ul>
                 <li>Skip your Git hooks with <code>--no-verify</code></li>
-                <li>Read or change Spark’s own data</li>
-                <li>Change Spark’s rules files directly</li>
+                <li>
+                  Read or change Spark’s own data <small>unless Codex uses its own sandbox</small>
+                </li>
+                <li>
+                  Change Spark’s rules files directly
+                  <small>unless Codex uses its own sandbox</small>
+                </li>
                 <li>Get into another chat’s folder</li>
               </ul>
             </div>
@@ -128,8 +133,8 @@
         <section aria-labelledby="hosted-title">
           <h2 id="hosted-title">Hosted, <em>by you.</em></h2>
           <p>
-            People sign in through your identity provider. There are no Spark passwords. Take
-            someone off the list and restart the container, and their access ends.
+            People sign in through your identity provider. There are no Spark passwords. To end
+            someone’s access, take them off your Spark’s email lists and restart the container.
           </p>
           <p>
             Keys are kept in an encrypted file on your server and never shown again once saved.
