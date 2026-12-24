@@ -237,3 +237,21 @@ it('applies a repository score to own PRs even without a chat', async () => {
     ready: { score: { actual: 5, unavailable: true } },
   });
 });
+
+it('wakes only changed watches once and preserves rate limits and disabled follow-up', async () => {
+  const pulls = [31, 32, 33, 34].map((n) => pull(n));
+  for (const p of pulls) await chatOwns(p.number);
+  await t.db.query(
+    "UPDATE pr_watches SET next_poll_at=now()+interval '5 minutes',rate_limit_until=case when number=33 then now()+interval '1 hour' end, follow_up=number<>34",
+  );
+  const due = async () =>
+    (await t.db.query('SELECT number FROM pr_watches WHERE next_poll_at<=now()')).rows;
+  await inbox();
+  expect(await due()).toEqual([]);
+  for (const p of pulls) if (p.number !== 32) p.sha = NEW_SHA;
+  await inbox();
+  expect(await due()).toEqual([{ number: 31 }]);
+  await t.db.query("UPDATE pr_watches SET next_poll_at=now()+interval '5 minutes'");
+  await inbox();
+  expect(await due()).toEqual([]);
+});

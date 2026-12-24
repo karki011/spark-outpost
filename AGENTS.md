@@ -29,7 +29,7 @@ Instructions for humans and coding agents working in Spark Outpost.
 | `.agents/rules/reviews.md`                 | Reviews page reviews, automatic reviews or Your pull requests                                                                                |
 | `.agents/rules/island-health-attention.md` | The island, Settings → Health or what counts as Needs you                                                                                    |
 | `.agents/rules/ask-spark.md`               | The island assistant, its tools, its actions or When Ask Spark acts                                                                          |
-| `.agents/rules/chats.md`                   | Automatic archiving, a no-camp chat's folder, a new chat's dependencies, meeting chats or Find in chat                                       |
+| `.agents/rules/chats.md`                   | Cost handoffs, archiving, no-camp folders, chat dependencies, meeting chats or Find in chat                                                  |
 | `.agents/rules/memory.md`                  | About me, what a Spark remembers, the past chats preview, memory suggestions, automatic learning or Suggestions from chats                   |
 | `.agents/rules/artifacts-and-setup.md`     | `spark_artifact`, share links, meeting shares or `spark_prepare_setup`                                                                       |
 | `.agents/rules/agents-and-tools.md`        | Which built-in tools a turn gets, Codex apps, custom agents, MCP sign-in or Code Mode                                                        |

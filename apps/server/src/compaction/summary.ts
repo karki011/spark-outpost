@@ -22,14 +22,14 @@ async function latestTaskId(db: Db, conversationId: string): Promise<string | nu
   return rows[0]?.id ?? null;
 }
 
-async function datedRequests(db: Db, conversationId: string, runId: string) {
+async function datedRequests(db: Db, conversationId: string, runId: string | null) {
   const { rows } = await db.query<DatedRequest & { total: number }>(
     `SELECT left(m.content, $3) AS content, to_char(m.created_at, 'YYYY-MM-DD') AS "sentOn",
        count(*) OVER ()::int AS total
      FROM messages m
      WHERE m.conversation_id = $1 AND m.role = 'user' AND btrim(m.content) <> ''
-       AND m.id <> (SELECT user_message_id FROM runs WHERE id = $2)
-       AND m.created_at < (SELECT created_at FROM runs WHERE id = $2)
+       AND ($2::uuid IS NULL OR (m.id <> (SELECT user_message_id FROM runs WHERE id = $2)
+       AND m.created_at < (SELECT created_at FROM runs WHERE id = $2)))
        AND NOT EXISTS (
          SELECT 1 FROM runs hr
          WHERE hr.user_message_id = m.id AND hr.parent_run_id IS NULL
@@ -48,7 +48,8 @@ async function datedRequests(db: Db, conversationId: string, runId: string) {
 
 export async function buildChatSummary(
   db: Db,
-  input: Pick<RunInput, 'identity' | 'projectRoots' | 'history'>,
+  input: Pick<RunInput, 'identity' | 'projectRoots' | 'history' | 'seed'>,
+  scope: 'prior' | 'completed' = 'prior',
 ): Promise<string> {
   const conversationId = input.identity.threadId;
   const root = input.projectRoots[0] ?? null;
@@ -56,12 +57,15 @@ export async function buildChatSummary(
     agreedPlanFor(db, conversationId, root).catch(() => null),
     taskDiff(root ?? undefined),
     latestTaskId(db, conversationId).then((taskId) => openIssues(db, taskId)),
-    chatIdentifiers(db, input),
-    datedRequests(db, conversationId, input.identity.runId).catch(() => NO_REQUESTS),
+    chatIdentifiers(db, input, scope),
+    datedRequests(db, conversationId, scope === 'completed' ? null : input.identity.runId).catch(
+      () => NO_REQUESTS,
+    ),
     loadLiveState(db, conversationId, root, []),
   ]);
   return chatSummaryPrompt({
     history: input.history,
+    priorSummary: input.seed?.text ?? null,
     requests: dated.requests,
     requestTotal: dated.total,
     liveState,

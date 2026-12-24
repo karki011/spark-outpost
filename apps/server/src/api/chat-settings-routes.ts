@@ -1,6 +1,8 @@
+import { chooseCostHandoff, costHandoff } from '../compaction/cost-handoff.ts';
 import { Router } from 'express';
 import { ProviderError } from '../providers/provider.ts';
 import {
+  costHandoffChoiceSchema,
   dismissCampOfferRequestSchema,
   providerIdSchema,
   updateChatSettingsRequestSchema,
@@ -92,6 +94,17 @@ export function chatSettingsRoutes({ db, workspaceId, probeCapabilities }: ChatS
       return saved;
     });
     res.json(settings);
+  });
+
+  router.get('/conversations/:id/cost-handoff', async (req, res) => {
+    res.json(await costHandoff(db, workspaceId, paramId(req)));
+  });
+
+  router.post('/conversations/:id/cost-handoff', async (req, res) => {
+    const choice = parseBody(costHandoffChoiceSchema, req);
+    const result = await chooseCostHandoff(db, workspaceId, paramId(req), choice);
+    if (!result) throw new BadRequestError('That suggestion is gone.');
+    res.json(result);
   });
 
   router.post('/conversations/:id/camp-offer/dismiss', async (req, res) => {

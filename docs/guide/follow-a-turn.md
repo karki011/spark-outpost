@@ -11,8 +11,8 @@ About 2 minutes.
 
 ## See what's happening
 
-1. The working line shows step, time, **Writing**, **No output for 2m**, [**Repeating**](trouble-runs.md#a-run-seems-stuck).
-2. Answered cards and flags stay; waiting cards sit last.
+1. Watch for **Writing**, **No output for 2m**, [**Repeating**](trouble-runs.md#a-run-seems-stuck).
+2. Waiting cards appear last.
 3. Summaries: commands **passed** or **blocked**, tools **done**.
 4. Browser, web and Mac steps show.
 5. Code Mode labels discovery and combining; failures expand.
@@ -20,13 +20,15 @@ About 2 minutes.
 7. Done to-dos fold.
 8. Sidebar blobs show **Agent TV**.
 9. **Agents working** → task → **Send**. Agents report back. **Esc** returns.
-10. Under **Started**, click a thread to message.
+10. Message threads under **Started**.
 
 **Open in terminal** shows failures in a [dock tab](terminals.md#watch-an-agents-command).
 
+**Chat actions → Ask aside** asks separately about recent messages. **Add to draft** quotes the answer.
+
 ## Stop a turn
 
-**Esc** stops the turn. Scrolled away, the band above takes over; open, Esc closes it first.
+**Esc** closes the open scroll band first, then stops the turn.
 
 ## Background work
 
@@ -52,7 +54,7 @@ Queues survive restarts; drafts stay in this browser.
 
 ## Delete a running chat
 
-Select **… → Delete → Confirm delete**; **Undo** restores it.
+**… → Delete → Confirm delete**. **Undo** restores.
 
 ## After a turn
 

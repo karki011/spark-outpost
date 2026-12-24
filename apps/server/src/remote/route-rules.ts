@@ -50,6 +50,8 @@ GET /api/projects/:id/branches
 GET /api/providers/:provider/capabilities
 PATCH /api/conversations/:id/settings
 POST /api/conversations/:id/camp-offer/dismiss
+GET /api/conversations/:id/cost-handoff
+POST /api/conversations/:id/cost-handoff
 POST /api/chat-context
 POST /api/conversations/:id/tickets
 POST /api/conversations/:id/tickets/dismiss

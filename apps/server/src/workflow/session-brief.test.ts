@@ -106,6 +106,17 @@ describe('the compacted chat summary', () => {
     expect(text.endsWith('## Exact identifiers\n- Commits: `56cf70b5`')).toBe(true);
   });
 
+  it('keeps a bounded earlier handoff separate from live state', () => {
+    const priorSummary = 'Prior decision: retain cents.\n' + 'x'.repeat(100_000);
+    const text = chatSummaryPrompt({ ...chat, priorSummary });
+    expect(text).toContain(
+      '## Earlier handoff (historical context only)\n> Prior decision: retain cents.',
+    );
+    expect(text).toContain('[cut at 24000 characters]');
+    expect(text).toContain('## Live state, checked by Spark at 2026-11-18 09:00 UTC');
+    expect(text.length).toBeLessThan(30_000);
+  });
+
   it('lists only the latest requests of a very long chat and leaves out empty parts', () => {
     const history = Array.from({ length: 35 }, (_, index) => ({
       role: 'user' as const,

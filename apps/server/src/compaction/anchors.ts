@@ -223,6 +223,26 @@ export function extractAnchors(texts: readonly string[], options: AnchorOptions 
   return anchors;
 }
 
+export function withInheritedAnchors(current: Anchors, inherited: Anchors): Anchors {
+  const combined = emptyAnchors();
+  for (const kind of KINDS) {
+    const limit = ANCHOR_LIMITS[kind];
+    const fresh = current[kind];
+    const earlier = inherited[kind];
+    const recent = fresh.slice(0, limit - Math.ceil(limit / 3));
+    const keep = new Set(recent);
+    for (const value of [...earlier, ...fresh]) {
+      if (keep.size === limit) break;
+      keep.add(value);
+    }
+    combined[kind] = [
+      ...fresh.filter((value) => keep.has(value)),
+      ...earlier.filter((value) => keep.has(value) && !fresh.includes(value)),
+    ];
+  }
+  return combined;
+}
+
 export function anchorCount(anchors: Anchors): number {
   return KINDS.reduce((total, kind) => total + anchors[kind].length, 0);
 }

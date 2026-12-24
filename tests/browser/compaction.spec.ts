@@ -1,3 +1,4 @@
+import { clickSettings } from './command-menu.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
@@ -114,6 +115,10 @@ test('a fresh chat with a summary links both ways', async ({ page }) => {
 
   const seed = page.getByRole('group', { name: /Started from a summary of Ledger fixes/ });
   await expect(seed).toBeVisible();
+  await expect(seed.getByRole('button', { name: 'View summary' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   await expect(page.locator('.msg.me', { hasText: 'Carry on' })).toBeVisible();
   await seed.getByRole('button', { name: 'Open the earlier chat' }).click();
   await expect(page.getByRole('group', { name: 'Continued in a fresh chat' })).toBeVisible();
@@ -168,4 +173,58 @@ test('a 1M window drives the ring and the compaction card', async ({ page }) => 
   await expect(card).toContainText("The agent's context is 85% full (850K of 1M tokens).", {
     timeout: 20_000,
   });
+});
+
+test('a costly completed plan offers a linked fresh chat without sending a message', async ({
+  page,
+}) => {
+  await startAt();
+  await newChat(page);
+  await sendAndWait(page, 'Review parser CP-73455', 1);
+  const db = openTestDb();
+  try {
+    await db.query(`UPDATE runs SET cost_usd=120, todo=$1 WHERE parent_run_id IS NULL`, [
+      JSON.stringify([{ content: 'Review parser', priority: 'high', status: 'completed' }]),
+    ]);
+  } finally {
+    await db.end();
+  }
+  await page.reload();
+  const line = page.locator('.cost-handoff');
+  await expect(line).toContainText('the plan is complete');
+  await expect(line).toContainText('$120.00');
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeEditable();
+  await line.getByRole('button', { name: 'Start a new chat with a handoff' }).click();
+  const summary = page.getByRole('group', { name: /Started from a summary/ });
+  await expect(summary).toContainText('CP-73455');
+  await expect(page.locator('.mood')).toHaveCount(0);
+  await summary.getByRole('button', { name: 'Open the earlier chat' }).click();
+  await expect(page.getByRole('group', { name: 'Continued in a fresh chat' })).toBeVisible();
+  await expect(line).toHaveCount(0);
+});
+
+test('fresh chat suggestions accept a custom cost or switch off', async ({ page }) => {
+  await startAt();
+  await page.goto('/');
+  await clickSettings(page);
+  await page
+    .getByRole('dialog', { name: 'General' })
+    .getByRole('tab', { name: 'Chats & autonomy' })
+    .click();
+  const spark = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await spark.locator('summary').filter({ hasText: 'Context compaction' }).click();
+  const saved = () =>
+    page.waitForResponse((response) => response.url().endsWith('/api/profile') && response.ok());
+  const profile = async () => (await (await page.request.get('/api/setup')).json()).profile;
+  const threshold = spark.getByRole('textbox', { name: 'Fresh chat threshold in US dollars' });
+  await expect(threshold).toHaveValue('100');
+  await threshold.fill('0');
+  await expect(threshold).toHaveAttribute('aria-invalid', 'true');
+  await threshold.fill('85.25');
+  await Promise.all([saved(), threshold.press('Enter')]);
+  expect((await profile()).handoffUsd).toBe(85.25);
+  const suggest = spark.getByRole('switch', { name: 'Suggest a fresh chat at' });
+  await Promise.all([saved(), suggest.click()]);
+  expect((await profile()).handoffUsd).toBeNull();
+  await expect(threshold).toHaveCount(0);
 });

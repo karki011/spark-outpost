@@ -1,4 +1,5 @@
 import { prFollowUpSettings } from '../persistence/pr-settings.ts';
+import { wakeChangedWatches } from './watch-events.ts';
 import { cachedPulls } from './cached.ts';
 import { accountScope, reviewConnections } from './scope.ts';
 import type {
@@ -267,6 +268,7 @@ async function fetchSnapshot(
       repo: null,
       message: 'Some review scores could not be refreshed. Spark will retry.',
     });
+  if (previous) await wakeChangedWatches(deps.db, deps.workspaceId, previous.pulls, fresh);
   const freshIds = new Set(fresh.map((pull) => pull.id));
   const stale = previous && into.failed.size > 0 && into.pulls.length === 0;
   return {

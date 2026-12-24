@@ -37,6 +37,7 @@ export interface ProfileRow {
   compact_at_percent: number;
   auto_compact: boolean;
   compact_at_break: boolean;
+  handoff_usd: number | null;
   compact_cold_cache: boolean;
   heartbeat: boolean;
   wide_window: WideWindowLayout;
@@ -64,7 +65,7 @@ export async function ensureProfile(db: Queryable, workspaceId: string): Promise
        pr_follow_up_reviews, pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots,pr_goals, personality, agent_instructions, agent_instructions_file, default_level,
        default_level_notice,
        morning_brief, compact_warn_percent, compact_at_percent, auto_compact,
-       compact_at_break, compact_cold_cache,
+       compact_at_break, compact_cold_cache, handoff_usd,
        heartbeat, wide_window, busy_enter, archive_inactive_days, terminal_record_like_chat,
        mac_control, code_mode, acp_v2, collapse_finished_turns, suggest_as_you_type, compact_idle_conversations, claude_ai_connectors,
        check_threads, thread_reviewer,

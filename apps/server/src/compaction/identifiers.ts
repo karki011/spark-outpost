@@ -1,12 +1,16 @@
 import { projectSecretValues } from '../audit/secret-values.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { RunInput } from '../workflow/run-input.ts';
-import { extractAnchors, identifiersText } from './anchors.ts';
+import { extractAnchors, identifiersText, withInheritedAnchors } from './anchors.ts';
 
 const TEXT_ROWS = 3_000;
 const TEXT_CHARS = 2_000_000;
 
-async function chatTexts(db: Queryable, conversationId: string, runId: string): Promise<string[]> {
+async function chatTexts(
+  db: Queryable,
+  conversationId: string,
+  runId: string | null,
+): Promise<string[]> {
   const { rows } = await db.query<{ text: string }>(
     `WITH current AS (
        SELECT r.created_at AS run_at, m.created_at AS message_at FROM runs r
@@ -23,13 +27,13 @@ async function chatTexts(db: Queryable, conversationId: string, runId: string): 
      FROM (
        SELECT m.content AS text, m.created_at AS at, 0 AS seq FROM messages m
        WHERE m.conversation_id = $1
-         AND m.created_at < (SELECT message_at FROM current)
+         AND ($2::uuid IS NULL OR m.created_at < (SELECT message_at FROM current))
          AND m.created_at > (SELECT at FROM since)
        UNION ALL
        SELECT COALESCE(e.payload->>'content', e.payload->>'delta'), e.created_at, e.seq
        FROM runs r JOIN run_events e ON e.run_id = r.id
-       WHERE r.conversation_id = $1 AND r.id <> $2
-         AND r.created_at < (SELECT run_at FROM current)
+       WHERE r.conversation_id = $1 AND ($2::uuid IS NULL OR (r.id <> $2
+         AND r.created_at < (SELECT run_at FROM current)))
          AND r.created_at > (SELECT at FROM since)
          AND e.type IN ('TOOL_CALL_ARGS', 'TOOL_CALL_RESULT')
      ) texts
@@ -44,14 +48,18 @@ async function chatTexts(db: Queryable, conversationId: string, runId: string): 
 
 export async function chatIdentifiers(
   db: Queryable,
-  input: Pick<RunInput, 'identity' | 'projectRoots'>,
+  input: Pick<RunInput, 'identity' | 'projectRoots' | 'seed'>,
+  scope: 'prior' | 'completed' = 'prior',
 ): Promise<string> {
   try {
     const [texts, secretValues] = await Promise.all([
-      chatTexts(db, input.identity.threadId, input.identity.runId),
+      chatTexts(db, input.identity.threadId, scope === 'completed' ? null : input.identity.runId),
       projectSecretValues(input.projectRoots),
     ]);
-    return identifiersText(extractAnchors(texts, { secretValues }));
+    const current = extractAnchors(texts, { secretValues });
+    if (!input.seed) return identifiersText(current);
+    const earlier = extractAnchors([input.seed.text], { secretValues });
+    return identifiersText(withInheritedAnchors(current, earlier));
   } catch (error) {
     console.error('Could not list the exact identifiers in the chat', error);
     return '';

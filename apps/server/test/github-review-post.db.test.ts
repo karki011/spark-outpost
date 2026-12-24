@@ -315,3 +315,20 @@ describe('approving after earlier steps', () => {
     expect(pull().reviewComments).toHaveLength(1);
   });
 });
+
+it('wakes the pull watch when a review is posted without opening the inbox', async () => {
+  const run = await switchedOnReview();
+  const { db, workspaceId } = world.t;
+  await db.query(
+    `INSERT INTO pr_watches (id,workspace_id,conversation_id,host,owner,repo,number,url,branch,follow_up,phase,next_poll_at)
+ VALUES(gen_random_uuid(),$1,$2,'github.com','acme','widgets',1,'https://github.com/acme/widgets/pull/1','fix',true,'watching',now()+interval '5 minutes')`,
+    [workspaceId, run.conversationId],
+  );
+  const result = await caller(run).call({ action: 'comment', body: 'Check the login path.' });
+  expect(result.isError).toBeUndefined();
+  const { rows } = await db.query(
+    'SELECT next_poll_at<=now() AS due FROM pr_watches WHERE conversation_id=$1',
+    [run.conversationId],
+  );
+  expect(rows).toEqual([{ due: true }]);
+});

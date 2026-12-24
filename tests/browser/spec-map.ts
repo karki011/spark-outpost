@@ -35,6 +35,7 @@ export const SPEC_GROUPS = {
     'working-line-fit',
     'composer-draft',
     'composer-polish',
+    'ask-aside',
     'composer-suggest',
     'context-ring',
     'delete-busy-chat',

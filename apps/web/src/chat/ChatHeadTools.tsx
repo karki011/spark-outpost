@@ -1,3 +1,4 @@
+import { useAside, type AsideSource } from './aside/AskAside.tsx';
 import { useRef } from 'react';
 import { ChatHeaderMenu, type ChatMenuPane } from '../audit/ChatHeaderMenu.tsx';
 import { GlobeIcon } from '../browser/BrowserIcons.tsx';
@@ -19,6 +20,7 @@ import { useHeaderCampMove } from './camp-move/HeaderCampMove.tsx';
 import { WORK_PANEL_ID } from '../tasks/WorkPanel.tsx';
 
 interface ChatHeadToolsProps {
+  asideSource?: AsideSource | undefined;
   conversationId: string;
   agents: CrewAgent[];
   browser: { open: boolean; onToggle: () => void } | null;
@@ -32,6 +34,7 @@ interface ChatHeadToolsProps {
 export function ChatHeadTools({
   conversationId,
   agents,
+  asideSource,
   browser,
   onAudit,
   onStartFresh,
@@ -42,6 +45,7 @@ export function ChatHeadTools({
   const phone = usePhone();
   const themeInMenu = compact || phone;
   const { remote } = useRemoteClient();
+  const aside = useAside(remote || !terminalDock ? undefined : asideSource);
   const tv = useAgentTv();
   const menuButton = useRef<HTMLButtonElement>(null);
   const workPanelId = usePaneId(WORK_PANEL_ID);
@@ -85,6 +89,7 @@ export function ChatHeadTools({
           panes={panes}
           extras={[
             ...(terminalDock && onAudit ? [find] : []),
+            ...(aside ? [aside.item] : []),
             ...(campMove.extra ? [campMove.extra] : []),
             ...(themeInMenu ? [theme] : []),
           ]}
@@ -93,6 +98,7 @@ export function ChatHeadTools({
       )}
       {!themeInMenu && <ThemePicker />}
       {campMove.element}
+      {aside?.panel}
     </>
   );
 }

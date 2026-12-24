@@ -216,7 +216,11 @@ async function loadHistory(
   return { history, attachments: (files.get(currentMessageId) ?? []).map(toTurnAttachment) };
 }
 
-export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
+export async function loadRunInput(
+  db: Db,
+  runId: string,
+  historyScope: 'prior' | 'completed' = 'prior',
+): Promise<RunInput> {
   const { rows } = await db.query<RunRow>(
     `SELECT r.user_message_id, r.conversation_id, c.workspace_id, r.provider,
             COALESCE(r.acp_agent_id, (SELECT p.acp_agent_id FROM runs p WHERE p.id = r.parent_run_id),
@@ -299,7 +303,8 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
   const row = rows[0];
   if (!row) throw new Error(`Run ${runId} was not found.`);
   if (row.parent_run_id) return withUsableModel(db, childInput(runId, row));
-  if (row.agent_cycle) return withUsableModel(db, agentCycleInput(runId, row));
+  if (row.agent_cycle && historyScope === 'prior')
+    return withUsableModel(db, agentCycleInput(runId, row));
   const history = await db.query<HistoryRow>(
     `SELECT m.id, m.role, m.content, m.created_at,
             ask.kind AS ask_kind, COALESCE(ac.title, ask.from_title) AS ask_from,
@@ -312,18 +317,19 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
      LEFT JOIN chat_asks ask ON ask.id = m.id AND m.role = 'user'
      LEFT JOIN conversations ac ON ac.id = ask.from_conversation_id
      WHERE m.conversation_id = $1
-       AND m.created_at < (SELECT created_at FROM messages WHERE id = $2)
+       AND ($3 OR m.created_at < (SELECT created_at FROM messages WHERE id = $2))
      ORDER BY m.created_at, m.id`,
-    [row.conversation_id, row.user_message_id],
-  );
-  const turns = await loadHistory(
-    db,
-    since(history.rows, row.assistant_history_from),
-    row.user_message_id,
+    [row.conversation_id, row.user_message_id, historyScope === 'completed'],
   );
   const seed = row.assistant_history_from
     ? null
     : await chatSeed(db, row.conversation_id, history.rows);
+  const visible = since(history.rows, row.assistant_history_from);
+  if (row.agent_cycle) {
+    const turns = visible.map((m) => ({ role: m.role, content: asStored(m) }));
+    return { ...agentCycleInput(runId, row), history: turns, seed };
+  }
+  const turns = await loadHistory(db, visible, row.user_message_id);
   const input: RunInput = {
     identity: { runId, threadId: row.conversation_id },
     workspaceId: row.workspace_id,

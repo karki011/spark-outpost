@@ -165,6 +165,9 @@ export const archiveInactiveDaysSchema = z
 export type ArchiveInactiveDays = z.infer<typeof archiveInactiveDaysSchema>;
 export const DEFAULT_ARCHIVE_INACTIVE_DAYS: ArchiveInactiveDays = 2;
 
+export const DEFAULT_HANDOFF_USD = 100;
+export const handoffUsdSchema = z.number().min(0.01).max(1_000_000).multipleOf(0.01);
+
 export const profileSchema = z.object({
   displayName: z.string(),
   defaultProvider: providerIdSchema.nullable(),
@@ -195,6 +198,7 @@ export const profileSchema = z.object({
   compactAtPercent: compactAtPercentSchema.default(COMPACT_AT_DEFAULT),
   autoCompact: z.boolean().default(true),
   compactAtBreak: z.boolean().default(true),
+  handoffUsd: handoffUsdSchema.nullable().default(DEFAULT_HANDOFF_USD),
   compactColdCache: z.boolean().default(true),
   heartbeat: z.boolean().default(true),
   wideWindow: wideWindowSchema.default(DEFAULT_WIDE_WINDOW),
@@ -261,6 +265,7 @@ export const updateProfileRequestSchema = z
     compactAtPercent: compactAtPercentSchema,
     autoCompact: z.boolean(),
     compactAtBreak: z.boolean(),
+    handoffUsd: handoffUsdSchema.nullable(),
     compactColdCache: z.boolean(),
     heartbeat: z.boolean(),
     wideWindow: wideWindowSchema,

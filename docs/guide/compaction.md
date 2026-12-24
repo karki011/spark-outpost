@@ -6,20 +6,16 @@ order: 280
 summary: Watch the context ring, choose when Spark compacts a long chat, and read the summary it leaves behind.
 ---
 
-Keep a long chat inside the model's context. About 2 minutes.
-
-Near full, Spark compacts the chat: the agent carries on from a summary; your transcript stays.
+Keep your transcript when compacting. About 2 minutes.
 
 ## Check how full the chat is
 
-1. Past half full, **N% context** shows under the box: amber at 60%, red at 80% by default.
-2. Select it for numbers and the **Prompt cache** timer.
+1. **N% context** appears past halfway, amber at 60%, red at 80%.
+2. Select it for the **Prompt cache** timer.
 
 ![The context ring open, warning that the chat is getting full](images/compaction-ring-light.png)
 
-Past red, Spark compacts before your next message, never mid-reply or with a card waiting.
-
-Past amber, it also compacts after a finished plan or a newly opened pull request.
+Spark compacts before your next message at red, or at amber after a finished plan or newly opened pull request.
 
 Work logs include [estimated cache expiry](expired-cache.md).
 
@@ -27,16 +23,16 @@ Work logs include [estimated cache expiry](expired-cache.md).
 
 Select **View summary** on the **Compacted** divider.
 
-A handoff: goal, state, finished outputs, next steps, **Your decisions**, open questions and caveats, plus the branch and pull request.
+Check progress, **Your decisions**, open questions, branch and PR.
 
 **Exact identifiers** lists PR numbers, commits, files and links, never secrets.
 
 ## Change when Spark compacts
 
 1. Open **Settings → Chats & autonomy** and find **Context compaction**.
-2. Set **Warn at** (30% to 90%). This also sets the natural break threshold.
-3. Set **Compact automatically at** (40% to 95%), or switch it off.
-4. Switch off **Compact at a natural break** to skip that trigger.
+2. Set **Warn at** (30–90%), also the natural break threshold.
+3. Set **Compact automatically at** (40–95%) or disable it.
+4. Optionally disable **Compact at a natural break**.
 
 ## Compact idle chats
 
@@ -46,9 +42,15 @@ To stop it, switch off **Compact idle conversations** in **Context compaction**.
 
 Summaries use Claude, uncounted by Spark, and can drop detail.
 
+## Cost handoffs
+
+At $100 of known chat costs, Spark offers **Start a new chat with a handoff** after a PR merges or a plan finishes. Your linked chat opens with the summary and waits for your message.
+
+**Keep going** hides the offer until the cost doubles. Change or disable **Suggest a fresh chat at** under **Context compaction**.
+
 ## Answer the card
 
-With auto-compaction off, **This chat is almost full** asks first, also at a natural break.
+With auto-compaction off, **This chat is almost full** asks first.
 
 ![The This chat is almost full card with its three choices](images/compaction-card-light.png)
 

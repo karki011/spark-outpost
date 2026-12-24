@@ -7,15 +7,18 @@ order: 760
 summary: Have the chat fix failing checks and answer review comments on its pull requests, alone or after a card.
 ---
 
-Handle PR feedback automatically. About 2 minutes.
+Automate PR feedback. About 2 minutes.
 
-1. Click the PR row for checks, reviews and **items**.
+1. Open the PR row for checks, reviews and **items**. The eye shows status.
 
    ![The opened PR row, with the items Spark gathered](images/pr-follow-up-row-light.png)
 
-2. Failed checks, feedback or a lagging branch start a round. **Stop round** keeps chat available.
+2. Failures, feedback or lagging branches prompt **PR #7 · round 1**. Consecutive rounds fold together.
+3. **Stop round** keeps chat available.
 
-To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**).
+Inbox changes and posted reviews can trigger earlier checks.
+
+Enable **Ask before pushing and replying** in **Settings → GitHub**.
 
 ![The Address PR feedback? card with the push and a reply checked](images/pr-follow-up-card-light.png)
 
@@ -34,21 +37,19 @@ Weekdays keep the previewed time zone. Conditions stop on success, merge, closur
 | Anyone else's comments, other bots   | **Not acted on**              |
 | A disagreement                       | Goes to you                   |
 
-Items close when resolved, passing or reviewed again.
-
 ## Review bots
 
 On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Follow-up goals
 
-In **Settings → GitHub → Follow-up goals**, enter `owner/repository`. Choose a listed bot’s minimum score or a round limit. Override either from the chat’s PR row.
+In **Settings → GitHub → Follow-up goals**, enter `owner/repository`. Set a bot score or round limit. Override in chat.
 
-Only a labelled score like **Score: 5/5** in a review on the latest commit counts. When ready, capped or stopped below the goal, expand the summary for details.
+Only labelled scores (**Score: 5/5**) on the latest commit count. Expand the summary when ready or stopped.
 
 ## Limits
 
-- A [settled thread](threads.md#settle-a-thread) starts no rounds until you reopen it.
+- [Settled threads](threads.md#settle-a-thread) pause rounds until reopened.
 - Unlimited by default. No push or reply means **Stopped** until feedback or commits arrive.
 - Repeated CI failures or repeated disputed requests stop rounds.
 - Spark never force-pushes, rebases, merges, approves, dismisses reviews or adds reviewers.
