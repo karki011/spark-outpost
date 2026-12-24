@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChatWorkspace } from '@spark-outpost/contracts';
 import { liveChatWorktree, primaryChatWorktree } from '../src/persistence/chat-worktrees.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
+import { chatBranchName } from '../src/projects/chat-branch.ts';
 import { revertRun } from '../src/projects/run-revert.ts';
+import { earlierShipBranchName, shipBranchName } from '../src/ship/branch.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { createTestDb, type TestDb } from './support.ts';
@@ -85,6 +88,60 @@ describe('the worktree of a chat', { timeout: 60_000 }, () => {
     expect((await chatCopy(first.conversationId)).id).toBe(copy.id);
     expect((await notes(copy.path)).match(/step 1/g)).toHaveLength(2);
     expect(await notes(root)).toBe('start\n');
+  });
+
+  it('goes back to the branch it had under the earlier naming, and never to another chat’s', async () => {
+    const { conversationId } = await build('#first');
+    const earlier = earlierShipBranchName('spark', 'Tidy', conversationId);
+    await t.db.query('UPDATE chat_worktrees SET branch = $2 WHERE conversation_id = $1', [
+      conversationId,
+      earlier,
+    ]);
+    const { projectId } = await chatCopy(conversationId);
+    const request = { prefix: 'spark', title: 'Tidy', projectId, local: [earlier] };
+    expect(await chatBranchName(t.db, { ...request, conversationId })).toBe(earlier);
+    const other = `${conversationId.slice(0, 8)}-0000-7000-8000-0000c07d55aa`;
+    expect(await chatBranchName(t.db, { ...request, conversationId: other })).toBe(
+      shipBranchName('spark', 'Tidy', other),
+    );
+    await t.db.query('UPDATE chat_worktrees SET branch = $2 WHERE conversation_id = $1', [
+      conversationId,
+      'feature/another-pull-request',
+    ]);
+    expect(await chatBranchName(t.db, { ...request, conversationId: other })).toBe(
+      shipBranchName('spark', 'Tidy', other),
+    );
+  });
+
+  it('finds its earlier branch after the project moved, unless another chat works on it', async () => {
+    const [mine, theirs] = [await build('#first'), await build('#second')];
+    const { conversationId } = mine;
+    const { projectId } = await chatCopy(conversationId);
+    const earlier = earlierShipBranchName('spark', 'Tidy', conversationId);
+    await t.db.query(
+      `UPDATE chat_worktrees SET branch = $2, repo_root = '/before/the/move', removed_at = now()
+       WHERE conversation_id = $1`,
+      [conversationId, earlier],
+    );
+    const request = {
+      prefix: 'spark',
+      title: 'Tidy',
+      conversationId,
+      projectId,
+      local: [earlier],
+    };
+    expect(await chatBranchName(t.db, request)).toBe(earlier);
+    expect(await chatBranchName(t.db, { ...request, projectId: randomUUID() })).toBe(
+      shipBranchName('spark', 'Tidy', conversationId),
+    );
+    await t.db.query(
+      `UPDATE chat_worktrees SET branch = $2, repo_root = '/another/folder'
+       WHERE conversation_id = $1`,
+      [theirs.conversationId, earlier],
+    );
+    expect(await chatBranchName(t.db, request)).toBe(
+      shipBranchName('spark', 'Tidy', conversationId),
+    );
   });
 
   it('is not made by a read-only turn', async () => {
