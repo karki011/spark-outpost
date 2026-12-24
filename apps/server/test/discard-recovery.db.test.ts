@@ -216,3 +216,10 @@ it('blocks an unmatched discard even when quoted substitution hides it from the 
   }
   expect(await saveBeforeDiscard(commandRequest(chat, prefix + 'git status'))).toEqual([]);
 });
+
+it('leaves deeply nested read-only Git commands outside the strict discard scan', async () => {
+  const nested = 'eval eval eval eval git status';
+  for (const cmd of [nested, 'git status && if']) {
+    expect(await saveBeforeDiscard(commandRequest(chat, cmd))).toEqual([]);
+  }
+});
