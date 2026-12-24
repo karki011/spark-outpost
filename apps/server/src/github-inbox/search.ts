@@ -387,18 +387,39 @@ export function parseInboxPage(body: unknown, part: InboxPart): SearchPage {
   };
 }
 
-async function completeScores(connection: GitHubConnection, pulls: FoundPull[], goals: PrGoals) {
-  for (const pull of pulls) {
-    if (!pull.moreReviews) continue;
-    const required = goalFor(goals, connection.host + '/' + pull.repo, pull.number)?.score;
-    if (!required || pull.scores?.[required.bot] !== undefined) continue;
-    const [owner, name] = pull.repo.split('/');
-    if (!owner || !name || !safeRepo({ owner, name })) continue;
-    const reviews = await readReviews(connection, { owner, name }, pull.number);
-    if (reviews.length >= MAX_REVIEWS) continue;
-    const score = headScore(required.bot, reviews, pull.headSha);
-    if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
+const SCORE_WORKERS = 3;
+export type ScoreReads = Map<string, number | null>;
+
+async function completeScores(
+  connection: GitHubConnection,
+  pulls: FoundPull[],
+  goals: PrGoals,
+  reads: ScoreReads,
+) {
+  const queue = pulls.values();
+  async function worker() {
+    for (const pull of queue) {
+      if (!pull.moreReviews) continue;
+      const required = goalFor(goals, connection.host + '/' + pull.repo, pull.number)?.score;
+      if (!required || pull.scores?.[required.bot] !== undefined) continue;
+      const [owner, name] = pull.repo.split('/');
+      if (!owner || !name || !safeRepo({ owner, name })) continue;
+      const key = [connection.host, pull.repo, pull.number, pull.headSha, required.bot].join('/');
+      let score = reads.get(key);
+      if (score === undefined) {
+        const reviews = await readReviews(connection, { owner, name }, pull.number).catch(
+          () => null,
+        );
+        score =
+          reviews && reviews.length < MAX_REVIEWS
+            ? headScore(required.bot, reviews, pull.headSha)
+            : null;
+        reads.set(key, score);
+      }
+      if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
+    }
   }
+  await Promise.all(Array.from({ length: SCORE_WORKERS }, worker));
 }
 
 export async function search(
@@ -406,6 +427,7 @@ export async function search(
   queryAfter: (after: string | null) => string,
   part: InboxPart,
   goals: PrGoals,
+  reads: ScoreReads,
 ): Promise<SearchPage> {
   const found: SearchPage = { viewer: null, pulls: [], truncated: false, next: null, error: null };
   let after: string | null = null;
@@ -418,12 +440,12 @@ export async function search(
       'searching pull requests',
     );
     const page = parseInboxPage(body, part);
-    await completeScores(connection, page.pulls, goals);
     found.viewer ??= page.viewer;
     found.pulls.push(...page.pulls);
     found.error = page.error;
     after = page.next;
   } while (after !== null && found.error === null && found.pulls.length < MAX_RESULTS);
+  if (part === 'mine') await completeScores(connection, found.pulls, goals, reads);
   found.truncated = after !== null && found.error === null;
   return found;
 }

@@ -49,6 +49,7 @@ import {
   type parseInboxPage,
   repoChunks,
   type InboxPart,
+  type ScoreReads,
 } from './search.ts';
 
 const CACHE_MS = 2 * 60_000;
@@ -126,6 +127,7 @@ async function groupByConnection(
 
 interface Fetched {
   scores: boolean;
+  reads: ScoreReads;
   goals: PrGoals;
   login: string | null;
   pulls: HostedPull[];
@@ -166,6 +168,7 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
         (after) => inboxQuery(chunk, since, after, into.scores),
         'mine',
         into.goals,
+        into.reads,
       );
       if (!takePage(page, host, scope, into)) keys.forEach((key) => into.failed.add(key));
     } catch (error) {
@@ -217,7 +220,13 @@ async function fetchGlobalPart(
   const host = connections[0]!.host;
   try {
     const { connection, answer: page } = await firstAnswer(connections, (each) =>
-      search(each, (after) => globalQuery(part, since, after, into.scores), part, into.goals),
+      search(
+        each,
+        (after) => globalQuery(part, since, after, into.scores),
+        part,
+        into.goals,
+        into.reads,
+      ),
     );
     if (!takePage(page, connection.host, null, into)) {
       into.reviewFailed.add(reviewKey(connection.host, part));
@@ -246,6 +255,7 @@ async function fetchSnapshot(
   const now = deps.now?.() ?? Date.now();
   const into: Fetched = {
     goals,
+    reads: new Map(),
     scores: Object.values(goals).some((g) => !!g.score),
     login: null,
     pulls: [],

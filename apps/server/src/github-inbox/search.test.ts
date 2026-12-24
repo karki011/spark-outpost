@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { inboxQuery, parseInboxPage, repoChunks, globalQuery } from './search.ts';
+import { restConnection } from '../ship/github/connection.ts';
+import { search, inboxQuery, parseInboxPage, repoChunks, globalQuery } from './search.ts';
 
 const HEAD = 'c'.repeat(40);
 
@@ -302,4 +303,50 @@ it('requests review text only for score goals on my PRs, keeping only head score
     },
   });
   expect(parseInboxPage(page([], [pull]), 'mine').pulls[0]?.scores).toEqual({ 'current[bot]': 4 });
+});
+
+it('isolates failed review reads, bounds parallel lookups and reuses results within a refresh', async () => {
+  const mine = Array.from({ length: 10 }, (_, i) =>
+    node({
+      number: i + 1,
+      latestReviews: { nodes: [], pageInfo: { hasNextPage: i !== 9 } },
+    }),
+  );
+  let active = 0,
+    peak = 0,
+    calls = 0;
+  const connection = restConnection('token', 'github.com', async (_, path) => {
+    if (path === '/graphql') return { status: 200, data: page([], mine), header: () => null };
+    calls++;
+    active++;
+    peak = Math.max(peak, active);
+    await Promise.resolve();
+    active--;
+    if (path.includes('/pulls/1/')) throw new Error('unreachable');
+    const data = [
+      { state: 'COMMENTED', user: { login: 'judge' }, commit_id: HEAD, body: 'Score: 5/5' },
+    ];
+    return { status: path.includes('/pulls/2/') ? 503 : 200, data, header: () => null };
+  });
+  const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
+  const reads = new Map<string, number | null>();
+  for (const query of ['global', 'repo']) {
+    const result = await search(connection, () => query, 'mine', goals, reads);
+    expect(result.error).toBeNull();
+    expect(result.pulls).toHaveLength(10);
+    expect(result.pulls.map((p) => p.scores?.judge)).toEqual([
+      undefined,
+      undefined,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      undefined,
+    ]);
+  }
+  expect(calls).toBe(9);
+  expect(peak).toBe(3);
 });
