@@ -20,7 +20,7 @@ export function HandoffSetting({ profile }: { profile: Profile }) {
     <SwitchValueSetting
       label={HANDOFF_LABEL}
       info="When a pull request merges or the plan is complete, Spark offers a new chat with a summary. Keep going hides the suggestion until the chat cost doubles."
-      doc={{ page: 'compaction', heading: 'start-a-fresh-chat' }}
+      doc={{ page: 'compaction', heading: 'cost-handoffs' }}
       hint={
         invalid
           ? 'Enter $0.01 to $1,000,000, with up to two decimal places.'

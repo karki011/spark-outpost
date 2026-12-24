@@ -10,11 +10,11 @@ interface CompactionDividerProps {
   onOpenChat: (conversationId: string) => void;
 }
 
-export function CompactionDivider({
-  compaction,
-  onOpenChat,
-  initiallyOpen = false,
-}: CompactionDividerProps) {
+export function CompactionDivider(props: CompactionDividerProps) {
+  return <SummaryDivider key={props.compaction.id} {...props} />;
+}
+
+function SummaryDivider({ compaction, onOpenChat, initiallyOpen = false }: CompactionDividerProps) {
   const [open, setOpen] = useState(initiallyOpen);
   const summaryId = useId();
   const tokens = tokensLine(compaction);

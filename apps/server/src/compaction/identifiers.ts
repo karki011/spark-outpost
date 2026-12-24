@@ -1,7 +1,7 @@
 import { projectSecretValues } from '../audit/secret-values.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { RunInput } from '../workflow/run-input.ts';
-import { extractAnchors, identifiersText } from './anchors.ts';
+import { extractAnchors, identifiersText, withInheritedAnchors } from './anchors.ts';
 
 const TEXT_ROWS = 3_000;
 const TEXT_CHARS = 2_000_000;
@@ -56,8 +56,10 @@ export async function chatIdentifiers(
       chatTexts(db, input.identity.threadId, scope === 'completed' ? null : input.identity.runId),
       projectSecretValues(input.projectRoots),
     ]);
-    if (input.seed) texts.unshift(input.seed.text);
-    return identifiersText(extractAnchors(texts, { secretValues }));
+    const current = extractAnchors(texts, { secretValues });
+    if (!input.seed) return identifiersText(current);
+    const earlier = extractAnchors([input.seed.text], { secretValues });
+    return identifiersText(withInheritedAnchors(current, earlier));
   } catch (error) {
     console.error('Could not list the exact identifiers in the chat', error);
     return '';

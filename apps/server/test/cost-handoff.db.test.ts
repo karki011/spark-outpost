@@ -124,7 +124,8 @@ describe('cost handoffs', () => {
     await plan();
     await spend(120);
     const first = (await choose('start'))!.conversationId!;
-    const { run } = await say(h, first, 'Write tests for the second change');
+    const tickets = Array.from({ length: 20 }, (_, index) => 'NEW-' + (100 + index));
+    const { run } = await say(h, first, 'Write tests for the second change ' + tickets.join(' '));
     await db.query('UPDATE runs SET todo=$2, cost_usd=120 WHERE id=$1', [
       run.id,
       JSON.stringify([{ content: 'Write tests', priority: 'high', status: 'completed' }]),
@@ -137,7 +138,10 @@ describe('cost handoffs', () => {
     const summary = fresh!.compactions![0]!.summary!;
     expect(summary).toContain('Write tests for the second change');
     expect(summary).toContain('Keep reference CP-73455 for the parser');
-    expect(summary.slice(summary.lastIndexOf('## Exact identifiers'))).toContain('CP-73455');
+    const ids = summary.slice(summary.lastIndexOf('## Exact identifiers'));
+    expect(ids).toContain('CP-73455');
+    expect(ids).toContain('NEW-119');
+    expect(ids.match(/(?:NEW|CP)-\d+/g)).toHaveLength(15);
     await say(h, next!.conversationId!, 'Continue');
     const [session] = await sessionsOf(h, next!.conversationId!);
     expect(promptsOf(h, session!.session_id)[0]).toContain(

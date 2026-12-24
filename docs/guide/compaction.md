@@ -42,7 +42,7 @@ To stop it, switch off **Compact idle conversations** in **Context compaction**.
 
 Summaries use Claude, uncounted by Spark, and can drop detail.
 
-## Start a fresh chat
+## Cost handoffs
 
 At $100 of known chat costs, Spark offers **Start a new chat with a handoff** after a PR merges or a plan finishes. Your linked chat opens with the summary and waits for your message.
 
