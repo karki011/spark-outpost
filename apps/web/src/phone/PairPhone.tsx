@@ -29,7 +29,7 @@ function messageOf(error: unknown): string {
 interface PairPhoneProps {
   tailscale: TailscaleState;
   activation: Activation;
-  onPaired: () => void;
+  onPaired: (name: string) => void;
 }
 
 export function PairPhone({ tailscale, activation, onPaired }: PairPhoneProps) {
@@ -82,7 +82,7 @@ export function PairPhone({ tailscale, activation, onPaired }: PairPhoneProps) {
         return;
       }
       setPaired(request.deviceName);
-      onPaired();
+      onPaired(request.deviceName);
     },
     onError: (failure) => {
       setError(messageOf(failure));
