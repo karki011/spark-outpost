@@ -11,7 +11,7 @@ import {
 } from '@playwright/test';
 import { FAKE_TAILSCALE_HOST } from '../../apps/server/test/fake-tailscale.ts';
 import { matchApiClock } from './api-clock.ts';
-import { PHONE_ADDRESS, startPairing, turnOn } from './phone-support.ts';
+import { PHONE_ADDRESS, expand, startPairing, turnOn } from './phone-support.ts';
 import { selfSigned } from './self-signed.ts';
 import { API_PORT } from './stub-config.ts';
 import { openDestination } from './command-menu.ts';
@@ -111,6 +111,17 @@ export async function openPhonePage(page: Page): Promise<Locator> {
   await openDestination(page, 'Remote control');
   await turnOn(page);
   return page.getByRole('main');
+}
+
+export async function expectActivityLine(main: Locator, text: string): Promise<void> {
+  const activity = main.getByRole('region', { name: 'Recent remote activity' });
+  await expand(activity, 'Recent remote activity');
+  const line = activity.getByText(text).first();
+  const more = activity.getByRole('button', { name: 'Show more' });
+  await expect(async () => {
+    if (!(await line.isVisible()) && (await more.isVisible())) await more.click();
+    await expect(line).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 export async function pairPhone(main: Locator, phone: BrowserContext, name: string): Promise<Page> {

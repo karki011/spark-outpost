@@ -389,6 +389,7 @@ test('the main rail returns to the focused chat from GitHub', async ({ page }) =
   await expect(shortcuts).toHaveCount(5);
   await expect(shortcuts.first()).toHaveAccessibleName(/Reconcile session counts/);
   await expect(shortcuts.nth(1)).toHaveAccessibleName(/Scout voice controls/);
+  await shortcuts.nth(1).hover();
   await back.hover();
   await expect(page.getByRole('tooltip')).toContainText('Reconcile session counts · Working');
   await expect(page.getByRole('tooltip')).toHaveAttribute('data-placed', 'right');
