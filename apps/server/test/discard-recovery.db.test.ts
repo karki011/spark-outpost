@@ -177,3 +177,18 @@ it.each(['-execdir', '-okdir'])('isolates the dynamic find directory for %s', as
   const unsafe = 'find . ' + flag + ' git restore {} \\;';
   await expect(saveBeforeDiscard(commandRequest(chat, unsafe))).rejects.toThrow('Unknown checkout');
 });
+
+it('does not guess where find substitutes a checkout or how many stashes it drops', async () => {
+  const find = 'find "' + chat + '" "' + root + '" -exec ';
+  for (const action of [
+    'git -C {} restore .',
+    'git -C{} clean -fd',
+    'env --chdir={} git reset --hard',
+    'git stash drop',
+  ]) {
+    await expect(saveBeforeDiscard(commandRequest(chat, find + action + ' \\;'))).rejects.toThrow(
+      'Unknown',
+    );
+  }
+  expect(await saveBeforeDiscard(commandRequest(chat, find + 'git restore {} +'))).toEqual([]);
+});

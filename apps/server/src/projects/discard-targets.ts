@@ -38,7 +38,9 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     const sub = gitSubcommand(argumentWords(tree, program).slice(1));
     return sub && discards(sub.name, sub.rest);
   });
-  if (!expected.length) return [];
+  const nestedFind =
+    /-(?:exec|ok)(?:dir)?\s/.test(script) && /clean|checkout|restore|reset|stash/.test(script);
+  if (!expected.length && !nestedFind) return [];
   const targets: Target[] = [];
   const directory = (cwd: Directory, dir: Directory) =>
     cwd && dir && !dir.includes(DYNAMIC) && !/[$`*?[{]|^-$/.test(dir)
@@ -89,7 +91,10 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     if (tool === 'find') {
       for (const action of findActions(args)) {
         const cwd = action.dynamicDirectory ? undefined : folder;
+        const before = targets.length;
         await inspect(action.argv, { cwd, previous: [] }, depth + 1);
+        if (targets.slice(before).some((target) => target.stash))
+          throw new Error('Unknown stash drop count');
       }
     }
     if (tool !== 'git') return;
@@ -115,6 +120,6 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     targets.push({ folder: toNativePath(folder), stash });
   }
   await scan(script, { cwd: request.cwd ?? request.roots[0]?.path, previous: [] }, 0);
-  if (targets.length !== expected.length) throw new Error('Unknown discard scope');
+  if (targets.length < expected.length) throw new Error('Unknown discard scope');
   return targets;
 }

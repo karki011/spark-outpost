@@ -53,21 +53,21 @@ export function findRoots(args: readonly string[]): string[] {
 }
 
 export function findExecs(args: readonly string[]): string[][] {
-  return findActions(args).map((action) => action.argv);
+  const roots = findRoots(args);
+  return findActions(args).map(({ argv }) =>
+    argv.flatMap((arg) =>
+      arg.includes('{}') ? roots.map((root) => arg.replaceAll('{}', root)) : [arg],
+    ),
+  );
 }
 
 export function findActions(args: readonly string[]) {
-  const roots = findRoots(args);
   const execs: { argv: string[]; dynamicDirectory: boolean }[] = [];
   for (let index = 0; index < args.length; index++) {
     if (!FIND_EXECS.has(args[index]!)) continue;
     const end = args.findIndex((arg, at) => at > index && FIND_EXEC_ENDS.has(arg));
     const stop = end === -1 ? args.length : end;
-    const exec = args
-      .slice(index + 1, stop)
-      .flatMap((arg) =>
-        arg.includes('{}') ? roots.map((root) => arg.replaceAll('{}', root)) : [arg],
-      );
+    const exec = args.slice(index + 1, stop);
     execs.push({ argv: exec, dynamicDirectory: args[index]!.endsWith('dir') });
     index = stop;
   }
