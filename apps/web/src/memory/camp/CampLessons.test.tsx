@@ -175,4 +175,24 @@ describe('Camp lessons', () => {
     expect(await button('Camp 9')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show all 9 camps' })).toBeNull();
   });
+
+  it('keeps the search clearable when a refresh leaves six camps', async () => {
+    let count = 7;
+    const camps = () =>
+      Array.from({ length: count }, (_, index) => ({
+        id: uuid(index + 1),
+        name: `Camp ${index + 1}`,
+      }));
+    serve(() => ({ body: { camps: camps() } }));
+    const { tree, client } = withClient(<CampLessons />);
+    render(tree);
+    const find = await screen.findByRole('searchbox', { name: 'Find a camp' });
+    fireEvent.change(find, { target: { value: 'camp 7' } });
+    count = 6;
+    await client.invalidateQueries({ queryKey: ['camp-memory'] });
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('0 of 6 camps'));
+    fireEvent.change(find, { target: { value: '' } });
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(6);
+  });
 });

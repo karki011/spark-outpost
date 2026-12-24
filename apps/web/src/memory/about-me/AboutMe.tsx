@@ -12,6 +12,7 @@ import { MarkdownInput } from '../../chat/composer/markdown/MarkdownInput.tsx';
 import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
 import { useSettingFocus } from '../../settings/setting-focus.ts';
 import { ABOUT_ME_LABEL } from './about-me-words.ts';
+import { useKeptDraft } from '../use-kept-draft.ts';
 import { useAboutMeChange } from './use-about-me.ts';
 
 const HINT =
@@ -46,6 +47,11 @@ function savesWith(event: KeyboardEvent): boolean {
   return modifier && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's';
 }
 
+interface AboutMeDraft {
+  base: string;
+  text: string;
+}
+
 export function AboutMe({ view }: { view: AboutMeView }) {
   const row = useRef<HTMLElement>(null);
   const control = useRef<HTMLDivElement>(null);
@@ -53,16 +59,13 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const headingId = useId();
   const hintId = useId();
   const errorId = useId();
-  const [base, setBase] = useState(view.text);
-  const [draft, setDraft] = useState(view.text);
+  const [kept, keep] = useKeptDraft<AboutMeDraft>('about-me');
+  const draft = kept?.text ?? view.text;
+  const base = kept && draft !== view.text ? kept.base : view.text;
   const [saved, setSaved] = useState(false);
   const save = useAboutMeChange(aboutMeApi.save);
   useSettingFocus(ABOUT_ME_LABEL, row, control);
 
-  if (base !== view.text && draft === base) {
-    setBase(view.text);
-    setDraft(view.text);
-  }
   const dirty = draft !== view.text;
   const used = aboutMeUsedChars(aboutMeRows(draft));
   const error = save.error?.message ?? null;
@@ -70,7 +73,7 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const edit = (text: string) => {
     save.reset();
     setSaved(false);
-    setDraft(text);
+    keep(text === base ? null : { base, text });
   };
   const submit = () => {
     if (!dirty || save.isPending) return;
@@ -79,8 +82,8 @@ export function AboutMe({ view }: { view: AboutMeView }) {
       { text: sent, base },
       {
         onSuccess: (next) => {
-          setBase(next.text);
-          setDraft((now) => (now === sent ? next.text : now));
+          const now = editor.current?.value ?? sent;
+          keep(now === sent ? null : { base: next.text, text: now });
           setSaved(true);
         },
       },
@@ -89,8 +92,7 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const revert = () => {
     save.reset();
     setSaved(false);
-    setBase(view.text);
-    setDraft(view.text);
+    keep(null);
     editor.current?.focus();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

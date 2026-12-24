@@ -110,9 +110,10 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   };
 }
 
-function show(remote = false) {
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function show(remote = false, client = newClient()) {
   vi.spyOn(phoneApi, 'session').mockResolvedValue({ remote } as RemoteSession);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <MemoryPage onOpenChat={() => {}} />
@@ -325,5 +326,20 @@ describe('the Memory page', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it('keeps unsaved About me text when the page is left and opened again', async () => {
+    const server = fakeServer('I prefer short answers');
+    const { client } = show();
+    type(await editor(), 'I prefer short answers\nCall me Ada');
+    cleanup();
+    show(false, client);
+    const field = await editor();
+    expect(field.value).toBe('I prefer short answers\nCall me Ada');
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(statuses()).toEqual(['Saved']));
+    expect(server.calls.map((call) => call.body)).toEqual([
+      { text: 'I prefer short answers\nCall me Ada', base: 'I prefer short answers' },
+    ]);
   });
 });

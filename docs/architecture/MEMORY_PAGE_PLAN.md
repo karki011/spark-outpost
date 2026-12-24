@@ -1,6 +1,6 @@
 # Memory page (plan)
 
-> **Status: plan, not built (December 24, 2026).** Mock: `docs/design/mocks/memory-briefing-mock.html` (`?view=catchup|briefing|chat|everywhere|learn|defaults`, `&theme=dark`). Earlier directions, not chosen: `memory-page-mock.html` (lists) and `memory-campground-mock.html` (map; its add box, paste preview and sign-in form still apply). Builds on `SPARK_MEMORY_PLAN.md`, phases 1 to 6. Replaces phase 5's fixed camp lessons with a camp memory list.
+> **Status: step 1 (the page) is built; steps 2 to 6 are not (December 24, 2026).** The mocks named here are not in the repository; the owner has them. Mock: `docs/design/mocks/memory-briefing-mock.html` (`?view=catchup|briefing|chat|everywhere|learn|defaults`, `&theme=dark`). Earlier directions, not chosen: `memory-page-mock.html` (lists) and `memory-campground-mock.html` (map; its add box, paste preview and sign-in form still apply). Builds on `SPARK_MEMORY_PLAN.md`, phases 1 to 6. Replaces phase 5's fixed camp lessons with a camp memory list.
 
 ## What changes
 

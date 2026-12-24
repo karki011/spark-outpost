@@ -15,6 +15,7 @@ import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
 import { countLabel } from '../ui/count-label.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
+import { useKeptDraft } from '../memory/use-kept-draft.ts';
 import { SparkMemoryRow } from './SparkMemoryRow.tsx';
 import { useKeepSparkMemory, useSparkMemory } from './use-spark-memory.ts';
 
@@ -49,7 +50,8 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
   const editId = (lineId: string) => `${baseId}-edit-${lineId}`;
   const memory = useSparkMemory(spark.id);
   const keep = useKeepSparkMemory(spark.id);
-  const [text, setText] = useState('');
+  const [draft, keepDraft] = useKeptDraft<string>(`spark-memory-add:${spark.id}`);
+  const text = draft ?? '';
   const [said, setSaid] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const wanted = useRef<Focus | null>(null);
@@ -77,7 +79,7 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
       const why = addProblem(answer, spark.name);
       setProblem(why);
       if (why) return;
-      setText('');
+      keepDraft(null);
       setSaid('Added');
       wanted.current = { kind: 'add' };
     },
@@ -185,7 +187,7 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
             aria-invalid={problem !== null}
             aria-describedby={problem ? problemId : undefined}
             onChange={(event) => {
-              setText(event.target.value);
+              keepDraft(event.target.value || null);
               setProblem(null);
             }}
           />

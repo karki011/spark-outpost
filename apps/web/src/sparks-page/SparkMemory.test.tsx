@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SparkMemoryLine, SparkMemoryView } from '@spark-outpost/contracts';
 import { useChatRequests } from '../app/chat-request.ts';
@@ -65,6 +66,32 @@ describe('a Spark’s Memory', () => {
     await within(region).findByText('2 suggestions waiting for Juniper.');
     fireEvent.click(within(region).getByRole('button', { name: 'Review in Memory' }));
     expect(opened).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an unsaved new line and an unsaved edit when the page is left and opened again', async () => {
+    workspace();
+    serve(() => ({ body: memoryView([line(1)]) }));
+    const { client } = withClient(null);
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <SparkMemory spark={juniper} />
+      </QueryClientProvider>
+    );
+    const first = render(page());
+    const adding = () => screen.findByRole('textbox', { name: 'Add a line for Juniper' });
+    fireEvent.change(await adding(), { target: { value: 'we ship on Thu' } });
+    fireEvent.click(screen.getByRole('button', { name: `Edit: ${line(1).text}` }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Edit line' }), {
+      target: { value: 'half an edit' },
+    });
+    first.unmount();
+    render(page());
+    expect(await adding()).toHaveProperty('value', 'we ship on Thu');
+    const editing = screen.getByRole('textbox', { name: 'Edit line' });
+    expect(editing).toHaveProperty('value', 'half an edit');
+    expect(document.activeElement).not.toBe(editing);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: `Edit: ${line(1).text}` })).toBeTruthy();
   });
 
   it('says how to teach it when nothing is remembered', async () => {

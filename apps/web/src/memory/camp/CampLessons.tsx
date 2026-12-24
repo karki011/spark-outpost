@@ -249,7 +249,7 @@ export function CampLessons() {
         <Skeleton label="Loading camps" rows={1} />
       </QueryWait>
       {list.data?.camps.length === 0 && <p className="mh-line">Add a camp to get started.</p>}
-      {many && (
+      {(many || find !== '') && (
         <div className="mem-find">
           <input
             ref={field}
