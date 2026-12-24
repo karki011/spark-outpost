@@ -1,14 +1,16 @@
-import { z } from 'zod';
 import { repoKey } from '../projects/repo-identity.ts';
-import {
-  githubInboxItemSchema,
-  githubInboxSchema,
-  type GithubInbox,
-} from '@spark-outpost/contracts';
+import type { GithubInbox } from '@spark-outpost/contracts';
+import { cachedPulls } from './cached.ts';
 import type { GitHubDeps } from '../ship/github/access.ts';
 import { gitHubReachability } from '../ship/github/access.ts';
 import { inboxWindowDays } from '../persistence/github-inbox.ts';
-import { loadInboxSnapshot, localInboxScope, decorate, storedItems } from './load.ts';
+import {
+  loadInboxSnapshot,
+  localInboxScope,
+  liveInboxScope,
+  decorate,
+  type Snapshot,
+} from './load.ts';
 
 export const inboxChange = JSON.stringify({
   kind: 'github_inbox',
@@ -16,43 +18,22 @@ export const inboxChange = JSON.stringify({
   runId: null,
 });
 
-const cachedInbox = githubInboxSchema.extend({
-  items: z.array(
-    githubInboxItemSchema
-      .omit({
-        projectId: true,
-        folder: true,
-        conversationId: true,
-        ticket: true,
-        unseen: true,
-        updatedSinceSeen: true,
-        review: true,
-        ready: true,
-      })
-      .extend({ host: z.string(), repoId: z.number().nullable() }),
-  ),
-});
-
 export async function savedInbox(deps: GitHubDeps): Promise<GithubInbox | null> {
   const reach = await gitHubReachability(deps);
   if (!reach.saved && !reach.ghLogin) return null;
   const { key: scope, linked } = await localInboxScope(deps, reach.ghLogin);
-  const { rows } = await deps.db.query<{ snapshot: unknown }>(
-    "SELECT snapshot FROM github_inbox_cache WHERE workspace_id=$1 AND scope=$2 AND saved_at>now()-interval '24 hours'",
-    [deps.workspaceId, scope],
-  );
-  const parsed = cachedInbox.safeParse(rows[0]?.snapshot);
-  if (
-    !parsed.success ||
-    parsed.data.windowDays !== (await inboxWindowDays(deps.db, deps.workspaceId))
-  )
-    return null;
-  const repoIds = new Map<string, number>();
-  const pulls = parsed.data.items.map(({ repoId, ...pull }) => {
-    if (repoId !== null) repoIds.set(repoKey(pull.host, pull.repo), repoId);
-    return pull;
-  });
-  return { ...parsed.data, items: await decorate(deps, { pulls, repoIds }, linked) };
+  const days = await inboxWindowDays(deps.db, deps.workspaceId);
+  if (liveInboxScope(deps, days) === scope) return null;
+  const saved = await cachedPulls(deps, scope, days);
+  return saved ? { ...saved.inbox, items: await decorate(deps, saved, linked) } : null;
+}
+
+export function storedItems(snapshot: Snapshot) {
+  return snapshot.pulls.map((pull) => ({
+    ...pull,
+    bodyPreview: '',
+    repoId: snapshot.repoIds.get(repoKey(pull.host, pull.repo)) ?? null,
+  }));
 }
 
 export function startInboxSync(deps: GitHubDeps, changed: () => void, review: () => void) {

@@ -2,9 +2,7 @@ import { Router } from 'express';
 import { githubInboxSeenRequestSchema, githubPullIdSchema } from '@spark-outpost/contracts';
 import { avatarImage } from '../github-inbox/avatars.ts';
 import { loadPullDetails } from '../github-inbox/details.ts';
-import { inboxWindowDays } from '../persistence/github-inbox.ts';
-import { liveInboxScope, inboxAvatarUrl, loadGithubInbox } from '../github-inbox/load.ts';
-import { savedInbox } from '../github-inbox/sync.ts';
+import { inboxAvatarUrl, loadGithubInbox } from '../github-inbox/load.ts';
 import { markInboxSeen } from '../persistence/github-inbox.ts';
 import type { GitHubDeps } from '../ship/github/access.ts';
 import { BadRequestError, parseBody } from './validation.ts';
@@ -19,18 +17,7 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
 
   router.get('/github/inbox', async (req, res) => {
     const refresh = req.query.refresh === '1';
-    if (!refresh && req.query.local === '1') {
-      if (liveInboxScope(deps, await inboxWindowDays(deps.db, deps.workspaceId))) {
-        res.json(await loadGithubInbox(deps, { local: true }));
-        return;
-      }
-      const stored = await savedInbox(deps);
-      if (stored) {
-        res.json(stored);
-        return;
-      }
-    }
-    res.json(await loadGithubInbox(deps, { refresh }));
+    res.json(await loadGithubInbox(deps, { refresh, local: !refresh && req.query.local === '1' }));
   });
 
   router.get('/github/inbox/details', async (req, res) => {

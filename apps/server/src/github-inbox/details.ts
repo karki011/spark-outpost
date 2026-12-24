@@ -4,7 +4,7 @@ import { connectionsFor, type GitHubDeps } from '../ship/github/access.ts';
 import { repoPath, type GitHubConnection } from '../ship/github/connection.ts';
 import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
 import { savedInbox } from './sync.ts';
-import { currentInboxPull, liveInboxScope, loadGithubInbox } from './load.ts';
+import { currentInboxPull, loadGithubInbox } from './load.ts';
 
 const BODY_LIMIT = 60_000;
 const PATH_LIMIT = 500;
@@ -51,11 +51,7 @@ export async function loadPullDetails(deps: GitHubDeps, id: string): Promise<Git
   let found = await currentInboxPull(deps, id);
   if (!found) {
     const saved = await savedInbox(deps);
-    if (
-      saved &&
-      !liveInboxScope(deps, saved.windowDays) &&
-      saved.items.some((item) => item.id === id)
-    ) {
+    if (saved && saved.items.some((item) => item.id === id)) {
       await loadGithubInbox(deps);
     }
     if (saved) found = await currentInboxPull(deps, id);

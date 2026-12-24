@@ -1,3 +1,4 @@
+import { cachedPulls } from './cached.ts';
 import { accountScope } from './scope.ts';
 import { z } from 'zod';
 import type {
@@ -59,7 +60,7 @@ interface HostedPull extends InboxPull {
   host: string;
 }
 
-interface Snapshot {
+export interface Snapshot {
   at: number;
   key: string;
   login: string | null;
@@ -420,14 +421,6 @@ export async function localInboxScope(deps: GitHubDeps, cli: string | null) {
   return inboxScope(deps, true, cli);
 }
 
-export function storedItems(snapshot: Snapshot) {
-  return snapshot.pulls.map((pull) => ({
-    ...pull,
-    bodyPreview: '',
-    repoId: snapshot.repoIds.get(repoKey(pull.host, pull.repo)) ?? null,
-  }));
-}
-
 export function liveInboxScope(deps: GitHubDeps, days: GithubInboxWindowDays) {
   return cacheFor(deps.db).get(days)?.key;
 }
@@ -448,19 +441,11 @@ export async function loadInboxSnapshot(
   const cache = cacheFor(deps.db);
   const prior = cache.get(windowDays);
   const reach = await gitHubReachability(deps);
-  if (!reach.saved && reach.ghLogin === null) {
-    return {
-      snapshot: null,
-      inbox: {
-        connected: false,
-        login: null,
-        windowDays,
-        fetchedAt: null,
-        items: [],
-        problems: [],
-      },
-    };
-  }
+  const empty = (connected: boolean) => ({
+    snapshot: null,
+    inbox: { connected, login: null, windowDays, fetchedAt: null, items: [], problems: [] },
+  });
+  if (!reach.saved && reach.ghLogin === null) return empty(false);
   const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
   const now = deps.now?.() ?? Date.now();
   const fetchKey = `${windowDays}:${key}`;
@@ -476,6 +461,14 @@ export async function loadInboxSnapshot(
     hit.key === key &&
     (options.local || now - hit.at < CACHE_MS) &&
     (!options.refresh || hit !== prior);
+  if (options.local && !options.refresh && !options.reconcile && !usable) {
+    const saved = await cachedPulls(deps, key, windowDays);
+    if (!saved) return empty(true);
+    return {
+      snapshot: null,
+      inbox: { ...saved.inbox, items: await decorate(deps, saved, linked) },
+    };
+  }
   const snapshot = usable
     ? hit
     : await sharedFetch(deps.db, fetchKey, () =>

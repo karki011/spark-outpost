@@ -298,6 +298,10 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
             <Skeleton label="Loading pull requests" shape="list" rows={6} />
           </QueryWait>
         </div>
+      ) : data.connected && data.fetchedAt === null ? (
+        <div className="rv-wait">
+          <Skeleton label="Loading pull requests" shape="list" rows={6} />
+        </div>
       ) : !data.connected ? (
         <ConnectGithub />
       ) : (

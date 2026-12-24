@@ -8,12 +8,15 @@ export function useGithubInboxQuery(enabled = true) {
     queryKey: githubKeys.inbox,
     queryFn: () => githubApi.inbox(),
     staleTime: 60000,
-    refetchInterval: (query) =>
-      query.state.data?.items.some(
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.connected && data.fetchedAt === null) return 15000;
+      return data?.items.some(
         (item) => item.review?.state === 'running' || item.review?.state === 'queued',
       )
         ? 30000
-        : false,
+        : false;
+    },
     enabled,
   });
 }

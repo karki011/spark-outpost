@@ -1,5 +1,5 @@
-import { loadGithubInbox, loadInboxSnapshot, storedItems } from '../src/github-inbox/load.ts';
-import { savedInbox, startInboxSync } from '../src/github-inbox/sync.ts';
+import { loadGithubInbox, loadInboxSnapshot } from '../src/github-inbox/load.ts';
+import { storedItems, startInboxSync } from '../src/github-inbox/sync.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -211,6 +211,25 @@ describe('the GitHub inbox', () => {
     expect(groups(shown)).toEqual({ 1: 'ready_to_merge', 2: 'review_requested' });
   });
 
+  it('keeps local reads offline when a different account owns the warm snapshot', async () => {
+    await connectGitHub();
+    await linkWidgets();
+    pull(1, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
+    expect((await inbox('?local=1')).fetchedAt).toBeNull();
+    expect(searches()).toBe(0);
+    expect((await inbox()).items).toHaveLength(1);
+    const count = searches();
+    await saveGitHubToken(t.db, t.workspaceId, {
+      host: 'github.com',
+      login: 'other-user',
+      scopes: ['repo'],
+      expiresAt: null,
+      repos: [],
+    });
+    expect(await inbox('?local=1')).toMatchObject({ connected: true, items: [], fetchedAt: null });
+    expect(searches()).toBe(count);
+  });
+
   it('caches for two minutes, refreshes on request and shows a seen mark at once', async () => {
     await connectGitHub();
     await linkWidgets();
@@ -366,7 +385,7 @@ it('keeps a warm inbox without an open page and coalesces hints after closure', 
   );
   try {
     await expect.poll(() => changes).toBe(1);
-    expect((await savedInbox(deps))?.items[0]).toMatchObject({ number: 1, bodyPreview: '' });
+    const coldDeps = { ...deps, db: new Proxy(t.db, {}) };
     const cold = createTestApp(
       { ...t, db: new Proxy(t.db, {}) },
       { secrets, fetch, githubApiUrl: github.url },
@@ -383,6 +402,13 @@ it('keeps a warm inbox without an open page and coalesces hints after closure', 
       bodyPreview: '',
     });
     expect(local.body.items[0]).not.toHaveProperty('host');
+    const seen = await request(cold)
+      .post('/api/github/inbox/seen')
+      .set(LOCAL_HEADERS)
+      .set('Origin', ORIGIN)
+      .send({ id: 'acme/widgets#1', headSha: NEW_SHA })
+      .expect(200);
+    expect(seen.body.items[0]).toMatchObject({ unseen: false, updatedSinceSeen: true });
     expect(searches()).toBe(count);
     await request(cold)
       .get('/api/github/inbox/details')
@@ -408,7 +434,7 @@ it('keeps a warm inbox without an open page and coalesces hints after closure', 
     sync.wake();
     await expect.poll(() => nudges, { timeout: 8000 }).toBe(1);
     expect(changes).toBe(2);
-    expect((await savedInbox(deps))?.items).toEqual([]);
+    expect((await loadGithubInbox(coldDeps, { local: true })).items).toEqual([]);
     expect((await inbox('?local=1')).items).toEqual([]);
   } finally {
     await sync.stop();
