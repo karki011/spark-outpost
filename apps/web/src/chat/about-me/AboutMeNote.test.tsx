@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AboutMeActivity, AboutMeView, RemoteSession } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../../api/about-me.ts';
 import { phoneApi } from '../../phone/phone-api.ts';
-import { useSettingsRequests } from '../../settings/settings-request.ts';
+import { useMemoryPageOpener } from '../../memory/memory-route.ts';
 import { AboutMeNote } from './AboutMeNote.tsx';
 
 const LINE_ID = '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a10';
@@ -43,8 +43,8 @@ function serve(start: AboutMeView) {
   return { deletes, fetched };
 }
 
-function Opened({ onOpen }: { onOpen: (section: string) => void }) {
-  useSettingsRequests(onOpen);
+function Opened({ onOpen }: { onOpen: () => void }) {
+  useMemoryPageOpener(onOpen);
   return null;
 }
 
@@ -105,14 +105,14 @@ describe('the About me note in a chat', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('says About me is full and opens Settings → Memory', async () => {
+  it('says About me is full and opens the Memory page', async () => {
     serve(EMPTY);
     const { onOpen } = show({ full: true });
     expect(screen.getByRole('status').textContent).toContain(
       'About me is full, so this wasn’t saved.',
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Open Memory' }));
-    expect(onOpen).toHaveBeenCalledWith('memory');
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 
   it('shows the text without buttons, and asks the server nothing, on a paired device', async () => {

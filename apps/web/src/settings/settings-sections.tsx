@@ -15,8 +15,6 @@ import { APPEARANCE_ROWS, AppearanceSettings } from '../theme/AppearanceSettings
 import { UsageSection } from '../usage/UsageSection.tsx';
 import { ProfileSection } from '../spark/ProfileSection.tsx';
 import { ASSISTANT_ROWS, SparkAssistantSection } from './assistant/SparkAssistantSection.tsx';
-import { HISTORY_LABEL } from './memory/history/history-words.ts';
-import { ABOUT_ME_LABEL, MemorySection } from './memory/MemorySection.tsx';
 import { NAME_LABEL, PERSONALITY_LABEL } from '../spark/SparkSettings.tsx';
 import { LEVEL_LABEL } from './setting-labels.ts';
 import {
@@ -177,14 +175,6 @@ export const SETTINGS_SECTIONS = [
     rows: () => ASSISTANT_ROWS,
     render: ({ setup, onOpenChat }) =>
       setup && <SparkAssistantSection setup={setup} onOpenChat={onOpenChat} />,
-  },
-  {
-    id: 'memory',
-    group: 'general',
-    label: 'Memory',
-    icon: icons.MEMORY_ICON,
-    rows: ({ remote }) => (remote ? [] : [ABOUT_ME_LABEL, HISTORY_LABEL]),
-    render: ({ onOpenChat }) => <MemorySection onOpenChat={onOpenChat} />,
   },
   {
     id: 'voice',

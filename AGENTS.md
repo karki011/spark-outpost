@@ -30,7 +30,7 @@ Instructions for humans and coding agents working in Spark Outpost.
 | `.agents/rules/island-health-attention.md` | The island, Settings → Health or what counts as Needs you                                                                                    |
 | `.agents/rules/ask-spark.md`               | The island assistant, its tools, its actions or When Ask Spark acts                                                                          |
 | `.agents/rules/chats.md`                   | Cost handoffs, archiving, no-camp folders, chat dependencies, meeting chats or Find in chat                                                  |
-| `.agents/rules/memory.md`                  | About me, what a Spark remembers, the past chats preview, memory suggestions, automatic learning or Suggestions from chats                   |
+| `.agents/rules/memory.md`                  | The Memory page, About me, what a Spark remembers, the past chats preview, memory suggestions, automatic learning or Suggestions from chats  |
 | `.agents/rules/artifacts-and-setup.md`     | `spark_artifact`, share links, meeting shares or `spark_prepare_setup`                                                                       |
 | `.agents/rules/agents-and-tools.md`        | Which built-in tools a turn gets, Codex apps, custom agents, MCP sign-in or Code Mode                                                        |
 | `.agents/rules/permissions-and-rules.md`   | Agent modes, autonomy levels, the safety floor, push and pull request rules, `gh` rules, PR follow-up, Terminal recording or the rules files |

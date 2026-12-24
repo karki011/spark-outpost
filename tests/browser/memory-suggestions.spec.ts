@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const SHOTS = process.env.SPARK_MEMORY_SHOTS ?? '';
@@ -67,9 +67,8 @@ const savedLines = () =>
   });
 
 async function openMemory(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Memory' }).click();
-  const memory = page.getByRole('dialog', { name: 'Memory' });
+  await openDestination(page, 'Memory');
+  const memory = page.getByRole('main', { name: 'Memory' });
   const found = memory.getByRole('region', { name: 'Suggestions', exact: true });
   await expect(found).toBeVisible();
   return { memory, found };
@@ -94,9 +93,8 @@ test('suggestions are offered, and only an accepted one is saved', async ({ page
   await page.keyboard.press('Space');
   await expect(suggest).toHaveAttribute('aria-checked', 'true');
   await expect(first.found.getByText('No suggestions right now.')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Memory' })).toHaveCount(0);
 
+  await openChats(page);
   await sayInNewChat(page, SHORT);
   await sayInNewChat(page, SEVERITY);
   await linkNewestChatTo(juniper);
@@ -194,8 +192,8 @@ test('a Spark’s Memory says how many suggestions wait for it', async ({ page }
   const editor = page.getByRole('region', { name: 'What Juniper remembers' });
   await expect(editor.getByText('1 suggestion waiting for Juniper.')).toBeVisible();
   await shoot(page, editor, 'suggestions-spark-count');
-  await editor.getByRole('button', { name: 'Review in Settings' }).click();
+  await editor.getByRole('button', { name: 'Review in Memory' }).click();
   await expect(
-    page.getByRole('dialog', { name: 'Memory' }).getByRole('region', { name: 'Suggestions (1)' }),
+    page.getByRole('main', { name: 'Memory' }).getByRole('region', { name: 'Suggestions (1)' }),
   ).toBeVisible();
 });

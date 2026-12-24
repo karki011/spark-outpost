@@ -6,8 +6,8 @@ import {
   type MemoryPreviewExclusion,
   type MemoryPreviewTarget,
 } from '@spark-outpost/contracts';
-import { countLabel } from '../../../ui/count-label.ts';
-import { formatCost } from '../../../usage/format.ts';
+import { countLabel } from '../../ui/count-label.ts';
+import { formatCost } from '../../usage/format.ts';
 
 export const HISTORY_LABEL = 'Learn from past chats';
 export const HISTORY_HINT =

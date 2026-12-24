@@ -10,8 +10,8 @@ import { ApiError } from '../api/client.ts';
 import { requestChat } from '../app/chat-request.ts';
 import { LearnedLine } from '../memory/LearnedLine.tsx';
 import { memoryApi } from '../memory/memory-api.ts';
+import { openMemoryPage } from '../memory/memory-route.ts';
 import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
-import { requestSettings } from '../settings/settings-request.ts';
 import { countLabel } from '../ui/count-label.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
@@ -132,8 +132,8 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
           <span>
             {countLabel(view.suggestions, 'suggestion')} waiting for {spark.name}.
           </span>
-          <button type="button" className="btn line xs" onClick={() => requestSettings('memory')}>
-            Review in Settings
+          <button type="button" className="btn line xs" onClick={openMemoryPage}>
+            Review in Memory
           </button>
         </p>
       )}

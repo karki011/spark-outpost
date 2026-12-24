@@ -1,9 +1,9 @@
 import './history.css';
 import { useId } from 'react';
-import { memoryHistoryApi } from '../../../api/memory-history.ts';
-import { QueryWait } from '../../../ui/loading/QueryWait.tsx';
-import { Skeleton } from '../../../ui/loading/Skeleton.tsx';
-import { SwitchSettingRow } from '../../SwitchSettingRow.tsx';
+import { memoryHistoryApi } from '../../api/memory-history.ts';
+import { QueryWait } from '../../ui/loading/QueryWait.tsx';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { SwitchSettingRow } from '../../settings/SwitchSettingRow.tsx';
 import { HISTORY_HINT, HISTORY_LABEL, NO_PROVIDER } from './history-words.ts';
 import { PreviewChooser } from './PreviewChooser.tsx';
 import { PreviewResult } from './PreviewResult.tsx';
@@ -16,9 +16,9 @@ export function HistoryPreview({ onOpenChat }: { onOpenChat: (conversationId: st
   const data = state.data;
   return (
     <section className="mh" aria-labelledby={headingId}>
-      <h4 id={headingId} className="set-part-title">
+      <h2 id={headingId} className="mem-title">
         Past chats
-      </h4>
+      </h2>
       <QueryWait query={state} what="the memory preview">
         <Skeleton label="Loading the memory preview" rows={2} />
       </QueryWait>

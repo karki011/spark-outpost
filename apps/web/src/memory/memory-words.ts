@@ -9,7 +9,7 @@ import {
 export const SECRET_LINE = 'Remove sensitive information before saving.';
 export const ABOUT_ME_FULL = 'About me is full, so this wasn’t saved.';
 export const FORGOTTEN_LINE =
-  'You removed this from About me before, so it wasn’t saved. Add it back in Settings → Memory.';
+  'You removed this from About me before, so it wasn’t saved. Add it back in Memory.';
 export const SPARK_GONE = 'That Spark no longer exists, so nothing was saved.';
 
 const PROBLEMS: Record<MemoryLineProblem, string> = {

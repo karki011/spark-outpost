@@ -158,7 +158,9 @@ function useCommands(text: string) {
             ? 'workflows'
             : id === 'threads'
               ? 'home'
-              : '';
+              : id === 'memory'
+                ? 'about me preferences camp lessons'
+                : '';
     if (!match(label + ' ' + alias)) continue;
     const index = nav.shortcuts.indexOf(id) + 1;
     const hint =

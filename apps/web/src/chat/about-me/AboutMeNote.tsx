@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { AboutMeActivity, AboutMeNote as StoredNote } from '@spark-outpost/contracts';
 import { aboutMeApi, aboutMeKey } from '../../api/about-me.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
-import { useAboutMe, useAboutMeChange } from '../../settings/memory/use-about-me.ts';
-import { requestSettings } from '../../settings/settings-request.ts';
+import { useAboutMe, useAboutMeChange } from '../../memory/about-me/use-about-me.ts';
+import { openMemoryPage } from '../../memory/memory-route.ts';
 import { BookIcon, WarnIcon } from '../../ui/icons.tsx';
 import { InlineMarkdown } from '../markdown/InlineMarkdown.tsx';
 
@@ -17,7 +17,7 @@ function FullNote({ canAct }: { canAct: boolean }) {
       <WarnIcon />
       <span>{FULL}</span>
       {canAct && (
-        <button type="button" className="btn line xs" onClick={() => requestSettings('memory')}>
+        <button type="button" className="btn line xs" onClick={openMemoryPage}>
           Open Memory
         </button>
       )}

@@ -15,6 +15,7 @@ describe('isHiddenView', () => {
     expect(isHiddenView('github', remote)).toBe(true);
     expect(isHiddenView('today', remote)).toBe(true);
     expect(isHiddenView('browser', remote)).toBe(true);
+    expect(isHiddenView('memory', remote)).toBe(true);
     expect(isHiddenView('tickets', remote)).toBe(false);
   });
 

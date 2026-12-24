@@ -9,9 +9,9 @@ import {
   type AboutMeView,
   type RemoteSession,
 } from '@spark-outpost/contracts';
-import { aboutMeKey } from '../../api/about-me.ts';
-import { phoneApi } from '../../phone/phone-api.ts';
-import { MemorySection } from './MemorySection.tsx';
+import { aboutMeKey } from '../api/about-me.ts';
+import { phoneApi } from '../phone/phone-api.ts';
+import { MemoryPage } from './MemoryPage.tsx';
 
 interface Call {
   method: string;
@@ -115,7 +115,7 @@ function show(remote = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemorySection onOpenChat={() => {}} />
+      <MemoryPage onOpenChat={() => {}} />
     </QueryClientProvider>,
   );
   return { client };
@@ -145,7 +145,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Settings → Memory', () => {
+describe('the Memory page', () => {
   it('starts with an empty editor, the hint and nothing to save', async () => {
     fakeServer('');
     show();

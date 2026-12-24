@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SparkMemoryLine, SparkMemoryView } from '@spark-outpost/contracts';
 import { useChatRequests } from '../app/chat-request.ts';
-import { useSettingsRequests } from '../settings/settings-request.ts';
+import { useMemoryPageOpener } from '../memory/memory-route.ts';
 import {
   juniper,
   line,
@@ -53,18 +53,18 @@ afterEach(() => {
 });
 
 describe('a Spark’s Memory', () => {
-  it('says how many suggestions wait and opens Settings → Memory to review them', async () => {
-    const asked: string[] = [];
-    function Settings() {
-      useSettingsRequests((part) => asked.push(part));
+  it('says how many suggestions wait and opens the Memory page to review them', async () => {
+    const opened = vi.fn();
+    function Opener() {
+      useMemoryPageOpener(opened);
       return null;
     }
     show({ ...memoryView([]), suggestions: 2 });
-    render(<Settings />);
+    render(<Opener />);
     const region = await section();
     await within(region).findByText('2 suggestions waiting for Juniper.');
-    fireEvent.click(within(region).getByRole('button', { name: 'Review in Settings' }));
-    expect(asked).toEqual(['memory']);
+    fireEvent.click(within(region).getByRole('button', { name: 'Review in Memory' }));
+    expect(opened).toHaveBeenCalledOnce();
   });
 
   it('says how to teach it when nothing is remembered', async () => {

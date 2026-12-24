@@ -1,9 +1,9 @@
 import '../history/history.css';
-import '../../../memory/learned.css';
+import '../learned.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { memoryLearningApi, memoryLearningKey } from '../../../api/memory-learning.ts';
-import { LearnedLine } from '../../../memory/LearnedLine.tsx';
+import { memoryLearningApi, memoryLearningKey } from '../../api/memory-learning.ts';
+import { LearnedLine } from '../LearnedLine.tsx';
 import {
   LEARNED_FULL,
   LEARNING_HINT,
@@ -16,12 +16,12 @@ import {
   noticeLines,
   removeAllQuestion,
   usageLine,
-} from '../../../memory/learned-words.ts';
-import { useLearningChange, useMemoryLearning } from '../../../memory/use-memory-learning.ts';
-import { WarnIcon } from '../../../ui/icons.tsx';
-import { QueryWait } from '../../../ui/loading/QueryWait.tsx';
-import { Skeleton } from '../../../ui/loading/Skeleton.tsx';
-import { SwitchSettingRow } from '../../SwitchSettingRow.tsx';
+} from '../learned-words.ts';
+import { useLearningChange, useMemoryLearning } from '../use-memory-learning.ts';
+import { WarnIcon } from '../../ui/icons.tsx';
+import { QueryWait } from '../../ui/loading/QueryWait.tsx';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { SwitchSettingRow } from '../../settings/SwitchSettingRow.tsx';
 import { useMemorySuggestions } from '../suggestions/use-memory-suggestions.ts';
 
 function useRefreshAfterReview(): void {
@@ -67,9 +67,9 @@ export function MemoryLearning({ onOpenChat }: { onOpenChat: (conversationId: st
   const shown = data && (data.enabled || data.entries.length > 0);
   return (
     <section className="mh" aria-labelledby={headingId}>
-      <h4 id={headingId} className="set-part-title">
+      <h2 id={headingId} className="mem-title">
         {LEARNING_TITLE}
-      </h4>
+      </h2>
       <QueryWait query={state} what="automatic learning">
         <Skeleton label="Loading automatic learning" rows={2} />
       </QueryWait>
@@ -84,9 +84,9 @@ export function MemoryLearning({ onOpenChat }: { onOpenChat: (conversationId: st
           />
           {noticing && (
             <div className="ml-notice" role="group" aria-labelledby={noticeId}>
-              <h5 id={noticeId} className="mh-sub">
+              <h3 id={noticeId} className="mh-sub">
                 {NOTICE_TITLE}
-              </h5>
+              </h3>
               <ul>
                 {noticeLines(data).map((line) => (
                   <li key={line}>{line}</li>
@@ -121,9 +121,9 @@ export function MemoryLearning({ onOpenChat }: { onOpenChat: (conversationId: st
           {shown && (
             <section className="mh-examples" aria-labelledby={listId}>
               <div className="ml-status">
-                <h5 id={listId} ref={listHeading} className="mh-sub ml-sub" tabIndex={-1}>
+                <h3 id={listId} ref={listHeading} className="mh-sub ml-sub" tabIndex={-1}>
                   Learned lines ({data.entries.length})
-                </h5>
+                </h3>
                 <p className="mh-line mh-muted">{usageLine(data)}</p>
               </div>
               {data.full && (

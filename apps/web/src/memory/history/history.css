@@ -1,11 +1,6 @@
 .mh {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-6);
-}
-
-.mh .set-part-title {
-  margin: 0;
 }
 
 .mh-chooser,

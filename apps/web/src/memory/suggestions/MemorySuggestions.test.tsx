@@ -9,8 +9,8 @@ import {
   withClient,
   workspace,
   type Call,
-} from '../../../memory/memory-test-support.tsx';
-import { uuid } from '../../../sparks-page/spark-test-support.ts';
+} from '../memory-test-support.tsx';
+import { uuid } from '../../sparks-page/spark-test-support.ts';
 import { MemorySuggestions } from './MemorySuggestions.tsx';
 
 const SHORT = 'Always keep pull request summaries short';

@@ -48,7 +48,7 @@
   align-items: center;
   gap: 6px;
 }
-.settings-heading > :is(h3, h4) {
+.settings-heading > :is(h2, h3, h4) {
   font: inherit;
   margin: 0;
 }

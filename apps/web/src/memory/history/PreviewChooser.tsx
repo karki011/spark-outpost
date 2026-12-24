@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import type { MemoryInventory, MemoryPreviewChoice } from '@spark-outpost/contracts';
-import { memoryHistoryApi } from '../../../api/memory-history.ts';
-import { countLabel } from '../../../ui/count-label.ts';
-import { QueryWait } from '../../../ui/loading/QueryWait.tsx';
-import { Skeleton } from '../../../ui/loading/Skeleton.tsx';
-import { Segmented } from '../../../ui/Segmented.tsx';
+import { memoryHistoryApi } from '../../api/memory-history.ts';
+import { countLabel } from '../../ui/count-label.ts';
+import { QueryWait } from '../../ui/loading/QueryWait.tsx';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { Segmented } from '../../ui/Segmented.tsx';
 import {
   DELETED_NOTE,
   RANGE_OPTIONS,
@@ -22,9 +22,9 @@ function Counts({ title, rows }: { title: string; rows: { name: string; chats: n
   if (rows.length === 0) return null;
   return (
     <div className="mh-counts">
-      <h5 id={id} className="mh-sub">
+      <h3 id={id} className="mh-sub">
         {title}
-      </h5>
+      </h3>
       <ul aria-labelledby={id}>
         {rows.map((row) => (
           <li key={row.name}>
@@ -60,7 +60,7 @@ function Inventory({ inventory }: { inventory: MemoryInventory }) {
       <p className="mh-line mh-muted">{DELETED_NOTE}</p>
       {inventory.coverage.chats > 0 && (
         <>
-          <h5 className="mh-sub">Estimated cost</h5>
+          <h3 className="mh-sub">Estimated cost</h3>
           <p className="mh-line">{estimateLine(inventory.estimate)}</p>
           {inventory.estimate.chats > 0 && (
             <p className="mh-line mh-muted">{leavesLine(inventory.estimate)}</p>

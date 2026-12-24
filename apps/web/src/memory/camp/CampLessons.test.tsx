@@ -2,8 +2,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CampLessonItem, CampMemoryAction } from '@spark-outpost/contracts';
-import { serve, withClient } from '../../../memory/memory-test-support.tsx';
-import { uuid } from '../../../sparks-page/spark-test-support.ts';
+import { serve, withClient } from '../memory-test-support.tsx';
+import { uuid } from '../../sparks-page/spark-test-support.ts';
+import { MAC } from '../../ui/shortcuts.ts';
 import { CampLessons } from './CampLessons.tsx';
 
 const camps = [
@@ -153,5 +154,25 @@ describe('Camp lessons', () => {
       { ...test, action: 'keep', revision: uuid(100) },
       { action: 'enable', revision: uuid(101) },
     ]);
+  });
+
+  it('shows six of many camps, finds one by name with ⌘F and shows all on request', async () => {
+    const many = Array.from({ length: 9 }, (_, index) => ({
+      id: uuid(index + 1),
+      name: `Camp ${index + 1}`,
+    }));
+    serve(() => ({ body: { camps: many } }));
+    render(withClient(<CampLessons />).tree);
+    const find = await screen.findByRole('searchbox', { name: 'Find a camp' });
+    expect(screen.queryByRole('button', { name: 'Camp 7' })).toBeNull();
+    fireEvent.keyDown(document.body, { code: 'KeyF', metaKey: MAC, ctrlKey: !MAC });
+    expect(document.activeElement).toBe(find);
+    fireEvent.change(find, { target: { value: 'camp 8' } });
+    expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual(['Camp 8']);
+    expect(screen.getByRole('status').textContent).toBe('1 of 9 camps');
+    fireEvent.change(find, { target: { value: '' } });
+    await press('Show all 9 camps');
+    expect(await button('Camp 9')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Show all 9 camps' })).toBeNull();
   });
 });

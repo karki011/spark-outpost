@@ -1,5 +1,5 @@
-import { RowHelp } from '../RowHelp.tsx';
-import './memory.css';
+import { RowHelp } from '../../settings/RowHelp.tsx';
+import './about-me.css';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ABOUT_ME_TEXT_MAX_LENGTH,
@@ -9,20 +9,10 @@ import {
 } from '@spark-outpost/contracts';
 import { aboutMeApi } from '../../api/about-me.ts';
 import { MarkdownInput } from '../../chat/composer/markdown/MarkdownInput.tsx';
-import { onWindows } from '../../desktop/desktop-bridge.ts';
-import { hostWords } from '../../desktop/host-words.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
-import { QueryWait } from '../../ui/loading/QueryWait.tsx';
-import { Skeleton } from '../../ui/loading/Skeleton.tsx';
-import { useSettingFocus } from '../setting-focus.ts';
-import { CampLessons } from './camp/CampLessons.tsx';
-import { HistoryPreview } from './history/HistoryPreview.tsx';
-import { MemoryLearning } from './learning/MemoryLearning.tsx';
-import { MemorySuggestions } from './suggestions/MemorySuggestions.tsx';
-import { useAboutMe, useAboutMeChange } from './use-about-me.ts';
-
-export const ABOUT_ME_LABEL = 'About me';
+import { useSettingFocus } from '../../settings/setting-focus.ts';
+import { ABOUT_ME_LABEL } from './about-me-words.ts';
+import { useAboutMeChange } from './use-about-me.ts';
 
 const HINT =
   'Short lines about how you work, in your own words. Every chat, Spark and Ask Spark follows them.';
@@ -56,7 +46,7 @@ function savesWith(event: KeyboardEvent): boolean {
   return modifier && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's';
 }
 
-function AboutMe({ view }: { view: AboutMeView }) {
+export function AboutMe({ view }: { view: AboutMeView }) {
   const row = useRef<HTMLElement>(null);
   const control = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -111,8 +101,8 @@ function AboutMe({ view }: { view: AboutMeView }) {
 
   return (
     <section ref={row} className="about-me" aria-labelledby={headingId}>
-      <div className="settings-heading set-part-title about-me-title">
-        <h4 id={headingId}>{ABOUT_ME_LABEL}</h4>
+      <div className="settings-heading mem-title">
+        <h2 id={headingId}>{ABOUT_ME_LABEL}</h2>
         <RowHelp
           topic={ABOUT_ME_LABEL}
           text={HINT}
@@ -173,31 +163,4 @@ function AboutMe({ view }: { view: AboutMeView }) {
       {view.sentChars < view.usedChars && <Status text={NOT_ALL_SENT} />}
     </section>
   );
-}
-
-function MemoryOnThisComputer({ onOpenChat }: MemorySectionProps) {
-  const view = useAboutMe();
-  return (
-    <>
-      <QueryWait query={view} what="About me">
-        <Skeleton label="Loading About me" rows={3} />
-      </QueryWait>
-      {view.data && <AboutMe view={view.data} />}
-      <HistoryPreview onOpenChat={onOpenChat} />
-      <MemorySuggestions onOpenChat={onOpenChat} />
-      <MemoryLearning onOpenChat={onOpenChat} />
-      {!onWindows() && <CampLessons />}
-    </>
-  );
-}
-
-interface MemorySectionProps {
-  onOpenChat: (conversationId: string) => void;
-}
-
-export function MemorySection({ onOpenChat }: MemorySectionProps) {
-  const { remote, session } = useRemoteClient();
-  if (!session) return null;
-  if (remote) return <p className="set-hint">Memory is on your {hostWords().computer}.</p>;
-  return <MemoryOnThisComputer onOpenChat={onOpenChat} />;
 }

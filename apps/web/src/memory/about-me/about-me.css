@@ -3,10 +3,6 @@
   gap: var(--space-3);
 }
 
-.about-me .about-me-title {
-  margin: 0;
-}
-
 .about-me .about-me-hint {
   margin: calc(var(--space-2) * -1) 0 0;
 }

@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
 });
 
-test('a preference said in a chat is remembered, then edited and removed in the Settings → Memory editor', async ({
+test('a preference said in a chat is remembered, then edited and removed on the Memory page', async ({
   page,
 }) => {
   await openChats(page);
@@ -30,9 +30,8 @@ test('a preference said in a chat is remembered, then edited and removed in the 
   await expect(note).toContainText('I prefer short answers');
   await expect(note).toHaveCount(1);
 
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Memory' }).click();
-  const memory = page.getByRole('dialog', { name: 'Memory' });
+  await openDestination(page, 'Memory');
+  const memory = page.getByRole('main', { name: 'Memory' });
   const editor = memory.getByRole('textbox', { name: 'About me' });
   const save = memory.getByRole('button', { name: 'Save' });
   await expect(editor).toHaveValue('I prefer short answers');
@@ -53,8 +52,7 @@ test('a preference said in a chat is remembered, then edited and removed in the 
   await expect(editor).toHaveValue(text);
 
   await page.reload();
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Memory' }).click();
+  await openDestination(page, 'Memory');
   await expect(editor).toHaveValue(text);
   const kept = await (await page.request.get('/api/about-me')).json();
   expect(kept.lines).toMatchObject([

@@ -53,7 +53,6 @@ test('the sections sit under five groups, each tab described by its group', asyn
   await expect(sections(page).getByRole('tab')).toHaveText([
     'General',
     'Spark assistant',
-    'Memory',
     'Notifications',
     /^AI providers/,
     'Usage',
@@ -113,17 +112,20 @@ test('search finds a Spark assistant row under General', async ({ page }) => {
   await expect(dialog.locator('.set-row[data-found]')).toContainText('When Ask Spark acts');
 });
 
-test('search finds About me under General · Memory, and key facts are gone', async ({ page }) => {
+test('search finds About me and leads to the Memory page, and key facts are gone', async ({
+  page,
+}) => {
   await openSettingsDialog(page);
   await search(page).fill('key facts');
   await expect(page.getByText('No settings match “key facts”.')).toBeVisible();
   await search(page).fill('about me');
   const option = results(page).getByRole('option', { name: /^About me/ });
-  await expect(option).toContainText('General · Memory');
+  await expect(option).toContainText('More · Memory');
   await option.click();
-  const dialog = page.getByRole('dialog', { name: 'Memory' });
-  await expect(dialog.locator('.about-me[data-found]')).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'About me' })).toBeFocused();
+  const memory = page.getByRole('main', { name: 'Memory' });
+  await expect(page.locator('.set-panel')).toHaveCount(0);
+  await expect(memory.locator('.about-me[data-found]')).toBeVisible();
+  await expect(memory.getByRole('textbox', { name: 'About me' })).toBeFocused();
 });
 
 test('a row whose control is off still takes focus, and Help rows are found', async ({ page }) => {
