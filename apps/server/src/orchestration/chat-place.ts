@@ -29,7 +29,7 @@ import {
 import { git, headCommit, isGitWorkTree } from '../projects/snapshot.ts';
 import { prepareDependencies, type DepsPrep } from '../projects/worktree-deps.ts';
 import { DEFAULT_BRANCH_PREFIX, repoTop, worktreePath } from '../projects/worktrees.ts';
-import { shipBranchName } from '../ship/branch.ts';
+import { chatBranchName } from '../projects/chat-branch.ts';
 import { ticketBranchTitle } from '../tickets/chat-link.ts';
 import { gitInstalled } from '../ship/git.ts';
 import { hostedCheckouts, treeOf } from '../hosted/checkout/layout.ts';
@@ -147,7 +147,13 @@ async function plannedSource(
     return { source: decision, owned: false, baseBranch: decision.branch, baseRef: decision.ref };
   }
   const title = await branchTitle(deps.db, target.conversationId, request);
-  const branch = shipBranchName(deps.branchPrefix, title, target.conversationId);
+  const branch = await chatBranchName(deps.db, {
+    prefix: deps.branchPrefix,
+    title,
+    conversationId: target.conversationId,
+    root: target.root,
+    local: branches.local,
+  });
   const baseBranch =
     decision.base ?? decision.from ?? (await defaultBranch(target.root)) ?? branches.current;
   if (branches.local.includes(branch)) {

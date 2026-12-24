@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isShipBranch, safeToPush, shipBranchName, taskSlug } from './branch.ts';
 
-const TASK = '1a2b3c4d-0000-4000-8000-000000000000';
+const TASK = '00000000-0000-4000-8000-00001a2b3c4d';
 
 describe('ship branch names', () => {
   it('slugs the task title under the channel prefix with a short task id', () => {
@@ -11,6 +11,15 @@ describe('ship branch names', () => {
     expect(shipBranchName('spark-dev', 'Fix the login divider!', TASK)).toBe(
       'spark-dev/fix-the-login-divider-1a2b3c4d',
     );
+  });
+
+  it('gives tasks started in the same minute their own branch', () => {
+    const [first, second] = [
+      '019b4d5c-1a00-7a11-8000-3f2e91c07d55',
+      '019b4d5c-2b00-7b22-9000-a84c06e2f913',
+    ].map((id) => shipBranchName('spark', 'Tidy', id));
+    expect(first).toBe('spark/tidy-91c07d55');
+    expect(second).toBe('spark/tidy-06e2f913');
   });
 
   it('drops accents, symbols and cuts long titles at a word', () => {

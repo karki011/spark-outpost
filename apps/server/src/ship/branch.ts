@@ -15,6 +15,10 @@ export function taskSlug(title: string): string {
 }
 
 export function shipBranchName(prefix: string, title: string, taskId: string): string {
+  return `${prefix}/${taskSlug(title)}-${taskId.replaceAll('-', '').slice(-ID_LENGTH)}`;
+}
+
+export function earlierShipBranchName(prefix: string, title: string, taskId: string): string {
   return `${prefix}/${taskSlug(title)}-${taskId.replaceAll('-', '').slice(0, ID_LENGTH)}`;
 }
 

@@ -10,7 +10,7 @@ import type { Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { insertTask } from '../persistence/tasks.ts';
 import { trackPull } from '../persistence/tracked-pulls.ts';
-import { shipBranchName } from '../ship/branch.ts';
+import { chatBranchName } from './chat-branch.ts';
 import { parsePullUrl } from '../tickets/pull-status.ts';
 import { pickRemote, remotes } from '../ship/git.ts';
 import { parseRemoteUrl, type RemoteRepo } from '../ship/remote.ts';
@@ -165,8 +165,15 @@ async function basedSource(deps: AdoptDeps, found: Hosted, pull: OpenPull, conve
   await fetchRef(found.root, found.origin.name, `pull/${pull.number}/head`);
   const from = (await git(found.root, ['rev-parse', '--verify', 'FETCH_HEAD^{commit}'])).trim();
   const title = `pr ${pull.number} ${pull.title}`;
-  const branch = shipBranchName(deps.branchPrefix, title, conversationId);
-  if ((await listBranches(found.root)).local.includes(branch)) {
+  const { local } = await listBranches(found.root);
+  const branch = await chatBranchName(deps.db, {
+    prefix: deps.branchPrefix,
+    title,
+    conversationId,
+    root: found.root,
+    local,
+  });
+  if (local.includes(branch)) {
     return { kind: 'existing' as const, branch };
   }
   return { kind: 'new' as const, branch, from };
