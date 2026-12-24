@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Security · Spark Outpost</title>
+    <meta
+      name="description"
+      content="What stays on your Mac, what leaves it, what agents can’t do alone, and what Spark Outpost doesn’t have yet."
+    />
+    <meta name="theme-color" content="#071a20" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Spark Outpost security" />
+    <meta property="og:image" content="https://sparkoutpost.dev/og.png" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div data-partial="header"></div>
+    <main id="main" class="security">
+      <section class="opening scenic">
+        <canvas aria-hidden="true"></canvas>
+        <div class="wrap">
+          <h1>Your code,<br /><em>on your terms.</em></h1>
+          <p>
+            What stays with you, what leaves, who can approve what, and what we haven’t done yet.
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap" aria-labelledby="leaves-title">
+        <h2 id="leaves-title">What leaves <em>your Mac.</em></h2>
+        <div class="outgoing">
+          <div class="at-home">
+            <h3>Stays on your Mac</h3>
+            <p>Chats, settings, worktrees and the record of what agents did.</p>
+            <p>Provider and connector keys, in the macOS keychain.</p>
+            <a href="/docs/privacy-and-secrets.html">See the full list, with optional features</a>
+          </div>
+          <dl>
+            <div>
+              <dt>Your AI provider</dt>
+              <dd>Your messages, and the files and output the agent reads</dd>
+              <dd class="stop">Use a local model</dd>
+            </div>
+            <div>
+              <dt>Services you connect</dt>
+              <dd>What you or your agents send to GitHub, Jira and others</dd>
+              <dd class="stop">Disconnect any time</dd>
+            </div>
+            <div>
+              <dt>Sites agents open</dt>
+              <dd>Addresses, typed text and cookies</dd>
+              <dd class="stop">Turn the browser tool off</dd>
+            </div>
+            <div>
+              <dt>Spark Outpost</dt>
+              <dd>
+                A daily heartbeat with a random ID, app version and system type, plus any page you
+                choose to share. The heartbeat never holds chats or code
+              </dd>
+              <dd class="stop">Turn it off, or stop sharing</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="gate" aria-labelledby="gate-title">
+        <div class="wrap">
+          <h2 id="gate-title">When Spark <em>steps in.</em></h2>
+          <div class="pair">
+            <div>
+              <h3>Asked or refused, with the recommended rules in modes that ask</h3>
+              <ul>
+                <li>Change a secret file, such as <code>.env</code></li>
+                <li>Send a secret file’s value off your Mac</li>
+                <li>Change files outside the project</li>
+                <li>Force-push a branch</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Refused in modes that ask, whatever your rules</h3>
+              <ul>
+                <li>Skip your Git hooks with <code>--no-verify</code></li>
+                <li>
+                  Read or change Spark’s own data <small>unless Codex uses its own sandbox</small>
+                </li>
+                <li>
+                  Change Spark’s rules files directly
+                  <small>unless Codex uses its own sandbox</small>
+                </li>
+                <li>Get into another chat’s folder</li>
+              </ul>
+            </div>
+          </div>
+          <div class="notes">
+            <p>
+              <b>Modes that never ask</b>, such as Codex’s Full access, can act before Spark can
+              stop them. Spark flags what crossed a rule afterward.
+            </p>
+            <p>
+              <b>If Codex falls back to its own sandbox</b>, the block on Spark’s own data and rules
+              files may not apply. The chat tells you when that happens.
+            </p>
+            <p>
+              <b>Reading a secret file</b> follows the mode you chose for that agent, and is logged.
+              List a file in <code>.sparkignore</code> to be asked first.
+            </p>
+            <p>
+              <b>Companies</b> can set stricter rules in <code>managed-settings.json</code>. People
+              can’t loosen them.
+            </p>
+            <p>
+              <b>In a Terminal session</b>, the agent’s own permissions apply instead of Spark’s
+              rules.
+            </p>
+          </div>
+          <a class="text-link" href="/docs/protected-paths.html">Read every rule</a>
+        </div>
+      </section>
+
+      <div class="wrap halves">
+        <section aria-labelledby="record-title">
+          <h2 id="record-title">A record <em>you can check.</em></h2>
+          <p>
+            Each entry is linked to the one before it, so an edited or missing entry in the middle
+            shows. Secrets Spark recognizes are removed before anything is saved.
+          </p>
+          <p>
+            <b>Its limits:</b> it can’t yet show that the latest entries were deleted, and detailed
+            logs are kept for 14 days unless you change that.
+          </p>
+        </section>
+        <section aria-labelledby="hosted-title">
+          <h2 id="hosted-title">Hosted, <em>by you.</em></h2>
+          <p>
+            People sign in through your identity provider. There are no Spark passwords. To end
+            someone’s access, take them off your Spark’s email lists and restart the container.
+          </p>
+          <p>
+            Keys are kept in an encrypted file on your server and never shown again once saved.
+            Agents on one hosted Spark share its container.
+          </p>
+          <a
+            class="text-link"
+            href="https://github.com/karki011/spark-outpost/blob/main/infra/hosted/README.md"
+            >How hosting works</a
+          >
+        </section>
+      </div>
+
+      <section class="missing" aria-labelledby="missing-title">
+        <div class="wrap halves">
+          <div>
+            <h2 id="missing-title">What we<br /><em>don’t have yet.</em></h2>
+            <p class="lead">You’d ask in the first call, so here it is now.</p>
+            <a
+              class="cta quiet"
+              href="https://github.com/karki011/spark-outpost/blob/main/SECURITY.md"
+              >Read our security policy</a
+            >
+          </div>
+          <ul>
+            <li>SOC 2 or ISO 27001 certification</li>
+            <li>A published third-party security test</li>
+            <li>Automatic user setup from your directory (SCIM)</li>
+            <li>A signed Windows app. It’s an early test version</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+    <div data-partial="footer"></div>
+  </body>
+</html>

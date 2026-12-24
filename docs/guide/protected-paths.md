@@ -37,7 +37,7 @@ Even with no rules:
 
 A blocked step reads "Refused …".
 
-When a chat says Codex "ran with Codex's own sandbox instead", the browser data block can't apply. In a mode that runs without asking, Spark flags a command reading it afterwards.
+If Codex "ran with Codex's own sandbox instead", blocks on browser data, Spark's data and rules files may not apply. In modes that never ask, Spark flags commands reading browser data afterwards.
 
 ## Spark rules
 

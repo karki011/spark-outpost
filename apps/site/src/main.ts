@@ -4,18 +4,16 @@ import { setupDocs } from './docs/page.ts';
 import { setupChangelog } from './changelog/page.ts';
 import { setUpDownloads } from './download/download.ts';
 import { setupNavigation } from './navigation.ts';
-import './styles/home.css';
-import './styles/checkout.css';
-import './styles/field.css';
-import { setupCheckout } from './features/checkout.ts';
-import { setupField } from './features/field.ts';
+import { setupHome } from './home/home.ts';
+import { setupSecurity } from './security.ts';
 
 function mount(main: HTMLElement) {
   void setUpDownloads();
   if (main.matches('.docs')) setupDocs();
   else if (main.matches('.changelog')) return setupChangelog();
   else if (main.querySelector('[data-story]')) setupFeatures();
-  else setupField(setupCheckout());
+  else if (main.matches('.security')) setupSecurity(main);
+  else setupHome(main);
   return undefined;
 }
 

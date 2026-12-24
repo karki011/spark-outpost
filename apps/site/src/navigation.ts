@@ -68,7 +68,7 @@ export function setupNavigation(
     if (
       url.origin !== location.origin ||
       url.search ||
-      !/^\/(?:features|changelog|docs\/[a-z0-9-]*)?$/.test(next)
+      !/^\/(?:features|security|changelog|docs\/[a-z0-9-]*)?$/.test(next)
     )
       return;
     if (next === key && event.hashChange) return;

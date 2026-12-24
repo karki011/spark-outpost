@@ -1,0 +1,81 @@
+:root {
+  --night: #0a2224;
+  --night-text: #f4f3e8;
+  --night-muted: #c3d8cd;
+  --mint: #7fdcc3;
+  --ember: #f9743f;
+}
+main:has(> .scenic) {
+  border-top: 0;
+}
+body:has(.scenic) .site-nav {
+  position: absolute;
+  inset: 0 0 auto;
+}
+body:has(.scenic:not(.day)) .site-nav {
+  color: var(--night-text);
+}
+body:has(.scenic:not(.day)) .site-nav .button {
+  background: var(--night-text);
+  color: #0c302b;
+}
+body:has(.scenic:not(.day)) .site-nav > .brand:hover,
+body:has(.scenic:not(.day)) #pages a:hover,
+body:has(.scenic:not(.day)) #pages [aria-current] {
+  color: var(--mint);
+}
+.scenic {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--night-text);
+  background: linear-gradient(#071a20, #0f3236 45%, #2a5a55 78%, var(--night) 78%);
+}
+.scenic canvas,
+.around canvas,
+.sunrise canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.scenic h1 {
+  letter-spacing: -0.055em;
+}
+.scenic h1 em {
+  color: var(--mint);
+}
+.lead {
+  color: var(--muted);
+  font-size: 19px;
+  line-height: 1.55;
+}
+.lead a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cta.quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.cta.quiet:hover {
+  background: #ffffff1f;
+  color: inherit;
+}
+@media (max-width: 1040px) {
+  body:has(.scenic) .site-nav button:not([hidden]) + #pages,
+  body:has(.scenic:not(.day)) .site-nav button:not([hidden]) + #pages a:hover {
+    color: var(--text);
+  }
+  body:has(.scenic:not(.day)) .site-nav button:not([hidden]) + #pages [aria-current] {
+    color: var(--accent-text);
+  }
+}
+@media (max-width: 760px) {
+  .lead {
+    font-size: 17px;
+  }
+}

@@ -64,6 +64,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         features: resolve(import.meta.dirname, 'features.html'),
+        security: resolve(import.meta.dirname, 'security.html'),
         changelog: resolve(import.meta.dirname, 'changelog.html'),
         docs: resolve(import.meta.dirname, 'docs/index.html'),
       },

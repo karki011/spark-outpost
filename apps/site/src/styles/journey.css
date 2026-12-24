@@ -1,0 +1,167 @@
+.journey {
+  padding: 100px 0 104px;
+  background: linear-gradient(#e9efe3, #f9f8f1);
+}
+.journey header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 30px;
+  margin-bottom: 22px;
+}
+.journey .lead {
+  max-width: 380px;
+}
+.arc {
+  height: 150px;
+  touch-action: pan-y;
+}
+.arc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.arc path {
+  fill: none;
+  stroke: #9fb9ab;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 7;
+}
+.arc [data-trail] {
+  stroke: var(--ember);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+.arc circle {
+  fill: var(--ember);
+  cursor: grab;
+}
+.stops {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin-top: 8px;
+}
+.stops button {
+  min-height: 44px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.stops button:hover {
+  color: var(--accent-text);
+}
+.stops [aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--ember);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+.stage {
+  display: grid;
+  margin-top: 24px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0c1214;
+  color: #e9eeea;
+  box-shadow: 0 30px 70px #12362f2e;
+}
+.stage article {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  min-height: 412px;
+}
+.stage[data-ready] article {
+  grid-area: 1 / 1;
+}
+.stage[data-ready] article:not([data-active]) {
+  visibility: hidden;
+}
+.say,
+.show {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 38px;
+  line-height: 1.55;
+}
+.say {
+  background: #0d2a28;
+}
+.say h3 {
+  margin-bottom: 16px;
+  font:
+    400 38px/1.06 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.045em;
+}
+.say p {
+  color: #b9d0c6;
+}
+.show {
+  gap: 11px;
+  font-size: 15px;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 17px;
+  border: 1px solid #ffffff12;
+  border-radius: 11px;
+  background: #151d1f;
+}
+.line span {
+  margin-left: auto;
+  color: #a9bdb4;
+}
+.line .ok {
+  color: var(--mint);
+}
+.line code {
+  background: #263033;
+}
+.warn {
+  color: #ffb086;
+}
+.reply {
+  color: #b9d0c6;
+}
+@media (max-width: 899px) {
+  .journey {
+    padding: 64px 0;
+  }
+  .journey header {
+    display: block;
+  }
+  .journey .lead {
+    margin-top: 16px;
+  }
+  .arc {
+    height: 74px;
+    margin-top: 20px;
+  }
+  .stops {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stops button {
+    font-size: 14px;
+  }
+  .stage article {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .say {
+    padding: 28px 24px;
+  }
+  .say h3 {
+    font-size: 31px;
+  }
+  .show {
+    justify-content: start;
+    padding: 24px 18px;
+  }
+}

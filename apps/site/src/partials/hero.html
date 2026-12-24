@@ -1,10 +1,11 @@
-<section class="hero">
-  <img class="lookout" src="/lookout.webp" width="1800" height="900" fetchpriority="high" alt="" />
+<section class="hero scenic" aria-labelledby="hero-title">
+  <canvas aria-hidden="true"></canvas>
+  <span class="beacon" aria-hidden="true"></span>
   <div class="wrap">
-    <h1>One workspace.<br /><em>Many agents.</em></h1>
+    <h1 id="hero-title">Let agents do the work.<br /><em>You decide what ships.</em></h1>
     <p>
-      Run Claude Code and Codex in parallel on your Mac. Give each agent a separate Git worktree,
-      review their changes and decide what merges.
+      Run Claude Code and Codex side by side on your Mac. Each works on its own branch, asks when
+      your rules say so, and leaves a record you can check.
     </p>
     <div class="actions">
       <a
@@ -12,24 +13,39 @@
         data-download
         data-version="{{stable}}"
         href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-{{stable}}-arm64.dmg"
-        ><svg
-          aria-hidden="true"
-          width="17"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-        >
-          <path d="M8.5 1v11M3 7l5.5 5.5L14 7M1 13v4h15v-4" /></svg
         >Download for Mac</a
-      ><a class="link" href="#tour">Explore the app ↓</a>
+      ><a class="cta quiet" href="#tour">See how it works</a>
     </div>
     <a
-      class="alternate link"
+      class="alternate"
       data-download-other
       data-version="{{stable}}"
       href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-{{stable}}-x64.dmg"
       >Intel Mac ↓</a
     >
+    <p
+      class="outcome"
+      role="status"
+      tabindex="-1"
+      data-done="✓ Ready for you: 2 pull requests to review"
+    ></p>
+  </div>
+  <div class="tag" data-done="✓ Pull request ready">
+    <b>Checkout UI</b><span>Codex · editing 4 files</span>
+  </div>
+  <div class="tag needs" data-done="✓ Pull request ready">
+    <b>Orders API</b><span>⚑ Needs you</span>
+  </div>
+  <div class="tag" data-done="✓ All tests pass">
+    <b>Regression tests</b><span>Claude Code · running tests</span>
+  </div>
+  <div class="ask" role="group" aria-label="Example request from Orders API">
+    <strong>⚑ Needs you · Orders API</strong>
+    <p>Claude Code wants to run</p>
+    <code>pnpm db:migrate</code>
+    <div class="answers">
+      <button type="button" data-allow>Allow once</button
+      ><button type="button" data-deny>Deny</button>
+    </div>
   </div>
 </section>
