@@ -420,9 +420,7 @@ export async function localInboxScope(deps: GitHubDeps, cli: string | null) {
   return inboxScope(deps, true, cli);
 }
 
-export function storedItems(deps: GitHubDeps, inbox: GithubInbox) {
-  const snapshot = cacheFor(deps.db).get(inbox.windowDays);
-  if (!snapshot || snapshot.fetchedAt !== inbox.fetchedAt) return null;
+export function storedItems(snapshot: Snapshot) {
   return snapshot.pulls.map((pull) => ({
     ...pull,
     bodyPreview: '',
@@ -433,16 +431,35 @@ export function storedItems(deps: GitHubDeps, inbox: GithubInbox) {
 export function liveInboxScope(deps: GitHubDeps, days: GithubInboxWindowDays) {
   return cacheFor(deps.db).get(days)?.key;
 }
+type LoadOptions = { refresh?: boolean; local?: boolean; reconcile?: boolean };
+
 export async function loadGithubInbox(
   deps: GitHubDeps,
-  options: { refresh?: boolean; local?: boolean; reconcile?: boolean } = {},
+  options: LoadOptions = {},
 ): Promise<GithubInbox> {
+  return (await loadInboxSnapshot(deps, options)).inbox;
+}
+
+export async function loadInboxSnapshot(
+  deps: GitHubDeps,
+  options: LoadOptions,
+): Promise<{ inbox: GithubInbox; snapshot: Snapshot | null }> {
   const windowDays = await inboxWindowDays(deps.db, deps.workspaceId);
   const cache = cacheFor(deps.db);
   const prior = cache.get(windowDays);
   const reach = await gitHubReachability(deps);
   if (!reach.saved && reach.ghLogin === null) {
-    return { connected: false, login: null, windowDays, fetchedAt: null, items: [], problems: [] };
+    return {
+      snapshot: null,
+      inbox: {
+        connected: false,
+        login: null,
+        windowDays,
+        fetchedAt: null,
+        items: [],
+        problems: [],
+      },
+    };
   }
   const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
   const now = deps.now?.() ?? Date.now();
@@ -467,12 +484,15 @@ export async function loadGithubInbox(
   cache.set(windowDays, snapshot);
   await noteRepoNames(deps.db, deps.workspaceId, renamed(snapshot, linked));
   return {
-    connected: true,
-    login: snapshot.login,
-    windowDays,
-    fetchedAt: snapshot.fetchedAt,
-    items: await decorate(deps, snapshot, linked),
-    repos: [...new Set(repos.map(repoSlug))],
-    problems: snapshot.problems,
+    snapshot,
+    inbox: {
+      connected: true,
+      login: snapshot.login,
+      windowDays,
+      fetchedAt: snapshot.fetchedAt,
+      items: await decorate(deps, snapshot, linked),
+      repos: [...new Set(repos.map(repoSlug))],
+      problems: snapshot.problems,
+    },
   };
 }

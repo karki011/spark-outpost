@@ -1,4 +1,4 @@
-import { loadGithubInbox } from '../src/github-inbox/load.ts';
+import { loadGithubInbox, loadInboxSnapshot, storedItems } from '../src/github-inbox/load.ts';
 import { savedInbox, startInboxSync } from '../src/github-inbox/sync.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
@@ -400,7 +400,10 @@ it('keeps a warm inbox without an open page and coalesces hints after closure', 
     release();
     await Promise.all([earlier, afterHint]);
     expect(searches()).toBe(warm + 8);
+    const held = await loadInboxSnapshot(deps, { local: true });
     github.github.pulls.length = 0;
+    expect((await loadGithubInbox(deps, { refresh: true })).items).toEqual([]);
+    expect(storedItems(held.snapshot!)).toMatchObject([{ number: 1, bodyPreview: '' }]);
     sync.wake();
     sync.wake();
     await expect.poll(() => nudges, { timeout: 8000 }).toBe(1);

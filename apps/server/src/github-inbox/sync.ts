@@ -8,7 +8,7 @@ import {
 import type { GitHubDeps } from '../ship/github/access.ts';
 import { gitHubReachability } from '../ship/github/access.ts';
 import { inboxWindowDays } from '../persistence/github-inbox.ts';
-import { loadGithubInbox, localInboxScope, liveInboxScope, decorate, storedItems } from './load.ts';
+import { loadInboxSnapshot, localInboxScope, decorate, storedItems } from './load.ts';
 
 export const inboxChange = JSON.stringify({
   kind: 'github_inbox',
@@ -65,10 +65,12 @@ export function startInboxSync(deps: GitHubDeps, changed: () => void, review: ()
   let force = false;
   let nextHintAt = 0;
   async function update(refresh: boolean) {
-    const inbox = await loadGithubInbox(deps, { refresh: true, reconcile: refresh });
+    const { inbox, snapshot } = await loadInboxSnapshot(deps, {
+      refresh: true,
+      reconcile: refresh,
+    });
     if (stopped) return;
-    const scope = liveInboxScope(deps, inbox.windowDays);
-    if (inbox.connected && !scope) return;
+    const scope = snapshot?.key;
     const key = inbox.connected
       ? JSON.stringify([scope, { ...inbox, fetchedAt: null }])
       : 'disconnected';
@@ -76,10 +78,8 @@ export function startInboxSync(deps: GitHubDeps, changed: () => void, review: ()
       if (refresh && inbox.connected) review();
       return;
     }
-    if (inbox.connected) {
-      const items = storedItems(deps, inbox);
-      if (!items) return;
-      const stored = { ...inbox, items };
+    if (snapshot) {
+      const stored = { ...inbox, items: storedItems(snapshot) };
       await deps.db.query(
         `INSERT INTO github_inbox_cache(workspace_id,scope,snapshot) VALUES($1,$2,$3)
  ON CONFLICT(workspace_id) DO UPDATE SET scope=EXCLUDED.scope,snapshot=EXCLUDED.snapshot,saved_at=now()`,
