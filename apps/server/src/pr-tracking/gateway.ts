@@ -42,7 +42,8 @@ async function reconcile(db: Queryable, repo: string, numbers: number[] | null, 
   if (pace.low || pace.until > now) return Math.max(2000, pace.until - now);
   await db.query(
     `WITH due AS (
-      UPDATE pr_watches w SET next_poll_at=LEAST(next_poll_at,now()), gateway_generation=gateway_generation+1
+      UPDATE pr_watches w SET next_poll_at=LEAST(next_poll_at,GREATEST(now(),gateway_defer_until)),
+        gateway_generation=gateway_generation+1
       WHERE workspace_id=$5
         AND host='github.com' AND lower(owner || '/' || repo)=$1
         AND ($2::int[] IS NULL OR number=ANY($2::int[]) OR head_sha=ANY($3::text[]))

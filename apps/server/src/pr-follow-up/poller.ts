@@ -311,12 +311,12 @@ async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
     next = failed(pull, error);
   }
   const scheduled = { ...schedule(deps, await withClean(deps, next)), refreshRequested: false };
-  const pace = hostPace(pull.workspaceId, pull.host, now.getTime());
-  const saved = await savePull(
-    deps.db,
-    scheduled,
-    !rateLimited && !pace.low && pace.until <= now.getTime(),
-  );
+  const clock = nowOf(deps).getTime();
+  const pace = hostPace(pull.workspaceId, pull.host, clock);
+  const backoff = rateLimited instanceof GitHubBackoff ? rateLimited.until : 0;
+  const resume = Math.max(pace.until, pace.lowUntil ?? 0, backoff);
+  const retryAt = resume > clock ? new Date(resume) : rateLimited ? scheduled.nextPollAt : null;
+  const saved = await savePull(deps.db, scheduled, retryAt);
   await afterSave(deps, pull, saved);
   return { pull: saved, rateLimited };
 }
