@@ -73,7 +73,11 @@ export function inboxSections(incoming: RowGroup[], own: RowGroup[]) {
     Object.values(r.review.counts).every((n) => n === 0);
   const bots = rows.filter((r) => r.item?.authorIsBot);
   const linked = rows.filter((r) => !r.item && r.review?.state !== 'done');
-  const history = rows.filter((r) => r.item?.group === 'reviewed' || r.review?.state === 'done');
+  const history = rows.filter(
+    (r) =>
+      (r.item && !r.item.authorIsBot && r.item.group !== 'review_requested') ||
+      r.review?.state === 'done',
+  );
   return {
     review: [
       ...split(

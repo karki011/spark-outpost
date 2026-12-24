@@ -7,7 +7,13 @@ export function useGithubInboxQuery(enabled = true) {
   return useQuery({
     queryKey: githubKeys.inbox,
     queryFn: () => githubApi.inbox(),
-    staleTime: Infinity,
+    staleTime: 60000,
+    refetchInterval: (query) =>
+      query.state.data?.items.some(
+        (item) => item.review?.state === 'running' || item.review?.state === 'queued',
+      )
+        ? 30000
+        : false,
     enabled,
   });
 }

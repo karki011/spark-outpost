@@ -1,3 +1,4 @@
+import { loadGithubInbox } from '../src/github-inbox/load.ts';
 import { savedInbox, startInboxSync } from '../src/github-inbox/sync.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
@@ -366,9 +367,29 @@ it('keeps a warm inbox without an open page and coalesces hints after closure', 
   try {
     await expect.poll(() => changes).toBe(1);
     expect((await savedInbox(deps))?.items[0]).toMatchObject({ number: 1, bodyPreview: '' });
+    const cold = createTestApp(
+      { ...t, db: new Proxy(t.db, {}) },
+      { secrets, fetch, githubApiUrl: github.url },
+    );
     const count = searches();
-    expect(groups(await inbox('?local=1'))).toEqual({ 1: 'review_requested' });
+    await request(cold).get('/api/github/inbox?local=1').set(LOCAL_HEADERS).expect(200);
     expect(searches()).toBe(count);
+    await request(cold)
+      .get('/api/github/inbox/details')
+      .query({ id: 'acme/widgets#1' })
+      .set(LOCAL_HEADERS)
+      .expect(200);
+    const warm = searches();
+    expect(groups(await inbox('?local=1'))).toEqual({ 1: 'review_requested' });
+    expect(searches()).toBe(warm);
+    let release = () => {};
+    github.github.searchHold = new Promise((resolve) => (release = resolve));
+    const earlier = loadGithubInbox(deps, { refresh: true });
+    await expect.poll(searches).toBe(warm + 3);
+    const afterHint = loadGithubInbox(deps, { reconcile: true });
+    release();
+    await Promise.all([earlier, afterHint]);
+    expect(searches()).toBe(warm + 8);
     github.github.pulls.length = 0;
     sync.wake();
     sync.wake();

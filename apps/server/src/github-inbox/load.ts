@@ -425,7 +425,7 @@ export function liveInboxScope(deps: GitHubDeps, days: GithubInboxWindowDays) {
 }
 export async function loadGithubInbox(
   deps: GitHubDeps,
-  options: { refresh?: boolean; local?: boolean } = {},
+  options: { refresh?: boolean; local?: boolean; reconcile?: boolean } = {},
 ): Promise<GithubInbox> {
   const windowDays = await inboxWindowDays(deps.db, deps.workspaceId);
   const cache = cacheFor(deps.db);
@@ -436,15 +436,22 @@ export async function loadGithubInbox(
   }
   const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
   const now = deps.now?.() ?? Date.now();
+  const fetchKey = `${windowDays}:${key}`;
+  if (options.reconcile)
+    await fetching
+      .get(deps.db)
+      ?.get(fetchKey)
+      ?.catch(() => undefined);
   const hit = cache.get(windowDays);
   const usable =
+    !options.reconcile &&
     hit &&
     hit.key === key &&
     (options.local || now - hit.at < CACHE_MS) &&
     (!options.refresh || hit !== prior);
   const snapshot = usable
     ? hit
-    : await sharedFetch(deps.db, `${windowDays}:${key}`, () =>
+    : await sharedFetch(deps.db, fetchKey, () =>
         fetchSnapshot(deps, repos, windowDays, key, hit?.key === key ? hit : undefined),
       );
   cache.set(windowDays, snapshot);

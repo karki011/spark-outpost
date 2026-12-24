@@ -35,8 +35,9 @@ export function startInboxSync(deps: GitHubDeps, changed: () => void, review: ()
   let last = '';
   let timer: NodeJS.Timeout | undefined;
   let force = false;
+  let nextHintAt = 0;
   async function update(refresh: boolean) {
-    const inbox = await loadGithubInbox(deps, { refresh });
+    const inbox = await loadGithubInbox(deps, { refresh: true, reconcile: refresh });
     if (stopped) return;
     const scope = liveInboxScope(deps, inbox.windowDays);
     if (inbox.connected && !scope) return;
@@ -74,6 +75,7 @@ export function startInboxSync(deps: GitHubDeps, changed: () => void, review: ()
     }
     const refresh = force;
     force = false;
+    if (refresh) nextHintAt = Date.now() + 60000;
     running = update(refresh)
       .catch(() => console.warn('GitHub inbox refresh failed. Will retry.'))
       .finally(() => {
@@ -90,11 +92,14 @@ export function startInboxSync(deps: GitHubDeps, changed: () => void, review: ()
   return {
     wake() {
       if (timer || stopped) return;
-      timer = setTimeout(() => {
-        timer = undefined;
-        force = true;
-        run();
-      }, 3000);
+      timer = setTimeout(
+        () => {
+          timer = undefined;
+          force = true;
+          run();
+        },
+        Math.max(3000, nextHintAt - Date.now()),
+      );
     },
     async stop() {
       stopped = true;

@@ -77,7 +77,9 @@ export function useLinkedPulls() {
     queryKey: reviewKeys.linked,
     queryFn: reviewApi.linked,
     enabled: useOnMac(),
-    staleTime: Infinity,
+    staleTime: 60000,
+    refetchInterval: (query) =>
+      query.state.data?.some((item) => isWorking(item.review.state)) ? 15000 : false,
   });
 }
 

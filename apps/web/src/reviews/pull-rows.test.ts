@@ -174,3 +174,12 @@ it('keeps bots separate and only suggests approval after a complete current revi
   expect(rowCount(sections.bots)).toBe(1);
   expect(rowCount(sections.history)).toBe(4);
 });
+
+it('keeps every previously reviewed non-requested pull in history', () => {
+  const items = (['approved', 'needs_fixes', 'waiting', 'reviewed'] as const).map((group, index) =>
+    item({ id: 'acme/api#' + index, group }),
+  );
+  const sections = inboxSections(toReviewGroups(items, []), []);
+  expect(rowCount(sections.history)).toBe(items.length);
+  expect(rowCount(sections.review)).toBe(0);
+});
