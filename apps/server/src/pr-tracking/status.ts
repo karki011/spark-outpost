@@ -5,8 +5,7 @@ import type { TrackedPull } from '../persistence/tracked-pulls.ts';
 import { TRACKING_LINE, WATCHING_LINE } from '../persistence/tracked-pulls.ts';
 import { readCheckSummary, readPullFacts, type PullFacts } from '../pr-follow-up/gather.ts';
 import { reviewVerdict } from '../tickets/pull-status.ts';
-import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
-import { discussionDetails, readDiscussion, readReviews } from './details.ts';
+import { discussionDetails, readDiscussion } from './details.ts';
 import { GitHubApiError, type GitHubConnection } from '../ship/github/connection.ts';
 
 export class PullAccessError extends Error {}
@@ -110,17 +109,12 @@ export async function trackOpenPull(
     readCheckSummary(connection, repoOf(seen), seen.headSha!),
     readDiscussion(connection, repoOf(seen), seen.number),
   ]);
-  let goal = goalStatus(settings, seen, discussion.reviews, mergeState);
-  if (goal?.score && discussion.reviews.length === GITHUB_PAGE_SIZE) {
-    const reviews = await readReviews(
-      connection,
-      repoOf(seen),
-      seen.number,
-      discussion.reviews,
-    ).catch(() => null);
-    if (reviews) discussion.reviews = reviews;
-    goal = goalStatus(settings, seen, reviews ?? [], mergeState);
-  }
+  const goal = goalStatus(
+    settings,
+    seen,
+    discussion.incompleteReviews ? [] : discussion.reviews,
+    mergeState,
+  );
   const review = reviewVerdict(
     discussion.reviews.map((entry) => ({ user: entry.user?.login ?? 'ghost', state: entry.state })),
   );

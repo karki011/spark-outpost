@@ -279,15 +279,17 @@ describe('PR goals', { timeout: 60_000 }, () => {
     expect(reopened.goalGeneration).not.toBe(closed.goalGeneration);
     expect(reopened.cleanSince).toBeNull();
   });
-  it('keeps the check observation on page two failure and skips extra pages without a score goal', async () => {
+  it('reads late verdicts without a score goal and keeps check observations on page two failure', async () => {
     green();
     const seen = await poll();
     const request = fake.request;
-    let attempted = 0;
+    const pages: number[] = [];
+    let fail = false;
     fake.request = async (...args) => {
-      if (args[1].includes('/reviews?') && args[1].includes('&page=2')) {
-        attempted++;
-        throw new Error('page two failed');
+      if (args[1].includes('/reviews?')) {
+        const page = Number(new URL(args[1], 'https://example.org').searchParams.get('page') ?? 1);
+        pages.push(page);
+        if (fail && page === 2) throw new Error('page two failed');
       }
       return request(...args);
     };
@@ -300,15 +302,29 @@ describe('PR goals', { timeout: 60_000 }, () => {
     }));
     const settings = await prFollowUpSettings(t.db, t.workspaceId);
     const connection = fakeConnection(fake);
+    fake.pull.reviews.push({
+      id: 101,
+      user: rabbit,
+      state: 'CHANGES_REQUESTED',
+      body: 'Please revise',
+      commit_id: pull.sha,
+    });
+    const full = await trackOpenPull(connection, seen, settings, null);
+    expect(full.review).toBe('changes_requested');
+    expect(full.details.reviewers).toMatchObject([
+      { user: rabbit.login, state: 'changes_requested' },
+    ]);
+    expect(pages).toEqual([1, 2]);
+    fail = true;
     expect((await trackOpenPull(connection, seen, settings, null)).checks).toBe('passing');
-    expect(attempted).toBe(0);
+    expect(pages).toEqual([1, 2, 1, 2]);
     const guarded = await trackOpenPull(
       connection,
       seen,
       { ...settings, bots: new Set([rabbit.login]), goals: { [target]: { score, cap: null } } },
       null,
     );
-    expect(attempted).toBe(1);
+    expect(pages).toEqual([1, 2, 1, 2, 1, 2]);
     expect(guarded.checks).toBe('passing');
     expect(guarded.details.goal?.score?.actual).toBeNull();
   });

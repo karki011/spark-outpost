@@ -165,6 +165,7 @@ const issueSchema = z.object({
 
 export interface Discussion {
   reviews: readonly z.infer<typeof reviewSchema>[];
+  incompleteReviews?: boolean;
   inline: readonly z.infer<typeof inlineSchema>[];
   issue: readonly z.infer<typeof issueSchema>[];
 }
@@ -344,7 +345,9 @@ export async function readDiscussion(
       'reading comments',
     ),
   ]);
-  return { reviews, inline, issue };
+  if (reviews.length < GITHUB_PAGE_SIZE) return { reviews, inline, issue };
+  const history = await readReviews(connection, repo, number, reviews).catch(() => null);
+  return { reviews: history ?? reviews, inline, issue, incompleteReviews: history === null };
 }
 
 export async function threadResolution(
