@@ -5,7 +5,10 @@ const SEPARATORS = new Set([';', '&', '|', '\n']);
 const REDIRECTS = new Set(['<', '>']);
 const FD_NUMBER = /^\d+$/;
 const WRAPPER_VALUE_FLAGS = new Map<string, ReadonlySet<string>>([
-  ['sudo', new Set(['-u', '-g', '-C', '-D', '-h', '-p', '-r', '-t', '-U', '--user', '--group'])],
+  [
+    'sudo',
+    new Set(['-u', '-g', '-C', '-D', '-h', '-p', '-r', '-t', '-U', '--user', '--group', '--chdir']),
+  ],
   ['doas', new Set(['-u', '-C'])],
   ['command', new Set()],
   ['exec', new Set(['-a'])],
@@ -41,7 +44,12 @@ function isRedirectAmpersand(command: string, index: number): boolean {
 
 export type StdinFrom = 'pipe' | 'group' | null;
 
+export interface CommandScope {
+  parent: CommandScope | null;
+}
+
 export interface SimpleCommand {
+  scope: CommandScope;
   tokens: string[];
   stdin: StdinFrom;
   fragment: boolean;
@@ -74,6 +82,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
   let started = false;
   let inBackticks = false;
   let piped: StdinFrom = null;
+  let scope: CommandScope = { parent: null };
   let closedGroup = false;
   let fragment = false;
   let redirected: number[] = [];
@@ -99,7 +108,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       );
     }
     if (tokens.length > 0) {
-      commands.push({ tokens, stdin: piped, fragment, redirected });
+      commands.push({ tokens, stdin: piped, fragment, redirected, scope });
       piped = null;
       closedGroup = false;
       fragment = false;
@@ -132,6 +141,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
         started = true;
       }
       endCommand();
+      scope = opens ? { parent: scope } : (scope.parent ?? scope);
       closedGroup = !opens;
       fragment = !opens;
     } else if (char === '&' && isRedirectAmpersand(command, index)) {
@@ -145,6 +155,8 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       } else piped = closedGroup ? 'group' : 'pipe';
     } else if (SEPARATORS.has(char) || char === '(' || char === ')') {
       endCommand();
+      if (char === '(') scope = { parent: scope };
+      if (char === ')') scope = scope.parent ?? scope;
       closedGroup = char === ')';
       fragment = char === ')';
     } else if (REDIRECTS.has(char)) {
@@ -174,11 +186,13 @@ export interface Unwrapped {
   program: string[];
   wrappers: string[];
   splitsString: boolean;
+  directories: string[];
 }
 
 export function unwrapCommand(tokens: readonly string[]): Unwrapped {
   const wrappers: string[] = [];
   let splitsString = false;
+  const directories: string[] = [];
   let index = 0;
   while (index < tokens.length) {
     const token = tokens[index]!;
@@ -194,11 +208,16 @@ export function unwrapCommand(tokens: readonly string[]): Unwrapped {
     while (index < tokens.length && tokens[index]!.startsWith('-')) {
       const flag = tokens[index]!;
       if (wrapper === 'env' && ENV_SPLIT.test(flag)) splitsString = true;
+      const dirFlag = wrapper === 'env' ? '-C' : wrapper === 'sudo' ? '-D' : null;
+      if (dirFlag && (flag === '--chdir' || flag === dirFlag))
+        directories.push(tokens[index + 1] ?? '');
+      else if (dirFlag && flag.startsWith('--chdir=')) directories.push(flag.slice(8));
+      else if (dirFlag && flag.startsWith(dirFlag)) directories.push(flag.slice(2));
       index += valueFlags.has(flag) ? 2 : 1;
     }
     index += WRAPPER_OPERANDS.get(wrapper) ?? 0;
   }
-  return { program: tokens.slice(index), wrappers, splitsString };
+  return { program: tokens.slice(index), wrappers, splitsString, directories };
 }
 
 export function programTokens(tokens: readonly string[]): string[] {

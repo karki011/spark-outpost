@@ -179,7 +179,6 @@ function floorRules(
   const shell = tools.includes('Bash');
   return [
     ...edits,
-    ...(shell && effect === 'ask' ? DESTRUCTIVE_ASK_RULES : []),
     ...(shell && gitControl ? [GIT_CONFIG_ASK_RULE] : []),
     ...(shell && effect === 'ask' && floor.slackcli ? [SLACKCLI_ASK_RULE] : []),
   ];
@@ -191,7 +190,10 @@ export function floorAskRules(
   gitControlGlobs: readonly string[] = [],
   floor: SparkFloor = RECOMMENDED_FLOOR,
 ): string[] {
-  return floorRules(tools, extraRoots, gitControlGlobs, floor, 'ask');
+  return [
+    ...(tools.includes('Bash') ? DESTRUCTIVE_ASK_RULES : []),
+    ...floorRules(tools, extraRoots, gitControlGlobs, floor, 'ask'),
+  ];
 }
 
 export function floorDenyRules(

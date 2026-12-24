@@ -3,72 +3,12 @@ import { lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ApprovalPayload } from '@spark-outpost/contracts';
 import type { ApprovalRequest } from '../approvals/decide.ts';
-import { argumentWords, commandTree } from '../approvals/command-tree.ts';
-import { programName, resolveCommandPath } from '../approvals/commands.ts';
 import { toNativePath } from '../approvals/gate-path.ts';
-import { gitSubcommand } from '../approvals/git-commands.ts';
-import { withoutDataHeredocs } from '../approvals/inline-code.ts';
-import { withResolvedVariables } from '../approvals/shell-variables.ts';
+import { targets } from './discard-targets.ts';
 import { git, gitChanges, HARNESS_AUTHOR, workingTree } from './snapshot.ts';
 import { RevertConflictError } from './run-changes.ts';
 
 export type Recovery = NonNullable<ApprovalPayload['recovery']>;
-interface Target {
-  folder: string;
-  stash: string | null;
-}
-
-function discards(name: string, rest: string[]) {
-  if (rest.includes('--help')) return false;
-  if (name === 'clean')
-    return !rest.some((word) => word === '--dry-run' || /^-[dfiqxX]*n/.test(word));
-  if (name === 'checkout') return rest.includes('--');
-  if (name === 'reset') return rest.includes('--hard');
-  if (name === 'stash') return rest[0] === 'drop';
-  return name === 'restore';
-}
-
-function targets(request: ApprovalRequest): Target[] {
-  const command = withResolvedVariables(request).command;
-  if (!command || !command.includes('git')) return [];
-  const tree = commandTree(withoutDataHeredocs(command));
-  const targets: Target[] = [];
-  let cwd = request.cwd ?? request.roots[0]?.path;
-  for (const program of tree.commands) {
-    const tool = programName(program).replace(/\.exe$/i, '');
-    const args = argumentWords(tree, program).slice(1);
-    if (tool === 'cd' || tool === 'pushd') {
-      const dir = args.filter((value) => value !== '--').at(-1) ?? request.home;
-      cwd =
-        cwd && !/[$`*?[]|^-$/.test(dir) ? resolveCommandPath(dir, cwd, request.home) : undefined;
-    }
-    if (tool !== 'git') continue;
-    const sub = gitSubcommand(args);
-    if (!sub || !discards(sub.name, sub.rest)) continue;
-    let folder = cwd;
-    for (let i = 0; i < args.length - sub.rest.length - 1; i++) {
-      const flag = args[i]!;
-      if (flag === '-c') {
-        i++;
-        continue;
-      }
-      if (flag.startsWith('--git-dir') || flag.startsWith('--work-tree'))
-        throw new Error('Explicit Git directories');
-      if (!flag.startsWith('-C')) continue;
-      const dir = flag.slice(2) || args[++i];
-      if (!dir || !folder || /[$`*?[]/.test(dir)) throw new Error('Unknown checkout');
-      folder = resolveCommandPath(dir, folder, request.home);
-    }
-    if (!folder) throw new Error('Unknown checkout');
-    const stash =
-      sub.name === 'stash'
-        ? (sub.rest.slice(1).find((word) => !word.startsWith('-')) ?? 'stash@{0}')
-        : null;
-    targets.push({ folder: toNativePath(folder), stash });
-  }
-  return targets;
-}
-
 async function checkout(path: string) {
   const root = await git(path, ['rev-parse', '--show-toplevel']);
   return realpath(root.trimEnd());
@@ -78,9 +18,7 @@ async function save(root: string, stash: string | null): Promise<Recovery | null
   const head = (await git(root, ['rev-parse', '--verify', 'HEAD'])).trim();
   const reference = 'refs/spark-outpost/recovery/' + randomUUID();
   if (stash) {
-    if (!/^(?:stash@\{\d+\}|\d+|stash)$/.test(stash)) throw new Error('Unexpected stash selector');
-    const selector = /^\d+$/.test(stash) ? 'stash@{' + stash + '}' : stash;
-    const commit = (await git(root, ['rev-parse', '--verify', selector + '^{commit}'])).trim();
+    const commit = (await git(root, ['rev-parse', '--verify', stash + '^{commit}'])).trim();
     await git(root, ['update-ref', reference, commit]);
     return { root, commit, head, index: head, stash: true, restored: false };
   }
@@ -109,13 +47,31 @@ export async function saveBeforeDiscard(request: ApprovalRequest): Promise<Recov
   const primary = own ? await checkout(toNativePath(own)).catch(() => null) : null;
   const result: Recovery[] = [];
   const seen = new Set<string>();
+  const dropped = new Map<string, number[]>();
   for (const { folder, stash } of planned) {
     const root = await checkout(folder);
     if (root === primary && !stash) continue;
-    const key = JSON.stringify([root, stash]);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const saved = await save(root, stash);
+    let selector = stash;
+    if (stash) {
+      const key = (
+        await git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
+      ).trim();
+      const prior = dropped.get(key) ?? [];
+      const match = /^(?:stash@\{(\d+)\}|(\d+)|stash)$/.exec(stash);
+      if (!match) throw new Error('Unexpected stash selector');
+      let index = Number(match[1] ?? match[2] ?? 0);
+      for (const removed of prior) if (removed <= index) index++;
+      prior.push(index);
+      dropped.set(
+        key,
+        prior.sort((a, b) => a - b),
+      );
+      selector = 'stash@{' + index + '}';
+    } else {
+      if (seen.has(root)) continue;
+      seen.add(root);
+    }
+    const saved = await save(root, selector);
     if (saved) result.push(saved);
   }
   return result;

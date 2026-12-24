@@ -10,6 +10,8 @@ import {
   FORCE_PUSH_DENY_RULES,
   secretRules,
 } from './agents.ts';
+import { sparkFloor } from '../../spark-rules/floor-flags.ts';
+import { userRules } from '../../spark-rules/recommended.ts';
 import { DESTRUCTIVE_ASK_RULES } from '../../approvals/destroy.ts';
 import { guardedCrewFolders } from '../../approvals/crew-folders.ts';
 import { tempRoots } from '../../approvals/temp-dirs.ts';
@@ -125,6 +127,13 @@ describe('Claude session options', () => {
   it('matches claudeSessionMeta for the project tools', () => {
     expect(agentDefinitions.claude.projectSessionMeta?.([])).toEqual(
       claudeSessionMeta([...CLAUDE_READ_TOOLS, 'AskUserQuestion'], []),
+    );
+  });
+
+  it('routes destructive Bash commands through Spark even when Destroy is denied', () => {
+    const floor = sparkFloor(userRules('{"permissions":{"deny":["Destroy"]}}'));
+    expect(floorAskRules(['Bash'], [], [], floor)).toEqual(
+      expect.arrayContaining(['Bash(*kubectl*delete*)', 'Bash(*terraform*destroy*)']),
     );
   });
 

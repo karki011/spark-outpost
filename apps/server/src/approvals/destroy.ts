@@ -1,7 +1,11 @@
 import { floorEffect, floorRuling, type SparkRuleSet } from '../spark-rules/resolve.ts';
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
-import type { Decision } from './decide.ts';
+import { railsWith } from './floor-rules.ts';
+import { alwaysAsk } from './rails.ts';
+import type { FileLister } from './file-lister.ts';
+import type { ShellView } from './shell-view.ts';
+import type { ApprovalRequest, Decision } from './decide.ts';
 import { managedRuleReason } from './gh-rules.ts';
 import { withoutDataHeredocs } from './inline-code.ts';
 
@@ -78,9 +82,15 @@ function flag(args: string[], ...names: string[]): string | null {
   let result = null;
   for (const [i, arg] of args.entries()) {
     for (const name of names) {
-      if (arg === name) result = args[i + 1] ?? null;
-      else if (arg.startsWith(name + '=')) result = arg.slice(name.length + 1);
-      else if (name === '-n' && arg.startsWith('-n')) result = arg.slice(2);
+      if (arg === name) {
+        result = args[i + 1] ?? null;
+        break;
+      }
+      if (arg.startsWith(name + '=')) {
+        result = arg.slice(name.length + 1);
+        break;
+      }
+      if (name === '-n' && /^-n[^-]/.test(arg)) result = arg.slice(2);
     }
   }
   return result;
@@ -94,6 +104,7 @@ function target(program: string, args: string[]): string | null {
   if (
     !noDry &&
     (dry === '--dry-run' ||
+      (program === 'aws' && words[0] === 's3' && options.includes('--dryrun')) ||
       (program === 'kubectl' && (dry === '--dry-run=client' || dry === '--dry-run=server')))
   )
     return null;
@@ -155,4 +166,24 @@ export function destroyDecision(command: string | null, rules: SparkRuleSet): De
     return { verdict: 'reject', reason, rule: 'Destroy' };
   }
   return { verdict: 'ask', reason: 'Spark cannot undo this deletion', rule: 'Destroy', destroy };
+}
+
+export function guardDestroy(
+  decision: Decision,
+  conflicting: boolean,
+  request: ApprovalRequest,
+  files: FileLister,
+  view: ShellView | null,
+  rules: SparkRuleSet,
+  outsideWriteGrant = false,
+): Decision {
+  const denied = alwaysAsk(request, files, view, railsWith(rules, 'deny'));
+  if (denied) return { verdict: 'reject', reason: denied.reason, rule: denied.rule };
+  if (conflicting || alwaysAsk(request, files, view, railsWith(rules, 'ask'), outsideWriteGrant))
+    return {
+      verdict: 'reject',
+      reason: 'Run cloud deletes separately from other protected actions.',
+      rule: 'Destroy',
+    };
+  return decision;
 }

@@ -121,3 +121,41 @@ it('restores the selected stash once', async () => {
   await restoreDiscard(saved!);
   expect(await git(root, ['stash', 'list', '--format=%H'])).toBe(before);
 });
+
+it('tracks wrapper directories, subshells and pushd/popd without leaking into later commands', async () => {
+  for (const command of [
+    'env -C "' + root + '" git restore .',
+    'env --chdir="' + root + '" git clean -fd',
+    'env --chdir "' + root + '" sh -c "git restore ."',
+    'cd "' + root + '" && pushd "' + chat + '" && popd && git restore .',
+    'cd "' + root + '" && (cd "' + chat + '" && git status) && git restore .',
+    '(cd "' + root + '" && git restore .) && git status',
+  ]) {
+    const saved = await saveBeforeDiscard(commandRequest(chat, command));
+    expect(
+      saved.map((v) => v.root),
+      command,
+    ).toEqual([root]);
+  }
+  for (const command of [
+    'env -C "' + root + '" git status && git restore .',
+    '(cd "' + root + '" && git status) && git restore .',
+    'pushd "' + root + '" && popd && git restore .',
+    `sh -c 'cd "${root}"' && git restore .`,
+  ])
+    expect(await saveBeforeDiscard(commandRequest(chat, command)), command).toEqual([]);
+});
+it('tracks the changing stash list across worktrees', async () => {
+  await git(root, ['stash', 'push', '-u'], HARNESS_AUTHOR);
+  await writeFile(join(root, 'app'), 'second edit');
+  await git(root, ['stash', 'push'], HARNESS_AUTHOR);
+  const before = await git(root, ['stash', 'list', '--format=%H']);
+  const saved = await saveBeforeDiscard(
+    commandRequest(chat, 'git stash drop && git -C "' + root + '" stash drop'),
+  );
+  expect(saved.map((v) => v.commit)).toEqual(before.trim().split('\n'));
+  await git(chat, ['stash', 'drop']);
+  await git(root, ['stash', 'drop']);
+  for (const entry of saved.reverse()) await restoreDiscard(entry);
+  expect(await git(root, ['stash', 'list', '--format=%H'])).toBe(before);
+});

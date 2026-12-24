@@ -29,6 +29,8 @@ describe('Destroy', () => {
     'kubectl delete pod fake --dry-run=server',
     'aws ec2 delete-volume --dry-run',
     'aws s3 ls',
+    'aws s3 rm s3://bucket/key --dryrun',
+    'aws s3 rm --dryrun s3://bucket/key',
     'helm list',
     'terraform plan -destroy',
     'terraform show',
@@ -46,6 +48,7 @@ describe('Destroy', () => {
           commandRequest('/repo', command),
           { ...NO_RUN_RULES, allow: [{ kind: 'execute', command }] },
           [command],
+          { files: { glob: () => [], walk: () => [], script: () => null } },
         ),
       ).toMatchObject({
         verdict: 'ask',
@@ -53,6 +56,41 @@ describe('Destroy', () => {
       });
     }
   });
+  it.each(['--namespace lab', '--namespace=lab', '-nlab', '-n=lab'])(
+    'uses %s for the namespace',
+    (flag) => {
+      expect(
+        destroyDecision('kubectl delete pod fake --context qa ' + flag, NO_SPARK_RULES),
+      ).toMatchObject({ destroy: ['Kubernetes · context qa · namespace lab · pod fake'] });
+    },
+  );
+  it.each([
+    'git push --force-with-lease origin topic',
+    'git config core.hooksPath ./hooks',
+    'echo hi > AGENTS.md',
+  ])('requires a separate decision for %s', (other) => {
+    const command = other + ' && kubectl delete pod fake';
+    expect(decide('full_access', commandRequest('/repo', command), NO_RUN_RULES, [])).toMatchObject(
+      { verdict: 'reject' },
+    );
+  });
+  it.each(['raw', 'wrapped'])(
+    'separates a %s config write with only Destroy set to ask',
+    (style) => {
+      const raw =
+        'git -C /tmp/main config core.hooksPath ./fixture && /tmp/session/kubectl --context qa --namespace lab delete pod fake';
+      const command = style === 'wrapped' ? "/bin/zsh -lc '" + raw + "'" : raw;
+      expect(
+        decide('full_access', commandRequest('/tmp/session', command), NO_RUN_RULES, [], {
+          files: { glob: () => [], walk: () => [], script: () => null },
+          sparkRules: { rules: userRules('{"permissions":{"ask":["Destroy"]}}'), once: [] },
+        }),
+      ).toMatchObject({
+        verdict: 'reject',
+        reason: 'Run cloud deletes separately from other protected actions.',
+      });
+    },
+  );
   it('respects an allow or deny setting', () => {
     const command = 'terraform destroy';
     expect(destroyDecision(command, userRules('{"permissions":{"allow":["Destroy"]}}'))).toBeNull();
