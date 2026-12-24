@@ -9,9 +9,9 @@ import { createTestDb } from './support.ts';
 it('reconciles only eligible watches, batches related events, rejects replays and reconnects', async () => {
   const t = await createTestDb();
   const { db, workspaceId } = t;
+  const listener = await db.connect();
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   let gateway: ReturnType<typeof startGithubGateway> = null;
-  const listener = await db.connect();
   try {
     await once(server, 'listening');
     const address = server.address();

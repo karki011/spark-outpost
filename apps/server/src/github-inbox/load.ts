@@ -428,16 +428,20 @@ export async function loadGithubInbox(
   options: { refresh?: boolean; local?: boolean } = {},
 ): Promise<GithubInbox> {
   const windowDays = await inboxWindowDays(deps.db, deps.workspaceId);
+  const cache = cacheFor(deps.db);
+  const prior = cache.get(windowDays);
   const reach = await gitHubReachability(deps).catch(() => ({ saved: false, ghLogin: null }));
   if (!reach.saved && reach.ghLogin === null) {
     return { connected: false, login: null, windowDays, fetchedAt: null, items: [], problems: [] };
   }
   const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
-  const cache = cacheFor(deps.db);
   const now = deps.now?.() ?? Date.now();
   const hit = cache.get(windowDays);
   const usable =
-    hit && hit.key === key && (options.local || now - hit.at < CACHE_MS) && !options.refresh;
+    hit &&
+    hit.key === key &&
+    (options.local || now - hit.at < CACHE_MS) &&
+    (!options.refresh || hit !== prior);
   const snapshot = usable
     ? hit
     : await sharedFetch(deps.db, `${windowDays}:${key}`, () =>
