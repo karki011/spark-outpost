@@ -3,20 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spark Outpost: One workspace. Many agents.</title>
+    <title>Spark Outpost: Let agents do the work. You decide what ships.</title>
     <meta
       name="description"
-      content="Run Claude Code and Codex on your Mac. Follow every step, answer the approvals that matter, and get pull requests back. Free for macOS 13 and later."
+      content="Run Claude Code and Codex side by side on your Mac, each on its own branch. Answer what needs you, and get reviewed pull requests with a record you can check."
     />
-    <meta name="theme-color" content="#f9f8f1" />
+    <meta name="theme-color" content="#071a20" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Spark Outpost" />
-    <meta property="og:title" content="Spark Outpost: One workspace. Many agents." />
+    <meta
+      property="og:title"
+      content="Spark Outpost: Let agents do the work. You decide what ships."
+    />
     <meta
       property="og:description"
-      content="Run Claude Code and Codex on your Mac. Answer the approvals that matter and get pull requests back."
+      content="Run Claude Code and Codex side by side on your Mac. Answer what needs you and get pull requests back."
     />
     <meta property="og:image" content="https://sparkoutpost.dev/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -26,57 +29,18 @@
   </head>
   <body>
     <div data-partial="header"></div>
-    <main id="main">
+    <main id="main" class="home">
       <div data-partial="hero"></div>
-      <section id="tour" aria-label="Interactive example"></section>
+      <div data-partial="journey"></div>
       <div data-partial="crew"></div>
-      <div data-partial="away"></div>
-      <section class="wrap explain" id="inside">
-        <h2>You decide<br /><em>what ships.</em></h2>
-        <div>
-          <details open>
-            <summary>How do agents work together?</summary>
-            <p>
-              Start from a Jira ticket or GitHub issue. Ask the camp conversation to split the job
-              into threads. Each gets a branch and worktree. The lead collects their reports into
-              one summary.
-            </p>
-          </details>
-          <details>
-            <summary>Who can change my code?</summary>
-            <p>
-              Choose permissions for each chat. With Full auto → PR, the agent can push changes,
-              open a pull request and follow up on failing checks and review comments. You decide
-              when to merge.
-            </p>
-          </details>
-          <details>
-            <summary>Where does my code go?</summary>
-            <p>
-              Local chats stay on your Mac. You can connect a
-              <a href="/docs/cloud-chats.html">hosted Spark</a> for cloud chats. Your chosen model
-              provider receives your prompts and the context the agent needs. You can also connect a
-              local model.
-            </p>
-          </details>
-          <details>
-            <summary>Can I use my existing tools?</summary>
-            <p>
-              Bring Claude Code, Codex or a local model. Connect Jira and GitHub, and use Slack
-              through slackcli. See the
-              <a href="/docs/">documentation</a> for setup instructions.
-            </p>
-          </details>
-          <details>
-            <summary>What does it cost?</summary>
-            <p>
-              Spark Outpost is free. Connect your existing agent account or API key. Your provider’s
-              usage limits and charges apply.
-            </p>
-          </details>
-        </div>
-      </section>
-      <div data-partial="closing"></div>
+      <div data-partial="control"></div>
+      <div data-partial="tools"></div>
+      <div data-partial="around"></div>
+      <div data-partial="hosted"></div>
+      <div class="sunrise">
+        <canvas aria-hidden="true"></canvas>
+        <div data-partial="closing"></div>
+      </div>
     </main>
     <div data-partial="footer"></div>
   </body>

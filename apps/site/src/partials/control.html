@@ -1,0 +1,69 @@
+<section class="control wrap" id="inside" aria-labelledby="control-title">
+  <h2 id="control-title">You set the rules.<br /><em>Spark keeps the record.</em></h2>
+  <div class="cards">
+    <div class="card">
+      <h3>See who allowed what</h3>
+      <p>
+        What agents do in a chat is logged, and each entry is linked to the one before it, so an
+        edited entry shows. Export it whenever you need it.
+      </p>
+      <ol class="log">
+        <li>
+          <time>10:42</time><span>Claude Code edited <b>orders/retry.ts</b></span>
+        </li>
+        <li>
+          <time>10:44</time><span>Asked to run <b>pnpm db:migrate</b></span>
+        </li>
+        <li>
+          <time>10:45</time><span><b>Maya allowed it once</b>, from their phone</span>
+        </li>
+        <li><time>10:51</time><span>Codex ran the checkout tests</span></li>
+        <li><time>10:58</time><span>Opened a pull request</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Set rules for the whole company</h3>
+      <p>Put one file on each computer. People can’t loosen what it says.</p>
+      <pre tabindex="0" aria-label="Example managed-settings.json">
+{
+  "permissions": {
+    "deny": [
+      "Gh(pr merge)",
+      "Push(force)"
+    ],
+    "ask": [
+      "SecretFile(read)",
+      "WriteOutside"
+    ]
+  }
+}</pre>
+      <p class="file"><code>managed-settings.json</code></p>
+    </div>
+    <div class="card where">
+      <div>
+        <h3>Know where your code goes</h3>
+        <p>
+          Chats and settings stay on your Mac. Your AI provider gets your messages and what the
+          agent reads. With a local model, prompts stay with you too.
+        </p>
+        <a class="text-link" href="/security.html">Read the security page</a>
+      </div>
+      <div class="route">
+        <div class="place">
+          <b>Your Mac</b>
+          <ul>
+            <li>Code and worktrees</li>
+            <li>Chats and record</li>
+            <li>Keys, in the keychain</li>
+            <li>Local model, if you use one</li>
+          </ul>
+        </div>
+        <span class="crossing">only what the work needs</span>
+        <ul>
+          <li>Your AI provider</li>
+          <li>GitHub and other tools you connect</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

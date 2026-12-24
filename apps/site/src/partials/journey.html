@@ -1,0 +1,123 @@
+<section class="journey" id="tour" aria-labelledby="journey-title">
+  <div class="wrap">
+    <header>
+      <h2 id="journey-title">One ticket,<br /><em>start to finish.</em></h2>
+      <p class="lead">
+        Follow a bug from the tracker to a pull request. Drag the sun, or pick a step.
+      </p>
+    </header>
+    <div class="arc" aria-hidden="true">
+      <svg viewBox="0 0 1190 150">
+        <path d="M0 146Q595 -90 1190 146" />
+        <path data-trail />
+        <circle r="25" cx="99" cy="110" />
+      </svg>
+    </div>
+    <div class="stops" role="group" aria-label="Steps"></div>
+    <div class="stage" aria-live="polite">
+      <article data-step="Ticket">
+        <div class="say">
+          <h3>It starts with a ticket.</h3>
+          <p>
+            Pick one from Jira, Linear, GitHub or ServiceNow. Spark opens a chat with the details
+            already in it.
+          </p>
+        </div>
+        <div class="show">
+          <p class="line"><b>ACME-248</b> Retrying checkout creates two orders <span>Jira</span></p>
+          <p class="line">A customer retries after a timeout and is charged twice.</p>
+        </div>
+      </article>
+      <article data-step="Threads">
+        <div class="say">
+          <h3>The work splits up.</h3>
+          <p>
+            The lead agent hands out the pieces. Each gets its own branch, so nobody trips over
+            anyone.
+          </p>
+        </div>
+        <div class="show">
+          <p class="line"><b>Orders API</b> Claude Code <span class="ok">Working</span></p>
+          <p class="line"><b>Checkout UI</b> Codex <span class="ok">Working</span></p>
+          <p class="line">
+            <b>Regression tests</b> Claude Code <span>Held until Orders API reports</span>
+          </p>
+        </div>
+      </article>
+      <article data-step="Your answer">
+        <div class="say">
+          <h3>You get asked when it matters.</h3>
+          <p>
+            Answer from the app, the top of your screen or your phone. You choose how much each
+            agent may do alone.
+          </p>
+        </div>
+        <div class="show">
+          <p class="warn"><b>⚑ Orders API needs you</b></p>
+          <p class="line">Claude Code wants to run <code>pnpm db:migrate</code></p>
+          <div class="answers">
+            <button
+              type="button"
+              data-answer="Allowed once. The migration runs, and it’s recorded."
+            >
+              Allow once</button
+            ><button
+              type="button"
+              data-answer="Denied. The agent is told no and looks for another way."
+            >
+              Deny
+            </button>
+          </div>
+          <p class="reply" data-reply>Try either one.</p>
+        </div>
+      </article>
+      <article data-step="Second look">
+        <div class="say">
+          <h3>A different model checks it.</h3>
+          <p>
+            Before a thread reports back, another model reviews its code. Serious problems go back
+            for one round of fixes.
+          </p>
+        </div>
+        <div class="show">
+          <p class="line">
+            <b>Orders API</b> Checked by Codex <span class="ok">✓ No blocking problems</span>
+          </p>
+          <p class="line">
+            <b>Checkout UI</b> Checked by Claude <span class="ok">✓ Fixed 1, checked again</span>
+          </p>
+          <p class="line">
+            <b>Regression tests</b> Checking with Codex <span class="ok">◐ Working</span>
+          </p>
+        </div>
+      </article>
+      <article data-step="Pull request">
+        <div class="say">
+          <h3>You get a pull request.</h3>
+          <p>
+            It lists what the agent tested and what it didn’t. Spark can follow up on failing checks
+            and review comments. It never merges.
+          </p>
+        </div>
+        <div class="show">
+          <p class="line">
+            <b>Stop duplicate orders on retry</b> <span class="ok">✓ Ready to review</span>
+          </p>
+          <p class="line">Checks <span class="ok">✓ 14 passed</span></p>
+          <p class="line">Review comments <span class="ok">✓ 2 addressed</span></p>
+        </div>
+      </article>
+      <article data-step="Record">
+        <div class="say">
+          <h3>And a record of all of it.</h3>
+          <p>Who asked, who allowed it and what ran. Export it for your own review.</p>
+        </div>
+        <div class="show">
+          <p class="line"><b>10:44</b> Asked to run pnpm db:migrate</p>
+          <p class="line"><b>10:45</b> Maya allowed it once</p>
+          <p class="line"><b>10:58</b> Opened a pull request</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

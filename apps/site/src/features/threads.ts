@@ -59,7 +59,7 @@ function scenes(): Scene[] {
 
 function chatRow(chat: Thread): HTMLElement {
   const statusClass = chat.status.toLowerCase().replaceAll(' ', '-');
-  const row = el('li', `slice thread status-${statusClass}`);
+  const row = el('li', `slice status-${statusClass}`);
   const head = el('div', 'slice-head');
   head.append(
     el('strong', '', `↳ ${chat.name}`),
