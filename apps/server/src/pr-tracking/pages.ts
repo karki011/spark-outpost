@@ -10,9 +10,10 @@ export async function pages<T>(
   path: string,
   schema: z.ZodType<T>,
   action: string,
+  first?: readonly T[],
 ): Promise<T[]> {
-  const all: T[] = [];
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
+  const all: T[] = first ? [...first] : [];
+  for (let page = first ? 2 : 1; page <= MAX_PAGES; page += 1) {
     const list = await connection.get(
       `${path}?per_page=${GITHUB_PAGE_SIZE}&page=${page}`,
       z.array(schema),

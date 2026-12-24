@@ -232,6 +232,8 @@ const ADOPT = `ON CONFLICT ${PULL_KEY} DO UPDATE SET
     ELSE EXCLUDED.opened_run_id END,
   check_removed_id = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_removed_id ELSE gen_random_uuid() END,
   check_in = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_in END,
+  goal_generation = pr_watches.goal_generation + CASE WHEN pr_watches.conversation_id <> EXCLUDED.conversation_id
+    OR pr_watches.task_id IS DISTINCT FROM EXCLUDED.task_id THEN 1 ELSE 0 END,
   conversation_id = EXCLUDED.conversation_id, task_id = EXCLUDED.task_id,
   branch = EXCLUDED.branch, url = EXCLUDED.url, outside = EXCLUDED.outside,
   follow_up = EXCLUDED.follow_up, next_poll_at = now(), updated_at = now()`;
@@ -272,7 +274,8 @@ export async function trackPull(db: Queryable, target: TrackTarget): Promise<Tra
     `INSERT INTO pr_watches (id, workspace_id, conversation_id, task_id, host, owner, repo, number,
        url, branch, doing, draft, opened_via, opened_by, opened_run_id, outside, follow_up, title,
        base)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+     FROM pg_advisory_xact_lock_shared(hashtext('pr-goals:' || $2::uuid::text))
      ${ON_CONFLICT[target.via]}
      RETURNING *, (xmax = 0) AS inserted`,
     [
@@ -369,7 +372,7 @@ export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date |
        known_reviewers = $30, quiet_head = $31, merge_round_for = $32,
        pull_created_at = COALESCE($33, pull_created_at), merged_at = COALESCE($34, merged_at),
        updated_at = now()
-     WHERE id = $1 AND rounds <= $8 RETURNING *`,
+     WHERE id = $1 AND rounds <= $8 AND conversation_id=$38 AND task_id IS NOT DISTINCT FROM $39 RETURNING *`,
     [
       pull.id,
       pull.phase,
@@ -408,6 +411,8 @@ export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date |
       pull.gatewayGeneration ?? '0',
       retryAt,
       pull.goalGeneration ?? '0',
+      pull.conversationId,
+      pull.taskId,
     ],
   );
   const row = result.rows[0];

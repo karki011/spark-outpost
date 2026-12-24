@@ -199,7 +199,12 @@ export async function updateProfile(
   update: UpdateProfileRequest,
 ): Promise<void> {
   if (update.prGoalEdit || update.prFollowUpBots) {
-    return withTransaction(db, (client) => writeProfile(client, workspaceId, update));
+    return withTransaction(db, async (client) => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('pr-goals:' || $1::uuid::text))", [
+        workspaceId,
+      ]);
+      await writeProfile(client, workspaceId, update);
+    });
   }
   return writeProfile(db, workspaceId, update);
 }

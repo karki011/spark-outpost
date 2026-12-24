@@ -1,17 +1,25 @@
+import { randomUUID } from 'node:crypto';
+import { createConversation } from '../src/persistence/conversations.ts';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { feedbackFor } from '../src/persistence/pr-watches.ts';
 import { startRoundWith } from '../src/pr-follow-up/deps.ts';
-import { savePull } from '../src/persistence/tracked-pulls.ts';
+import { savePull, trackPull } from '../src/persistence/tracked-pulls.ts';
 import { readScheduledPull, checkPullSchedules, editCheck } from '../src/pr-tracking/check-ins.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import { watchView } from '../src/pr-follow-up/view.ts';
 import { pollWatch } from '../src/pr-follow-up/poller.ts';
 import { QUIET_LINE } from '../src/pr-follow-up/rounds.ts';
 import type { Worker } from '../src/workflow/worker.ts';
-import { fakeFeedbackGitHub, type FakeFeedbackGitHub } from './fake-github-feedback.ts';
+import { trackOpenPull } from '../src/pr-tracking/status.ts';
+import { prFollowUpSettings } from '../src/persistence/pr-settings.ts';
+import {
+  fakeConnection,
+  fakeFeedbackGitHub,
+  type FakeFeedbackGitHub,
+} from './fake-github-feedback.ts';
 import {
   current,
   finishedRun,
@@ -230,6 +238,27 @@ describe('PR goals', { timeout: 60_000 }, () => {
     expect((await t.db.query('SELECT id FROM runs WHERE id=$1', [id])).rowCount).toBe(0);
     expect((await current(t, pull.watch)).rounds).toBe(0);
   });
+  it('rejects a prior owner when a new chat adopts a watch', async () => {
+    const previous = await current(t, pull.watch);
+    const successor = await createConversation(t.db, t.workspaceId, randomUUID());
+    const tracked = await trackPull(t.db, {
+      ...previous,
+      conversationId: successor.id,
+      taskId: null,
+      via: 'adopted',
+      by: null,
+      runId: null,
+      followUp: false,
+    });
+    expect(tracked?.pull.goalGeneration).not.toBe(previous.goalGeneration);
+    await expect(startRoundWith(t.db, previous, 'Old owner', { provider: 'fake' })).rejects.toThrow(
+      'goal changed',
+    );
+    const late = await savePull(t.db, { ...previous, nextPollAt: new Date(Date.now() + 86400000) });
+    expect(late.conversationId).toBe(successor.id);
+    expect(late.nextPollAt).toEqual(tracked?.pull.nextPollAt);
+    expect(late.followUp).toBe(false);
+  });
   it('invalidates an in-flight poll of a closed PR that reopens under a new goal', async () => {
     green();
     await t.db.query("UPDATE pr_watches SET pr_state='closed',phase='done' WHERE id=$1", [
@@ -249,6 +278,39 @@ describe('PR goals', { timeout: 60_000 }, () => {
     });
     expect(reopened.goalGeneration).not.toBe(closed.goalGeneration);
     expect(reopened.cleanSince).toBeNull();
+  });
+  it('keeps the check observation on page two failure and skips extra pages without a score goal', async () => {
+    green();
+    const seen = await poll();
+    const request = fake.request;
+    let attempted = 0;
+    fake.request = async (...args) => {
+      if (args[1].includes('/reviews?') && args[1].includes('&page=2')) {
+        attempted++;
+        throw new Error('page two failed');
+      }
+      return request(...args);
+    };
+    fake.pull.reviews = Array.from({ length: 100 }, (_, i) => ({
+      id: i + 1,
+      user: rabbit,
+      state: 'COMMENTED',
+      body: 'Score: 5/5',
+      commit_id: pull.sha,
+    }));
+    const settings = await prFollowUpSettings(t.db, t.workspaceId);
+    const connection = fakeConnection(fake);
+    expect((await trackOpenPull(connection, seen, settings, null)).checks).toBe('passing');
+    expect(attempted).toBe(0);
+    const guarded = await trackOpenPull(
+      connection,
+      seen,
+      { ...settings, bots: new Set([rabbit.login]), goals: { [target]: { score, cap: null } } },
+      null,
+    );
+    expect(attempted).toBe(1);
+    expect(guarded.checks).toBe('passing');
+    expect(guarded.details.goal?.score?.actual).toBeNull();
   });
   it('rejects stale results and reads later reviews in a scheduled check', async () => {
     green();

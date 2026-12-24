@@ -15,10 +15,20 @@ import { MAX_REVIEWS } from '../pr-tracking/pages.ts';
 import { noteKind } from './prompt.ts';
 
 export function scoreOf(body: string) {
+  let fence = '';
   const score = body
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/^(?: {4}| {0,3}\t).*$/gm, '')
-    .replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|(?![\s\S]))/gm, '')
+    .split(/\r?\n/)
+    .filter((line) => {
+      if (/^(?: {4}| {0,3}\t)/.test(line)) return false;
+      const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+      if (!match) return !fence;
+      const delimiter = match[1]!;
+      if (!fence) fence = delimiter;
+      else if (delimiter.startsWith(fence) && !match[2]!.trim()) fence = '';
+      return false;
+    })
+    .join('\n')
     .replace(/<\/?(?:b|strong|h[1-6])>/gi, '')
     .match(
       /^[ \t#*_]*(?:(?:confidence|review|overall)\s+)?score[ \t:*_-]*([0-5])\s*\/\s*5(?!\d|\.\d)/im,

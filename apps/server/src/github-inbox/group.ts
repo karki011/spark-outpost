@@ -115,7 +115,7 @@ export function strongest<T extends InboxPull & { host?: string }>(pulls: readon
     const known = byId.get(pull.id);
     if (!known || weight(pull) > weight(known)) byId.set(pull.id, pull);
     else if (
-      known.scoreUnavailable &&
+      (known.scoreUnavailable || (!known.scores && pull.scores)) &&
       !pull.scoreUnavailable &&
       known.mine &&
       pull.mine &&

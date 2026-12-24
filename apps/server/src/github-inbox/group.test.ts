@@ -253,6 +253,10 @@ it('keeps an unavailable previous score blocked until another connection verifie
     score: { actual: 5, unavailable: true },
   });
   const fresh = { ...stale, scoreUnavailable: false, scores: { judge: 4 } };
+  const skipped: typeof stale = { ...stale, scores: undefined, scoreUnavailable: false };
+  expect(strongest([skipped, fresh])[0]?.scores).toEqual({ judge: 4 });
+  expect(strongest([fresh, skipped])[0]?.scores).toEqual({ judge: 4 });
+  expect(strongest([skipped, { ...fresh, headSha: OTHER }])[0]?.scores).toBeUndefined();
   expect(strongest([stale, fresh])[0]).toMatchObject({
     scoreUnavailable: false,
     scores: { judge: 4 },

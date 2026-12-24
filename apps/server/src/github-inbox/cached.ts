@@ -42,7 +42,7 @@ export async function cachedPulls(
   const repoIds = new Map<string, number>();
   const pulls = parsed.data.items.map(({ repoId, ...pull }) => {
     if (repoId !== null) repoIds.set(repoKey(pull.host, pull.repo), repoId);
-    return pull;
+    return { ...pull, scoreUnavailable: true };
   });
   return { inbox: parsed.data, pulls, repoIds };
 }

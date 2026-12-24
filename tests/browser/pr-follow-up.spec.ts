@@ -194,9 +194,18 @@ test('a repository goal can be replaced for one PR and restored', async ({ page 
   await page.getByRole('button', { name: 'Save goal' }).click();
   await override;
   expect((await profile(page)).prGoals['github.com/acme/widgets#7'].cap).toBe(2);
+  const expectInherited = async () => {
+    const goals = (await profile(page)).prGoals;
+    expect(goals['github.com/acme/widgets#7']).toBeUndefined();
+    expect(goals['github.com/acme/widgets']).toEqual({
+      score: { bot: 'testbot[bot]', minimum: 5 },
+      cap: 3,
+    });
+  };
   const reset = saved(page);
   await page.getByRole('button', { name: 'Use repository goal' }).click();
   await reset;
+  await expectInherited();
   await expect(page.getByLabel('Round limit')).toHaveValue('3');
   const same = saved(page);
   await page.getByRole('button', { name: 'Save goal' }).click();
@@ -204,6 +213,7 @@ test('a repository goal can be replaced for one PR and restored', async ({ page 
   const restore = saved(page);
   await page.getByRole('button', { name: 'Use repository goal' }).click();
   await restore;
+  await expectInherited();
   await expect(page.getByLabel('Round limit')).toHaveValue('3');
   await expect(page.getByRole('button', { name: 'Minimum score' })).toBeVisible();
 });

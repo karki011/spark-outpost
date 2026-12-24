@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { githubInboxSchema, type GithubInbox } from '@spark-outpost/contracts';
+import { cachedPulls } from '../src/github-inbox/cached.ts';
+import { decorate } from '../src/github-inbox/load.ts';
+import { gitHubDeps } from './pr-tracking-support.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
@@ -230,6 +233,22 @@ it('applies a repository score to own PRs even without a chat', async () => {
   expect(itemOf(fresh, 51)).toMatchObject({
     group: 'waiting',
     ready: { blockers: ['score'], score: { actual: null } },
+  });
+  const deps = gitHubDeps(t, github, secrets);
+  const stored = {
+    ...fresh,
+    items: [
+      { ...itemOf(fresh, 52)!, host: 'github.com', repoId: null, scores: { 'judge[bot]': 5 } },
+    ],
+  };
+  await t.db.query(
+    "INSERT INTO github_inbox_cache(workspace_id,scope,snapshot) VALUES($1,'saved',$2) ON CONFLICT(workspace_id) DO UPDATE SET scope=EXCLUDED.scope,snapshot=EXCLUDED.snapshot",
+    [t.workspaceId, JSON.stringify(stored)],
+  );
+  const saved = await cachedPulls(deps, 'saved', fresh.windowDays);
+  expect((await decorate(deps, saved!, []))[0]).toMatchObject({
+    group: 'waiting',
+    ready: { score: { actual: 5, unavailable: true } },
   });
   github.github.searchFailure = { status: 503, message: 'Unavailable' };
   expect(itemOf(await inbox(), 52)).toMatchObject({

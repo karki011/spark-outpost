@@ -313,12 +313,18 @@ export async function readResolved(
   return resolved;
 }
 
-export function readReviews(connection: GitHubConnection, repo: RepoRef, number: number) {
+export function readReviews(
+  connection: GitHubConnection,
+  repo: RepoRef,
+  number: number,
+  first?: Discussion['reviews'],
+) {
   return pages(
     connection,
     repoPath(repo) + '/pulls/' + number + '/reviews',
     reviewSchema,
     'reading reviews',
+    first,
   );
 }
 
@@ -330,7 +336,7 @@ export async function readDiscussion(
   const pull = `${repoPath(repo)}/pulls/${number}`;
   const page = `?per_page=${GITHUB_PAGE_SIZE}`;
   const [reviews, inline, issue] = await Promise.all([
-    readReviews(connection, repo, number),
+    connection.get(`${pull}/reviews${page}`, z.array(reviewSchema), 'reading reviews'),
     connection.get(`${pull}/comments${page}`, z.array(inlineSchema), 'reading review comments'),
     connection.get(
       `${repoPath(repo)}/issues/${number}/comments${page}`,

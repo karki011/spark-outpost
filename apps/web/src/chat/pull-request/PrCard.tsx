@@ -67,6 +67,8 @@ const closingKey = (watch: PrWatch) =>
   ':closing:' +
   watch.headSha +
   ':' +
+  watch.rounds +
+  ':' +
   (watch.closing?.ready ? 'ready' : watch.closing?.capped ? 'cap' : 'score');
 
 function PrRowItem({
