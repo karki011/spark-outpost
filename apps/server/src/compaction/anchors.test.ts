@@ -175,6 +175,15 @@ describe('extractAnchors', () => {
 });
 
 describe('withInheritedAnchors', () => {
+  it('counts recent repeats toward current files, leaving room for unique earlier files', () => {
+    const files = Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => 'now/' + i + '.ts');
+    const current = extractAnchors(files);
+    const unique = Array.from({ length: 10 }, (_, i) => 'before/' + i + '.ts');
+    const earlier = extractAnchors([...unique, ...files.slice(-16)]);
+    const merged = withInheritedAnchors(current, earlier);
+    expect(merged.file).toEqual([...current.file.slice(0, 20), ...unique.reverse()]);
+  });
+
   it('preserves a repeated file even when it would fall just outside the fresh slice', () => {
     const files = Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => 'now/' + i + '.ts');
     const combined = withInheritedAnchors(

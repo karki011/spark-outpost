@@ -229,14 +229,16 @@ export function withInheritedAnchors(current: Anchors, inherited: Anchors): Anch
     const limit = ANCHOR_LIMITS[kind];
     const fresh = current[kind];
     const earlier = inherited[kind];
-    const repeated = fresh.filter((value) => earlier.includes(value));
-    const carried = earlier.filter((value) => !fresh.includes(value));
-    const keep = new Set([...repeated, ...carried].slice(0, Math.ceil(limit / 3)));
-    for (const value of [...fresh, ...carried]) {
+    const recent = fresh.slice(0, limit - Math.ceil(limit / 3));
+    const keep = new Set(recent);
+    for (const value of [...earlier, ...fresh]) {
       if (keep.size === limit) break;
       keep.add(value);
     }
-    combined[kind] = [...fresh, ...carried].filter((value) => keep.has(value));
+    combined[kind] = [
+      ...fresh.filter((value) => keep.has(value)),
+      ...earlier.filter((value) => keep.has(value) && !fresh.includes(value)),
+    ];
   }
   return combined;
 }
