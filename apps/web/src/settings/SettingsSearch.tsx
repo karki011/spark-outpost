@@ -37,7 +37,6 @@ export function SettingsSearch({ sections, query, onQuery, onChoose }: SettingsS
   }, [listed, listId, activeIndex]);
 
   const choose = (match: Match) => {
-    onQuery('');
     setActive(0);
     onChoose(match);
     if (!match.row) input.current?.focus();

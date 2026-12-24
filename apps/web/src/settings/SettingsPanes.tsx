@@ -80,6 +80,7 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
           onQuery={setQuery}
           onChoose={(match) => {
             if (match.section === 'memory') openMemoryPage();
+            else setQuery('');
             if (match.row) requestSettingFocus(match.row);
             else clearSettingFocus();
             if (match.section !== 'memory') onSection(match.section);
