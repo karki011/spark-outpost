@@ -97,3 +97,32 @@ test('closing while waiting cancels the request without sending to the main chat
   await expect(box).toBeHidden();
   await expect(draft).toHaveValue('Save this');
 });
+
+test('resize from the bottom left, fit the pane, and reset without losing the question', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: /^Chat actions/ }).click();
+  await page.getByRole('menuitem', { name: /Ask aside/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Ask aside' });
+  const box = panel.getByRole('textbox');
+  await box.fill('Keep my question');
+  const grip = panel.getByRole('button', { name: 'Resize side chat' });
+  const before = (await panel.boundingBox())!;
+  const handle = (await grip.boundingBox())!;
+  await page.mouse.move(handle.x + 12, handle.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(handle.x - 108, handle.y + 132, { steps: 5 });
+  await page.mouse.up();
+  const after = (await panel.boundingBox())!;
+  expect(after.width).toBeCloseTo(before.width + 120, 0);
+  expect(after.height).toBeCloseTo(before.height + 120, 0);
+  expect(after.x + after.width).toBeCloseTo(before.x + before.width, 0);
+  await grip.press('ArrowRight');
+  expect((await panel.boundingBox())!.width).toBeCloseTo(after.width - 24, 0);
+  await grip.press('Enter');
+  expect(await panel.boundingBox()).toEqual(before);
+  await grip.press('ArrowLeft');
+  await page.setViewportSize({ width: 390, height: 600 });
+  await expect(panel).toBeInViewport({ ratio: 0.99 });
+  await expect(box).toHaveValue('Keep my question');
+});

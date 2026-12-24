@@ -11,6 +11,7 @@ import { MAC } from '../../ui/shortcuts.ts';
 import { ChatPlusIcon, XIcon } from '../../ui/icons.tsx';
 import { usePaneFocused } from '../split/chat-pane.ts';
 import type { QuotesState } from '../quotes/use-quotes.ts';
+import { AsideResize } from './AsideResize.tsx';
 import './aside.css';
 
 export interface AsideSource {
@@ -87,6 +88,7 @@ function Aside({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const current = useRef<AbortController | null>(null);
+  const panel = useRef<HTMLElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -133,6 +135,7 @@ function Aside({
   }
   return (
     <section
+      ref={panel}
       role="dialog"
       aria-label="Ask aside"
       className="ask-aside"
@@ -221,6 +224,7 @@ function Aside({
           </button>
         )}
       </form>
+      <AsideResize panel={panel} />
     </section>
   );
 }

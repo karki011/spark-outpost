@@ -2,14 +2,19 @@
   position: absolute;
   top: calc(100% + var(--space-2));
   right: var(--space-2);
-  width: min(400px, calc(100% - var(--space-4)));
-  max-height: min(65dvh, 560px);
+  width: 400px;
+  min-width: min(300px, calc(100% - var(--space-4)));
+  max-width: calc(100% - var(--space-4));
+  min-height: min(200px, 65dvh);
+  max-height: min(80dvh, calc(100dvh - 104px));
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  border: 1px solid var(--line-strong);
+
   border-radius: var(--r);
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--text) 12%, transparent);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 6%),
+    0 8px 28px rgb(0 0 0 / 10%);
   font-size: 14px;
   text-align: left;
   white-space: normal;
@@ -33,6 +38,7 @@
   font-size: 12px;
 }
 .aside-log {
+  flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 var(--space-4);
@@ -57,6 +63,7 @@
 .ask-aside form {
   border-top: 1px solid var(--line);
   align-items: flex-end;
+  padding-left: var(--space-6);
 }
 .ask-aside textarea {
   flex: 1;
@@ -66,4 +73,25 @@
   color: inherit;
   font: inherit;
   border: none;
+}
+
+.ask-aside .aside-resize {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  padding-inline: 0;
+  cursor: nesw-resize;
+  touch-action: none;
+  user-select: none;
+  color: var(--muted);
+}
+.aside-resize svg {
+  pointer-events: none;
+  opacity: 0.65;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .ask-aside {
+    outline: 1px solid currentColor;
+  }
 }
