@@ -62,8 +62,11 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     expect(req.headers.authorization).toBe('Bearer ' + token);
     await expect.poll(due).toEqual([1, 2, 3]);
     const watch = (await duePulls(db, new Date())).find((pull) => pull.number === 1)!;
-    const started = Promise.withResolvers<void>();
-    const held = Promise.withResolvers<null>();
+    let started = false;
+    let release = () => {};
+    const held = new Promise<null>((resolve) => {
+      release = () => resolve(null);
+    });
     const deps = {
       db,
       github: {
@@ -76,19 +79,19 @@ it('reconciles only eligible watches, batches related events, rejects replays an
       },
       branchPrefix: 'spark',
       connect: () => {
-        started.resolve();
-        return held.promise;
+        started = true;
+        return held;
       },
     };
     const running = pollWatch(deps, watch);
-    await started.promise;
+    await expect.poll(() => started).toBe(true);
     ws.send(JSON.stringify({ repoId: '42', numbers: [1], delivery: 'e'.repeat(64) }));
     try {
       await expect
         .poll(async () => (await pullById(db, watch.id))?.gatewayGeneration)
         .not.toBe(watch.gatewayGeneration);
     } finally {
-      held.resolve(null);
+      release();
     }
     const saved = await running;
     expect(await due()).toContain(1);
@@ -122,7 +125,17 @@ it('reconciles only eligible watches, batches related events, rejects replays an
       .poll(async () => (await pullById(db, watch.id))?.gatewayGeneration)
       .not.toBe(afterReset?.gatewayGeneration);
     expect((await pullById(db, watch.id))?.nextPollAt.getTime()).toBe(reset * 1000);
-    await pollWatch(deps, (await pullById(db, watch.id))!);
+    const restarted = await pollWatch(deps, afterReset!);
+    expect(restarted.nextPollAt.getTime()).toBe(reset * 1000);
+    const stored = await db.query<{ gateway_defer_until: Date }>(
+      'SELECT gateway_defer_until FROM pr_watches WHERE id=$1',
+      [watch.id],
+    );
+    expect(stored.rows[0]?.gateway_defer_until.getTime()).toBe(reset * 1000);
+    await db.query(
+      "UPDATE pr_watches SET gateway_defer_until=now()-interval '1 second' WHERE id=$1",
+      [watch.id],
+    );
     await defer();
     const socket: WebSocket = ws;
     const one = { repoId: '42', delivery: 'a'.repeat(64), numbers: [1] };
