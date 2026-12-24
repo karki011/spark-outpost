@@ -217,6 +217,19 @@ describe('PR goals', { timeout: 60_000 }, () => {
       );
     },
   );
+  it('rolls back the run if recording the round fails before commit', async () => {
+    const before = await current(t, pull.watch);
+    let id = '';
+    await expect(
+      startRoundWith(t.db, before, 'Round 1', { provider: 'fake' }, async (client, runId) => {
+        id = runId;
+        await savePull(client, { ...before, rounds: 1, roundRunId: runId, phase: 'fixing' });
+        throw new Error('write interrupted');
+      }),
+    ).rejects.toThrow('write interrupted');
+    expect((await t.db.query('SELECT id FROM runs WHERE id=$1', [id])).rowCount).toBe(0);
+    expect((await current(t, pull.watch)).rounds).toBe(0);
+  });
   it('invalidates an in-flight poll of a closed PR that reopens under a new goal', async () => {
     green();
     await t.db.query("UPDATE pr_watches SET pr_state='closed',phase='done' WHERE id=$1", [

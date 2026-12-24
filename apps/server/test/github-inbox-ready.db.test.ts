@@ -200,6 +200,14 @@ it('applies a repository score to own PRs even without a chat', async () => {
       { user: { login: 'judge[bot]' }, state: 'COMMENTED', commit_id: SHA, body: 'Score: 4/5' },
     ],
   });
+  const passing = {
+    user: { login: 'judge[bot]' },
+    state: 'COMMENTED',
+    commit_id: SHA,
+    body: 'Score: 5/5',
+  };
+  pull(54, { reviews: [passing, { ...passing, state: 'DISMISSED' }] });
+  pull(55, { reviews: Array.from({ length: 500 }, () => passing) });
   expect(itemOf(await inbox(), 53)?.group).toBe('ready_to_merge');
   await request(app)
     .patch('/api/profile')
@@ -215,10 +223,17 @@ it('applies a repository score to own PRs even without a chat', async () => {
     .expect(200);
   const read = await request(app).get('/api/github/inbox').set(LOCAL_HEADERS).expect(200);
   const fresh = githubInboxSchema.parse(read.body);
+  expect(itemOf(fresh, 54)?.ready?.score?.actual).toBeNull();
+  expect(itemOf(fresh, 55)?.ready?.score?.actual).toBeNull();
   expect(itemOf(fresh, 52)?.group).toBe('ready_to_merge');
   expect(itemOf(fresh, 53)?.ready?.score?.actual).toBe(4);
   expect(itemOf(fresh, 51)).toMatchObject({
     group: 'waiting',
     ready: { blockers: ['score'], score: { actual: null } },
+  });
+  github.github.searchFailure = { status: 503, message: 'Unavailable' };
+  expect(itemOf(await inbox(), 52)).toMatchObject({
+    group: 'waiting',
+    ready: { score: { actual: 5, unavailable: true } },
   });
 });

@@ -2,7 +2,7 @@ import { goalFor, type PrGoals } from '@spark-outpost/contracts';
 import { readReviews } from '../pr-tracking/details.ts';
 import { MAX_REVIEWS } from '../pr-tracking/pages.ts';
 import { GitHubApiError, type GitHubConnection } from '../ship/github/connection.ts';
-import { headScore, scoreOf } from '../pr-follow-up/goals.ts';
+import { headScore } from '../pr-follow-up/goals.ts';
 import { z } from 'zod';
 import type { PullRequestChecks } from '@spark-outpost/contracts';
 
@@ -70,7 +70,7 @@ interface SearchPage {
 }
 
 const pullFields = (scores: boolean) =>
-  `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { ${scores ? 'pageInfo { hasNextPage }' : ''} nodes { state ${scores ? 'body commit { oid }' : ''} author { __typename login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
+  `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { ${scores ? 'pageInfo { hasNextPage }' : ''} nodes { state author { __typename login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
 
 const safeRepo = (repo: InboxRepo) => SAFE_NAME.test(repo.owner) && SAFE_NAME.test(repo.name);
 
@@ -242,8 +242,6 @@ const pullNodeSchema = z.object({
     z.object({
       state: z.string(),
       author: loginOf,
-      body: z.string().nullish(),
-      commit: z.object({ oid: z.string() }).nullish(),
     }),
   ),
   viewerLatestReview: z.object({ state: z.string() }).nullable().catch(null),
@@ -320,22 +318,6 @@ function toFound(node: PullNode, part: InboxPart): FoundPull {
       (request) => request.requestedReviewer?.login ?? [],
     ),
     moreReviews: node.latestReviews?.pageInfo?.hasNextPage,
-    scores: Object.fromEntries(
-      present(node.latestReviews?.nodes).flatMap((r) => {
-        if (
-          !r.author ||
-          r.commit?.oid !== node.headRefOid ||
-          r.state === 'DISMISSED' ||
-          r.state === 'PENDING'
-        )
-          return [];
-        const score = scoreOf(r.body ?? '');
-        const login =
-          r.author.login.toLowerCase() +
-          (r.author.__typename === 'Bot' && !r.author.login.endsWith('[bot]') ? '[bot]' : '');
-        return score === null ? [] : [[login, score]];
-      }),
-    ),
     reviews: present(node.latestReviews?.nodes).flatMap((review) =>
       review.author ? [{ login: review.author.login, state: review.state }] : [],
     ),

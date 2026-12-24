@@ -63,7 +63,11 @@ function PrRow(props: PrRowProps) {
 }
 
 const closingKey = (watch: PrWatch) =>
-  watch.id + ':closing:' + watch.headSha + ':' + watch.closing?.ready;
+  watch.id +
+  ':closing:' +
+  watch.headSha +
+  ':' +
+  (watch.closing?.ready ? 'ready' : watch.closing?.capped ? 'cap' : 'score');
 
 function PrRowItem({
   watch,

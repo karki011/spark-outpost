@@ -1,6 +1,6 @@
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
-import { sendUserMessage } from '../src/persistence/conversations.ts';
+import { sendUserMessage, sendInTransaction } from '../src/persistence/conversations.ts';
 import {
   getWatch,
   watchPullRequest,
@@ -112,9 +112,9 @@ export function followUpDeps(t: TestDb, fake: FakeFeedbackGitHub, rounds: RoundC
     },
     branchPrefix: 'spark',
     connect: async () => fakeConnection(fake),
-    startRound: async (watch, content) => {
-      const sent = await sendUserMessage(
-        t.db,
+    startRound: async (watch, content, client) => {
+      const sent = await sendInTransaction(
+        client,
         watch.conversationId,
         { id: randomUUID(), content, source: 'pr_follow_up' },
         { provider: 'fake' },

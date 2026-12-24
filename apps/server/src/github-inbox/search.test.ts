@@ -284,26 +284,12 @@ describe('the inbox query', () => {
   });
 });
 
-it('requests review text only for score goals on my PRs, keeping only head scores', () => {
-  expect(globalQuery('mine', '2026-01-01', null, true)).toContain('body commit { oid }');
-  expect(globalQuery('mine', '2026-01-01')).not.toContain('body commit { oid }');
-  expect(globalQuery('review', '2026-01-01', null, true)).not.toContain('body commit { oid }');
-  const score = (login: string, oid: string) => ({
-    state: 'COMMENTED',
-    author: { login, __typename: 'Bot' },
-    commit: { oid },
-    body: '### Confidence Score: 4/5',
-  });
-  const pull = node({
-    latestReviews: {
-      nodes: [
-        score('current', HEAD),
-        score('older', 'b'.repeat(40)),
-        { ...score('gone', HEAD), state: 'DISMISSED' },
-      ],
-    },
-  });
-  expect(parseInboxPage(page([], [pull]), 'mine').pulls[0]?.scores).toEqual({ 'current[bot]': 4 });
+it('requests reviewer pagination only for own score goals and leaves scoring to history', () => {
+  const field = 'latestReviews(first: 20) { pageInfo';
+  expect(globalQuery('mine', '2026-01-01', null, true)).toContain(field);
+  expect(globalQuery('mine', '2026-01-01')).not.toContain(field);
+  expect(globalQuery('review', '2026-01-01', null, true)).not.toContain(field);
+  expect(globalQuery('mine', '2026-01-01', null, true)).not.toContain('body commit');
 });
 
 it('recovers a current-head score hidden by a delayed review of an older commit', async () => {

@@ -23,7 +23,7 @@ function searchIn(query: string, alias: string): Search | null {
   const after = paging?.[2] ? (JSON.parse(paging[2]) as string) : null;
   return {
     repos,
-    scores: query.includes('body commit { oid }'),
+    scores: query.includes('latestReviews(first: 20) { pageInfo'),
     since: /updated:>=(\S+)/.exec(text)?.[1] ?? '',
     first: Number(paging?.[1] ?? 100),
     offset: after === null ? 0 : Number(after.replace('cursor-', '')),
@@ -89,7 +89,6 @@ function node(pull: FakePull, login: string, scores: boolean) {
     latestReviews: {
       ...(scores ? { pageInfo: { hasNextPage: (pull.reviews?.length ?? 0) > 20 } } : {}),
       nodes: (pull.reviews ?? []).slice(0, 20).map((review) => ({
-        ...(scores ? { body: review.body, commit: { oid: review.commit_id } } : {}),
         state: review.state,
         author: { login: review.user.login },
       })),

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SPARK_ACTION_OPTION, type PrWatch } from '@spark-outpost/contracts';
-import { feedbackFor, insertFeedback } from '../src/persistence/pr-watches.ts';
+import { feedbackFor, insertFeedback, saveWatch } from '../src/persistence/pr-watches.ts';
 import { pollDue, pollWatch } from '../src/pr-follow-up/poller.ts';
 import type { Worker } from '../src/workflow/worker.ts';
 import { fakeFeedbackGitHub } from './fake-github-feedback.ts';
@@ -460,7 +460,15 @@ describe('Spark tools for PR follow-up', { timeout: 60_000 }, () => {
       items: [{ label: 'F1', author: 'mallory' }],
     });
     expect(card.payload.sparkResult).toMatchObject({ state: 'done', output: { queued: ['F1'] } });
-    expect((await current(t, pull.watch)).requested).toBe(true);
+    const requested = await current(t, pull.watch);
+    expect(requested.requested).toBe(true);
+    const stale = await saveWatch(t.db, {
+      ...pull.watch,
+      requested: false,
+      nextPollAt: new Date(Date.now() + 60_000),
+    });
+    expect(stale.requested).toBe(true);
+    expect(stale.nextPollAt).toEqual(requested.nextPollAt);
     const states = (await feedbackFor(t.db, pull.watch.id)).map((item) => item.state);
     expect(states).toEqual(['queued', 'needs_user']);
 

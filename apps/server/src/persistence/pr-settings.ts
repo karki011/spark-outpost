@@ -90,11 +90,11 @@ export async function saveGoal(
 export class GoalChanged extends Error {}
 export async function requireCurrentGoal(
   db: Queryable,
-  watch: { id: string; goalGeneration?: string },
+  watch: { id: string; goalGeneration?: string; rounds?: number },
 ) {
   const result = await db.query(
-    'SELECT 1 FROM pr_watches WHERE id=$1 AND goal_generation=$2 FOR UPDATE',
-    [watch.id, watch.goalGeneration ?? '0'],
+    'SELECT 1 FROM pr_watches WHERE id=$1 AND goal_generation=$2 AND ($3::int IS NULL OR rounds=$3) FOR UPDATE',
+    [watch.id, watch.goalGeneration ?? '0', watch.rounds ?? null],
   );
   if (!result.rowCount) throw new GoalChanged('Follow-up goal changed. Rechecking.');
 }

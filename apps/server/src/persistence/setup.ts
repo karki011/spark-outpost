@@ -32,7 +32,7 @@ import {
 import { effectiveAcpV2 } from './acp-v2-settings.ts';
 import { listAdvisors } from './advisors.ts';
 import { hasReadyCustomAgent } from './custom-agents.ts';
-import type { Queryable } from './db.ts';
+import { withTransaction, type Db, type Queryable } from './db.ts';
 import { defaultProblem, profileDefault, saveDefaultAgent } from './default-agent.ts';
 import { ensureProfile, type ProfileRow } from './profile-row.ts';
 
@@ -193,6 +193,17 @@ function assertThresholds(profile: ProfileRow, update: UpdateProfileRequest): vo
 }
 
 export async function updateProfile(
+  db: Db,
+  workspaceId: string,
+  update: UpdateProfileRequest,
+): Promise<void> {
+  if (update.prGoalEdit || update.prFollowUpBots) {
+    return withTransaction(db, (client) => writeProfile(client, workspaceId, update));
+  }
+  return writeProfile(db, workspaceId, update);
+}
+
+async function writeProfile(
   db: Queryable,
   workspaceId: string,
   update: UpdateProfileRequest,

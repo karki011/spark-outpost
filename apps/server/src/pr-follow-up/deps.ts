@@ -1,7 +1,7 @@
 import type { IntakeDeps } from '../advisor/jev-types.ts';
 import { gatedChatTarget } from '../api/run-target.ts';
 import { sendInTransaction, type RunTarget } from '../persistence/conversations.ts';
-import { withTransaction, type Db } from '../persistence/db.ts';
+import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { isSettledThread } from '../persistence/thread-settle.ts';
 import { requireCurrentGoal } from '../persistence/pr-settings.ts';
@@ -18,7 +18,7 @@ export interface FollowUpDeps {
   branchPrefix: string;
   jev?: IntakeDeps | null;
   connect?: (workspaceId: string, host: string) => Promise<GitHubConnection | null>;
-  startRound?: (watch: Watch, content: string) => Promise<string>;
+  startRound?: (watch: Watch, content: string, client: DbClient) => Promise<string>;
   prepareCheckout?: (from: string, copy: string) => Promise<unknown>;
   now?: () => Date;
   signal?: AbortSignal;
@@ -45,11 +45,14 @@ export function roundResumeKey(watchId: string): string {
   return `pr-follow-up:${watchId}`;
 }
 
+type RecordStart = (client: DbClient, runId: string) => Promise<void>;
+
 export async function startRoundWith(
   db: Db,
   watch: Pick<Watch, 'id' | 'conversationId' | 'goalGeneration'>,
   content: string,
   target: RunTarget,
+  record?: RecordStart,
 ): Promise<string> {
   return withTransaction(db, async (client) => {
     await lockChat(client, watch.conversationId);
@@ -65,24 +68,40 @@ export async function startRoundWith(
       sent.run.id,
       JSON.stringify({ resumeKey: roundResumeKey(watch.id) }),
     ]);
+    await record?.(client, sent.run.id);
     return sent.run.id;
   });
 }
 
 export const FOLLOW_UP_ROLE = 'PR follow-up rounds';
 
-export async function sendRoundMessage(db: Db, watch: Watch, content: string): Promise<string> {
+export async function sendRoundMessage(
+  db: Db,
+  watch: Watch,
+  content: string,
+  record?: RecordStart,
+): Promise<string> {
   const target = await gatedChatTarget(
     { db, workspaceId: watch.workspaceId },
     watch.conversationId,
     FOLLOW_UP_ROLE,
   );
   const level = target.level === 'full-auto' ? 'hands-off' : (target.level ?? null);
-  return startRoundWith(db, watch, content, { ...target, level });
+  return startRoundWith(db, watch, content, { ...target, level }, record);
 }
 
-export async function startRoundRun(deps: FollowUpDeps, watch: Watch, content: string) {
-  if (!deps.startRound) return sendRoundMessage(deps.db, watch, content);
-  await requireCurrentGoal(deps.db, watch);
-  return deps.startRound(watch, content);
+export async function startRoundRun(
+  deps: FollowUpDeps,
+  watch: Watch,
+  content: string,
+  record: RecordStart,
+) {
+  const start = deps.startRound;
+  if (!start) return sendRoundMessage(deps.db, watch, content, record);
+  return withTransaction(deps.db, async (client) => {
+    await requireCurrentGoal(client, watch);
+    const runId = await start(watch, content, client);
+    await record(client, runId);
+    return runId;
+  });
 }

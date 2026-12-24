@@ -274,7 +274,12 @@ async function fetchSnapshot(
     key,
     login: into.login ?? previous?.login ?? null,
     fetchedAt: stale ? previous.fetchedAt : new Date(now).toISOString(),
-    pulls: [...fresh, ...kept.filter((pull) => !freshIds.has(pull.id))],
+    pulls: [
+      ...fresh,
+      ...kept
+        .filter((pull) => !freshIds.has(pull.id))
+        .map((pull) => ({ ...pull, scoreUnavailable: true })),
+    ],
     avatars: new Map([...(previous?.avatars ?? []), ...into.avatars]),
     repoIds: new Map([...(previous?.repoIds ?? []), ...into.repoIds]),
     problems: into.problems,

@@ -357,7 +357,7 @@ export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<Tr
 export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date | null = null) {
   const result = await db.query<PullRow>(
     `UPDATE pr_watches SET phase = $2, doing = $3, pr_state = $4, draft = $5, checks = $6,
-       head_sha = $7, rounds = $8, round_run_id = $9, approval_id = $10, requested = $11,
+       head_sha = $7, rounds = $8, round_run_id = $9, approval_id = $10, requested = CASE WHEN goal_generation <> $37 THEN requested ELSE $11 END,
        interval_seconds = $12, gateway_defer_until = GREATEST(gateway_defer_until, $36::timestamptz),
        next_poll_at = CASE
          WHEN goal_generation <> $37 THEN next_poll_at
@@ -369,7 +369,7 @@ export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date |
        known_reviewers = $30, quiet_head = $31, merge_round_for = $32,
        pull_created_at = COALESCE($33, pull_created_at), merged_at = COALESCE($34, merged_at),
        updated_at = now()
-     WHERE id = $1 RETURNING *`,
+     WHERE id = $1 AND rounds <= $8 RETURNING *`,
     [
       pull.id,
       pull.phase,
@@ -411,7 +411,7 @@ export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date |
     ],
   );
   const row = result.rows[0];
-  return row ? toTrackedPull(row) : pull;
+  return row ? toTrackedPull(row) : ((await pullById(db, pull.id)) ?? pull);
 }
 
 export async function pollChatPullsNow(
