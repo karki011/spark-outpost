@@ -6,7 +6,7 @@ order: 1280
 summary: Shortcuts for chats, the Browser pane, the Changes drawer, the Map, Tickets and Spark Island.
 ---
 
-On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** and **Shift** for **⇧**, except **⌃⌘S**, which is **Ctrl+Alt+S**. The Windows app keeps **Settings…** and **Lock Spark Outpost** under **File**. **⌘W** or **Ctrl+W** closes Settings first.
+On Windows and Linux, use **Ctrl** for **⌘** and **⌃**, **Alt** for **⌥** and **Shift** for **⇧**, except **⌃⌘S** and **⌃⌘E**, which are **Ctrl+Alt+S** and **Ctrl+Alt+E**. The Windows app keeps **Settings…** and **Lock Spark Outpost** under **File**. **⌘W** or **Ctrl+W** closes Settings first.
 
 ## Chats
 
@@ -35,6 +35,7 @@ Start code with three backticks on a line. Choose **Exit code block** or type th
 | **⌘D**                          | Open the **Changes** drawer                                              |
 | **⌘⇧A**                         | Add selected text to the chat or prompt                                  |
 | **⌃⌘P**                         | [Polish the draft](polish-a-draft.md) in the message box                 |
+| **⌃⌘E**                         | [Ask aside](follow-a-turn.md) about the open chat                        |
 | **Tab**, **⌥→**                 | [Take a suggestion](suggestions-as-you-type.md), or one word of it       |
 | **⌘⇧B**                         | Show or hide the Browser pane (Mac app)                                  |
 | **⌘J**                          | Join, or choose a meeting                                                |

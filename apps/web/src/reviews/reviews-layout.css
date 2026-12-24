@@ -121,3 +121,14 @@
     padding: 12px var(--space-3) 12px 8px;
   }
 }
+
+@container rv (min-width: 760px) {
+  .rv[data-desk] .rv-list {
+    display: none;
+  }
+}
+@container rv (max-width: 759px) {
+  .rv-desk {
+    display: none;
+  }
+}

@@ -11,9 +11,13 @@ interface Drag {
 export function AsideResize({ panel }: { panel: RefObject<HTMLElement | null> }) {
   const drag = useRef<Drag | null>(null);
   function resize(width: number, height: number) {
-    if (!panel.current) return;
-    panel.current.style.setProperty('width', Math.max(0, width) + 'px');
-    panel.current.style.setProperty('height', Math.max(0, height) + 'px');
+    const element = panel.current;
+    if (!element) return;
+    element.style.setProperty('width', Math.max(0, width) + 'px');
+    element.style.setProperty('height', Math.max(0, height) + 'px');
+    const shown = element.getBoundingClientRect();
+    element.style.setProperty('width', shown.width + 'px');
+    element.style.setProperty('height', shown.height + 'px');
   }
   function reset() {
     panel.current?.style.removeProperty('width');

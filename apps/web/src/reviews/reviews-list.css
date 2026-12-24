@@ -214,3 +214,20 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.rv-expand {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rv-expand:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.rv-row[aria-current='true'] .rv-row-title {
+  color: var(--accent);
+}

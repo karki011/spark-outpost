@@ -137,7 +137,7 @@ describe('ship', { timeout: 60_000 }, () => {
 
     const before = await preview(taskId);
     expect(before.blocked).toBeNull();
-    expect(before.branch).toMatch(new RegExp(`^spark/tidy-the-notes-plan-${taskId.slice(0, 8)}$`));
+    expect(before.branch).toMatch(new RegExp(`^spark/tidy-the-notes-plan-${taskId.slice(-8)}$`));
     expect(before.baseBranch).toBe('main');
     expect(before.files).toEqual([
       { path: 'notes.txt', change: 'modified' },

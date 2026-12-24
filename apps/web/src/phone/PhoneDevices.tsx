@@ -7,8 +7,6 @@ import { PhoneSection } from './PhoneSection.tsx';
 import { SwitchRow } from './PhoneSwitches.tsx';
 import { hostWords } from '../desktop/host-words.ts';
 
-const FRESH_SLACK_MS = 5000;
-
 function RemovedDevices({ removed }: { removed: RemoteDevice[] }) {
   const [open, setOpen] = useState(false);
   if (removed.length === 0) return null;
@@ -44,7 +42,7 @@ function RemovedDevices({ removed }: { removed: RemoteDevice[] }) {
 
 interface PhoneDevicesProps {
   devices: RemoteDevice[] | undefined;
-  freshAfter: number | null;
+  freshId: string | undefined;
   passkeysAllowed: boolean;
   pair: ReactNode;
   wait: ReactNode;
@@ -68,19 +66,10 @@ function PasskeySwitch({ allowed }: { allowed: boolean }) {
   );
 }
 
-export function PhoneDevices({
-  devices,
-  freshAfter,
-  passkeysAllowed,
-  pair,
-  wait,
-}: PhoneDevicesProps) {
+export function PhoneDevices({ devices, freshId, passkeysAllowed, pair, wait }: PhoneDevicesProps) {
   const active = (devices ?? []).filter((device) => !device.revokedAt);
   const removed = (devices ?? []).filter((device) => device.revokedAt).reverse();
   const now = useMinuteClock();
-  const isFresh = (device: RemoteDevice) =>
-    freshAfter !== null && new Date(device.createdAt).getTime() >= freshAfter - FRESH_SLACK_MS;
-
   return (
     <PhoneSection
       id="devices"
@@ -96,7 +85,7 @@ export function PhoneDevices({
       {active.length > 0 && (
         <ul className="ph-devices">
           {active.map((device) => (
-            <DeviceRow key={device.id} device={device} fresh={isFresh(device)} now={now} />
+            <DeviceRow key={device.id} device={device} fresh={device.id === freshId} now={now} />
           ))}
         </ul>
       )}

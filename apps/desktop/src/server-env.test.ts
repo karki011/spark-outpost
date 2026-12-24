@@ -72,3 +72,10 @@ describe('server environment', () => {
     expect(workerEnv(inherited).SPARK_DATA_DIR).toBe(paths.userData);
   });
 });
+
+it('keeps the pilot gateway token in the workflow process only', () => {
+  const pilot = { ...launch, baseEnv: { ...launch.baseEnv, SPARK_GITHUB_GATEWAY_TOKEN: 'pilot' } };
+  expect(apiEnv(pilot).SPARK_GITHUB_GATEWAY_TOKEN).toBeUndefined();
+  expect(browserWorkerEnv(pilot).SPARK_GITHUB_GATEWAY_TOKEN).toBe('pilot');
+  expect(workerEnv(pilot).SPARK_GITHUB_GATEWAY_TOKEN).toBeUndefined();
+});

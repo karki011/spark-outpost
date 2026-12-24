@@ -91,7 +91,7 @@ const put = (url: string, body: object) =>
   request(app).put(url).set(LOCAL_HEADERS).set('Origin', ORIGIN).send(body);
 const get = (url: string) => request(app).get(url).set(LOCAL_HEADERS);
 
-async function editedTask(root: string) {
+async function editedTask(root: string, notes = 'one\ntwo\n') {
   const conversationId = randomUUID();
   await post('/api/conversations', { id: conversationId }).expect(201);
   const sent = await post(`/api/conversations/${conversationId}/messages`, {
@@ -104,7 +104,7 @@ async function editedTask(root: string) {
     (await get(`/api/conversations/${conversationId}`).expect(200)).body,
   );
   await snapshotRun(t.db, runId, root);
-  await write(root, 'notes.txt', 'one\ntwo\n');
+  await write(root, 'notes.txt', notes);
   return { taskId: detail.tasks[0]!.id, conversationId };
 }
 
@@ -127,7 +127,7 @@ async function linkedRepo(name: string) {
 }
 
 describe('the pull request route chain', { timeout: 60_000 }, () => {
-  it('prefers the GitHub connection over the gh login, and falls back to gh when it is refused', async () => {
+  it('prefers the GitHub connection over the gh login, and gives a second task with the same title its own pull request through gh', async () => {
     const repo = await linkedRepo('token-first');
     await writeFile(ghState(), 'octo-cli');
     await put('/api/github/token', { token: TOKEN }).expect(200);
@@ -135,14 +135,16 @@ describe('the pull request route chain', { timeout: 60_000 }, () => {
     expect(status.active).toBe('token');
 
     const first = await editedTask(repo.root);
-    expect((await ship(first.taskId)).pullRequest?.created).toBe(true);
+    const shipped = await ship(first.taskId);
+    expect(shipped.pullRequest?.created).toBe(true);
     expect(stub.github.pulls[0]).toMatchObject({ via: 'token', openedBy: TOKEN_LOGIN });
     expect(stub.github.pulls[0]!.title).toContain('ABC-12');
 
     await secrets.set('github', 'github_pat_rejected_0123456789abcdef');
-    const second = await editedTask(repo.root);
+    const second = await editedTask(repo.root, 'one\ntwo\nthree\n');
     const fallback = await ship(second.taskId);
-    expect(fallback.pullRequest).toMatchObject({ number: 1, created: false });
+    expect(fallback.branch).not.toBe(shipped.branch);
+    expect(fallback.pullRequest).toMatchObject({ number: 2, created: true });
     expect(fallback.prLink ?? null).toBeNull();
   });
 

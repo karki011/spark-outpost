@@ -12,6 +12,7 @@ export function calendarClockOffset(real: number): number {
   const hour = new Date(real).getHours();
   if (hour >= DAY_OPENS_HOUR && hour < DAY_CLOSES_HOUR) return 0;
   const pinned = new Date(real);
+  if (hour < DAY_OPENS_HOUR) pinned.setDate(pinned.getDate() - 1);
   pinned.setHours(PINNED_HOUR, 0, 0, 0);
   return pinned.getTime() - real;
 }

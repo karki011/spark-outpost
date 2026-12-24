@@ -1,4 +1,6 @@
 import { wakeChangedWatches } from './watch-events.ts';
+import { cachedPulls } from './cached.ts';
+import { accountScope } from './scope.ts';
 import { z } from 'zod';
 import type {
   GithubInbox,
@@ -59,7 +61,7 @@ interface HostedPull extends InboxPull {
   host: string;
 }
 
-interface Snapshot {
+export interface Snapshot {
   at: number;
   key: string;
   login: string | null;
@@ -304,9 +306,9 @@ const pullAddress = (pull: Pick<HostedPull, 'host' | 'repo' | 'number'>) => {
   return { host: pull.host, owner, repo, number: pull.number };
 };
 
-async function decorate(
+export async function decorate(
   deps: GitHubDeps,
-  snapshot: Snapshot,
+  snapshot: Pick<Snapshot, 'pulls' | 'repoIds'>,
   linked: readonly LinkedRepo[],
 ): Promise<GithubInboxItem[]> {
   const keysOf = new Map(snapshot.pulls.map((pull) => [pull.id, keysIn(pull.headRef, pull.title)]));
@@ -381,16 +383,17 @@ function renamed(snapshot: Snapshot, linked: readonly LinkedRepo[]): SeenRepo[] 
   );
 }
 
-async function inboxScope(deps: GitHubDeps) {
+async function inboxScope(deps: GitHubDeps, local = false, cli?: string | null) {
   const linked = await linkedRepos({
     db: deps.db,
     workspaceId: deps.workspaceId,
-    github: deps,
+    github: local ? null : deps,
   }).catch(() => []);
   const chosen = distinctRepos(linked);
   const key = [
     deps.workspaceId,
-    ...chosen.map((entry) => `${repoKey(entry.host, entry.slug)}=${entry.projectId}`),
+    await accountScope(deps, cli),
+    ...linked.map((entry) => `${entry.remoteKey}=${entry.projectId}`).sort(),
   ].join(',');
   return { linked, repos: chosen.map(linkedRemote), key };
 }
@@ -416,34 +419,75 @@ export async function currentInboxPull(
   return found ? { host: found.host, repo: found.repo, number: found.number } : null;
 }
 
+export async function localInboxScope(deps: GitHubDeps, cli: string | null) {
+  return inboxScope(deps, true, cli);
+}
+
+export function liveInboxScope(deps: GitHubDeps, days: GithubInboxWindowDays) {
+  return cacheFor(deps.db).get(days)?.key;
+}
+type LoadOptions = { refresh?: boolean; local?: boolean; reconcile?: boolean };
+
 export async function loadGithubInbox(
   deps: GitHubDeps,
-  options: { refresh?: boolean } = {},
+  options: LoadOptions = {},
 ): Promise<GithubInbox> {
+  return (await loadInboxSnapshot(deps, options)).inbox;
+}
+
+export async function loadInboxSnapshot(
+  deps: GitHubDeps,
+  options: LoadOptions,
+): Promise<{ inbox: GithubInbox; snapshot: Snapshot | null }> {
   const windowDays = await inboxWindowDays(deps.db, deps.workspaceId);
-  const reach = await gitHubReachability(deps).catch(() => ({ saved: false, ghLogin: null }));
-  if (!reach.saved && reach.ghLogin === null) {
-    return { connected: false, login: null, windowDays, fetchedAt: null, items: [], problems: [] };
-  }
-  const { linked, repos, key } = await inboxScope(deps);
   const cache = cacheFor(deps.db);
+  const prior = cache.get(windowDays);
+  const reach = await gitHubReachability(deps);
+  const empty = (connected: boolean) => ({
+    snapshot: null,
+    inbox: { connected, login: null, windowDays, fetchedAt: null, items: [], problems: [] },
+  });
+  if (!reach.saved && reach.ghLogin === null) return empty(false);
+  const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
   const now = deps.now?.() ?? Date.now();
+  const fetchKey = `${windowDays}:${key}`;
+  if (options.reconcile)
+    await fetching
+      .get(deps.db)
+      ?.get(fetchKey)
+      ?.catch(() => undefined);
   const hit = cache.get(windowDays);
-  const usable = hit && hit.key === key && now - hit.at < CACHE_MS && !options.refresh;
+  const usable =
+    !options.reconcile &&
+    hit &&
+    hit.key === key &&
+    (options.local || now - hit.at < CACHE_MS) &&
+    (!options.refresh || hit !== prior);
+  if (options.local && !options.refresh && !options.reconcile && !usable) {
+    const saved = await cachedPulls(deps, key, windowDays);
+    if (!saved) return empty(true);
+    return {
+      snapshot: null,
+      inbox: { ...saved.inbox, items: await decorate(deps, saved, linked) },
+    };
+  }
   const snapshot = usable
     ? hit
-    : await sharedFetch(deps.db, `${windowDays}:${key}`, () =>
+    : await sharedFetch(deps.db, fetchKey, () =>
         fetchSnapshot(deps, repos, windowDays, key, hit?.key === key ? hit : undefined),
       );
   cache.set(windowDays, snapshot);
   await noteRepoNames(deps.db, deps.workspaceId, renamed(snapshot, linked));
   return {
-    connected: true,
-    login: snapshot.login,
-    windowDays,
-    fetchedAt: snapshot.fetchedAt,
-    items: await decorate(deps, snapshot, linked),
-    repos: [...new Set(repos.map(repoSlug))],
-    problems: snapshot.problems,
+    snapshot,
+    inbox: {
+      connected: true,
+      login: snapshot.login,
+      windowDays,
+      fetchedAt: snapshot.fetchedAt,
+      items: await decorate(deps, snapshot, linked),
+      repos: [...new Set(repos.map(repoSlug))],
+      problems: snapshot.problems,
+    },
   };
 }

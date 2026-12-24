@@ -191,6 +191,24 @@ describe('a review from a pasted link', () => {
     ]);
   });
 
+  it('keeps a completed manual review accessible during and after a failed retry', async () => {
+    const run = await startLinked('github.com/tessellate/atlas-ui/pull/7');
+    await finish(run, 'No findings.\nResult: done');
+    await world.t.db.query("UPDATE github_reviews SET source='manual' WHERE id=$1", [run.id]);
+    const retry = await send(world, 'post', '/api/github/reviews', {
+      pull: 'tessellate/atlas-ui#7',
+    }).expect(201);
+    for (const state of ['queued', 'failed']) {
+      if (state === 'failed')
+        await world.t.db.query(
+          "UPDATE github_reviews SET state='failed', finished_at=now() WHERE id=$1",
+          [retry.body.id],
+        );
+      const listed = await send(world, 'get', '/api/github/reviews/linked').expect(200);
+      expect(listed.body.pulls).toMatchObject([{ id: 'tessellate/atlas-ui#7', review: { state } }]);
+    }
+  });
+
   it('names the linked project of a pasted link’s repository, and none when no project has it', async () => {
     addPull(world, 1);
     await startLinked('https://github.com/acme/widgets/pull/1');
@@ -211,7 +229,20 @@ describe('a review from a pasted link', () => {
     const again = await send(world, 'post', '/api/github/reviews', {
       pull: 'tessellate/atlas-ui#7',
     }).expect(201);
-    expect(githubReviewSchema.parse(again.body).id).not.toBe(run.id);
+    const second = githubReviewSchema.parse(again.body);
+    expect(second.id).not.toBe(run.id);
+    world.clock.now = Math.max(world.clock.now, Date.now()) + 1000;
+    await startDueReviews(world.deps);
+    const { rows } = await world.t.db.query<{ workflow_run_id: string }>(
+      'SELECT workflow_run_id FROM github_reviews WHERE id=$1',
+      [second.id],
+    );
+    await finish({ ...run, workflowRunId: rows[0]!.workflow_run_id }, 'No findings.\nResult: done');
+    await send(world, 'post', '/api/github/reviews', { pull: second.pull }).expect(201);
+    const listed = await send(world, 'get', '/api/github/reviews/linked').expect(200);
+    expect(githubLinkedPullListSchema.parse(listed.body).pulls).toMatchObject([
+      { id: second.pull, review: { state: 'queued' } },
+    ]);
   });
 });
 

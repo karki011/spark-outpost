@@ -110,3 +110,24 @@ it('answers aside with the lightweight model and isolates the main chat from the
   expect(prompt).toContain('Why?');
   expect(polisher.running()).toBe(0);
 });
+
+it('redacts secrets in the recent chat and earlier answers instead of refusing the question', async () => {
+  const run = vi.fn<PolishRunner>(async () => ({ text: 'Rotate it.', model: 'haiku' }));
+  const polisher = createPolisher({ ...base, run });
+  await polisher.aside(
+    {
+      provider: 'claude',
+      context: [{ role: 'user', content: 'Use ghp_abcdefghijklmnopqrstuvwxyz0123 to deploy' }],
+      history: [
+        { role: 'assistant', content: 'Try postgres://app:hunter2secret@db.example.com/x' },
+      ],
+      question: 'What next?',
+    },
+    new AbortController().signal,
+  );
+  const prompt = run.mock.calls[0]![1];
+  expect(prompt).not.toContain('ghp_abcdefghijklmnopqrstuvwxyz0123');
+  expect(prompt).not.toContain('hunter2secret');
+  expect(prompt).toContain('to deploy');
+  expect(prompt).toContain('db.example.com/x');
+});

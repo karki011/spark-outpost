@@ -51,7 +51,9 @@ test('a side question uses chat context, keeps follow-ups separate and quotes on
 test('Escape discards a side exchange and returns to the composer', async ({ page }) => {
   const draft = page.getByRole('textbox', { name: 'Message' });
   await draft.press(
-    (await page.evaluate(() => navigator.platform.includes('Mac'))) ? 'Meta+;' : 'Control+;',
+    (await page.evaluate(() => navigator.platform.includes('Mac')))
+      ? 'Control+Meta+KeyE'
+      : 'Control+Alt+KeyE',
   );
   const box = page.getByRole('textbox', { name: 'Side question' });
   await expect(box).toBeFocused();
@@ -60,6 +62,70 @@ test('Escape discards a side exchange and returns to the composer', async ({ pag
   await expect(draft).toBeFocused();
   await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 });
+test('Escape closes the panel before it stops the turn, wherever the focus is', async ({
+  page,
+}) => {
+  const draft = page.getByRole('textbox', { name: 'Message' });
+  const panel = page.getByRole('dialog', { name: 'Ask aside' });
+  const stop = page.getByRole('button', { name: 'Stop', exact: true });
+  const open = async () => {
+    await page.getByRole('button', { name: /^Chat actions/ }).click();
+    await page.getByRole('menuitem', { name: /Ask aside/ }).click();
+    await expect(panel).toBeVisible();
+  };
+  await open();
+  await panel.getByRole('textbox').fill('Why?');
+  await panel.getByRole('textbox').press('Enter');
+  await panel.getByText('Example answer to Why?').click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(stop).toBeVisible();
+  await open();
+  await draft.click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(stop).toBeVisible();
+});
+
+test('a secret already in the chat is redacted and does not block questions', async ({ page }) => {
+  await seedChats([
+    {
+      title: 'Deploy the service',
+      message: 'Deploy with ghp_abcdefghijklmnopqrstuvwxyz0123 today',
+      run: { provider: 'claude', status: 'running' },
+    },
+  ]);
+  await page.reload();
+  await page.getByRole('navigation', { name: 'Camps' }).getByText('Deploy the service').click();
+  await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await page.getByRole('button', { name: /^Chat actions/ }).click();
+  await page.getByRole('menuitem', { name: /Ask aside/ }).click();
+  const box = page.getByRole('textbox', { name: 'Side question' });
+  const sent = page.waitForRequest((r) => r.url().endsWith('/composer/aside'));
+  await box.fill('What is left?');
+  await box.press('Enter');
+  await expect(page.getByText('Example answer to What is left?')).toBeVisible();
+  expect((await sent).postData()).not.toContain('ghp_');
+});
+
+test('the panel stays closed after leaving the chat and coming back', async ({ page }) => {
+  await seedChats([
+    { title: 'Another chat', message: 'Hello', run: { provider: 'claude', status: 'succeeded' } },
+  ]);
+  await page.reload();
+  const camps = page.getByRole('navigation', { name: 'Camps' });
+  const panel = page.getByRole('dialog', { name: 'Ask aside' });
+  await camps.getByText('Review the login flow').click();
+  await page.getByRole('button', { name: /^Chat actions/ }).click();
+  await page.getByRole('menuitem', { name: /Ask aside/ }).click();
+  await expect(panel).toBeVisible();
+  await camps.getByText('Another chat').click();
+  await expect(panel).toBeHidden();
+  await camps.getByText('Review the login flow').click();
+  await expect(page.locator('.thread').getByText('Use Redis for sessions')).toBeVisible();
+  await expect(panel).toBeHidden();
+});
+
 test('a secret stays out of the provider and can be corrected', async ({ page }) => {
   await page.getByRole('button', { name: /^Chat actions/ }).click();
   await page.getByRole('menuitem', { name: /Ask aside/ }).click();
@@ -122,6 +188,17 @@ test('resize from the bottom left, fit the pane, and reset without losing the qu
   await grip.press('Enter');
   expect(await panel.boundingBox()).toEqual(before);
   await grip.press('ArrowLeft');
+  const field = (await box.boundingBox())!;
+  const corner = (await grip.boundingBox())!;
+  expect(corner.x + corner.width).toBeLessThanOrEqual(field.x);
+  await page.mouse.move(corner.x + 12, corner.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(corner.x + 12, corner.y + 4000, { steps: 5 });
+  await page.mouse.up();
+  const tall = (await panel.boundingBox())!;
+  const stored = await panel.evaluate((element) => parseFloat(element.style.height));
+  expect(stored).toBeCloseTo(tall.height, 0);
+  await expect(box).toBeInViewport({ ratio: 0.99 });
   await page.setViewportSize({ width: 390, height: 600 });
   await expect(panel).toBeInViewport({ ratio: 0.99 });
   await expect(box).toHaveValue('Keep my question');

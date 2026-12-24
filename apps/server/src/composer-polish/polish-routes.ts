@@ -34,16 +34,8 @@ export function polishRoutes({ polisher }: PolishRouteDeps): Router {
   });
   router.post('/composer/aside', async (req, res) => {
     const request = parseBody(asideRequestSchema, req);
-    if (
-      [
-        request.question,
-        ...request.history.map((m) => m.content),
-        ...request.context.map((m) => m.content),
-      ].some((text) => pastedSecretKinds(text).length)
-    ) {
-      res
-        .status(400)
-        .json({ error: 'Possible secret in the question or recent chat. Nothing was sent.' });
+    if (pastedSecretKinds(request.question).length > 0) {
+      res.status(400).json({ error: 'Possible secret in the question. Nothing was sent.' });
       return;
     }
     const gone = new AbortController();

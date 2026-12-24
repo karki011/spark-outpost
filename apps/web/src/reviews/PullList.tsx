@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { webLink } from '../links/web-link.ts';
 import {
   highlightParts,
@@ -93,6 +94,23 @@ interface PullListProps {
 
 export function PullList({ groups, openId, terms, query, now, empty, onOpen }: PullListProps) {
   const searching = terms.length > 0;
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const visible = (group: RowGroup) =>
+    searching || expanded.includes(group.key) || group.rows.length <= 3
+      ? group.rows
+      : group.rows.slice(0, 3);
+
+  const [previous, setPrevious] = useState(openId);
+  const hiddenGroup =
+    !searching && openId
+      ? groups.find((g) => g.rows.findIndex((r) => r.id === openId) >= 3)?.key
+      : undefined;
+  const [priorGroup, setPriorGroup] = useState<string>();
+  if (previous !== openId || priorGroup !== hiddenGroup) {
+    setPrevious(openId);
+    setPriorGroup(hiddenGroup);
+    if (hiddenGroup && !expanded.includes(hiddenGroup)) setExpanded([...expanded, hiddenGroup]);
+  }
   const searchAll = searching ? webLink(searchAllUrl(query)) : undefined;
   return (
     <>
@@ -102,9 +120,25 @@ export function PullList({ groups, openId, terms, query, now, empty, onOpen }: P
           <h2 className="rv-grp">
             {group.label}
             <span className="rv-n">{group.rows.length}</span>
+            {!searching && group.rows.length > 3 && (
+              <button
+                type="button"
+                className="btn xs rv-expand"
+                aria-expanded={expanded.includes(group.key)}
+                onClick={() =>
+                  setExpanded((current) =>
+                    current.includes(group.key)
+                      ? current.filter((key) => key !== group.key)
+                      : [...current, group.key],
+                  )
+                }
+              >
+                {expanded.includes(group.key) ? 'Show less' : 'View all ' + group.rows.length}
+              </button>
+            )}
           </h2>
           <ul className="rv-rows">
-            {group.rows.map((row) => (
+            {visible(group).map((row) => (
               <Row
                 key={row.id}
                 row={row}

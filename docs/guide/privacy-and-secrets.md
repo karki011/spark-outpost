@@ -6,7 +6,7 @@ order: 1150
 summary: Where your keys are stored, what leaves your computer and where it goes, and how Spark redacts secrets.
 ---
 
-Chats, settings and code stay on your computer; keys stay in your keychain. Only what providers, Jev and connected tools need leaves.
+Spark stores chats, settings and code locally.
 
 ## What leaves your computer
 
@@ -24,10 +24,12 @@ Chats, settings and code stay on your computer; keys stay in your keychain. Only
 | **Meetings, Google, Microsoft**                        | Meetings you **Join**; calendar reads, changes.                                                                      | [Calendar](calendar.md)                                             |
 | **Spark Outpost team**                                 | Heartbeat; [shared](share-an-artifact.md) artifacts.                                                                 | [Turn it off](mac-privacy.md#anonymous-heartbeat); **Stop sharing** |
 
-## Where your keys live
+Cloudflare receives full GitHub pilot webhooks including private PR text. Spark receives identifiers. Delete the hook, revoke devices, unset `SPARK_GITHUB_GATEWAY_*` and restart Spark.
 
-- Your Keychain holds, under **Spark Outpost**: provider, Jev, connector and MCP keys and tokens, saved sign-ins.
-- A **Local CLI** sign-in stays in that CLI.
+## Key storage
+
+- Keychain (**Spark Outpost**): provider, Jev, connector and MCP keys and tokens, saved sign-ins.
+- CLI sign-ins stay local.
 
 [Keep keys out of chats](sparkignore.md#keep-keys-out-of-chats).
 

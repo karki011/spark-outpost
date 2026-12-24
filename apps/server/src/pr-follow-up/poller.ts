@@ -310,8 +310,13 @@ async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
     rateLimited = error instanceof GitHubBackoff ? error : isRateLimited(error);
     next = failed(pull, error);
   }
-  const saved = { ...schedule(deps, await withClean(deps, next)), refreshRequested: false };
-  await savePull(deps.db, saved);
+  const scheduled = { ...schedule(deps, await withClean(deps, next)), refreshRequested: false };
+  const clock = nowOf(deps).getTime();
+  const pace = hostPace(pull.workspaceId, pull.host, clock);
+  const backoff = rateLimited instanceof GitHubBackoff ? rateLimited.until : 0;
+  const resume = Math.max(pace.until, pace.lowUntil ?? 0, backoff);
+  const retryAt = resume > clock ? new Date(resume) : rateLimited ? scheduled.nextPollAt : null;
+  const saved = await savePull(deps.db, scheduled, retryAt);
   await afterSave(deps, pull, saved);
   return { pull: saved, rateLimited };
 }
@@ -381,6 +386,7 @@ export interface PrFollowUp {
 
 export function startPrFollowUp(deps: FollowUpDeps, tickMs = TICK_MS): PrFollowUp {
   let stopped = false;
+  let wakeRequested = false;
   let wakeUp: (() => void) | null = null;
   const sleep = () =>
     new Promise<void>((resolve) => {
@@ -392,14 +398,19 @@ export function startPrFollowUp(deps: FollowUpDeps, tickMs = TICK_MS): PrFollowU
     });
   const loop = (async () => {
     while (!stopped) {
+      wakeRequested = false;
+      wakeUp = null;
       await pollDue(deps).catch((error: unknown) => {
         console.error('PR follow-up poll failed', error);
       });
-      if (!stopped) await sleep();
+      if (!stopped && !wakeRequested) await sleep();
     }
   })();
   return {
-    wake: () => wakeUp?.(),
+    wake() {
+      wakeRequested = true;
+      wakeUp?.();
+    },
     async stop() {
       stopped = true;
       wakeUp?.();

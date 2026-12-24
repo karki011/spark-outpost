@@ -16,7 +16,8 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
   const router = Router();
 
   router.get('/github/inbox', async (req, res) => {
-    res.json(await loadGithubInbox(deps, { refresh: req.query.refresh === '1' }));
+    const refresh = req.query.refresh === '1';
+    res.json(await loadGithubInbox(deps, { refresh, local: !refresh && req.query.local === '1' }));
   });
 
   router.get('/github/inbox/details', async (req, res) => {
@@ -58,7 +59,7 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
       throw new BadRequestError('Invalid request: id, headSha.');
     }
     await markInboxSeen(deps.db, deps.workspaceId, seen.id, seen.headSha);
-    res.json(await loadGithubInbox(deps));
+    res.json(await loadGithubInbox(deps, { local: true }));
   });
 
   return router;
