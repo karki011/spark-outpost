@@ -216,7 +216,11 @@ async function loadHistory(
   return { history, attachments: (files.get(currentMessageId) ?? []).map(toTurnAttachment) };
 }
 
-export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
+export async function loadRunInput(
+  db: Db,
+  runId: string,
+  historyScope: 'prior' | 'completed' = 'prior',
+): Promise<RunInput> {
   const { rows } = await db.query<RunRow>(
     `SELECT r.user_message_id, r.conversation_id, c.workspace_id, r.provider,
             COALESCE(r.acp_agent_id, (SELECT p.acp_agent_id FROM runs p WHERE p.id = r.parent_run_id),
@@ -312,9 +316,9 @@ export async function loadRunInput(db: Db, runId: string): Promise<RunInput> {
      LEFT JOIN chat_asks ask ON ask.id = m.id AND m.role = 'user'
      LEFT JOIN conversations ac ON ac.id = ask.from_conversation_id
      WHERE m.conversation_id = $1
-       AND m.created_at < (SELECT created_at FROM messages WHERE id = $2)
+       AND ($3 OR m.created_at < (SELECT created_at FROM messages WHERE id = $2))
      ORDER BY m.created_at, m.id`,
-    [row.conversation_id, row.user_message_id],
+    [row.conversation_id, row.user_message_id, historyScope === 'completed'],
   );
   const turns = await loadHistory(
     db,

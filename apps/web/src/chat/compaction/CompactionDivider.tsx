@@ -10,7 +10,7 @@ interface CompactionDividerProps {
 }
 
 export function CompactionDivider({ compaction, onOpenChat }: CompactionDividerProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!compaction.runId && Boolean(compaction.fromConversationId));
   const summaryId = useId();
   const tokens = tokensLine(compaction);
   const from = compaction.fromConversationId;
