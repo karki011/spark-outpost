@@ -10,7 +10,7 @@ import {
   smallTextInputs,
 } from './responsive-kit.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './command-menu.ts';
+import { clickSettings, openDestination } from './command-menu.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -126,6 +126,28 @@ test('search finds About me and leads to the Memory page, and key facts are gone
   await expect(page.locator('.set-panel')).toHaveCount(0);
   await expect(memory.locator('.about-me[data-found]')).toBeVisible();
   await expect(memory.getByRole('textbox', { name: 'About me' })).toBeFocused();
+});
+
+test('leaving Memory before About me loads drops the search highlight', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/about-me', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openSettingsDialog(page);
+  await search(page).fill('about me');
+  await results(page)
+    .getByRole('option', { name: /^About me/ })
+    .click();
+  const memory = page.getByRole('main', { name: 'Memory' });
+  await expect(memory).toBeVisible();
+  await openDestination(page, 'Analytics');
+  await expect(memory).toHaveCount(0);
+  release();
+  await openDestination(page, 'Memory');
+  await expect(memory.getByRole('textbox', { name: 'About me' })).toBeVisible();
+  await expect(memory.locator('[data-found]')).toHaveCount(0);
 });
 
 test('a row whose control is off still takes focus, and Help rows are found', async ({ page }) => {

@@ -38,7 +38,7 @@ import { ChatSwitcherHost } from '../sessions/switcher/ChatSwitcherHost.tsx';
 import { useSettingsState } from '../settings/use-settings-state.ts';
 import { useAppMenu } from '../desktop/use-app-menu.ts';
 import { LEVEL_LABEL } from '../settings/setting-labels.ts';
-import { requestSettingFocus } from '../settings/setting-focus.ts';
+import { clearSettingFocus, requestSettingFocus } from '../settings/setting-focus.ts';
 import { DocsReachable } from '../ui/DocLink.tsx';
 import { FreezeWhileHidden } from '../ui/FreezeWhileHidden.tsx';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
@@ -115,6 +115,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     isDocLinkOpen() ? 'docs' : readSavedView(),
   );
   const setView = useCallback((next: AppView) => {
+    clearSettingFocus();
     setViewState(next);
     saveView(next);
     if (next !== 'docs') leaveDocs();
