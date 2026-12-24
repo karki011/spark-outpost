@@ -64,10 +64,7 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const base = kept && draft !== view.text ? kept.base : view.text;
   const [saved, setSaved] = useState(false);
   const save = useAboutMeChange(aboutMeApi.save, (next, sent: AboutMeDraft) => {
-    keep((now) => {
-      const text = now?.text ?? sent.base;
-      return text === sent.text ? null : { base: next.text, text };
-    });
+    keep((now) => (!now || now.text === sent.text ? null : { base: next.text, text: now.text }));
     setSaved(true);
   });
   useSettingFocus(ABOUT_ME_LABEL, row, control);

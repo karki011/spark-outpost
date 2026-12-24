@@ -80,6 +80,17 @@ const LEARNING_OFF = {
   entries: [],
 };
 
+function holdSaves(): () => void {
+  const quick = globalThis.fetch;
+  let finish = () => {};
+  const held = new Promise<void>((done) => (finish = done));
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if ((init.method ?? 'GET') !== 'GET') await held;
+    return quick(url, init);
+  });
+  return finish;
+}
+
 function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   let saved = start;
   const calls: Call[] = [];
@@ -345,12 +356,7 @@ describe('the Memory page', () => {
 
   it('shows About me as saved when the save finishes after the page is left and opened again', async () => {
     fakeServer('I prefer short answers');
-    const quick = globalThis.fetch;
-    let finish = () => {};
-    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-      if ((init.method ?? 'GET') !== 'GET') await new Promise<void>((done) => (finish = done));
-      return quick(url, init);
-    });
+    const finish = holdSaves();
     const { client } = show();
     type(await editor(), '- Call me Ada\n');
     fireEvent.click(saveButton());
@@ -360,5 +366,36 @@ describe('the Memory page', () => {
     finish();
     await waitFor(async () => expect((await editor()).value).toBe('Call me Ada'));
     expect(saveButton().disabled).toBe(true);
+  });
+
+  it.each([
+    ['Revert', () => fireEvent.click(screen.getByRole('button', { name: 'Revert' }))],
+    ['typing the old text back', async () => type(await editor(), 'I prefer short answers')],
+  ])('shows the saved text, not an unsaved old one, after %s during a save', async (_, undo) => {
+    fakeServer('I prefer short answers');
+    const finish = holdSaves();
+    show();
+    type(await editor(), 'Call me Ada');
+    fireEvent.click(saveButton());
+    await undo();
+    expect((await editor()).value).toBe('I prefer short answers');
+    finish();
+    await waitFor(async () => expect((await editor()).value).toBe('Call me Ada'));
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('keeps text typed during a save as unsaved', async () => {
+    const server = fakeServer('I prefer short answers');
+    const finish = holdSaves();
+    const { client } = show();
+    type(await editor(), 'Call me Ada');
+    fireEvent.click(saveButton());
+    type(await editor(), 'Call me Ada L');
+    finish();
+    await waitFor(() => expect(server.calls).toHaveLength(1));
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(saveButton().disabled).toBe(false);
+    expect((await editor()).value).toBe('Call me Ada L');
+    expect(statuses()).not.toContain('Saved');
   });
 });
