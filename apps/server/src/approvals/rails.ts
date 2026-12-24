@@ -288,9 +288,9 @@ export function alwaysAsk(
   view: ShellView | null,
   wanted: RailsWanted = EVERY_RAIL,
   writesGranted = false,
+  reading = readsWithoutChanging(request, view),
 ): RailFound | null {
   const parts = view ? [request, ...partRequests(request, view)] : [request];
-  const reading = readsWithoutChanging(request, view);
   const kept = (asked: RailAsk | null) =>
     asked && !(writesGranted && asked.rail === 'outside_write') ? asked : null;
   const found = (asked: RailAsk | null) =>

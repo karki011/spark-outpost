@@ -44,12 +44,7 @@ function isRedirectAmpersand(command: string, index: number): boolean {
 
 export type StdinFrom = 'pipe' | 'group' | null;
 
-export interface CommandScope {
-  parent: CommandScope | null;
-}
-
 export interface SimpleCommand {
-  scope: CommandScope;
   tokens: string[];
   stdin: StdinFrom;
   fragment: boolean;
@@ -82,7 +77,6 @@ export function splitCommandLine(command: string): SimpleCommand[] {
   let started = false;
   let inBackticks = false;
   let piped: StdinFrom = null;
-  let scope: CommandScope = { parent: null };
   let closedGroup = false;
   let fragment = false;
   let redirected: number[] = [];
@@ -108,7 +102,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       );
     }
     if (tokens.length > 0) {
-      commands.push({ tokens, stdin: piped, fragment, redirected, scope });
+      commands.push({ tokens, stdin: piped, fragment, redirected });
       piped = null;
       closedGroup = false;
       fragment = false;
@@ -141,7 +135,6 @@ export function splitCommandLine(command: string): SimpleCommand[] {
         started = true;
       }
       endCommand();
-      scope = opens ? { parent: scope } : (scope.parent ?? scope);
       closedGroup = !opens;
       fragment = !opens;
     } else if (char === '&' && isRedirectAmpersand(command, index)) {
@@ -155,8 +148,6 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       } else piped = closedGroup ? 'group' : 'pipe';
     } else if (SEPARATORS.has(char) || char === '(' || char === ')') {
       endCommand();
-      if (char === '(') scope = { parent: scope };
-      if (char === ')') scope = scope.parent ?? scope;
       closedGroup = char === ')';
       fragment = char === ')';
     } else if (REDIRECTS.has(char)) {

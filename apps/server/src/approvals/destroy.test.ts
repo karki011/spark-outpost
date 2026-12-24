@@ -91,6 +91,14 @@ describe('Destroy', () => {
       });
     },
   );
+  it.each(['ask', 'deny'])('keeps a protected secret read separate under %s', (effect) => {
+    const request = commandRequest('/repo', 'cat private.txt && kubectl delete pod fake');
+    request.roots = [{ path: '/repo', ignore: ['private.txt'] }];
+    const rules = userRules(JSON.stringify({ permissions: { [effect]: ['SecretFile(read)'] } }));
+    expect(
+      decide('full_access', request, NO_RUN_RULES, [], { sparkRules: { rules, once: [] } }),
+    ).toMatchObject({ verdict: 'reject' });
+  });
   it('respects an allow or deny setting', () => {
     const command = 'terraform destroy';
     expect(destroyDecision(command, userRules('{"permissions":{"allow":["Destroy"]}}'))).toBeNull();

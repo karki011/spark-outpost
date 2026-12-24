@@ -15,6 +15,7 @@ export interface ShellCommand {
   words: ShellWord[];
   assigns: boolean;
   piped: boolean;
+  scope?: number[];
 }
 
 export interface ShellRedirect {
@@ -28,7 +29,9 @@ export interface ShellScript {
   unknown: string[];
 }
 
-type ShellParse = (command: string) => ShellScript;
+type ParseState = ShellScript & { trackScopes?: boolean };
+
+type ShellParse = (command: string, scopes?: boolean) => ShellScript;
 
 const PASS_THROUGH = new Set([
   'program',
@@ -130,7 +133,7 @@ function wordOf(node: Node): ShellWord {
   }
 }
 
-function walk(node: Node, script: ShellScript, piped: boolean): void {
+function walk(node: Node, script: ParseState, piped: boolean): void {
   if (node.type === 'ERROR' || node.isMissing) {
     script.unknown.push('unparsed');
     return;
@@ -155,14 +158,14 @@ function walk(node: Node, script: ShellScript, piped: boolean): void {
   script.unknown.push(node.type);
 }
 
-function walkChildren(node: Node, script: ShellScript, piped: boolean | null): void {
+function walkChildren(node: Node, script: ParseState, piped: boolean | null): void {
   node.namedChildren.forEach((child, index) => {
     if (!child) return;
     walk(child, script, piped ?? index > 0);
   });
 }
 
-function nestedIn(node: Node, script: ShellScript): void {
+function nestedIn(node: Node, script: ParseState): void {
   for (const child of node.namedChildren) {
     if (!child) continue;
     if (NESTED.has(child.type)) walk(child, script, false);
@@ -170,7 +173,7 @@ function nestedIn(node: Node, script: ShellScript): void {
   }
 }
 
-function addCommand(node: Node, script: ShellScript, piped: boolean): void {
+function addCommand(node: Node, script: ParseState, piped: boolean): void {
   const words: ShellWord[] = [];
   let assigns = false;
   for (const child of node.namedChildren) {
@@ -189,14 +192,27 @@ function addCommand(node: Node, script: ShellScript, piped: boolean): void {
       else nestedIn(child, script);
     }
   }
-  script.commands.push({ words, assigns, piped });
+  const command: ShellCommand = { words, assigns, piped };
+  if (script.trackScopes) command.scope = commandScope(node);
+  script.commands.push(command);
 }
 
-function addRedirect(node: Node, script: ShellScript): void {
+function addRedirect(node: Node, script: ParseState): void {
   const operator = node.children.find((child) => child && !child.isNamed)?.text ?? '';
   const destination = node.childForFieldName('destination');
   script.redirects.push({ operator, target: destination ? wordOf(destination) : null });
   if (destination) nestedIn(destination, script);
+}
+
+function commandScope(node: Node): number[] {
+  const scope: number[] = [];
+  let child = node;
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.type === 'subshell' || NESTED.has(parent.type)) scope.push(parent.id);
+    if (parent.type === 'pipeline') scope.push(child.id);
+    child = parent;
+  }
+  return scope.reverse();
 }
 
 const require = createRequire(import.meta.url);
@@ -209,12 +225,12 @@ async function load(): Promise<ShellParse> {
   );
   const parser = new Parser();
   parser.setLanguage(grammar);
-  return (command) => {
+  return (command, scopes) => {
     const script: ShellScript = { commands: [], redirects: [], unknown: [] };
     const tree = parser.parse(command);
     if (!tree) return { ...script, unknown: ['unparsed'] };
     try {
-      walk(tree.rootNode, script, false);
+      walk(tree.rootNode, scopes ? { ...script, trackScopes: true } : script, false);
       return script;
     } finally {
       tree.delete();
@@ -230,10 +246,13 @@ function shellParser(): Promise<ShellParse> {
   return loading;
 }
 
-export async function parseShell(command: string | null): Promise<ShellScript | null> {
+export async function parseShell(
+  command: string | null,
+  scopes = false,
+): Promise<ShellScript | null> {
   if (!command) return null;
   try {
-    return (await shellParser())(resolveVariables(command));
+    return (await shellParser())(resolveVariables(command), scopes);
   } catch (error) {
     console.error('Could not parse a shell command', error);
     return null;

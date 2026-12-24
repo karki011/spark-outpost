@@ -177,9 +177,16 @@ export function guardDestroy(
   rules: SparkRuleSet,
   outsideWriteGrant = false,
 ): Decision {
-  const denied = alwaysAsk(request, files, view, railsWith(rules, 'deny'));
+  const protectedRead = (effect: 'ask' | 'deny') =>
+    floorEffect(rules, 'SecretFile(read)') === effect &&
+    alwaysAsk(request, files, view, (id) => id === 'SecretFile(read)', false, true);
+  const denied = alwaysAsk(request, files, view, railsWith(rules, 'deny')) || protectedRead('deny');
   if (denied) return { verdict: 'reject', reason: denied.reason, rule: denied.rule };
-  if (conflicting || alwaysAsk(request, files, view, railsWith(rules, 'ask'), outsideWriteGrant))
+  if (
+    conflicting ||
+    protectedRead('ask') ||
+    alwaysAsk(request, files, view, railsWith(rules, 'ask'), outsideWriteGrant)
+  )
     return {
       verdict: 'reject',
       reason: 'Run cloud deletes separately from other protected actions.',

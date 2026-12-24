@@ -41,7 +41,7 @@ async function save(root: string, stash: string | null): Promise<Recovery | null
 }
 
 export async function saveBeforeDiscard(request: ApprovalRequest): Promise<Recovery[]> {
-  const planned = targets(request);
+  const planned = await targets(request);
   if (!planned.length) return [];
   const own = request.roots[0]?.path;
   const primary = own ? await checkout(toNativePath(own)).catch(() => null) : null;

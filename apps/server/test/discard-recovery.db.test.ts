@@ -124,6 +124,10 @@ it('restores the selected stash once', async () => {
 
 it('tracks wrapper directories, subshells and pushd/popd without leaking into later commands', async () => {
   for (const command of [
+    `(cd "${root}" && case x in x) git restore . ;; esac)`,
+    `echo $(cd "${root}" && case x in x) git restore . ;; esac)`,
+    `eval 'git -C "${root}" restore .'`,
+    `find . -exec git -C "${root}" restore . +`,
     'env -C "' + root + '" git restore .',
     'env --chdir="' + root + '" git clean -fd',
     'env --chdir "' + root + '" sh -c "git restore ."',
@@ -138,6 +142,8 @@ it('tracks wrapper directories, subshells and pushd/popd without leaking into la
     ).toEqual([root]);
   }
   for (const command of [
+    "eval 'git restore .'",
+    'find . -exec git restore {} +',
     'env -C "' + root + '" git status && git restore .',
     '(cd "' + root + '" && git status) && git restore .',
     'pushd "' + root + '" && popd && git restore .',

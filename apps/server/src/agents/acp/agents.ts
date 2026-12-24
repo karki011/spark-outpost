@@ -139,10 +139,8 @@ export const FORCE_PUSH_DENY_RULES = [
   'Bash(git push --mirror:*)',
 ];
 
-const SENT_TO_THE_GATE: readonly string[] = PUBLISH_ASK_RULES;
-
 export const CHAT_RUN_DENY_RULES = PUBLISH_COMMANDS.map((command) => `Bash(${command}:*)`).filter(
-  (rule) => !SENT_TO_THE_GATE.includes(rule),
+  (rule) => !PUBLISH_ASK_RULES.some((pattern) => pattern === rule),
 );
 
 function editRules(globs: readonly string[], extraRoots: readonly string[]): string[] {

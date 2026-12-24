@@ -1,12 +1,7 @@
 import type { ApprovalRequest } from '../approvals/decide.ts';
-import { argumentWords, commandTree, SHELLS } from '../approvals/command-tree.ts';
-import {
-  programName,
-  resolveCommandPath,
-  splitCommandLine,
-  unwrapCommand,
-  type CommandScope,
-} from '../approvals/commands.ts';
+import { argumentWords, commandTree, findExecs, SHELLS } from '../approvals/command-tree.ts';
+import { DYNAMIC, parseShell } from '../approvals/shell-parse.ts';
+import { programName, resolveCommandPath, unwrapCommand } from '../approvals/commands.ts';
 import { toNativePath } from '../approvals/gate-path.ts';
 import { gitSubcommand } from '../approvals/git-commands.ts';
 import { withoutDataHeredocs } from '../approvals/inline-code.ts';
@@ -33,7 +28,7 @@ interface Stack {
   previous: Directory[];
 }
 
-export function targets(request: ApprovalRequest): Target[] {
+export async function targets(request: ApprovalRequest): Promise<Target[]> {
   const command = withResolvedVariables(request).command;
   if (!command || !command.includes('git')) return [];
   const script = withoutDataHeredocs(command);
@@ -46,68 +41,80 @@ export function targets(request: ApprovalRequest): Target[] {
   if (!expected.length) return [];
   const targets: Target[] = [];
   const directory = (cwd: Directory, dir: Directory) =>
-    cwd && dir && !/[$`*?[{]|^-$/.test(dir)
+    cwd && dir && !dir.includes(DYNAMIC) && !/[$`*?[{]|^-$/.test(dir)
       ? resolveCommandPath(dir, cwd, request.home)
       : undefined;
-  function scan(script: string, initial: Stack, depth: number) {
+  async function scan(script: string, initial: Stack, depth: number): Promise<void> {
     if (depth > 3) throw new Error('Nested shell');
-    const stacks = new Map<CommandScope, Stack>();
-    function stackFor(scope: CommandScope): Stack {
-      const seen = stacks.get(scope);
-      if (seen) return seen;
-      const source = scope.parent ? stackFor(scope.parent) : initial;
-      const stack = { cwd: source.cwd, previous: [...source.previous] };
-      stacks.set(scope, stack);
-      return stack;
-    }
-    for (const { tokens, redirected, scope } of splitCommandLine(script)) {
-      const stack = stackFor(scope);
-      const { program, directories } = unwrapCommand(
-        tokens.filter((_, i) => !redirected.includes(i)),
+    const parsed = await parseShell(script, true);
+    if (!parsed || parsed.unknown.includes('unparsed')) throw new Error('Unknown discard scope');
+    const stacks = new Map<number, Stack>();
+    for (const { words, scope } of parsed.commands) {
+      let stack = initial;
+      for (const id of scope ?? []) {
+        const child: Stack = stacks.get(id) ?? { cwd: stack.cwd, previous: [...stack.previous] };
+        stacks.set(id, child);
+        stack = child;
+      }
+      await inspect(
+        words.map((word) => word.text),
+        stack,
+        depth,
       );
-      const tool = programName(program).replace(/\.exe$/i, '');
-      const args = program.slice(1);
-      let folder = directories.reduce<Directory>(directory, stack.cwd);
-      if (tool === 'popd') {
-        stack.cwd = args.length ? undefined : stack.previous.pop();
-        continue;
-      }
-      if (tool === 'cd' || tool === 'pushd') {
-        if (tool === 'pushd') stack.previous.push(stack.cwd);
-        const dir =
-          args.filter((v) => v !== '--').at(-1) ?? (tool === 'cd' ? request.home : undefined);
-        stack.cwd = directory(folder, dir);
-        continue;
-      }
-      if (SHELLS.has(tool)) {
-        const index = args.findIndex((v) => /^-[a-z]*c[a-z]*$/.test(v));
-        if (index >= 0 && args[index + 1])
-          scan(args[index + 1]!, { cwd: folder, previous: [] }, depth + 1);
-      }
-      if (tool !== 'git') continue;
-      const sub = gitSubcommand(args);
-      if (!sub || !discards(sub.name, sub.rest)) continue;
-      for (let i = 0; i < args.length - sub.rest.length - 1; i++) {
-        const flag = args[i]!;
-        if (flag === '-c') {
-          i++;
-          continue;
-        }
-        if (flag.startsWith('--git-dir') || flag.startsWith('--work-tree'))
-          throw new Error('Explicit Git directories');
-        if (!flag.startsWith('-C')) continue;
-        const dir = flag.slice(2) || args[++i];
-        folder = directory(folder, dir);
-      }
-      if (!folder) throw new Error('Unknown checkout');
-      const stash =
-        sub.name === 'stash'
-          ? (sub.rest.slice(1).find((word) => !word.startsWith('-')) ?? 'stash@{0}')
-          : null;
-      targets.push({ folder: toNativePath(folder), stash });
     }
   }
-  scan(script, { cwd: request.cwd ?? request.roots[0]?.path, previous: [] }, 0);
+  async function inspect(tokens: string[], stack: Stack, depth: number): Promise<void> {
+    if (depth > 3) throw new Error('Nested command');
+    const { program, directories } = unwrapCommand(tokens);
+    const tool = programName(program).replace(/\.exe$/i, '');
+    const args = program.slice(1);
+    let folder = directories.reduce<Directory>(directory, stack.cwd);
+    if (tool === 'popd') {
+      stack.cwd = args.length ? undefined : stack.previous.pop();
+      return;
+    }
+    if (tool === 'cd' || tool === 'pushd') {
+      if (tool === 'pushd') stack.previous.push(stack.cwd);
+      const dir =
+        args.filter((v) => v !== '--').at(-1) ?? (tool === 'cd' ? request.home : undefined);
+      stack.cwd = directory(folder, dir);
+      return;
+    }
+    if (SHELLS.has(tool)) {
+      const index = args.findIndex((v) => /^-[a-z]*c[a-z]*$/.test(v));
+      if (index >= 0 && args[index + 1])
+        await scan(args[index + 1]!, { cwd: folder, previous: [] }, depth + 1);
+    }
+    if (tool === 'eval') await scan(args.join(' '), stack, depth + 1);
+    if (tool === 'find') {
+      if (args.includes('-execdir') || args.includes('-okdir'))
+        throw new Error('Dynamic find directory');
+      for (const exec of findExecs(args))
+        await inspect(exec, { cwd: folder, previous: [] }, depth + 1);
+    }
+    if (tool !== 'git') return;
+    const sub = gitSubcommand(args);
+    if (!sub || !discards(sub.name, sub.rest)) return;
+    for (let i = 0; i < args.length - sub.rest.length - 1; i++) {
+      const flag = args[i]!;
+      if (flag === '-c') {
+        i++;
+        continue;
+      }
+      if (flag.startsWith('--git-dir') || flag.startsWith('--work-tree'))
+        throw new Error('Explicit Git directories');
+      if (!flag.startsWith('-C')) continue;
+      const dir = flag.slice(2) || args[++i];
+      folder = directory(folder, dir);
+    }
+    if (!folder) throw new Error('Unknown checkout');
+    const stash =
+      sub.name === 'stash'
+        ? (sub.rest.slice(1).find((word) => !word.startsWith('-')) ?? 'stash@{0}')
+        : null;
+    targets.push({ folder: toNativePath(folder), stash });
+  }
+  await scan(script, { cwd: request.cwd ?? request.roots[0]?.path, previous: [] }, 0);
   if (targets.length !== expected.length) throw new Error('Unknown discard scope');
   return targets;
 }
