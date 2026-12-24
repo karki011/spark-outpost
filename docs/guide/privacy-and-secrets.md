@@ -24,7 +24,7 @@ Spark stores chats, settings and code locally.
 | **Meetings, Google, Microsoft**                        | Meetings you **Join**; calendar reads, changes.                                                                      | [Calendar](calendar.md)                                             |
 | **Spark Outpost team**                                 | Heartbeat; [shared](share-an-artifact.md) artifacts.                                                                 | [Turn it off](mac-privacy.md#anonymous-heartbeat); **Stop sharing** |
 
-Optional GitHub pilot: Cloudflare receives repository events. Spark receives identifiers. Remove the webhook to disconnect.
+GitHub pilot sends repository events to Cloudflare. Delete the hook, revoke devices, unset `SPARK_GITHUB_GATEWAY_*` and restart Spark.
 
 ## Where your keys live
 
