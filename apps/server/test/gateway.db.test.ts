@@ -94,6 +94,35 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     expect(await due()).toContain(1);
     await pollWatch(deps, saved);
     expect(await due()).not.toContain(1);
+    const second = await pullById(db, watch.id);
+    ws.send(JSON.stringify({ repoId: '42', numbers: [1], delivery: '9'.repeat(64) }));
+    await expect.poll(due).toContain(1);
+    const reset = Math.ceil(Date.now() / 1000) + 35;
+    const quota = { workspaceId, host: 'github.com', method: 'app' as const };
+    const low: Record<string, string> = {
+      'x-ratelimit-remaining': '1',
+      'x-ratelimit-limit': '100',
+      'x-ratelimit-reset': String(reset),
+    };
+    await guarded(
+      async () => ({ status: 200, data: null, header: (name) => low[name] ?? null }),
+      quota,
+      Date.now,
+    )('GET', '/user');
+    try {
+      const paced = await pollWatch(deps, second!);
+      expect(paced.nextPollAt.getTime()).toBe(reset * 1000);
+      expect(await due()).not.toContain(1);
+    } finally {
+      forgetGuard(quota);
+    }
+    const afterReset = await pullById(db, watch.id);
+    ws.send(JSON.stringify({ repoId: '42', numbers: [1], delivery: '8'.repeat(64) }));
+    await expect
+      .poll(async () => (await pullById(db, watch.id))?.gatewayGeneration)
+      .not.toBe(afterReset?.gatewayGeneration);
+    expect((await pullById(db, watch.id))?.nextPollAt.getTime()).toBe(reset * 1000);
+    await pollWatch(deps, (await pullById(db, watch.id))!);
     await defer();
     const socket: WebSocket = ws;
     const one = { repoId: '42', delivery: 'a'.repeat(64), numbers: [1] };

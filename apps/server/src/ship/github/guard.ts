@@ -39,6 +39,7 @@ export function forgetGuard(key: GuardKey): void {
 export interface HostPace {
   until: number;
   low: boolean;
+  lowUntil?: number;
 }
 
 export function hostPace(workspaceId: string, host: string, now: number): HostPace {
@@ -47,7 +48,10 @@ export function hostPace(workspaceId: string, host: string, now: number): HostPa
   for (const [name, guard] of guards) {
     if (!name.startsWith(prefix)) continue;
     pace.until = Math.max(pace.until, guard.limit.until);
-    pace.low ||= runningLow(guard.limit, now);
+    if (runningLow(guard.limit, now)) {
+      pace.low = true;
+      pace.lowUntil = Math.max(pace.lowUntil ?? 0, guard.limit.budget?.resetAt ?? 0);
+    }
   }
   return pace;
 }
