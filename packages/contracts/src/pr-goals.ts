@@ -34,14 +34,17 @@ export function goalFor(goals: PrGoals, repo: string, number: number) {
 export const scoreResultSchema = z.object({
   bot: githubLoginSchema,
   minimum: z.number().int().min(1).max(5),
+  unavailable: z.boolean().optional(),
   actual: z.number().int().min(0).max(5).nullable(),
 });
 export type ScoreResult = z.infer<typeof scoreResultSchema>;
 export function scoreMet(score: ScoreResult) {
-  return score.actual !== null && score.actual >= score.minimum;
+  return !score.unavailable && score.actual !== null && score.actual >= score.minimum;
 }
 export function scoreLabel(score: ScoreResult) {
   const actual = score.actual === null ? 'no score' : score.actual + '/5';
+  if (score.unavailable)
+    return score.bot + ' unavailable' + (score.actual === null ? '' : ' · last seen ' + actual);
   if (scoreMet(score)) return score.bot + ' ' + actual + ' · goal met';
   return score.bot + ' ' + actual + ' · needs ' + score.minimum + '/5';
 }

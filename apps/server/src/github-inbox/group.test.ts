@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inboxReadiness } from './ready.ts';
-import { inboxPull, inboxPulls, seenFlags } from './group.ts';
+import { strongest, inboxPull, inboxPulls, seenFlags } from './group.ts';
 import type { FoundPull } from './search.ts';
 
 const HEAD = 'a'.repeat(40);
@@ -231,4 +231,33 @@ it('never blocks review requests or previously reviewed work by another author o
       inboxReadiness({ ...pull, host: 'github.com' }, undefined, settings, new Map()),
     ).toBeNull();
   }
+});
+
+it('keeps an unavailable previous score blocked until another connection verifies the head', () => {
+  const settings = {
+    enabled: true,
+    fixChecks: true,
+    handleReviews: true,
+    reply: true,
+    ask: false,
+    bots: new Set(['judge']),
+    goals: { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } },
+  };
+  const stale = {
+    ...inboxPull(found({ scores: { judge: 5 } }), ME)!,
+    host: 'github.com',
+    scoreUnavailable: true,
+  };
+  expect(inboxReadiness(stale, undefined, settings, new Map())).toMatchObject({
+    blockers: ['score'],
+    score: { actual: 5, unavailable: true },
+  });
+  const fresh = { ...stale, scoreUnavailable: false, scores: { judge: 4 } };
+  expect(strongest([stale, fresh])[0]).toMatchObject({
+    scoreUnavailable: false,
+    scores: { judge: 4 },
+  });
+  expect(strongest([stale, { ...fresh, headSha: OTHER }])[0]).toMatchObject({
+    scoreUnavailable: true,
+  });
 });

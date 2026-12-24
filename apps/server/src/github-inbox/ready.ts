@@ -111,6 +111,7 @@ export function inboxReadiness(
   if (!required) return null;
   const score = {
     ...required,
+    ...(pull.scoreUnavailable ? { unavailable: true } : {}),
     actual: settings.bots.has(required.bot) ? (pull.scores?.[required.bot] ?? null) : null,
   };
   if (scoreMet(score)) return null;

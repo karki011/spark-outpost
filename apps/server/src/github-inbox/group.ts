@@ -6,7 +6,7 @@ import type { FoundPull } from './search.ts';
 export type InboxPull = Omit<
   GithubInboxItem,
   'projectId' | 'folder' | 'conversationId' | 'ticket' | 'unseen' | 'updatedSinceSeen' | 'review'
-> & { scores?: Record<string, number> | undefined };
+> & { scoreUnavailable?: boolean | undefined; scores?: Record<string, number> | undefined };
 
 interface PullState {
   draft: boolean;
@@ -76,6 +76,7 @@ export function inboxPull(found: FoundPull, viewer: string | null): InboxPull | 
     authorIsBot: found.authorIsBot,
     mine,
     scores: found.scores,
+    scoreUnavailable: found.scoreUnavailable,
     group: mine ? ownGroup(state) : othersGroup(found, viewer),
     draft: found.draft,
     checks: found.checks,
@@ -108,11 +109,20 @@ function weight(pull: InboxPull): number {
   return pull.group === 'review_requested' ? 1 : 0;
 }
 
-export function strongest<T extends InboxPull>(pulls: readonly T[]): T[] {
+export function strongest<T extends InboxPull & { host?: string }>(pulls: readonly T[]): T[] {
   const byId = new Map<string, T>();
   for (const pull of pulls) {
     const known = byId.get(pull.id);
     if (!known || weight(pull) > weight(known)) byId.set(pull.id, pull);
+    else if (
+      known.scoreUnavailable &&
+      !pull.scoreUnavailable &&
+      known.mine &&
+      pull.mine &&
+      known.host === pull.host &&
+      known.headSha === pull.headSha
+    )
+      byId.set(pull.id, { ...known, scores: pull.scores, scoreUnavailable: false });
   }
   return [...byId.values()];
 }

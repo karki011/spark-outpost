@@ -277,6 +277,17 @@ async function fetchSnapshot(
       into.reviewFailed.has(reviewKey(pull.host, globalPartOf(pull))),
   );
   const fresh = strongest(into.pulls);
+  const prior = new Map(previous?.pulls.map((p) => [p.id, p]));
+  for (const pull of fresh) {
+    if (!pull.scoreUnavailable) continue;
+    const last = prior.get(pull.id);
+    if (last && last.host === pull.host && last.headSha === pull.headSha) pull.scores = last.scores;
+  }
+  if (fresh.some((p) => p.scoreUnavailable))
+    into.problems.push({
+      repo: null,
+      message: 'Some review scores could not be refreshed. Spark will retry.',
+    });
   const freshIds = new Set(fresh.map((pull) => pull.id));
   const stale = previous && into.failed.size > 0 && into.pulls.length === 0;
   return {
@@ -322,11 +333,16 @@ export async function decorate(
     ...snapshot.pulls,
   ]);
   return snapshot.pulls
-    .map(({ host, scores, ...pull }) => {
+    .map(({ host, scores, scoreUnavailable, ...pull }) => {
       const ticketKey = keysOf.get(pull.id)?.find((key) => tickets.has(key.toUpperCase()));
       const key = watchKey(pullAddress({ ...pull, host }));
       const chatPull = ownedBy.get(key);
-      const ready = inboxReadiness({ ...pull, host, scores }, chatPull, settings, branches);
+      const ready = inboxReadiness(
+        { ...pull, host, scores, scoreUnavailable },
+        chatPull,
+        settings,
+        branches,
+      );
       const group = ready ? groupWhenJudged(ready, pull.group) : pull.group;
       const match = matchRepo(linked, {
         host,

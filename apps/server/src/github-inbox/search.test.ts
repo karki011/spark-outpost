@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GitHubBackoff } from '../ship/github/rate-limit.ts';
 import { restConnection } from '../ship/github/connection.ts';
 import { search, inboxQuery, parseInboxPage, repoChunks, globalQuery } from './search.ts';
 
@@ -329,7 +330,7 @@ it('isolates failed review reads, bounds parallel lookups and reuses results wit
     return { status: path.includes('/pulls/2/') ? 503 : 200, data, header: () => null };
   });
   const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
-  const reads = new Map<string, number | null>();
+  const reads = new Map<string, number | null | 'failed'>();
   for (const query of ['global', 'repo']) {
     const result = await search(connection, () => query, 'mine', goals, reads);
     expect(result.error).toBeNull();
@@ -349,4 +350,40 @@ it('isolates failed review reads, bounds parallel lookups and reuses results wit
   }
   expect(calls).toBe(9);
   expect(peak).toBe(3);
+});
+
+it('pauses score reads on backoff and retries with the other credential', async () => {
+  const pulls = Array.from({ length: 7 }, (_, i) =>
+    node({ number: i + 1, latestReviews: { nodes: [], pageInfo: { hasNextPage: true } } }),
+  );
+  const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
+  const reads = new Map<string, number | null | 'failed'>();
+  let pausedCalls = 0;
+  const run = async (method: 'token' | 'app') =>
+    search(
+      restConnection(method, 'github.com', async (_, path) => {
+        if (path === '/graphql') return { status: 200, data: page([], pulls), header: () => null };
+        if (method === 'token') {
+          pausedCalls++;
+          throw new GitHubBackoff('paused', Date.now() + 3000, method);
+        }
+        return {
+          status: 200,
+          data: [
+            { state: 'COMMENTED', user: { login: 'judge' }, commit_id: HEAD, body: 'Score: 5/5' },
+          ],
+          header: () => null,
+        };
+      }),
+      () => '',
+      'mine',
+      goals,
+      reads,
+    );
+  const unavailable = await run('token');
+  expect(pausedCalls).toBeLessThanOrEqual(3);
+  expect(unavailable.pulls).toHaveLength(7);
+  expect(unavailable.pulls.every((p) => p.scoreUnavailable)).toBe(true);
+  const retried = await run('app');
+  expect(retried.pulls.every((p) => p.scores?.judge === 5)).toBe(true);
 });

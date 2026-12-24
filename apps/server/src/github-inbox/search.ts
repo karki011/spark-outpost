@@ -1,7 +1,7 @@
 import { goalFor, type PrGoals } from '@spark-outpost/contracts';
 import { readReviews } from '../pr-tracking/details.ts';
 import { MAX_REVIEWS } from '../pr-tracking/pages.ts';
-import type { GitHubConnection } from '../ship/github/connection.ts';
+import { GitHubApiError, type GitHubConnection } from '../ship/github/connection.ts';
 import { headScore, scoreOf } from '../pr-follow-up/goals.ts';
 import { z } from 'zod';
 import type { PullRequestChecks } from '@spark-outpost/contracts';
@@ -51,6 +51,7 @@ export interface FoundPull {
   requestedReviewers: string[];
   scores?: Record<string, number>;
   moreReviews?: boolean | undefined;
+  scoreUnavailable?: boolean | undefined;
   reviews: { login: string; state: string }[];
   viewerReview: string | null;
   unresolvedThreads: number | null;
@@ -388,7 +389,7 @@ export function parseInboxPage(body: unknown, part: InboxPart): SearchPage {
 }
 
 const SCORE_WORKERS = 3;
-export type ScoreReads = Map<string, number | null>;
+export type ScoreReads = Map<string, number | null | 'failed'>;
 
 async function completeScores(
   connection: GitHubConnection,
@@ -397,6 +398,7 @@ async function completeScores(
   reads: ScoreReads,
 ) {
   const queue = pulls.values();
+  let paused = false;
   async function worker() {
     for (const pull of queue) {
       if (!pull.moreReviews) continue;
@@ -404,19 +406,32 @@ async function completeScores(
       if (!required || pull.scores?.[required.bot] !== undefined) continue;
       const [owner, name] = pull.repo.split('/');
       if (!owner || !name || !safeRepo({ owner, name })) continue;
-      const key = [connection.host, pull.repo, pull.number, pull.headSha, required.bot].join('/');
+      const key = [
+        connection.method,
+        connection.host,
+        pull.repo,
+        pull.number,
+        pull.headSha,
+        required.bot,
+      ].join('/');
       let score = reads.get(key);
       if (score === undefined) {
-        const reviews = await readReviews(connection, { owner, name }, pull.number).catch(
-          () => null,
-        );
-        score =
-          reviews && reviews.length < MAX_REVIEWS
-            ? headScore(required.bot, reviews, pull.headSha)
-            : null;
+        if (paused) {
+          pull.scoreUnavailable = true;
+          continue;
+        }
+        try {
+          const reviews = await readReviews(connection, { owner, name }, pull.number);
+          score =
+            reviews.length < MAX_REVIEWS ? headScore(required.bot, reviews, pull.headSha) : null;
+        } catch (error) {
+          if (error instanceof GitHubApiError && error.status === 429) paused = true;
+          score = 'failed';
+        }
         reads.set(key, score);
       }
-      if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
+      if (score === 'failed') pull.scoreUnavailable = true;
+      else if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
     }
   }
   await Promise.all(Array.from({ length: SCORE_WORKERS }, worker));

@@ -20,6 +20,7 @@ const cachedInbox = githubInboxSchema.extend({
         ready: true,
       })
       .extend({
+        scoreUnavailable: z.boolean().optional(),
         scores: z.record(z.string(), z.number()).optional(),
         host: z.string(),
         repoId: z.number().nullable(),
