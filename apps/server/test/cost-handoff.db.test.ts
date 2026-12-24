@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { chooseCostHandoff, costHandoff } from '../src/compaction/cost-handoff.ts';
+import { loadRunInput } from '../src/workflow/run-input.ts';
 import { getConversationDetail } from '../src/persistence/conversations.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import {
@@ -81,6 +82,69 @@ describe('cost handoffs', () => {
     expect(await offer()).toBeNull();
     expect(await choose('start')).toBeNull();
   });
+  it('retains a completed agent cycle reply without adding history to normal cycle execution', async () => {
+    const { db, chat, run, plan, spend, choose } = await setup();
+    await plan();
+    await spend(120);
+    await db.query("UPDATE runs SET source='agent_cycle', user_message_id=NULL WHERE id=$1", [
+      run.id,
+    ]);
+    const original = await getConversationDetail(db, chat);
+    expect((await loadRunInput(db, run.id)).history).toEqual([]);
+    const next = await choose('start');
+    const fresh = await getConversationDetail(db, next!.conversationId!);
+    const summary = fresh!.compactions![0]!.summary;
+    expect(summary).toContain('User: Keep reference CP-73455 for the parser');
+    expect(summary).toContain('Assistant: ' + original!.messages.at(-1)!.content);
+  });
+
+  it('keeps the selected custom ACP agent on a fresh chat', async () => {
+    const { db, workspaceId, chat, plan, spend, choose } = await setup();
+    await plan();
+    await spend(120);
+    const agent = randomUUID();
+    await db.query(
+      `INSERT INTO custom_agents (id, workspace_id, name, source, command)
+       VALUES ($1, $2, 'Gemini', 'command', 'gemini')`,
+      [agent, workspaceId],
+    );
+    await db.query("UPDATE conversations SET provider='acp', acp_agent_id=$2 WHERE id=$1", [
+      chat,
+      agent,
+    ]);
+    const next = await choose('start');
+    const { rows } = await db.query('SELECT provider,acp_agent_id FROM conversations WHERE id=$1', [
+      next!.conversationId,
+    ]);
+    expect(rows[0]).toEqual({ provider: 'acp', acp_agent_id: agent });
+  });
+
+  it('retains original decisions and identifiers through consecutive handoffs', async () => {
+    const { db, workspaceId, plan, spend, choose } = await setup();
+    await plan();
+    await spend(120);
+    const first = (await choose('start'))!.conversationId!;
+    const { run } = await say(h, first, 'Write tests for the second change');
+    await db.query('UPDATE runs SET todo=$2, cost_usd=120 WHERE id=$1', [
+      run.id,
+      JSON.stringify([{ content: 'Write tests', priority: 'high', status: 'completed' }]),
+    ]);
+    const next = await chooseCostHandoff(db, workspaceId, first, {
+      runId: run.id,
+      action: 'start',
+    });
+    const fresh = await getConversationDetail(db, next!.conversationId!);
+    const summary = fresh!.compactions![0]!.summary!;
+    expect(summary).toContain('Write tests for the second change');
+    expect(summary).toContain('Keep reference CP-73455 for the parser');
+    expect(summary.slice(summary.lastIndexOf('## Exact identifiers'))).toContain('CP-73455');
+    await say(h, next!.conversationId!, 'Continue');
+    const [session] = await sessionsOf(h, next!.conversationId!);
+    expect(promptsOf(h, session!.session_id)[0]).toContain(
+      'Keep reference CP-73455 for the parser',
+    );
+  });
+
   it('links one fresh chat, keeps the latest request and reply, and supplies context to the next turn', async () => {
     const { db, chat, spend, offer, choose, plan } = await setup();
     await spend(120);

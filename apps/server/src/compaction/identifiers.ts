@@ -48,7 +48,7 @@ async function chatTexts(
 
 export async function chatIdentifiers(
   db: Queryable,
-  input: Pick<RunInput, 'identity' | 'projectRoots'>,
+  input: Pick<RunInput, 'identity' | 'projectRoots' | 'seed'>,
   scope: 'prior' | 'completed' = 'prior',
 ): Promise<string> {
   try {
@@ -56,6 +56,7 @@ export async function chatIdentifiers(
       chatTexts(db, input.identity.threadId, scope === 'completed' ? null : input.identity.runId),
       projectSecretValues(input.projectRoots),
     ]);
+    if (input.seed) texts.unshift(input.seed.text);
     return identifiersText(extractAnchors(texts, { secretValues }));
   } catch (error) {
     console.error('Could not list the exact identifiers in the chat', error);

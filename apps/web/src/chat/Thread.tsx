@@ -198,7 +198,13 @@ export const Thread = memo(function Thread({
             />
             <ShownSendsContext value={shownSends}>
               <CommandDockContext value={remote ? null : detail.conversation.id}>
-                {handoff && <CompactionDivider compaction={handoff} onOpenChat={onOpenChat} />}
+                {handoff && (
+                  <CompactionDivider
+                    initiallyOpen={turns.length === 0}
+                    compaction={handoff}
+                    onOpenChat={onOpenChat}
+                  />
+                )}
                 {foldQuietTicks(roundBlocks(turns)).map((block) => {
                   const runs = block.turns.map((turn) => turn.run);
                   if (block.kind === 'quiet') {

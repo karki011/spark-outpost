@@ -6,11 +6,16 @@ import { DividerLine } from './DividerLine.tsx';
 
 interface CompactionDividerProps {
   compaction: Compaction;
+  initiallyOpen?: boolean;
   onOpenChat: (conversationId: string) => void;
 }
 
-export function CompactionDivider({ compaction, onOpenChat }: CompactionDividerProps) {
-  const [open, setOpen] = useState(!compaction.runId && Boolean(compaction.fromConversationId));
+export function CompactionDivider({
+  compaction,
+  onOpenChat,
+  initiallyOpen = false,
+}: CompactionDividerProps) {
+  const [open, setOpen] = useState(initiallyOpen);
   const summaryId = useId();
   const tokens = tokensLine(compaction);
   const from = compaction.fromConversationId;

@@ -115,6 +115,10 @@ test('a fresh chat with a summary links both ways', async ({ page }) => {
 
   const seed = page.getByRole('group', { name: /Started from a summary of Ledger fixes/ });
   await expect(seed).toBeVisible();
+  await expect(seed.getByRole('button', { name: 'View summary' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   await expect(page.locator('.msg.me', { hasText: 'Carry on' })).toBeVisible();
   await seed.getByRole('button', { name: 'Open the earlier chat' }).click();
   await expect(page.getByRole('group', { name: 'Continued in a fresh chat' })).toBeVisible();

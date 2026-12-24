@@ -48,7 +48,7 @@ async function datedRequests(db: Db, conversationId: string, runId: string | nul
 
 export async function buildChatSummary(
   db: Db,
-  input: Pick<RunInput, 'identity' | 'projectRoots' | 'history'>,
+  input: Pick<RunInput, 'identity' | 'projectRoots' | 'history' | 'seed'>,
   scope: 'prior' | 'completed' = 'prior',
 ): Promise<string> {
   const conversationId = input.identity.threadId;
@@ -65,6 +65,7 @@ export async function buildChatSummary(
   ]);
   return chatSummaryPrompt({
     history: input.history,
+    priorSummary: input.seed?.text ?? null,
     requests: dated.requests,
     requestTotal: dated.total,
     liveState,

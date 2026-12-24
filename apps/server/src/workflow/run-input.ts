@@ -303,7 +303,8 @@ export async function loadRunInput(
   const row = rows[0];
   if (!row) throw new Error(`Run ${runId} was not found.`);
   if (row.parent_run_id) return withUsableModel(db, childInput(runId, row));
-  if (row.agent_cycle) return withUsableModel(db, agentCycleInput(runId, row));
+  if (row.agent_cycle && historyScope === 'prior')
+    return withUsableModel(db, agentCycleInput(runId, row));
   const history = await db.query<HistoryRow>(
     `SELECT m.id, m.role, m.content, m.created_at,
             ask.kind AS ask_kind, COALESCE(ac.title, ask.from_title) AS ask_from,
@@ -320,14 +321,15 @@ export async function loadRunInput(
      ORDER BY m.created_at, m.id`,
     [row.conversation_id, row.user_message_id, historyScope === 'completed'],
   );
-  const turns = await loadHistory(
-    db,
-    since(history.rows, row.assistant_history_from),
-    row.user_message_id,
-  );
   const seed = row.assistant_history_from
     ? null
     : await chatSeed(db, row.conversation_id, history.rows);
+  const visible = since(history.rows, row.assistant_history_from);
+  if (row.agent_cycle) {
+    const turns = visible.map((m) => ({ role: m.role, content: asStored(m) }));
+    return { ...agentCycleInput(runId, row), history: turns, seed };
+  }
+  const turns = await loadHistory(db, visible, row.user_message_id);
   const input: RunInput = {
     identity: { runId, threadId: row.conversation_id },
     workspaceId: row.workspace_id,
