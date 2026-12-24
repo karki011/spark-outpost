@@ -175,6 +175,16 @@ describe('extractAnchors', () => {
 });
 
 describe('withInheritedAnchors', () => {
+  it('preserves a repeated file even when it would fall just outside the fresh slice', () => {
+    const files = Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => 'now/' + i + '.ts');
+    const combined = withInheritedAnchors(
+      extractAnchors(files),
+      extractAnchors(['now/0.ts', 'earlier/1.ts']),
+    );
+    expect(combined.file).toHaveLength(ANCHOR_LIMITS.file);
+    expect(combined.file.slice(-2)).toEqual(['now/0.ts', 'earlier/1.ts']);
+    expect(new Set(combined.file).size).toBe(combined.file.length);
+  });
   it('keeps room for prior files under the same cap while giving new files priority', () => {
     const files = (folder: string) =>
       Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => folder + '/' + i + '.ts');
