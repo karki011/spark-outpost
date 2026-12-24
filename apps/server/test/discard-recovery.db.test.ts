@@ -165,3 +165,15 @@ it('tracks the changing stash list across worktrees', async () => {
   for (const entry of saved.reverse()) await restoreDiscard(entry);
   expect(await git(root, ['stash', 'list', '--format=%H'])).toBe(before);
 });
+
+it.each(['-execdir', '-okdir'])('isolates the dynamic find directory for %s', async (flag) => {
+  const find = 'find . ' + flag + ' ls {} \\; ';
+  for (const suffix of ['&& git status', '&& git restore .']) {
+    expect(await saveBeforeDiscard(commandRequest(chat, find + suffix))).toEqual([]);
+  }
+  const compound = find + '-exec git -C "' + root + '" restore {} +';
+  const saved = await saveBeforeDiscard(commandRequest(chat, compound));
+  expect(saved.map((v) => v.root)).toEqual([root]);
+  const unsafe = 'find . ' + flag + ' git restore {} \\;';
+  await expect(saveBeforeDiscard(commandRequest(chat, unsafe))).rejects.toThrow('Unknown checkout');
+});

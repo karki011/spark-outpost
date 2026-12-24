@@ -1,5 +1,5 @@
 import type { ApprovalRequest } from '../approvals/decide.ts';
-import { argumentWords, commandTree, findExecs, SHELLS } from '../approvals/command-tree.ts';
+import { argumentWords, commandTree, findActions, SHELLS } from '../approvals/command-tree.ts';
 import { DYNAMIC, parseShell } from '../approvals/shell-parse.ts';
 import { programName, resolveCommandPath, unwrapCommand } from '../approvals/commands.ts';
 import { toNativePath } from '../approvals/gate-path.ts';
@@ -87,10 +87,10 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     }
     if (tool === 'eval') await scan(args.join(' '), stack, depth + 1);
     if (tool === 'find') {
-      if (args.includes('-execdir') || args.includes('-okdir'))
-        throw new Error('Dynamic find directory');
-      for (const exec of findExecs(args))
-        await inspect(exec, { cwd: folder, previous: [] }, depth + 1);
+      for (const action of findActions(args)) {
+        const cwd = action.dynamicDirectory ? undefined : folder;
+        await inspect(action.argv, { cwd, previous: [] }, depth + 1);
+      }
     }
     if (tool !== 'git') return;
     const sub = gitSubcommand(args);

@@ -53,8 +53,12 @@ export function findRoots(args: readonly string[]): string[] {
 }
 
 export function findExecs(args: readonly string[]): string[][] {
+  return findActions(args).map((action) => action.argv);
+}
+
+export function findActions(args: readonly string[]) {
   const roots = findRoots(args);
-  const execs: string[][] = [];
+  const execs: { argv: string[]; dynamicDirectory: boolean }[] = [];
   for (let index = 0; index < args.length; index++) {
     if (!FIND_EXECS.has(args[index]!)) continue;
     const end = args.findIndex((arg, at) => at > index && FIND_EXEC_ENDS.has(arg));
@@ -64,7 +68,7 @@ export function findExecs(args: readonly string[]): string[][] {
       .flatMap((arg) =>
         arg.includes('{}') ? roots.map((root) => arg.replaceAll('{}', root)) : [arg],
       );
-    execs.push(exec);
+    execs.push({ argv: exec, dynamicDirectory: args[index]!.endsWith('dir') });
     index = stop;
   }
   return execs;
