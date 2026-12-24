@@ -120,3 +120,31 @@ test('bot requests stay separate from human review requests', async ({ page }) =
   await expect(main.getByText('Upgrade dependencies')).toBeVisible();
   await expect(main.getByText('Human request')).toHaveCount(0);
 });
+
+test('an empty local cache offers recovery if background sync stalls', async ({ page }) => {
+  await stubReviewsPage(page);
+  await page.route('**/api/github/inbox?local=1', (route) =>
+    route.fulfill({
+      json: {
+        connected: true,
+        login: null,
+        windowDays: 14,
+        fetchedAt: null,
+        items: [],
+        problems: [],
+      },
+    }),
+  );
+  await page.route(
+    '**/api/github/inbox?refresh=1',
+    (route) => route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+    { times: 1 },
+  );
+  const main = await openReviews(page);
+  const refresh = main.getByRole('button', { name: 'Refresh now' });
+  await expect(refresh).toBeVisible({ timeout: 12000 });
+  await refresh.click();
+  await expect(main.getByText(/Check your GitHub connection/)).toBeVisible();
+  await refresh.click();
+  await expect(main.getByRole('tab', { name: /Inbox/ })).toBeVisible();
+});

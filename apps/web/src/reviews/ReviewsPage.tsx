@@ -41,6 +41,43 @@ interface ReviewsPageProps {
   onOpenChat: (conversationId: string) => void;
 }
 
+function WaitingForSync({
+  refresh,
+  failed,
+}: {
+  refresh: ReturnType<typeof useGithubInbox>['refresh'];
+  failed: boolean;
+}) {
+  const [delayed, setDelayed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setDelayed(true), 5000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="rv-wait">
+      {delayed || failed ? (
+        <>
+          <p role="status">
+            {refresh.isError || failed
+              ? 'Spark couldn’t load your pull requests. Check your GitHub connection.'
+              : 'Still waiting for GitHub. Spark will keep trying in the background.'}
+          </p>
+          <button
+            type="button"
+            className="btn line xs"
+            disabled={refresh.isPending}
+            onClick={() => refresh.mutate()}
+          >
+            {refresh.isPending ? 'Refreshing…' : 'Refresh now'}
+          </button>
+        </>
+      ) : (
+        <Skeleton label="Loading pull requests" shape="list" rows={6} />
+      )}
+    </div>
+  );
+}
+
 function ConnectGithub() {
   return (
     <div className="rv-empty">
@@ -108,7 +145,7 @@ function focusBackWhenListHides() {
 }
 
 export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
-  const { inbox, seen } = useGithubInbox();
+  const { inbox, seen, refresh } = useGithubInbox();
   const linked = useLinkedPulls();
   const { settings } = useReviewSettings();
   const [tab, setTab] = useState<ReviewsTab>(() => (readyListRequested() ? 'mine' : 'review'));
@@ -128,7 +165,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   const list = useListWidth();
   const now = useMinuteClock();
   const data = inbox.data;
-
+  const waitingForSync = data?.connected && data.fetchedAt === null;
   const {
     sections,
     terms,
@@ -298,10 +335,8 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
             <Skeleton label="Loading pull requests" shape="list" rows={6} />
           </QueryWait>
         </div>
-      ) : data.connected && data.fetchedAt === null ? (
-        <div className="rv-wait">
-          <Skeleton label="Loading pull requests" shape="list" rows={6} />
-        </div>
+      ) : waitingForSync ? (
+        <WaitingForSync refresh={refresh} failed={inbox.isError} />
       ) : !data.connected ? (
         <ConnectGithub />
       ) : (
