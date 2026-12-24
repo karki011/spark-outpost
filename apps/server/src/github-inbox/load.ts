@@ -391,7 +391,7 @@ async function inboxScope(deps: GitHubDeps, local = false, cli?: string | null) 
   const key = [
     deps.workspaceId,
     await accountScope(deps, cli),
-    ...chosen.map((entry) => `${repoKey(entry.host, entry.slug)}=${entry.projectId}`),
+    ...linked.map((entry) => `${entry.remoteKey}=${entry.projectId}`).sort(),
   ].join(',');
   return { linked, repos: chosen.map(linkedRemote), key };
 }

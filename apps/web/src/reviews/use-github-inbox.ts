@@ -34,7 +34,10 @@ export function useGithubInbox() {
 
   const refresh = useMutation({
     mutationFn: () => githubApi.inbox(true),
-    onSuccess: (data) => queryClient.setQueryData(githubKeys.inbox, data),
+    onSuccess: async (data) => {
+      await queryClient.cancelQueries({ queryKey: githubKeys.inbox, exact: true });
+      queryClient.setQueryData(githubKeys.inbox, data);
+    },
   });
 
   const seen = useMutation({

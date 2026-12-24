@@ -211,6 +211,23 @@ describe('the GitHub inbox', () => {
     expect(groups(shown)).toEqual({ 1: 'ready_to_merge', 2: 'review_requested' });
   });
 
+  it('keeps the warm inbox accessible when GitHub renames a linked repository', async () => {
+    await connectGitHub();
+    const id = await linkWidgets();
+    await t.db.query(
+      "UPDATE projects SET repo_id=42,repo_checked_at=now(),repo_host='github.com',repo='acme/widgets',repo_key='github.com/acme/widgets',repo_remote_key='github.com/acme/widgets' WHERE id=$1",
+      [id],
+    );
+    pull(1, { repo: 'renamed', repoId: 42, openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
+    expect((await inbox()).items[0]?.projectId).toBe(id);
+    const count = searches();
+    expect((await t.db.query('SELECT repo FROM projects WHERE id=$1', [id])).rows[0]?.repo).toBe(
+      'acme/renamed',
+    );
+    expect((await inbox('?local=1')).items[0]?.projectId).toBe(id);
+    expect(searches()).toBe(count);
+  });
+
   it('keeps local reads offline when a different account owns the warm snapshot', async () => {
     await connectGitHub();
     await linkWidgets();
