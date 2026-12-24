@@ -38,6 +38,9 @@ The site shows only what a stable download does. Beta and alpha features wait, o
 
 - Hosted runs do not use Codex, and agents share one container.
 - Spark rules do not apply in Terminal sessions.
+- Modes that never ask, such as Codex Full access, can act before Spark can stop them. Spark flags a crossed rule afterward.
+- When Codex falls back to its own sandbox, the block on Spark's data and rules files may not apply.
+- Taking someone off a hosted Spark's email lists works after the container restarts.
 - Other ACP agents cannot run threads, workflows or reviews, and are marked **Not reviewed by Spark**.
 - Spark runs no tests itself. The agent runs them and reports the result.
 - The record cannot show that its newest entries were deleted. Detailed logs are kept for 14 days by default.

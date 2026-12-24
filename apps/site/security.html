@@ -66,10 +66,10 @@
 
       <section class="gate" aria-labelledby="gate-title">
         <div class="wrap">
-          <h2 id="gate-title">What agents <em>can’t do alone.</em></h2>
+          <h2 id="gate-title">When Spark <em>steps in.</em></h2>
           <div class="pair">
             <div>
-              <h3>Asks you, or is refused, with the recommended rules</h3>
+              <h3>Asked or refused, with the recommended rules in modes that ask</h3>
               <ul>
                 <li>Change a secret file, such as <code>.env</code></li>
                 <li>Send a secret file’s value off your Mac</li>
@@ -78,7 +78,7 @@
               </ul>
             </div>
             <div>
-              <h3>Always refused</h3>
+              <h3>Refused, whatever your rules</h3>
               <ul>
                 <li>Skip your Git hooks with <code>--no-verify</code></li>
                 <li>Read or change Spark’s own data</li>
@@ -88,6 +88,14 @@
             </div>
           </div>
           <div class="notes">
+            <p>
+              <b>Modes that never ask</b>, such as Codex’s Full access, can act before Spark can
+              stop them. Spark flags what crossed a rule afterward.
+            </p>
+            <p>
+              <b>If Codex falls back to its own sandbox</b>, the block on Spark’s own data and rules
+              files may not apply. The chat tells you when that happens.
+            </p>
             <p>
               <b>Reading a secret file</b> follows the mode you chose for that agent, and is logged.
               List a file in <code>.sparkignore</code> to be asked first.
@@ -121,7 +129,7 @@
           <h2 id="hosted-title">Hosted, <em>by you.</em></h2>
           <p>
             People sign in through your identity provider. There are no Spark passwords. Take
-            someone off the list and their access ends with their next request.
+            someone off the list and restart the container, and their access ends.
           </p>
           <p>
             Keys are kept in an encrypted file on your server and never shown again once saved.

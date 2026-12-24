@@ -1,7 +1,8 @@
 import { button } from '../dom.ts';
-import { COMPACT_WIDTH, createLandscape, drawWhenNear } from '../scene/landscape.ts';
+import { createLandscape, drawWhenNear } from '../scene/landscape.ts';
 
 const FIRST_SPOT = 2;
+const BUTTON_ROW = '(max-width: 1359px)';
 
 export function setupAround(section: HTMLElement): void {
   const canvas = section.querySelector('canvas');
@@ -22,12 +23,12 @@ export function setupAround(section: HTMLElement): void {
   show(FIRST_SPOT);
 
   void drawWhenNear(canvas, ['night', 'day'], () => {
-    const compact = canvas.clientWidth < COMPACT_WIDTH;
+    const inRow = matchMedia(BUTTON_ROW).matches;
     buttons.forEach((spot, index) => {
       const { x, y } = cards[index]?.dataset ?? {};
       const at = scene.point(Number(x), Number(y));
-      spot.style.left = compact ? '' : `${at.x}px`;
-      spot.style.top = compact ? '' : `${at.y}px`;
+      spot.style.left = inRow ? '' : `${at.x}px`;
+      spot.style.top = inRow ? '' : `${at.y}px`;
     });
     scene.draw();
   });
