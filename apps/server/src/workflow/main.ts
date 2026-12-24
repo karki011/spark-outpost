@@ -26,10 +26,13 @@ import { startSparkMcpHost } from '../spark-mcp/host.ts';
 import { startSparkActionFollowThrough } from '../spark-mcp/actions/follow-through.ts';
 import { startPrFollowUp } from '../pr-follow-up/poller.ts';
 import { pollNowForApproval } from '../persistence/pr-watches.ts';
+import { startGithubGateway } from '../pr-tracking/gateway.ts';
 import { POLL_CHANNEL } from '../pr-tracking/refresh.ts';
 import { connectDesktopBrowser } from '../browser/host-client.ts';
 import { processKillsSent } from '../terminal/process-group.ts';
 
+const gatewayToken = process.env.SPARK_GITHUB_GATEWAY_TOKEN;
+delete process.env.SPARK_GITHUB_GATEWAY_TOKEN;
 const config = loadConfig();
 const chatFolders = chatFoldersBase(
   startHostedRuns(config, sparkDataDir(config)).workRoot,
@@ -96,6 +99,10 @@ const approvalListener = await listen(config.DATABASE_URL, 'approvals', (id) => 
     .catch(() => undefined);
 });
 const prPollListener = await listen(config.DATABASE_URL, POLL_CHANNEL, () => prFollowUp.wake());
+const gateway =
+  gatewayToken && config.SPARK_DEPLOYMENT === 'local'
+    ? startGithubGateway(db, { ...process.env, SPARK_GITHUB_GATEWAY_TOKEN: gatewayToken })
+    : null;
 const runSignalListener = await listen(config.DATABASE_URL, RUN_SIGNAL_CHANNEL, dispatchRunSignal);
 console.log(`Worker running with ${config.AGENT_RUNTIME} agents.`);
 
@@ -103,6 +110,7 @@ const shutdown = async () => {
   stopLagMonitor();
   await listener.close();
   await approvalListener.close();
+  await gateway?.stop();
   await prPollListener.close();
   await runSignalListener.close();
   await projectMap.stop();

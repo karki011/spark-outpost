@@ -15,7 +15,7 @@ Spark cannot create the app for you. On github.com:
 5. **Expire user authorization tokens**: on. Spark relies on 8-hour access tokens and rotating refresh tokens.
 6. **Request user authorization (OAuth) during installation**: off.
 7. **Enable Device Flow**: on.
-8. **Webhook → Active**: off. Spark polls; it receives no webhooks.
+8. **Webhook → Active**: off. Keep polling enabled. The [isolated webhook pilot](../../infra/github-gateway/README.md) has its own receiver and must not use the shared registration.
 9. **Repository permissions** (everything else stays **No access**):
 
    | Permission      | Access         | Used for                                                                                                  |

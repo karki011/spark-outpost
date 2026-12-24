@@ -1,0 +1,84 @@
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { expect, it } from 'vitest';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { createConversation } from '../src/persistence/conversations.ts';
+import { startGithubGateway } from '../src/pr-tracking/gateway.ts';
+import { createTestDb } from './support.ts';
+
+it('reconciles only eligible watches, batches related events, rejects replays and reconnects', async () => {
+  const t = await createTestDb();
+  const { db, workspaceId } = t;
+  const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+  let gateway: ReturnType<typeof startGithubGateway> = null;
+  try {
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string') throw Error('Expected local TCP port');
+    const connect = once(server, 'connection');
+    const chat = await createConversation(db, workspaceId, randomUUID());
+    const archived = await createConversation(db, workspaceId, randomUUID());
+    await db.query('UPDATE conversations SET archived_at=now() WHERE id=$1', [archived.id]);
+    const defer = () => db.query("UPDATE pr_watches SET next_poll_at=now()+interval '10 minutes'");
+    const due = async () =>
+      (
+        await db.query<{ number: number }>(
+          'SELECT number FROM pr_watches WHERE next_poll_at<=now() ORDER BY number',
+        )
+      ).rows.map(({ number }) => number);
+    for (let n = 1; n <= 8; n++) {
+      await db.query(
+        `INSERT INTO pr_watches(id,workspace_id,conversation_id,host,owner,repo,number,url,branch,head_sha,phase,follow_up,rate_limit_until)
+      VALUES($1,$2,$3,'github.com','Acme',$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [
+          randomUUID(),
+          workspaceId,
+          n === 6 ? archived.id : chat.id,
+          n === 4 ? 'other' : 'widgets',
+          n,
+          'https://github.com/Acme/widgets/pull/' + n,
+          'change-' + n,
+          String(n).repeat(40),
+          n === 5 ? 'done' : 'watching',
+          n !== 7,
+          n === 8 ? new Date(Date.now() + 3600000) : null,
+        ],
+      );
+    }
+    await defer();
+    const token = 'e'.repeat(48);
+    gateway = startGithubGateway(db, {
+      SPARK_GITHUB_GATEWAY_URL: 'ws://127.0.0.1:' + address.port,
+      SPARK_GITHUB_GATEWAY_TOKEN: token,
+      SPARK_GITHUB_GATEWAY_REPO: 'acme/widgets',
+      SPARK_GITHUB_GATEWAY_REPO_ID: '42',
+    });
+    const [ws, req] = await connect;
+    expect(req.url).toBe('/v1/events');
+    expect(req.headers.authorization).toBe('Bearer ' + token);
+    await expect.poll(due).toEqual([1, 2, 3]);
+    await defer();
+    const socket: WebSocket = ws;
+    const one = { repoId: '42', delivery: 'a'.repeat(64), numbers: [1] };
+    socket.send('invalid');
+    socket.send(JSON.stringify({ ...one, numbers: [3], repoId: '41' }));
+    socket.send(JSON.stringify({ ...one, numbers: [3], delivery: 'wrong' }));
+    socket.send(JSON.stringify(one));
+    socket.send(
+      JSON.stringify({ ...one, numbers: [], sha: '2'.repeat(40), delivery: 'b'.repeat(64) }),
+    );
+    await expect.poll(due).toEqual([1, 2]);
+    await defer();
+    socket.send(JSON.stringify(one));
+    socket.send(JSON.stringify({ ...one, numbers: [3], delivery: 'c'.repeat(64) }));
+    await expect.poll(due).toEqual([3]);
+    await defer();
+    socket.close();
+    await expect.poll(due, { timeout: 6000 }).toEqual([1, 2, 3]);
+  } finally {
+    await gateway?.stop();
+    for (const client of server.clients) client.terminate();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await t.cleanup();
+  }
+}, 15000);
