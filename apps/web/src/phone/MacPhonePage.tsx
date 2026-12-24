@@ -114,8 +114,8 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
         },
         state,
       )}
-      onPaired={(name) => {
-        setPairing({ name, existing: new Set(devices.data?.map((device) => device.id)) });
+      onPaired={(name, existing) => {
+        setPairing(existing ? { name, existing } : null);
         void queryClient.invalidateQueries({ queryKey: phoneKeys.devices });
       }}
     />
