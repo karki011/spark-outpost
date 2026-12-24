@@ -24,12 +24,12 @@ Spark stores chats, settings and code locally.
 | **Meetings, Google, Microsoft**                        | Meetings you **Join**; calendar reads, changes.                                                                      | [Calendar](calendar.md)                                             |
 | **Spark Outpost team**                                 | Heartbeat; [shared](share-an-artifact.md) artifacts.                                                                 | [Turn it off](mac-privacy.md#anonymous-heartbeat); **Stop sharing** |
 
-GitHub pilot sends repository events to Cloudflare. Delete the hook, revoke devices, unset `SPARK_GITHUB_GATEWAY_*` and restart Spark.
+Cloudflare receives full GitHub pilot webhooks including private PR text. Spark receives identifiers. Delete the hook, revoke devices, unset `SPARK_GITHUB_GATEWAY_*` and restart Spark.
 
-## Where your keys live
+## Key storage
 
-- Your Keychain holds, under **Spark Outpost**: provider, Jev, connector and MCP keys and tokens, saved sign-ins.
-- **Local CLI** sign-ins stay there.
+- Keychain (**Spark Outpost**): provider, Jev, connector and MCP keys and tokens, saved sign-ins.
+- CLI sign-ins stay local.
 
 [Keep keys out of chats](sparkignore.md#keep-keys-out-of-chats).
 

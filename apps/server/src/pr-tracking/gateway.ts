@@ -1,6 +1,7 @@
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import type { Queryable } from '../persistence/db.ts';
+import { hostPace } from '../ship/github/guard.ts';
 import { POLL_CHANNEL } from './refresh.ts';
 
 const hintSchema = z.strictObject({
@@ -33,10 +34,16 @@ function settings(env: NodeJS.ProcessEnv) {
 }
 
 async function reconcile(db: Queryable, repo: string, numbers: number[] | null, shas: string[]) {
+  const { rows } = await db.query<{ id: string }>("SELECT id FROM workspaces WHERE slug='local'");
+  const workspace = rows[0]?.id;
+  if (!workspace) return;
+  const now = Date.now();
+  const pace = hostPace(workspace, 'github.com', now);
+  if (pace.low || pace.until > now) return;
   await db.query(
     `WITH due AS (
       UPDATE pr_watches w SET next_poll_at=now()
-      WHERE workspace_id=(SELECT id FROM workspaces WHERE slug='local')
+      WHERE workspace_id=$5
         AND host='github.com' AND lower(owner || '/' || repo)=$1
         AND ($2::int[] IS NULL OR number=ANY($2::int[]) OR head_sha=ANY($3::text[]))
         AND follow_up AND phase IN ('watching','needs_you') AND next_poll_at > now()
@@ -47,7 +54,7 @@ async function reconcile(db: Queryable, repo: string, numbers: number[] | null, 
           AND c.workspace_id=w.workspace_id AND c.archived_at IS NULL)
       RETURNING id
     ) SELECT pg_notify($4,'') WHERE EXISTS(SELECT 1 FROM due)`,
-    [repo, numbers, shas, POLL_CHANNEL],
+    [repo, numbers, shas, POLL_CHANNEL, workspace],
   );
 }
 
