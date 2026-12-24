@@ -29,7 +29,7 @@ function messageOf(error: unknown): string {
 interface PairPhoneProps {
   tailscale: TailscaleState;
   activation: Activation;
-  onPaired: () => void;
+  onPaired: (name: string, existing: Set<string> | undefined) => void;
 }
 
 export function PairPhone({ tailscale, activation, onPaired }: PairPhoneProps) {
@@ -73,8 +73,14 @@ export function PairPhone({ tailscale, activation, onPaired }: PairPhoneProps) {
   const answer = useMutation({
     mutationFn: ({ request, to }: { request: PendingPairing; to: 'confirm' | 'deny' }) =>
       phoneApi.answerPairing(request.id, to),
-    onMutate: () => setError(null),
-    onSuccess: (pending, { request, to }) => {
+    onMutate: () => {
+      setError(null);
+      const devices = queryClient.getQueryData<Awaited<ReturnType<typeof phoneApi.devices>>>(
+        phoneKeys.devices,
+      );
+      return devices && new Set(devices.map((device) => device.id));
+    },
+    onSuccess: (pending, { request, to }, existing) => {
       queryClient.setQueryData(phoneKeys.pairings, pending);
       setStarted(null);
       if (to === 'deny') {
@@ -82,7 +88,7 @@ export function PairPhone({ tailscale, activation, onPaired }: PairPhoneProps) {
         return;
       }
       setPaired(request.deviceName);
-      onPaired();
+      onPaired(request.deviceName, existing);
     },
     onError: (failure) => {
       setError(messageOf(failure));

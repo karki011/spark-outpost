@@ -36,7 +36,7 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
   const queryClient = useQueryClient();
   const hidden = usePageHidden();
   const now = useMinuteClock();
-  const [freshAfter, setFreshAfter] = useState<number | null>(null);
+  const [pairing, setPairing] = useState<{ name: string; existing: Set<string> } | null>(null);
   const [picked, setPicked] = useState<RemoteReach | null>(null);
   const tailscale = useQuery({
     queryKey: phoneKeys.tailscale,
@@ -44,7 +44,7 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
     refetchInterval: hidden ? false : STATE_POLL_MS,
   });
   const access = useQuery({ queryKey: phoneKeys.access, queryFn: phoneApi.access });
-  const listPoll = hidden ? false : freshAfter === null ? LIST_POLL_MS : 1000;
+  const listPoll = hidden ? false : pairing === null ? LIST_POLL_MS : 1000;
   const devices = useQuery({
     queryKey: phoneKeys.devices,
     queryFn: phoneApi.devices,
@@ -77,11 +77,17 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
   });
   const failure = turnFailure(turn.error, turn.data);
 
+  const freshId = pairing
+    ? devices.data?.find(
+        (device) =>
+          !device.revokedAt && device.name === pairing.name && !pairing.existing.has(device.id),
+      )?.id
+    : undefined;
   useEffect(() => {
-    if (freshAfter === null) return;
-    const timer = setTimeout(() => setFreshAfter(null), FRESH_MS);
+    if (!pairing) return;
+    const timer = setTimeout(() => setPairing(null), freshId ? FRESH_MS : 30000);
     return () => clearTimeout(timer);
-  }, [freshAfter]);
+  }, [pairing, freshId]);
 
   if (!tailscale.data || !access.data) {
     return (
@@ -108,8 +114,8 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
         },
         state,
       )}
-      onPaired={() => {
-        setFreshAfter(Date.now());
+      onPaired={(name, existing) => {
+        setPairing(existing ? { name, existing } : null);
         void queryClient.invalidateQueries({ queryKey: phoneKeys.devices });
       }}
     />
@@ -184,7 +190,7 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
           <>
             <PhoneDevices
               devices={devices.data}
-              freshAfter={freshAfter}
+              freshId={freshId}
               passkeysAllowed={session.switches.passkeys}
               pair={pair}
               wait={

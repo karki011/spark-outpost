@@ -86,6 +86,7 @@ export interface TrackedPull extends PullAddress {
   roundOutcomes: RoundOutcome[];
   intervalSeconds: number;
   nextPollAt: Date;
+  gatewayGeneration?: string;
   lastPolledAt: Date | null;
   pollProblem: PrPollProblem | null;
   lastError: string | null;
@@ -142,6 +143,7 @@ export interface PullRow {
   round_outcomes: unknown;
   interval_seconds: number;
   next_poll_at: Date;
+  gateway_generation: string;
   last_polled_at: Date | null;
   poll_problem: PrPollProblem | null;
   last_error: string | null;
@@ -204,6 +206,7 @@ export function toTrackedPull(row: PullRow): TrackedPull {
     roundOutcomes: roundOutcomesOf(row.round_outcomes),
     intervalSeconds: row.interval_seconds,
     nextPollAt: row.next_poll_at,
+    gatewayGeneration: row.gateway_generation,
     lastPolledAt: row.last_polled_at,
     pollProblem: row.poll_problem,
     lastError: row.last_error,
@@ -348,18 +351,21 @@ export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<Tr
   return rows.map(toTrackedPull);
 }
 
-export async function savePull(db: Queryable, pull: TrackedPull): Promise<void> {
-  await db.query(
+export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date | null = null) {
+  const result = await db.query<{ next_poll_at: Date; gateway_generation: string }>(
     `UPDATE pr_watches SET phase = $2, doing = $3, pr_state = $4, draft = $5, checks = $6,
        head_sha = $7, rounds = $8, round_run_id = $9, approval_id = $10, requested = $11,
-       interval_seconds = $12, next_poll_at = $13, last_polled_at = $14, last_error = $15,
+       interval_seconds = $12, gateway_defer_until = GREATEST(gateway_defer_until, $36::timestamptz),
+       next_poll_at = CASE
+         WHEN gateway_generation <> $35 AND $22 AND $2 IN ('watching','needs_you')
+         THEN LEAST($13::timestamptz, GREATEST(gateway_defer_until, $36::timestamptz, now())) ELSE $13 END, last_polled_at = $14, last_error = $15,
        title = $16, branch = $17, base = $18, failing_checks = $19, review = $20,
        status_reason = $21, follow_up = $22, details = $23, poll_problem = $24, additions = $25,
        deletions = $26, refresh_requested = $27, clean_head_sha = $28, clean_since = $29,
        known_reviewers = $30, quiet_head = $31, merge_round_for = $32,
        pull_created_at = COALESCE($33, pull_created_at), merged_at = COALESCE($34, merged_at),
        updated_at = now()
-     WHERE id = $1`,
+     WHERE id = $1 RETURNING next_poll_at, gateway_generation`,
     [
       pull.id,
       pull.phase,
@@ -395,8 +401,14 @@ export async function savePull(db: Queryable, pull: TrackedPull): Promise<void> 
       pull.mergeRoundFor,
       pull.pullCreatedAt ?? null,
       pull.mergedAt ?? null,
+      pull.gatewayGeneration ?? '0',
+      retryAt,
     ],
   );
+  const row = result.rows[0];
+  return row
+    ? { ...pull, nextPollAt: row.next_poll_at, gatewayGeneration: row.gateway_generation }
+    : pull;
 }
 
 export async function pollChatPullsNow(

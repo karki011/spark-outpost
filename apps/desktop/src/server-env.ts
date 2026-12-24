@@ -19,6 +19,7 @@ export interface ServerLaunch {
 
 const LAUNCHER_OWNED = [
   API_TOKEN_ENV,
+  'SPARK_GITHUB_GATEWAY_TOKEN',
   'DATABASE_URL',
   'TEST_DATABASE_URL',
   'API_HOST',
@@ -49,7 +50,10 @@ function inherited(baseEnv: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 export function browserWorkerEnv(launch: ServerLaunch): NodeJS.ProcessEnv {
-  return { ...workerEnv(launch), [BROWSER_HOST_ENV]: '1' };
+  const env = workerEnv(launch);
+  const token = launch.baseEnv.SPARK_GITHUB_GATEWAY_TOKEN;
+  if (token) env.SPARK_GITHUB_GATEWAY_TOKEN = token;
+  return { ...env, [BROWSER_HOST_ENV]: '1' };
 }
 
 export function workerEnv(launch: ServerLaunch): NodeJS.ProcessEnv {
