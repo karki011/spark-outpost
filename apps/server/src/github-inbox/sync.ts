@@ -101,6 +101,7 @@ export function startInboxSync(deps: GitHubDeps, changed: () => void, review: ()
   interval.unref();
   run();
   return {
+    refreshGoals: run,
     wake() {
       if (timer || stopped) return;
       timer = setTimeout(

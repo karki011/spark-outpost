@@ -10,6 +10,7 @@ import { feedbackFor, feedbackView, type StoredFeedback } from '../persistence/p
 import { threadPullsOf, trackedPullsOf, type TrackedPull } from '../persistence/tracked-pulls.ts';
 import { shownClean } from '../pr-tracking/clean.ts';
 
+import { closing, goalScore } from './goals.ts';
 import { noteKind, type NoteKind } from './prompt.ts';
 
 const OPEN_STATES = new Set(['queued', 'held', 'needs_user', 'in_round', 'planned']);
@@ -81,6 +82,8 @@ export async function watchView(db: Queryable, watch: TrackedPull, excerptChars?
     },
     ticketSync: watch.ticketSync,
     clean: shownClean(watch),
+    score: goalScore(watch),
+    closing: closing(watch, items),
     roundOutcomes: watch.roundOutcomes,
   };
   return view;

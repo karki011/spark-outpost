@@ -16,6 +16,7 @@ import {
 } from './custom-endpoint.ts';
 import { DEFAULT_INVOLVEMENT_LEVEL } from './approvals.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
+import { prGoalsSchema, prGoalEditSchema } from './pr-goals.ts';
 import { prFollowUpBotsSchema } from './pr-follow-up.ts';
 import {
   COMPACT_AT_DEFAULT,
@@ -180,6 +181,7 @@ export const profileSchema = z.object({
   prFollowUpReplies: z.boolean().default(true),
   prFollowUpAsk: z.boolean().default(false),
   prFollowUpBots: prFollowUpBotsSchema.default([]),
+  prGoals: prGoalsSchema.optional(),
   personality: personalitySchema.default(DEFAULT_PERSONALITY),
   agentInstructions: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH).optional(),
   agentInstructionsFile: z.string().max(4096).optional(),
@@ -248,6 +250,7 @@ export const updateProfileRequestSchema = z
     prFollowUpReplies: z.boolean(),
     prFollowUpAsk: z.boolean(),
     prFollowUpBots: prFollowUpBotsSchema,
+    prGoalEdit: prGoalEditSchema,
     personality: personalitySchema,
     agentInstructions: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH),
     agentInstructionsFile: z.string().max(4096),

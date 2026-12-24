@@ -76,10 +76,6 @@ export async function watchesForConversation(
 
 export const saveWatch = savePull;
 
-export async function pollNow(db: Queryable, watchId: string): Promise<void> {
-  await db.query('UPDATE pr_watches SET next_poll_at = now() WHERE id = $1', [watchId]);
-}
-
 export interface NewFeedback {
   sourceKey: string;
   kind: FeedbackKind;

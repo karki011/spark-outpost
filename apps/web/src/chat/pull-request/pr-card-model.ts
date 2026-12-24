@@ -1,3 +1,4 @@
+import { scoreMet, scoreLabel } from '@spark-outpost/contracts';
 import type { PrCheckRun, PrDetails, PrWatch } from '@spark-outpost/contracts';
 import { ciState, PULL_STATE_LABELS, pullState } from './pull-request-model.ts';
 
@@ -22,6 +23,8 @@ const IN_ROUND: ReadonlySet<PrWatch['phase']> = new Set(['fixing', 'confirming']
 export function rowFacts(watch: PrWatch): RowFact[] {
   if (watch.prState !== 'open') return [];
   const facts: RowFact[] = [];
+  if (watch.score && !scoreMet(watch.score))
+    facts.push({ key: 'score', text: scoreLabel(watch.score), tone: 'warn' });
   const ci = ciState(watch);
   if (ci === 'failing') facts.push({ key: 'ci', text: 'Checks failing', tone: 'bad' });
   if (ci === 'pending') facts.push({ key: 'ci', text: 'Checks running', tone: 'prog' });

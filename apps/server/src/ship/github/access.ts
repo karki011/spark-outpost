@@ -129,7 +129,7 @@ async function tokenConnection(deps: GitHubDeps, host: string): Promise<GitHubCo
   );
 }
 
-async function ghLoggedIn(deps: GitHubDeps, host: string): Promise<GitHubConnection | null> {
+export async function ghLoggedIn(deps: GitHubDeps, host: string): Promise<GitHubConnection | null> {
   const cli = await ghCli(deps, host);
   return cli?.login ? ghConnection(deps, cli.path, host) : null;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { inboxPull, inboxPulls, seenFlags } from './group.ts';
+import { inboxReadiness } from './ready.ts';
+import { strongest, inboxPull, inboxPulls, seenFlags } from './group.ts';
 import type { FoundPull } from './search.ts';
 
 const HEAD = 'a'.repeat(40);
@@ -211,5 +212,56 @@ describe('seen flags', () => {
       unseen: false,
       updatedSinceSeen: true,
     });
+  });
+});
+
+it('never blocks review requests or previously reviewed work by another author on my score goal', () => {
+  const settings = {
+    enabled: true,
+    fixChecks: true,
+    handleReviews: true,
+    reply: true,
+    ask: false,
+    bots: new Set(['judge']),
+    goals: { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } },
+  };
+  for (const part of [{ reviewRequested: true }, { reviewedByViewer: true }]) {
+    const pull = inboxPull(found({ ...part, author: 'alice', moreReviews: true }), ME)!;
+    expect(
+      inboxReadiness({ ...pull, host: 'github.com' }, undefined, settings, new Map()),
+    ).toBeNull();
+  }
+});
+
+it('keeps an unavailable previous score blocked until another connection verifies the head', () => {
+  const settings = {
+    enabled: true,
+    fixChecks: true,
+    handleReviews: true,
+    reply: true,
+    ask: false,
+    bots: new Set(['judge']),
+    goals: { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } },
+  };
+  const stale = {
+    ...inboxPull(found({ scores: { judge: 5 } }), ME)!,
+    host: 'github.com',
+    scoreUnavailable: true,
+  };
+  expect(inboxReadiness(stale, undefined, settings, new Map())).toMatchObject({
+    blockers: ['score'],
+    score: { actual: 5, unavailable: true },
+  });
+  const fresh = { ...stale, scoreUnavailable: false, scores: { judge: 4 } };
+  const skipped: typeof stale = { ...stale, scores: undefined, scoreUnavailable: false };
+  expect(strongest([skipped, fresh])[0]?.scores).toEqual({ judge: 4 });
+  expect(strongest([fresh, skipped])[0]?.scores).toEqual({ judge: 4 });
+  expect(strongest([skipped, { ...fresh, headSha: OTHER }])[0]?.scores).toBeUndefined();
+  expect(strongest([stale, fresh])[0]).toMatchObject({
+    scoreUnavailable: false,
+    scores: { judge: 4 },
+  });
+  expect(strongest([stale, { ...fresh, headSha: OTHER }])[0]).toMatchObject({
+    scoreUnavailable: true,
   });
 });

@@ -12,6 +12,7 @@ import {
 import { redactText, redactValue } from '../audit/redact.ts';
 import { insertApproval } from '../persistence/approvals.ts';
 import { insertFinishedRunEntries } from '../persistence/audit-log.ts';
+import { savePull } from '../persistence/tracked-pulls.ts';
 import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import {
   feedbackFor,
@@ -151,14 +152,10 @@ export async function startRound(
     },
     queued,
   );
-  const runId = await startRoundRun(deps, watch, content);
-  await updateFeedback(
-    deps.db,
-    queued.map((item) => item.id),
-    { state: 'in_round', round },
-  );
-  return {
+  const started = (runId: string): Watch => ({
     ...watch,
+    cleanSince: null,
+    cleanHeadSha: null,
     phase: 'fixing',
     doing: [line, roundLine(queued.length, round)].filter(Boolean).join(' '),
     rounds: round,
@@ -166,7 +163,16 @@ export async function startRound(
     requested: false,
     quietHead: null,
     mergeRoundFor: mergeKey ?? watch.mergeRoundFor,
-  };
+  });
+  const runId = await startRoundRun(deps, watch, content, async (client, id) => {
+    await updateFeedback(
+      client,
+      queued.map((item) => item.id),
+      { state: 'in_round', round },
+    );
+    await savePull(client, started(id));
+  });
+  return started(runId);
 }
 
 interface RoundRun {

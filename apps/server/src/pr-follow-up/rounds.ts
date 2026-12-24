@@ -8,7 +8,7 @@ export const BUSY_INTERVAL_SECONDS = 20;
 export function stateFor(
   item: { kind: FeedbackKind; trusted: boolean },
   triage: FeedbackTriage,
-  settings: PrFollowUpSettings,
+  settings: Pick<PrFollowUpSettings, 'reply' | 'fixChecks' | 'handleReviews'>,
 ): FeedbackState {
   if (triage === 'disagree') return 'needs_user';
   if (triage === 'addressed' || triage === 'info') return 'done';

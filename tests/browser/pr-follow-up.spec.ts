@@ -159,3 +159,61 @@ test('the chat shows what Spark is doing with its PR and one card confirms the p
     .poll(async () => decidedApproval(seeded.approvalId))
     .toMatchObject({ status: 'allowed', edits: { skip: [seeded.items.comment] } });
 });
+
+test('a repository goal can be replaced for one PR and restored', async ({ page }) => {
+  await seedPrFollowUp();
+  const dialog = await openSparkSettings(page);
+  const input = dialog.getByRole('textbox', { name: 'Review bots to act on' });
+  await input.fill('testbot[bot]');
+  const add = saved(page);
+  await input.press('Enter');
+  await add;
+  await dialog.getByPlaceholder('owner/repository').fill('Acme/Widgets');
+  await dialog.getByRole('button', { name: 'Review bot', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'testbot[bot]' }).click();
+  await dialog.getByLabel('Round limit').fill('3');
+  const save = saved(page);
+  await dialog.getByRole('button', { name: 'Save goal' }).click();
+  await save;
+  await expect(dialog.getByRole('list', { name: 'Repository goals' })).toContainText(
+    'acme/widgets',
+  );
+  await page.keyboard.press('Escape');
+  await openChats(page);
+  await page.getByRole('button', { name: 'Pull request acme/widgets#7 details' }).click();
+  await page.getByText(/Follow-up goal · Clean PR/).click();
+  await expect(page.getByLabel('Round limit')).toHaveValue('3');
+  await page.getByLabel('Round limit').fill('2');
+  await page.getByRole('button', { name: 'Minimum score' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Minimum score' })).toBeHidden();
+  await expect(page.getByLabel('Round limit')).toHaveValue('2');
+  await page.getByRole('button', { name: 'Minimum score' }).click();
+  await page.getByRole('menuitemradio', { name: '4/5' }).click();
+  const override = saved(page);
+  await page.getByRole('button', { name: 'Save goal' }).click();
+  await override;
+  expect((await profile(page)).prGoals['github.com/acme/widgets#7'].cap).toBe(2);
+  const expectInherited = async () => {
+    const goals = (await profile(page)).prGoals;
+    expect(goals['github.com/acme/widgets#7']).toBeUndefined();
+    expect(goals['github.com/acme/widgets']).toEqual({
+      score: { bot: 'testbot[bot]', minimum: 5 },
+      cap: 3,
+    });
+  };
+  const reset = saved(page);
+  await page.getByRole('button', { name: 'Use repository goal' }).click();
+  await reset;
+  await expectInherited();
+  await expect(page.getByLabel('Round limit')).toHaveValue('3');
+  const same = saved(page);
+  await page.getByRole('button', { name: 'Save goal' }).click();
+  await same;
+  const restore = saved(page);
+  await page.getByRole('button', { name: 'Use repository goal' }).click();
+  await restore;
+  await expectInherited();
+  await expect(page.getByLabel('Round limit')).toHaveValue('3');
+  await expect(page.getByRole('button', { name: 'Minimum score' })).toBeVisible();
+});

@@ -139,3 +139,25 @@ describe('stackedOn', () => {
     expect(stackedOn({ ...pull, baseRef: 'spark/tax-mobile' }, branches)).toBeNull();
   });
 });
+
+it('blocks a low or absent bot score and ignores the previous head', () => {
+  const pull = (actual: number | null) =>
+    owned({
+      details: {
+        ...NO_DETAILS,
+        goal: { head: HEAD, cap: null, score: { bot: 'review[bot]', minimum: 5, actual } },
+      },
+    });
+  for (const score of [4, null]) {
+    expect(readiness(pull(score), github())).toMatchObject({
+      state: 'almost',
+      blockers: ['score'],
+      score: { actual: score },
+    });
+  }
+  expect(readiness(pull(5), github())).toMatchObject({ state: 'ready', blockers: [] });
+  expect(readiness(pull(5), github({ headSha: NEW_HEAD }))).toMatchObject({
+    state: 'waiting',
+    score: { actual: null },
+  });
+});

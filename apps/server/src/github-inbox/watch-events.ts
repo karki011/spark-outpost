@@ -16,6 +16,7 @@ function fingerprint(pull: Pull) {
     pull.changesRequested,
     pull.approvedBy.toSorted(),
     pull.waitingOn.toSorted(),
+    pull.scores,
     pull.comments,
     pull.updatedAt,
   ]);

@@ -1,4 +1,6 @@
+import { pages } from './pages.ts';
 import { z } from 'zod';
+import { scoreResultSchema } from '@spark-outpost/contracts';
 import type { PrCheckRun, PrCheckState, PrReviewer } from '@spark-outpost/contracts';
 import { repoPath, type GitHubConnection, type RepoRef } from '../ship/github/connection.ts';
 import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
@@ -22,7 +24,15 @@ export interface StoredThread {
   at: string | null;
 }
 
+const goalSchema = z.object({
+  pending: z.boolean().optional(),
+  branch: z.string().nullish(),
+  head: z.string().nullable(),
+  cap: z.number().int().positive().nullable(),
+  score: scoreResultSchema.nullable(),
+});
 export interface StoredDetails {
+  goal?: z.infer<typeof goalSchema> | undefined;
   checkRuns: PrCheckRun[];
   reviewers: PrReviewer[];
   threads: StoredThread[];
@@ -37,6 +47,7 @@ export const NO_DETAILS: StoredDetails = {
 };
 
 const storedDetailsSchema = z.object({
+  goal: goalSchema.optional(),
   checkRuns: z.array(
     z.object({
       name: z.string(),
@@ -124,6 +135,8 @@ export function checkRunsView(runs: readonly CheckRunFields[]): PrCheckRun[] {
 const loginSchema = z.object({ login: z.string() }).nullable().optional();
 
 const reviewSchema = z.object({
+  body: z.string().nullish(),
+  commit_id: z.string().nullish(),
   user: loginSchema,
   state: z.string(),
   submitted_at: z.string().nullable().optional(),
@@ -152,6 +165,7 @@ const issueSchema = z.object({
 
 export interface Discussion {
   reviews: readonly z.infer<typeof reviewSchema>[];
+  incompleteReviews?: boolean;
   inline: readonly z.infer<typeof inlineSchema>[];
   issue: readonly z.infer<typeof issueSchema>[];
 }
@@ -300,6 +314,21 @@ export async function readResolved(
   return resolved;
 }
 
+export function readReviews(
+  connection: GitHubConnection,
+  repo: RepoRef,
+  number: number,
+  first?: Discussion['reviews'],
+) {
+  return pages(
+    connection,
+    repoPath(repo) + '/pulls/' + number + '/reviews',
+    reviewSchema,
+    'reading reviews',
+    first,
+  );
+}
+
 export async function readDiscussion(
   connection: GitHubConnection,
   repo: RepoRef,
@@ -316,7 +345,9 @@ export async function readDiscussion(
       'reading comments',
     ),
   ]);
-  return { reviews, inline, issue };
+  if (reviews.length < GITHUB_PAGE_SIZE) return { reviews, inline, issue };
+  const history = await readReviews(connection, repo, number, reviews).catch(() => null);
+  return { reviews: history ?? reviews, inline, issue, incompleteReviews: history === null };
 }
 
 export async function threadResolution(

@@ -1,10 +1,16 @@
+import { goalStatus, atCap } from './goals.ts';
 import { GitHubBackoff } from '../ship/github/rate-limit.ts';
 import { readScheduledPull } from '../pr-tracking/check-ins.ts';
 import { hostPace } from '../ship/github/guard.ts';
 import { advisorEntry } from '../providers/catalog.ts';
 import { getApproval } from '../persistence/approvals.ts';
-import type { Queryable } from '../persistence/db.ts';
-import { prFollowUpSettings, type PrFollowUpSettings } from '../persistence/pr-settings.ts';
+import { withTransaction, type Queryable } from '../persistence/db.ts';
+import {
+  GoalChanged,
+  requireCurrentGoal,
+  prFollowUpSettings,
+  type PrFollowUpSettings,
+} from '../persistence/pr-settings.ts';
 import { sparkPaused } from '../persistence/spark-pause.ts';
 import {
   feedbackFor,
@@ -14,7 +20,13 @@ import {
   WATCHING_LINE,
   type Watch,
 } from '../persistence/pr-watches.ts';
-import { deferPulls, duePulls, savePull, type TrackedPull } from '../persistence/tracked-pulls.ts';
+import {
+  pullById,
+  deferPulls,
+  duePulls,
+  savePull,
+  type TrackedPull,
+} from '../persistence/tracked-pulls.ts';
 import {
   accessReason,
   endedPull,
@@ -105,7 +117,11 @@ async function ingest(
   watch.knownReviewers = reviewersOf(watch.knownReviewers, facts, comments.reviews);
   const resolved = await threadResolution(connection, repo, watch.number, comments.discussion);
   watch.review = comments.review;
-  watch.details = { checkRuns: checks.checkRuns, ...detailsOf(comments.discussion, resolved) };
+  watch.details = {
+    goal: goalStatus(settings, watch, comments.reviews, facts.mergeState),
+    checkRuns: checks.checkRuns,
+    ...detailsOf(comments.discussion, resolved),
+  };
   const onGitHub: OnGitHub = {
     prAuthor,
     resolved,
@@ -164,17 +180,32 @@ async function decideNext(
   const key = mergeRoundKey(branch.mergeState, watch.headSha, branch.base);
   const merges = mergeRoundDue(key, watch.mergeRoundFor, asks) ? 1 : 0;
   const decision = roundDecision(watch.quietHead !== null, queued.length + merges, watch.requested);
+  const capped = atCap(watch) && !watch.requested;
+  if (capped || decision === 'quiet') {
+    await withTransaction(deps.db, async (client) => {
+      await requireCurrentGoal(client, watch);
+      await updateFeedback(
+        client,
+        queued.map((item) => item.id),
+        { state: 'needs_user' },
+      );
+    });
+    if (!capped) return { ...watch, phase: 'needs_you', doing: QUIET_LINE, requested: false };
+    const blocked =
+      queued.length + merges > 0 ||
+      (await feedbackFor(deps.db, watch.id, ['needs_user'])).length > 0;
+    return {
+      ...watch,
+      phase: blocked ? 'needs_you' : 'watching',
+      doing: 'Round limit reached. Automatic fixes have stopped.',
+    };
+  }
   if (decision === 'start' && (await sparkPaused(deps.db, watch.workspaceId))) {
     return { ...watch, phase: 'watching', doing: PAUSED_LINE };
   }
-  if (decision === 'start') return startRound(deps, watch, queued, branch);
-  if (decision === 'quiet') {
-    await updateFeedback(
-      deps.db,
-      queued.map((item) => item.id),
-      { state: 'needs_user' },
-    );
-    return { ...watch, phase: 'needs_you', doing: QUIET_LINE, requested: false };
+  if (decision === 'start') {
+    await requireCurrentGoal(deps.db, watch);
+    return startRound(deps, watch, queued, branch);
   }
   const waiting = (await feedbackFor(deps.db, watch.id, ['needs_user'])).length;
   return {
@@ -220,7 +251,7 @@ async function observe(
   if (settings.enabled && isWatch(seen) && isWatch(pull)) {
     return follow(deps, pull, seen, connection, settings, facts);
   }
-  const tracked = await trackOpenPull(connection, seen);
+  const tracked = await trackOpenPull(connection, seen, settings, facts.mergeState);
   const off = isWatch(seen) && !settings.enabled;
   const next = off ? { ...tracked, doing: FOLLOW_UP_OFF_LINE } : tracked;
   return {
@@ -307,10 +338,23 @@ async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
   try {
     next = { ...(await advance(deps, pull, settings)), lastError: null, pollProblem: null };
   } catch (error) {
+    if (error instanceof GoalChanged)
+      return { pull: (await pullById(deps.db, pull.id)) ?? pull, rateLimited: false };
     rateLimited = error instanceof GitHubBackoff ? error : isRateLimited(error);
     next = failed(pull, error);
   }
-  const scheduled = { ...schedule(deps, await withClean(deps, next)), refreshRequested: false };
+  if (!next.details.goal && (next.lastError || busy(pull))) {
+    next.details = { ...next.details, goal: goalStatus(settings, next, [], null) };
+  }
+  if (busy(pull) && next.details.goal && !busy(next)) {
+    next.details = { ...next.details, goal: { ...next.details.goal, pending: true } };
+    next.intervalSeconds = BUSY_INTERVAL_SECONDS;
+  }
+  const checked =
+    next.details.goal && (busy(pull) || next.lastError)
+      ? { ...next, cleanSince: null }
+      : await withClean(deps, next);
+  const scheduled = { ...schedule(deps, checked), refreshRequested: false };
   const clock = nowOf(deps).getTime();
   const pace = hostPace(pull.workspaceId, pull.host, clock);
   const backoff = rateLimited instanceof GitHubBackoff ? rateLimited.until : 0;

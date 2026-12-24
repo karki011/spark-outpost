@@ -1,8 +1,9 @@
+import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import { wakeChangedWatches } from './watch-events.ts';
 import { cachedPulls } from './cached.ts';
-import { accountScope } from './scope.ts';
-import { z } from 'zod';
+import { accountScope, reviewConnections } from './scope.ts';
 import type {
+  PrGoals,
   GithubInbox,
   GithubInboxItem,
   GithubInboxProblem,
@@ -29,26 +30,21 @@ import {
   type LinkedRepo,
   type SeenRepo,
 } from '../projects/repo-identity.ts';
-import {
-  accountConnection,
-  connectionFor,
-  connectionsFor,
-  gitHubReachability,
-  type GitHubDeps,
-} from '../ship/github/access.ts';
+import { connectionFor, gitHubReachability, type GitHubDeps } from '../ship/github/access.ts';
 import type { GitHubConnection } from '../ship/github/connection.ts';
 import { repoSlug, type RemoteRepo } from '../ship/remote.ts';
 import { keysIn } from '../tickets/pull-ticket-keys.ts';
 import { firstAnswer } from './fallback.ts';
 import { inboxPulls, seenFlags, strongest, type InboxPull } from './group.ts';
-import { groupWhenJudged, judgedBySpark, openBranches, readiness, stackedOn } from './ready.ts';
+import { groupWhenJudged, openBranches, inboxReadiness } from './ready.ts';
 import {
+  search,
   globalQuery,
   inboxQuery,
-  MAX_RESULTS,
-  parseInboxPage,
+  type parseInboxPage,
   repoChunks,
   type InboxPart,
+  type ScoreReads,
 } from './search.ts';
 
 const CACHE_MS = 2 * 60_000;
@@ -125,6 +121,10 @@ async function groupByConnection(
 }
 
 interface Fetched {
+  scores: boolean;
+  reads: ScoreReads;
+  hosts: Map<string, GitHubConnection[]>;
+  goals: PrGoals;
   login: string | null;
   pulls: HostedPull[];
   failed: Set<string>;
@@ -135,31 +135,6 @@ interface Fetched {
 }
 
 type InboxPage = ReturnType<typeof parseInboxPage>;
-
-async function search(
-  connection: GitHubConnection,
-  queryAfter: (after: string | null) => string,
-  part: InboxPart,
-): Promise<InboxPage> {
-  const found: InboxPage = { viewer: null, pulls: [], truncated: false, next: null, error: null };
-  let after: string | null = null;
-  do {
-    const query = queryAfter(after);
-    const body = await connection.post(
-      '/graphql',
-      { query },
-      z.unknown(),
-      'searching pull requests',
-    );
-    const page = parseInboxPage(body, part);
-    found.viewer ??= page.viewer;
-    found.pulls.push(...page.pulls);
-    found.error = page.error;
-    after = page.next;
-  } while (after !== null && found.error === null && found.pulls.length < MAX_RESULTS);
-  found.truncated = after !== null && found.error === null;
-  return found;
-}
 
 function takePage(page: InboxPage, host: string, scope: string | null, into: Fetched): boolean {
   const known = into.problems.some(
@@ -186,8 +161,11 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
     try {
       const page = await search(
         group.connection,
-        (after) => inboxQuery(chunk, since, after),
+        (after) => inboxQuery(chunk, since, after, into.scores),
         'mine',
+        into.goals,
+        into.reads,
+        into.hosts.get(host),
       );
       if (!takePage(page, host, scope, into)) keys.forEach((key) => into.failed.add(key));
     } catch (error) {
@@ -195,25 +173,6 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
       keys.forEach((key) => into.failed.add(key));
     }
   }
-}
-
-async function reviewConnections(
-  deps: GitHubDeps,
-  repos: readonly RemoteRepo[],
-): Promise<GitHubConnection[][]> {
-  const byHost = new Map<string, GitHubConnection[]>();
-  for (const entry of repos) {
-    if (byHost.has(entry.host)) continue;
-    const found = await connectionsFor(deps, entry).catch(() => []);
-    const widestFirst = [
-      ...found.filter((connection) => connection.method !== 'app'),
-      ...found.filter((connection) => connection.method === 'app'),
-    ];
-    if (widestFirst.length > 0) byHost.set(entry.host, widestFirst);
-  }
-  const account = await accountConnection(deps).catch(() => null);
-  if (account && !byHost.has(account.host)) byHost.set(account.host, [account]);
-  return [...byHost.values()];
 }
 
 const GLOBAL_PARTS: readonly InboxPart[] = ['review', 'reviewed', 'mine'];
@@ -239,7 +198,14 @@ async function fetchGlobalPart(
   const host = connections[0]!.host;
   try {
     const { connection, answer: page } = await firstAnswer(connections, (each) =>
-      search(each, (after) => globalQuery(part, since, after), part),
+      search(
+        each,
+        (after) => globalQuery(part, since, after, into.scores),
+        part,
+        into.goals,
+        into.reads,
+        connections,
+      ),
     );
     if (!takePage(page, connection.host, null, into)) {
       into.reviewFailed.add(reviewKey(connection.host, part));
@@ -262,10 +228,15 @@ async function fetchSnapshot(
   repos: readonly RemoteRepo[],
   days: GithubInboxWindowDays,
   key: string,
+  goals: PrGoals,
   previous: Snapshot | undefined,
 ): Promise<Snapshot> {
   const now = deps.now?.() ?? Date.now();
   const into: Fetched = {
+    goals,
+    reads: new Map(),
+    hosts: await reviewConnections(deps, repos),
+    scores: Object.values(goals).some((g) => !!g.score),
     login: null,
     pulls: [],
     failed: new Set(),
@@ -276,7 +247,7 @@ async function fetchSnapshot(
   };
   const groups = await groupByConnection(deps, repos, into.problems);
   const since = sinceDate(now, days);
-  for (const connections of await reviewConnections(deps, repos)) {
+  for (const connections of into.hosts.values()) {
     await Promise.all(GLOBAL_PARTS.map((part) => fetchGlobalPart(connections, part, since, into)));
   }
   for (const group of groups) await fetchGroup(group, since, into);
@@ -286,6 +257,17 @@ async function fetchSnapshot(
       into.reviewFailed.has(reviewKey(pull.host, globalPartOf(pull))),
   );
   const fresh = strongest(into.pulls);
+  const prior = new Map(previous?.pulls.map((p) => [p.id, p]));
+  for (const pull of fresh) {
+    if (!pull.scoreUnavailable) continue;
+    const last = prior.get(pull.id);
+    if (last && last.host === pull.host && last.headSha === pull.headSha) pull.scores = last.scores;
+  }
+  if (fresh.some((p) => p.scoreUnavailable))
+    into.problems.push({
+      repo: null,
+      message: 'Some review scores could not be refreshed. Spark will retry.',
+    });
   if (previous) await wakeChangedWatches(deps.db, deps.workspaceId, previous.pulls, fresh);
   const freshIds = new Set(fresh.map((pull) => pull.id));
   const stale = previous && into.failed.size > 0 && into.pulls.length === 0;
@@ -294,7 +276,12 @@ async function fetchSnapshot(
     key,
     login: into.login ?? previous?.login ?? null,
     fetchedAt: stale ? previous.fetchedAt : new Date(now).toISOString(),
-    pulls: [...fresh, ...kept.filter((pull) => !freshIds.has(pull.id))],
+    pulls: [
+      ...fresh,
+      ...kept
+        .filter((pull) => !freshIds.has(pull.id))
+        .map((pull) => ({ ...pull, scoreUnavailable: true })),
+    ],
     avatars: new Map([...(previous?.avatars ?? []), ...into.avatars]),
     repoIds: new Map([...(previous?.repoIds ?? []), ...into.repoIds]),
     problems: into.problems,
@@ -313,12 +300,13 @@ export async function decorate(
 ): Promise<GithubInboxItem[]> {
   const keysOf = new Map(snapshot.pulls.map((pull) => [pull.id, keysIn(pull.headRef, pull.title)]));
   const ids = snapshot.pulls.map((pull) => pull.id);
-  const [marks, chats, tickets, reviews, owned] = await Promise.all([
+  const [marks, chats, tickets, reviews, owned, settings] = await Promise.all([
     inboxSeenMarks(deps.db, deps.workspaceId, ids),
     chatsWatchingPulls(deps.db, deps.workspaceId, snapshot.pulls.map(pullAddress)),
     knownTicketsNamed(deps.db, deps.workspaceId, [...keysOf.values()].flat()),
     latestReviews(deps.db, deps.workspaceId, ids),
     openChatPulls(deps.db, deps.workspaceId),
+    prFollowUpSettings(deps.db, deps.workspaceId),
   ]);
   const ownedBy = new Map(owned.map((entry) => [watchKey(entry.pull), entry]));
   const branches = openBranches([
@@ -331,18 +319,16 @@ export async function decorate(
     ...snapshot.pulls,
   ]);
   return snapshot.pulls
-    .map(({ host, ...pull }) => {
+    .map(({ host, scores, scoreUnavailable, ...pull }) => {
       const ticketKey = keysOf.get(pull.id)?.find((key) => tickets.has(key.toUpperCase()));
       const key = watchKey(pullAddress({ ...pull, host }));
       const chatPull = ownedBy.get(key);
-      const ready = judgedBySpark(chatPull, pull.mine)
-        ? readiness(chatPull, {
-            headSha: pull.headSha,
-            conflict: pull.conflict,
-            behind: pull.behind,
-            stackedOn: stackedOn({ ...pull, host }, branches),
-          })
-        : null;
+      const ready = inboxReadiness(
+        { ...pull, host, scores, scoreUnavailable },
+        chatPull,
+        settings,
+        branches,
+      );
       const group = ready ? groupWhenJudged(ready, pull.group) : pull.group;
       const match = matchRepo(linked, {
         host,
@@ -390,12 +376,17 @@ async function inboxScope(deps: GitHubDeps, local = false, cli?: string | null) 
     github: local ? null : deps,
   }).catch(() => []);
   const chosen = distinctRepos(linked);
+  const { goals } = await prFollowUpSettings(deps.db, deps.workspaceId);
   const key = [
     deps.workspaceId,
     await accountScope(deps, cli),
+    ...Object.entries(goals)
+      .filter(([k, g]) => g.score || k.includes('#'))
+      .map(([k, g]) => k + '@' + (g.score?.bot ?? 'off'))
+      .sort(),
     ...linked.map((entry) => `${entry.remoteKey}=${entry.projectId}`).sort(),
   ].join(',');
-  return { linked, repos: chosen.map(linkedRemote), key };
+  return { linked, repos: chosen.map(linkedRemote), key, goals };
 }
 
 const avatarKey = (host: string, login: string) => `${host.toLowerCase()} ${login.toLowerCase()}`;
@@ -448,7 +439,7 @@ export async function loadInboxSnapshot(
     inbox: { connected, login: null, windowDays, fetchedAt: null, items: [], problems: [] },
   });
   if (!reach.saved && reach.ghLogin === null) return empty(false);
-  const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
+  const { linked, repos, key, goals } = await inboxScope(deps, !!options.local, reach.ghLogin);
   const now = deps.now?.() ?? Date.now();
   const fetchKey = `${windowDays}:${key}`;
   if (options.reconcile)
@@ -474,7 +465,7 @@ export async function loadInboxSnapshot(
   const snapshot = usable
     ? hit
     : await sharedFetch(deps.db, fetchKey, () =>
-        fetchSnapshot(deps, repos, windowDays, key, hit?.key === key ? hit : undefined),
+        fetchSnapshot(deps, repos, windowDays, key, goals, hit?.key === key ? hit : undefined),
       );
   cache.set(windowDays, snapshot);
   await noteRepoNames(deps.db, deps.workspaceId, renamed(snapshot, linked));

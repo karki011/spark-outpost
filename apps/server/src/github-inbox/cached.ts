@@ -19,7 +19,12 @@ const cachedInbox = githubInboxSchema.extend({
         review: true,
         ready: true,
       })
-      .extend({ host: z.string(), repoId: z.number().nullable() }),
+      .extend({
+        scoreUnavailable: z.boolean().optional(),
+        scores: z.record(z.string(), z.number()).optional(),
+        host: z.string(),
+        repoId: z.number().nullable(),
+      }),
   ),
 });
 
@@ -37,7 +42,7 @@ export async function cachedPulls(
   const repoIds = new Map<string, number>();
   const pulls = parsed.data.items.map(({ repoId, ...pull }) => {
     if (repoId !== null) repoIds.set(repoKey(pull.host, pull.repo), repoId);
-    return pull;
+    return { ...pull, scoreUnavailable: true };
   });
   return { inbox: parsed.data, pulls, repoIds };
 }

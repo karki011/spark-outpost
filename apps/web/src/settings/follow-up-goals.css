@@ -1,0 +1,38 @@
+.follow-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.follow-goal .goal-field {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.follow-goal .inp {
+  min-width: 0;
+  width: 100%;
+}
+.follow-goal .goal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.follow-goal [role='alert'] {
+  color: var(--danger);
+}
+.prc-closing {
+  overflow: auto;
+  max-height: 24vh;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--muted);
+}
+.prc-closing summary {
+  cursor: pointer;
+  color: var(--text);
+}

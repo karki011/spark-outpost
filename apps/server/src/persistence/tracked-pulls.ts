@@ -86,6 +86,7 @@ export interface TrackedPull extends PullAddress {
   roundOutcomes: RoundOutcome[];
   intervalSeconds: number;
   nextPollAt: Date;
+  goalGeneration?: string;
   gatewayGeneration?: string;
   lastPolledAt: Date | null;
   pollProblem: PrPollProblem | null;
@@ -143,6 +144,7 @@ export interface PullRow {
   round_outcomes: unknown;
   interval_seconds: number;
   next_poll_at: Date;
+  goal_generation: string;
   gateway_generation: string;
   last_polled_at: Date | null;
   poll_problem: PrPollProblem | null;
@@ -206,6 +208,7 @@ export function toTrackedPull(row: PullRow): TrackedPull {
     roundOutcomes: roundOutcomesOf(row.round_outcomes),
     intervalSeconds: row.interval_seconds,
     nextPollAt: row.next_poll_at,
+    goalGeneration: row.goal_generation,
     gatewayGeneration: row.gateway_generation,
     lastPolledAt: row.last_polled_at,
     pollProblem: row.poll_problem,
@@ -229,6 +232,8 @@ const ADOPT = `ON CONFLICT ${PULL_KEY} DO UPDATE SET
     ELSE EXCLUDED.opened_run_id END,
   check_removed_id = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_removed_id ELSE gen_random_uuid() END,
   check_in = CASE WHEN pr_watches.conversation_id = EXCLUDED.conversation_id THEN pr_watches.check_in END,
+  goal_generation = pr_watches.goal_generation + CASE WHEN pr_watches.conversation_id <> EXCLUDED.conversation_id
+    OR pr_watches.task_id IS DISTINCT FROM EXCLUDED.task_id THEN 1 ELSE 0 END,
   conversation_id = EXCLUDED.conversation_id, task_id = EXCLUDED.task_id,
   branch = EXCLUDED.branch, url = EXCLUDED.url, outside = EXCLUDED.outside,
   follow_up = EXCLUDED.follow_up, next_poll_at = now(), updated_at = now()`;
@@ -269,7 +274,8 @@ export async function trackPull(db: Queryable, target: TrackTarget): Promise<Tra
     `INSERT INTO pr_watches (id, workspace_id, conversation_id, task_id, host, owner, repo, number,
        url, branch, doing, draft, opened_via, opened_by, opened_run_id, outside, follow_up, title,
        base)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+     FROM pg_advisory_xact_lock_shared(hashtext('pr-goals:' || $2::uuid::text))
      ${ON_CONFLICT[target.via]}
      RETURNING *, (xmax = 0) AS inserted`,
     [
@@ -352,20 +358,21 @@ export async function duePulls(db: Queryable, now: Date, limit = 10): Promise<Tr
 }
 
 export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date | null = null) {
-  const result = await db.query<{ next_poll_at: Date; gateway_generation: string }>(
+  const result = await db.query<PullRow>(
     `UPDATE pr_watches SET phase = $2, doing = $3, pr_state = $4, draft = $5, checks = $6,
-       head_sha = $7, rounds = $8, round_run_id = $9, approval_id = $10, requested = $11,
+       head_sha = $7, rounds = $8, round_run_id = $9, approval_id = $10, requested = CASE WHEN goal_generation <> $37 THEN requested ELSE $11 END,
        interval_seconds = $12, gateway_defer_until = GREATEST(gateway_defer_until, $36::timestamptz),
        next_poll_at = CASE
+         WHEN goal_generation <> $37 THEN next_poll_at
          WHEN gateway_generation <> $35 AND $22 AND $2 IN ('watching','needs_you')
          THEN LEAST($13::timestamptz, GREATEST(gateway_defer_until, $36::timestamptz, now())) ELSE $13 END, last_polled_at = $14, last_error = $15,
        title = $16, branch = $17, base = $18, failing_checks = $19, review = $20,
-       status_reason = $21, follow_up = $22, details = $23, poll_problem = $24, additions = $25,
-       deletions = $26, refresh_requested = $27, clean_head_sha = $28, clean_since = $29,
+       status_reason = $21, follow_up = $22, details = CASE WHEN goal_generation = $37 THEN $23::jsonb ELSE $23::jsonb - 'goal' END, poll_problem = $24, additions = $25,
+       deletions = $26, refresh_requested = $27, clean_head_sha = CASE WHEN goal_generation = $37 THEN $28::text END, clean_since = CASE WHEN goal_generation = $37 THEN $29::timestamptz END,
        known_reviewers = $30, quiet_head = $31, merge_round_for = $32,
        pull_created_at = COALESCE($33, pull_created_at), merged_at = COALESCE($34, merged_at),
        updated_at = now()
-     WHERE id = $1 RETURNING next_poll_at, gateway_generation`,
+     WHERE id = $1 AND rounds <= $8 AND conversation_id=$38 AND task_id IS NOT DISTINCT FROM $39 RETURNING *`,
     [
       pull.id,
       pull.phase,
@@ -403,12 +410,13 @@ export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date |
       pull.mergedAt ?? null,
       pull.gatewayGeneration ?? '0',
       retryAt,
+      pull.goalGeneration ?? '0',
+      pull.conversationId,
+      pull.taskId,
     ],
   );
   const row = result.rows[0];
-  return row
-    ? { ...pull, nextPollAt: row.next_poll_at, gatewayGeneration: row.gateway_generation }
-    : pull;
+  return row ? toTrackedPull(row) : ((await pullById(db, pull.id)) ?? pull);
 }
 
 export async function pollChatPullsNow(

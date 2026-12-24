@@ -7,6 +7,7 @@ import {
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { BranchIcon } from '../../ui/icons.tsx';
 import { providerName } from '../provider-name.ts';
+import { PullGoal } from '../../settings/FollowUpGoals.tsx';
 import { PullDetails } from './PullDetails.tsx';
 import {
   branchLine,
@@ -119,6 +120,9 @@ export function PullPanel({ watch, indicator, profile, onOpenLinks }: PullPanelP
           )}
           {note && <p className={note.bad ? 'prc-note bad' : 'prc-note'}>{note.text}</p>}
         </section>
+      )}
+      {watch.followUp && profile && watch.prState === 'open' && (
+        <PullGoal profile={profile} watch={watch} />
       )}
       {watch.items.length > 0 && <Items items={watch.items} />}
       <PullDetails watch={watch} />

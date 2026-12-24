@@ -55,6 +55,7 @@ export interface SetupDeps {
   runCommand: RunCommand;
   loginShell: string | null;
   sparkPorts?: ReadonlySet<number>;
+  refreshInboxGoals?: () => void;
 }
 
 function providerParam(req: Request): ProviderId {
@@ -105,6 +106,10 @@ export function setupRoutes(deps: SetupDeps): Router {
       res.status(403).json({ error: 'Choose local instruction files on your Mac.' });
       return;
     }
+    if (isRemote(res) && update.prGoalEdit !== undefined) {
+      res.status(403).json({ error: 'Change follow-up goals on your computer.' });
+      return;
+    }
     if (isRemote(res) && update.prFollowUpBots !== undefined) {
       res.status(403).json({ error: 'Choose review bots on your Mac.' });
       return;
@@ -119,6 +124,7 @@ export function setupRoutes(deps: SetupDeps): Router {
     }
     try {
       await updateProfile(db, workspaceId, update);
+      if (update.prGoalEdit || update.prFollowUpBots) deps.refreshInboxGoals?.();
     } catch (error) {
       if (error instanceof AgentInstructionsError) throw new BadRequestError(error.message);
       throw error;

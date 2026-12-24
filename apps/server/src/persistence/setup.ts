@@ -1,3 +1,4 @@
+import { saveGoal } from './pr-settings.ts';
 import {
   compactionThresholdError,
   defaultModeFor,
@@ -31,7 +32,7 @@ import {
 import { effectiveAcpV2 } from './acp-v2-settings.ts';
 import { listAdvisors } from './advisors.ts';
 import { hasReadyCustomAgent } from './custom-agents.ts';
-import type { Queryable } from './db.ts';
+import { withTransaction, type Db, type Queryable } from './db.ts';
 import { defaultProblem, profileDefault, saveDefaultAgent } from './default-agent.ts';
 import { ensureProfile, type ProfileRow } from './profile-row.ts';
 
@@ -146,6 +147,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     prFollowUpReplies: profile.pr_follow_up_replies,
     prFollowUpAsk: profile.pr_follow_up_ask,
     prFollowUpBots: profile.pr_follow_up_bots,
+    ...(Object.keys(profile.pr_goals).length ? { prGoals: profile.pr_goals } : {}),
     personality: profile.personality,
     agentInstructions: profile.agent_instructions,
     agentInstructionsFile: profile.agent_instructions_file,
@@ -192,11 +194,32 @@ function assertThresholds(profile: ProfileRow, update: UpdateProfileRequest): vo
 }
 
 export async function updateProfile(
+  db: Db,
+  workspaceId: string,
+  update: UpdateProfileRequest,
+): Promise<void> {
+  if (update.prGoalEdit || update.prFollowUpBots) {
+    return withTransaction(db, async (client) => {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('pr-goals:' || $1::uuid::text))", [
+        workspaceId,
+      ]);
+      await writeProfile(client, workspaceId, update);
+    });
+  }
+  return writeProfile(db, workspaceId, update);
+}
+
+async function writeProfile(
   db: Queryable,
   workspaceId: string,
   update: UpdateProfileRequest,
 ): Promise<void> {
-  assertThresholds(await ensureProfile(db, workspaceId), update);
+  const profile = await ensureProfile(db, workspaceId);
+  assertThresholds(profile, update);
+  const edit = update.prGoalEdit;
+  const bot = edit?.goal?.score?.bot;
+  if (bot && !(update.prFollowUpBots ?? profile.pr_follow_up_bots).includes(bot))
+    throw new InvalidDefaultError('List this review bot first.');
   if (update.agentInstructionsFile?.trim())
     await readAgentInstructions(update.agentInstructions ?? '', update.agentInstructionsFile);
   const connected = async () => connectedIds(await connectionRows(db, workspaceId));
@@ -302,6 +325,7 @@ export async function updateProfile(
       update.handoffUsd ?? null,
     ],
   );
+  if (edit || update.prFollowUpBots) await saveGoal(db, workspaceId, edit, !!update.prFollowUpBots);
 }
 
 export interface SparkPreferences extends SparkSessionPrefs {

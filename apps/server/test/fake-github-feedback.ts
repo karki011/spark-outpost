@@ -30,7 +30,7 @@ export interface FakeFeedbackPull {
     in_reply_to_id?: number;
   }[];
   resolvedThreads: number[];
-  reviews: { id: number; user: Login; body: string; state: string }[];
+  reviews: { id: number; commit_id?: string; user: Login; body: string; state: string }[];
   issueComments: { id: number; user: Login; body: string }[];
   requestedReviewers: Login[];
   requestedTeams: { slug: string }[];
@@ -122,7 +122,10 @@ export function fakeFeedbackGitHub(pull: Partial<FakeFeedbackPull> = {}): FakeFe
     const annotations = /\/check-runs\/(\d+)\/annotations$/.exec(route);
     if (annotations) return ok(p.annotations[Number(annotations[1])] ?? []);
     if (route === `${base}/pulls/${p.number}/comments`) return list(p.reviewComments);
-    if (route === `${base}/pulls/${p.number}/reviews`) return list(p.reviews);
+    if (route === `${base}/pulls/${p.number}/reviews`) {
+      const size = Number(url.searchParams.get('per_page') ?? 100);
+      return ok(p.reviews.slice((page - 1) * size, page * size));
+    }
     if (route === `${base}/issues/${p.number}/comments`) return list(p.issueComments);
     const collaborator = /\/collaborators\/([^/]+)\/permission$/.exec(route);
     if (collaborator) {

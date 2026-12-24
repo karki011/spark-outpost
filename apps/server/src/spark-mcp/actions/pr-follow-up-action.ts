@@ -5,12 +5,11 @@ import type { FeedbackState, SparkAction } from '@spark-outpost/contracts';
 import {
   feedbackFor,
   getWatch,
-  pollNow,
   updateFeedback,
   type StoredFeedback,
   type Watch,
 } from '../../persistence/pr-watches.ts';
-import type { Queryable } from '../../persistence/db.ts';
+import { withTransaction, type Queryable } from '../../persistence/db.ts';
 import { newId } from '../../persistence/ids.ts';
 import { insertMemberMessage } from '../../persistence/member-messages.ts';
 import { MAIN_AGENT_NOTE } from '../../workflow/message-notes.ts';
@@ -41,10 +40,9 @@ async function requestRound(db: Queryable, watch: Watch, items: readonly StoredF
     { state: 'queued' },
   );
   await db.query(
-    "UPDATE pr_watches SET requested = true, phase = 'watching', updated_at = now() WHERE id = $1",
+    "UPDATE pr_watches SET requested = true, goal_generation=goal_generation+1, next_poll_at=now(), phase = 'watching', updated_at = now() WHERE id = $1",
     [watch.id],
   );
-  await pollNow(db, watch.id);
 }
 
 async function askForRound(
@@ -78,25 +76,27 @@ export async function performFollowUpRound(
   context: SparkToolContext,
   action: Extract<SparkAction, { action: 'pr_follow_up_round' }>,
 ): Promise<Performed> {
-  const { db } = context.deps;
-  const watch = await getWatch(db, action.watchId);
-  if (!watch || watch.phase === 'done') throw new Error('That pull request is merged or closed.');
-  if (watch.phase === 'fixing' || watch.phase === 'confirming') {
-    throw new Error('A follow-up round is already running or waiting for the user.');
-  }
-  const open = await feedbackFor(db, watch.id, REOPENABLE);
-  const items = pickItems(
-    open,
-    action.items.map((item) => item.label),
-  );
-  if (items.length === 0) throw new Error('Nothing on this PR is waiting for a round.');
-  await requestRound(db, watch, items);
-  return {
-    message:
-      'Spark starts the round on its next check. The push and replies still follow the chat’s autonomy level.',
-    url: watch.url,
-    output: { queued: items.map((item) => item.label) },
-  };
+  return withTransaction(context.deps.db, async (db) => {
+    await db.query('SELECT id FROM pr_watches WHERE id=$1 FOR UPDATE', [action.watchId]);
+    const watch = await getWatch(db, action.watchId);
+    if (!watch || watch.phase === 'done') throw new Error('That pull request is merged or closed.');
+    if (watch.phase === 'fixing' || watch.phase === 'confirming') {
+      throw new Error('A follow-up round is already running or waiting for the user.');
+    }
+    const open = await feedbackFor(db, watch.id, REOPENABLE);
+    const items = pickItems(
+      open,
+      action.items.map((item) => item.label),
+    );
+    if (items.length === 0) throw new Error('Nothing on this PR is waiting for a round.');
+    await requestRound(db, watch, items);
+    return {
+      message:
+        'Spark starts the round on its next check. The push and replies still follow the chat’s autonomy level.',
+      url: watch.url,
+      output: { queued: items.map((item) => item.label) },
+    };
+  });
 }
 
 async function runningRound(context: SparkToolContext, number: number | undefined) {

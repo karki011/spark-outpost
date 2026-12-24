@@ -275,6 +275,8 @@ describe('switches', () => {
     await localClient(app)
       .send('patch', '/api/profile', { prFollowUpBots: ['coderabbitai[bot]'] })
       .expect(200);
+    const prGoalEdit = { target: 'github.com/acme/widgets', goal: null };
+    await phone.send('patch', '/api/profile', { prGoalEdit }).expect(403);
     const listed = (await phone.get('/api/setup').expect(200)).body.profile.prFollowUpBots;
     expect(listed).toEqual(['coderabbitai[bot]']);
     const file = join(root, 'instructions.md');

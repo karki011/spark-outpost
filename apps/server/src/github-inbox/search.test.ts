@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { inboxQuery, parseInboxPage, repoChunks, globalQuery } from './search.ts';
+import { GitHubBackoff } from '../ship/github/rate-limit.ts';
+import { restConnection } from '../ship/github/connection.ts';
+import { search, inboxQuery, parseInboxPage, repoChunks, globalQuery } from './search.ts';
 
 const HEAD = 'c'.repeat(40);
 
@@ -280,4 +282,163 @@ describe('the inbox query', () => {
     );
     expect(chunks).toEqual([[{ owner: 'acme', name: 'widgets' }]]);
   });
+});
+
+it('requests reviewer pagination only for own score goals and leaves scoring to history', () => {
+  const field = 'latestReviews(first: 20) { pageInfo';
+  expect(globalQuery('mine', '2026-01-01', null, true)).toContain(field);
+  expect(globalQuery('mine', '2026-01-01')).not.toContain(field);
+  expect(globalQuery('review', '2026-01-01', null, true)).not.toContain(field);
+  expect(globalQuery('mine', '2026-01-01', null, true)).not.toContain('body commit');
+});
+
+it('recovers a current-head score hidden by a delayed review of an older commit', async () => {
+  const bot = 'judge[bot]';
+  const goals = { 'github.com/acme/widgets': { score: { bot, minimum: 5 }, cap: null } };
+  const old = {
+    state: 'COMMENTED',
+    author: { login: 'judge', __typename: 'Bot' },
+    commit: { oid: 'b'.repeat(40) },
+    body: 'Score: 2/5',
+  };
+  const pull = node({ latestReviews: { nodes: [old], pageInfo: { hasNextPage: false } } });
+  const connection = restConnection('token', 'github.com', async (_, path) => {
+    const reviews = [HEAD, old.commit.oid].map((commit_id) => ({
+      state: 'COMMENTED',
+      user: { login: bot },
+      commit_id,
+      body: commit_id === HEAD ? 'Score: 5/5' : old.body,
+    }));
+    return {
+      status: 200,
+      data: path === '/graphql' ? page([], [pull]) : reviews,
+      header: () => null,
+    };
+  });
+  const result = await search(connection, () => '', 'mine', goals, new Map());
+  expect(result.pulls[0]?.scores?.[bot]).toBe(5);
+});
+
+it('isolates failed review reads, bounds parallel lookups and reuses results within a refresh', async () => {
+  const mine = Array.from({ length: 10 }, (_, i) =>
+    node({
+      number: i + 1,
+      latestReviews: { nodes: [], pageInfo: { hasNextPage: i !== 9 } },
+    }),
+  );
+  let active = 0,
+    peak = 0,
+    calls = 0;
+  const connection = restConnection('token', 'github.com', async (_, path) => {
+    if (path === '/graphql') return { status: 200, data: page([], mine), header: () => null };
+    calls++;
+    active++;
+    peak = Math.max(peak, active);
+    await Promise.resolve();
+    active--;
+    if (path.includes('/pulls/1/')) throw new Error('unreachable');
+    const data = [
+      { state: 'COMMENTED', user: { login: 'judge' }, commit_id: HEAD, body: 'Score: 5/5' },
+    ];
+    return { status: path.includes('/pulls/2/') ? 503 : 200, data, header: () => null };
+  });
+  const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
+  const reads = new Map<string, number | null | 'failed'>();
+  for (const query of ['global', 'repo']) {
+    const result = await search(connection, () => query, 'mine', goals, reads);
+    expect(result.error).toBeNull();
+    expect(result.pulls).toHaveLength(10);
+    expect(result.pulls.map((p) => p.scores?.judge)).toEqual([
+      undefined,
+      undefined,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      5,
+      undefined,
+    ]);
+  }
+  expect(calls).toBe(9);
+  expect(peak).toBe(3);
+});
+
+it('pauses score reads on backoff and retries with the other credential', async () => {
+  const pulls = Array.from({ length: 7 }, (_, i) =>
+    node({ number: i + 1, latestReviews: { nodes: [], pageInfo: { hasNextPage: true } } }),
+  );
+  const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
+  const reads = new Map<string, number | null | 'failed'>();
+  let pausedCalls = 0;
+  const run = async (method: 'token' | 'app') =>
+    search(
+      restConnection(method, 'github.com', async (_, path) => {
+        if (path === '/graphql') return { status: 200, data: page([], pulls), header: () => null };
+        if (method === 'token') {
+          pausedCalls++;
+          throw new GitHubBackoff('paused', Date.now() + 3000, method);
+        }
+        return {
+          status: 200,
+          data: [
+            { state: 'COMMENTED', user: { login: 'judge' }, commit_id: HEAD, body: 'Score: 5/5' },
+          ],
+          header: () => null,
+        };
+      }),
+      () => '',
+      'mine',
+      goals,
+      reads,
+    );
+  const unavailable = await run('token');
+  expect(pausedCalls).toBeLessThanOrEqual(3);
+  expect(unavailable.pulls).toHaveLength(7);
+  expect(unavailable.pulls.every((p) => p.scoreUnavailable)).toBe(true);
+  const retried = await run('app');
+  expect(retried.pulls.every((p) => p.scores?.judge === 5)).toBe(true);
+});
+
+it('retries only failed scores through a same-host user login without repeating search', async () => {
+  const pulls = [1, 2, 3].map((number) =>
+    node({ number, latestReviews: { nodes: [], pageInfo: { hasNextPage: true } } }),
+  );
+  const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
+  const token = restConnection('token', 'github.com', async (_, path) => {
+    if (path === '/graphql') return { status: 200, data: page([], pulls), header: () => null };
+    return { status: path.includes('/pulls/3/') ? 200 : 503, data: [], header: () => null };
+  });
+  const calls: string[] = [];
+  const cli = restConnection('gh_cli', 'github.com', async (_, path) => {
+    calls.push(path);
+    const review = {
+      state: 'COMMENTED',
+      user: { login: 'judge' },
+      commit_id: HEAD,
+      body: 'Score: 5/5',
+    };
+    return { status: 200, data: path.includes('/pulls/1/') ? [review] : [], header: () => null };
+  });
+  const forbidden = async () => {
+    calls.push('wrong credential');
+    throw new Error('unexpected');
+  };
+  const others = [
+    token,
+    restConnection('gh_cli', 'other.example', forbidden),
+    restConnection('app', 'github.com', forbidden),
+    cli,
+  ];
+  const reads: Map<string, number | null | 'failed'> = new Map();
+  for (const query of ['global', 'repo']) {
+    const result = await search(token, () => query, 'mine', goals, reads, others);
+    expect(result.pulls.map((p) => p.scores?.judge)).toEqual([5, undefined, undefined]);
+    expect(result.pulls.some((p) => p.scoreUnavailable)).toBe(false);
+  }
+  expect(calls.sort()).toEqual([
+    expect.stringContaining('/pulls/1/reviews'),
+    expect.stringContaining('/pulls/2/reviews'),
+  ]);
 });

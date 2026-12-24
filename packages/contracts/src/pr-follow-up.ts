@@ -4,14 +4,7 @@ import { roundOutcomeSchema } from './round-outcomes.ts';
 import { chatRefSchema } from './chat-ref.ts';
 
 export const PR_FOLLOW_UP_BOTS_MAX = 50;
-const GITHUB_LOGIN = /^[a-z0-9](?:[a-z0-9-]{0,38})(?:\[bot\])?$/;
-
-export const githubLoginSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(GITHUB_LOGIN, 'Enter a GitHub login, like coderabbitai[bot].');
-
+import { githubLoginSchema, scoreResultSchema } from './pr-goals.ts';
 export const prFollowUpBotsSchema = z
   .array(githubLoginSchema)
   .max(PR_FOLLOW_UP_BOTS_MAX)
@@ -153,6 +146,17 @@ export type PrTicketSync = z.infer<typeof prTicketSyncSchema>;
 
 import { checkState, checkResult } from './pr-check-in.ts';
 export const prWatchSchema = z.object({
+  score: scoreResultSchema.optional(),
+  closing: z
+    .object({
+      ready: z.boolean(),
+      capped: z.boolean().optional(),
+      reasons: z.array(z.string()),
+      fixed: z.array(z.string()),
+      pushedBack: z.array(z.string()),
+      remaining: z.array(z.string()),
+    })
+    .optional(),
   checkIn: checkState.nullish(),
   checkResults: z.array(checkResult).optional(),
   id: z.uuid(),

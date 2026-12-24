@@ -1,3 +1,4 @@
+import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import { GitHubBackoff } from '../ship/github/rate-limit.ts';
 import {
   checkTimes,
@@ -227,7 +228,12 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
     };
     snapshot = current;
     if (facts.state === 'open' && current.headSha === pull.checkIn.head) {
-      const status = await trackOpenPull(connection, current);
+      const status = await trackOpenPull(
+        connection,
+        current,
+        await prFollowUpSettings(deps.db, pull.workspaceId),
+        facts.mergeState,
+      );
       const latest = (await readFacts(connection, pull)).facts;
       snapshot = { ...withFacts(status, latest), prState: latest.state };
     }
@@ -257,6 +263,7 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
     if (!rows[0] || (await sparkPaused(client, pull.workspaceId))) return;
     const locked = toTrackedPull(rows[0]);
     if (
+      locked.goalGeneration !== pull.goalGeneration ||
       locked.headSha !== pull.headSha ||
       locked.lastPolledAt?.getTime() !== pull.lastPolledAt?.getTime()
     )

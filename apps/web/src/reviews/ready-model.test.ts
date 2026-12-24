@@ -105,3 +105,10 @@ describe('wording', () => {
     expect(readyHeadline(1, 1)).toBe('1 pull request ready to merge in 1 repository');
   });
 });
+
+it('names the bot and the missing score', () => {
+  const score = { bot: 'test[bot]', actual: 4, minimum: 5 };
+  const low = item({ ready: ready({ score, blockers: ['score'] }) });
+  expect(waitsOn(low, 'score').label).toBe('test[bot] 4/5 · needs 5/5');
+  expect(readyChecklist(low)).toContainEqual(expect.objectContaining({ key: 'score', ok: false }));
+});

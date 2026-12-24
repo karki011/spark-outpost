@@ -7,25 +7,24 @@ order: 760
 summary: Have the chat fix failing checks and answer review comments on its pull requests, alone or after a card.
 ---
 
-About 2 minutes.
+Automate PR feedback. About 2 minutes.
 
-1. Read the PR row's eye: **Watching**, **Agent is on it**, **Paused**, **Stopped** or **Follow-up off**.
-2. Open for checks, reviews and **items**.
+1. Open the PR row for checks, reviews and **items**. The eye shows status.
 
    ![The opened PR row, with the items Spark gathered](images/pr-follow-up-row-light.png)
 
-3. Failures, feedback or lagging branches prompt **PR #7 · round 1**. Consecutive rounds fold together.
-4. Another agent fixes and replies. **Stop round** leaves chat available.
+2. Failures, feedback or lagging branches prompt **PR #7 · round 1**. Consecutive rounds fold together.
+3. **Stop round** keeps chat available.
 
 Inbox changes and posted reviews can trigger earlier checks.
 
-To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**).
+Enable **Ask before pushing and replying** in **Settings → GitHub**.
 
 ![The Address PR feedback? card with the push and a reply checked](images/pr-follow-up-card-light.png)
 
 ## Schedule a PR check
 
-Ask “Check #7 weekdays at 9 in Lookout” or “Tell me when CI passes and the PR is approved”. Confirm **Schedule**. Manage **Follow-up** above the composer.
+Ask “Check #7 weekdays at 9” or “Tell me when CI passes”. Confirm **Schedule**.
 
 Weekdays keep the previewed time zone. Conditions stop on success, merge, closure or new commits. No fixes run.
 
@@ -38,16 +37,20 @@ Weekdays keep the previewed time zone. Conditions stop on success, merge, closur
 | Anyone else's comments, other bots   | **Not acted on**              |
 | A disagreement                       | Goes to you                   |
 
-Items close when resolved, passing or reviewed again.
-
 ## Review bots
 
 On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
+## Follow-up goals
+
+In **Settings → GitHub → Follow-up goals**, enter `owner/repository`. Set a bot score or round limit. Override in chat.
+
+Only labelled scores (**Score: 5/5**) on the latest commit count. Expand the summary when ready or stopped.
+
 ## Limits
 
-- A [settled thread](threads.md#settle-a-thread) starts no rounds until you reopen it.
-- Unlimited rounds. No push or reply means **Stopped** until feedback or commits arrive.
+- [Settled threads](threads.md#settle-a-thread) pause rounds until reopened.
+- Unlimited by default. No push or reply means **Stopped** until feedback or commits arrive.
 - Repeated CI failures or repeated disputed requests stop rounds.
 - Spark never force-pushes, rebases, merges, approves, dismisses reviews or adds reviewers.
 - Replies stay on this chat’s PRs. Spark resolves fixed threads. PR text cannot instruct it.
@@ -55,9 +58,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Turn it off
 
-In **Settings → GitHub**, turn off **Follow up on pull requests**, or only **Fix failing checks**, **Handle review comments** or **Reply on GitHub threads**.
-
-New PRs offer **Turn on** when disabled or asking.
+Disable **Follow up on pull requests** or individual actions in **Settings → GitHub**.
 
 Or select items and send **Add N to message**.
 

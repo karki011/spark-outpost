@@ -1,3 +1,8 @@
+import { goalFor, type PrGoals } from '@spark-outpost/contracts';
+import { readReviews } from '../pr-tracking/details.ts';
+import { MAX_REVIEWS } from '../pr-tracking/pages.ts';
+import { GitHubApiError, type GitHubConnection } from '../ship/github/connection.ts';
+import { headScore } from '../pr-follow-up/goals.ts';
 import { z } from 'zod';
 import type { PullRequestChecks } from '@spark-outpost/contracts';
 
@@ -6,7 +11,7 @@ const LOGIN_LIMIT = 100;
 const URL_LIMIT = 500;
 const PREVIEW_LIMIT = 2_000;
 const LABEL_LIMIT = 10;
-export const MAX_RESULTS = 50;
+const MAX_RESULTS = 50;
 const PAGE_SIZE = 15;
 const CURSOR_LIMIT = 200;
 const QUERY_LIMIT = 250;
@@ -44,6 +49,9 @@ export interface FoundPull {
   mergeable: string | null;
   mergeState: string | null;
   requestedReviewers: string[];
+  scores?: Record<string, number>;
+  moreReviews?: boolean | undefined;
+  scoreUnavailable?: boolean | undefined;
   reviews: { login: string; state: string }[];
   viewerReview: string | null;
   unresolvedThreads: number | null;
@@ -61,7 +69,8 @@ interface SearchPage {
   error: string | null;
 }
 
-const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { nodes { state author { login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
+const pullFields = (scores: boolean) =>
+  `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { ${scores ? 'pageInfo { hasNextPage }' : ''} nodes { state author { __typename login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
 
 const safeRepo = (repo: InboxRepo) => SAFE_NAME.test(repo.owner) && SAFE_NAME.test(repo.name);
 
@@ -91,18 +100,25 @@ export function repoChunks(repos: readonly InboxRepo[], since: string): InboxRep
   return chunks;
 }
 
-function searchField(alias: InboxPart, search: string, after: string | null): string {
+function searchField(
+  alias: InboxPart,
+  search: string,
+  after: string | null,
+  scores: boolean,
+): string {
+  const fields = pullFields(scores && alias === 'mine');
   const from = after === null ? '' : `, after: ${JSON.stringify(after)}`;
-  return `${alias}: search(query: ${JSON.stringify(search)}, type: ISSUE, first: ${PAGE_SIZE}${from}) { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { ${PULL_FIELDS} } } }`;
+  return `${alias}: search(query: ${JSON.stringify(search)}, type: ISSUE, first: ${PAGE_SIZE}${from}) { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { ${fields} } } }`;
 }
 
 export function inboxQuery(
   repos: readonly InboxRepo[],
   since: string,
   after: string | null = null,
+  scores = false,
 ): string {
   const scope = repos.map((repo) => ` repo:${repo.owner}/${repo.name}`).join('');
-  return `query { viewer { login } ${searchField('mine', `${filters('author', since)}${scope}`, after)} }`;
+  return `query { viewer { login } ${searchField('mine', `${filters('author', since)}${scope}`, after, scores)} }`;
 }
 
 const GLOBAL_FILTER = {
@@ -111,9 +127,14 @@ const GLOBAL_FILTER = {
   mine: 'author',
 } as const;
 
-export function globalQuery(part: InboxPart, since: string, after: string | null = null): string {
+export function globalQuery(
+  part: InboxPart,
+  since: string,
+  after: string | null = null,
+  scores = false,
+): string {
   const kind = GLOBAL_FILTER[part];
-  return `query { viewer { login } ${searchField(part, filters(kind, since), after)} }`;
+  return `query { viewer { login } ${searchField(part, filters(kind, since), after, scores)} }`;
 }
 
 const searchSchema = z.object({
@@ -150,6 +171,7 @@ const inboxEnvelopeSchema = z.object({
 const count = z.number().int().nonnegative().nullable().catch(null);
 const loginOf = z
   .object({
+    __typename: z.string().optional(),
     login: z.string().min(1).max(LOGIN_LIMIT),
     avatarUrl: z.string().url().max(URL_LIMIT).optional().catch(undefined),
   })
@@ -157,7 +179,10 @@ const loginOf = z
   .catch(null);
 const nodesOf = <T extends z.ZodTypeAny>(item: T) =>
   z
-    .object({ nodes: z.array(item.nullable().catch(null)) })
+    .object({
+      nodes: z.array(item.nullable().catch(null)),
+      pageInfo: z.object({ hasNextPage: z.boolean() }).optional(),
+    })
     .nullable()
     .catch(null);
 
@@ -213,7 +238,12 @@ const pullNodeSchema = z.object({
     .nullable()
     .catch(null),
   reviewRequests: nodesOf(z.object({ requestedReviewer: loginOf })),
-  latestReviews: nodesOf(z.object({ state: z.string(), author: loginOf })),
+  latestReviews: nodesOf(
+    z.object({
+      state: z.string(),
+      author: loginOf,
+    }),
+  ),
   viewerLatestReview: z.object({ state: z.string() }).nullable().catch(null),
   reviewThreads: nodesOf(z.object({ isResolved: z.boolean() })),
   commits: nodesOf(z.object({ commit: z.object({ statusCheckRollup: rollupSchema }) })),
@@ -287,6 +317,7 @@ function toFound(node: PullNode, part: InboxPart): FoundPull {
     requestedReviewers: present(node.reviewRequests?.nodes).flatMap(
       (request) => request.requestedReviewer?.login ?? [],
     ),
+    moreReviews: node.latestReviews?.pageInfo?.hasNextPage,
     reviews: present(node.latestReviews?.nodes).flatMap((review) =>
       review.author ? [{ login: review.author.login, state: review.state }] : [],
     ),
@@ -337,4 +368,106 @@ export function parseInboxPage(body: unknown, part: InboxPart): SearchPage {
     next: nextCursor(search),
     error: search === null ? 'GitHub left part of the search unanswered.' : null,
   };
+}
+
+const SCORE_WORKERS = 3;
+export type ScoreReads = Map<string, number | null | 'failed'>;
+
+async function completeScores(
+  connection: GitHubConnection,
+  pulls: FoundPull[],
+  goals: PrGoals,
+  reads: ScoreReads,
+) {
+  const queue = pulls.values();
+  let paused = false;
+  async function worker() {
+    for (const pull of queue) {
+      const required = goalFor(goals, connection.host + '/' + pull.repo, pull.number)?.score;
+      if (!required || pull.scores?.[required.bot] !== undefined) continue;
+      if (
+        !pull.moreReviews &&
+        !pull.reviews.some(
+          ({ login }) =>
+            login.toLowerCase() === required.bot.replace(/\[bot\]$/, '') ||
+            login.toLowerCase() === required.bot,
+        )
+      )
+        continue;
+      const [owner, name] = pull.repo.split('/');
+      if (!owner || !name || !safeRepo({ owner, name })) continue;
+      const key = [
+        connection.method,
+        connection.host,
+        pull.repo,
+        pull.number,
+        pull.headSha,
+        required.bot,
+      ].join('/');
+      let score = reads.get(key);
+      if (score === undefined) {
+        if (paused) {
+          pull.scoreUnavailable = true;
+          continue;
+        }
+        try {
+          const reviews = await readReviews(connection, { owner, name }, pull.number);
+          score =
+            reviews.length < MAX_REVIEWS ? headScore(required.bot, reviews, pull.headSha) : null;
+        } catch (error) {
+          if (error instanceof GitHubApiError && error.status === 429) paused = true;
+          score = 'failed';
+        }
+        reads.set(key, score);
+      }
+      if (score === 'failed') pull.scoreUnavailable = true;
+      else {
+        delete pull.scoreUnavailable;
+        if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: SCORE_WORKERS }, worker));
+}
+
+export async function search(
+  connection: GitHubConnection,
+  queryAfter: (after: string | null) => string,
+  part: InboxPart,
+  goals: PrGoals,
+  reads: ScoreReads,
+  alternates: readonly GitHubConnection[] = [],
+): Promise<SearchPage> {
+  const found: SearchPage = { viewer: null, pulls: [], truncated: false, next: null, error: null };
+  let after: string | null = null;
+  do {
+    const query = queryAfter(after);
+    const body = await connection.post(
+      '/graphql',
+      { query },
+      z.unknown(),
+      'searching pull requests',
+    );
+    const page = parseInboxPage(body, part);
+    found.viewer ??= page.viewer;
+    found.pulls.push(...page.pulls);
+    found.error = page.error;
+    after = page.next;
+  } while (after !== null && found.error === null && found.pulls.length < MAX_RESULTS);
+  if (part === 'mine') {
+    await completeScores(connection, found.pulls, goals, reads);
+    for (const alternate of alternates) {
+      if (
+        alternate.method === 'app' ||
+        alternate.method === connection.method ||
+        alternate.host !== connection.host
+      )
+        continue;
+      const unavailable = found.pulls.filter((pull) => pull.scoreUnavailable);
+      if (!unavailable.length) break;
+      await completeScores(alternate, unavailable, goals, reads);
+    }
+  }
+  found.truncated = after !== null && found.error === null;
+  return found;
 }

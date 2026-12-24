@@ -1,3 +1,5 @@
+import { goalStatus } from '../pr-follow-up/goals.ts';
+import type { PrFollowUpSettings } from '../persistence/pr-settings.ts';
 import type { PrPollProblem } from '@spark-outpost/contracts';
 import type { TrackedPull } from '../persistence/tracked-pulls.ts';
 import { TRACKING_LINE, WATCHING_LINE } from '../persistence/tracked-pulls.ts';
@@ -100,11 +102,19 @@ export async function readFacts(
 export async function trackOpenPull(
   connection: GitHubConnection,
   seen: TrackedPull,
+  settings: PrFollowUpSettings,
+  mergeState: string | null,
 ): Promise<TrackedPull> {
   const [checks, discussion] = await Promise.all([
     readCheckSummary(connection, repoOf(seen), seen.headSha!),
     readDiscussion(connection, repoOf(seen), seen.number),
   ]);
+  const goal = goalStatus(
+    settings,
+    seen,
+    discussion.incompleteReviews ? [] : discussion.reviews,
+    mergeState,
+  );
   const review = reviewVerdict(
     discussion.reviews.map((entry) => ({ user: entry.user?.login ?? 'ghost', state: entry.state })),
   );
@@ -113,6 +123,7 @@ export async function trackOpenPull(
     checks: checks.state,
     failingChecks: checks.failingChecks,
     details: {
+      goal,
       checkRuns: checks.checkRuns,
       ...(await discussionDetails(connection, repoOf(seen), seen.number, discussion)),
     },

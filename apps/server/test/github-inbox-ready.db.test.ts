@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { githubInboxSchema, type GithubInbox } from '@spark-outpost/contracts';
+import { cachedPulls } from '../src/github-inbox/cached.ts';
+import { decorate } from '../src/github-inbox/load.ts';
+import { gitHubDeps } from './pr-tracking-support.ts';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { saveGitHubToken } from '../src/persistence/github-tokens.ts';
 import { memorySecretStore, type SecretStore } from '../src/setup/secrets.ts';
@@ -180,6 +183,77 @@ describe('ready to merge on the Reviews page', () => {
     const shown = await inbox();
     expect(itemOf(shown, 26)).toMatchObject({ group: 'ready_to_merge', ready: null });
     expect(shown.repos).toEqual(['acme/widgets']);
+  });
+});
+
+it('applies a repository score to own PRs even without a chat', async () => {
+  pull(51);
+  pull(52, {
+    reviews: [
+      ...Array.from({ length: 100 }, (_, i) => ({
+        user: { login: 'reviewer' + i },
+        state: 'COMMENTED',
+        commit_id: SHA,
+      })),
+      { user: { login: 'judge[bot]' }, state: 'COMMENTED', commit_id: SHA, body: 'Score: 5/5' },
+    ],
+  });
+  pull(53, {
+    reviews: [
+      { user: { login: 'judge[bot]' }, state: 'COMMENTED', commit_id: SHA, body: 'Score: 4/5' },
+    ],
+  });
+  const passing = {
+    user: { login: 'judge[bot]' },
+    state: 'COMMENTED',
+    commit_id: SHA,
+    body: 'Score: 5/5',
+  };
+  pull(54, { reviews: [passing, { ...passing, state: 'DISMISSED' }] });
+  pull(55, { reviews: Array.from({ length: 500 }, () => passing) });
+  expect(itemOf(await inbox(), 53)?.group).toBe('ready_to_merge');
+  await request(app)
+    .patch('/api/profile')
+    .set(LOCAL_HEADERS)
+    .set('Origin', ORIGIN)
+    .send({
+      prFollowUpBots: ['judge[bot]'],
+      prGoalEdit: {
+        target: 'github.com/acme/widgets',
+        goal: { score: { bot: 'judge[bot]', minimum: 5 }, cap: null },
+      },
+    })
+    .expect(200);
+  const read = await request(app).get('/api/github/inbox').set(LOCAL_HEADERS).expect(200);
+  const fresh = githubInboxSchema.parse(read.body);
+  expect(itemOf(fresh, 54)?.ready?.score?.actual).toBeNull();
+  expect(itemOf(fresh, 55)?.ready?.score?.actual).toBeNull();
+  expect(itemOf(fresh, 52)?.group).toBe('ready_to_merge');
+  expect(itemOf(fresh, 53)?.ready?.score?.actual).toBe(4);
+  expect(itemOf(fresh, 51)).toMatchObject({
+    group: 'waiting',
+    ready: { blockers: ['score'], score: { actual: null } },
+  });
+  const deps = gitHubDeps(t, github, secrets);
+  const stored = {
+    ...fresh,
+    items: [
+      { ...itemOf(fresh, 52)!, host: 'github.com', repoId: null, scores: { 'judge[bot]': 5 } },
+    ],
+  };
+  await t.db.query(
+    "INSERT INTO github_inbox_cache(workspace_id,scope,snapshot) VALUES($1,'saved',$2) ON CONFLICT(workspace_id) DO UPDATE SET scope=EXCLUDED.scope,snapshot=EXCLUDED.snapshot",
+    [t.workspaceId, JSON.stringify(stored)],
+  );
+  const saved = await cachedPulls(deps, 'saved', fresh.windowDays);
+  expect((await decorate(deps, saved!, []))[0]).toMatchObject({
+    group: 'waiting',
+    ready: { score: { actual: 5, unavailable: true } },
+  });
+  github.github.searchFailure = { status: 503, message: 'Unavailable' };
+  expect(itemOf(await inbox(), 52)).toMatchObject({
+    group: 'waiting',
+    ready: { score: { actual: 5, unavailable: true } },
   });
 });
 
