@@ -182,3 +182,23 @@ describe('ready to merge on the Reviews page', () => {
     expect(shown.repos).toEqual(['acme/widgets']);
   });
 });
+
+it('applies a repository score to own PRs even without a chat', async () => {
+  pull(51);
+  await request(app)
+    .patch('/api/profile')
+    .set(LOCAL_HEADERS)
+    .set('Origin', ORIGIN)
+    .send({
+      prFollowUpBots: ['judge[bot]'],
+      prGoalEdit: {
+        target: 'github.com/acme/widgets',
+        goal: { score: { bot: 'judge[bot]', minimum: 5 }, cap: null },
+      },
+    })
+    .expect(200);
+  expect(itemOf(await inbox(), 51)).toMatchObject({
+    group: 'waiting',
+    ready: { blockers: ['score'], score: { actual: null } },
+  });
+});

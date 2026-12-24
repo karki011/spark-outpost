@@ -15,6 +15,7 @@ import { reviewVerdict } from '../tickets/pull-status.ts';
 export { SPARK_REPLY_MARKER };
 export const MAX_BODY_CHARS = 4_000;
 const MAX_PAGES = 5;
+export const MAX_REVIEWS = MAX_PAGES * GITHUB_PAGE_SIZE;
 const MAX_FAILING_CHECKS = 5;
 const MAX_ANNOTATIONS = 5;
 
@@ -74,6 +75,7 @@ const reviewCommentSchema = z.object({
 });
 
 const reviewSchema = z.object({
+  commit_id: z.string().nullish(),
   id: z.number().int(),
   user: loginSchema,
   body: z.string().nullable().optional(),

@@ -19,7 +19,11 @@ const cachedInbox = githubInboxSchema.extend({
         review: true,
         ready: true,
       })
-      .extend({ host: z.string(), repoId: z.number().nullable() }),
+      .extend({
+        scores: z.record(z.string(), z.number()).optional(),
+        host: z.string(),
+        repoId: z.number().nullable(),
+      }),
   ),
 });
 

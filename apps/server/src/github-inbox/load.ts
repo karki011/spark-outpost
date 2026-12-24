@@ -1,3 +1,4 @@
+import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import { cachedPulls } from './cached.ts';
 import { accountScope } from './scope.ts';
 import { z } from 'zod';
@@ -40,7 +41,7 @@ import { repoSlug, type RemoteRepo } from '../ship/remote.ts';
 import { keysIn } from '../tickets/pull-ticket-keys.ts';
 import { firstAnswer } from './fallback.ts';
 import { inboxPulls, seenFlags, strongest, type InboxPull } from './group.ts';
-import { groupWhenJudged, judgedBySpark, openBranches, readiness, stackedOn } from './ready.ts';
+import { groupWhenJudged, openBranches, inboxReadiness } from './ready.ts';
 import {
   globalQuery,
   inboxQuery,
@@ -124,6 +125,7 @@ async function groupByConnection(
 }
 
 interface Fetched {
+  scores: boolean;
   login: string | null;
   pulls: HostedPull[];
   failed: Set<string>;
@@ -185,7 +187,7 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
     try {
       const page = await search(
         group.connection,
-        (after) => inboxQuery(chunk, since, after),
+        (after) => inboxQuery(chunk, since, after, into.scores),
         'mine',
       );
       if (!takePage(page, host, scope, into)) keys.forEach((key) => into.failed.add(key));
@@ -238,7 +240,7 @@ async function fetchGlobalPart(
   const host = connections[0]!.host;
   try {
     const { connection, answer: page } = await firstAnswer(connections, (each) =>
-      search(each, (after) => globalQuery(part, since, after), part),
+      search(each, (after) => globalQuery(part, since, after, into.scores), part),
     );
     if (!takePage(page, connection.host, null, into)) {
       into.reviewFailed.add(reviewKey(connection.host, part));
@@ -265,6 +267,9 @@ async function fetchSnapshot(
 ): Promise<Snapshot> {
   const now = deps.now?.() ?? Date.now();
   const into: Fetched = {
+    scores: Object.values((await prFollowUpSettings(deps.db, deps.workspaceId)).goals).some(
+      (g) => g.score,
+    ),
     login: null,
     pulls: [],
     failed: new Set(),
@@ -311,12 +316,13 @@ export async function decorate(
 ): Promise<GithubInboxItem[]> {
   const keysOf = new Map(snapshot.pulls.map((pull) => [pull.id, keysIn(pull.headRef, pull.title)]));
   const ids = snapshot.pulls.map((pull) => pull.id);
-  const [marks, chats, tickets, reviews, owned] = await Promise.all([
+  const [marks, chats, tickets, reviews, owned, settings] = await Promise.all([
     inboxSeenMarks(deps.db, deps.workspaceId, ids),
     chatsWatchingPulls(deps.db, deps.workspaceId, snapshot.pulls.map(pullAddress)),
     knownTicketsNamed(deps.db, deps.workspaceId, [...keysOf.values()].flat()),
     latestReviews(deps.db, deps.workspaceId, ids),
     openChatPulls(deps.db, deps.workspaceId),
+    prFollowUpSettings(deps.db, deps.workspaceId),
   ]);
   const ownedBy = new Map(owned.map((entry) => [watchKey(entry.pull), entry]));
   const branches = openBranches([
@@ -329,18 +335,11 @@ export async function decorate(
     ...snapshot.pulls,
   ]);
   return snapshot.pulls
-    .map(({ host, ...pull }) => {
+    .map(({ host, scores, ...pull }) => {
       const ticketKey = keysOf.get(pull.id)?.find((key) => tickets.has(key.toUpperCase()));
       const key = watchKey(pullAddress({ ...pull, host }));
       const chatPull = ownedBy.get(key);
-      const ready = judgedBySpark(chatPull, pull.mine)
-        ? readiness(chatPull, {
-            headSha: pull.headSha,
-            conflict: pull.conflict,
-            behind: pull.behind,
-            stackedOn: stackedOn({ ...pull, host }, branches),
-          })
-        : null;
+      const ready = inboxReadiness({ ...pull, host, scores }, chatPull, settings, branches);
       const group = ready ? groupWhenJudged(ready, pull.group) : pull.group;
       const match = matchRepo(linked, {
         host,

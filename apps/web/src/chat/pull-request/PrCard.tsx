@@ -1,6 +1,7 @@
 import './pr-card.css';
 import { useQuery } from '@tanstack/react-query';
 import type { PrWatch } from '@spark-outpost/contracts';
+import { PullClosing } from './PullClosing.tsx';
 import { PullCheck } from './PrCheckIn.tsx';
 import { BellIcon, XIcon } from '../../ui/icons.tsx';
 import { DockItem } from '../dock/DockItem.tsx';
@@ -106,7 +107,7 @@ function PrRowItem({ watch, repo, nested = false, context, onDismiss, onOpenLink
         </>
       }
       note={refresh.problem}
-      status={watch.clean ? CLEAN_LINE : null}
+      status={watch.clean && !watch.closing ? CLEAN_LINE : null}
       statusAction={watch.clean ? <ReadyListLink /> : null}
       trailing={
         <>
@@ -160,6 +161,12 @@ export function PrCard({ conversationId, onOpenLinks }: PrCardProps) {
   if (!shown.length && !latest && !pending.length) return null;
   return (
     <>
+      {shown.map((w) => {
+        const key = w.id + ':closing:' + w.headSha + ':' + w.closing?.ready;
+        return w.closing && !dismissed.has(key) ? (
+          <PullClosing key={key} watch={w} onDismiss={() => dismiss(key)} />
+        ) : null;
+      })}
       {pending.length > 0 && (
         <div className="prc follow-pending">
           {pending.map((w) => (

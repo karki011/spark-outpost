@@ -176,3 +176,82 @@ describe('reviewers already on the pull request', { timeout: 60_000 }, () => {
     expect(rounds[0]!.content).toContain('merge conflicts between this branch and main');
   });
 });
+
+describe('PR goals', { timeout: 60_000 }, () => {
+  const target = 'github.com/acme/widgets';
+  const score = { bot: rabbit.login, minimum: 5 };
+  const green = () => {
+    fake.pull.checkRuns = [{ id: 33, name: 'ci', status: 'completed', conclusion: 'success' }];
+  };
+  it('uses only the listed bot on the current head, including after reload', async () => {
+    green();
+    await updateProfile(t.db, t.workspaceId, {
+      prFollowUpBots: [rabbit.login],
+      prGoalEdit: { target, goal: { score, cap: null } },
+    });
+    const review = (id: number, value: number, commit_id = pull.sha) => ({
+      id,
+      user: rabbit,
+      commit_id,
+      state: 'COMMENTED',
+      body: 'Confidence Score: ' + value + '/5',
+    });
+    fake.pull.reviews = [review(2, 5, 'older'), review(3, 4), { ...review(4, 5), user: copilot }];
+    await poll();
+    const low = await watchView(t.db, await current(t, pull.watch));
+    expect(low).toMatchObject({ clean: false, score: { ...score, actual: 4 } });
+    expect(low.closing).toBeUndefined();
+    fake.pull.reviews.push(review(5, 5));
+    await poll();
+    const ready = await watchView(t.db, await current(t, pull.watch));
+    expect(ready).toMatchObject({
+      clean: true,
+      score: { ...score, actual: 5 },
+      closing: { ready: true, remaining: [] },
+    });
+    expect((await watchView(t.db, await poll())).closing).toEqual(ready.closing);
+    fake.pull.sha = 'newer';
+    expect(await watchView(t.db, await poll())).toMatchObject({
+      clean: false,
+      score: { ...score, actual: null },
+    });
+    expect(rounds).toHaveLength(0);
+  });
+  it('stops at the round limit, including branch updates, and hands open feedback to the user', async () => {
+    green();
+    await updateProfile(t.db, t.workspaceId, {
+      prGoalEdit: { target, goal: { score: null, cap: 3 } },
+    });
+    await t.db.query('UPDATE pr_watches SET rounds=3 WHERE id=$1', [pull.watch.id]);
+    fake.pull.reviewComments = [botComment(20, { login: 'alice' })];
+    fake.pull.mergeableState = 'dirty';
+    fake.pull.baseRef = 'main';
+    await poll();
+    const view = await watchView(t.db, await poll());
+    expect(view).toMatchObject({
+      phase: 'needs_you',
+      rounds: 3,
+      items: [{ state: 'needs_user' }],
+      closing: { ready: false, remaining: [expect.stringContaining('empty list')] },
+    });
+    expect(view.closing?.reasons).toContain('Open review threads');
+    expect(rounds).toHaveLength(0);
+  });
+  it('requires a listed bot, allows opting out for a PR and restores inheritance', async () => {
+    green();
+    const goal = { score, cap: null };
+    await expect(
+      updateProfile(t.db, t.workspaceId, { prGoalEdit: { target, goal } }),
+    ).rejects.toThrow('List this review bot');
+    await updateProfile(t.db, t.workspaceId, {
+      prFollowUpBots: [rabbit.login],
+      prGoalEdit: { target, goal },
+    });
+    await updateProfile(t.db, t.workspaceId, {
+      prGoalEdit: { target: target + '#7', goal: { score: null, cap: null } },
+    });
+    expect((await watchView(t.db, await poll())).clean).toBe(true);
+    await updateProfile(t.db, t.workspaceId, { prGoalEdit: { target: target + '#7', goal: null } });
+    expect((await watchView(t.db, await poll())).clean).toBe(false);
+  });
+});

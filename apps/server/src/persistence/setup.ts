@@ -1,3 +1,4 @@
+import { saveGoal } from './pr-settings.ts';
 import {
   compactionThresholdError,
   defaultModeFor,
@@ -146,6 +147,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     prFollowUpReplies: profile.pr_follow_up_replies,
     prFollowUpAsk: profile.pr_follow_up_ask,
     prFollowUpBots: profile.pr_follow_up_bots,
+    ...(Object.keys(profile.pr_goals).length ? { prGoals: profile.pr_goals } : {}),
     personality: profile.personality,
     agentInstructions: profile.agent_instructions,
     agentInstructionsFile: profile.agent_instructions_file,
@@ -195,7 +197,12 @@ export async function updateProfile(
   workspaceId: string,
   update: UpdateProfileRequest,
 ): Promise<void> {
-  assertThresholds(await ensureProfile(db, workspaceId), update);
+  const profile = await ensureProfile(db, workspaceId);
+  assertThresholds(profile, update);
+  const edit = update.prGoalEdit;
+  const bot = edit?.goal?.score?.bot;
+  if (bot && !(update.prFollowUpBots ?? profile.pr_follow_up_bots).includes(bot))
+    throw new InvalidDefaultError('List this review bot first.');
   if (update.agentInstructionsFile?.trim())
     await readAgentInstructions(update.agentInstructions ?? '', update.agentInstructionsFile);
   const connected = async () => connectedIds(await connectionRows(db, workspaceId));
@@ -298,6 +305,7 @@ export async function updateProfile(
       update.threadReviewer ? JSON.stringify(update.threadReviewer) : null,
     ],
   );
+  if (edit || update.prFollowUpBots) await saveGoal(db, workspaceId, edit, !!update.prFollowUpBots);
 }
 
 export interface SparkPreferences extends SparkSessionPrefs {

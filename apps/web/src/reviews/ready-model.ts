@@ -1,3 +1,4 @@
+import { scoreLabel } from '@spark-outpost/contracts';
 import type { GithubInboxItem, GithubReadyBlocker } from '@spark-outpost/contracts';
 import type { GlyphName } from '../tickets/ticket-icons.tsx';
 
@@ -67,6 +68,12 @@ export function waitsOn(item: GithubInboxItem, blocker: GithubReadyBlocker): Wai
           ? `Merge #${item.ready.stackedOn} first; this one builds on it.`
           : 'It builds on another open pull request.',
       };
+    case 'score':
+      return {
+        glyph: 'clock',
+        label: item.ready?.score ? scoreLabel(item.ready.score) : 'Review score missing',
+        text: 'A review on the newest commit must meet the required score.',
+      };
     case 'follow_up':
       return {
         glyph: 'clock',
@@ -122,6 +129,16 @@ export function readyChecklist(item: GithubInboxItem): ChecklistLine[] {
       approved.approved ? approved.word : null,
       blocked('changes_requested'),
     ),
+    ...(ready.score
+      ? [
+          line(
+            'score',
+            ready.score.bot + ' minimum ' + ready.score.minimum + '/5',
+            ready.score.actual + '/5',
+            blocked('score'),
+          ),
+        ]
+      : []),
     line('follow_up', 'No follow-up item open', null, blocked('follow_up')),
     line(
       'base',

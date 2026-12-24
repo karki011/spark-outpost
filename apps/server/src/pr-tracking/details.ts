@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { scoreResultSchema } from '@spark-outpost/contracts';
 import type { PrCheckRun, PrCheckState, PrReviewer } from '@spark-outpost/contracts';
 import { repoPath, type GitHubConnection, type RepoRef } from '../ship/github/connection.ts';
 import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
@@ -22,7 +23,15 @@ export interface StoredThread {
   at: string | null;
 }
 
+const goalSchema = z.object({
+  pending: z.boolean().optional(),
+  branch: z.string().nullish(),
+  head: z.string().nullable(),
+  cap: z.number().int().positive().nullable(),
+  score: scoreResultSchema.nullable(),
+});
 export interface StoredDetails {
+  goal?: z.infer<typeof goalSchema> | undefined;
   checkRuns: PrCheckRun[];
   reviewers: PrReviewer[];
   threads: StoredThread[];
@@ -37,6 +46,7 @@ export const NO_DETAILS: StoredDetails = {
 };
 
 const storedDetailsSchema = z.object({
+  goal: goalSchema.optional(),
   checkRuns: z.array(
     z.object({
       name: z.string(),
@@ -124,6 +134,8 @@ export function checkRunsView(runs: readonly CheckRunFields[]): PrCheckRun[] {
 const loginSchema = z.object({ login: z.string() }).nullable().optional();
 
 const reviewSchema = z.object({
+  body: z.string().nullish(),
+  commit_id: z.string().nullish(),
   user: loginSchema,
   state: z.string(),
   submitted_at: z.string().nullable().optional(),

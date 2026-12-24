@@ -1,5 +1,6 @@
 import type {
   ArchiveInactiveDays,
+  PrGoals,
   BusyEnterAction,
   InvolvementLevel,
   Personality,
@@ -21,6 +22,7 @@ export interface ProfileRow {
   pr_follow_up_replies: boolean;
   pr_follow_up_ask: boolean;
   pr_follow_up_bots: string[];
+  pr_goals: PrGoals;
   personality: Personality;
   agent_instructions: string;
   agent_instructions_file: string;
@@ -59,7 +61,7 @@ export async function ensureProfile(db: Queryable, workspaceId: string): Promise
   const { rows } = await db.query<ProfileRow>(
     `SELECT display_name, default_provider, default_acp_agent_id, onboarding_completed_at, auto_continue_seconds,
        pr_ready_for_review, pr_follow_up, pr_follow_up_checks,
-       pr_follow_up_reviews, pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots, personality, agent_instructions, agent_instructions_file, default_level,
+       pr_follow_up_reviews, pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots,pr_goals, personality, agent_instructions, agent_instructions_file, default_level,
        default_level_notice,
        morning_brief, compact_warn_percent, compact_at_percent, auto_compact,
        compact_at_break, compact_cold_cache,

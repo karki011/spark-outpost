@@ -6,7 +6,7 @@ import type { FoundPull } from './search.ts';
 export type InboxPull = Omit<
   GithubInboxItem,
   'projectId' | 'folder' | 'conversationId' | 'ticket' | 'unseen' | 'updatedSinceSeen' | 'review'
->;
+> & { scores?: Record<string, number> | undefined };
 
 interface PullState {
   draft: boolean;
@@ -75,6 +75,7 @@ export function inboxPull(found: FoundPull, viewer: string | null): InboxPull | 
     author: found.author,
     authorIsBot: found.authorIsBot,
     mine,
+    scores: found.scores,
     group: mine ? ownGroup(state) : othersGroup(found, viewer),
     draft: found.draft,
     checks: found.checks,

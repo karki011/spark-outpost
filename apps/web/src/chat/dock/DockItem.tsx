@@ -55,6 +55,9 @@ export function DockItem({
       onOpenChange?.(false);
     };
     const onPointerDown = (event: PointerEvent) => {
+      const menu = event.target instanceof Element ? event.target.closest('[role="menu"]') : null;
+      if (menu?.id && item.current?.querySelector('[aria-controls="' + CSS.escape(menu.id) + '"]'))
+        return;
       if (!item.current?.contains(event.target as Node)) close();
     };
     const onEscape = (event: globalThis.KeyboardEvent) => {

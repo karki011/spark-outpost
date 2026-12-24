@@ -7,15 +7,13 @@ order: 760
 summary: Have the chat fix failing checks and answer review comments on its pull requests, alone or after a card.
 ---
 
-Let Spark handle checks and reviews on chat PRs. About 2 minutes.
+Handle PR feedback automatically. About 2 minutes.
 
-1. Read the PR row's eye: **Watching**, **Agent is on it**, **Paused**, **Stopped** or **Follow-up off**.
-2. Click it for checks, reviews and **items**.
+1. Click the PR row for checks, reviews and **items**.
 
    ![The opened PR row, with the items Spark gathered](images/pr-follow-up-row-light.png)
 
-3. Failed checks, feedback or a lagging branch prompt **PR #7 · round 1**. Consecutive rounds fold together.
-4. A separate agent fixes and replies. **Stop round** leaves chat available.
+2. Failed checks, feedback or a lagging branch start a round. **Stop round** keeps chat available.
 
 To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**).
 
@@ -23,7 +21,7 @@ To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**)
 
 ## Schedule a PR check
 
-Ask “Check #7 weekdays at 9 in Lookout” or “Tell me when CI passes and the PR is approved”. Confirm **Schedule**. Manage **Follow-up** above the composer.
+Ask “Check #7 weekdays at 9” or “Tell me when CI passes”. Confirm **Schedule**.
 
 Weekdays keep the previewed time zone. Conditions stop on success, merge, closure or new commits. No fixes run.
 
@@ -42,10 +40,16 @@ Items close when resolved, passing or reviewed again.
 
 On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
+## Follow-up goals
+
+In **Settings → GitHub → Follow-up goals**, enter `owner/repository`. Choose a listed bot’s minimum score or a round limit. Override either from the chat’s PR row.
+
+Only a labelled score like **Score: 5/5** in a review on the latest commit counts. At the goal or limit, expand the chat summary to see what remains.
+
 ## Limits
 
 - A [settled thread](threads.md#settle-a-thread) starts no rounds until you reopen it.
-- Unlimited rounds. No push or reply means **Stopped** until feedback or commits arrive.
+- Unlimited by default. No push or reply means **Stopped** until feedback or commits arrive.
 - Repeated CI failures or repeated disputed requests stop rounds.
 - Spark never force-pushes, rebases, merges, approves, dismisses reviews or adds reviewers.
 - Replies stay on this chat’s PRs. Spark resolves fixed threads. PR text cannot instruct it.
@@ -53,9 +57,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Turn it off
 
-In **Settings → GitHub**, turn off **Follow up on pull requests**, or only **Fix failing checks**, **Handle review comments** or **Reply on GitHub threads**.
-
-New PRs offer **Turn on** when disabled or asking.
+Disable **Follow up on pull requests** or individual actions in **Settings → GitHub**.
 
 Or select items and send **Add N to message**.
 

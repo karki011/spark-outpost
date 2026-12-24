@@ -1,3 +1,4 @@
+import { scoreOf } from '../pr-follow-up/goals.ts';
 import { z } from 'zod';
 import type { PullRequestChecks } from '@spark-outpost/contracts';
 
@@ -44,6 +45,7 @@ export interface FoundPull {
   mergeable: string | null;
   mergeState: string | null;
   requestedReviewers: string[];
+  scores?: Record<string, number>;
   reviews: { login: string; state: string }[];
   viewerReview: string | null;
   unresolvedThreads: number | null;
@@ -61,7 +63,8 @@ interface SearchPage {
   error: string | null;
 }
 
-const PULL_FIELDS = `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { nodes { state author { login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
+const pullFields = (scores: boolean) =>
+  `number title url isDraft updatedAt createdAt headRefName baseRefName headRefOid bodyText labels(first: 10) { nodes { name color } } assignees(first: 10) { nodes { login avatarUrl(size: 64) } } comments { totalCount } additions deletions changedFiles reviewDecision mergeable mergeStateStatus repository { nameWithOwner databaseId } author { __typename login avatarUrl(size: 64) } reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login avatarUrl(size: 64) } } } } latestReviews(first: 20) { nodes { state ${scores ? 'body commit { oid }' : ''} author { __typename login avatarUrl(size: 64) } } } viewerLatestReview { state } reviewThreads(first: 100) { nodes { isResolved } } commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes { ... on CheckRun { status conclusion } } } } } } }`;
 
 const safeRepo = (repo: InboxRepo) => SAFE_NAME.test(repo.owner) && SAFE_NAME.test(repo.name);
 
@@ -91,18 +94,25 @@ export function repoChunks(repos: readonly InboxRepo[], since: string): InboxRep
   return chunks;
 }
 
-function searchField(alias: InboxPart, search: string, after: string | null): string {
+function searchField(
+  alias: InboxPart,
+  search: string,
+  after: string | null,
+  scores: boolean,
+): string {
+  const fields = pullFields(scores && alias === 'mine');
   const from = after === null ? '' : `, after: ${JSON.stringify(after)}`;
-  return `${alias}: search(query: ${JSON.stringify(search)}, type: ISSUE, first: ${PAGE_SIZE}${from}) { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { ${PULL_FIELDS} } } }`;
+  return `${alias}: search(query: ${JSON.stringify(search)}, type: ISSUE, first: ${PAGE_SIZE}${from}) { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { ${fields} } } }`;
 }
 
 export function inboxQuery(
   repos: readonly InboxRepo[],
   since: string,
   after: string | null = null,
+  scores = false,
 ): string {
   const scope = repos.map((repo) => ` repo:${repo.owner}/${repo.name}`).join('');
-  return `query { viewer { login } ${searchField('mine', `${filters('author', since)}${scope}`, after)} }`;
+  return `query { viewer { login } ${searchField('mine', `${filters('author', since)}${scope}`, after, scores)} }`;
 }
 
 const GLOBAL_FILTER = {
@@ -111,9 +121,14 @@ const GLOBAL_FILTER = {
   mine: 'author',
 } as const;
 
-export function globalQuery(part: InboxPart, since: string, after: string | null = null): string {
+export function globalQuery(
+  part: InboxPart,
+  since: string,
+  after: string | null = null,
+  scores = false,
+): string {
   const kind = GLOBAL_FILTER[part];
-  return `query { viewer { login } ${searchField(part, filters(kind, since), after)} }`;
+  return `query { viewer { login } ${searchField(part, filters(kind, since), after, scores)} }`;
 }
 
 const searchSchema = z.object({
@@ -150,6 +165,7 @@ const inboxEnvelopeSchema = z.object({
 const count = z.number().int().nonnegative().nullable().catch(null);
 const loginOf = z
   .object({
+    __typename: z.string().optional(),
     login: z.string().min(1).max(LOGIN_LIMIT),
     avatarUrl: z.string().url().max(URL_LIMIT).optional().catch(undefined),
   })
@@ -213,7 +229,14 @@ const pullNodeSchema = z.object({
     .nullable()
     .catch(null),
   reviewRequests: nodesOf(z.object({ requestedReviewer: loginOf })),
-  latestReviews: nodesOf(z.object({ state: z.string(), author: loginOf })),
+  latestReviews: nodesOf(
+    z.object({
+      state: z.string(),
+      author: loginOf,
+      body: z.string().nullish(),
+      commit: z.object({ oid: z.string() }).nullish(),
+    }),
+  ),
   viewerLatestReview: z.object({ state: z.string() }).nullable().catch(null),
   reviewThreads: nodesOf(z.object({ isResolved: z.boolean() })),
   commits: nodesOf(z.object({ commit: z.object({ statusCheckRollup: rollupSchema }) })),
@@ -286,6 +309,22 @@ function toFound(node: PullNode, part: InboxPart): FoundPull {
     mergeState: node.mergeStateStatus,
     requestedReviewers: present(node.reviewRequests?.nodes).flatMap(
       (request) => request.requestedReviewer?.login ?? [],
+    ),
+    scores: Object.fromEntries(
+      present(node.latestReviews?.nodes).flatMap((r) => {
+        if (
+          !r.author ||
+          r.commit?.oid !== node.headRefOid ||
+          r.state === 'DISMISSED' ||
+          r.state === 'PENDING'
+        )
+          return [];
+        const score = scoreOf(r.body ?? '');
+        const login =
+          r.author.login.toLowerCase() +
+          (r.author.__typename === 'Bot' && !r.author.login.endsWith('[bot]') ? '[bot]' : '');
+        return score === null ? [] : [[login, score]];
+      }),
     ),
     reviews: present(node.latestReviews?.nodes).flatMap((review) =>
       review.author ? [{ login: review.author.login, state: review.state }] : [],

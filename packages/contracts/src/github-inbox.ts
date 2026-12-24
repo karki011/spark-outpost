@@ -1,3 +1,4 @@
+import { scoreResultSchema } from './pr-goals.ts';
 import { z } from 'zod';
 import { githubInboxReviewSummarySchema } from './github-review.ts';
 import { pullRequestChecksSchema } from './ticket-development.ts';
@@ -39,6 +40,7 @@ export const githubReadyBlockerSchema = z.enum([
   'changes_requested',
   'threads',
   'follow_up',
+  'score',
   'stacked',
   'conflict',
   'behind',
@@ -50,6 +52,7 @@ export const githubInboxReadySchema = z.object({
   state: z.enum(['ready', 'almost', 'waiting']),
   blockers: z.array(githubReadyBlockerSchema),
   since: z.string().nullable(),
+  score: scoreResultSchema.optional(),
   checkedHeadSha: z.string().nullable(),
   checkedAt: z.string().nullable(),
   chatTitle: z.string().nullable(),

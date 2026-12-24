@@ -1,3 +1,4 @@
+import type { PrGoals, PrGoalEdit } from '@spark-outpost/contracts';
 import type { Queryable } from './db.ts';
 
 export interface PrFollowUpSettings {
@@ -7,6 +8,7 @@ export interface PrFollowUpSettings {
   reply: boolean;
   ask: boolean;
   bots: ReadonlySet<string>;
+  goals: PrGoals;
 }
 
 interface PrSettingsRow {
@@ -17,6 +19,7 @@ interface PrSettingsRow {
   pr_follow_up_replies: boolean;
   pr_follow_up_ask: boolean;
   pr_follow_up_bots: string[];
+  pr_goals: PrGoals;
 }
 
 const DEFAULTS: PrSettingsRow = {
@@ -27,12 +30,13 @@ const DEFAULTS: PrSettingsRow = {
   pr_follow_up_replies: true,
   pr_follow_up_ask: false,
   pr_follow_up_bots: [],
+  pr_goals: {},
 };
 
 async function prSettingsRow(db: Queryable, workspaceId: string): Promise<PrSettingsRow> {
   const { rows } = await db.query<PrSettingsRow>(
     `SELECT pr_ready_for_review, pr_follow_up, pr_follow_up_checks, pr_follow_up_reviews,
-       pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots
+       pr_follow_up_replies, pr_follow_up_ask, pr_follow_up_bots, pr_goals
      FROM profiles WHERE workspace_id = $1`,
     [workspaceId],
   );
@@ -54,6 +58,31 @@ export async function prFollowUpSettings(
     handleReviews: row.pr_follow_up_reviews,
     reply: row.pr_follow_up_replies,
     ask: row.pr_follow_up_ask,
+    goals: row.pr_goals,
     bots: new Set(row.pr_follow_up_bots.map((login) => login.toLowerCase())),
   };
+}
+
+export async function saveGoal(
+  db: Queryable,
+  workspaceId: string,
+  edit: PrGoalEdit | undefined,
+  botsChanged: boolean,
+) {
+  await db.query(
+    `WITH changed AS (
+   UPDATE profiles SET pr_goals=CASE WHEN $2::text IS NULL THEN pr_goals
+     WHEN $3::jsonb IS NULL THEN pr_goals - $2 ELSE jsonb_set(pr_goals,ARRAY[$2],$3) END
+   WHERE workspace_id=$1 RETURNING pr_goals
+ ), affected AS (
+   SELECT id,lower(host||'/'||owner||'/'||repo) AS slug,number FROM pr_watches
+   WHERE workspace_id=$1 AND follow_up AND pr_state='open'
+ )
+ UPDATE pr_watches w SET clean_since=NULL,clean_head_sha=NULL,details=w.details-'goal',
+    next_poll_at=now(),updated_at=now()
+ FROM affected a,changed p WHERE w.id=a.id
+ AND ($2=a.slug||'#'||a.number OR ($2=a.slug AND NOT p.pr_goals ? (a.slug||'#'||a.number))
+ OR ($4 AND p.pr_goals ?| ARRAY[a.slug,a.slug||'#'||a.number]))`,
+    [workspaceId, edit?.target ?? null, edit?.goal ? JSON.stringify(edit.goal) : null, botsChanged],
+  );
 }

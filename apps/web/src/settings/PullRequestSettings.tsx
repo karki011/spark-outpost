@@ -1,6 +1,7 @@
 import type { Profile } from '@spark-outpost/contracts';
 import { ProfileChoiceSetting } from './ProfileChoiceSetting.tsx';
 import { ProfileSwitchSetting } from './ProfileSwitchSetting.tsx';
+import { FollowUpGoals } from './FollowUpGoals.tsx';
 import { REVIEW_BOTS, ReviewBotsSetting } from './ReviewBotsSetting.tsx';
 
 const OPEN_AS = 'Open pull requests as';
@@ -10,7 +11,16 @@ const CHECKS = 'Fix failing checks';
 const REVIEWS = 'Handle review comments';
 const REPLIES = 'Reply on GitHub threads';
 
-export const PULL_REQUEST_ROWS = [OPEN_AS, FOLLOW_UP, ASK, CHECKS, REVIEWS, REVIEW_BOTS, REPLIES];
+export const PULL_REQUEST_ROWS = [
+  OPEN_AS,
+  FOLLOW_UP,
+  ASK,
+  CHECKS,
+  REVIEWS,
+  REVIEW_BOTS,
+  'Follow-up goals',
+  REPLIES,
+];
 
 const OPEN_AS_CHOICES = [
   { id: 'ready', label: 'Ready for review', value: true },
@@ -100,6 +110,7 @@ function PrFollowUpSettings({ profile }: { profile: Profile }) {
         bots={profile.prFollowUpBots}
         disabled={off || !profile.prFollowUpReviews}
       />
+      <FollowUpGoals profile={profile} />
       <ProfileSwitchSetting
         enabled={profile.prFollowUpReplies}
         disabled={off}

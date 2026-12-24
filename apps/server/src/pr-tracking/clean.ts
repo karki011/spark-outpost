@@ -1,3 +1,4 @@
+import { scoreMet } from '@spark-outpost/contracts';
 import type { TrackedPull } from '../persistence/tracked-pulls.ts';
 
 const REVIEW_THREAD = 'review_comment:';
@@ -12,7 +13,8 @@ interface ReviewFacts {
   unresolvedThreads: boolean;
 }
 
-export type CleanBlocker = 'draft' | 'checks' | 'changes_requested' | 'threads' | 'follow_up';
+export type CleanBlocker =
+  'draft' | 'checks' | 'changes_requested' | 'threads' | 'follow_up' | 'score' | 'branch';
 
 function reviewBlockers(facts: ReviewFacts): CleanBlocker[] {
   const blockers: CleanBlocker[] = [];
@@ -38,6 +40,9 @@ export function cleanBlockers(pull: TrackedPull, openItems: number): CleanBlocke
       threadCount > threads.length ||
       threads.some((thread) => thread.key.startsWith(REVIEW_THREAD)),
   });
+  const goal = pull.details.goal;
+  if (goal?.branch) blockers.push('branch');
+  if (goal?.score && (goal.head !== pull.headSha || !scoreMet(goal.score))) blockers.push('score');
   const followingUp = pull.phase === 'fixing' || pull.phase === 'confirming' || openItems > 0;
   return followingUp ? [...blockers, 'follow_up'] : blockers;
 }
@@ -48,7 +53,7 @@ export function isClean(pull: TrackedPull, openItems: number): boolean {
 
 export function withCleanState(pull: TrackedPull, clean: boolean, now: Date): TrackedPull {
   if (!clean) return { ...pull, cleanSince: null };
-  if (pull.cleanHeadSha === pull.headSha) return pull;
+  if (pull.cleanHeadSha === pull.headSha && (pull.cleanSince || !pull.details.goal)) return pull;
   return { ...pull, cleanHeadSha: pull.headSha, cleanSince: now };
 }
 
