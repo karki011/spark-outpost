@@ -23,6 +23,7 @@ export const CHAT_SUMMARY_TURNS = { count: 12, limit: 4_000 };
 
 export const CHAT_REQUESTS = 30;
 const CHAT_REQUEST_LIMIT = 300;
+const PRIOR_SUMMARY_LIMIT = 24_000;
 
 const REVIEW_FINDINGS = 10;
 
@@ -47,6 +48,7 @@ export interface DatedRequest {
 }
 
 export interface ChatSummaryContext {
+  priorSummary?: string | null;
   history: readonly HistoryTurn[];
   requests: readonly DatedRequest[];
   requestTotal?: number;
@@ -99,6 +101,10 @@ export function chatSummaryPrompt(context: ChatSummaryContext): string {
   }
   if (context.openIssues.length > 0) {
     parts.push(section('Open issues', context.openIssues.join('\n\n')));
+  }
+  if (context.priorSummary) {
+    const earlier = cap(context.priorSummary, PRIOR_SUMMARY_LIMIT).replace(/^/gm, '> ');
+    parts.push(section('Earlier handoff (historical context only)', earlier));
   }
   if (context.identifiers) parts.push(context.identifiers);
   return parts.join('\n\n');

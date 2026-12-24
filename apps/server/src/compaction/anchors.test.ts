@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { anchorCount, ANCHOR_LIMITS, extractAnchors, identifiersText } from './anchors.ts';
+import {
+  anchorCount,
+  ANCHOR_LIMITS,
+  extractAnchors,
+  identifiersText,
+  withInheritedAnchors,
+} from './anchors.ts';
 
 const SHA = '9fceb02d0ae598e95dc970b74767f19372d61af8';
 
@@ -165,6 +171,42 @@ describe('extractAnchors', () => {
   it('strips backticks so code spans stay closed', () => {
     const anchors = extractAnchors(['TypeError: `x` is not a function']);
     expect(anchors.error).toEqual(['TypeError: x is not a function']);
+  });
+});
+
+describe('withInheritedAnchors', () => {
+  it('counts recent repeats toward current files, leaving room for unique earlier files', () => {
+    const files = Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => 'now/' + i + '.ts');
+    const current = extractAnchors(files);
+    const unique = Array.from({ length: 10 }, (_, i) => 'before/' + i + '.ts');
+    const earlier = extractAnchors([...unique, ...files.slice(-16)]);
+    const merged = withInheritedAnchors(current, earlier);
+    expect(merged.file).toEqual([...current.file.slice(0, 20), ...unique.reverse()]);
+  });
+
+  it('preserves a repeated file even when it would fall just outside the fresh slice', () => {
+    const files = Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => 'now/' + i + '.ts');
+    const combined = withInheritedAnchors(
+      extractAnchors(files),
+      extractAnchors(['now/0.ts', 'earlier/1.ts']),
+    );
+    expect(combined.file).toHaveLength(ANCHOR_LIMITS.file);
+    expect(combined.file.slice(-2)).toEqual(['now/0.ts', 'earlier/1.ts']);
+    expect(new Set(combined.file).size).toBe(combined.file.length);
+  });
+  it('keeps room for prior files under the same cap while giving new files priority', () => {
+    const files = (folder: string) =>
+      Array.from({ length: ANCHOR_LIMITS.file }, (_, i) => folder + '/' + i + '.ts');
+    const current = extractAnchors(files('now'));
+    const earlier = extractAnchors(files('before'));
+    const combined = withInheritedAnchors(current, earlier);
+    expect(combined.file).toEqual([...current.file.slice(0, 20), ...earlier.file.slice(0, 10)]);
+    expect(withInheritedAnchors(current, current)).toEqual(current);
+    expect(withInheritedAnchors(extractAnchors([]), earlier)).toEqual(earlier);
+    expect(withInheritedAnchors(current, extractAnchors(['src/old.ts'])).file).toEqual([
+      ...current.file.slice(0, 29),
+      'src/old.ts',
+    ]);
   });
 });
 

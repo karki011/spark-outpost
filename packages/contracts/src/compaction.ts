@@ -93,3 +93,17 @@ export const continuationSchema = z.object({
   runId: z.uuid().nullable(),
 });
 export type Continuation = z.infer<typeof continuationSchema>;
+
+export const costHandoffSchema = z.object({
+  runId: z.uuid(),
+  pull: z.number().int().positive().nullable(),
+  costUsd: z.number().positive(),
+});
+export type CostHandoff = z.infer<typeof costHandoffSchema>;
+
+export const costHandoffChoiceSchema = z.object({
+  runId: z.uuid(),
+  action: z.enum(['start', 'keep']),
+});
+export type CostHandoffChoice = z.infer<typeof costHandoffChoiceSchema>;
+export const costHandoffResultSchema = z.object({ conversationId: z.uuid().nullable() });

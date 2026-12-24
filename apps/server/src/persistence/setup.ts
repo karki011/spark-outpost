@@ -162,6 +162,7 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     compactAtPercent: profile.compact_at_percent,
     autoCompact: profile.auto_compact,
     compactAtBreak: profile.compact_at_break,
+    handoffUsd: profile.handoff_usd,
     compactColdCache: profile.compact_cold_cache,
     heartbeat: profile.heartbeat,
     wideWindow: profile.wide_window,
@@ -249,6 +250,7 @@ export async function updateProfile(
        claude_ai_connectors = COALESCE($41, claude_ai_connectors),
        check_threads = COALESCE($42, check_threads),
        thread_reviewer = CASE WHEN $43 THEN $44::jsonb ELSE thread_reviewer END,
+       handoff_usd = CASE WHEN $45 THEN $46 ELSE handoff_usd END,
        updated_at = now()
      WHERE workspace_id = $1`,
     [
@@ -296,6 +298,8 @@ export async function updateProfile(
       update.checkThreads ?? null,
       update.threadReviewer !== undefined,
       update.threadReviewer ? JSON.stringify(update.threadReviewer) : null,
+      update.handoffUsd !== undefined,
+      update.handoffUsd ?? null,
     ],
   );
 }

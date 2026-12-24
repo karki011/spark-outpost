@@ -56,3 +56,16 @@
   max-height: 360px;
   overflow-y: auto;
 }
+
+.cost-handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cost-handoff .btn:first-of-type {
+  color: var(--accent);
+}

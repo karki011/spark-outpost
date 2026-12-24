@@ -6,13 +6,13 @@ order: 1210
 summary: Settings by group, with defaults and guides.
 ---
 
-**Settings…** (sidebar or **⌘,**). Search expands groups. Hover, focus or tap ⓘ for help.
+**Settings…** (⌘,). Search expands groups. ⓘ explains settings.
 
 ## General
 
 | Section                     | Holds                                                                                                                                                                                    | More                                                    |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **General**: profile        | **What should Spark call you?** and **Personality** (**Friendly**).                                                                                                                      | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
+| **General**: profile        | **What should Spark call you?**, **Personality** (**Friendly**).                                                                                                                         | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
 | **Voice**                   | Mac: push to talk, **Speech model**, **Shortcut**.                                                                                                                                       | [Voice](voice.md)                                       |
 | **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo.                                                        | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
 | **Memory**                  | **Past chats**, [**Suggestions**](chat-suggestions.md#memory-suggestions), [**Learning**](chat-suggestions.md#automatic-learning), [**Camp lessons**](chat-suggestions.md#camp-lessons). | [Preferences](about-me.md)                              |
@@ -56,6 +56,7 @@ summary: Settings by group, with defaults and guides.
 | **How much Spark does alone**                                             | **Full auto → PR**     | [Autonomy](spark-autonomy.md)                          |
 | **Wait before going on without your answer**                              | **60s**                | [Approvals](approvals.md#if-you-dont-answer)           |
 | **Warn at**, **Compact automatically at**, **Compact at a natural break** | 60%; 80%, on; on       | [Compaction](compaction.md#change-when-spark-compacts) |
+| **Suggest a fresh chat at**                                               | $100                   | [Handoff](compaction.md#cost-handoffs)                 |
 | **Compact idle conversations**                                            | On                     | [Compaction](compaction.md#compact-idle-chats)         |
 | **Compact when the prompt cache has expired**                             | On                     | [Idle chats](expired-cache.md)                         |
 | **While the agent is working, Enter**                                     | **Queues the message** | [Queue](follow-a-turn.md#queue-messages)               |

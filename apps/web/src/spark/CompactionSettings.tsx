@@ -1,3 +1,4 @@
+import { HandoffSetting } from './HandoffSetting.tsx';
 import { SettingsGroup } from '../settings/SettingsGroup.tsx';
 import { useId, useState } from 'react';
 import { compactionThresholdError, reaskPercent, type Profile } from '@spark-outpost/contracts';
@@ -243,6 +244,7 @@ export function CompactionSettings({ profile }: { profile: Profile }) {
         hint={(on) => coldHint(on, profile)}
         toUpdate={(value) => ({ compactColdCache: value })}
       />
+      <HandoffSetting profile={profile} />
     </SettingsGroup>
   );
 }

@@ -26,6 +26,7 @@ import {
   IDLE_COMPACT_LABEL,
   WARN_LABEL,
 } from '../spark/CompactionSettings.tsx';
+import { HANDOFF_LABEL } from '../spark/HandoffSetting.tsx';
 import { INSTRUCTIONS_LABEL } from '../spark/AgentInstructionsSetting.tsx';
 import { MEETING_MODEL_ROWS } from '../meetings/index.ts';
 import { MORNING_BRIEF_LABEL } from '../spark/MorningBriefSetting.tsx';
@@ -268,6 +269,7 @@ export const SETTINGS_SECTIONS = [
       BREAK_LABEL,
       IDLE_COMPACT_LABEL,
       COLD_LABEL,
+      HANDOFF_LABEL,
       SUGGEST_LABEL,
       BUSY_ENTER_LABEL,
       WIDE_WINDOW_LABEL,

@@ -43,6 +43,8 @@ import { usePendingArrival } from './status/status-context.ts';
 import { useRestoredAgentTabs } from '../terminal/dock/use-agent-tabs.ts';
 import { useTurnWindow } from './turn-window/use-turn-window.ts';
 import { usePlanTabOpens } from './plans/use-plan-tab-opens.ts';
+import { CompactionDivider } from './compaction/CompactionDivider.tsx';
+import { CostHandoffLine } from './compaction/CostHandoffLine.tsx';
 import { CampMoveOffer } from './camp-move/CampMoveOffer.tsx';
 import { MemoryNoteLines } from './memory/MemoryNoteLines.tsx';
 import { placeLooseNotes } from './memory/memory-notes.ts';
@@ -121,7 +123,8 @@ export const Thread = memo(function Thread({
     if (pendingCount > 0) follow();
   }, [pendingCount, follow]);
 
-  if (turns.length === 0 && pendingCount === 0 && topics.after.length === 0) {
+  const handoff = detail.compactions?.find((entry) => !entry.runId && entry.fromConversationId);
+  if (!handoff && turns.length === 0 && pendingCount === 0 && topics.after.length === 0) {
     return (
       <div className="thread-wrap">
         <div className="thread">
@@ -195,6 +198,13 @@ export const Thread = memo(function Thread({
             />
             <ShownSendsContext value={shownSends}>
               <CommandDockContext value={remote ? null : detail.conversation.id}>
+                {handoff && (
+                  <CompactionDivider
+                    initiallyOpen={turns.length === 0}
+                    compaction={handoff}
+                    onOpenChat={onOpenChat}
+                  />
+                )}
                 {foldQuietTicks(roundBlocks(turns)).map((block) => {
                   const runs = block.turns.map((turn) => turn.run);
                   if (block.kind === 'quiet') {
@@ -218,6 +228,7 @@ export const Thread = memo(function Thread({
                 )}
               </CommandDockContext>
               <CampMoveOffer detail={detail} />
+              {pendingCount === 0 && <CostHandoffLine detail={detail} onOpenChat={onOpenChat} />}
               <PendingSends sends={sends} messages={detail.messages} />
             </ShownSendsContext>
           </div>
