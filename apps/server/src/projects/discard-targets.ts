@@ -30,7 +30,14 @@ interface Stack {
 
 export async function targets(request: ApprovalRequest): Promise<Target[]> {
   const command = withResolvedVariables(request).command;
-  if (!command || !command.includes('git')) return [];
+  if (
+    !command ||
+    !command
+      .replace(/["'\\\r\n]/g, '')
+      .toLowerCase()
+      .includes('git')
+  )
+    return [];
   const script = withoutDataHeredocs(command);
   const fromFind = new Set<string[]>();
   const tree = commandTree(script, fromFind);
@@ -39,7 +46,6 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     const sub = gitSubcommand(argumentWords(tree, program).slice(1));
     return sub && discards(sub.name, sub.rest);
   });
-  if (!expected.length && !/clean|restore|checkout|reset|stash/.test(script)) return [];
   const expectedNested = expected.filter((program) => fromFind.has(program)).length;
   const nested = new Set<Target>();
   const targets: Target[] = [];
