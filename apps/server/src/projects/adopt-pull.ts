@@ -10,7 +10,7 @@ import type { Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { insertTask } from '../persistence/tasks.ts';
 import { trackPull } from '../persistence/tracked-pulls.ts';
-import { shipBranchName } from '../ship/branch.ts';
+import { chatBranchName } from './chat-branch.ts';
 import { parsePullUrl } from '../tickets/pull-status.ts';
 import { pickRemote, remotes } from '../ship/git.ts';
 import { parseRemoteUrl, type RemoteRepo } from '../ship/remote.ts';
@@ -161,12 +161,23 @@ async function headSource(
   return { kind: 'remote' as const, branch: plan.branch, ref: `${remote}/${plan.branch}` };
 }
 
-async function basedSource(deps: AdoptDeps, found: Hosted, pull: OpenPull, conversationId: string) {
+async function basedSource(
+  deps: AdoptDeps,
+  found: Hosted,
+  pull: OpenPull,
+  chat: { conversationId: string; projectId: string },
+) {
   await fetchRef(found.root, found.origin.name, `pull/${pull.number}/head`);
   const from = (await git(found.root, ['rev-parse', '--verify', 'FETCH_HEAD^{commit}'])).trim();
   const title = `pr ${pull.number} ${pull.title}`;
-  const branch = shipBranchName(deps.branchPrefix, title, conversationId);
-  if ((await listBranches(found.root)).local.includes(branch)) {
+  const { local } = await listBranches(found.root);
+  const branch = await chatBranchName(deps.db, {
+    prefix: deps.branchPrefix,
+    title,
+    ...chat,
+    local,
+  });
+  if (local.includes(branch)) {
     return { kind: 'existing' as const, branch };
   }
   return { kind: 'new' as const, branch, from };
@@ -280,7 +291,10 @@ export async function adoptPull(
     ? { kind: 'existing' as const, branch: pull.pull.head }
     : plan.kind === 'head'
       ? await headSource(found, pull, plan)
-      : await basedSource(deps, found, pull.pull, conversationId);
+      : await basedSource(deps, found, pull.pull, {
+          conversationId,
+          projectId: request.projectId,
+        });
   const record = current
     ? await switchedHere(deps, current, source, pull.pull.base, stay)
     : await newCopy(deps, { conversationId, projectId: request.projectId, root }, source, pull);

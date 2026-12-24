@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   PHONE_ADDRESS,
   chooseDeviceAction,
@@ -10,6 +10,7 @@ import {
 } from './phone-support.ts';
 import {
   arriveFromElsewhere,
+  expectActivityLine,
   newPhone,
   openPhonePage,
   pairPhone,
@@ -67,23 +68,10 @@ test('a paired phone that arrives from another site or reopens the QR link lands
   expect(new URL(unpaired.page.url()).search).toBe('');
   expect(await signedInAs(unpaired.page)).toBeNull();
 
-  const activity = main.getByRole('region', { name: 'Recent remote activity' });
-  await expand(activity, 'Recent remote activity');
-  await expect(activity.getByText('A device with no sign-in opened the pairing page')).toBeVisible({
-    timeout: 15_000,
-  });
+  await expectActivityLine(main, 'A device with no sign-in opened the pairing page');
   await phone.close();
   await stranger.close();
 });
-
-async function expectActivityLine(main: Locator, text: string) {
-  const activity = main.getByRole('region', { name: 'Recent remote activity' });
-  await expand(activity, 'Recent remote activity');
-  const line = activity.getByText(text);
-  const more = activity.getByRole('button', { name: 'Show more' });
-  while (!(await line.isVisible()) && (await more.isVisible())) await more.click();
-  await expect(line).toBeVisible();
-}
 
 test('pairing a phone again does not pile up devices', async ({ page }) => {
   const main = await openPhonePage(page);

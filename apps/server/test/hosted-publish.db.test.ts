@@ -124,7 +124,7 @@ interface Started {
 }
 
 function branchOf(id: string): string {
-  return `spark/rename-the-settings-page-${id.slice(0, 8)}`;
+  return `spark/rename-the-settings-page-${id.slice(-8)}`;
 }
 
 async function startRun(publish: 'pull_request' | 'keep' = 'pull_request'): Promise<Started> {
