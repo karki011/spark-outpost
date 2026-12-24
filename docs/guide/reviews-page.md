@@ -8,15 +8,17 @@ summary: See pull requests waiting for your review and your own, search or paste
 
 About 2 minutes. Mac app only.
 
-[Connect GitHub](tickets-and-github.md#connect-github), then choose **Search & commands → GitHub**. Spark checks every 2 minutes. A dot marks new activity.
+[Connect GitHub](tickets-and-github.md#connect-github), then choose **Search & commands → GitHub**. Spark checks in the background even when you leave GitHub.
 
 ## Find a pull request
 
-- **To review** groups review requests and pull requests you reviewed.
-- **Focus** gathers outstanding requests, review problems and your own blocked or [merge-ready](ready-to-merge.md) work.
-- **Your pull requests** groups your work by merge readiness.
+- **Inbox** separates requests that need you, active Spark reviews and clean reviews.
+- **Bots** separates automated pull requests. **Reviewed** keeps recent results.
+- **My PRs** groups your work by [merge readiness](ready-to-merge.md).
 
-Select the reviewing count to see active reviews. **All statuses** also lists queued reviews separately. Toggle **Comfortable** or **Compact** for spacing. Drag the divider to resize, or focus it and press ← or →. Double-click to reset.
+Select **View all** to expand a group. **Review desk** hides the list in wide windows. **All statuses** also lists queued reviews separately.
+
+Toggle **Comfortable** or **Compact** for spacing. Drag the divider to resize, or focus it and press ← or →. Double-click to reset.
 
 Press ⌘F to search titles, numbers, authors and repositories across lists. Paste a pull request link and press Return to review it. Esc clears search.
 

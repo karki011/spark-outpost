@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { githubInboxSeenRequestSchema, githubPullIdSchema } from '@spark-outpost/contracts';
 import { avatarImage } from '../github-inbox/avatars.ts';
 import { loadPullDetails } from '../github-inbox/details.ts';
-import { inboxAvatarUrl, loadGithubInbox } from '../github-inbox/load.ts';
+import { inboxWindowDays } from '../persistence/github-inbox.ts';
+import { liveInboxScope, inboxAvatarUrl, loadGithubInbox } from '../github-inbox/load.ts';
+import { savedInbox } from '../github-inbox/sync.ts';
 import { markInboxSeen } from '../persistence/github-inbox.ts';
 import type { GitHubDeps } from '../ship/github/access.ts';
 import { BadRequestError, parseBody } from './validation.ts';
@@ -16,7 +18,19 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
   const router = Router();
 
   router.get('/github/inbox', async (req, res) => {
-    res.json(await loadGithubInbox(deps, { refresh: req.query.refresh === '1' }));
+    const refresh = req.query.refresh === '1';
+    if (!refresh && req.query.local === '1') {
+      if (liveInboxScope(deps, await inboxWindowDays(deps.db, deps.workspaceId))) {
+        res.json(await loadGithubInbox(deps, { local: true }));
+        return;
+      }
+      const stored = await savedInbox(deps);
+      if (stored) {
+        res.json(stored);
+        return;
+      }
+    }
+    res.json(await loadGithubInbox(deps, { refresh }));
   });
 
   router.get('/github/inbox/details', async (req, res) => {
@@ -58,7 +72,7 @@ export function githubInboxRoutes(deps: GitHubDeps): Router {
       throw new BadRequestError('Invalid request: id, headSha.');
     }
     await markInboxSeen(deps.db, deps.workspaceId, seen.id, seen.headSha);
-    res.json(await loadGithubInbox(deps));
+    res.json(await loadGithubInbox(deps, { local: true }));
   });
 
   return router;

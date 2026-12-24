@@ -14,6 +14,8 @@ export const appEventKindSchema = z.enum([
   'outcome',
   'map',
   'pull_request',
+  'github_hint',
+  'github_inbox',
   'teammate',
   'ticket',
   'preview',

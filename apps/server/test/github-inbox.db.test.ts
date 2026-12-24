@@ -1,3 +1,4 @@
+import { savedInbox, startInboxSync } from '../src/github-inbox/sync.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -339,3 +340,43 @@ describe('inbox storage', () => {
     expect(marks.get('acme/widgets#1')?.headSha).toBe(NEW_SHA);
   });
 });
+
+it('keeps a warm inbox without an open page and coalesces hints after closure', async () => {
+  await connectGitHub();
+  await linkWidgets();
+  pull(1, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN], body: 'private text' });
+  const deps = {
+    db: t.db,
+    workspaceId: t.workspaceId,
+    secrets,
+    fetch,
+    apiUrl: github.url,
+    locateGh: async () => null,
+    runCommand: async () => {
+      throw new Error('unexpected command');
+    },
+  };
+  let changes = 0;
+  let nudges = 0;
+  const sync = startInboxSync(
+    deps,
+    () => changes++,
+    () => nudges++,
+  );
+  try {
+    await expect.poll(() => changes).toBe(1);
+    expect((await savedInbox(deps))?.items[0]).toMatchObject({ number: 1, bodyPreview: '' });
+    const count = searches();
+    expect(groups(await inbox('?local=1'))).toEqual({ 1: 'review_requested' });
+    expect(searches()).toBe(count);
+    github.github.pulls.length = 0;
+    sync.wake();
+    sync.wake();
+    await expect.poll(() => nudges, { timeout: 8000 }).toBe(1);
+    expect(changes).toBe(2);
+    expect((await savedInbox(deps))?.items).toEqual([]);
+    expect((await inbox('?local=1')).items).toEqual([]);
+  } finally {
+    await sync.stop();
+  }
+}, 15000);

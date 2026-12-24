@@ -14,7 +14,7 @@ export const githubKeys = {
 
 export const githubApi = {
   inbox: (refresh = false): Promise<GithubInbox> =>
-    request(githubInboxSchema, refresh ? '/github/inbox?refresh=1' : '/github/inbox'),
+    request(githubInboxSchema, refresh ? '/github/inbox?refresh=1' : '/github/inbox?local=1'),
   details: (id: string): Promise<GithubPullDetails> =>
     request(githubPullDetailsSchema, `/github/inbox/details?id=${encodeURIComponent(id)}`),
   seen: (body: GithubInboxSeenRequest): Promise<GithubInbox> =>

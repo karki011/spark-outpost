@@ -43,13 +43,72 @@ export function filterQueue(groups: RowGroup[], filter: string) {
     .filter((group) => group.rows.length);
 }
 
-export function focusQueue(incoming: RowGroup[], own: RowGroup[]) {
-  return [...filterQueue(incoming, 'attention'), ...filterQueue(own, 'attention')];
-}
-
 export function statusChoices(groups: RowGroup[]) {
   return filters.map(({ id, label }) => {
     const count = rowCount(filterQueue(groups, id));
     return { id, count, label: label + ' · ' + count };
   });
+}
+
+export function inboxSections(incoming: RowGroup[], own: RowGroup[]) {
+  const rows = incoming.flatMap((g) => g.rows);
+  const split = (key: string, label: string, list: PullRow[]) =>
+    list.length ? [{ key, label, rows: list }] : [];
+  const requested = rows.filter(
+    (r) => !r.item?.authorIsBot && r.item?.group === 'review_requested',
+  );
+  const working = (r: PullRow) => !!r.review && isWorking(r.review.state);
+  const clear = (r: PullRow) =>
+    r.item &&
+    !r.item.draft &&
+    !r.item.conflict &&
+    !r.item.changesRequested &&
+    r.item.checks === 'passing' &&
+    !r.item.openThreads &&
+    r.review?.state === 'done' &&
+    !r.review.stale &&
+    r.review.outcome === 'done' &&
+    r.review.notChecked === 0 &&
+    r.review.counts !== null &&
+    Object.values(r.review.counts).every((n) => n === 0);
+  const bots = rows.filter((r) => r.item?.authorIsBot);
+  const linked = rows.filter((r) => !r.item && r.review?.state !== 'done');
+  const history = rows.filter((r) => r.item?.group === 'reviewed' || r.review?.state === 'done');
+  return {
+    review: [
+      ...split(
+        'asked',
+        'Needs you',
+        requested.filter((r) => !working(r) && !clear(r)),
+      ),
+      ...split('working', 'Spark is reviewing', requested.filter(working)),
+      ...split('clear', 'Ready to approve', requested.filter(clear)),
+      ...split('link', 'Reviewed from a link', linked),
+    ],
+    mine: own,
+    bots: [
+      ...split(
+        'failed',
+        'Checks failed',
+        bots.filter((r) => r.item?.checks === 'failing'),
+      ),
+      ...split(
+        'updates',
+        'Bot updates',
+        bots.filter((r) => r.item?.checks !== 'failing'),
+      ),
+    ],
+    history: [
+      ...split(
+        'completed',
+        'Completed by Spark',
+        history.filter((r) => r.review?.state === 'done'),
+      ),
+      ...split(
+        'reviewed',
+        'Reviewed by you',
+        history.filter((r) => r.review?.state !== 'done'),
+      ),
+    ],
+  };
 }

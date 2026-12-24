@@ -78,7 +78,7 @@ test('a pasted pull request link is reviewed and listed under Reviewed from a li
     .toEqual([{ link: 'https://github.com/tessellate/atlas-ui/pull/77' }]);
   await expect(field).toHaveValue('');
   const linked = main
-    .getByRole('region', { name: 'To review' })
+    .getByRole('region', { name: 'Inbox' })
     .getByRole('region', { name: 'Reviewed from a link' });
   const row = linked.locator('.rv-row[data-id]');
   await expect(row).toContainText('Keyboard focus ring on map pins');

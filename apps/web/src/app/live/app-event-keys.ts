@@ -62,6 +62,8 @@ export const LIVE_ROOTS: readonly string[] = [
 ];
 
 export function isLiveQueryKey(key: QueryKey): boolean {
+  if (key[0] === 'github')
+    return key[1] === 'inbox' || key[1] === 'reviews' || key[1] === 'reviews-linked';
   return typeof key[0] === 'string' && LIVE_ROOTS.includes(key[0]);
 }
 
@@ -186,6 +188,14 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
       return [mapProjects, mapLinks, mapUnmatched, mapLocated];
     case 'teammate':
       return [teammates, list];
+    case 'github_hint':
+      return [];
+    case 'github_inbox':
+      return [
+        { queryKey: ['github', 'inbox'] },
+        { queryKey: ['github', 'reviews-linked'] },
+        { queryKey: ['github', 'reviews'] },
+      ];
     case 'pull_request':
       return event.conversationId
         ? [list, { queryKey: prWatchesKey(event.conversationId), exact: true }, ticketInbox]

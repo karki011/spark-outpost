@@ -29,9 +29,10 @@ import './reviews-layout.css';
 import './github-ready.css';
 
 const TAB_LABEL: Record<ReviewsTab, string> = {
-  focus: 'Focus',
-  review: 'To review',
-  mine: 'Your pull requests',
+  review: 'Inbox',
+  mine: 'My PRs',
+  bots: 'Bots',
+  history: 'Reviewed',
 };
 
 interface ReviewsPageProps {
@@ -119,6 +120,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   useEffect(readyListShown, []);
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [desk, setDesk] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const gearRef = useRef<HTMLButtonElement>(null);
@@ -128,9 +130,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   const data = inbox.data;
 
   const {
-    reviewGroups,
-    ownGroups,
-    focus,
+    sections,
     terms,
     searching,
     groups,
@@ -161,6 +161,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   const selectTab = (next: ReviewsTab) => {
     setTab(next);
     setFilter('all');
+    setDesk(false);
     setOpenId(null);
   };
   const linkReview = useLinkReview((review) => {
@@ -193,6 +194,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   };
   const back = () => {
     if (!openRow) return;
+    setDesk(false);
     setOpenId(null);
     focusRow(openRow.id);
   };
@@ -224,6 +226,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
     if (document.querySelector('[aria-modal="true"], .choice-menu.open')) return;
     event.preventDefault();
     if (settingsOpen) closeSettings();
+    else if (desk) setDesk(false);
     else back();
   };
 
@@ -237,10 +240,26 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   const pane = openRow ? 'detail' : 'none';
 
   return (
-    <main className="page rv" aria-labelledby="rv-title" data-pane={pane} onKeyDown={onKeyDown}>
+    <main
+      className="page rv"
+      aria-label="GitHub"
+      data-desk={(!!openRow && desk) || undefined}
+      data-pane={pane}
+      onKeyDown={onKeyDown}
+    >
       <header className="rv-top">
-        <h1 id="rv-title">GitHub</h1>
+        <h1>GitHub</h1>
         <div className="rv-top-end">
+          {openRow && (
+            <button
+              className="btn line xs rv-desk"
+              aria-pressed={desk}
+              type="button"
+              onClick={() => setDesk(!desk)}
+            >
+              {desk ? 'Show list' : 'Review desk'}
+            </button>
+          )}
           {data?.connected && (
             <SearchField
               query={query}
@@ -301,14 +320,15 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
                   {
                     id: 'review',
                     label: TAB_LABEL.review,
-                    count: linked.data === undefined ? null : rowCount(reviewGroups),
+                    count: linked.data === undefined ? null : rowCount(sections.review),
                   },
+                  { id: 'mine', label: TAB_LABEL.mine, count: rowCount(sections.mine) },
+                  { id: 'bots', label: TAB_LABEL.bots, count: rowCount(sections.bots) },
                   {
-                    id: 'focus',
-                    label: TAB_LABEL.focus,
-                    count: linked.data === undefined ? null : rowCount(focus),
+                    id: 'history',
+                    label: TAB_LABEL.history,
+                    count: linked.data === undefined ? null : rowCount(sections.history),
                   },
-                  { id: 'mine', label: TAB_LABEL.mine, count: rowCount(ownGroups) },
                 ]}
                 value={tab}
                 onChange={(id) => selectTab(id as ReviewsTab)}
@@ -326,12 +346,13 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
                 style={list.style}
                 data-compact={compact || undefined}
               >
-                {!searching && tab !== 'focus' && !waiting && groups.length > 0 && (
+                {!searching && !waiting && groups.length > 0 && (
                   <QueueTools
                     groups={groups}
                     filter={filter}
                     onFilter={(value) => {
                       setFilter(value);
+                      setDesk(false);
                       setOpenId(null);
                     }}
                     compact={compact}
@@ -346,6 +367,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
                   )}
                   {(!waiting || shown.length > 0) && (
                     <PullList
+                      key={tab + filter}
                       groups={shown}
                       openId={openRow?.id ?? null}
                       terms={terms}
@@ -354,8 +376,10 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
                       empty={
                         filter !== 'all'
                           ? 'No pull requests match this status.'
-                          : tab === 'focus' && !searching
-                            ? 'Nothing needs your attention.'
+                          : !searching && (tab === 'bots' || tab === 'history')
+                            ? tab === 'bots'
+                              ? 'No bot pull requests.'
+                              : 'No completed reviews yet.'
                             : searching
                               ? 'No pull request here matches.'
                               : tab === 'review'
@@ -376,13 +400,7 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
                   <PullDetail
                     key={openRow.id}
                     row={openRow}
-                    backLabel={
-                      tab === 'focus' && !searching
-                        ? 'Focus'
-                        : searching
-                          ? 'Results'
-                          : TAB_LABEL[openRow.mine ? 'mine' : 'review']
-                    }
+                    backLabel={searching ? 'Results' : TAB_LABEL[tab]}
                     onBack={back}
                     onSettings={() => setSettingsOpen(true)}
                     onOpenChat={onOpenChat}

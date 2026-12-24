@@ -25,7 +25,7 @@ test('the gear opens the review settings beside the list and saves each change',
   await gear.click();
   const panel = main.getByRole('complementary', { name: 'Review settings' });
   await expect(panel.getByRole('heading', { name: 'Review settings' })).toBeFocused();
-  await expect(main.getByRole('region', { name: 'To review' })).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Inbox' })).toBeVisible();
 
   const auto = panel.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();

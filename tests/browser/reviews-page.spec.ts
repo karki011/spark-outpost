@@ -28,19 +28,18 @@ test('the GitHub command opens Reviews with its tabs and groups', async ({ page 
   await expect(main.getByRole('heading', { level: 1, name: 'GitHub' })).toBeVisible();
   await expect(main.getByText('Wren reviews automatically')).toBeVisible();
   const tabs = main.getByRole('tablist', { name: 'Pull requests' });
-  await expect(tabs.getByRole('tab', { name: /^To review/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await expect(tabs.getByRole('tab', { name: /^To review/ })).toContainText('3');
-  await expect(tabs.getByRole('tab', { name: /^Your pull requests/ })).toContainText('2');
+  await expect(tabs.getByRole('tab', { name: /^Inbox/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: /^Inbox/ })).toContainText('2');
+  await expect(tabs.getByRole('tab', { name: /^My PRs/ })).toContainText('2');
 
-  const list = main.getByRole('region', { name: 'To review' });
-  const asked = list.getByRole('region', { name: 'Review requested' });
+  const list = main.getByRole('region', { name: 'Inbox' });
+  const asked = list.getByRole('region', { name: 'Needs you' });
   await expect(asked.locator('.rv-row[data-id]')).toHaveCount(2);
-  await expect(list.getByRole('region', { name: 'Reviewed by you' })).toContainText(
+  await tabs.getByRole('tab', { name: /^Reviewed/ }).click();
+  await expect(main.getByRole('region', { name: 'Reviewed by you' })).toContainText(
     'Old signer cleanup',
   );
+  await tabs.getByRole('tab', { name: /^Inbox/ }).click();
   const first = rowOf(page, 'Rotate refresh tokens');
   await expect(first).toContainText('api #1');
   await expect(first).toContainText('sam-kim');
@@ -48,8 +47,8 @@ test('the GitHub command opens Reviews with its tabs and groups', async ({ page 
   await expect(first).toContainText('1 high');
   await expect(main.getByText('Choose a pull request')).toBeVisible();
 
-  await tabs.getByRole('tab', { name: /^Your pull requests/ }).click();
-  const mine = main.getByRole('region', { name: 'Your pull requests' });
+  await tabs.getByRole('tab', { name: /^My PRs/ }).click();
+  const mine = main.getByRole('region', { name: 'My PRs' });
   await expect(mine.getByRole('region', { name: 'Ready to merge' })).toContainText(
     'Retry webhooks',
   );

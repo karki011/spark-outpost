@@ -46,7 +46,8 @@ async function reconcile(db: Queryable, repo: string, numbers: number[] | null, 
         AND EXISTS (SELECT 1 FROM conversations c WHERE c.id=w.conversation_id
           AND c.workspace_id=w.workspace_id AND c.archived_at IS NULL)
       RETURNING id
-    ) SELECT pg_notify($4,'') WHERE EXISTS(SELECT 1 FROM due)`,
+    ) SELECT pg_notify('changes','{"kind":"github_hint","conversationId":null,"runId":null}'),
+ CASE WHEN EXISTS(SELECT 1 FROM due) THEN pg_notify($4,'') END`,
     [repo, numbers, shas, POLL_CHANNEL],
   );
 }

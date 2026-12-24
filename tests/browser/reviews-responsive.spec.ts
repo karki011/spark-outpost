@@ -61,8 +61,8 @@ test('at a medium width the list is fixed and the detail stays beside it', async
   expect(await listWidth(page)).toBe(300);
   await rowOf(page, 'Rotate refresh tokens').click();
   await expect(main.getByRole('article', { name: 'Rotate refresh tokens' })).toBeVisible();
-  await expect(main.getByRole('region', { name: 'To review' })).toBeVisible();
-  await expect(main.getByRole('button', { name: 'To review', exact: true })).toBeHidden();
+  await expect(main.getByRole('region', { name: 'Inbox' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Inbox', exact: true })).toBeHidden();
   const overflow = await main.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -71,7 +71,7 @@ test('at a narrow width Reviews shows the list or the detail, with Back', async 
   await page.setViewportSize({ width: 700, height: 800 });
   await stubReviewsPage(page, { reviews: { 'acme/api#1': [review()] } });
   const main = await openReviews(page);
-  const list = main.getByRole('region', { name: 'To review' });
+  const list = main.getByRole('region', { name: 'Inbox' });
   await expect(list).toBeVisible();
   await expect(main.getByText('Choose a pull request')).toBeHidden();
 
@@ -80,12 +80,12 @@ test('at a narrow width Reviews shows the list or the detail, with Back', async 
   const detail = main.getByRole('article', { name: 'Rotate refresh tokens' });
   await expect(detail).toBeVisible();
   await expect(list).toBeHidden();
-  await expect(detail.getByRole('button', { name: 'To review', exact: true })).toBeFocused();
+  await expect(detail.getByRole('button', { name: 'Inbox', exact: true })).toBeFocused();
   await expect(main.getByRole('tablist')).toBeHidden();
   const overflow = await main.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
-  await detail.getByRole('button', { name: 'To review', exact: true }).click();
+  await detail.getByRole('button', { name: 'Inbox', exact: true }).click();
   await expect(detail).toHaveCount(0);
   await expect(list).toBeVisible();
   await expect(row).toBeFocused();

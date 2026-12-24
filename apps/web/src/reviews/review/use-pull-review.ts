@@ -7,7 +7,6 @@ import { reviewApi, reviewKeys } from './review-api.ts';
 import { isWorking, latestReview, reviewMark } from './review-model.ts';
 
 const WORKING_POLL_MS = 3_000;
-const LINKED_POLL_MS = 15_000;
 
 function replace(list: GithubReview[] | undefined, next: GithubReview): GithubReview[] {
   const rest = (list ?? []).filter((review) => review.id !== next.id);
@@ -78,10 +77,7 @@ export function useLinkedPulls() {
     queryKey: reviewKeys.linked,
     queryFn: reviewApi.linked,
     enabled: useOnMac(),
-    refetchInterval: (query) =>
-      (query.state.data ?? []).some((pull) => isWorking(pull.review.state))
-        ? LINKED_POLL_MS
-        : false,
+    staleTime: Infinity,
   });
 }
 

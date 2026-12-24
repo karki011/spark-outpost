@@ -1,3 +1,4 @@
+import { accountScope } from './scope.ts';
 import { z } from 'zod';
 import type {
   GithubInbox,
@@ -379,15 +380,16 @@ function renamed(snapshot: Snapshot, linked: readonly LinkedRepo[]): SeenRepo[] 
   );
 }
 
-async function inboxScope(deps: GitHubDeps) {
+async function inboxScope(deps: GitHubDeps, local = false, cli?: string | null) {
   const linked = await linkedRepos({
     db: deps.db,
     workspaceId: deps.workspaceId,
-    github: deps,
+    github: local ? null : deps,
   }).catch(() => []);
   const chosen = distinctRepos(linked);
   const key = [
     deps.workspaceId,
+    await accountScope(deps, cli),
     ...chosen.map((entry) => `${repoKey(entry.host, entry.slug)}=${entry.projectId}`),
   ].join(',');
   return { linked, repos: chosen.map(linkedRemote), key };
@@ -414,20 +416,28 @@ export async function currentInboxPull(
   return found ? { host: found.host, repo: found.repo, number: found.number } : null;
 }
 
+export async function localInboxScope(deps: GitHubDeps, cli: string | null) {
+  return (await inboxScope(deps, true, cli)).key;
+}
+
+export function liveInboxScope(deps: GitHubDeps, days: GithubInboxWindowDays) {
+  return cacheFor(deps.db).get(days)?.key;
+}
 export async function loadGithubInbox(
   deps: GitHubDeps,
-  options: { refresh?: boolean } = {},
+  options: { refresh?: boolean; local?: boolean } = {},
 ): Promise<GithubInbox> {
   const windowDays = await inboxWindowDays(deps.db, deps.workspaceId);
   const reach = await gitHubReachability(deps).catch(() => ({ saved: false, ghLogin: null }));
   if (!reach.saved && reach.ghLogin === null) {
     return { connected: false, login: null, windowDays, fetchedAt: null, items: [], problems: [] };
   }
-  const { linked, repos, key } = await inboxScope(deps);
+  const { linked, repos, key } = await inboxScope(deps, !!options.local, reach.ghLogin);
   const cache = cacheFor(deps.db);
   const now = deps.now?.() ?? Date.now();
   const hit = cache.get(windowDays);
-  const usable = hit && hit.key === key && now - hit.at < CACHE_MS && !options.refresh;
+  const usable =
+    hit && hit.key === key && (options.local || now - hit.at < CACHE_MS) && !options.refresh;
   const snapshot = usable
     ? hit
     : await sharedFetch(deps.db, `${windowDays}:${key}`, () =>

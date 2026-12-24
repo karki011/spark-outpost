@@ -1,4 +1,4 @@
-import { focusQueue } from './review-queue.ts';
+import { filterQueue, inboxSections } from './review-queue.ts';
 import { describe, expect, it } from 'vitest';
 import type { GithubLinkedPull } from '@spark-outpost/contracts';
 import { inboxItem as item } from './inbox-item-fixture.ts';
@@ -140,7 +140,7 @@ describe('Focus totals', () => {
       [{ ...linked.review, state: 'failed' }, 1],
     ] as const) {
       const incoming = toReviewGroups([], [{ ...linked, review }]);
-      expect(rowCount(focusQueue(incoming, []))).toBe(count);
+      expect(rowCount(filterQueue(incoming, 'attention'))).toBe(count);
     }
   });
 
@@ -150,8 +150,27 @@ describe('Focus totals', () => {
       item({ id: 'blocked', mine: true, group: 'waiting', checks: 'failing' }),
       item({ id: 'pending', mine: true, group: 'waiting' }),
     ]);
-    const focus = focusQueue(toReviewGroups([item()], []), own);
+    const focus = filterQueue([...toReviewGroups([item()], []), ...own], 'attention');
     expect(rowCount(focus)).toBe(3);
     expect(findRow(focus, 'pending')).toBeNull();
   });
+});
+
+it('keeps bots separate and only suggests approval after a complete current review', () => {
+  const review = { ...linked.review, counts: { critical: 0, high: 0, medium: 0, low: 0 } };
+  const list = [
+    item({ review }),
+    item({ number: 2, review: { ...review, stale: true } }),
+    item({ number: 3, authorIsBot: true }),
+    item({ number: 4, review, checks: 'failing' }),
+    item({ number: 5, review: { ...review, state: 'running' } }),
+  ];
+  const sections = inboxSections(toReviewGroups(list, [linked]), []);
+  expect(sections.review.map((g) => [g.key, g.rows.map((r) => r.number)])).toEqual([
+    ['asked', [2, 4]],
+    ['working', [5]],
+    ['clear', [1]],
+  ]);
+  expect(rowCount(sections.bots)).toBe(1);
+  expect(rowCount(sections.history)).toBe(4);
 });

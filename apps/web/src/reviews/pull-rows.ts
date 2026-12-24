@@ -6,7 +6,7 @@ import type {
 import { ageLabel, isFresh } from './github-model.ts';
 import { isAlmostReady, isReady, oldestReadyFirst } from './ready-model.ts';
 
-export type ReviewsTab = 'review' | 'mine' | 'focus';
+export type ReviewsTab = 'review' | 'mine' | 'bots' | 'history';
 
 export interface PullRow {
   id: string;
