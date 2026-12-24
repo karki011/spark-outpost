@@ -295,10 +295,7 @@
     min-height: 900px;
   }
   .tools img {
-    height: 420px;
     margin-top: 30px;
-    object-fit: cover;
-    object-position: 59% 0;
   }
   .flow {
     grid-template-columns: 1fr;
@@ -312,6 +309,11 @@
   }
 }
 @media (max-width: 600px) {
+  .tools img {
+    max-width: 360px;
+    margin-inline: auto;
+    border-radius: 28px;
+  }
   .route {
     grid-template-columns: 1fr;
   }

@@ -8,6 +8,7 @@ import { seedChats } from './sidebar-seed.ts';
 import { firstTurn, linkPieces, seedStartedLine, type Piece } from './threads-seed.ts';
 
 const IMAGE = path.resolve('apps/site/public/app.png');
+const PHONE_IMAGE = path.resolve('apps/site/public/app-phone.png');
 const JOB = 'Stop duplicate orders';
 const REPLY =
   '**Checkout UI** is done: the button ignores a second press, and its pull request is open.\n\n**Orders API** wants to run a migration and needs your answer.\n\n**Regression tests** start once Orders API reports.';
@@ -29,7 +30,7 @@ const PIECES: Piece[] = [
   { title: 'Regression tests', started: false, startsAfter: ['Orders API'] },
 ];
 
-test.skip(!process.env.SPARK_DOCS_SHOTS, 'Run pnpm docs:screenshots to write the website image.');
+test.skip(!process.env.SPARK_DOCS_SHOTS, 'Run pnpm docs:screenshots to write the website images.');
 test.use({ deviceScaleFactor: 2 });
 
 let repo: DemoRepo;
@@ -53,7 +54,7 @@ async function seedReply(conversationId: string, runId: string): Promise<void> {
   }
 }
 
-test('Website screenshot', async ({ page }) => {
+test('Website screenshots', async ({ page }) => {
   test.setTimeout(120_000);
   await useSystemTheme(page);
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -93,4 +94,8 @@ test('Website screenshot', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(600);
   await page.screenshot({ path: IMAGE, animations: 'disabled' });
+  await page.setViewportSize({ width: 430, height: 860 });
+  await expect(page.getByText('needs your answer')).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: PHONE_IMAGE, animations: 'disabled' });
 });
