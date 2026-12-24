@@ -39,7 +39,7 @@ async function reconcile(db: Queryable, repo: string, numbers: number[] | null, 
   if (!workspace) return;
   const now = Date.now();
   const pace = hostPace(workspace, 'github.com', now);
-  if (pace.low || pace.until > now) return;
+  if (pace.low || pace.until > now) return Math.max(2000, pace.until - now);
   await db.query(
     `WITH due AS (
       UPDATE pr_watches w SET next_poll_at=now()
@@ -74,23 +74,42 @@ export function startGithubGateway(db: Queryable, env: NodeJS.ProcessEnv = proce
   let pending: Promise<void> | undefined;
   let full = false;
 
-  function schedule() {
+  let pacingDelay = 2000;
+  function schedule(delay = 250) {
     if (batch || pending || stopped) return;
-    batch = setTimeout(flush, 250);
+    batch = setTimeout(flush, delay);
   }
 
   function flush() {
     batch = undefined;
     if (stopped || pending) return;
-    pending = reconcile(db, repo, full ? null : [...numbers], [...shas])
-      .catch(() => console.warn('GitHub gateway refresh failed. Regular PR checks will continue.'))
-      .finally(() => {
-        pending = undefined;
-        if (full || numbers.size || shas.size) schedule();
-      });
+    const all = full;
+    const pulls = [...numbers];
+    const commits = [...shas];
     full = false;
     numbers.clear();
     shas.clear();
+    let delay = 250;
+    pending = reconcile(db, repo, all ? null : pulls, commits)
+      .then((wait) => {
+        if (!wait) {
+          pacingDelay = 2000;
+          return;
+        }
+        delay = Math.max(wait, pacingDelay);
+        pacingDelay = Math.min(60000, pacingDelay * 2);
+        if (all || pulls.length + numbers.size > 1024 || commits.length + shas.size > 1024)
+          full = true;
+        if (!full) {
+          for (const number of pulls) numbers.add(number);
+          for (const sha of commits) shas.add(sha);
+        }
+      })
+      .catch(() => console.warn('GitHub gateway refresh failed. Regular PR checks will continue.'))
+      .finally(() => {
+        pending = undefined;
+        if (full || numbers.size || shas.size) schedule(delay);
+      });
   }
 
   function connect() {
