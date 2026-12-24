@@ -115,6 +115,17 @@ export const approvalPayloadSchema = z.object({
   truncated: z.boolean(),
   checkpoint: checkpointPayloadSchema.optional(),
   plan: z.string().optional(),
+  destroy: z.array(z.string()).optional(),
+  recovery: z
+    .object({
+      root: z.string(),
+      head: z.string(),
+      commit: z.string(),
+      index: z.string(),
+      stash: z.boolean(),
+      restored: z.boolean(),
+    })
+    .optional(),
   forcePush: z.array(z.string()).optional(),
   instructionFiles: z.array(z.string()).optional(),
   outsideWrite: z.string().optional(),
@@ -137,6 +148,7 @@ export type ApprovalPayload = z.infer<typeof approvalPayloadSchema>;
 
 export function holdsToConfirm(payload: ApprovalPayload): boolean {
   return (
+    payload.destroy !== undefined ||
     payload.forcePush !== undefined ||
     payload.gitControl !== undefined ||
     payload.secretSend !== undefined ||

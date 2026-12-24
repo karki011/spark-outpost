@@ -66,6 +66,8 @@ function requestLine(approval: Approval, agent: string): string | null {
   const { payload } = approval;
   if (payload.plan) return `${agent} wrote a plan and wants to start building.`;
   if (isCheckApproval(approval)) return 'Jev wants to run a camp check.';
+  if (payload.destroy)
+    return agent + ' wants to delete cloud resources. ' + payload.destroy.join(' • ');
   if (payload.forcePush) return `${agent} wants to rewrite history on the remote.`;
   if (payload.secretSend) {
     return `${agent} wants to send something that holds a value from ${listed(payload.secretSend)}.`;
@@ -84,6 +86,7 @@ function otherSubject(approval: Approval): string | null {
 }
 
 function releasedHint(approval: Approval): string {
+  if (approval.payload.destroy) return 'Released early. Nothing was deleted.';
   if (approval.payload.gitControl) return 'Released early. Nothing was changed.';
   if (approval.payload.forcePush) return 'Released early. Nothing was pushed.';
   return 'Released early. Nothing was sent.';
@@ -220,7 +223,13 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
         {where.onMac && <AnswerOnMac reason={where.onMac} />}
         {holdOption && !where.onMac && (
           <HoldToConfirm
-            label={approval.payload.forcePush ? 'Hold to force push' : 'Hold to allow once'}
+            label={
+              approval.payload.destroy
+                ? 'Hold to delete'
+                : approval.payload.forcePush
+                  ? 'Hold to force push'
+                  : 'Hold to allow once'
+            }
             hint="Press and hold for 1.5 seconds, with the mouse or Space."
             holdingHint="Keep holding. Let go now to cancel."
             releasedHint={releasedHint(approval)}

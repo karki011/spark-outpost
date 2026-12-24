@@ -46,6 +46,12 @@ export const RULE_GROUPS: readonly RuleGroup[] = [
     ],
   },
   {
+    id: 'cloud',
+    title: 'Cloud resources',
+    note: 'Covers visible CLI commands. Scripts and commands that Codex runs without asking in Workspace access or Auto review can skip this check.',
+    rows: [{ row: 'Destroy', label: 'Delete cloud resources or destroy infrastructure' }],
+  },
+  {
     id: 'slack',
     title: 'Slack commands',
     note: 'These cover slackcli, the command-line tool agents use for Slack. Reading is always allowed.',

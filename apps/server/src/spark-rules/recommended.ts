@@ -19,6 +19,7 @@ export const RECOMMENDED_ASK: readonly FloorRuleId[] = [
   'InstructionFile(edit)',
   'GitConfig',
   'WriteOutside',
+  'Destroy',
   'SecretSend',
   'Slackcli(write)',
 ];

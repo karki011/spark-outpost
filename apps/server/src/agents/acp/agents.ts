@@ -9,6 +9,7 @@ import {
   otherChatsRules,
   sparkRulesFlagRules,
 } from '../../approvals/browser-data.ts';
+import { DESTRUCTIVE_ASK_RULES } from '../../approvals/destroy.ts';
 import { PUBLISH_COMMANDS } from '../../approvals/git-commands.ts';
 import { NO_IDLE_COMPACTION } from './claude-env.ts';
 import { crewFolderRules, guardedCrewFolders, inFolders } from '../../approvals/crew-folders.ts';
@@ -178,6 +179,7 @@ function floorRules(
   const shell = tools.includes('Bash');
   return [
     ...edits,
+    ...(shell && effect === 'ask' ? DESTRUCTIVE_ASK_RULES : []),
     ...(shell && gitControl ? [GIT_CONFIG_ASK_RULE] : []),
     ...(shell && effect === 'ask' && floor.slackcli ? [SLACKCLI_ASK_RULE] : []),
   ];

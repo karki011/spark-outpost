@@ -29,10 +29,12 @@ On Windows, Spark reads Codex's PowerShell commands; one it can't fully read ask
 
 ## Actions that ran without review
 
-In **Bypass permissions**, **Workspace access**, **Auto review** or **Full access**, Spark watches without asking; [always refused](protected-paths.md#what-is-always-refused) actions still stop, except as [noted](protected-paths.md#what-is-always-refused) for Codex's own sandbox:
+In **Bypass permissions**, **Workspace access**, **Auto review** and **Full access**, Spark audits unreviewed actions.
 
-- Each tool call is marked **Ran without review** in the audit log.
-- Crossing a rule you [set](protected-paths.md#spark-rules), such as pushing a branch not the chat's own, gets a flag with **Revert** and **Got it**, pinned; it never counts as needing you. With no rules, there is only the audit entry.
+[Cloud delete checks](protected-paths.md#spark-rules) and [checkout recovery](review-changes.md) can miss scripts and commands Codex runs privately in Workspace access or Auto review. [Always refused actions and sandbox exceptions](protected-paths.md#what-is-always-refused) still apply.
+
+- Each tool call shows **Ran without review** in the audit log.
+- Rule violations get a pinned flag with **Revert** and **Got it**, without requiring a response.
 
 ## Sending data out after reading secrets
 

@@ -1,3 +1,4 @@
+import { destroyDecision } from './destroy.ts';
 import { gateRequest } from './gate-request.ts';
 import { ALLOWED_REASONS } from '@spark-outpost/contracts';
 import type {
@@ -55,7 +56,7 @@ import { readsSparkData, SPARK_DATA_READ_REASON } from './spark-data-reads.ts';
 import { alwaysAsk, railAsked } from './rails.ts';
 import type { ShellScript } from './shell-parse.ts';
 import { withResolvedVariables } from './shell-variables.ts';
-import { isFloorRuleId, type FloorRuleId } from '../spark-rules/rule-ids.ts';
+import { asRule } from '../spark-rules/rule-ids.ts';
 import { shellView, type ShellView } from './shell-view.ts';
 import { readsAtOnce, reviewReadRefusal } from './review-reads.ts';
 
@@ -100,6 +101,7 @@ export type Decision =
       verdict: 'ask';
       reason: string | null;
       rule?: string;
+      destroy?: string[];
       forcePush?: string[];
       instructionFiles?: string[];
       gitControl?: string[];
@@ -164,10 +166,6 @@ export interface DecideOptions {
   sparkRules?: SparkRuleContext;
   browserData?: string | null;
   crewFolders?: readonly string[];
-}
-
-function asRule(rule: string | null | undefined): FloorRuleId | null {
-  return rule && isFloorRuleId(rule) ? rule : null;
 }
 
 function noted(decision: Decision, sent: SentOut | null): Decision {
@@ -351,7 +349,10 @@ function ruledDecide(
   if (runRules.reject.some((rule) => matchesRule(asked, rule))) {
     return { verdict: 'reject', reason: RUN_REJECTED_REASON };
   }
-  if (stopped) return { verdict: 'ask', reason: stopped.reason, ...ruled(asRule(stopped.rule)) };
+  const destroy = destroyDecision(request.command, rules);
+  if (destroy?.verdict === 'reject') return destroy;
+  if (!destroy && stopped)
+    return { verdict: 'ask', reason: stopped.reason, ...ruled(asRule(stopped.rule)) };
   const ghAsked = sparkRuleAsk(request, options);
   const sending = options.secretSend?.kind === 'found' ? options.secretSend.files : null;
   const found = sending && holds(rules, 'SecretSend') ? sending : null;
@@ -372,6 +373,7 @@ function ruledDecide(
   );
   if (denied) return denied;
   const files = options.files ?? NO_FILES;
+  if (destroy) return slackAsked(destroy, found, request, files, view, rules);
   if (slack) return slackAsked(slack, found, request, files, view, rules);
   if (ghAsked?.verdict === 'ask') {
     return found ? { ...ghAsked, reason: secretSendReason(found), secretSend: found } : ghAsked;

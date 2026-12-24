@@ -27,6 +27,8 @@ export const approvalsApi = {
       method: 'POST',
       body: JSON.stringify(decision),
     }),
+  restore: (id: string): Promise<Approval> =>
+    request(approvalSchema, `/approvals/${id}/restore`, { method: 'POST', body: '{}' }),
   retry: (id: string): Promise<Approval> =>
     request(approvalSchema, `/approvals/${id}/retry`, { method: 'POST', body: '{}' }),
   hold: (id: string): Promise<Approval> =>

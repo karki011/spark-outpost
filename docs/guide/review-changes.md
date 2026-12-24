@@ -46,12 +46,14 @@ Spark keeps changes itself, in a **Changes kept** record: files, lines, commit, 
 | Copy kept changes into your checkout | **Bring changes into** _branch_, expanded        |
 | Commit, push or open a pull request  | See [Ship a change](ship-and-pull-requests.md)   |
 
-**Revert to before this run** restores the run's own files still as it left them. Ones changed since show as **Skipped**. Without a recorded end, use **Revert file**.
+**Revert** skips files changed since. Without a recorded end, use **Revert file**. Commits and pushes stay.
 
-**Revert file** restores or deletes one file, refusing one changed since. Commits and pushes stay; the agent is told next turn.
+**Its files now** counts agent edits only. Without Git, command changes go unseen.
 
-Only the agent's own edits count, not main's or another chat's; **Its files now** shows them now. Without git, a command's changes go unseen.
+## Recover another checkout
 
-Writes elsewhere show under **Changed outside this chat's folders**, uncounted.
+Before a recognized Git discard in another checkout, Spark saves staged, edited and untracked files, excluding ignored files and `node_modules`.
+
+After the turn, select **Restore** on desktop. Save conflicting edits first and return to the original commit. Dropped stashes return to the stash list.
 
 **Next:** [Manage a long chat](compaction.md)

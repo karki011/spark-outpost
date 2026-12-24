@@ -6,7 +6,7 @@ order: 1240
 summary: The hard rails - what Spark's rules make ask or refuse in a chat, and what is refused even with no rules.
 ---
 
-With no [rules](#spark-rules), the default, the mode decides all of this but outside changes. Recommended rules give the table below, outside [Terminal sessions](terminals.md).
+Without [rules](#spark-rules), outside changes, cloud deletes and Slack changes still ask. Recommended rules apply outside [Terminal sessions](terminals.md).
 
 ## What always asks
 
@@ -43,7 +43,7 @@ When a chat says Codex "ran with Codex's own sandbox instead", the browser data 
 
 Rules live in Spark's data folder, in `settings.json`. A company's `managed-settings.json`, in `/Library/Application Support/SparkOutpost/` or `%ProgramData%\SparkOutpost\`, can't be loosened.
 
-Rules go in `permissions.allow`, `ask` or `deny`; deny wins, then ask. Unlisted or allowed rules follow the mode, unflagged. A broken or unreadable file means recommended rules.
+Rules go in `permissions.allow`, `ask` or `deny`; deny wins, then ask. Other rules follow the mode. Unreadable files use recommended rules.
 
 | Rule                                                                                                 | Covers                                                                         | Recommended  |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------ |
@@ -53,6 +53,7 @@ Rules go in `permissions.allow`, `ask` or `deny`; deny wins, then ask. Unlisted 
 | `Gh(<group> <verb>)`, `Gh(*)`                                                                        | Other `gh` commands, PR comments; named ones escape                            | deny `Gh(*)` |
 | `Gh(pr merge)`, `Gh(pr review)`, `GhAdmin`, `Gh(auth)`, `Gh(api write)`, `Slackcli(auth)`            | Merging, reviews, `--admin`, `gh auth`, `gh api` writes, `slackcli auth`       | deny         |
 | `SecretFile(edit)`, `SecretFile(read)`                                                               | Secret files; `.sparkignore` reads                                             | ask          |
+| `Destroy`                                                                                            | Cloud deletes require **Hold to delete** once                                  | ask          |
 | `Push(force)`, `InstructionFile(edit)`, `GitConfig`, `WriteOutside`, `SecretSend`, `Slackcli(write)` | Their rows; `slackcli` changes                                                 | ask          |
 
 Fixed: Spark's ports, the [always refused](#what-is-always-refused) list and the Mac control, Browser pane, Calendar and web address rules.

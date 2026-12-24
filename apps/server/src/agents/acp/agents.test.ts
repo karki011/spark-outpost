@@ -10,6 +10,7 @@ import {
   FORCE_PUSH_DENY_RULES,
   secretRules,
 } from './agents.ts';
+import { DESTRUCTIVE_ASK_RULES } from '../../approvals/destroy.ts';
 import { guardedCrewFolders } from '../../approvals/crew-folders.ts';
 import { tempRoots } from '../../approvals/temp-dirs.ts';
 import { CLAUDE_DO_TOOLS, CLAUDE_GATED_TOOLS, CLAUDE_READ_TOOLS } from './claude-tools.ts';
@@ -136,7 +137,11 @@ describe('Claude session options', () => {
       'ExitPlanMode',
       'AskUserQuestion',
     ]);
-    expect(bashAsks(asking)).toEqual([GIT_CONFIG_ASK_RULE, SLACKCLI_ASK_RULE]);
+    expect(bashAsks(asking)).toEqual([
+      ...DESTRUCTIVE_ASK_RULES,
+      GIT_CONFIG_ASK_RULE,
+      SLACKCLI_ASK_RULE,
+    ]);
     expect(project.settings.permissions).not.toHaveProperty('ask');
     expect(project.tools).not.toContain('WebFetch');
     expect(chat.settings.permissions).not.toHaveProperty('ask');
@@ -153,7 +158,11 @@ describe('Claude session options', () => {
       'Monitor',
       ...floorAskRules(options.tools, []),
     ]);
-    expect(bashAsks(options)).toEqual([GIT_CONFIG_ASK_RULE, SLACKCLI_ASK_RULE]);
+    expect(bashAsks(options)).toEqual([
+      ...DESTRUCTIVE_ASK_RULES,
+      GIT_CONFIG_ASK_RULE,
+      SLACKCLI_ASK_RULE,
+    ]);
     expect(options.settings.permissions).toMatchObject({
       blockReadsOutsideWorkingDirectories: false,
       deny: expect.arrayContaining([...FORCE_PUSH_DENY_RULES, 'Edit(**/.env)']),
