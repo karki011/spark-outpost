@@ -355,9 +355,10 @@ export async function savePull(db: Queryable, pull: TrackedPull, retryAt: Date |
   const result = await db.query<{ next_poll_at: Date; gateway_generation: string }>(
     `UPDATE pr_watches SET phase = $2, doing = $3, pr_state = $4, draft = $5, checks = $6,
        head_sha = $7, rounds = $8, round_run_id = $9, approval_id = $10, requested = $11,
-       interval_seconds = $12, gateway_defer_until = $36::timestamptz, next_poll_at = CASE
+       interval_seconds = $12, gateway_defer_until = GREATEST(gateway_defer_until, $36::timestamptz),
+       next_poll_at = CASE
          WHEN gateway_generation <> $35 AND $22 AND $2 IN ('watching','needs_you')
-         THEN LEAST($13::timestamptz, COALESCE($36::timestamptz, now())) ELSE $13 END, last_polled_at = $14, last_error = $15,
+         THEN LEAST($13::timestamptz, GREATEST(gateway_defer_until, $36::timestamptz, now())) ELSE $13 END, last_polled_at = $14, last_error = $15,
        title = $16, branch = $17, base = $18, failing_checks = $19, review = $20,
        status_reason = $21, follow_up = $22, details = $23, poll_problem = $24, additions = $25,
        deletions = $26, refresh_requested = $27, clean_head_sha = $28, clean_since = $29,
