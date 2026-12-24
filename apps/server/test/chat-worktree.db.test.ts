@@ -112,6 +112,33 @@ describe('the worktree of a chat', { timeout: 60_000 }, () => {
     );
   });
 
+  it('finds its earlier branch after the project moved, unless another chat works on it', async () => {
+    const [mine, theirs] = [await build('#first'), await build('#second')];
+    const { conversationId } = mine;
+    const earlier = earlierShipBranchName('spark', 'Tidy', conversationId);
+    await t.db.query(
+      `UPDATE chat_worktrees SET branch = $2, repo_root = '/before/the/move', removed_at = now()
+       WHERE conversation_id = $1`,
+      [conversationId, earlier],
+    );
+    const { repoRoot } = await chatCopy(theirs.conversationId);
+    const request = {
+      prefix: 'spark',
+      title: 'Tidy',
+      conversationId,
+      root: repoRoot,
+      local: [earlier],
+    };
+    expect(await chatBranchName(t.db, request)).toBe(earlier);
+    await t.db.query('UPDATE chat_worktrees SET branch = $2 WHERE conversation_id = $1', [
+      theirs.conversationId,
+      earlier,
+    ]);
+    expect(await chatBranchName(t.db, request)).toBe(
+      shipBranchName('spark', 'Tidy', conversationId),
+    );
+  });
+
   it('is not made by a read-only turn', async () => {
     const conversationId = await openChat(t, { root });
     await turn(conversationId, 'What does parseDate do?', 'codex');
