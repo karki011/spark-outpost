@@ -3,6 +3,9 @@ import { once } from 'node:events';
 import { expect, it } from 'vitest';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { createConversation } from '../src/persistence/conversations.ts';
+import { duePulls, pullById } from '../src/persistence/tracked-pulls.ts';
+import { pollWatch } from '../src/pr-follow-up/poller.ts';
+import { memorySecretStore } from '../src/setup/secrets.ts';
 import { startGithubGateway } from '../src/pr-tracking/gateway.ts';
 import { guarded, forgetGuard } from '../src/ship/github/guard.ts';
 import { createTestDb } from './support.ts';
@@ -58,6 +61,39 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     expect(req.url).toBe('/v1/events');
     expect(req.headers.authorization).toBe('Bearer ' + token);
     await expect.poll(due).toEqual([1, 2, 3]);
+    const watch = (await duePulls(db, new Date())).find((pull) => pull.number === 1)!;
+    const started = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<null>();
+    const deps = {
+      db,
+      github: {
+        secrets: memorySecretStore(),
+        runCommand: async () => {
+          throw Error('Unexpected command');
+        },
+        locateGh: async () => null,
+        fetch,
+      },
+      branchPrefix: 'spark',
+      connect: () => {
+        started.resolve();
+        return held.promise;
+      },
+    };
+    const running = pollWatch(deps, watch);
+    await started.promise;
+    ws.send(JSON.stringify({ repoId: '42', numbers: [1], delivery: 'e'.repeat(64) }));
+    try {
+      await expect
+        .poll(async () => (await pullById(db, watch.id))?.gatewayGeneration)
+        .not.toBe(watch.gatewayGeneration);
+    } finally {
+      held.resolve(null);
+    }
+    const saved = await running;
+    expect(await due()).toContain(1);
+    await pollWatch(deps, saved);
+    expect(await due()).not.toContain(1);
     await defer();
     const socket: WebSocket = ws;
     const one = { repoId: '42', delivery: 'a'.repeat(64), numbers: [1] };
@@ -102,4 +138,4 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await t.cleanup();
   }
-}, 25000);
+}, 30000);
