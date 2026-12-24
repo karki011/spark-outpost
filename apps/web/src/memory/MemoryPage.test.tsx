@@ -398,4 +398,30 @@ describe('the Memory page', () => {
     expect((await editor()).value).toBe('Call me Ada L');
     expect(statuses()).not.toContain('Saved');
   });
+
+  it('never asks to forget a line learned during a save that finished after a return', async () => {
+    const server = fakeServer('A');
+    const quick = globalThis.fetch;
+    let finish = () => {};
+    const held = new Promise<void>((done) => (finish = done));
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if ((init.method ?? 'GET') === 'GET') return quick(url, init);
+      await held;
+      await quick(url, init);
+      return new Response(JSON.stringify(server.learn('D')), { status: 200 });
+    });
+    const { client } = show();
+    type(await editor(), 'A\nB');
+    fireEvent.click(saveButton());
+    cleanup();
+    show(false, client);
+    type(await editor(), 'A\nB\nC');
+    finish();
+    await screen.findByText(/^Spark learned a line while you were editing/);
+    expect((await editor()).value).toBe('A\nB\nC');
+    expect(statuses()).not.toContain('Saved');
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(server.calls).toHaveLength(2));
+    expect(server.calls[1]!.body).toEqual({ text: 'A\nB\nC', base: 'A\nB' });
+  });
 });

@@ -52,6 +52,7 @@ export type SparkLineAdd =
 export interface SparkLineEdit {
   outcome: EditSparkMemoryOutcome | 'missing';
   reason: MemoryLineProblem | null;
+  revision: number | null;
 }
 
 export async function lockSparkMemory(
@@ -125,19 +126,20 @@ async function rewrite(
   text: string,
 ): Promise<SparkLineEdit> {
   const reason = memoryLineProblem(text);
-  if (reason) return { outcome: 'invalid', reason };
+  if (reason) return { outcome: 'invalid', reason, revision: null };
   const body = memoryLineText(text);
-  if (looksSecret(text) || looksSecret(body)) return { outcome: 'secret', reason: null };
-  if (body === line.body) return { outcome: 'saved', reason: null };
+  if (looksSecret(text) || looksSecret(body))
+    return { outcome: 'secret', reason: null, revision: null };
+  if (body === line.body) return { outcome: 'saved', reason: null, revision: line.revision };
   const refused = editRefusal(stored, line, body);
-  if (refused) return { outcome: refused, reason: null };
+  if (refused) return { outcome: refused, reason: null, revision: null };
   await db.query(
     `UPDATE teammate_memory_lines
      SET body = $3, body_key = $4, revision = revision + 1, updated_at = now()
      WHERE teammate_id = $1 AND id = $2`,
     [sparkId, line.id, body, memoryLineKey(body)],
   );
-  return { outcome: 'saved', reason: null };
+  return { outcome: 'saved', reason: null, revision: line.revision + 1 };
 }
 
 export async function editSparkLine(
@@ -149,8 +151,8 @@ export async function editSparkLine(
   await lockSparkMemory(db, workspaceId, sparkId);
   const stored = await storedLines(db, workspaceId, sparkId);
   const line = stored.find((entry) => entry.id === edit.lineId);
-  if (!line) return { outcome: 'missing', reason: null };
-  if (line.revision !== edit.revision) return { outcome: 'conflict', reason: null };
+  if (!line) return { outcome: 'missing', reason: null, revision: null };
+  if (line.revision !== edit.revision) return { outcome: 'conflict', reason: null, revision: null };
   return rewrite(db, sparkId, stored, line, edit.text);
 }
 
@@ -159,7 +161,7 @@ export async function replaceSparkLine(
   workspaceId: string,
   sparkId: string,
   replace: { lineId: string; text: string },
-): Promise<SparkLineEdit & { revision: number | null }> {
+): Promise<SparkLineEdit> {
   await lockSparkMemory(db, workspaceId, sparkId);
   const stored = await storedLines(db, workspaceId, sparkId);
   const line = stored.find((entry) => entry.id === replace.lineId);
@@ -167,8 +169,7 @@ export async function replaceSparkLine(
   if (memoryLineText(replace.text) === line.body) {
     return { outcome: 'duplicate', reason: null, revision: null };
   }
-  const edited = await rewrite(db, sparkId, stored, line, replace.text);
-  return { ...edited, revision: line.revision + 1 };
+  return rewrite(db, sparkId, stored, line, replace.text);
 }
 
 export async function removeSparkLine(

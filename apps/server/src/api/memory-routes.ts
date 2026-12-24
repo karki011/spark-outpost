@@ -81,14 +81,23 @@ export function memoryRoutes({ db, workspaceId }: MemoryRouteDeps): Router {
     const id = await sparkId(req);
     const lineId = paramId(req, 'lineId');
     const { text, revision } = parseBody(editSparkMemoryRequestSchema, req);
-    const { outcome, reason } = await withTransaction(db, (client) =>
+    const {
+      outcome,
+      reason,
+      revision: saved,
+    } = await withTransaction(db, (client) =>
       editSparkLine(client, workspaceId, id, { lineId, text, revision }),
     );
     if (outcome === 'missing') {
       res.status(404).json({ error: LINE_GONE });
       return;
     }
-    res.json({ outcome, reason, view: await sparkMemoryView(db, workspaceId, id) });
+    res.json({
+      outcome,
+      reason,
+      revision: saved,
+      view: await sparkMemoryView(db, workspaceId, id),
+    });
   });
 
   router.delete('/teammates/:id/memory/:lineId', async (req, res) => {

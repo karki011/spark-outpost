@@ -39,6 +39,27 @@ function isFull(view: SparkMemoryView): boolean {
   return view.lines.length >= view.maxLines || view.usedChars >= view.maxChars;
 }
 
+interface AddAttempt {
+  text: string;
+  operationId: string;
+}
+
+interface AddDraft {
+  text: string;
+  attempt: AddAttempt | null;
+  problem: string | null;
+}
+
+function afterAttempt(
+  now: AddDraft,
+  sent: AddAttempt,
+  problem: string | null,
+  retry = false,
+): AddDraft {
+  const done = !retry && now.attempt?.operationId === sent.operationId;
+  return { text: now.text, attempt: done ? null : now.attempt, problem };
+}
+
 type Focus = { kind: 'edit'; lineId: string } | { kind: 'add' };
 
 export function SparkMemory({ spark }: { spark: TeammateView }) {
@@ -50,12 +71,12 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
   const editId = (lineId: string) => `${baseId}-edit-${lineId}`;
   const memory = useSparkMemory(spark.id);
   const keep = useKeepSparkMemory(spark.id);
-  const [draft, keepDraft] = useKeptDraft<string>(`spark-memory-add:${spark.id}`);
-  const text = draft ?? '';
+  const [draft, keepDraft] = useKeptDraft<AddDraft>(`spark-memory-add:${spark.id}`);
+  const text = draft?.text ?? '';
   const [said, setSaid] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [removeProblem, setRemoveProblem] = useState<string | null>(null);
+  const problem = draft?.problem ?? removeProblem;
   const wanted = useRef<Focus | null>(null);
-  const attempt = useRef<{ text: string; operationId: string } | null>(null);
   const view = memory.data;
 
   useLayoutEffect(() => {
@@ -67,45 +88,49 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
   }, [view, baseId]);
 
   const add = useMutation({
-    mutationFn: (line: string) => {
-      if (attempt.current?.text !== line) {
-        attempt.current = { text: line, operationId: crypto.randomUUID() };
-      }
-      return memoryApi.add(spark.id, attempt.current.operationId, line);
-    },
+    mutationFn: (sent: AddAttempt) => memoryApi.add(spark.id, sent.operationId, sent.text),
     onSuccess: (answer, sent) => {
-      attempt.current = null;
       keep(answer.view);
+      setRemoveProblem(null);
       const why = addProblem(answer, spark.name);
-      setProblem(why);
+      keepDraft((now) =>
+        now && (why || now.text !== sent.text) ? afterAttempt(now, sent, why) : null,
+      );
       if (why) return;
-      keepDraft((now) => (now === sent ? null : now));
       setSaid('Added');
       wanted.current = { kind: 'add' };
     },
-    onError: (error) => {
-      if (error instanceof ApiError && error.status === 409) attempt.current = null;
-      setProblem(error.message);
+    onError: (error, sent) => {
+      const retry = !(error instanceof ApiError && error.status === 409);
+      keepDraft((now) => now && afterAttempt(now, sent, error.message, retry));
     },
   });
+  const showRemoveProblem = (why: string | null) => {
+    keepDraft((now) => now && { ...now, problem: null });
+    setRemoveProblem(why);
+  };
   const remove = useMutation({
     mutationFn: (lineId: string) => memoryApi.remove(spark.id, lineId),
     onSuccess: (left, lineId) => {
       const index = view?.lines.findIndex((entry) => entry.id === lineId) ?? -1;
       const next = view?.lines[index + 1] ?? view?.lines[index - 1];
       keep(left);
-      setProblem(null);
+      showRemoveProblem(null);
       setSaid('Removed');
       wanted.current = next ? { kind: 'edit', lineId: next.id } : { kind: 'add' };
     },
     onError: (error) => {
-      setProblem(error.message);
+      showRemoveProblem(error.message);
       void memory.refetch();
     },
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (text.trim() && !add.isPending) add.mutate(text);
+    if (!text.trim() || add.isPending) return;
+    const attempt =
+      draft?.attempt?.text === text ? draft.attempt : { text, operationId: crypto.randomUUID() };
+    keepDraft(() => ({ text, attempt, problem: draft?.problem ?? null }));
+    add.mutate(attempt);
   };
 
   const full = view ? isFull(view) : false;
@@ -188,8 +213,8 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
             aria-describedby={problem ? problemId : undefined}
             onChange={(event) => {
               const typed = event.target.value;
-              keepDraft(() => typed || null);
-              setProblem(null);
+              keepDraft((now) => ({ text: typed, attempt: now?.attempt ?? null, problem: null }));
+              setRemoveProblem(null);
             }}
           />
           <button type="submit" className="btn line sm" disabled={!text.trim() || add.isPending}>

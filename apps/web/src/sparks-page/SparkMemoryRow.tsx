@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { EditSparkMemoryResponse, SparkMemoryLine } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
@@ -18,9 +18,14 @@ interface SparkMemoryRowProps {
   removing: boolean;
 }
 
-interface LineDraft {
+interface LineEdit {
   text: string;
   revision: SparkMemoryLine['revision'];
+}
+
+interface LineDraft extends LineEdit {
+  problem: string | null;
+  conflicted: boolean;
 }
 
 function editProblem(answer: EditSparkMemoryResponse, lineId: string): string | null {
@@ -62,7 +67,7 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
   const [kept, keep] = useKeptDraft<LineDraft>(`spark-memory-line:${line.id}`);
   const draft = kept?.text ?? null;
   const base = kept?.revision ?? line.revision;
-  const [problem, setProblem] = useState<string | null>(null);
+  const problem = kept?.problem ?? null;
   const editing = draft !== null;
   const opened = useRef(editing);
   useEffect(() => {
@@ -71,26 +76,26 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
     opened.current = editing;
   }, [editing, editId]);
 
-  const close = () => {
-    keep(() => null);
-    setProblem(null);
-  };
+  const close = () => keep(() => null);
   const save = useMutation({
-    mutationFn: ({ text, revision }: LineDraft) =>
+    mutationFn: ({ text, revision }: LineEdit) =>
       memoryApi.edit(sparkId, line.id, { text, revision }),
     onSuccess: (answer, sent) => {
       onChanged(answer);
       const newer = answer.view.lines.find((entry) => entry.id === line.id);
-      const settled = answer.outcome === 'saved' || answer.outcome === 'conflict';
-      if (settled) {
-        keep((now) => {
-          if (!now || (answer.outcome === 'saved' && now.text === sent.text)) return null;
-          return { text: now.text, revision: newer?.revision ?? now.revision };
-        });
-      }
-      setProblem(editProblem(answer, line.id));
+      const conflicted = answer.outcome === 'conflict';
+      const revision = conflicted ? newer?.revision : answer.revision;
+      keep((now) => {
+        if (!now || (answer.outcome === 'saved' && now.text === sent.text)) return null;
+        return {
+          text: now.text,
+          revision: revision ?? now.revision,
+          problem: editProblem(answer, line.id),
+          conflicted,
+        };
+      });
     },
-    onError: (error) => setProblem(error.message),
+    onError: (error) => keep((now) => now && { ...now, problem: error.message, conflicted: false }),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -115,8 +120,12 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
           className="btn ghost xs"
           aria-label={`Edit: ${line.text}`}
           onClick={() => {
-            setProblem(null);
-            keep(() => ({ text: line.text, revision: line.revision }));
+            keep(() => ({
+              text: line.text,
+              revision: line.revision,
+              problem: null,
+              conflicted: false,
+            }));
           }}
         >
           Edit
@@ -148,8 +157,9 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
           aria-describedby={problem ? problemId : undefined}
           onChange={(event) => {
             const typed = event.target.value;
-            keep(() => ({ text: typed, revision: base }));
-            if (save.data?.outcome !== 'conflict') setProblem(null);
+            keep(
+              (now) => now && { ...now, text: typed, problem: now.conflicted ? now.problem : null },
+            );
           }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') close();

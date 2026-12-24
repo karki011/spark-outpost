@@ -47,6 +47,10 @@ function savesWith(event: KeyboardEvent): boolean {
   return modifier && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's';
 }
 
+function sameRows(one: string, other: string): boolean {
+  return aboutMeRows(one).join('\n') === aboutMeRows(other).join('\n');
+}
+
 interface AboutMeDraft {
   base: string;
   text: string;
@@ -63,8 +67,8 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const draft = kept?.text ?? view.text;
   const base = kept && draft !== view.text ? kept.base : view.text;
   const [saved, setSaved] = useState(false);
-  const save = useAboutMeChange(aboutMeApi.save, (next, sent: AboutMeDraft) => {
-    keep((now) => (!now || now.text === sent.text ? null : { base: next.text, text: now.text }));
+  const save = useAboutMeChange(aboutMeApi.save, (_, sent: AboutMeDraft) => {
+    keep((now) => (!now || now.text === sent.text ? null : { base: sent.text, text: now.text }));
     setSaved(true);
   });
   useSettingFocus(ABOUT_ME_LABEL, row, control);
@@ -153,7 +157,7 @@ export function AboutMe({ view }: { view: AboutMeView }) {
           {error}
         </p>
       )}
-      {dirty && base !== view.text && <Status text={CHANGED} />}
+      {dirty && !sameRows(base, view.text) && <Status text={CHANGED} />}
       {used === view.maxChars && <Status text={FULL} />}
       {view.sentChars < view.usedChars && <Status text={NOT_ALL_SENT} />}
     </section>
