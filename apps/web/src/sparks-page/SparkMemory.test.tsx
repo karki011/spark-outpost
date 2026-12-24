@@ -94,6 +94,46 @@ describe('a Spark’s Memory', () => {
     expect(screen.getByRole('button', { name: `Edit: ${line(1).text}` })).toBeTruthy();
   });
 
+  it('drops a new line and an edit whose saves finish after the page is left and opened again', async () => {
+    workspace();
+    let view = memoryView([line(1)]);
+    serve(() => ({ body: view }));
+    const answers: ((body: unknown) => void)[] = [];
+    const quick = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string, init: RequestInit = {}) =>
+      (init.method ?? 'GET') === 'GET'
+        ? quick(input, init)
+        : new Promise<Response>((resolve) => {
+            answers.push((body) => resolve(new Response(JSON.stringify(body), { status: 200 })));
+          }),
+    );
+    const { client } = withClient(null);
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <SparkMemory spark={juniper} />
+      </QueryClientProvider>
+    );
+    const adding = () =>
+      screen.findByRole<HTMLInputElement>('textbox', { name: 'Add a line for Juniper' });
+    const first = render(page());
+    fireEvent.change(await adding(), { target: { value: 'we ship on Thu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: `Edit: ${line(1).text}` }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Edit line' }), {
+      target: { value: 'a better line' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    first.unmount();
+    render(page());
+    expect((await adding()).value).toBe('we ship on Thu');
+    view = memoryView([line(1, { text: 'a better line' })]);
+    answers[0]!({ result: result({ outcome: 'added' }), view });
+    answers[1]!({ outcome: 'saved', reason: null, view });
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Edit line' })).toBeNull());
+    await waitFor(async () => expect((await adding()).value).toBe(''));
+  });
+
   it('says how to teach it when nothing is remembered', async () => {
     show(memoryView([]));
     const region = await section();

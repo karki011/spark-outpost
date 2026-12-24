@@ -6,10 +6,16 @@ export function useAboutMe(enabled = true) {
   return useQuery({ queryKey: aboutMeKey, queryFn: aboutMeApi.view, enabled });
 }
 
-export function useAboutMeChange<Input>(change: (input: Input) => Promise<AboutMeView>) {
+export function useAboutMeChange<Input>(
+  change: (input: Input) => Promise<AboutMeView>,
+  onChanged?: (view: AboutMeView, input: Input) => void,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSuccess: (view) => queryClient.setQueryData(aboutMeKey, view),
+    onSuccess: (view, input) => {
+      queryClient.setQueryData(aboutMeKey, view);
+      onChanged?.(view, input);
+    },
   });
 }

@@ -63,7 +63,13 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const draft = kept?.text ?? view.text;
   const base = kept && draft !== view.text ? kept.base : view.text;
   const [saved, setSaved] = useState(false);
-  const save = useAboutMeChange(aboutMeApi.save);
+  const save = useAboutMeChange(aboutMeApi.save, (next, sent: AboutMeDraft) => {
+    keep((now) => {
+      const text = now?.text ?? sent.base;
+      return text === sent.text ? null : { base: next.text, text };
+    });
+    setSaved(true);
+  });
   useSettingFocus(ABOUT_ME_LABEL, row, control);
 
   const dirty = draft !== view.text;
@@ -73,26 +79,16 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const edit = (text: string) => {
     save.reset();
     setSaved(false);
-    keep(text === base ? null : { base, text });
+    keep(() => (text === base ? null : { base, text }));
   };
   const submit = () => {
     if (!dirty || save.isPending) return;
-    const sent = draft;
-    save.mutate(
-      { text: sent, base },
-      {
-        onSuccess: (next) => {
-          const now = editor.current?.value ?? sent;
-          keep(now === sent ? null : { base: next.text, text: now });
-          setSaved(true);
-        },
-      },
-    );
+    save.mutate({ text: draft, base });
   };
   const revert = () => {
     save.reset();
     setSaved(false);
-    keep(null);
+    keep(() => null);
     editor.current?.focus();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

@@ -72,7 +72,7 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
   }, [editing, editId]);
 
   const close = () => {
-    keep(null);
+    keep(() => null);
     setProblem(null);
   };
   const save = useMutation({
@@ -81,11 +81,14 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
     onSuccess: (answer, sent) => {
       onChanged(answer);
       const newer = answer.view.lines.find((entry) => entry.id === line.id);
-      if (answer.outcome === 'conflict' && newer) {
-        keep({ text: draft ?? sent.text, revision: newer.revision });
+      const settled = answer.outcome === 'saved' || answer.outcome === 'conflict';
+      if (settled) {
+        keep((now) => {
+          if (!now || (answer.outcome === 'saved' && now.text === sent.text)) return null;
+          return { text: now.text, revision: newer?.revision ?? now.revision };
+        });
       }
       setProblem(editProblem(answer, line.id));
-      if (answer.outcome === 'saved') close();
     },
     onError: (error) => setProblem(error.message),
   });
@@ -112,7 +115,8 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
           className="btn ghost xs"
           aria-label={`Edit: ${line.text}`}
           onClick={() => {
-            keep({ text: line.text, revision: line.revision });
+            setProblem(null);
+            keep(() => ({ text: line.text, revision: line.revision }));
           }}
         >
           Edit
@@ -143,7 +147,8 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
           aria-invalid={problem !== null}
           aria-describedby={problem ? problemId : undefined}
           onChange={(event) => {
-            keep({ text: event.target.value, revision: base });
+            const typed = event.target.value;
+            keep(() => ({ text: typed, revision: base }));
             if (save.data?.outcome !== 'conflict') setProblem(null);
           }}
           onKeyDown={(event) => {

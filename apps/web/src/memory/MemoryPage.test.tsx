@@ -342,4 +342,23 @@ describe('the Memory page', () => {
       { text: 'I prefer short answers\nCall me Ada', base: 'I prefer short answers' },
     ]);
   });
+
+  it('shows About me as saved when the save finishes after the page is left and opened again', async () => {
+    fakeServer('I prefer short answers');
+    const quick = globalThis.fetch;
+    let finish = () => {};
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if ((init.method ?? 'GET') !== 'GET') await new Promise<void>((done) => (finish = done));
+      return quick(url, init);
+    });
+    const { client } = show();
+    type(await editor(), '- Call me Ada\n');
+    fireEvent.click(saveButton());
+    cleanup();
+    show(false, client);
+    expect((await editor()).value).toBe('- Call me Ada\n');
+    finish();
+    await waitFor(async () => expect((await editor()).value).toBe('Call me Ada'));
+    expect(saveButton().disabled).toBe(true);
+  });
 });

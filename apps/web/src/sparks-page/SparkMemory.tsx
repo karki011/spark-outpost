@@ -73,13 +73,13 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
       }
       return memoryApi.add(spark.id, attempt.current.operationId, line);
     },
-    onSuccess: (answer) => {
+    onSuccess: (answer, sent) => {
       attempt.current = null;
       keep(answer.view);
       const why = addProblem(answer, spark.name);
       setProblem(why);
       if (why) return;
-      keepDraft(null);
+      keepDraft((now) => (now === sent ? null : now));
       setSaid('Added');
       wanted.current = { kind: 'add' };
     },
@@ -187,7 +187,8 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
             aria-invalid={problem !== null}
             aria-describedby={problem ? problemId : undefined}
             onChange={(event) => {
-              keepDraft(event.target.value || null);
+              const typed = event.target.value;
+              keepDraft(() => typed || null);
               setProblem(null);
             }}
           />
