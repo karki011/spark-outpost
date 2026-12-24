@@ -4,6 +4,14 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.7
+
+- **Long Claude chats are summarized before their cache expires.** About 50 minutes after you leave a long chat, Claude summarizes it so your next message doesn't send the whole chat again. This is now on for everyone, and each summary uses Claude. To stop it, switch off **Compact idle conversations** in **Settings → Chats & autonomy**.
+- **Large chats left for more than 4 hours** start from a summary too, and **Start fresh** also works after that long.
+- **Less waiting.** Opening a chat, answering a card and **Stop** no longer wait behind slow GitHub checks, and an answered question closes at once.
+- **Agents keep your current instructions and branch after a chat is compacted.** Before, an agent could go back to the ones the chat started with.
+- **Commands keep running** when you switch a chat to or from **Ask every time** or **Manual** between messages.
+
 ## 0.1.6
 
 New since 0.1.6-beta.5:
