@@ -33,9 +33,7 @@ export const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
     label: 'Camps',
     icon: (
       <svg {...ICON}>
-        <circle cx="4" cy="4" r="2" />
-        <path d="m14 5 3-3 3 3m-6 5 3-3 3 3M17 14V2" />
-        <path d="M17 14H7l-5 8h20ZM8 14v8m1-8 5 8" />
+        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
       </svg>
     ),
   },
