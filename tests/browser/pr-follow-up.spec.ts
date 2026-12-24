@@ -183,9 +183,13 @@ test('a repository goal can be replaced for one PR and restored', async ({ page 
   await page.getByRole('button', { name: 'Pull request acme/widgets#7 details' }).click();
   await page.getByText(/Follow-up goal · Clean PR/).click();
   await expect(page.getByLabel('Round limit')).toHaveValue('3');
+  await page.getByLabel('Round limit').fill('2');
+  await page.getByRole('button', { name: 'Minimum score' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: 'Minimum score' })).toBeHidden();
+  await expect(page.getByLabel('Round limit')).toHaveValue('2');
   await page.getByRole('button', { name: 'Minimum score' }).click();
   await page.getByRole('menuitemradio', { name: '4/5' }).click();
-  await page.getByLabel('Round limit').fill('2');
   const override = saved(page);
   await page.getByRole('button', { name: 'Save goal' }).click();
   await override;

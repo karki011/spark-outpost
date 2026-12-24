@@ -11,6 +11,7 @@ import type { TrackedPull } from '../persistence/tracked-pulls.ts';
 import { cleanBlockers, type CleanBlocker } from '../pr-tracking/clean.ts';
 import { plainExcerpt } from '../pr-tracking/plain-text.ts';
 import type { Discussion } from '../pr-tracking/details.ts';
+import { MAX_REVIEWS } from '../pr-tracking/pages.ts';
 import { noteKind } from './prompt.ts';
 
 export function scoreOf(body: string) {
@@ -37,13 +38,12 @@ export function goalStatus(
   pull: TrackedPull,
   reviews: Discussion['reviews'],
   mergeState: string | null,
-  maxReviews: number,
 ) {
   const goal = goalFor(settings.goals, pull.host + '/' + pull.owner + '/' + pull.repo, pull.number);
   if (!goal || (!goal.cap && !goal.score)) return undefined;
   const score = goal.score;
   const actual =
-    score && settings.bots.has(score.bot) && reviews.length < maxReviews
+    score && settings.bots.has(score.bot) && reviews.length < MAX_REVIEWS
       ? headScore(score.bot, reviews, pull.headSha)
       : null;
   return {

@@ -55,6 +55,7 @@ export interface SetupDeps {
   runCommand: RunCommand;
   loginShell: string | null;
   sparkPorts?: ReadonlySet<number>;
+  refreshInboxGoals?: () => void;
 }
 
 function providerParam(req: Request): ProviderId {
@@ -123,6 +124,7 @@ export function setupRoutes(deps: SetupDeps): Router {
     }
     try {
       await updateProfile(db, workspaceId, update);
+      if (update.prGoalEdit || update.prFollowUpBots) deps.refreshInboxGoals?.();
     } catch (error) {
       if (error instanceof AgentInstructionsError) throw new BadRequestError(error.message);
       throw error;

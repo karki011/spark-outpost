@@ -1,3 +1,4 @@
+import { pages } from './pages.ts';
 import { z } from 'zod';
 import { scoreResultSchema } from '@spark-outpost/contracts';
 import type { PrCheckRun, PrCheckState, PrReviewer } from '@spark-outpost/contracts';
@@ -312,6 +313,15 @@ export async function readResolved(
   return resolved;
 }
 
+export function readReviews(connection: GitHubConnection, repo: RepoRef, number: number) {
+  return pages(
+    connection,
+    repoPath(repo) + '/pulls/' + number + '/reviews',
+    reviewSchema,
+    'reading reviews',
+  );
+}
+
 export async function readDiscussion(
   connection: GitHubConnection,
   repo: RepoRef,
@@ -320,7 +330,7 @@ export async function readDiscussion(
   const pull = `${repoPath(repo)}/pulls/${number}`;
   const page = `?per_page=${GITHUB_PAGE_SIZE}`;
   const [reviews, inline, issue] = await Promise.all([
-    connection.get(`${pull}/reviews${page}`, z.array(reviewSchema), 'reading reviews'),
+    readReviews(connection, repo, number),
     connection.get(`${pull}/comments${page}`, z.array(inlineSchema), 'reading review comments'),
     connection.get(
       `${repoPath(repo)}/issues/${number}/comments${page}`,

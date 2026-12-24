@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { feedbackFor } from '../src/persistence/pr-watches.ts';
+import { savePull } from '../src/persistence/tracked-pulls.ts';
+import { readScheduledPull, checkPullSchedules, editCheck } from '../src/pr-tracking/check-ins.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
 import { watchView } from '../src/pr-follow-up/view.ts';
 import { pollWatch } from '../src/pr-follow-up/poller.ts';
@@ -183,6 +185,46 @@ describe('PR goals', { timeout: 60_000 }, () => {
   const green = () => {
     fake.pull.checkRuns = [{ id: 33, name: 'ci', status: 'completed', conclusion: 'success' }];
   };
+  it('rejects stale results and reads later reviews in a scheduled check', async () => {
+    green();
+    const before = await poll();
+    expect(before.cleanSince).toBeTruthy();
+    await editCheck(t.db, t.workspaceId, pull.conversationId, pull.watch.id, {
+      version: null,
+      change: {
+        kind: 'save',
+        plan: {
+          head: pull.sha,
+          timing: { kind: 'once', at: new Date(Date.now() + 300000).toISOString() },
+          lookout: true,
+        },
+      },
+    });
+    const due = new Date(Date.now() + 600000);
+    await checkPullSchedules(t.db, t.workspaceId, due);
+    const checking = await current(t, pull.watch);
+    expect(checking.checkIn?.requested).toBeTruthy();
+    await updateProfile(t.db, t.workspaceId, {
+      prFollowUpBots: [rabbit.login],
+      prGoalEdit: { target, goal: { score, cap: null } },
+    });
+    const invalidated = await current(t, pull.watch);
+    const late = await savePull(t.db, { ...checking, nextPollAt: new Date(Date.now() + 86400000) });
+    expect(late.cleanSince).toBeNull();
+    expect(late.nextPollAt).toEqual(invalidated.nextPollAt);
+    const scheduled = { ...deps(), now: () => due };
+    fake.pull.reviews = Array.from({ length: 101 }, (_, i) => ({
+      id: i + 1,
+      state: 'COMMENTED',
+      user: rabbit,
+      body: i === 100 ? 'Score: 5/5' : 'Score: 2/5',
+      commit_id: pull.sha,
+    }));
+    await readScheduledPull(scheduled, checking);
+    expect((await current(t, pull.watch)).details.goal).toBeUndefined();
+    await readScheduledPull(scheduled, late);
+    expect((await current(t, pull.watch)).details.goal?.score?.actual).toBe(5);
+  });
   it('uses only the listed bot on the current head, including after reload', async () => {
     green();
     await updateProfile(t.db, t.workspaceId, {

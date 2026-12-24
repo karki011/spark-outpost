@@ -8,6 +8,7 @@ interface Search {
   since: string;
   first: number;
   offset: number;
+  scores: boolean;
 }
 
 const PAGING = /^, type: ISSUE, first: (\d+)(?:, after: ("(?:[^"\\]|\\.)*"))?/;
@@ -22,6 +23,7 @@ function searchIn(query: string, alias: string): Search | null {
   const after = paging?.[2] ? (JSON.parse(paging[2]) as string) : null;
   return {
     repos,
+    scores: query.includes('body commit { oid }'),
     since: /updated:>=(\S+)/.exec(text)?.[1] ?? '',
     first: Number(paging?.[1] ?? 100),
     offset: after === null ? 0 : Number(after.replace('cursor-', '')),
@@ -49,7 +51,7 @@ function viewerReview(pull: FakePull, login: string) {
   return own.length > 0 ? { state: own.at(-1)!.state } : null;
 }
 
-function node(pull: FakePull, login: string) {
+function node(pull: FakePull, login: string, scores: boolean) {
   const resolved = new Set(pull.resolvedComments ?? []);
   const roots = (pull.reviewComments ?? []).filter((comment) => !comment.in_reply_to_id);
   const state = rollupState(pull);
@@ -85,7 +87,9 @@ function node(pull: FakePull, login: string) {
       nodes: (pull.requestedReviewers ?? []).map((login) => ({ requestedReviewer: { login } })),
     },
     latestReviews: {
-      nodes: (pull.reviews ?? []).map((review) => ({
+      ...(scores ? { pageInfo: { hasNextPage: (pull.reviews?.length ?? 0) > 20 } } : {}),
+      nodes: (pull.reviews ?? []).slice(0, 20).map((review) => ({
+        ...(scores ? { body: review.body, commit: { oid: review.commit_id } } : {}),
         state: review.state,
         author: { login: review.user.login },
       })),
@@ -129,7 +133,7 @@ function matching(
     .filter((pull) => search.repos.size === 0 || search.repos.has(`${pull.owner}/${pull.repo}`))
     .filter((pull) => (pull.updated_at ?? '9999').slice(0, 10) >= search.since)
     .filter(include)
-    .map((pull) => node(pull, login));
+    .map((pull) => node(pull, login, search.scores));
   const end = search.offset + search.first;
   return {
     issueCount: nodes.length,

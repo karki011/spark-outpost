@@ -333,6 +333,7 @@ const { app, reconcileRemote } = createAppParts({
   ...localHostedSparks(config, hosted, { db, workspaceId, secrets }),
   polisher,
   nudgeReviews: () => reviewRunner?.nudge(),
+  refreshInboxGoals: inboxSync.refreshGoals,
   clones,
   chatPorts,
   cloneTest: cloneDeps.cloneTest,

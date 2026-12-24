@@ -61,7 +61,12 @@ export function DockItem({
       if (!item.current?.contains(event.target as Node)) close();
     };
     const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && document.activeElement === document.body) close();
+      if (
+        !event.defaultPrevented &&
+        event.key === 'Escape' &&
+        document.activeElement === document.body
+      )
+        close();
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onEscape);
@@ -75,7 +80,7 @@ export function DockItem({
     setOpen(!open);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape' || !open) return;
+    if (event.defaultPrevented || event.key !== 'Escape' || !open) return;
     event.stopPropagation();
     setOpen(false);
     toggle.current?.focus();

@@ -263,6 +263,7 @@ export async function readScheduledPull(deps: FollowUpDeps, pull: TrackedPull) {
     if (!rows[0] || (await sparkPaused(client, pull.workspaceId))) return;
     const locked = toTrackedPull(rows[0]);
     if (
+      locked.goalGeneration !== pull.goalGeneration ||
       locked.headSha !== pull.headSha ||
       locked.lastPolledAt?.getTime() !== pull.lastPolledAt?.getTime()
     )

@@ -1,3 +1,4 @@
+import { MAX_PAGES, pages } from '../pr-tracking/pages.ts';
 import { z } from 'zod';
 import type { PrCheckRun, PrChecks, PrFailingCheck, PrReview } from '@spark-outpost/contracts';
 import type { NewFeedback } from '../persistence/pr-watches.ts';
@@ -14,8 +15,7 @@ import { reviewVerdict } from '../tickets/pull-status.ts';
 
 export { SPARK_REPLY_MARKER };
 export const MAX_BODY_CHARS = 4_000;
-const MAX_PAGES = 5;
-export const MAX_REVIEWS = MAX_PAGES * GITHUB_PAGE_SIZE;
+
 const MAX_FAILING_CHECKS = 5;
 const MAX_ANNOTATIONS = 5;
 
@@ -146,25 +146,6 @@ function requestedOf(pull: z.infer<typeof pullSchema>, repo: RepoRef): string[] 
   const people = (pull.requested_reviewers ?? []).map(login);
   const teams = (pull.requested_teams ?? []).map((team) => `${repo.owner}/${team.slug}`);
   return [...people, ...teams].map((name) => name.toLowerCase());
-}
-
-async function pages<T>(
-  connection: GitHubConnection,
-  path: string,
-  schema: z.ZodType<T>,
-  action: string,
-): Promise<T[]> {
-  const all: T[] = [];
-  for (let page = 1; page <= MAX_PAGES; page += 1) {
-    const list = await connection.get(
-      `${path}?per_page=${GITHUB_PAGE_SIZE}&page=${page}`,
-      z.array(schema),
-      action,
-    );
-    all.push(...list);
-    if (list.length < GITHUB_PAGE_SIZE) break;
-  }
-  return all;
 }
 
 async function checkRunPages(

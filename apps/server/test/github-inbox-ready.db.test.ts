@@ -185,6 +185,22 @@ describe('ready to merge on the Reviews page', () => {
 
 it('applies a repository score to own PRs even without a chat', async () => {
   pull(51);
+  pull(52, {
+    reviews: [
+      ...Array.from({ length: 100 }, (_, i) => ({
+        user: { login: 'reviewer' + i },
+        state: 'COMMENTED',
+        commit_id: SHA,
+      })),
+      { user: { login: 'judge[bot]' }, state: 'COMMENTED', commit_id: SHA, body: 'Score: 5/5' },
+    ],
+  });
+  pull(53, {
+    reviews: [
+      { user: { login: 'judge[bot]' }, state: 'COMMENTED', commit_id: SHA, body: 'Score: 4/5' },
+    ],
+  });
+  expect(itemOf(await inbox(), 53)?.group).toBe('ready_to_merge');
   await request(app)
     .patch('/api/profile')
     .set(LOCAL_HEADERS)
@@ -197,7 +213,11 @@ it('applies a repository score to own PRs even without a chat', async () => {
       },
     })
     .expect(200);
-  expect(itemOf(await inbox(), 51)).toMatchObject({
+  const read = await request(app).get('/api/github/inbox').set(LOCAL_HEADERS).expect(200);
+  const fresh = githubInboxSchema.parse(read.body);
+  expect(itemOf(fresh, 52)?.group).toBe('ready_to_merge');
+  expect(itemOf(fresh, 53)?.ready?.score?.actual).toBe(4);
+  expect(itemOf(fresh, 51)).toMatchObject({
     group: 'waiting',
     ready: { blockers: ['score'], score: { actual: null } },
   });

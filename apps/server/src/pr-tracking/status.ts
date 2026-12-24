@@ -1,5 +1,4 @@
 import { goalStatus } from '../pr-follow-up/goals.ts';
-import { GITHUB_PAGE_SIZE } from '../ship/github/pull-reads.ts';
 import type { PrFollowUpSettings } from '../persistence/pr-settings.ts';
 import type { PrPollProblem } from '@spark-outpost/contracts';
 import type { TrackedPull } from '../persistence/tracked-pulls.ts';
@@ -118,7 +117,7 @@ export async function trackOpenPull(
     checks: checks.state,
     failingChecks: checks.failingChecks,
     details: {
-      goal: goalStatus(settings, seen, discussion.reviews, mergeState, GITHUB_PAGE_SIZE),
+      goal: goalStatus(settings, seen, discussion.reviews, mergeState),
       checkRuns: checks.checkRuns,
       ...(await discussionDetails(connection, repoOf(seen), seen.number, discussion)),
     },

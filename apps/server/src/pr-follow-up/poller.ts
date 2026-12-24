@@ -40,13 +40,7 @@ import { syncPullTickets, syncsTickets } from '../tickets/ship-sync.ts';
 import type { JevAccess } from '../advisor/jev-calls.ts';
 import type { GitHubConnection } from '../ship/github/connection.ts';
 import { connectTo, nowOf, type FollowUpDeps } from './deps.ts';
-import {
-  MAX_REVIEWS,
-  readChecks,
-  readComments,
-  type PullFacts,
-  type ReviewEntry,
-} from './gather.ts';
+import { readChecks, readComments, type PullFacts, type ReviewEntry } from './gather.ts';
 import { afterDecision, finishRound, startRound, type PullBranch } from './round.ts';
 import {
   BUSY_INTERVAL_SECONDS,
@@ -113,7 +107,7 @@ async function ingest(
   const resolved = await threadResolution(connection, repo, watch.number, comments.discussion);
   watch.review = comments.review;
   watch.details = {
-    goal: goalStatus(settings, watch, comments.reviews, facts.mergeState, MAX_REVIEWS),
+    goal: goalStatus(settings, watch, comments.reviews, facts.mergeState),
     checkRuns: checks.checkRuns,
     ...detailsOf(comments.discussion, resolved),
   };
@@ -337,7 +331,7 @@ async function poll(deps: FollowUpDeps, pull: TrackedPull): Promise<Polled> {
     next = failed(pull, error);
   }
   if (!next.details.goal && (next.lastError || busy(pull))) {
-    next.details = { ...next.details, goal: goalStatus(settings, next, [], null, MAX_REVIEWS) };
+    next.details = { ...next.details, goal: goalStatus(settings, next, [], null) };
   }
   if (busy(pull) && next.details.goal && !busy(next)) {
     next.details = { ...next.details, goal: { ...next.details.goal, pending: true } };
