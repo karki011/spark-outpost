@@ -147,7 +147,7 @@ export async function adoptedBranchAt(db: Queryable, path: string): Promise<stri
   return record?.ownsBranch && record.adopted?.pushes ? record.branch : null;
 }
 
-export async function chatHadBranch(
+export async function otherChatOwnsBranch(
   db: Queryable,
   conversationId: string,
   repoRoot: string,
@@ -155,7 +155,7 @@ export async function chatHadBranch(
 ): Promise<boolean> {
   const { rowCount } = await db.query(
     `SELECT 1 FROM chat_worktrees
-     WHERE conversation_id = $1 AND repo_root = $2 AND branch = $3 AND owns_branch LIMIT 1`,
+     WHERE conversation_id <> $1 AND repo_root = $2 AND branch = $3 AND owns_branch LIMIT 1`,
     [conversationId, repoRoot, branch],
   );
   return (rowCount ?? 0) > 0;
