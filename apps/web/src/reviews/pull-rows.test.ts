@@ -106,13 +106,13 @@ describe('searching both tabs', () => {
 
   it('matches title, number, author and repository across both tabs', () => {
     expect(labels(searchGroups(review, mine, queryTerms('token')))).toEqual([
-      ['To review', [1]],
-      ['Your pull requests', [3]],
+      ['Inbox', [1]],
+      ['My PRs', [3]],
     ]);
-    expect(labels(searchGroups(review, mine, queryTerms('#77')))).toEqual([['To review', [77]]]);
-    expect(labels(searchGroups(review, mine, queryTerms('TOMAS')))).toEqual([['To review', [2]]]);
+    expect(labels(searchGroups(review, mine, queryTerms('#77')))).toEqual([['Inbox', [77]]]);
+    expect(labels(searchGroups(review, mine, queryTerms('TOMAS')))).toEqual([['Inbox', [2]]]);
     expect(labels(searchGroups(review, mine, queryTerms('atlas-ui focus')))).toEqual([
-      ['To review', [77]],
+      ['Inbox', [77]],
     ]);
     expect(searchGroups(review, mine, queryTerms('nothing-like-this'))).toEqual([]);
   });

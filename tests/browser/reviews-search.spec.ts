@@ -22,10 +22,10 @@ test('typing filters both tabs by title, number, author and repository', async (
     '2 results for “token”',
   );
   const results = main.getByRole('region', { name: 'Search results' });
-  await expect(results.getByRole('region', { name: 'To review' })).toContainText(
+  await expect(results.getByRole('region', { name: 'Inbox' })).toContainText(
     'Rotate refresh tokens',
   );
-  await expect(results.getByRole('region', { name: 'Your pull requests' })).toContainText(
+  await expect(results.getByRole('region', { name: 'My PRs' })).toContainText(
     'Move billing tokens',
   );
   await expect(rowOf(page, 'Rotate refresh tokens').locator('strong')).toHaveText('token');

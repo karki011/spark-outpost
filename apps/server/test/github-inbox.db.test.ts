@@ -372,7 +372,17 @@ it('keeps a warm inbox without an open page and coalesces hints after closure', 
       { secrets, fetch, githubApiUrl: github.url },
     );
     const count = searches();
-    await request(cold).get('/api/github/inbox?local=1').set(LOCAL_HEADERS).expect(200);
+    await markInboxSeen(t.db, t.workspaceId, 'acme/widgets#1', SHA);
+    const local = await request(cold)
+      .get('/api/github/inbox?local=1')
+      .set(LOCAL_HEADERS)
+      .expect(200);
+    expect(local.body.items[0]).toMatchObject({
+      unseen: false,
+      updatedSinceSeen: false,
+      bodyPreview: '',
+    });
+    expect(local.body.items[0]).not.toHaveProperty('host');
     expect(searches()).toBe(count);
     await request(cold)
       .get('/api/github/inbox/details')

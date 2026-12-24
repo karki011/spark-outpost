@@ -3,16 +3,16 @@ title: Ready to merge
 section: Camps and shipping
 type: reference
 order: 782
-summary: The Reviews page's list of finished pull requests, why each is ready, and what an almost ready one waits on.
+summary: The GitHub page's list of finished pull requests, why each is ready, and what an almost ready one waits on.
 ---
 
-**Ready to merge** on the [Reviews page](reviews-page.md) is one list of every finished pull request. You merge on GitHub: Spark never merges and shows no merge button. Mac app only.
+**Ready to merge** on the [GitHub page](reviews-page.md) is one list of every finished pull request. You merge on GitHub: Spark never merges and shows no merge button. Mac app only.
 
 ## Open the list
 
 | From                  | Select                             |
 | --------------------- | ---------------------------------- |
-| The Reviews page      | **Your pull requests**             |
+| The GitHub page       | **My PRs**                         |
 | Home                  | **N pull requests ready to merge** |
 | A chat's clean PR row | **See all ready**                  |
 

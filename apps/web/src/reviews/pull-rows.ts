@@ -145,10 +145,7 @@ export function searchGroups(
 ): RowGroup[] {
   const found = (groups: readonly RowGroup[]) =>
     groups.flatMap((entry) => entry.rows).filter((row) => matches(row, terms));
-  return [
-    ...group('review', 'To review', found(review)),
-    ...group('mine', 'Your pull requests', found(mine)),
-  ];
+  return [...group('review', 'Inbox', found(review)), ...group('mine', 'My PRs', found(mine))];
 }
 
 export function resultsLine(count: number): string {

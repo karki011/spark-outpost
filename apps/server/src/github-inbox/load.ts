@@ -303,9 +303,9 @@ const pullAddress = (pull: Pick<HostedPull, 'host' | 'repo' | 'number'>) => {
   return { host: pull.host, owner, repo, number: pull.number };
 };
 
-async function decorate(
+export async function decorate(
   deps: GitHubDeps,
-  snapshot: Snapshot,
+  snapshot: Pick<Snapshot, 'pulls' | 'repoIds'>,
   linked: readonly LinkedRepo[],
 ): Promise<GithubInboxItem[]> {
   const keysOf = new Map(snapshot.pulls.map((pull) => [pull.id, keysIn(pull.headRef, pull.title)]));
@@ -417,7 +417,17 @@ export async function currentInboxPull(
 }
 
 export async function localInboxScope(deps: GitHubDeps, cli: string | null) {
-  return (await inboxScope(deps, true, cli)).key;
+  return inboxScope(deps, true, cli);
+}
+
+export function storedItems(deps: GitHubDeps, inbox: GithubInbox) {
+  const snapshot = cacheFor(deps.db).get(inbox.windowDays);
+  if (!snapshot || snapshot.fetchedAt !== inbox.fetchedAt) return null;
+  return snapshot.pulls.map((pull) => ({
+    ...pull,
+    bodyPreview: '',
+    repoId: snapshot.repoIds.get(repoKey(pull.host, pull.repo)) ?? null,
+  }));
 }
 
 export function liveInboxScope(deps: GitHubDeps, days: GithubInboxWindowDays) {
@@ -430,7 +440,7 @@ export async function loadGithubInbox(
   const windowDays = await inboxWindowDays(deps.db, deps.workspaceId);
   const cache = cacheFor(deps.db);
   const prior = cache.get(windowDays);
-  const reach = await gitHubReachability(deps).catch(() => ({ saved: false, ghLogin: null }));
+  const reach = await gitHubReachability(deps);
   if (!reach.saved && reach.ghLogin === null) {
     return { connected: false, login: null, windowDays, fetchedAt: null, items: [], problems: [] };
   }

@@ -123,7 +123,7 @@ export function PullList({ groups, openId, terms, query, now, empty, onOpen }: P
             {!searching && group.rows.length > 3 && (
               <button
                 type="button"
-                className="rv-expand"
+                className="btn xs rv-expand"
                 aria-expanded={expanded.includes(group.key)}
                 onClick={() =>
                   setExpanded((current) =>

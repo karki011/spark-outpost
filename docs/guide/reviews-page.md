@@ -8,7 +8,7 @@ summary: See pull requests waiting for your review and your own, search or paste
 
 About 2 minutes. Mac app only.
 
-[Connect GitHub](tickets-and-github.md#connect-github), then choose **Search & commands → GitHub**. Spark checks in the background even when you leave GitHub.
+[Connect GitHub](tickets-and-github.md#connect-github), then choose **Search & commands → GitHub**. Spark checks every two minutes, even when you leave GitHub. With the gateway enabled, Spark groups updates for three seconds and checks at most once more per minute.
 
 ## Find a pull request
 

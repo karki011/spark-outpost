@@ -191,6 +191,24 @@ describe('a review from a pasted link', () => {
     ]);
   });
 
+  it('keeps a completed manual review accessible during and after a failed retry', async () => {
+    const run = await startLinked('github.com/tessellate/atlas-ui/pull/7');
+    await finish(run, 'No findings.\nResult: done');
+    await world.t.db.query("UPDATE github_reviews SET source='manual' WHERE id=$1", [run.id]);
+    const retry = await send(world, 'post', '/api/github/reviews', {
+      pull: 'tessellate/atlas-ui#7',
+    }).expect(201);
+    for (const state of ['queued', 'failed']) {
+      if (state === 'failed')
+        await world.t.db.query(
+          "UPDATE github_reviews SET state='failed', finished_at=now() WHERE id=$1",
+          [retry.body.id],
+        );
+      const listed = await send(world, 'get', '/api/github/reviews/linked').expect(200);
+      expect(listed.body.pulls).toMatchObject([{ id: 'tessellate/atlas-ui#7', review: { state } }]);
+    }
+  });
+
   it('names the linked project of a pasted link’s repository, and none when no project has it', async () => {
     addPull(world, 1);
     await startLinked('https://github.com/acme/widgets/pull/1');

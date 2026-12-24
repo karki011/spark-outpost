@@ -223,7 +223,6 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  padding: 5px;
 }
 .rv-expand:hover {
   color: var(--accent);
