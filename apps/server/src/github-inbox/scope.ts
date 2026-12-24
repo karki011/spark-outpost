@@ -5,7 +5,7 @@ import { appConnection } from '../persistence/github-app.ts';
 import {
   accountConnection,
   connectionsFor,
-  cachedGhConnection,
+  ghLoggedIn,
   type GitHubDeps,
   gitHubReachability,
 } from '../ship/github/access.ts';
@@ -43,9 +43,7 @@ export async function reviewConnections(
   const account = await accountConnection(deps).catch(() => null);
   if (account && !byHost.has(account.host)) {
     const cli =
-      account.method === 'token'
-        ? await cachedGhConnection(deps, account.host).catch(() => null)
-        : null;
+      account.method === 'token' ? await ghLoggedIn(deps, account.host).catch(() => null) : null;
     byHost.set(account.host, cli ? [account, cli] : [account]);
   }
   return byHost;

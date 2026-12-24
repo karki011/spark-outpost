@@ -44,7 +44,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 In **Settings → GitHub → Follow-up goals**, enter `owner/repository`. Choose a listed bot’s minimum score or a round limit. Override either from the chat’s PR row.
 
-Only a labelled score like **Score: 5/5** in a review on the latest commit counts. At the goal or limit, expand the chat summary to see what remains.
+Only a labelled score like **Score: 5/5** in a review on the latest commit counts. When ready, capped or stopped below the goal, expand the summary for details.
 
 ## Limits
 

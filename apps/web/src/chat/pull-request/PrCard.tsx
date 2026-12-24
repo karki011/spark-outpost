@@ -62,8 +62,20 @@ function PrRow(props: PrRowProps) {
   );
 }
 
-function PrRowItem({ watch, repo, nested = false, context, onDismiss, onOpenLinks }: PrRowProps) {
+const closingKey = (watch: PrWatch) =>
+  watch.id + ':closing:' + watch.headSha + ':' + watch.closing?.ready;
+
+function PrRowItem({
+  watch,
+  dismissed,
+  repo,
+  nested = false,
+  context,
+  onDismiss,
+  onOpenLinks,
+}: PrRowProps) {
   const state = pullState(watch);
+  const showClean = watch.clean && (!watch.closing || dismissed.has(closingKey(watch)));
   const lines = lineChange(watch);
   const refresh = usePullRefresh(watch);
   const indicator = watchIndicator(watch, context.contextFor(watch.roundRunId));
@@ -107,8 +119,8 @@ function PrRowItem({ watch, repo, nested = false, context, onDismiss, onOpenLink
         </>
       }
       note={refresh.problem}
-      status={watch.clean && !watch.closing ? CLEAN_LINE : null}
-      statusAction={watch.clean ? <ReadyListLink /> : null}
+      status={showClean ? CLEAN_LINE : null}
+      statusAction={showClean ? <ReadyListLink /> : null}
       trailing={
         <>
           <RefreshPullButton number={watch.number} refresh={refresh} />
@@ -162,7 +174,7 @@ export function PrCard({ conversationId, onOpenLinks }: PrCardProps) {
   return (
     <>
       {shown.map((w) => {
-        const key = w.id + ':closing:' + w.headSha + ':' + w.closing?.ready;
+        const key = closingKey(w);
         return w.closing && !dismissed.has(key) ? (
           <PullClosing key={key} watch={w} onDismiss={() => dismiss(key)} />
         ) : null;

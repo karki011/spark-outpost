@@ -76,7 +76,7 @@ export async function saveGoal(
    WHERE workspace_id=$1 RETURNING pr_goals
  ), affected AS (
    SELECT id,lower(host||'/'||owner||'/'||repo) AS slug,number FROM pr_watches
-   WHERE workspace_id=$1 AND pr_state='open'
+   WHERE workspace_id=$1 AND pr_state IN ('open','closed')
  )
  UPDATE pr_watches w SET goal_generation=w.goal_generation+1,clean_since=NULL,clean_head_sha=NULL,details=w.details-'goal',
     next_poll_at=now(),updated_at=now()

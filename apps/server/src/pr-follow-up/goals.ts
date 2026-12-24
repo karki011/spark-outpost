@@ -17,6 +17,7 @@ import { noteKind } from './prompt.ts';
 export function scoreOf(body: string) {
   const score = body
     .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/^(?: {4}| {0,3}\t).*$/gm, '')
     .replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|(?![\s\S]))/gm, '')
     .replace(/<\/?(?:b|strong|h[1-6])>/gi, '')
     .match(
@@ -94,7 +95,9 @@ export function closing(pull: TrackedPull, items: StoredFeedback[]): PrWatch['cl
   )
     return;
   const ready = !!pull.cleanSince && pull.cleanHeadSha === pull.headSha;
-  if (!ready && !atCap(pull)) return;
+  const capped = atCap(pull);
+  const quietMiss = pull.quietHead !== null && goal.score && !scoreMet(goal.score);
+  if (!ready && !capped && !quietMiss) return;
   const fixed: string[] = [],
     pushedBack: string[] = [],
     remaining: string[] = [];
@@ -119,5 +122,5 @@ export function closing(pull: TrackedPull, items: StoredFeedback[]): PrWatch['cl
     if (b === 'score' && goal.score && !scoreMet(goal.score)) return scoreLabel(goal.score);
     return reasons[b];
   });
-  return { ready, reasons: why, fixed, pushedBack, remaining };
+  return { ready, capped, reasons: why, fixed, pushedBack, remaining };
 }

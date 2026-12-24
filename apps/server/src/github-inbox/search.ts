@@ -401,9 +401,17 @@ async function completeScores(
   let paused = false;
   async function worker() {
     for (const pull of queue) {
-      if (!pull.moreReviews) continue;
       const required = goalFor(goals, connection.host + '/' + pull.repo, pull.number)?.score;
       if (!required || pull.scores?.[required.bot] !== undefined) continue;
+      if (
+        !pull.moreReviews &&
+        !pull.reviews.some(
+          ({ login }) =>
+            login.toLowerCase() === required.bot.replace(/\[bot\]$/, '') ||
+            login.toLowerCase() === required.bot,
+        )
+      )
+        continue;
       const [owner, name] = pull.repo.split('/');
       if (!owner || !name || !safeRepo({ owner, name })) continue;
       const key = [

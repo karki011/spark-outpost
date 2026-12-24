@@ -7,6 +7,8 @@ describe('score evidence', () => {
     expect(scoreOf('### **Confidence Score:** 5/5')).toBe(5);
     expect(scoreOf('> Score: 5/5\n<!-- Score: 5/5 -->\n5/5 checks passed')).toBeNull();
     expect(scoreOf('```\nScore: 5/5\n```\nScore: 4/5.')).toBe(4);
+    expect(scoreOf('Example:\n\n    Score: 5/5\n\nScore: 4/5')).toBe(4);
+    expect(scoreOf('\tScore: 5/5')).toBeNull();
     expect(scoreOf('Score: 5/50')).toBeNull();
     expect(scoreLabel({ actual: 5, minimum: 5, bot: 'judge' })).toBe('judge 5/5 · goal met');
   });

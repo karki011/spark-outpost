@@ -217,6 +217,26 @@ describe('PR goals', { timeout: 60_000 }, () => {
       );
     },
   );
+  it('invalidates an in-flight poll of a closed PR that reopens under a new goal', async () => {
+    green();
+    await t.db.query("UPDATE pr_watches SET pr_state='closed',phase='done' WHERE id=$1", [
+      pull.watch.id,
+    ]);
+    const closed = await current(t, pull.watch);
+    await updateProfile(t.db, t.workspaceId, {
+      prFollowUpBots: [rabbit.login],
+      prGoalEdit: { target, goal: { score, cap: null } },
+    });
+    const reopened = await savePull(t.db, {
+      ...closed,
+      prState: 'open',
+      phase: 'watching',
+      cleanSince: new Date(),
+      cleanHeadSha: pull.sha,
+    });
+    expect(reopened.goalGeneration).not.toBe(closed.goalGeneration);
+    expect(reopened.cleanSince).toBeNull();
+  });
   it('rejects stale results and reads later reviews in a scheduled check', async () => {
     green();
     const before = await poll();
@@ -275,6 +295,12 @@ describe('PR goals', { timeout: 60_000 }, () => {
     const low = await watchView(t.db, await current(t, pull.watch));
     expect(low).toMatchObject({ clean: false, score: { ...score, actual: 4 } });
     expect(low.closing).toBeUndefined();
+    const quiet = await watchView(t.db, { ...(await current(t, pull.watch)), quietHead: pull.sha });
+    expect(quiet.closing).toMatchObject({
+      ready: false,
+      capped: false,
+      reasons: [expect.stringContaining('4/5')],
+    });
     fake.pull.reviews.push(review(5, 5));
     await poll();
     const ready = await watchView(t.db, await current(t, pull.watch));

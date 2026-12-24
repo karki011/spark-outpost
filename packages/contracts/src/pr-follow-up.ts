@@ -150,6 +150,7 @@ export const prWatchSchema = z.object({
   closing: z
     .object({
       ready: z.boolean(),
+      capped: z.boolean().optional(),
       reasons: z.array(z.string()),
       fixed: z.array(z.string()),
       pushedBack: z.array(z.string()),

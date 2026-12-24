@@ -198,4 +198,12 @@ test('a repository goal can be replaced for one PR and restored', async ({ page 
   await page.getByRole('button', { name: 'Use repository goal' }).click();
   await reset;
   await expect(page.getByLabel('Round limit')).toHaveValue('3');
+  const same = saved(page);
+  await page.getByRole('button', { name: 'Save goal' }).click();
+  await same;
+  const restore = saved(page);
+  await page.getByRole('button', { name: 'Use repository goal' }).click();
+  await restore;
+  await expect(page.getByLabel('Round limit')).toHaveValue('3');
+  await expect(page.getByRole('button', { name: 'Minimum score' })).toBeVisible();
 });

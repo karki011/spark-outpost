@@ -306,6 +306,33 @@ it('requests review text only for score goals on my PRs, keeping only head score
   expect(parseInboxPage(page([], [pull]), 'mine').pulls[0]?.scores).toEqual({ 'current[bot]': 4 });
 });
 
+it('recovers a current-head score hidden by a delayed review of an older commit', async () => {
+  const bot = 'judge[bot]';
+  const goals = { 'github.com/acme/widgets': { score: { bot, minimum: 5 }, cap: null } };
+  const old = {
+    state: 'COMMENTED',
+    author: { login: 'judge', __typename: 'Bot' },
+    commit: { oid: 'b'.repeat(40) },
+    body: 'Score: 2/5',
+  };
+  const pull = node({ latestReviews: { nodes: [old], pageInfo: { hasNextPage: false } } });
+  const connection = restConnection('token', 'github.com', async (_, path) => {
+    const reviews = [HEAD, old.commit.oid].map((commit_id) => ({
+      state: 'COMMENTED',
+      user: { login: bot },
+      commit_id,
+      body: commit_id === HEAD ? 'Score: 5/5' : old.body,
+    }));
+    return {
+      status: 200,
+      data: path === '/graphql' ? page([], [pull]) : reviews,
+      header: () => null,
+    };
+  });
+  const result = await search(connection, () => '', 'mine', goals, new Map());
+  expect(result.pulls[0]?.scores?.[bot]).toBe(5);
+});
+
 it('isolates failed review reads, bounds parallel lookups and reuses results within a refresh', async () => {
   const mine = Array.from({ length: 10 }, (_, i) =>
     node({

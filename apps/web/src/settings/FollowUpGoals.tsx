@@ -114,8 +114,10 @@ function GoalForm({ profile, target, initial, disabled }: FormProps) {
             onClick={() => {
               setProblem('');
               setSubmitted(false);
-              setBot('');
-              setCap('');
+              if (!target.includes('#')) {
+                setBot('');
+                setCap('');
+              }
               setting.set({ target, goal: null });
             }}
           >
@@ -207,7 +209,7 @@ export function PullGoal({ watch, profile }: { watch: PrWatch; profile: Profile 
       <summary>Follow-up goal · {describeGoal(initial)}</summary>
       {!remote && (
         <GoalForm
-          key={target + JSON.stringify(initial)}
+          key={JSON.stringify([target, initial, !!profile.prGoals?.[target]])}
           profile={profile}
           target={target}
           initial={initial}
