@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -96,8 +97,8 @@ describe('the worktree of a chat', { timeout: 60_000 }, () => {
       conversationId,
       earlier,
     ]);
-    const { repoRoot } = await chatCopy(conversationId);
-    const request = { prefix: 'spark', title: 'Tidy', root: repoRoot, local: [earlier] };
+    const { projectId } = await chatCopy(conversationId);
+    const request = { prefix: 'spark', title: 'Tidy', projectId, local: [earlier] };
     expect(await chatBranchName(t.db, { ...request, conversationId })).toBe(earlier);
     const other = `${conversationId.slice(0, 8)}-0000-7000-8000-0000c07d55aa`;
     expect(await chatBranchName(t.db, { ...request, conversationId: other })).toBe(
@@ -115,25 +116,29 @@ describe('the worktree of a chat', { timeout: 60_000 }, () => {
   it('finds its earlier branch after the project moved, unless another chat works on it', async () => {
     const [mine, theirs] = [await build('#first'), await build('#second')];
     const { conversationId } = mine;
+    const { projectId } = await chatCopy(conversationId);
     const earlier = earlierShipBranchName('spark', 'Tidy', conversationId);
     await t.db.query(
       `UPDATE chat_worktrees SET branch = $2, repo_root = '/before/the/move', removed_at = now()
        WHERE conversation_id = $1`,
       [conversationId, earlier],
     );
-    const { repoRoot } = await chatCopy(theirs.conversationId);
     const request = {
       prefix: 'spark',
       title: 'Tidy',
       conversationId,
-      root: repoRoot,
+      projectId,
       local: [earlier],
     };
     expect(await chatBranchName(t.db, request)).toBe(earlier);
-    await t.db.query('UPDATE chat_worktrees SET branch = $2 WHERE conversation_id = $1', [
-      theirs.conversationId,
-      earlier,
-    ]);
+    expect(await chatBranchName(t.db, { ...request, projectId: randomUUID() })).toBe(
+      shipBranchName('spark', 'Tidy', conversationId),
+    );
+    await t.db.query(
+      `UPDATE chat_worktrees SET branch = $2, repo_root = '/another/folder'
+       WHERE conversation_id = $1`,
+      [theirs.conversationId, earlier],
+    );
     expect(await chatBranchName(t.db, request)).toBe(
       shipBranchName('spark', 'Tidy', conversationId),
     );

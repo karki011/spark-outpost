@@ -151,7 +151,7 @@ async function plannedSource(
     prefix: deps.branchPrefix,
     title,
     conversationId: target.conversationId,
-    root: target.root,
+    projectId: target.projectId,
     local: branches.local,
   });
   const baseBranch =

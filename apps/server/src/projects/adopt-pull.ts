@@ -161,7 +161,12 @@ async function headSource(
   return { kind: 'remote' as const, branch: plan.branch, ref: `${remote}/${plan.branch}` };
 }
 
-async function basedSource(deps: AdoptDeps, found: Hosted, pull: OpenPull, conversationId: string) {
+async function basedSource(
+  deps: AdoptDeps,
+  found: Hosted,
+  pull: OpenPull,
+  chat: { conversationId: string; projectId: string },
+) {
   await fetchRef(found.root, found.origin.name, `pull/${pull.number}/head`);
   const from = (await git(found.root, ['rev-parse', '--verify', 'FETCH_HEAD^{commit}'])).trim();
   const title = `pr ${pull.number} ${pull.title}`;
@@ -169,8 +174,7 @@ async function basedSource(deps: AdoptDeps, found: Hosted, pull: OpenPull, conve
   const branch = await chatBranchName(deps.db, {
     prefix: deps.branchPrefix,
     title,
-    conversationId,
-    root: found.root,
+    ...chat,
     local,
   });
   if (local.includes(branch)) {
@@ -287,7 +291,10 @@ export async function adoptPull(
     ? { kind: 'existing' as const, branch: pull.pull.head }
     : plan.kind === 'head'
       ? await headSource(found, pull, plan)
-      : await basedSource(deps, found, pull.pull, conversationId);
+      : await basedSource(deps, found, pull.pull, {
+          conversationId,
+          projectId: request.projectId,
+        });
   const record = current
     ? await switchedHere(deps, current, source, pull.pull.base, stay)
     : await newCopy(deps, { conversationId, projectId: request.projectId, root }, source, pull);
