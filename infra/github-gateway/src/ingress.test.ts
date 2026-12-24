@@ -201,3 +201,14 @@ describe('GitHub webhook receiver', () => {
     expect(await response.text()).toBe('');
   });
 });
+
+it('ignores edits to the description and title but wakes on a changed base', async () => {
+  const edit = (changes: object) =>
+    send(webhook('pull_request', { ...example, action: 'edited', changes }));
+  expect(await edit({ body: { from: 'old' } })).toEqual({ status: 204, hints: [] });
+  expect(await edit({ title: { from: 'old' }, body: { from: 'old' } })).toEqual({
+    status: 204,
+    hints: [],
+  });
+  expect((await edit({ base: { ref: 'main' }, body: { from: 'old' } })).status).toBe(202);
+});

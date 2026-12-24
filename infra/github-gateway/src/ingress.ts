@@ -57,6 +57,10 @@ async function readBody(request: Request) {
 }
 
 function targets(event: string | null, payload: Record<string, unknown>) {
+  if (event === 'pull_request' && payload.action === 'edited') {
+    const fields = Object.keys(record(payload.changes));
+    if (fields.length && fields.every((name) => name === 'title' || name === 'body')) return null;
+  }
   switch (event) {
     case 'pull_request':
     case 'pull_request_review':
