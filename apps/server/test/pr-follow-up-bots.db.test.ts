@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { feedbackFor } from '../src/persistence/pr-watches.ts';
+import { startRoundWith } from '../src/pr-follow-up/deps.ts';
 import { savePull } from '../src/persistence/tracked-pulls.ts';
 import { readScheduledPull, checkPullSchedules, editCheck } from '../src/pr-tracking/check-ins.ts';
 import { updateProfile } from '../src/persistence/setup.ts';
@@ -185,6 +186,37 @@ describe('PR goals', { timeout: 60_000 }, () => {
   const green = () => {
     fake.pull.checkRuns = [{ id: 33, name: 'ci', status: 'completed', conclusion: 'success' }];
   };
+  it.each([true, false])(
+    'defers actions if the cap changes during GitHub reads (was capped: %s)',
+    async (capped) => {
+      green();
+      const setCap = (enabled: boolean) =>
+        updateProfile(t.db, t.workspaceId, {
+          prGoalEdit: { target, goal: enabled ? { score: null, cap: 1 } : null },
+        });
+      if (capped) await setCap(true);
+      await t.db.query('UPDATE pr_watches SET rounds=1 WHERE id=$1', [pull.watch.id]);
+      const previous = await current(t, pull.watch);
+      fake.pull.reviewComments = [botComment(20, { login: 'alice' })];
+      const request = fake.request;
+      fake.request = async (...args) => {
+        fake.request = request;
+        await setCap(!capped);
+        return request(...args);
+      };
+      await poll();
+      expect(rounds).toHaveLength(0);
+      expect((await feedbackFor(t.db, pull.watch.id)).map((i) => i.state)).toEqual(['queued']);
+      await expect(
+        startRoundWith(t.db, previous, 'Stale round', { provider: 'fake' }),
+      ).rejects.toThrow('goal changed');
+      await poll();
+      expect(rounds).toHaveLength(capped ? 1 : 0);
+      expect((await feedbackFor(t.db, pull.watch.id))[0]?.state).toBe(
+        capped ? 'in_round' : 'needs_user',
+      );
+    },
+  );
   it('rejects stale results and reads later reviews in a scheduled check', async () => {
     green();
     const before = await poll();

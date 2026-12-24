@@ -4,6 +4,7 @@ import { sendInTransaction, type RunTarget } from '../persistence/conversations.
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { isSettledThread } from '../persistence/thread-settle.ts';
+import { requireCurrentGoal } from '../persistence/pr-settings.ts';
 import type { Watch } from '../persistence/pr-watches.ts';
 import { lockChat } from '../persistence/task-asks.ts';
 import { connectionFor, type GitHubDeps } from '../ship/github/access.ts';
@@ -46,13 +47,14 @@ export function roundResumeKey(watchId: string): string {
 
 export async function startRoundWith(
   db: Db,
-  watch: Pick<Watch, 'id' | 'conversationId'>,
+  watch: Pick<Watch, 'id' | 'conversationId' | 'goalGeneration'>,
   content: string,
   target: RunTarget,
 ): Promise<string> {
   return withTransaction(db, async (client) => {
     await lockChat(client, watch.conversationId);
     if (await isSettledThread(client, watch.conversationId)) throw new Error(SETTLED_LINE);
+    if (watch.goalGeneration !== undefined) await requireCurrentGoal(client, watch);
     const sent = await sendInTransaction(
       client,
       watch.conversationId,
@@ -79,8 +81,8 @@ export async function sendRoundMessage(db: Db, watch: Watch, content: string): P
   return startRoundWith(db, watch, content, { ...target, level });
 }
 
-export function startRoundRun(deps: FollowUpDeps, watch: Watch, content: string) {
-  return deps.startRound
-    ? deps.startRound(watch, content)
-    : sendRoundMessage(deps.db, watch, content);
+export async function startRoundRun(deps: FollowUpDeps, watch: Watch, content: string) {
+  if (!deps.startRound) return sendRoundMessage(deps.db, watch, content);
+  await requireCurrentGoal(deps.db, watch);
+  return deps.startRound(watch, content);
 }

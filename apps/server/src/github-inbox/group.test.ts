@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inboxReadiness } from './ready.ts';
 import { inboxPull, inboxPulls, seenFlags } from './group.ts';
 import type { FoundPull } from './search.ts';
 
@@ -212,4 +213,22 @@ describe('seen flags', () => {
       updatedSinceSeen: true,
     });
   });
+});
+
+it('never blocks review requests or previously reviewed work by another author on my score goal', () => {
+  const settings = {
+    enabled: true,
+    fixChecks: true,
+    handleReviews: true,
+    reply: true,
+    ask: false,
+    bots: new Set(['judge']),
+    goals: { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } },
+  };
+  for (const part of [{ reviewRequested: true }, { reviewedByViewer: true }]) {
+    const pull = inboxPull(found({ ...part, author: 'alice', moreReviews: true }), ME)!;
+    expect(
+      inboxReadiness({ ...pull, host: 'github.com' }, undefined, settings, new Map()),
+    ).toBeNull();
+  }
 });
