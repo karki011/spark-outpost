@@ -199,3 +199,14 @@ it('counts nested find and direct discards independently, even with multiple sea
   const saved = await saveBeforeDiscard(commandRequest(chat, command));
   expect(saved.map((v) => v.root)).toEqual([root]);
 });
+
+it('blocks an unmatched discard even when quoted substitution hides it from the command tree', async () => {
+  const prefix = 'echo "$(pwd)" && ';
+  const discard = 'git -C "' + root + '" restore .';
+  for (const cmd of [discard, 'find . -exec ' + discard + ' \\;']) {
+    await expect(saveBeforeDiscard(commandRequest(chat, prefix + cmd))).rejects.toThrow(
+      'Unknown discard scope',
+    );
+  }
+  expect(await saveBeforeDiscard(commandRequest(chat, prefix + 'git status'))).toEqual([]);
+});

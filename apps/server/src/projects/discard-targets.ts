@@ -39,7 +39,7 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     const sub = gitSubcommand(argumentWords(tree, program).slice(1));
     return sub && discards(sub.name, sub.rest);
   });
-  if (!expected.length) return [];
+  if (!expected.length && !/clean|restore|checkout|reset|stash/.test(script)) return [];
   const expectedNested = expected.filter((program) => fromFind.has(program)).length;
   const nested = new Set<Target>();
   const targets: Target[] = [];
