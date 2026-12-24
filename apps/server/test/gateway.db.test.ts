@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { createConversation } from '../src/persistence/conversations.ts';
 import { startGithubGateway } from '../src/pr-tracking/gateway.ts';
+import { guarded, forgetGuard } from '../src/ship/github/guard.ts';
 import { createTestDb } from './support.ts';
 
 it('reconciles only eligible watches, batches related events, rejects replays and reconnects', async () => {
@@ -82,6 +83,24 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     socket.send(JSON.stringify({ ...one, numbers: [9999], delivery: 'd'.repeat(64) }));
     await expect.poll(() => hints.length).toBeGreaterThan(0);
     expect(await due()).toEqual([]);
+    const key = { workspaceId, host: 'github.com', method: 'app' as const };
+    const headers: Record<string, string> = {
+      'x-ratelimit-remaining': '1',
+      'x-ratelimit-limit': '100',
+      'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 300),
+    };
+    await guarded(
+      async () => ({ status: 200, data: null, header: (name) => headers[name] ?? null }),
+      key,
+      Date.now,
+    )('GET', '/user');
+    try {
+      socket.send(JSON.stringify({ ...one, delivery: 'f'.repeat(64) }));
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      expect(await due()).toEqual([]);
+    } finally {
+      forgetGuard(key);
+    }
     socket.close();
     await expect.poll(due, { timeout: 6000 }).toEqual([1, 2, 3]);
   } finally {
