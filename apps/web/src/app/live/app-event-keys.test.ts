@@ -313,3 +313,14 @@ describe('app event invalidation', () => {
     ).toEqual([{ queryKey: ['spark-pause'], exact: true }]);
   });
 });
+
+it('waits for reconciliation before updating only the GitHub inbox and review queries', () => {
+  expect(mergeInvalidations([event('github_hint', null)])).toEqual([]);
+  expect(mergeInvalidations([event('github_inbox', null)])).toEqual([
+    { queryKey: ['github', 'inbox'] },
+    { queryKey: ['github', 'reviews-linked'] },
+    { queryKey: ['github', 'reviews'] },
+  ]);
+  expect(isLiveQueryKey(['github', 'inbox'])).toBe(true);
+  expect(isLiveQueryKey(['github', 'details'])).toBe(false);
+});

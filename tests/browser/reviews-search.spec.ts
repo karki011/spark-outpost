@@ -22,10 +22,10 @@ test('typing filters both tabs by title, number, author and repository', async (
     '2 results for “token”',
   );
   const results = main.getByRole('region', { name: 'Search results' });
-  await expect(results.getByRole('region', { name: 'To review' })).toContainText(
+  await expect(results.getByRole('region', { name: 'Inbox' })).toContainText(
     'Rotate refresh tokens',
   );
-  await expect(results.getByRole('region', { name: 'Your pull requests' })).toContainText(
+  await expect(results.getByRole('region', { name: 'My PRs' })).toContainText(
     'Move billing tokens',
   );
   await expect(rowOf(page, 'Rotate refresh tokens').locator('strong')).toHaveText('token');
@@ -78,7 +78,7 @@ test('a pasted pull request link is reviewed and listed under Reviewed from a li
     .toEqual([{ link: 'https://github.com/tessellate/atlas-ui/pull/77' }]);
   await expect(field).toHaveValue('');
   const linked = main
-    .getByRole('region', { name: 'To review' })
+    .getByRole('region', { name: 'Inbox' })
     .getByRole('region', { name: 'Reviewed from a link' });
   const row = linked.locator('.rv-row[data-id]');
   await expect(row).toContainText('Keyboard focus ring on map pins');

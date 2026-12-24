@@ -240,7 +240,7 @@ export async function linkedPulls(
             COALESCE(g.pull_host, l.pull_host) AS pull_host
      FROM (SELECT DISTINCT ON (pull_key) pull_key, pull_title, pull_author, pull_url, pull_host
            FROM github_reviews
-           WHERE workspace_id = $1 AND source = 'link' AND requested_at > $2
+           WHERE workspace_id = $1 AND (source = 'link' OR (state='done' AND pull_url IS NOT NULL)) AND requested_at > $2
            ORDER BY pull_key, requested_at DESC) l
      JOIN LATERAL (SELECT ${LATEST_COLUMNS}, pull_id, pull_host, requested_at FROM github_reviews
                    WHERE workspace_id = $1 AND pull_key = l.pull_key

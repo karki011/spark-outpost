@@ -9,7 +9,7 @@ import {
   toReviewGroups,
   type ReviewsTab,
 } from './pull-rows.ts';
-import { filterQueue, focusQueue } from './review-queue.ts';
+import { filterQueue, inboxSections } from './review-queue.ts';
 
 export function useReviewQueue(
   items: GithubInboxItem[] | undefined,
@@ -20,19 +20,12 @@ export function useReviewQueue(
 ) {
   const reviewGroups = useMemo(() => toReviewGroups(items ?? [], linked ?? []), [items, linked]);
   const ownGroups = useMemo(() => mineGroups(items ?? []), [items]);
-  const focus = useMemo(() => focusQueue(reviewGroups, ownGroups), [reviewGroups, ownGroups]);
+  const sections = useMemo(() => inboxSections(reviewGroups, ownGroups), [reviewGroups, ownGroups]);
   const terms = useMemo(() => queryTerms(query), [query]);
   const searching = terms.length > 0;
   const groups = useMemo(
-    () =>
-      searching
-        ? searchGroups(reviewGroups, ownGroups, terms)
-        : tab === 'focus'
-          ? focus
-          : tab === 'mine'
-            ? ownGroups
-            : reviewGroups,
-    [searching, terms, tab, reviewGroups, ownGroups, focus],
+    () => (searching ? searchGroups(reviewGroups, ownGroups, terms) : sections[tab]),
+    [searching, terms, tab, reviewGroups, ownGroups, sections],
   );
   const [filter, setFilter] = useState('all');
   const shown = useMemo(() => filterQueue(groups, filter), [groups, filter]);
@@ -61,9 +54,7 @@ export function useReviewQueue(
     anchor.current = { id: openId, offset: selected.offsetTop };
   }, [openId, shown, compact]);
   return {
-    reviewGroups,
-    ownGroups,
-    focus,
+    sections,
     terms,
     searching,
     groups,

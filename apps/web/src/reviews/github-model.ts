@@ -23,7 +23,9 @@ export function isFresh(item: GithubInboxItem): boolean {
 }
 
 export function hasUpdates(inbox: GithubInbox | undefined): boolean {
-  return Boolean(inbox?.connected && inbox.items.some(isFresh));
+  return Boolean(
+    inbox?.connected && inbox.items.some((item) => !item.authorIsBot && isFresh(item)),
+  );
 }
 
 export function markSeen(

@@ -15,6 +15,7 @@ import { chatResearchBase } from '../chat-files/research-copies.ts';
 import { startArtifactPages } from '../artifacts/origin-server.ts';
 import { shareWiring } from '../artifacts/share-sweep.ts';
 import { scheduleWorkflows } from '../crew-flows/scheduler.ts';
+import { inboxChange, startInboxSync } from '../github-inbox/sync.ts';
 import { reviewRunnerDeps, startReviewRunner } from '../github-inbox/review/runner.ts';
 import { startMorningBrief } from '../digest/morning.ts';
 import { ensureLocalWorkspace } from '../persistence/conversations.ts';
@@ -147,6 +148,7 @@ const endpoints = {
 const loginShell = userLoginShell(config.CLI_LOOKUP_LOGIN_SHELL);
 const githubApp = gitHubAppConfig(config);
 const githubDeps = { db, workspaceId, secrets, endpoints, runCommand, loginShell, githubApp };
+const github = gitHubDepsOf({ ...githubDeps, githubApiUrl: config.GITHUB_API_URL });
 const ship = shipDepsOf({
   ...githubDeps,
   githubApiUrl: config.GITHUB_API_URL,
@@ -154,6 +156,7 @@ const ship = shipDepsOf({
 });
 const chatAsks = askDelivery(db, undefined, { ship });
 const appEvents = new AppEventFeed(undefined, (event) => {
+  if (event.kind === 'github_hint') return inboxSync.wake();
   pushNotifier.changed(event);
   chatAsks.changed(event);
   if (event.kind === 'pull_request') pullRequestChanged(db, workspaceId);
@@ -163,6 +166,13 @@ const appEvents = new AppEventFeed(undefined, (event) => {
     chatPorts?.wake();
   }
 });
+const reviewRunner = config.WORKFLOW_SCHEDULES ? startReviewRunner(reviewRunnerDeps(github)) : null;
+
+const inboxSync = startInboxSync(
+  github,
+  () => appEvents.publish(inboxChange),
+  () => reviewRunner?.nudge(),
+);
 const appEventListener = await listenForAppEvents(config.DATABASE_URL, appEvents);
 const fake = config.AGENT_RUNTIME === 'fake';
 const cliLocator = loginShellLocator(loginShell);
@@ -216,9 +226,7 @@ const terminals = new TerminalSessions(
   defaultLimits,
   shellWatchers(
     shellRegistry(db, workspaceId),
-    pullRequestScan(
-      terminalPullTracker(gitHubDepsOf({ ...githubDeps, githubApiUrl: config.GITHUB_API_URL })),
-    ),
+    pullRequestScan(terminalPullTracker(github)),
     shellAlerts((alert) => {
       void recordShellAlert(db, workspaceId, alert)
         .then((saved) => (saved ? notifyAttention(db, alert.conversationId) : undefined))
@@ -394,18 +402,12 @@ const morningBrief = config.MORNING_BRIEF
         secrets,
         fetch,
         linearApiUrl: config.LINEAR_API_URL,
-        github: gitHubDepsOf({ ...githubDeps, githubApiUrl: config.GITHUB_API_URL }),
+        github,
       }),
     )
   : null;
 const weeklyWriters = startWeeklyWriters(db, workspaceId, config);
 const workflowScheduler = config.WORKFLOW_SCHEDULES ? scheduleWorkflows(db, workspaceId) : null;
-const reviewRunner = config.WORKFLOW_SCHEDULES
-  ? startReviewRunner(
-      reviewRunnerDeps(gitHubDepsOf({ ...githubDeps, githubApiUrl: config.GITHUB_API_URL })),
-    )
-  : null;
-
 let pruneSchedule: PruneSchedule | null = null;
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.log(`API listening on http://${config.API_HOST}:${config.API_PORT}`);
@@ -469,6 +471,7 @@ const shutdown = async (keepTerminals = false) => {
     ['morning brief', () => morningBrief?.stop()],
     ['weekly writers', () => weeklyWriters.stop()],
     ['workflow schedules', () => workflowScheduler?.stop()],
+    ['GitHub inbox', () => inboxSync.stop()],
     ['pull request reviews', () => reviewRunner?.stop()],
     ['calendar ticker', () => calendarTicker?.stop()],
     ['Google Calendar', () => googleCalendar?.stop()],

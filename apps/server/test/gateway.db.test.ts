@@ -13,6 +13,7 @@ import { createTestDb } from './support.ts';
 it('reconciles only eligible watches, batches related events, rejects replays and reconnects', async () => {
   const t = await createTestDb();
   const { db, workspaceId } = t;
+  const listener = await db.connect();
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   let gateway: ReturnType<typeof startGithubGateway> = null;
   try {
@@ -152,6 +153,14 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     socket.send(JSON.stringify({ ...one, numbers: [3], delivery: 'c'.repeat(64) }));
     await expect.poll(due).toEqual([3]);
     await defer();
+    await listener.query('LISTEN changes');
+    const hints: string[] = [];
+    listener.on('notification', (event) => {
+      if (event.payload?.includes('github_hint')) hints.push(event.payload);
+    });
+    socket.send(JSON.stringify({ ...one, numbers: [9999], delivery: 'd'.repeat(64) }));
+    await expect.poll(() => hints.length).toBeGreaterThan(0);
+    expect(await due()).toEqual([]);
     const key = { workspaceId, host: 'github.com', method: 'app' as const };
     const headers: Record<string, string> = {
       'x-ratelimit-remaining': '1',
@@ -175,6 +184,7 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     socket.close();
     await expect.poll(due, { timeout: 6000 }).toEqual([1, 2, 3]);
   } finally {
+    listener.release(true);
     await gateway?.stop();
     for (const client of server.clients) client.terminate();
     await new Promise<void>((resolve) => server.close(() => resolve()));

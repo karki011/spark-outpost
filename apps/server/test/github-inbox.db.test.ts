@@ -1,3 +1,5 @@
+import { loadGithubInbox, loadInboxSnapshot } from '../src/github-inbox/load.ts';
+import { storedItems, startInboxSync } from '../src/github-inbox/sync.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -209,6 +211,42 @@ describe('the GitHub inbox', () => {
     expect(groups(shown)).toEqual({ 1: 'ready_to_merge', 2: 'review_requested' });
   });
 
+  it('keeps the warm inbox accessible when GitHub renames a linked repository', async () => {
+    await connectGitHub();
+    const id = await linkWidgets();
+    await t.db.query(
+      "UPDATE projects SET repo_id=42,repo_checked_at=now(),repo_host='github.com',repo='acme/widgets',repo_key='github.com/acme/widgets',repo_remote_key='github.com/acme/widgets' WHERE id=$1",
+      [id],
+    );
+    pull(1, { repo: 'renamed', repoId: 42, openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
+    expect((await inbox()).items[0]?.projectId).toBe(id);
+    const count = searches();
+    expect((await t.db.query('SELECT repo FROM projects WHERE id=$1', [id])).rows[0]?.repo).toBe(
+      'acme/renamed',
+    );
+    expect((await inbox('?local=1')).items[0]?.projectId).toBe(id);
+    expect(searches()).toBe(count);
+  });
+
+  it('keeps local reads offline when a different account owns the warm snapshot', async () => {
+    await connectGitHub();
+    await linkWidgets();
+    pull(1, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN] });
+    expect((await inbox('?local=1')).fetchedAt).toBeNull();
+    expect(searches()).toBe(0);
+    expect((await inbox()).items).toHaveLength(1);
+    const count = searches();
+    await saveGitHubToken(t.db, t.workspaceId, {
+      host: 'github.com',
+      login: 'other-user',
+      scopes: ['repo'],
+      expiresAt: null,
+      repos: [],
+    });
+    expect(await inbox('?local=1')).toMatchObject({ connected: true, items: [], fetchedAt: null });
+    expect(searches()).toBe(count);
+  });
+
   it('caches for two minutes, refreshes on request and shows a seen mark at once', async () => {
     await connectGitHub();
     await linkWidgets();
@@ -339,3 +377,83 @@ describe('inbox storage', () => {
     expect(marks.get('acme/widgets#1')?.headSha).toBe(NEW_SHA);
   });
 });
+
+it('keeps a warm inbox without an open page and coalesces hints after closure', async () => {
+  await connectGitHub();
+  await linkWidgets();
+  pull(1, { openedBy: 'alice', requestedReviewers: [TOKEN_LOGIN], body: 'private text' });
+  const deps = {
+    db: t.db,
+    workspaceId: t.workspaceId,
+    secrets,
+    fetch,
+    apiUrl: github.url,
+    locateGh: async () => null,
+    runCommand: async () => {
+      throw new Error('unexpected command');
+    },
+  };
+  let changes = 0;
+  let nudges = 0;
+  const sync = startInboxSync(
+    deps,
+    () => changes++,
+    () => nudges++,
+  );
+  try {
+    await expect.poll(() => changes).toBe(1);
+    const coldDeps = { ...deps, db: new Proxy(t.db, {}) };
+    const cold = createTestApp(
+      { ...t, db: new Proxy(t.db, {}) },
+      { secrets, fetch, githubApiUrl: github.url },
+    );
+    const count = searches();
+    await markInboxSeen(t.db, t.workspaceId, 'acme/widgets#1', SHA);
+    const local = await request(cold)
+      .get('/api/github/inbox?local=1')
+      .set(LOCAL_HEADERS)
+      .expect(200);
+    expect(local.body.items[0]).toMatchObject({
+      unseen: false,
+      updatedSinceSeen: false,
+      bodyPreview: '',
+    });
+    expect(local.body.items[0]).not.toHaveProperty('host');
+    const seen = await request(cold)
+      .post('/api/github/inbox/seen')
+      .set(LOCAL_HEADERS)
+      .set('Origin', ORIGIN)
+      .send({ id: 'acme/widgets#1', headSha: NEW_SHA })
+      .expect(200);
+    expect(seen.body.items[0]).toMatchObject({ unseen: false, updatedSinceSeen: true });
+    expect(searches()).toBe(count);
+    await request(cold)
+      .get('/api/github/inbox/details')
+      .query({ id: 'acme/widgets#1' })
+      .set(LOCAL_HEADERS)
+      .expect(200);
+    const warm = searches();
+    expect(groups(await inbox('?local=1'))).toEqual({ 1: 'review_requested' });
+    expect(searches()).toBe(warm);
+    let release = () => {};
+    github.github.searchHold = new Promise((resolve) => (release = resolve));
+    const earlier = loadGithubInbox(deps, { refresh: true });
+    await expect.poll(searches).toBe(warm + 3);
+    const afterHint = loadGithubInbox(deps, { reconcile: true });
+    release();
+    await Promise.all([earlier, afterHint]);
+    expect(searches()).toBe(warm + 8);
+    const held = await loadInboxSnapshot(deps, { local: true });
+    github.github.pulls.length = 0;
+    expect((await loadGithubInbox(deps, { refresh: true })).items).toEqual([]);
+    expect(storedItems(held.snapshot!)).toMatchObject([{ number: 1, bodyPreview: '' }]);
+    sync.wake();
+    sync.wake();
+    await expect.poll(() => nudges, { timeout: 8000 }).toBe(1);
+    expect(changes).toBe(2);
+    expect((await loadGithubInbox(coldDeps, { local: true })).items).toEqual([]);
+    expect((await inbox('?local=1')).items).toEqual([]);
+  } finally {
+    await sync.stop();
+  }
+}, 15000);

@@ -3,22 +3,20 @@ import type { GithubInbox } from '@spark-outpost/contracts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { githubApi, githubKeys } from './github-api.ts';
 import { hasUpdates, markSeen } from './github-model.ts';
-import { isWorking } from './review/review-model.ts';
-
-const STALE_MS = 60_000;
-const REVIEWING_POLL_MS = 15_000;
-const IDLE_POLL_MS = 2 * 60_000;
-
-function reviewing(inbox: GithubInbox | undefined): boolean {
-  return (inbox?.items ?? []).some((item) => item.review && isWorking(item.review.state));
-}
-
 export function useGithubInboxQuery(enabled = true) {
   return useQuery({
     queryKey: githubKeys.inbox,
     queryFn: () => githubApi.inbox(),
-    staleTime: STALE_MS,
-    refetchInterval: (query) => (reviewing(query.state.data) ? REVIEWING_POLL_MS : IDLE_POLL_MS),
+    staleTime: 60000,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.connected && data.fetchedAt === null) return 15000;
+      return data?.items.some(
+        (item) => item.review?.state === 'running' || item.review?.state === 'queued',
+      )
+        ? 30000
+        : false;
+    },
     enabled,
   });
 }
@@ -36,7 +34,10 @@ export function useGithubInbox() {
 
   const refresh = useMutation({
     mutationFn: () => githubApi.inbox(true),
-    onSuccess: (data) => queryClient.setQueryData(githubKeys.inbox, data),
+    onSuccess: async (data) => {
+      await queryClient.cancelQueries({ queryKey: githubKeys.inbox, exact: true });
+      queryClient.setQueryData(githubKeys.inbox, data);
+    },
   });
 
   const seen = useMutation({
