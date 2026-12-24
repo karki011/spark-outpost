@@ -134,6 +134,14 @@ async function ghLoggedIn(deps: GitHubDeps, host: string): Promise<GitHubConnect
   return cli?.login ? ghConnection(deps, cli.path, host) : null;
 }
 
+export async function cachedGhConnection(
+  deps: GitHubDeps,
+  host: string,
+): Promise<GitHubConnection | null> {
+  const cli = await cachedGhCli(deps, host);
+  return cli?.login ? ghConnection(deps, cli.path, host) : null;
+}
+
 async function signedInApp(deps: GitHubDeps): Promise<AppConnection | null> {
   if (!deps.app) return null;
   const row = await appConnection(deps.db, deps.workspaceId);

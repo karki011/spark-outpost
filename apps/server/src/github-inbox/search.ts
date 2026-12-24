@@ -431,7 +431,10 @@ async function completeScores(
         reads.set(key, score);
       }
       if (score === 'failed') pull.scoreUnavailable = true;
-      else if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
+      else {
+        delete pull.scoreUnavailable;
+        if (score !== null) pull.scores = { ...pull.scores, [required.bot]: score };
+      }
     }
   }
   await Promise.all(Array.from({ length: SCORE_WORKERS }, worker));
@@ -443,6 +446,7 @@ export async function search(
   part: InboxPart,
   goals: PrGoals,
   reads: ScoreReads,
+  alternates: readonly GitHubConnection[] = [],
 ): Promise<SearchPage> {
   const found: SearchPage = { viewer: null, pulls: [], truncated: false, next: null, error: null };
   let after: string | null = null;
@@ -460,7 +464,20 @@ export async function search(
     found.error = page.error;
     after = page.next;
   } while (after !== null && found.error === null && found.pulls.length < MAX_RESULTS);
-  if (part === 'mine') await completeScores(connection, found.pulls, goals, reads);
+  if (part === 'mine') {
+    await completeScores(connection, found.pulls, goals, reads);
+    for (const alternate of alternates) {
+      if (
+        alternate.method === 'app' ||
+        alternate.method === connection.method ||
+        alternate.host !== connection.host
+      )
+        continue;
+      const unavailable = found.pulls.filter((pull) => pull.scoreUnavailable);
+      if (!unavailable.length) break;
+      await completeScores(alternate, unavailable, goals, reads);
+    }
+  }
   found.truncated = after !== null && found.error === null;
   return found;
 }

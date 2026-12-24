@@ -1,6 +1,6 @@
 import { prFollowUpSettings } from '../persistence/pr-settings.ts';
 import { cachedPulls } from './cached.ts';
-import { accountScope } from './scope.ts';
+import { accountScope, reviewConnections } from './scope.ts';
 import type {
   PrGoals,
   GithubInbox,
@@ -29,13 +29,7 @@ import {
   type LinkedRepo,
   type SeenRepo,
 } from '../projects/repo-identity.ts';
-import {
-  accountConnection,
-  connectionFor,
-  connectionsFor,
-  gitHubReachability,
-  type GitHubDeps,
-} from '../ship/github/access.ts';
+import { connectionFor, gitHubReachability, type GitHubDeps } from '../ship/github/access.ts';
 import type { GitHubConnection } from '../ship/github/connection.ts';
 import { repoSlug, type RemoteRepo } from '../ship/remote.ts';
 import { keysIn } from '../tickets/pull-ticket-keys.ts';
@@ -128,6 +122,7 @@ async function groupByConnection(
 interface Fetched {
   scores: boolean;
   reads: ScoreReads;
+  hosts: Map<string, GitHubConnection[]>;
   goals: PrGoals;
   login: string | null;
   pulls: HostedPull[];
@@ -169,6 +164,7 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
         'mine',
         into.goals,
         into.reads,
+        into.hosts.get(host),
       );
       if (!takePage(page, host, scope, into)) keys.forEach((key) => into.failed.add(key));
     } catch (error) {
@@ -176,25 +172,6 @@ async function fetchGroup(group: ConnectionGroup, since: string, into: Fetched):
       keys.forEach((key) => into.failed.add(key));
     }
   }
-}
-
-async function reviewConnections(
-  deps: GitHubDeps,
-  repos: readonly RemoteRepo[],
-): Promise<GitHubConnection[][]> {
-  const byHost = new Map<string, GitHubConnection[]>();
-  for (const entry of repos) {
-    if (byHost.has(entry.host)) continue;
-    const found = await connectionsFor(deps, entry).catch(() => []);
-    const widestFirst = [
-      ...found.filter((connection) => connection.method !== 'app'),
-      ...found.filter((connection) => connection.method === 'app'),
-    ];
-    if (widestFirst.length > 0) byHost.set(entry.host, widestFirst);
-  }
-  const account = await accountConnection(deps).catch(() => null);
-  if (account && !byHost.has(account.host)) byHost.set(account.host, [account]);
-  return [...byHost.values()];
 }
 
 const GLOBAL_PARTS: readonly InboxPart[] = ['review', 'reviewed', 'mine'];
@@ -226,6 +203,7 @@ async function fetchGlobalPart(
         part,
         into.goals,
         into.reads,
+        connections,
       ),
     );
     if (!takePage(page, connection.host, null, into)) {
@@ -256,6 +234,7 @@ async function fetchSnapshot(
   const into: Fetched = {
     goals,
     reads: new Map(),
+    hosts: await reviewConnections(deps, repos),
     scores: Object.values(goals).some((g) => !!g.score),
     login: null,
     pulls: [],
@@ -267,7 +246,7 @@ async function fetchSnapshot(
   };
   const groups = await groupByConnection(deps, repos, into.problems);
   const since = sinceDate(now, days);
-  for (const connections of await reviewConnections(deps, repos)) {
+  for (const connections of into.hosts.values()) {
     await Promise.all(GLOBAL_PARTS.map((part) => fetchGlobalPart(connections, part, since, into)));
   }
   for (const group of groups) await fetchGroup(group, since, into);

@@ -387,3 +387,45 @@ it('pauses score reads on backoff and retries with the other credential', async 
   const retried = await run('app');
   expect(retried.pulls.every((p) => p.scores?.judge === 5)).toBe(true);
 });
+
+it('retries only failed scores through a same-host user login without repeating search', async () => {
+  const pulls = [1, 2, 3].map((number) =>
+    node({ number, latestReviews: { nodes: [], pageInfo: { hasNextPage: true } } }),
+  );
+  const goals = { 'github.com/acme/widgets': { score: { bot: 'judge', minimum: 5 }, cap: null } };
+  const token = restConnection('token', 'github.com', async (_, path) => {
+    if (path === '/graphql') return { status: 200, data: page([], pulls), header: () => null };
+    return { status: path.includes('/pulls/3/') ? 200 : 503, data: [], header: () => null };
+  });
+  const calls: string[] = [];
+  const cli = restConnection('gh_cli', 'github.com', async (_, path) => {
+    calls.push(path);
+    const review = {
+      state: 'COMMENTED',
+      user: { login: 'judge' },
+      commit_id: HEAD,
+      body: 'Score: 5/5',
+    };
+    return { status: 200, data: path.includes('/pulls/1/') ? [review] : [], header: () => null };
+  });
+  const forbidden = async () => {
+    calls.push('wrong credential');
+    throw new Error('unexpected');
+  };
+  const others = [
+    token,
+    restConnection('gh_cli', 'other.example', forbidden),
+    restConnection('app', 'github.com', forbidden),
+    cli,
+  ];
+  const reads: Map<string, number | null | 'failed'> = new Map();
+  for (const query of ['global', 'repo']) {
+    const result = await search(token, () => query, 'mine', goals, reads, others);
+    expect(result.pulls.map((p) => p.scores?.judge)).toEqual([5, undefined, undefined]);
+    expect(result.pulls.some((p) => p.scoreUnavailable)).toBe(false);
+  }
+  expect(calls.sort()).toEqual([
+    expect.stringContaining('/pulls/1/reviews'),
+    expect.stringContaining('/pulls/2/reviews'),
+  ]);
+});
