@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { pastedSecretKinds, polishRequestSchema } from '@spark-outpost/contracts';
+import {
+  asideRequestSchema,
+  pastedSecretKinds,
+  polishRequestSchema,
+} from '@spark-outpost/contracts';
 import { ProviderError } from '../providers/provider.ts';
 import { parseBody } from '../api/validation.ts';
 import type { Polisher } from './polisher.ts';
@@ -26,6 +30,33 @@ export function polishRoutes({ polisher }: PolishRouteDeps): Router {
       if (gone.signal.aborted) return;
       const message = error instanceof ProviderError ? error.message : 'Polish failed.';
       res.status(502).json({ error: message });
+    }
+  });
+  router.post('/composer/aside', async (req, res) => {
+    const request = parseBody(asideRequestSchema, req);
+    if (
+      [
+        request.question,
+        ...request.history.map((m) => m.content),
+        ...request.context.map((m) => m.content),
+      ].some((text) => pastedSecretKinds(text).length)
+    ) {
+      res
+        .status(400)
+        .json({ error: 'Possible secret in the question or recent chat. Nothing was sent.' });
+      return;
+    }
+    const gone = new AbortController();
+    res.once('close', () => {
+      if (!res.writableFinished) gone.abort();
+    });
+    try {
+      res.json({ text: await polisher.aside(request, gone.signal) });
+    } catch {
+      if (!gone.signal.aborted)
+        res
+          .status(502)
+          .json({ error: 'Could not get an answer. Check your provider and try again.' });
     }
   });
   return router;

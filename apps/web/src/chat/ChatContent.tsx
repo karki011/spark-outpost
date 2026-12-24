@@ -214,8 +214,7 @@ export function ChatContent({
   const reviewChanges = useStableCallback((repo?: string) => diff.toggle(taskId, repo));
   const workspace = useChatWorkspace(conversationId, Boolean(detail.data?.conversation.branch));
   const chatBranch = workspace.data?.current ?? null;
-  const canAudit = (detail.data?.runs.length ?? 0) > 0;
-  const openAudit = canAudit ? () => setAuditOpen(true) : undefined;
+  const openAudit = detail.data?.runs.length ? () => setAuditOpen(true) : undefined;
   const tickets = useChatTickets(conversationId, (detail.data?.messages.length ?? 0) > 0);
   const [status] = useState(createStatusStore);
   const busyEnter = useBusyEnter(status, setup.data?.profile.busyEnter, waitingOn);
@@ -238,9 +237,10 @@ export function ChatContent({
   const welcome = session.welcome && (!detail.isError || !!detail.data) && showDraft;
   const tools = (
     <>
-      <DiffChip taskId={task?.id ?? null} open={diff.request !== null} onToggle={toggleDiff} />
+      <DiffChip taskId={taskId} open={diff.request !== null} onToggle={toggleDiff} />
       <WorkPanelToggle panel={panel} waiting={(task?.summary.waiting ?? 0) > 0} />
       <ChatHeadTools
+        asideSource={assistantChat || !detail.data ? undefined : { detail: detail.data, quotes }}
         compact={welcome}
         conversationId={conversationId}
         agents={tvCrew(detail.data)}

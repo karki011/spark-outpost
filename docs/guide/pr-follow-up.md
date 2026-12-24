@@ -7,15 +7,17 @@ order: 760
 summary: Have the chat fix failing checks and answer review comments on its pull requests, alone or after a card.
 ---
 
-Let Spark handle checks and reviews on chat PRs. About 2 minutes.
+About 2 minutes.
 
 1. Read the PR row's eye: **Watching**, **Agent is on it**, **Paused**, **Stopped** or **Follow-up off**.
-2. Click it for checks, reviews and **items**.
+2. Open for checks, reviews and **items**.
 
    ![The opened PR row, with the items Spark gathered](images/pr-follow-up-row-light.png)
 
-3. Failed checks, feedback or a lagging branch prompt **PR #7 · round 1**. Consecutive rounds fold together.
-4. A separate agent fixes and replies. **Stop round** leaves chat available.
+3. Failures, feedback or lagging branches prompt **PR #7 · round 1**. Consecutive rounds fold together.
+4. Another agent fixes and replies. **Stop round** leaves chat available.
+
+Inbox changes and posted reviews can trigger earlier checks.
 
 To approve pushes: **Ask before pushing and replying** (**Settings → GitHub**).
 

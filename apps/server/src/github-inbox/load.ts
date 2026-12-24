@@ -1,3 +1,4 @@
+import { wakeChangedWatches } from './watch-events.ts';
 import { z } from 'zod';
 import type {
   GithubInbox,
@@ -283,6 +284,7 @@ async function fetchSnapshot(
       into.reviewFailed.has(reviewKey(pull.host, globalPartOf(pull))),
   );
   const fresh = strongest(into.pulls);
+  if (previous) await wakeChangedWatches(deps.db, deps.workspaceId, previous.pulls, fresh);
   const freshIds = new Set(fresh.map((pull) => pull.id));
   const stale = previous && into.failed.size > 0 && into.pulls.length === 0;
   return {

@@ -1,0 +1,69 @@
+.ask-aside {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: var(--space-2);
+  width: min(400px, calc(100% - var(--space-4)));
+  max-height: min(65dvh, 560px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--text) 12%, transparent);
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+  z-index: 5;
+  -webkit-app-region: no-drag;
+}
+.aside-line,
+.ask-aside form {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+}
+.aside-line strong {
+  margin-right: auto;
+}
+.aside-line span,
+.aside-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.aside-log {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-4);
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.aside-log p {
+  white-space: pre-wrap;
+  margin: 0 0 var(--space-2);
+}
+.aside-user {
+  margin: var(--space-3) 0 var(--space-3) auto;
+  background: var(--accent-soft);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  width: fit-content;
+  max-width: 90%;
+}
+.aside-user p {
+  margin: 0;
+}
+.ask-aside form {
+  border-top: 1px solid var(--line);
+  align-items: flex-end;
+}
+.ask-aside textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+}
