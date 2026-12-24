@@ -66,6 +66,7 @@ const EXAMPLES: Example[] = [
   { rule: 'SecretFile(edit)', asked: request(null, '.env'), manual: 'ask' },
   { rule: 'SecretFile(read)', asked: request('cat private/notes.md'), manual: 'allow' },
   { rule: 'InstructionFile(edit)', asked: request(null, 'AGENTS.md'), manual: 'ask' },
+  { rule: 'Destroy', asked: request('terraform destroy'), manual: 'ask', unseen: 'ask' },
   { rule: 'GitConfig', asked: request('git config core.hooksPath hooks'), manual: 'ask' },
   {
     rule: 'WriteOutside',

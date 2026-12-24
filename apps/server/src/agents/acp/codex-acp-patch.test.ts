@@ -143,6 +143,10 @@ describe('the codex-acp patch', () => {
     expect(mode).not.toContain('workspaceWrite');
   });
 
+  it('sends Full access shell operations through the user gate', () => {
+    expect(block('static AgentFullAccess =')).toContain('"untrusted"');
+  });
+
   it('adds an ask-every-action mode: untrusted, user-reviewed, sandboxed without network', () => {
     const mode = block('static AskEveryAction = new _AgentMode(');
     expect(mode).toContain(`"${CODEX_DO_MODE}"`);

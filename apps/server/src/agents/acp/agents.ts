@@ -9,6 +9,7 @@ import {
   otherChatsRules,
   sparkRulesFlagRules,
 } from '../../approvals/browser-data.ts';
+import { DESTRUCTIVE_ASK_RULES } from '../../approvals/destroy.ts';
 import { PUBLISH_COMMANDS } from '../../approvals/git-commands.ts';
 import { NO_IDLE_COMPACTION } from './claude-env.ts';
 import { crewFolderRules, guardedCrewFolders, inFolders } from '../../approvals/crew-folders.ts';
@@ -138,10 +139,8 @@ export const FORCE_PUSH_DENY_RULES = [
   'Bash(git push --mirror:*)',
 ];
 
-const SENT_TO_THE_GATE: readonly string[] = PUBLISH_ASK_RULES;
-
 export const CHAT_RUN_DENY_RULES = PUBLISH_COMMANDS.map((command) => `Bash(${command}:*)`).filter(
-  (rule) => !SENT_TO_THE_GATE.includes(rule),
+  (rule) => !PUBLISH_ASK_RULES.some((pattern) => pattern === rule),
 );
 
 function editRules(globs: readonly string[], extraRoots: readonly string[]): string[] {
@@ -189,7 +188,10 @@ export function floorAskRules(
   gitControlGlobs: readonly string[] = [],
   floor: SparkFloor = RECOMMENDED_FLOOR,
 ): string[] {
-  return floorRules(tools, extraRoots, gitControlGlobs, floor, 'ask');
+  return [
+    ...(tools.includes('Bash') ? DESTRUCTIVE_ASK_RULES : []),
+    ...floorRules(tools, extraRoots, gitControlGlobs, floor, 'ask'),
+  ];
 }
 
 export function floorDenyRules(

@@ -13,7 +13,14 @@ index a0c6624726ba78a379c677cd6fbc8a073f4bb1b2..5e40442b051b07dee31c362abfec22bc
  var PERMISSION_PROFILE_MODE_PREFIX = "permission-profile:";
  var AgentMode = class _AgentMode {
    constructor(id, name, description, kind, approvalPolicy, approvalsReviewer, sandboxPolicy, sandboxMode, permissionProfileId = null) {
-@@ -36588,6 +36592,22 @@ var AgentMode = class _AgentMode {
+@@ -36582,12 +36586,28 @@ var AgentMode = class _AgentMode {
+     "agent-full-access",
+     "Full access",
+     "Unrestricted access to the internet and any file on your computer",
+     "full_access",
+-    "never",
++    "untrusted",
+     "user",
      { "type": "dangerFullAccess" },
      "danger-full-access"
    );

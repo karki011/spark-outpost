@@ -1,3 +1,4 @@
+import { DESTRUCTIVE_ASK_RULES } from '../src/approvals/destroy.ts';
 import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -129,6 +130,7 @@ describe("the chat's own changing run through the turn seam", () => {
       }
     ).meta.claudeCode.options.settings;
     expect((permissions.ask ?? []).filter((rule) => rule.startsWith('Bash('))).toEqual([
+      ...DESTRUCTIVE_ASK_RULES,
       GIT_CONFIG_ASK_RULE,
       SLACKCLI_ASK_RULE,
       ...PUBLISH_ASK_RULES,

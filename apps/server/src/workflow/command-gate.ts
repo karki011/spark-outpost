@@ -31,7 +31,7 @@ import type { SentOut } from '../approvals/taint.ts';
 import type { RunObservations } from '../observations/run-observations.ts';
 import type { NewApproval } from '../persistence/approvals.ts';
 import type { Queryable } from '../persistence/db.ts';
-import { forcePushDefault } from './approval-gate.ts';
+import { forcePushDefault } from './force-push-default.ts';
 import { approvalPayload, displayTitle, subject } from './approval-payload.ts';
 import { publishContext } from './publish-context.ts';
 import { ownRepoFor } from './send-context.ts';

@@ -8,6 +8,7 @@ import {
   pushTargets,
   reachesHosting,
   type PushTarget,
+  type ForcePush,
 } from './git-commands.ts';
 import { floorEffect, type SparkRuleSet } from '../spark-rules/resolve.ts';
 import type { FloorRuleId } from '../spark-rules/rule-ids.ts';
@@ -85,6 +86,13 @@ export function ruled(rule: FloorRuleId | null): { rule?: FloorRuleId } {
 
 export const NO_TASK_BRANCH_REASON =
   "Only this chat's own spark/ branch, or the pull request branch the user adopted for it, can be pushed, and this run isn't on one";
+
+export function adoptedForce(forced: ForcePush | null, task: TaskBranch | null): ForcePush | null {
+  if (forced?.kind !== 'ask' || !task?.adopted || !forced.branches.includes(task.branch)) {
+    return forced;
+  }
+  return { kind: 'refuse', reason: adoptedForceReason(task.branch, task.adopted) };
+}
 
 export function adoptedForceReason(branch: string, adopted: AdoptedBranch): string {
   return `${branch} is @${adopted.author}'s pull request #${adopted.pull}: Spark never force pushes it. Update it by merging, then push without force`;

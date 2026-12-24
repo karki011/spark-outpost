@@ -5,7 +5,10 @@ const SEPARATORS = new Set([';', '&', '|', '\n']);
 const REDIRECTS = new Set(['<', '>']);
 const FD_NUMBER = /^\d+$/;
 const WRAPPER_VALUE_FLAGS = new Map<string, ReadonlySet<string>>([
-  ['sudo', new Set(['-u', '-g', '-C', '-D', '-h', '-p', '-r', '-t', '-U', '--user', '--group'])],
+  [
+    'sudo',
+    new Set(['-u', '-g', '-C', '-D', '-h', '-p', '-r', '-t', '-U', '--user', '--group', '--chdir']),
+  ],
   ['doas', new Set(['-u', '-C'])],
   ['command', new Set()],
   ['exec', new Set(['-a'])],
@@ -174,11 +177,13 @@ export interface Unwrapped {
   program: string[];
   wrappers: string[];
   splitsString: boolean;
+  directories: string[];
 }
 
 export function unwrapCommand(tokens: readonly string[]): Unwrapped {
   const wrappers: string[] = [];
   let splitsString = false;
+  const directories: string[] = [];
   let index = 0;
   while (index < tokens.length) {
     const token = tokens[index]!;
@@ -194,11 +199,16 @@ export function unwrapCommand(tokens: readonly string[]): Unwrapped {
     while (index < tokens.length && tokens[index]!.startsWith('-')) {
       const flag = tokens[index]!;
       if (wrapper === 'env' && ENV_SPLIT.test(flag)) splitsString = true;
+      const dirFlag = wrapper === 'env' ? '-C' : wrapper === 'sudo' ? '-D' : null;
+      if (dirFlag && (flag === '--chdir' || flag === dirFlag))
+        directories.push(tokens[index + 1] ?? '');
+      else if (dirFlag && flag.startsWith('--chdir=')) directories.push(flag.slice(8));
+      else if (dirFlag && flag.startsWith(dirFlag)) directories.push(flag.slice(2));
       index += valueFlags.has(flag) ? 2 : 1;
     }
     index += WRAPPER_OPERANDS.get(wrapper) ?? 0;
   }
-  return { program: tokens.slice(index), wrappers, splitsString };
+  return { program: tokens.slice(index), wrappers, splitsString, directories };
 }
 
 export function programTokens(tokens: readonly string[]): string[] {

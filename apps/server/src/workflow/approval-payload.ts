@@ -54,6 +54,7 @@ export function approvalPayload(request: ApprovalRequest, asking: Asking): Appro
     diffs,
     truncated: budget.truncated,
     ...(request.plan ? { plan: request.plan } : {}),
+    ...(asking.destroy ? { destroy: asking.destroy } : {}),
     ...(asking.forcePush ? { forcePush: asking.forcePush } : {}),
     ...(asking.instructionFiles ? { instructionFiles: asking.instructionFiles } : {}),
     ...(typeof asking.outsideWrite === 'string' ? { outsideWrite: asking.outsideWrite } : {}),

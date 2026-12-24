@@ -120,7 +120,7 @@ export interface AnsweringDevice {
 }
 
 export function defaultOption(approval: Pick<NewApproval, 'payload' | 'options'>): string | null {
-  if (approval.payload.sparkAction?.action === 'db_write') return null;
+  if (approval.payload.destroy || approval.payload.sparkAction?.action === 'db_write') return null;
   const auto = approval.payload.checkpoint?.autoOption;
   if (auto) return auto;
   const allow = approval.options.find((option) => option.kind.startsWith('allow'));
@@ -269,6 +269,8 @@ function validateDecision(approval: Approval, decision: UserDecision): ApprovalO
   if (option.kind === 'reject_once' && decision.scope !== 'once') {
     throw new ApprovalInputError('A denial applies once.');
   }
+  if (approval.payload.destroy && (decision.scope !== 'once' || option.kind.endsWith('_always')))
+    throw new ApprovalInputError('Cloud deletes are allowed once.');
   if (approval.payload.forcePush && decision.scope !== 'once') {
     throw new ApprovalInputError('A force push is allowed one at a time.');
   }
@@ -475,6 +477,7 @@ export async function shownApprovalsForConversation(
     `SELECT a.* FROM approvals a JOIN runs r ON r.id = a.run_id
      WHERE r.conversation_id = $1
        AND (a.status = 'pending' OR a.decided_by IN ('user', 'timeout')
+         OR a.payload ? 'recovery'
          OR (a.kind = $2 AND a.payload ? 'sparkResult')
          OR (a.decided_by = 'policy' AND a.payload ? 'sparkRule')
          OR (a.kind = 'accept' AND a.decided_by = 'level'

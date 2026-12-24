@@ -46,7 +46,12 @@ describe.skipIf(process.platform === 'win32')(
         expect(await ended).toMatchObject({ stopReason: 'end_turn' });
         const [first, second] = await codex.calls('turn/start');
         expect(await codex.calls('turn/interrupt')).toHaveLength(1);
-        expect(first!.params.approvalPolicy).not.toBe('untrusted');
+        if (before === 'agent-full-access') {
+          expect(first!.params).toMatchObject({
+            approvalPolicy: 'untrusted',
+            sandboxPolicy: { type: 'dangerFullAccess' },
+          });
+        } else expect(first!.params.approvalPolicy).not.toBe('untrusted');
         expect(second!.params).toMatchObject({
           approvalPolicy: 'untrusted',
           approvalsReviewer: 'user',

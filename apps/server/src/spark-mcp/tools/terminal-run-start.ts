@@ -27,6 +27,7 @@ import {
   type SparkCommandScope,
 } from '../../workflow/command-gate.ts';
 import { UNATTENDED_NEVER_WAITS } from '../../workflow/card-waits.ts';
+import { protectDiscard, UNSAVED } from '../../workflow/discard-guard.ts';
 import { runEvents } from '../../workflow/run-events.ts';
 import { auditTerminalStart, recordTerminalStop } from '../../workflow/terminal-audit.ts';
 import type { SparkActionHooks } from '../deps.ts';
@@ -214,6 +215,11 @@ export async function startTerminal(
   if (missing) return refused(run, review, missing);
   const decision = await decided(run, review);
   if (!decision.allowed) return refused(run, review, decision.reason, decision.approvalId);
+  try {
+    await protectDiscard(pgRunStore(run.db), run.runId, run.hooks.append, review.request);
+  } catch {
+    return refused(run, review, UNSAVED, decision.approvalId);
+  }
   const anchor = run.hooks.replySoFar?.();
   const created = await startAgentTerminal(run.db, {
     runId: run.runId,

@@ -25,3 +25,7 @@ export function ghPrefixOfRule(rule: string): string | null {
   const match = GH_RULE.exec(rule);
   return match ? `gh ${match[1]} ${match[2]}` : null;
 }
+
+export function asRule(rule: string | null | undefined): FloorRuleId | null {
+  return rule && isFloorRuleId(rule) ? rule : null;
+}

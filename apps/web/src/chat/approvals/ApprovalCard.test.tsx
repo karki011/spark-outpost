@@ -199,6 +199,16 @@ describe('ApprovalCard', () => {
     expect(card.textContent).toContain("Asked by Bolt's sub-agent Explore.");
   });
 
+  it('offers no plain allow for a cloud delete', () => {
+    const card = show({
+      ...approval,
+      payload: { ...approval.payload, destroy: ['context qa · namespace lab · pod fake'] },
+      reason: 'Spark cannot undo this deletion',
+    });
+    expect(buttonNames(card)).toEqual(['Hold to delete', 'No', 'Details']);
+    expect(card.textContent).toContain('context qa · namespace lab · pod fake');
+  });
+
   it('asks to hold before a force push and offers no plain or project allow', () => {
     const push = 'git push --force-with-lease origin feature';
     const card = show(

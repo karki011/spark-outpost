@@ -1,3 +1,4 @@
+import { destroyDecision, guardDestroy } from './destroy.ts';
 import { gateRequest } from './gate-request.ts';
 import { ALLOWED_REASONS } from '@spark-outpost/contracts';
 import type {
@@ -30,12 +31,11 @@ import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
 import { slackAsked, slackcliDecision } from './slackcli-rules.ts';
 import {
-  adoptedForceReason,
+  adoptedForce,
   ruled,
   type PublishContext,
   type PublishStop,
   type PublishVerdict,
-  type TaskBranch,
 } from './publish-policy.ts';
 import { stackedPushRefusal } from './stacked-push.ts';
 import type { OwnRepo } from './own-repo.ts';
@@ -55,7 +55,7 @@ import { readsSparkData, SPARK_DATA_READ_REASON } from './spark-data-reads.ts';
 import { alwaysAsk, railAsked } from './rails.ts';
 import type { ShellScript } from './shell-parse.ts';
 import { withResolvedVariables } from './shell-variables.ts';
-import { isFloorRuleId, type FloorRuleId } from '../spark-rules/rule-ids.ts';
+import { asRule } from '../spark-rules/rule-ids.ts';
 import { shellView, type ShellView } from './shell-view.ts';
 import { readsAtOnce, reviewReadRefusal } from './review-reads.ts';
 
@@ -100,6 +100,7 @@ export type Decision =
       verdict: 'ask';
       reason: string | null;
       rule?: string;
+      destroy?: string[];
       forcePush?: string[];
       instructionFiles?: string[];
       gitControl?: string[];
@@ -166,21 +167,10 @@ export interface DecideOptions {
   crewFolders?: readonly string[];
 }
 
-function asRule(rule: string | null | undefined): FloorRuleId | null {
-  return rule && isFloorRuleId(rule) ? rule : null;
-}
-
 function noted(decision: Decision, sent: SentOut | null): Decision {
   if (!sent || decision.verdict === 'reject') return decision;
   if (decision.verdict === 'allow') return { ...decision, sent };
   return { ...decision, observed: sent.observed, sendsTo: sent.target };
-}
-
-function adoptedForce(forced: ForcePush | null, task: TaskBranch | null): ForcePush | null {
-  if (forced?.kind !== 'ask' || !task?.adopted || !forced.branches.includes(task.branch)) {
-    return forced;
-  }
-  return { kind: 'refuse', reason: adoptedForceReason(task.branch, task.adopted) };
 }
 
 function planningRuns(
@@ -329,15 +319,11 @@ function ruledDecide(
   if (changesCrewFolders(request, options.shell ?? null, options.crewFolders)) {
     return { verdict: 'reject', reason: CREW_FOLDER_REASON };
   }
-  const forced = heldForce(
-    adoptedForce(
-      request.command ? forcePush(request.command, options.defaultBranch ?? null) : null,
-      options.publish?.task ?? null,
-    ),
-    rulesOf(options.sparkRules),
-  );
   const rules = rulesOf(options.sparkRules);
-  const guarded = heldGuards(guardedTargets(request), rules);
+  const push = request.command ? forcePush(request.command, options.defaultBranch ?? null) : null;
+  const forced = heldForce(adoptedForce(push, options.publish?.task ?? null), rules);
+  const writes = guardedTargets(request);
+  const guarded = heldGuards(writes, rules);
   const view = shellView(request, options.shell ?? null);
   const ghRefused = sparkRuleRefusal(request, options);
   if (ghRefused) return ghRefused;
@@ -351,7 +337,11 @@ function ruledDecide(
   if (runRules.reject.some((rule) => matchesRule(asked, rule))) {
     return { verdict: 'reject', reason: RUN_REJECTED_REASON };
   }
-  if (stopped) return { verdict: 'ask', reason: stopped.reason, ...ruled(asRule(stopped.rule)) };
+  const destroy = destroyDecision(request.command, rules);
+  if (destroy?.verdict === 'reject') return destroy;
+  if (!destroy && stopped)
+    return { verdict: 'ask', reason: stopped.reason, ...ruled(asRule(stopped.rule)) };
+
   const ghAsked = sparkRuleAsk(request, options);
   const sending = options.secretSend?.kind === 'found' ? options.secretSend.files : null;
   const found = sending && holds(rules, 'SecretSend') ? sending : null;
@@ -372,6 +362,13 @@ function ruledDecide(
   );
   if (denied) return denied;
   const files = options.files ?? NO_FILES;
+  const grants = options.instructionGrants ?? new Set<string>();
+  const ungranted = guarded.instructions.filter((relative) => !grants.has(relative));
+  if (destroy) {
+    const other = stopped || slack || ghAsked || push || found;
+    const mixed = !!other || writes.gitControl.length > 0 || writes.instructions.length > 0;
+    return guardDestroy(destroy, mixed, request, files, view, rules, options.outsideWriteGrant);
+  }
   if (slack) return slackAsked(slack, found, request, files, view, rules);
   if (ghAsked?.verdict === 'ask') {
     return found ? { ...ghAsked, reason: secretSendReason(found), secretSend: found } : ghAsked;
@@ -387,8 +384,6 @@ function ruledDecide(
   if (guarded.gitControl.length > 0) {
     return { verdict: 'ask', reason: GIT_CONTROL_REASON, gitControl: guarded.gitControl };
   }
-  const grants = options.instructionGrants ?? new Set<string>();
-  const ungranted = guarded.instructions.filter((relative) => !grants.has(relative));
   if (ungranted.length > 0) {
     return { verdict: 'ask', reason: INSTRUCTION_REASON, instructionFiles: guarded.instructions };
   }

@@ -4,6 +4,7 @@ import { homeExpanded } from './word-shapes.ts';
 
 export interface CommandTree {
   commands: string[][];
+  literalFind?: Set<string[]>;
   opaque: boolean;
   fedByXargs: string[][];
   stdinFrom: Map<string[], string[] | null>;
@@ -54,17 +55,21 @@ export function findRoots(args: readonly string[]): string[] {
 
 export function findExecs(args: readonly string[]): string[][] {
   const roots = findRoots(args);
-  const execs: string[][] = [];
+  return findActions(args).map(({ argv }) =>
+    argv.flatMap((arg) =>
+      arg.includes('{}') ? roots.map((root) => arg.replaceAll('{}', root)) : [arg],
+    ),
+  );
+}
+
+export function findActions(args: readonly string[]) {
+  const execs: { argv: string[]; dynamicDirectory: boolean }[] = [];
   for (let index = 0; index < args.length; index++) {
     if (!FIND_EXECS.has(args[index]!)) continue;
     const end = args.findIndex((arg, at) => at > index && FIND_EXEC_ENDS.has(arg));
     const stop = end === -1 ? args.length : end;
-    const exec = args
-      .slice(index + 1, stop)
-      .flatMap((arg) =>
-        arg.includes('{}') ? roots.map((root) => arg.replaceAll('{}', root)) : [arg],
-      );
-    execs.push(exec);
+    const exec = args.slice(index + 1, stop);
+    execs.push({ argv: exec, dynamicDirectory: args[index]!.endsWith('dir') });
     index = stop;
   }
   return execs;
@@ -106,7 +111,13 @@ function addCommand(
   if (SHELLS.has(name)) addShell(tree, program, depth);
   else if (name === 'eval') addScript(tree, program.slice(1).join(' '), depth + 1);
   else if (name === 'find') {
-    for (const exec of findExecs(program.slice(1))) addCommand(tree, exec, depth + 1);
+    if (tree.literalFind) {
+      const start = tree.commands.length;
+      for (const action of findActions(program.slice(1))) addCommand(tree, action.argv, depth + 1);
+      for (const nested of tree.commands.slice(start)) tree.literalFind.add(nested);
+    } else {
+      for (const exec of findExecs(program.slice(1))) addCommand(tree, exec, depth + 1);
+    }
   }
   return program;
 }
@@ -125,9 +136,10 @@ function addScript(tree: CommandTree, script: string, depth: number): void {
   }
 }
 
-export function commandTree(command: string): CommandTree {
+export function commandTree(command: string, literalFind?: Set<string[]>): CommandTree {
   const tree: CommandTree = {
     commands: [],
+    ...(literalFind ? { literalFind } : {}),
     opaque: false,
     fedByXargs: [],
     stdinFrom: new Map(),

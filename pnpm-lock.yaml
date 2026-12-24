@@ -168,7 +168,7 @@ overrides:
 
 patchedDependencies:
   '@agentclientprotocol/claude-agent-acp@0.119.0': 77464f5da93088d55dfbc4057dffd65bd19dfc730a259a6b5277efff67598cc4
-  '@agentclientprotocol/codex-acp@2.16.1': cab3e91058fcca904d03309e5237bbd2965c8cc414e8856a35980ef52f52eb07
+  '@agentclientprotocol/codex-acp@2.16.1': cb8056aa30ba8b26436b5ac6fdff4f32e5aca2dea48aece6bd04e63f9fc2f318
 
 importers:
 
@@ -261,7 +261,7 @@ importers:
         version: 0.119.0(patch_hash=77464f5da93088d55dfbc4057dffd65bd19dfc730a259a6b5277efff67598cc4)(@anthropic-ai/sdk@0.128.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@agentclientprotocol/codex-acp':
         specifier: 2.16.1
-        version: 2.16.1(patch_hash=cab3e91058fcca904d03309e5237bbd2965c8cc414e8856a35980ef52f52eb07)
+        version: 2.16.1(patch_hash=cb8056aa30ba8b26436b5ac6fdff4f32e5aca2dea48aece6bd04e63f9fc2f318)
       '@agentclientprotocol/sdk':
         specifier: 2.15.0
         version: 2.15.0(zod@4.6.7)
@@ -5176,7 +5176,7 @@ snapshots:
       - '@modelcontextprotocol/sdk'
       - '@modelcontextprotocol/server'
 
-  '@agentclientprotocol/codex-acp@2.16.1(patch_hash=cab3e91058fcca904d03309e5237bbd2965c8cc414e8856a35980ef52f52eb07)':
+  '@agentclientprotocol/codex-acp@2.16.1(patch_hash=cb8056aa30ba8b26436b5ac6fdff4f32e5aca2dea48aece6bd04e63f9fc2f318)':
     dependencies:
       '@agentclientprotocol/sdk': 2.15.0(zod@4.6.7)
       '@openai/codex': 0.178.0

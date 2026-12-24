@@ -9,9 +9,9 @@ import {
   type RunEvent,
   ALLOWED_REASONS,
 } from '@spark-outpost/contracts';
-import { forcePush } from '../approvals/git-commands.ts';
+import { protectedAnswer } from './discard-guard.ts';
+import { forcePushDefault } from './force-push-default.ts';
 import { baseUpdateRoot } from '../approvals/base-update.ts';
-import { defaultBranch } from '../projects/chat-worktrees.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
 import { diskFiles } from '../approvals/file-lister.ts';
 import { PLAIN_AGENT_ASK } from '../approvals/camp-file-commands.ts';
@@ -119,12 +119,6 @@ export interface GateDeps {
 
 function autoAsked(deps: GateDeps, request: ApprovalRequest): boolean {
   return request.kind === 'execute' || (deps.askEdits === true && request.kind === 'edit');
-}
-
-export async function forcePushDefault(request: ApprovalRequest): Promise<string | null> {
-  const root = request.roots[0]?.path;
-  if (!root || !request.command || forcePush(request.command)?.kind !== 'ask') return null;
-  return defaultBranch(root).catch(() => null);
 }
 
 function policyBlocked(answer: GateAnswer, denial: string): GateAnswer {
@@ -483,11 +477,12 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
 
   const review = async (request: ApprovalRequest, signal: AbortSignal): Promise<GateAnswer> => {
     const plan = request.plan;
-    if (!plan || !deps.plans || signal.aborted) return decideRequest(request, signal);
+    if (!plan || !deps.plans || signal.aborted)
+      return protectedAnswer(await decideRequest(request, signal), request, deps, signal);
     const planId = await deps.plans.proposed({ ...request, plan });
     const answer = await decideRequest(request, signal);
     if (planId) await deps.plans.decided(planId, answer);
-    return answer;
+    return protectedAnswer(answer, request, deps, signal);
   };
 
   return {

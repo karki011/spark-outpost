@@ -38,6 +38,7 @@ export function floorRuling(set: SparkRuleSet, id: FloorRuleId): RuleRuling | nu
 }
 
 const FLOOR_DEFAULTS: Partial<Record<FloorRuleId, RuleEffect>> = {
+  Destroy: 'ask',
   WriteOutside: 'ask',
   'Slackcli(write)': 'ask',
   'Slackcli(auth)': 'ask',

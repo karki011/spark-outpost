@@ -57,6 +57,7 @@ export const SPARK_FLOOR_RULE_IDS = [
   'InstructionFile(edit)',
   'GitConfig',
   'WriteOutside',
+  'Destroy',
   'SecretSend',
   'GitRemote',
   'Gh(pr merge)',
@@ -72,6 +73,7 @@ export type SparkFloorRuleId = (typeof SPARK_FLOOR_RULE_IDS)[number];
 export const HELD_ASK_RULES: readonly SparkFloorRuleId[] = [
   'Push(force)',
   'GitConfig',
+  'Destroy',
   'SecretSend',
 ];
 

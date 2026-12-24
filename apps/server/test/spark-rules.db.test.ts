@@ -263,7 +263,7 @@ describe("Spark's rules file", () => {
   const fileRules = async () =>
     JSON.parse(await readFile(userFile(), 'utf8')) as { permissions: Record<string, string[]> };
 
-  it('with no file, leaves every gh command to the mode and asks only for writing outside and Slack', async () => {
+  it('with no file, leaves every gh command to the mode and asks for writing outside, cloud deletes and Slack', async () => {
     await rm(userFile());
     const run = await doRun(t, root);
     const { gate } = gateFor(run.runId, 'bypassPermissions');
@@ -277,8 +277,10 @@ describe("Spark's rules file", () => {
     expect(outside.map((row) => row.choice)).toEqual(['ask']);
     const slack = view.rows.filter((row) => row.ids.some((id) => id.startsWith('Slackcli')));
     expect(slack.every((row) => row.choice === 'ask')).toBe(true);
+    const cloud = view.rows.find((row) => row.ids.includes('Destroy'));
+    expect(cloud?.choice).toBe('ask');
     const others = view.rows.filter(
-      (row) => !row.ids.includes('WriteOutside') && !slack.includes(row),
+      (row) => !row.ids.includes('WriteOutside') && !slack.includes(row) && row !== cloud,
     );
     expect(others.every((row) => row.choice === 'mode')).toBe(true);
   });

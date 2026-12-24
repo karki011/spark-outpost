@@ -4,6 +4,7 @@ import type { Decision, RunRule } from '../approvals/decide.ts';
 
 export type Asking = Pick<
   Extract<Decision, { verdict: 'ask' }>,
+  | 'destroy'
   | 'forcePush'
   | 'instructionFiles'
   | 'gitControl'
@@ -30,6 +31,7 @@ const PROTECTED_NAMES: Partial<Record<ApprovalOption['kind'], string>> = {
 };
 
 export function askedOptions(options: readonly ApprovalOption[], asking: Asking): ApprovalOption[] {
+  if (asking.destroy) return options.filter((option) => option.kind.endsWith('_once'));
   if (!onceOnly(asking)) return [...options];
   const once = options.filter((option) => option.kind !== 'allow_always');
   if (!asking.instructionFiles && asking.outsideWrite === undefined) return once;

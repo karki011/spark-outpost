@@ -1,3 +1,4 @@
+import { DESTRUCTIVE_ASK_RULES } from '../../approvals/destroy.ts';
 import { describe, expect, it } from 'vitest';
 import type { PathPolicy } from '../../projects/path-policy.ts';
 import { NO_PUSH_URL, agentEnvironment } from './agent-env.ts';
@@ -34,7 +35,12 @@ describe("a Claude session for the chat's own changing run", () => {
       sessionMeta(claude, project, true, null, { changesProject: true }),
     );
     const commands = (permissions.ask ?? []).filter((rule) => rule.startsWith('Bash('));
-    expect(commands).toEqual([GIT_CONFIG_ASK_RULE, SLACKCLI_ASK_RULE, ...PUBLISH_ASK_RULES]);
+    expect(commands).toEqual([
+      ...DESTRUCTIVE_ASK_RULES,
+      GIT_CONFIG_ASK_RULE,
+      SLACKCLI_ASK_RULE,
+      ...PUBLISH_ASK_RULES,
+    ]);
   });
 
   it('never denies gh or a plain push outright, so reads through gh reach the gate', () => {
