@@ -101,6 +101,8 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     } finally {
       forgetGuard(key);
     }
+    await expect.poll(due, { timeout: 6000 }).toEqual([1]);
+    await defer();
     socket.close();
     await expect.poll(due, { timeout: 6000 }).toEqual([1, 2, 3]);
   } finally {
@@ -110,4 +112,4 @@ it('reconciles only eligible watches, batches related events, rejects replays an
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await t.cleanup();
   }
-}, 15000);
+}, 25000);
