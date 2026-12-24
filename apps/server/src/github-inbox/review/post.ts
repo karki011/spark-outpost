@@ -1,3 +1,4 @@
+import { wakeWatches } from '../watch-events.ts';
 import { z } from 'zod';
 import { redactText } from '../../audit/redact.ts';
 import type { Queryable } from '../../persistence/db.ts';
@@ -239,7 +240,15 @@ export async function postForReview(
   const { review } = found;
   const { connection, linked } = await connectionForPull(github, review.pull, review.host);
   const at = { connection, linked, pull: `${repoPath(linked.repo)}/pulls/${linked.number}` };
-  if (input.action === 'reply') return reply(github, review, at, input);
-  if (input.action === 'update') return updateReview(github, review, at, input);
-  return postReview(github, runId, review, at, input);
+  const posted =
+    input.action === 'reply'
+      ? await reply(github, review, at, input)
+      : input.action === 'update'
+        ? await updateReview(github, review, at, input)
+        : await postReview(github, runId, review, at, input);
+  const { host, owner, name } = linked.repo;
+  await wakeWatches(github.db, review.workspaceId, [
+    `${host}/${owner}/${name}#${linked.number}`.toLowerCase(),
+  ]);
+  return posted;
 }

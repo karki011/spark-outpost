@@ -46,6 +46,7 @@ GET /api/github/reviews/:id/live
 POST /api/github/reviews/:id/stop
 PUT /api/delegation-tiers/:provider
 POST /api/composer/polish
+POST /api/composer/aside
 GET /api/composer/phrases
 PUT /api/model-cards/:provider/added
 POST /api/model-cards/:provider/switch-picks

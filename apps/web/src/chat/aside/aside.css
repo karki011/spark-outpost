@@ -1,0 +1,97 @@
+.ask-aside {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: var(--space-2);
+  width: 400px;
+  min-width: min(300px, calc(100% - var(--space-4)));
+  max-width: calc(100% - var(--space-4));
+  --aside-fit: calc(var(--aside-room, 100dvh) - var(--space-4));
+  min-height: min(200px, var(--aside-fit));
+  max-height: min(80dvh, var(--aside-fit));
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-radius: var(--r);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 6%),
+    0 8px 28px rgb(0 0 0 / 10%);
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+  z-index: 5;
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+.aside-line,
+.ask-aside form {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+}
+.aside-line strong {
+  margin-right: auto;
+}
+.aside-line span,
+.aside-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.aside-log {
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-4);
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.aside-log p {
+  white-space: pre-wrap;
+  margin: 0 0 var(--space-2);
+}
+.aside-user {
+  margin: var(--space-3) 0 var(--space-3) auto;
+  background: var(--accent-soft);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  width: fit-content;
+  max-width: 90%;
+}
+.aside-user p {
+  margin: 0;
+}
+.ask-aside form {
+  border-top: 1px solid var(--line);
+  align-items: flex-end;
+  padding-left: 0;
+}
+.ask-aside textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+}
+
+.ask-aside .aside-resize {
+  flex: none;
+  width: 28px;
+  margin-bottom: calc(-1 * var(--space-3));
+  padding-inline: 0;
+  cursor: nesw-resize;
+  touch-action: none;
+  user-select: none;
+  color: var(--muted);
+}
+.aside-resize svg {
+  pointer-events: none;
+  opacity: 0.65;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .ask-aside {
+    outline: 1px solid currentColor;
+  }
+}
