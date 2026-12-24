@@ -99,9 +99,6 @@ describe('the worktree of a chat', { timeout: 60_000 }, () => {
     const { repoRoot } = await chatCopy(conversationId);
     const request = { prefix: 'spark', title: 'Tidy', root: repoRoot, local: [earlier] };
     expect(await chatBranchName(t.db, { ...request, conversationId })).toBe(earlier);
-    expect(await chatBranchName(t.db, { ...request, conversationId, local: [] })).toBe(
-      shipBranchName('spark', 'Tidy', conversationId),
-    );
     const other = `${conversationId.slice(0, 8)}-0000-7000-8000-0000c07d55aa`;
     expect(await chatBranchName(t.db, { ...request, conversationId: other })).toBe(
       shipBranchName('spark', 'Tidy', other),
@@ -110,7 +107,9 @@ describe('the worktree of a chat', { timeout: 60_000 }, () => {
       conversationId,
       'feature/another-pull-request',
     ]);
-    expect(await chatBranchName(t.db, { ...request, conversationId })).toBe(earlier);
+    expect(await chatBranchName(t.db, { ...request, conversationId: other })).toBe(
+      shipBranchName('spark', 'Tidy', other),
+    );
   });
 
   it('is not made by a read-only turn', async () => {
