@@ -177,6 +177,38 @@ describe('a Spark’s Memory', () => {
       expect(alerts()).toEqual([warning]);
     });
 
+    it('leaves a line that was cancelled and opened again out of the earlier answer', async () => {
+      const { sent, stored, settled } = await leaveWhileSaving();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole('button', { name: `Edit: ${line(1).text}` }));
+      const view = stored('someone else wrote this', 2);
+      sent[1]!.answer({ outcome: 'conflict', reason: null, revision: null, view });
+      sent[0]!.answer({ result: result({ outcome: 'added' }), view });
+      await settled();
+      expect(editing().value).toBe(line(1).text);
+      expect(alerts()).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(sent).toHaveLength(3));
+      expect(sent[2]!.body.revision).toBe(line(1).revision);
+    });
+
+    it('keeps the answer of a second add when the first one answers late', async () => {
+      const { sent, stored } = await leaveWhileSaving();
+      fireEvent.change(await adding(), { target: { value: 'a second line' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      await waitFor(() => expect(sent).toHaveLength(3));
+      const view = stored(line(1).text, 1);
+      sent[2]!.answer({ result: result({ outcome: 'duplicate' }), view });
+      const refused = 'Juniper already remembers this.';
+      await waitFor(() => expect(alerts()).toEqual([refused]));
+      sent[0]!.answer({ error: 'Spark could not save that.' }, 500);
+      sent[1]!.answer({ error: 'No.' }, 500);
+      await waitFor(() => expect(alerts()).toContain('No.'));
+      expect(alerts()).toContain(refused);
+      expect(alerts()).not.toContain('Spark could not save that.');
+      expect((await adding()).value).toBe('a second line');
+    });
+
     it('says why an add failed and tries the same add again', async () => {
       const { sent, settled } = await leaveWhileSaving();
       sent[0]!.answer({ error: 'Spark could not save that.' }, 500);

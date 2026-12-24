@@ -23,7 +23,12 @@ interface LineEdit {
   revision: SparkMemoryLine['revision'];
 }
 
+interface LineSave extends LineEdit {
+  saveId: string;
+}
+
 interface LineDraft extends LineEdit {
+  saveId: string | null;
   problem: string | null;
   conflicted: boolean;
 }
@@ -66,7 +71,6 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
   const field = useRef<HTMLInputElement>(null);
   const [kept, keep] = useKeptDraft<LineDraft>(`spark-memory-line:${line.id}`);
   const draft = kept?.text ?? null;
-  const base = kept?.revision ?? line.revision;
   const problem = kept?.problem ?? null;
   const editing = draft !== null;
   const opened = useRef(editing);
@@ -78,7 +82,7 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
 
   const close = () => keep(() => null);
   const save = useMutation({
-    mutationFn: ({ text, revision }: LineEdit) =>
+    mutationFn: ({ text, revision }: LineSave) =>
       memoryApi.edit(sparkId, line.id, { text, revision }),
     onSuccess: (answer, sent) => {
       onChanged(answer);
@@ -86,20 +90,27 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
       const conflicted = answer.outcome === 'conflict';
       const revision = conflicted ? newer?.revision : answer.revision;
       keep((now) => {
-        if (!now || (answer.outcome === 'saved' && now.text === sent.text)) return null;
+        if (now?.saveId !== sent.saveId) return now;
+        if (answer.outcome === 'saved' && now.text === sent.text) return null;
         return {
-          text: now.text,
+          ...now,
           revision: revision ?? now.revision,
           problem: editProblem(answer, line.id),
           conflicted,
         };
       });
     },
-    onError: (error) => keep((now) => now && { ...now, problem: error.message, conflicted: false }),
+    onError: (error, sent) =>
+      keep((now) =>
+        now?.saveId === sent.saveId ? { ...now, problem: error.message, conflicted: false } : now,
+      ),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (draft !== null && !save.isPending) save.mutate({ text: draft, revision: base });
+    if (!kept || save.isPending) return;
+    const saveId = crypto.randomUUID();
+    keep(() => ({ ...kept, saveId }));
+    save.mutate({ text: kept.text, revision: kept.revision, saveId });
   };
 
   if (!editing) {
@@ -123,6 +134,7 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
             keep(() => ({
               text: line.text,
               revision: line.revision,
+              saveId: null,
               problem: null,
               conflicted: false,
             }));

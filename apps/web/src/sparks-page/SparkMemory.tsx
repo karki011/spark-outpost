@@ -56,8 +56,8 @@ function afterAttempt(
   problem: string | null,
   retry = false,
 ): AddDraft {
-  const done = !retry && now.attempt?.operationId === sent.operationId;
-  return { text: now.text, attempt: done ? null : now.attempt, problem };
+  if (now.attempt?.operationId !== sent.operationId) return now;
+  return { text: now.text, attempt: retry ? now.attempt : null, problem };
 }
 
 type Focus = { kind: 'edit'; lineId: string } | { kind: 'add' };
