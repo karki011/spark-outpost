@@ -192,3 +192,10 @@ it('does not guess where find substitutes a checkout or how many stashes it drop
   }
   expect(await saveBeforeDiscard(commandRequest(chat, find + 'git restore {} +'))).toEqual([]);
 });
+
+it('counts nested find and direct discards independently, even with multiple search roots', async () => {
+  const find = 'find "' + root + '" "' + chat + '" -exec git -C "' + root + '" restore {} +';
+  const command = find + ' && git -C "' + root + '" clean -fd';
+  const saved = await saveBeforeDiscard(commandRequest(chat, command));
+  expect(saved.map((v) => v.root)).toEqual([root]);
+});

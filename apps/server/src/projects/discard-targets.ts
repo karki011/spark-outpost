@@ -32,15 +32,16 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
   const command = withResolvedVariables(request).command;
   if (!command || !command.includes('git')) return [];
   const script = withoutDataHeredocs(command);
-  const tree = commandTree(script);
+  const fromFind = new Set<string[]>();
+  const tree = commandTree(script, fromFind);
   const expected = tree.commands.filter((program) => {
     if (programName(program).replace(/\.exe$/i, '') !== 'git') return false;
     const sub = gitSubcommand(argumentWords(tree, program).slice(1));
     return sub && discards(sub.name, sub.rest);
   });
-  const nestedFind =
-    /-(?:exec|ok)(?:dir)?\s/.test(script) && /clean|checkout|restore|reset|stash/.test(script);
-  if (!expected.length && !nestedFind) return [];
+  if (!expected.length) return [];
+  const expectedNested = expected.filter((program) => fromFind.has(program)).length;
+  const nested = new Set<Target>();
   const targets: Target[] = [];
   const directory = (cwd: Directory, dir: Directory) =>
     cwd && dir && !dir.includes(DYNAMIC) && !/[$`*?[{]|^-$/.test(dir)
@@ -93,8 +94,10 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
         const cwd = action.dynamicDirectory ? undefined : folder;
         const before = targets.length;
         await inspect(action.argv, { cwd, previous: [] }, depth + 1);
-        if (targets.slice(before).some((target) => target.stash))
-          throw new Error('Unknown stash drop count');
+        for (const target of targets.slice(before)) {
+          if (target.stash) throw new Error('Unknown stash drop count');
+          nested.add(target);
+        }
       }
     }
     if (tool !== 'git') return;
@@ -120,6 +123,7 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     targets.push({ folder: toNativePath(folder), stash });
   }
   await scan(script, { cwd: request.cwd ?? request.roots[0]?.path, previous: [] }, 0);
-  if (targets.length < expected.length) throw new Error('Unknown discard scope');
+  if (targets.length !== expected.length || nested.size !== expectedNested)
+    throw new Error('Unknown discard scope');
   return targets;
 }
