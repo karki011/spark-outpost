@@ -4,6 +4,16 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.8-beta.1
+
+- **Ask a side question while a chat works.** Choose **Chat actions → Ask aside** to get an answer without steering the main task. **Add to draft** quotes the answer in your composer.
+- **Set a finish line for PR follow-up.** Choose a minimum review bot score and a limit on automatic rounds for a repository or an individual pull request. Spark shows what is ready and what still needs your attention. You decide when to merge.
+- **Recover work discarded in another Git checkout.** When Spark sees a supported discard command, it saves edits and untracked files before the command runs. Use **Restore** in the chat when the turn ends.
+- **Confirm cloud deletions.** The new **Destroy** rule asks by default, including in Claude Bypass and Codex Full access. Check the target and hold to confirm. Spark can only check commands the provider sends it. Scripts and some provider modes can skip this check.
+- **Continue long chats with a handoff.** When a plan finishes or a pull request merges, chats with at least $100 in reported usage offer a linked new chat with a summary. Change the amount or turn it off in **Settings → Chats & autonomy**.
+- **Keep up with GitHub from any screen.** The inbox refreshes in the background and separates bot reviews. The Camps icon now shows a tent and tree.
+- **Start similarly named tasks together.** Tasks with the same title started in the same minute now get separate branches.
+
 ## 0.1.7
 
 - **Long Claude chats are summarized before their cache expires.** About 50 minutes after you leave a long chat, Claude summarizes it so your next message doesn't send the whole chat again. This is now on for everyone, and each summary uses Claude. To stop it, switch off **Compact idle conversations** in **Settings → Chats & autonomy**.
