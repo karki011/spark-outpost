@@ -33,7 +33,9 @@ export function sparkToolsHint(
 ): SparkToolsHint | null {
   if (!access || !scope) return null;
   const name = reserved.includes(SPARK_MCP_NAME) ? FALLBACK_NAME : SPARK_MCP_NAME;
-  return { name, browser: !scope.pilot && access.browser === true };
+  return scope.pilot
+    ? { name, browser: false, pilot: true }
+    : { name, browser: access.browser === true };
 }
 
 export async function openSparkTools(

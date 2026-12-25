@@ -7,7 +7,8 @@ import { startPilot } from '../src/companion/pilot.ts';
 import { macRunRefusal } from '../src/mac-control/offered.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { asDevice } from '../src/remote/run-mark.ts';
-import { EVERYTHING_AVAILABLE } from '../src/spark-mcp/availability.ts';
+import { toolDeps } from './spark-mcp-support.ts';
+import { EVERYTHING_AVAILABLE, sparkAvailability } from '../src/spark-mcp/availability.ts';
 import { sparkToolsFor } from '../src/spark-mcp/server.ts';
 import { allowedApps } from '../src/spark-mcp/tools/mac/gate.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
@@ -48,6 +49,24 @@ async function running() {
 }
 
 describe('one local Pilot request', () => {
+  it('checks only the live Pilot grant without probing unrelated connectors', async () => {
+    await running();
+    const deps = toolDeps(mac.t, { mac: mac.fake });
+    const context = { ...scope, ...mac.chat, workspaceId: mac.t.workspaceId };
+    const probes: string[] = [];
+    const guarded = new Proxy(deps, {
+      get(target, key, receiver) {
+        probes.push(String(key));
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const available = await sparkAvailability(guarded, context);
+    expect(Object.keys(available).filter((key) => Reflect.get(available, key))).toEqual(['mac']);
+    expect(new Set(probes)).toEqual(new Set(['mac', 'db', 'browser']));
+    await stopRun(mac.t.db, context.runId);
+    expect(Object.values(await sparkAvailability(deps, context)).some(Boolean)).toBe(false);
+  });
+
   it('binds each draft to the approved editor and exact text, even in Act', async () => {
     const runId = await running();
     const app = 'TextEdit';
