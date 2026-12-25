@@ -79,11 +79,17 @@ function packed(pieces: readonly string[], max: number): string[] {
   return parts;
 }
 
+function cutBefore(word: string, max: number): number {
+  let end = max;
+  while (end > 1 && aboutMeRows(word.slice(end)).length === 0) end -= 1;
+  return end > 1 && /[\uD800-\uDBFF]/.test(word[end - 1]!) ? end - 1 : end;
+}
+
 function chopped(word: string, max: number): string[] {
   const pieces: string[] = [];
   let rest = word;
   while (rest.length > max) {
-    const end = /[\uD800-\uDBFF]/.test(rest[max - 1]!) ? max - 1 : max;
+    const end = cutBefore(rest, max);
     pieces.push(rest.slice(0, end));
     rest = rest.slice(end);
   }

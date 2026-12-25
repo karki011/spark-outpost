@@ -190,6 +190,17 @@ describe('what the user writes', () => {
     expect(rows).toEqual([{ project_id: camp }]);
   });
 
+  it('moves nothing out of a camp that was never removed', async () => {
+    await add('Prices are in cents');
+    const other = randomUUID();
+    await t.db.query(
+      "INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'Other', $3)",
+      [other, t.workspaceId, join(root, 'other')],
+    );
+    await returnCampLines(t.db, t.workspaceId, camp, other);
+    expect((await briefing()).lines).toHaveLength(1);
+  });
+
   it('answers 404 for a camp or line that is not there', async () => {
     await api.get(`/api/memory/camps/${randomUUID()}`).expect(404);
     const { lineId } = (await add('Prices are in cents')).result;
@@ -265,18 +276,23 @@ describe('what Spark finds in package.json', () => {
     expect((await briefing()).lines).toMatchObject([{ text, source: 'user', paused: false }]);
   });
 
-  it('keeps a newer fact dismissed when the paused line before it is reworded or removed', async () => {
-    for (const change of ['reword', 'remove']) {
+  it.each(['reworded', 'removed'])(
+    'keeps a newer fact dismissed when the paused line before it is %s',
+    async (change) => {
       await manifest('vitest');
       await choose('add', await found('test'));
       const [line] = (await briefing()).lines;
       await manifest('jest');
       await choose('dismiss', await found('test'));
-      if (change === 'remove') await api.send('delete', `${url()}/lines/${line!.id}`).expect(200);
+      if (change === 'removed') await api.send('delete', `${url()}/lines/${line!.id}`).expect(200);
       else await edit(line!.id, { text: 'Use --run', section: 'setup', revision: line!.revision });
-      expect((await briefing()).found.map((fact) => fact.kind)).toEqual(['manager']);
-    }
-  });
+      const after = await briefing();
+      expect(after.lines.map((kept) => kept.text)).toEqual(
+        change === 'removed' ? [] : ['Use --run'],
+      );
+      expect(after.found.map((fact) => fact.kind)).toEqual(['manager']);
+    },
+  );
 
   it('turns a camp lesson kept before briefings into a line, and drops one that changed since', async () => {
     await manifest('vitest');

@@ -29,7 +29,14 @@ async function moveLines(
   await lockLines(db, campLines(workspaceId, campId));
   if ((await heldCampName(db, workspaceId, campId)) === null) throw new ProjectNotFoundError();
   const own = await storedLines(db, campLines(workspaceId, campId));
-  const parked = await storedLines(db, campLines(workspaceId, removedId));
+  const { rows } = await db.query<{ id: string }>(
+    'SELECT id FROM camp_memory_lines WHERE project_id = $1 AND removed_at IS NOT NULL',
+    [removedId],
+  );
+  const parkedIds = new Set(rows.map((row) => row.id));
+  const parked = (await storedLines(db, campLines(workspaceId, removedId))).filter((line) =>
+    parkedIds.has(line.id),
+  );
   const moved = linesThatFit(own, parked).map((line) => line.id);
   await db.query(
     `UPDATE camp_memory_lines l SET project_id = $1, removed_at = NULL,

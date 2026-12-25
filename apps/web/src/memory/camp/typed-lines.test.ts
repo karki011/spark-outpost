@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { aboutMeRows } from '@spark-outpost/contracts';
 import { EMPTY_DRAFT, splitText, typedLines, withSplitLine, withoutLine } from './typed-lines.ts';
 
 const draft = (text: string) => ({ ...EMPTY_DRAFT, text });
@@ -54,6 +55,14 @@ describe('pasted lines', () => {
     const long = typedLines(typed)[1]!;
     const split = typedLines(withSplitLine(typed, { ...long, section: 'never' }, 20));
     expect(split.map((line) => line.section)).toEqual(['setup']);
+  });
+
+  it('never leaves a cut-off word that reads as a list marker', () => {
+    for (const word of [`${'a'.repeat(200)}-`, `${'a'.repeat(198)}12.`]) {
+      const pieces = splitText(`${word} ${'b'.repeat(150)}`, 200);
+      expect(pieces.flatMap((piece) => aboutMeRows(piece))).toEqual(pieces);
+      expect(pieces.every((piece) => piece.length <= 200)).toBe(true);
+    }
   });
 
   it('reads a line named like a built-in property as any other', () => {
