@@ -41,7 +41,7 @@ export interface SpeechIslandOptions {
   chats: readonly ConversationSummary[];
   projects: readonly Project[];
   panel: Panel | null;
-  openPanel(panel: Panel): void;
+  openPanel(panel: Panel, by?: 'screen'): void;
   replyTo(chat: ConversationSummary): void;
   openChat(id: string): void;
 }
@@ -199,6 +199,16 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
+    if (
+      latest.current.status?.settings.screenAware &&
+      /\b(?:my screen|this window|the screen|on screen|this chart|this error|this fail(?:ed)?|longest bar)\b|^(?:please )?(?:click|tap|press) /i.test(
+        result.transcript,
+      )
+    ) {
+      hand({ kind: 'ask', screen: true, id: result.id, question: result.transcript, answer: null });
+      openPanel('ask', 'screen');
+      return;
+    }
     switch (command.intent) {
       case 'start_chat': {
         const project =
@@ -264,6 +274,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     if (given === result.id) {
       const answered = current?.kind === 'ask' && current.answer !== null;
+      if (current?.kind === 'ask' && current.screen) return;
       if (answer.answer === 'yes' && current?.id === result.id && !answered)
         setConfirmed((last) => ({ id: result.id, count: last.count + 1 }));
       return;
@@ -340,7 +351,11 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
       setHanded(null);
       freshProjects.current = refreshProjects();
     }
-    if (opts.panel === null || purpose === 'command') opts.openPanel(opts.panel ?? 'ask');
+    if (opts.panel === null || purpose === 'command')
+      opts.openPanel(
+        opts.panel ?? 'ask',
+        latest.current.status?.settings.screenAware && purpose === 'command' ? 'screen' : undefined,
+      );
     const hint = speechHint(names);
     const answer = await (holdId
       ? speech.listen(purpose, hint, file, holdId)
@@ -432,6 +447,11 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const seeds: SpeechSeeds = {
     seed,
     confirmed,
+    focusAsk: () => {
+      dispatch({ type: 'close' });
+      setSeed(null);
+      latest.current.options.openPanel('ask');
+    },
     speak,
   };
 

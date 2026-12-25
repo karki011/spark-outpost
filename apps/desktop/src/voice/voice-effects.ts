@@ -10,6 +10,12 @@ import type { FetchModel } from './model.ts';
 
 export interface VoiceEffects {
   helper: VoiceHelper;
+  wakeFile?: string;
+  voiceStorage?: {
+    isEncryptionAvailable(): boolean;
+    encryptString(plain: string): Buffer;
+    decryptString(data: Buffer): string;
+  };
   helperExists(): boolean;
   settings: VoiceSettings;
   save(settings: VoiceSettings): void;

@@ -18,9 +18,16 @@ public enum MeetingSource: String, Sendable {
     case others
 }
 
+public struct SpeakerCredentials: Equatable, Sendable {
+    let model: String
+    let profile: [Float]
+}
+
 public enum Request: Equatable, Sendable {
     case meetingStart(MeetingRequest)
-    case wake(String, String?)
+    case wake(String, String?, SpeakerCredentials? = nil)
+    case voiceSample(String, String?)
+    case voiceSampleCancel
     case disarm
     case follow
     case quiet
@@ -92,6 +99,8 @@ public enum Message: Equatable, Sendable {
     case waking
     case wakeStop
     case wakeQuestion(String)
+    case voiceSample([Float])
+    case voiceRejected
     case meetingStarted
     case meetingSystem(Bool)
     case meetingLine(source: MeetingSource, text: String, startMs: Int, endMs: Int)
@@ -122,7 +131,19 @@ public struct ParseFailure: Error, Equatable {
 
 private func request(op: String, object: [String: Any]) -> Request? {
     switch op {
-    case "wake": return .wake(string(object, "language") ?? "en", string(object, "file"))
+    case "voice_sample_cancel": return .voiceSampleCancel
+    case "voice_sample":
+        guard let path = string(object, "speakerModel") else { return nil }
+        return .voiceSample(path, string(object, "file"))
+    case "wake":
+        var credentials: SpeakerCredentials?
+        if object["speakerProfile"] != nil || object["speakerModel"] != nil {
+            guard let path = string(object, "speakerModel"),
+                  let profile = object["speakerProfile"] as? [Double], profile.count == 256,
+                  abs(profile.reduce(Double.zero) { $0 + $1 * $1 } - 1) < 0.001 else { return nil }
+            credentials = SpeakerCredentials(model: path, profile: profile.map(Float.init))
+        }
+        return .wake(string(object, "language") ?? "en", string(object, "file"), credentials)
     case "disarm": return .disarm
     case "follow": return .follow
     case "quiet": return .quiet
@@ -177,6 +198,10 @@ public func encode(id: String?, _ message: Message) -> String {
     case .armed: object["event"] = "armed"
     case .waking: object["event"] = "waking"
     case .wakeStop: object["event"] = "wake_stop"
+    case .voiceRejected: object["event"] = "voice_rejected"
+    case .voiceSample(let vector):
+        object["event"] = "voice_sample"
+        object["embedding"] = vector
     case .wakeQuestion(let text):
         object["event"] = "wake_question"
         object["text"] = text

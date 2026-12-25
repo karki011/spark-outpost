@@ -1,6 +1,6 @@
 # Mac control
 
-> **Status: Phase 1 built (2026-10-15): reading and pressing, one app per chat; see [Built in Phase 1](#built-in-phase-1). Phases 2 and 3 are designed, not built.** Agents operate other macOS apps for the user through the Accessibility tree. Mac app only, off until the user turns it on. It mirrors the [Browser pane](BROWSER.md); the owner's decisions are in [Decided](#decided).
+> **Status: Phase 1 built (2026-10-15): reading and pressing, one app per chat; see [Built in Phase 1](#built-in-phase-1). Agent phases 2 and 3 are designed, not built. [Island screen requests](#island-screen-requests) have a separate local path.** Agents operate other macOS apps for the user through the Accessibility tree. Mac app only, off until the user turns it on. It mirrors the [Browser pane](BROWSER.md); the owner's decisions are in [Decided](#decided).
 
 ## Pieces
 
@@ -35,8 +35,19 @@ Accessibility and Screen Recording are granted per app in System Settings → Pr
 
 1. Settings → **Mac control** → **Let agents control other Mac apps**, off by default, says what is refused and that app content goes to the model provider.
 2. Spark calls `AXIsProcessTrustedWithOptions` with the prompt and shows **Open Accessibility settings**; status refreshes when the window regains focus.
-3. Screen Recording is asked for only in Phase 3, at the first screenshot.
+3. Agent screenshots are planned for Phase 3. Island’s **See window** checks for Screen Recording separately.
 4. Tools are registered only with the desktop shell and the switch on, so the plain-chat tool budget is unchanged. Without permission, each returns one line saying so.
+
+## Island screen requests
+
+The Island has a separate, user-operated path in `apps/desktop/src/voice/screen.ts`. Voice, screen awareness and Mac control must be enabled. Spoken requests open a card. They grant no Mac tools to Ask Spark or to any agent. Electron starts `spark-mac-control --screen` once per operation with one JSON line on stdin. The host keeps one pending request for up to 90 seconds. Cancel, expiry and replacement invalidate it.
+
+1. **Identify.** `front` checks session lock, secure input and Accessibility. It matches the focused AX window to a unique on-screen window of the same process and bounds. The host receives app and signature metadata and an opaque fingerprint covering the app launch, window ID, geometry, title and identifier. It checks the same refused apps as agent tools before offering a read. The initial response omits window text and title.
+2. **Read text.** A click authorizes `read` for that process, bundle and fingerprint. The helper walks the focused window, excludes secure fields by refusing the whole request, refuses sheets and dialogs, and checks the window again. Static labels and field values come from Accessibility. A text area contributes its selection or visible range. Output is capped at 12,000 UTF-16 units.
+3. **See window.** A separate click requests a visual read on macOS 14 or later. Screen Recording and a complete AX walk are required. ScreenCaptureKit captures only the matched window, scales the long edge to at most 1,280 pixels and omits the cursor. Apple Vision runs OCR on the Mac. The helper checks the window and AX tree again before returning OCR and a JPEG preview. Its optional window-relative crop limits both image and text output to the cropped pixels. **Ask locally** uses the optional local vision model. Reviewing text for a provider creates a draft with the text marked as untrusted. Sending requires a separate user decision.
+4. **Press.** A named navigation command may produce a button on the card. A single enabled AX button must match a name in `ScreenRead.swift` exactly, ignoring case and outer whitespace. Conflicting labels, incomplete walks and duplicates disable the action. The helper returns global AX bounds and a fingerprint of the target, its ancestors, the window and the bounded text. A click on **Press** spends that proposal. The helper recomputes the fingerprint, verifies focus and the center hit against the same element and invokes AXPress. OCR and model output cannot select coordinates or perform actions. An uncertain press is never retried automatically.
+
+To verify, use `pnpm desktop:mac-control --arch all --test`, then use a disposable TextEdit document and a known image in Preview on an unlocked Mac. Check that switching windows invalidates a read, that **Read text** works without Screen Recording and that **Zoom In** requires a click. Use a synthetic image containing unique labels to distinguish OCR accuracy from model answers.
 
 ## The tool surface
 

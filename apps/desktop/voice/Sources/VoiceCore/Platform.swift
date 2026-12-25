@@ -17,6 +17,7 @@ public protocol SpeechModel: AnyObject {
 }
 
 public protocol Platform: AnyObject {
+    var sessionUnlocked: Bool { get }
     var fileInputAllowed: Bool { get }
     func status() -> HelperStatus
     func loadModel(path: String, vad: String) -> SpeechModel?

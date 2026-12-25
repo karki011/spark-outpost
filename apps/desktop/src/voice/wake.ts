@@ -8,6 +8,7 @@ export function createWake(
   ready: () => boolean,
   publish: () => void,
   stopSpeech: () => void,
+  credentials: () => { speakerModel: string; speakerProfile: number[] } | null,
 ) {
   let session: string | null = null;
   let state: NonNullable<VoiceStatus['wakeState']> = 'off';
@@ -49,8 +50,18 @@ export function createWake(
   function sync() {
     if (!allowed() || !ready() || effects.meetingRecording()) return stop();
     if (session) return;
+    const profile = settings().verifySpeaker ? credentials() : null;
+    if (settings().verifySpeaker && !profile) {
+      state = 'unavailable';
+      publish();
+      return;
+    }
+    const file = effects.allowFileInput && effects.wakeFile;
     session = randomUUID();
-    effects.helper.send({ op: 'wake', language: effects.language }, session);
+    effects.helper.send(
+      { op: 'wake', language: effects.language, ...profile, ...(file && { file }) },
+      session,
+    );
   }
   function follow() {
     if (session && allowed() && settings().handsFree) {
@@ -66,7 +77,8 @@ export function createWake(
       message.event === 'meeting_line' &&
       message.source === 'you' &&
       effects.meetingRecording() &&
-      settings().meetingWake
+      settings().meetingWake &&
+      !settings().verifySpeaker
     ) {
       const match = /^\s*(?:hey[\s,]+)?spark[\s,.:!?—-]+(.+)$/i.exec(message.text);
       const text = match?.[1]?.trim();
@@ -87,6 +99,10 @@ export function createWake(
         session = null;
         state = 'unavailable';
         publish();
+        break;
+      case 'voice_rejected':
+        glow(false);
+        effects.sendIsland({ kind: 'speakerRejected' });
         break;
       case 'waking':
         glow(true);

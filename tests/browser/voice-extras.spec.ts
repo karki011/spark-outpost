@@ -1,0 +1,101 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { DesktopSpeech } from '../../apps/web/src/voice/speech-bridge.ts';
+import { resetTestDatabase } from './database.ts';
+import { installFakeVoice, voiceCalls } from './fake-voice.ts';
+import { clickSettings } from './command-menu.ts';
+
+async function openVoice(page: Page) {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page);
+  await page.goto('/');
+  await page.evaluate(() => {
+    const win = window as unknown as {
+      sparkDesktop: { speech: DesktopSpeech };
+      voiceCalls: { op: string; args: unknown[] }[];
+    };
+    const speech = win.sparkDesktop.speech;
+    const get = speech.status;
+    let speakerEnrolled = false;
+    const settings = { wakeWord: true, verifySpeaker: false };
+    speech.status = async () => {
+      const status = await get();
+      return (
+        status && { ...status, speakerEnrolled, settings: { ...status.settings, ...settings } }
+      );
+    };
+    speech.enroll = async (step) => {
+      win.voiceCalls.push({ op: 'enroll', args: [step] });
+      if (step === 2 || step === 'forget') {
+        speakerEnrolled = step === 2;
+        settings.verifySpeaker = speakerEnrolled;
+      }
+      return true;
+    };
+    speech.update = async (patch) => {
+      Object.assign(settings, patch);
+      return speech.status();
+    };
+    speech.vision = async (action) => {
+      win.voiceCalls.push({ op: 'vision', args: [action] });
+      return action === 'download' ? 'ready' : 'missing';
+    };
+    speech.screen = async () => ({ error: 'unavailable' });
+  });
+  await clickSettings(page);
+  await page.getByRole('tab', { name: 'Voice' }).click();
+  return page.getByRole('dialog', { name: 'Voice' });
+}
+
+test('Voice ID requires three deliberate recordings, supports cancellation and can be forgotten with wake disabled', async ({
+  page,
+}) => {
+  const voice = await openVoice(page);
+  const setup = voice.getByRole('button', { name: 'Set up Voice ID' });
+  const record = voice.getByRole('button', { name: 'Record phrase' });
+  await setup.click();
+  await record.click();
+  await voice.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await setup.click();
+  for (let i = 1; i <= 3; i++) {
+    await expect(voice.getByText('Phrase ' + i + ' of 3')).toBeVisible();
+    await record.click();
+  }
+  const verify = voice.getByRole('switch', { name: 'Voice ID' });
+  await expect(verify).toBeChecked();
+  await expect(voice.getByRole('switch', { name: 'Ask during meetings' })).toBeDisabled();
+  await voice.getByRole('switch', { name: 'Listen for Spark' }).click();
+  await expect(verify).toBeDisabled();
+  await voice.getByRole('button', { name: 'Forget voice' }).click();
+  await expect(verify).toHaveCount(0);
+  expect((await voiceCalls(page)).filter((c) => c.op === 'enroll').map((c) => c.args[0])).toEqual([
+    'prepare',
+    0,
+    'cancel',
+    'prepare',
+    0,
+    1,
+    2,
+    'forget',
+  ]);
+});
+
+test('Local vision needs separate download and enable actions', async ({ page }) => {
+  const voice = await openVoice(page);
+  const screen = voice.getByRole('switch', { name: 'Screen awareness' });
+  const vision = voice.getByRole('switch', { name: 'Local vision' });
+  await expect(vision).toHaveCount(0);
+  await screen.click();
+  await expect(vision).toBeDisabled();
+  const download = voice.getByRole('button', { name: /Download Qwen3/ });
+  await expect(download).toBeVisible();
+  expect((await voiceCalls(page)).every((c) => c.op !== 'vision' || c.args[0] === 'status')).toBe(
+    true,
+  );
+  await download.click();
+  await expect(vision).toBeEnabled();
+  await expect(vision).not.toBeChecked();
+  await vision.click();
+  await expect(vision).toBeChecked();
+  await screen.click();
+  await expect(vision).toHaveCount(0);
+});

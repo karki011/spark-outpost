@@ -10,6 +10,7 @@ struct WakePhrase {
 }
 
 final class Wake {
+    private let reply: DispatchQueue
     private let platform: Platform
     private let clock: () -> Double
     private let emit: Engine.Emit
@@ -23,6 +24,8 @@ final class Wake {
         let model: SpeechModel
         let language: String
         let stream: MeetingStream
+        var speaker: WeSpeaker?
+        var profile = [Float]()
         var pending = 0
         var addressedNext = false
         var tail = [Float]()
@@ -47,7 +50,8 @@ final class Wake {
         }
     }
 
-    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit) {
+    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit, reply: DispatchQueue = .main) {
+        self.reply = reply
         self.platform = platform
         self.clock = clock
         self.emit = emit
@@ -74,9 +78,17 @@ final class Wake {
         if on { quiet() } else { mutedUntil = clock() + 0.4 }
     }
 
-    func arm(id: String, model: SpeechModel, language: String, file: String?) {
+    func arm(id: String, model: SpeechModel, language: String, file: String?, credentials: SpeakerCredentials? = nil) {
         stop()
         let c = Capture(id, model, language)
+        if let credentials {
+            guard let speaker = WeSpeaker(credentials.model) else {
+                emit(id, .error(.badModel, "Voice ID model did not verify"))
+                return
+            }
+            c.speaker = speaker
+            c.profile = credentials.profile
+        }
         current = c
         model.resetDetector()
         let error = platform.startInput(
@@ -166,7 +178,18 @@ final class Wake {
                 self.emit(c.id, .waking)
             } else {
                 self.followUntil = 0
-                self.emit(c.id, .wakeQuestion(String(question.prefix(2000))))
+                let message = Message.wakeQuestion(String(question.prefix(2000)))
+                guard let speaker = c.speaker else { return self.emit(c.id, message) }
+                c.pending += 1
+                speaker.embed(segment.samples, enrollment: false, reply: self.reply) { [weak self, weak c] vector in
+                    guard let self, let c, self.current === c else { return }
+                    c.pending -= 1
+                    guard c.revision == revision, !self.playing else { return }
+                    guard let vector, zip(vector, c.profile).reduce(Float.zero, { $0 + $1.0 * $1.1 }) >= 0.55 else {
+                        return self.emit(c.id, .voiceRejected)
+                    }
+                    self.emit(c.id, message)
+                }
             }
         }
     }

@@ -401,6 +401,14 @@ On 2026-11-21 (Apple silicon, macOS 26.5.2), the helper built from this change r
 
 So a pause of up to about 0.8 s inside a command survives and one of a second ends it; under the old rule a pause of about 1.4 s survived. Not run: the microphone in a room, and a person's own mid-sentence pauses.
 
+## Voice ID for wake questions
+
+Set up Voice ID downloads the unmodified [WeSpeaker VoxCeleb ResNet34 LM weights](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/tree/f0c48c298fd835726c27956a5d617bad7115627e) by the WeSpeaker project ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 26,530,309 bytes). The desktop checks size and SHA-256 on download. The Swift helper checks both again before reading any weights. Its Accelerate implementation uses fixed tensor offsets from this exact ONNX file, 80 log-mel bands, residual convolutions, mean and sample deviation pooling, projection, centering and normalization. A different checkpoint needs new offsets and a comparison against ONNX Runtime.
+
+Three recordings produce three 256-element vectors. Each pair needs cosine similarity of at least 0.45. Spark stores the normalized average in `speaker.enc` using Electron safeStorage on the Mac. The recordings and individual vectors stay in memory. Forget removes the profile and switches off wake, hands-free and meeting questions.
+
+The helper checks every addressed question and follow-up before emitting its text. Missing credentials, invalid model bytes, too little speech, inference failure or similarity below 0.55 block the question. A wake word alone can still light the Island and a stop command can silence speech. Meeting transcripts have no verified audio path, so Voice ID disables meeting wake. The score is an experimental filter for nearby voices. Recordings, similar voices and mixed speech can fool it. It never grants permission for actions.
+
 ## Licences
 
 Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, the weights and Silero ship in `Contents/Resources/voice/licenses/`, as tmux's do; Apple system voices are part of macOS. Settings → Voice credits Parakeet (NVIDIA, CC BY 4.0, converted to GGUF) under the **Speech model** card. Whisper models are no longer offered or downloaded; their weights row stays because the notice still ships in the bundle.
@@ -422,3 +430,9 @@ Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, th
 | FluidAudio (not used)                     | Apache-2.0 code; macOS 14+                 | [FluidInference/FluidAudio](https://github.com/FluidInference/FluidAudio)                                                                                      |
 | openWakeWord (not used)                   | Apache-2.0 code, models CC BY-NC-SA 4.0    | [dscripka/openWakeWord README](https://github.com/dscripka/openWakeWord#license)                                                                               |
 | Porcupine (not used)                      | Needs a Picovoice Console AccessKey        | [Picovoice/porcupine README](https://github.com/Picovoice/porcupine)                                                                                           |
+
+## Screen questions in the Island
+
+Enable Screen awareness and Mac control separately. “Spark, look at my screen. Which check failed?” opens a [window request](MAC_CONTROL.md#island-screen-requests) in the Island. Hands-free questions cannot approve it. Use Read text for Accessibility or See window for Apple Vision OCR and a preview. Local vision uses the pinned Qwen3-VL 2B build on loopback Ollama only after a click. Local answers stay silent so a speech service never receives screen data. A 60-second idle timer releases the model. Screen questions are unavailable while recording a meeting.
+
+Review text creates a draft for the configured assistant. Inspect it before sending. Sending records the text in Ask Spark and uses spoken-turn restrictions. Window images never go into the assistant conversation. A screen request expires after 90 seconds. Changing the app or window invalidates a pending read or press. Check both disabled and enabled paths with a disposable window before release.

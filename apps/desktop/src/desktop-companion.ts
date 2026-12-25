@@ -383,6 +383,9 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
   });
 
   voice = await startVoiceHost({
+    origin: options.origin,
+    apiToken: options.apiToken,
+    macPath: layout.macControlBin,
     helperPath: layout.voiceBin,
     modelsDir: layout.voiceModels,
     userData: path.dirname(options.settingsPath),

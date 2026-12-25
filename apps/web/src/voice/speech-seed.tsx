@@ -4,12 +4,20 @@ import type { TicketRef } from './commands.ts';
 
 export type SpeechSeed =
   | { kind: 'quick'; id: number; text: string; projectId: string | null; ticket: TicketRef | null }
-  | { kind: 'ask'; id: number; handsFree?: boolean; question: string; answer: InstantAnswer | null }
+  | {
+      kind: 'ask';
+      id: number;
+      screen?: boolean;
+      handsFree?: boolean;
+      question: string;
+      answer: InstantAnswer | null;
+    }
   | { kind: 'reply'; id: number; chatId: string; text: string };
 
 export interface SpeechSeeds {
   seed: SpeechSeed | null;
   confirmed: { id: number; count: number };
+  focusAsk?(): void;
   speak(text: string): void;
 }
 

@@ -4,6 +4,11 @@ import MacControlCore
 
 AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), RealAXSource.messagingTimeout)
 
+if CommandLine.arguments.dropFirst().first == "--screen" {
+    runScreen()
+    exit(0)
+}
+
 let engine = Engine(system: RealSystemSource(), source: RealAXSource())
 
 func writeLine(_ line: String) {

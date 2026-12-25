@@ -2,11 +2,10 @@ import { useCompanionStatus } from '../desktop/use-companion-status.ts';
 import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef, useState } from 'react';
 import { VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
-import { Switch } from '../ui/Switch.tsx';
+import { VoiceExtras, VoiceSwitch } from './VoiceExtras.tsx';
 import { shortcutKeys } from '../desktop/shortcut-keys.ts';
 import { CheckIcon } from '../ui/icons.tsx';
 import { desktopSpeech, useSpeechStatusState } from '../voice/speech-bridge.ts';
-import { SettingRow } from './SettingRow.tsx';
 import { RECORDING_HINT, ShortcutPicker, useShortcutPicker } from './ShortcutPicker.tsx';
 import { SPEECH_MODEL_LABEL, SpeechModels } from './SpeechModels.tsx';
 import { useSettingFocus } from './setting-focus.ts';
@@ -49,13 +48,16 @@ export const VOICE_ROWS = [
   SHORTCUT_LABEL,
   HOLD_LABEL,
   'Listen for Spark',
+  'Voice ID',
+  'Screen awareness',
+  'Local vision',
   'Hands-free questions',
   'Ask during meetings',
   'Speak answers',
   'ElevenLabs',
 ] as const;
 
-const SHOWN_WHEN_OFF: readonly string[] = [SPEECH_MODEL_LABEL, SHORTCUT_LABEL, HOLD_LABEL];
+const SHOWN_WHEN_OFF: readonly string[] = VOICE_ROWS.slice(1);
 const SHOWN_WITH_FN: readonly string[] = [HOLD_LABEL];
 
 function hiddenRows(on: boolean, fn: boolean): readonly string[] | undefined {
@@ -70,39 +72,6 @@ function Pill({ ok, text }: { ok: boolean; text: string }) {
       <CheckIcon />
       {text}
     </span>
-  );
-}
-
-function VoiceSwitch(props: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  disabled?: boolean;
-  info: typeof SPEAK_INFO;
-  standsFor?: readonly string[] | undefined;
-  onChange: (on: boolean) => void;
-}) {
-  const id = useId();
-  const hintId = useId();
-  return (
-    <SettingRow
-      label={props.label}
-      controlId={id}
-      info={props.info}
-      disabled={props.disabled ?? false}
-      hint={props.hint}
-      hintId={hintId}
-      standsFor={props.standsFor}
-    >
-      <Switch
-        id={id}
-        label={props.label}
-        checked={props.checked}
-        disabled={props.disabled ?? false}
-        describedBy={hintId}
-        onChange={props.onChange}
-      />
-    </SettingRow>
   );
 }
 
@@ -311,6 +280,11 @@ export function VoiceSection() {
       {on && (
         <VoiceSwitch
           label="Listen for Spark"
+          standsFor={
+            status.settings.wakeWord
+              ? undefined
+              : ['Voice ID', 'Hands-free questions', 'Ask during meetings']
+          }
           disabled={!island?.enabled && !status.settings.wakeWord}
           checked={!!status.settings.wakeWord}
           hint={
@@ -338,14 +312,19 @@ export function VoiceSection() {
           }
         />
       )}
+      <VoiceExtras status={status} take={take} />
       {on && status.settings.wakeWord && (
         <>
           <VoiceSwitch
             label="Hands-free questions"
             checked={!!status.settings.handsFree}
-            hint="Anyone nearby can send questions to Ask Spark. Follow-ups stay open for 8 seconds."
+            hint={
+              status.settings.verifySpeaker
+                ? 'Voice ID filters questions. Similar voices or recordings could still match.'
+                : 'Anyone nearby can send questions to Ask Spark. Follow-ups stay open for 8 seconds.'
+            }
             info={{
-              lead: 'Anyone nearby can ask your configured AI provider. After an answer you have eight seconds to follow up without saying Spark.',
+              lead: 'Questions go to your configured AI provider. After an answer you have eight seconds to follow up without saying Spark.',
               items: [{ label: 'Actions', text: 'Voice cannot approve a permission card.' }],
             }}
             onChange={(handsFree) => void speech.update({ handsFree }).then(take)}
@@ -353,7 +332,12 @@ export function VoiceSection() {
           <VoiceSwitch
             label="Ask during meetings"
             checked={!!status.settings.meetingWake}
-            hint="Use the meeting transcript for silent answers"
+            disabled={!!status.settings.verifySpeaker}
+            hint={
+              status.settings.verifySpeaker
+                ? 'Unavailable with Voice ID because meeting transcripts cannot verify your voice.'
+                : 'Use the meeting transcript for silent answers'
+            }
             info={{
               lead: 'Sends questions starting with Spark from your microphone transcript to the live meeting assistant.',
               items: [{ label: 'Paused', text: 'Off in Listen only and phone-only mode.' }],

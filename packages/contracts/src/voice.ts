@@ -132,6 +132,8 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
     fnWatching: z.boolean().optional(),
   }),
   z.object({ id, event: z.enum(['armed', 'waking', 'wake_stop']) }),
+  z.object({ id, event: z.literal('voice_sample'), embedding: z.array(z.number()).length(256) }),
+  z.object({ id, event: z.literal('voice_rejected') }),
   z.object({ id, event: z.literal('wake_question'), text }),
   z.object({ id, event: z.literal('meeting_started') }),
   z.object({ id, event: z.literal('meeting_system'), on: z.boolean() }),
@@ -177,6 +179,9 @@ export type VoiceShortcutMode = z.infer<typeof voiceShortcutModeSchema>;
 export const voiceSettingsSchema = z.object({
   enabled: z.boolean(),
   speakAnswers: z.boolean(),
+  verifySpeaker: z.boolean().optional(),
+  screenAware: z.boolean().optional(),
+  localVision: z.boolean().optional(),
   wakeWord: z.boolean().optional(),
   handsFree: z.boolean().optional(),
   meetingWake: z.boolean().optional(),
@@ -220,6 +225,7 @@ export interface VoiceStatus {
   accessibility: boolean;
   fnSetting: VoiceFnSetting;
   fnActive: boolean;
+  speakerEnrolled?: boolean;
   wakeState?: 'off' | 'ready' | 'unavailable';
   cloudConfigured?: boolean;
   fnPressedAt?: number;
@@ -235,7 +241,24 @@ export interface VoiceShortcutResult {
   error: string | null;
 }
 
+export type ScreenAction = {
+  id: string;
+  op: 'front' | 'read' | 'visual' | 'press' | 'ask' | 'cancel';
+  question?: string;
+};
+export interface ScreenResult {
+  error?: string;
+  name?: string;
+  window?: string;
+  text?: string;
+  image?: string;
+  target?: string;
+  answer?: string;
+  pressed?: boolean;
+}
 export type VoiceEvent =
+  | { kind: 'screenClosed' }
+  | { kind: 'speakerRejected' }
   | { kind: 'wake'; text: string; handsFree: boolean; meetingId?: string }
   | { kind: 'glow'; active: boolean }
   | { kind: 'press'; file?: string; holdId?: string }

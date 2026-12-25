@@ -53,6 +53,7 @@ final class FakeModel: SpeechModel {
 }
 
 final class FakePlatform: Platform {
+    var sessionUnlocked = true
     var fileInputAllowed = false
     var model = FakeModel()
     var onFrames: (([Float]) -> Void)?

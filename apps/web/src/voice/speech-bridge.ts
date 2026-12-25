@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type {
+  ScreenAction,
+  ScreenResult,
   VoiceEvent,
   VoiceListenResult,
   VoicePurpose,
@@ -13,6 +15,9 @@ type Unsubscribe = () => void;
 export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
 
 export interface DesktopSpeech {
+  enroll?(step: number | 'cancel' | 'forget' | 'prepare'): Promise<boolean>;
+  vision?(action: 'status' | 'download' | 'cancel'): Promise<'unavailable' | 'missing' | 'ready'>;
+  screen?(action: ScreenAction): Promise<ScreenResult>;
   status(): Promise<VoiceStatus | null>;
   turnOn(): Promise<VoiceStatus | null>;
   turnOff(): Promise<VoiceStatus | null>;
@@ -25,6 +30,9 @@ export interface DesktopSpeech {
         | 'speakAnswers'
         | 'shortcutMode'
         | 'hold'
+        | 'verifySpeaker'
+        | 'screenAware'
+        | 'localVision'
         | 'wakeWord'
         | 'handsFree'
         | 'meetingWake'

@@ -1,3 +1,4 @@
+import { ScreenCard } from './ScreenCard.tsx';
 import { desktopSpeech, useSpeechEvents } from '../voice/speech-bridge.ts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -55,6 +56,8 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
+  const [screen, setScreen] = useState<{ id: number; question: string } | null>(null);
+  const [reviewing, setReviewing] = useState(false);
   const [blockedWake, setBlockedWake] = useState(false);
   const heard = useRef<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -108,7 +111,8 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     if (voiceDraft.dictation.active || !question || secrets.blocks(text)) return;
     setBlockedWake(false);
     setText('');
-    const spoken = heard.current === question;
+    const spoken = reviewing || heard.current === question;
+    setReviewing(false);
     heard.current = null;
     const id = send(question, spoken);
     setSpokenId(spoken ? id : null);
@@ -120,7 +124,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     submit();
   };
 
-  const { speak } = useSpeechSeeds();
+  const { speak, focusAsk } = useSpeechSeeds();
   const automatic = useRef<string | null>(null);
   const playback = useRef<string | null>(null);
   useSpeechEvents((event) => {
@@ -134,6 +138,17 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     (next) => {
       if (consumed.has(next)) return;
       setBlockedWake(false);
+      setScreen(null);
+      if (reviewing && text.trim()) {
+        setBlockedWake(true);
+        return;
+      }
+      if (next.screen) {
+        consumed.add(next);
+        if (text.trim() || voiceDraft.dictation.active) setBlockedWake(true);
+        else setScreen(next);
+        return;
+      }
       if (next.handsFree !== undefined) {
         consumed.add(next);
         if (text.trim() || voiceDraft.dictation.active) {
@@ -166,7 +181,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       inputRef.current?.focus({ preventScroll: true });
     },
     () => {
-      if (!blockedWake) submit();
+      if (!blockedWake && !reviewing) submit();
     },
   );
 
@@ -192,6 +207,26 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const cards = assistantCards(detail);
   const busy = thinking || sending || latest?.status === 'waiting';
   const error = askError ?? newTopic.error ?? assistant.error ?? history.error;
+  if (screen)
+    return (
+      <div className="isl-panel">
+        <ScreenCard
+          key={screen.id}
+          question={screen.question}
+          close={() => {
+            setScreen(null);
+            focusAsk?.();
+          }}
+          draft={(value) => {
+            setReviewing(true);
+            focusAsk?.();
+            heard.current = value;
+            setText(value);
+            setScreen(null);
+          }}
+        />
+      </div>
+    );
   return (
     <div className="isl-panel">
       <div className="isl-ask-head">
@@ -254,6 +289,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
           value={voiceDraft.value}
           onChange={(event) => {
             setBlockedWake(false);
+            if (!event.target.value.trim()) setReviewing(false);
             voiceDraft.change(event.target.value);
             heard.current = null;
           }}
@@ -261,11 +297,13 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
         />
         <div className="isl-qc-bar">
           <span className="isl-qc-hint" role="status">
-            {blockedWake
-              ? 'Kept your draft. Ask again when it’s clear.'
-              : seed && !seed.answer && text.trim() === seed.question
-                ? 'Enter to ask, or press the Voice shortcut and say “send”'
-                : 'Answers use the Spark assistant model'}
+            {reviewing
+              ? 'Review before sharing. Sending saves this text in Ask Spark.'
+              : blockedWake
+                ? 'Kept your draft. Ask again when it’s clear.'
+                : seed && !seed.answer && text.trim() === seed.question
+                  ? 'Enter to ask, or press the Voice shortcut and say “send”'
+                  : 'Answers use the Spark assistant model'}
           </span>
           <span className="isl-sp" />
           <MicButton className="isl-chip" dictation={voiceDraft.dictation} />

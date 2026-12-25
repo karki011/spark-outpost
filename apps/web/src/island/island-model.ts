@@ -63,7 +63,7 @@ export function islandView(inputs: IslandInputs): IslandView {
 export type QuickShortcutTarget =
   { kind: 'review'; chatId: string } | { kind: 'close' } | { kind: 'quick' };
 
-export type PanelOpener = 'hover' | 'user';
+export type PanelOpener = 'screen' | 'hover' | 'user';
 
 export function shortcutClosesPanel(panel: Panel | null, opener: PanelOpener): boolean {
   return panel !== null && opener === 'user';
