@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { aboutMeRows } from '@spark-outpost/contracts';
-import { EMPTY_DRAFT, splitText, typedLines, withSplitLine, withoutLine } from './typed-lines.ts';
+import {
+  EMPTY_DRAFT,
+  canSplit,
+  splitText,
+  typedLines,
+  withSplitLine,
+  withoutLine,
+} from './typed-lines.ts';
 
 const draft = (text: string) => ({ ...EMPTY_DRAFT, text });
 
@@ -41,9 +48,11 @@ describe('pasted lines', () => {
   it('splits a word longer than a line and keeps the part of a piece that starts like a list', () => {
     const [word] = typedLines(draft('界'.repeat(201)));
     expect(typedLines(withSplitLine(draft('界'.repeat(201)), word!, 200))).toHaveLength(2);
-    const typed = draft(`${'Push to production now. '.repeat(4)}- directly, always`);
+    const typed = draft(
+      '- Push to production now. Skip the queue today. Ask nobody. Ship Fridays.',
+    );
     const [row] = typedLines(typed);
-    const split = typedLines(withSplitLine(typed, { ...row!, section: 'never' }, 95));
+    const split = typedLines(withSplitLine(typed, { ...row!, section: 'never' }, 50));
     expect(split.map((line) => line.section)).toEqual(['never', 'never']);
   });
 
@@ -62,6 +71,17 @@ describe('pasted lines', () => {
       const pieces = splitText(`${word} ${'b'.repeat(150)}`, 200);
       expect(pieces.flatMap((piece) => aboutMeRows(piece))).toEqual(pieces);
       expect(pieces.every((piece) => piece.length <= 200)).toBe(true);
+    }
+  });
+
+  it('leaves a line whole when a piece would be read as a list item and lose its mark', () => {
+    for (const text of [
+      `${'a'.repeat(200)} - ${'b'.repeat(198)}`,
+      `${'a'.repeat(198)} 12. ${'c'.repeat(200)}`,
+    ]) {
+      const [line] = typedLines(draft(text));
+      expect(canSplit(line!.text, 200)).toBe(false);
+      expect(withSplitLine(draft(text), line!, 200)).toEqual(draft(text));
     }
   });
 

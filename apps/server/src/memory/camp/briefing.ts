@@ -87,8 +87,11 @@ export async function adoptKeptLessons(db: Db, workspaceId: string, camp: Camp):
   if (!facts?.length) return;
   await withTransaction(db, async (client) => {
     await lockLines(client, campLines(workspaceId, camp.id));
-    const current = await findCamp(client, workspaceId, camp.id);
-    if (current?.root_path !== camp.root_path) return;
+    const held = await client.query<Pick<Camp, 'root_path'>>(
+      'SELECT root_path FROM projects WHERE id = $1 AND workspace_id = $2 FOR SHARE',
+      [camp.id, workspaceId],
+    );
+    if (held.rows[0]?.root_path !== camp.root_path) return;
     for (const { kind, fingerprint, kept } of await decisions(client, camp.id)) {
       const fact = facts.find((entry) => entry.kind === kind && entry.fingerprint === fingerprint);
       if (!kept) continue;

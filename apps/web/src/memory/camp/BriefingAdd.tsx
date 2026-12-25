@@ -11,6 +11,7 @@ import { CodeText } from './CodeText.tsx';
 import { SectionPicker } from './SectionPicker.tsx';
 import {
   EMPTY_DRAFT,
+  canSplit,
   typedLines,
   withSplitLine,
   withoutLine,
@@ -159,7 +160,7 @@ export function BriefingAdd({ view, fieldId, onSaved }: BriefingAddProps) {
                   </span>
                 )}
               </p>
-              {line.tooLong && (
+              {line.tooLong && canSplit(line.text, lineMaxLength) && (
                 <button
                   type="button"
                   className="btn line sm"
