@@ -25,7 +25,7 @@ interface Sent extends TypedLine {
   operationId: string;
 }
 
-const operationKey = ({ key, section }: TypedLine) => `${section}\n${key}`;
+const operationKey = ({ text, section }: TypedLine) => `${section}\n${text}`;
 
 function isReused(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;

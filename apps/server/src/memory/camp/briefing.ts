@@ -89,10 +89,10 @@ export async function adoptKeptLessons(db: Db, workspaceId: string, camp: Camp):
     await lockLines(client, campLines(workspaceId, camp.id));
     for (const { kind, fingerprint, kept } of await decisions(client, camp.id)) {
       const fact = facts.find((entry) => entry.kind === kind && entry.fingerprint === fingerprint);
-      if (!kept || !fact) continue;
-      const added = await addLesson(client, workspaceId, camp.id, fact);
-      if (added.outcome === 'missing') return;
-      if (added.outcome === 'full') continue;
+      if (!kept) continue;
+      if (fact && (await addLesson(client, workspaceId, camp.id, fact)).outcome === 'missing') {
+        return;
+      }
       await client.query('DELETE FROM camp_lessons WHERE project_id = $1 AND kind = $2', [
         camp.id,
         kind,

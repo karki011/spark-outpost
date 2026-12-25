@@ -203,4 +203,8 @@ test('“for this camp, remember …” saves to the chat’s one camp, and View
   await expect(page.getByRole('complementary', { name: 'About this sentence' })).toContainText(
     'You said this',
   );
+
+  await openChats(page);
+  await openDestination(page, 'Memory');
+  await expect(page.getByRole('heading', { level: 1, name: 'Memory' })).toBeVisible();
 });

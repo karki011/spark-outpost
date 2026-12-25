@@ -260,11 +260,12 @@ describe('what Spark finds in package.json', () => {
     const [line] = (await briefing()).lines;
     const text = 'Add --run to pnpm test';
     await edit(line!.id, { text, section: 'setup', revision: line!.revision });
+    expect((await briefing()).found.map((fact) => fact.kind)).toEqual(['manager']);
     await manifest('jest');
     expect((await briefing()).lines).toMatchObject([{ text, source: 'user', paused: false }]);
   });
 
-  it('turns a camp lesson kept before briefings into a line once it is verified', async () => {
+  it('turns a camp lesson kept before briefings into a line, and drops one that changed since', async () => {
     await manifest('vitest');
     const [fact] = await verifyCamp(root);
     await t.db.query(
@@ -276,7 +277,7 @@ describe('what Spark finds in package.json', () => {
       { text: 'This camp uses pnpm for dependencies' },
     ]);
     expect((await briefing()).lines).toHaveLength(1);
-    const { rows } = await t.db.query('SELECT kind, kept FROM camp_lessons');
-    expect(rows).toEqual([{ kind: 'test', kept: true }]);
+    expect((await t.db.query('SELECT kind FROM camp_lessons')).rows).toEqual([]);
+    expect((await briefing()).found).toMatchObject([{ kind: 'test' }]);
   });
 });

@@ -60,6 +60,19 @@ describe('verified camp lessons', () => {
     expect(await verifyCamp(root)).toHaveLength(1);
   });
 
+  it('reads every folder when more are asked for at once than it reads together', async () => {
+    const folders = await Promise.all(
+      Array.from({ length: 9 }, async (_, index) => {
+        const folder = join(home, `checkout-${index}`);
+        await mkdir(folder);
+        await writeFile(join(folder, 'package.json'), '{"packageManager":"pnpm@10.2.0"}');
+        return folder;
+      }),
+    );
+    const facts = await Promise.all(folders.map((folder) => verifyCamp(folder)));
+    expect(facts.map((found) => found.length)).toEqual(folders.map(() => 1));
+  });
+
   it('rejects root replacement after validation and before realpath resolves', async () => {
     await put();
     const replacement = join(home, 'outside');

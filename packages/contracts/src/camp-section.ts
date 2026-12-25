@@ -10,13 +10,14 @@ export const CAMP_OPENINGS: Record<CampSection, string> = {
   know: 'Good to know',
 };
 
+const BANS = /^(?:never|don['’]?t|do not|avoid)(?![\p{L}\p{N}_-])/iu;
 const FORBIDS = /^(?:never|don['’]?t|do not|avoid|no|not|stop)(?![\p{L}\p{N}_-])/iu;
 const SETS_UP =
   /^(?:to (?:run|start|install|set up|build|test)|run|start|install|build with|test with)(?![\p{L}\p{N}_-])/iu;
 
 export function campSectionFor(text: string): CampSection {
   const line = text.trim();
-  if (FORBIDS.test(line)) return 'never';
+  if (BANS.test(line)) return 'never';
   return SETS_UP.test(line) ? 'setup' : 'know';
 }
 

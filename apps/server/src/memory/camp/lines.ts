@@ -132,6 +132,16 @@ export async function addLesson(
   return added;
 }
 
+async function dismissLessonOf(db: Queryable, campId: string, lineId: string): Promise<void> {
+  await db.query(
+    `INSERT INTO camp_lessons (project_id, kind, fingerprint, kept)
+     SELECT project_id, lesson_kind, lesson_fingerprint, false FROM camp_memory_lines
+     WHERE id = $1 AND project_id = $2 AND lesson_kind IS NOT NULL
+     ON CONFLICT (project_id, kind) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, kept = false`,
+    [lineId, campId],
+  );
+}
+
 export async function editCampLine(
   db: Queryable,
   workspaceId: string,
@@ -141,6 +151,7 @@ export async function editCampLine(
   const edited = await editLineOf(db, campLines(workspaceId, campId), edit);
   if (edited.outcome !== 'saved') return edited;
   const reworded = edited.revision !== edit.revision;
+  if (reworded) await dismissLessonOf(db, campId, edit.lineId);
   const { rows } = await db.query<{ revision: number }>(
     `UPDATE camp_memory_lines
      SET section = $2, revision = $3 + 1, updated_at = now(),
@@ -161,12 +172,6 @@ export async function removeCampLine(
 ): Promise<boolean> {
   const owner = campLines(workspaceId, campId);
   await lockLines(db, owner);
-  await db.query(
-    `INSERT INTO camp_lessons (project_id, kind, fingerprint, kept)
-     SELECT project_id, lesson_kind, lesson_fingerprint, false FROM camp_memory_lines
-     WHERE id = $1 AND project_id = $2 AND lesson_kind IS NOT NULL
-     ON CONFLICT (project_id, kind) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, kept = false`,
-    [lineId, campId],
-  );
+  await dismissLessonOf(db, campId, lineId);
   return (await removeLineOf(db, owner, lineId)) !== null;
 }
