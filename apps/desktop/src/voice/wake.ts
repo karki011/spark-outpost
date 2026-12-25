@@ -1,0 +1,138 @@
+import { randomUUID } from 'node:crypto';
+import type { VoiceHelperMessage, VoiceSettings, VoiceStatus } from '@spark-outpost/contracts';
+import type { VoiceEffects } from './voice-effects.ts';
+
+export function createWake(
+  effects: VoiceEffects,
+  settings: () => VoiceSettings,
+  ready: () => boolean,
+  publish: () => void,
+  stopSpeech: () => void,
+) {
+  let session: string | null = null;
+  let state: NonNullable<VoiceStatus['wakeState']> = 'off';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let suspended = false;
+  let disposed = false;
+  const allowed = () =>
+    !disposed &&
+    !suspended &&
+    !effects.locked() &&
+    settings().enabled &&
+    settings().wakeWord &&
+    effects.islandAvailable?.() !== false &&
+    effects.micStatus() === 'granted';
+  function glow(active: boolean) {
+    clearTimeout(timer);
+    timer = undefined;
+    effects.sendIsland({ kind: 'glow', active });
+    if (active) timer = setTimeout(() => glow(false), 8000);
+  }
+  function quiet() {
+    if (session) effects.helper.send({ op: 'quiet' });
+    if (timer) {
+      glow(false);
+      timer = undefined;
+    }
+  }
+  function stop() {
+    if (session) {
+      quiet();
+      effects.helper.send({ op: 'disarm' });
+      session = null;
+    }
+    if (state !== 'off') {
+      state = 'off';
+      publish();
+    }
+  }
+  function sync() {
+    if (!allowed() || !ready() || effects.meetingRecording()) return stop();
+    if (session) return;
+    session = randomUUID();
+    effects.helper.send({ op: 'wake', language: effects.language }, session);
+  }
+  function follow() {
+    if (session && allowed() && settings().handsFree) {
+      effects.helper.send({ op: 'follow' });
+      glow(true);
+    }
+  }
+  function route(message: VoiceHelperMessage) {
+    if (message.id !== session && message.event !== 'meeting_line') return;
+    if (!session && message.event !== 'meeting_line') return;
+    if (!allowed()) return;
+    if (
+      message.event === 'meeting_line' &&
+      message.source === 'you' &&
+      effects.meetingRecording() &&
+      settings().meetingWake
+    ) {
+      const match = /^\s*(?:hey[\s,]+)?spark[\s,.:!?—-]+(.+)$/i.exec(message.text);
+      const text = match?.[1]?.trim();
+      if (text) effects.sendIsland({ kind: 'wake', meetingId: message.id, text, handsFree: false });
+      return;
+    }
+    if (!session || session !== message.id || effects.meetingRecording()) return;
+    switch (message.event) {
+      case 'armed':
+        if (state !== 'ready') {
+          state = 'ready';
+          publish();
+        }
+        if (timer) glow(false);
+        break;
+      case 'error':
+        if (timer) glow(false);
+        session = null;
+        state = 'unavailable';
+        publish();
+        break;
+      case 'waking':
+        glow(true);
+        break;
+      case 'wake_stop':
+        stopSpeech();
+        quiet();
+        break;
+      case 'wake_question':
+        glow(false);
+        if (/^(?:stop|cancel|wait)[.!?]*$/i.test(message.text)) {
+          stopSpeech();
+          quiet();
+          return;
+        }
+        effects.sendIsland({
+          kind: 'wake',
+          text: message.text,
+          handsFree: settings().handsFree === true,
+        });
+        break;
+    }
+  }
+  return {
+    sync,
+    stop,
+    route,
+    quiet,
+    follow,
+    state: () => state,
+    pause() {
+      suspended = true;
+      stop();
+    },
+    resume() {
+      suspended = false;
+      sync();
+    },
+    exit() {
+      session = null;
+      if (timer) glow(false);
+      state = 'off';
+    },
+    dispose() {
+      disposed = true;
+      clearTimeout(timer);
+    },
+  };
+}

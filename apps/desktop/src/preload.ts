@@ -57,6 +57,7 @@ const macOnly = {
     stop: (id: string) => ipcRenderer.invoke(IPC.voiceStop, id),
     cancel: (id: string) => ipcRenderer.invoke(IPC.voiceCancel, id),
     speak: (text: string) => ipcRenderer.invoke(IPC.voiceSpeak, text),
+    follow: () => ipcRenderer.invoke(IPC.voiceFollow),
     hush: () => ipcRenderer.invoke(IPC.voiceHush),
     testPress: (file: string) => ipcRenderer.invoke(IPC.voiceTestPress, file),
     setPressTarget: (on: boolean) => ipcRenderer.invoke(IPC.voicePressTarget, on),

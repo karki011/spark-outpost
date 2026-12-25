@@ -11,6 +11,7 @@ public final class Engine {
     private var listening: Listening?
     private var speaking: String?
     private var generation = 0
+    private lazy var wake = Wake(platform, clock, emit)
     private lazy var recorder = MeetingRecorder(
         platform: platform, rules: rules, clock: clock, emit: emit)
 
@@ -67,7 +68,17 @@ public final class Engine {
     public func handle(_ envelope: Envelope) {
         let id = envelope.id
         switch envelope.request {
+        case .wake(let language, let file):
+            guard let model, listening == nil, !recorder.isRecording, file == nil || platform.fileInputAllowed else {
+                emit(id, .error(.busy, "Cannot arm wake detection"))
+                return
+            }
+            wake.arm(id: id, model: model, language: language, file: file)
+        case .disarm: wake.stop()
+        case .quiet: wake.quiet()
+        case .follow: wake.follow()
         case .meetingStart(let request):
+            wake.stop()
             startMeeting(id: id, request: request)
         case .meetingStop:
             recorder.stop(id: id)
@@ -78,6 +89,7 @@ public final class Engine {
         case .load(let path, let sha, let vad):
             load(id: id, path: path, sha: sha, vad: vad)
         case .listen(let request):
+            wake.stop()
             listen(id: id, request: request)
         case .stop:
             guard let current = listening, current.id == id else { return }
@@ -264,10 +276,14 @@ public final class Engine {
             return
         }
         hush()
+        wake.playback(true)
         speaking = id
         platform.speak(text: text, voice: voice) { [weak self] interrupted in
             guard let self else { return }
-            if self.speaking == id { self.speaking = nil }
+            if self.speaking == id {
+                self.speaking = nil
+                self.wake.playback(false)
+            }
             self.emit(id, interrupted ? .interrupted : .spoken)
         }
     }
@@ -275,6 +291,7 @@ public final class Engine {
     private func hush() {
         guard speaking != nil else { return }
         speaking = nil
+        wake.playback(false)
         platform.hush()
     }
 }

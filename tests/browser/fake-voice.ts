@@ -186,6 +186,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
             record('speak', text);
             return 'spoken-1';
           },
+          follow: async () => record('follow'),
           hush: async () => record('hush'),
           setPressTarget: async (on: boolean) => {
             routing.push({ op: 'setPressTarget', args: [on] });

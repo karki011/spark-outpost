@@ -5,6 +5,8 @@ import { voiceHelperMessageSchema, type VoiceHelperMessage } from '@spark-outpos
 
 export type VoiceHelperRequest =
   | { op: 'status' }
+  | { op: 'wake'; language: string }
+  | { op: 'disarm' | 'follow' | 'quiet' }
   | { op: 'load'; path: string; sha256: string; vad: string }
   | { op: 'listen'; purpose: string; language: string; hint: string; file?: string }
   | { op: 'stop' | 'cancel'; id: string }

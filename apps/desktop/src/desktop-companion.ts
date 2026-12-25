@@ -129,6 +129,7 @@ function openTray(iconFile: string, toolTip: string): MenuBarTray {
 export async function startCompanionHost(options: CompanionHostOptions): Promise<CompanionHost> {
   const initial = await loadSettings(options.settingsPath);
   let island: IslandWindow | null = null;
+  let voice: VoiceHost | null = null;
   const navigation = heldNavigation({
     locked: appLockGate.locked,
     announce: (kind) => {
@@ -209,10 +210,12 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
         log: options.log,
         onGone: () => {
           if (island === opened) island = null;
+          voice?.syncIsland();
           onGone();
         },
       });
       island = opened;
+      voice?.syncIsland();
       opened.sparkFocus(sparkFocused());
       return opened;
     },
@@ -379,7 +382,7 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
     log: options.log,
   });
 
-  const voice: VoiceHost | null = await startVoiceHost({
+  voice = await startVoiceHost({
     helperPath: layout.voiceBin,
     modelsDir: layout.voiceModels,
     userData: path.dirname(options.settingsPath),

@@ -131,6 +131,8 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
     accessibility: z.boolean().optional(),
     fnWatching: z.boolean().optional(),
   }),
+  z.object({ id, event: z.enum(['armed', 'waking', 'wake_stop']) }),
+  z.object({ id, event: z.literal('wake_question'), text }),
   z.object({ id, event: z.literal('meeting_started') }),
   z.object({ id, event: z.literal('meeting_system'), on: z.boolean() }),
   z.object({
@@ -175,6 +177,14 @@ export type VoiceShortcutMode = z.infer<typeof voiceShortcutModeSchema>;
 export const voiceSettingsSchema = z.object({
   enabled: z.boolean(),
   speakAnswers: z.boolean(),
+  wakeWord: z.boolean().optional(),
+  handsFree: z.boolean().optional(),
+  meetingWake: z.boolean().optional(),
+  elevenLabs: z.boolean().optional(),
+  voiceId: z
+    .string()
+    .regex(/^[a-zA-Z0-9_-]{1,80}$/)
+    .optional(),
   shortcutMode: voiceShortcutModeSchema,
   shortcut: z.string().max(60),
   hold: z.boolean(),
@@ -210,6 +220,8 @@ export interface VoiceStatus {
   accessibility: boolean;
   fnSetting: VoiceFnSetting;
   fnActive: boolean;
+  wakeState?: 'off' | 'ready' | 'unavailable';
+  cloudConfigured?: boolean;
   fnPressedAt?: number;
   fnTaken: boolean;
   shortcutFailed: boolean;
@@ -224,6 +236,8 @@ export interface VoiceShortcutResult {
 }
 
 export type VoiceEvent =
+  | { kind: 'wake'; text: string; handsFree: boolean; meetingId?: string }
+  | { kind: 'glow'; active: boolean }
   | { kind: 'press'; file?: string; holdId?: string }
   | { kind: 'release' }
   | { kind: 'level'; id: string; level: number }

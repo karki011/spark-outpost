@@ -1,3 +1,4 @@
+import { useMeetingWake } from '../meetings/use-assistant.ts';
 import './island.css';
 import './island-views.css';
 import './island-panels.css';
@@ -149,6 +150,19 @@ export function IslandApp() {
   });
   const size = useIslandSize();
   const recordingId = useRecordingId();
+  useMeetingWake(
+    recordingId,
+    (id) => {
+      openPanel('home');
+      setAssistantId(id);
+    },
+    () =>
+      setNote({
+        title: 'Couldn’t ask the meeting assistant',
+        sub: 'Check the meeting and try again.',
+        closeMs: 3500,
+      }),
+  );
   const waiting = fresh.length;
   const calendar = useIslandCalendar(now, waiting, data.chats, {
     open: panel === 'home',

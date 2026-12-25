@@ -96,6 +96,12 @@ export function fakeVoiceHelper(): ChildProcessWithoutNullStreams {
         end(id);
         return say({ id, event: 'cancelled' });
       }
+      case 'wake':
+        return say({ id, event: 'armed' });
+      case 'follow':
+      case 'quiet':
+      case 'disarm':
+        return;
       case 'speak':
         hush();
         speaking = {

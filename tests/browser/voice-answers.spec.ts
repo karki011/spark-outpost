@@ -47,3 +47,25 @@ test('clearing dictation and typing a new question keeps its answer silent', asy
   await expect(island.getByText('You wrote: "What is due today"')).toBeVisible();
   expect((await voiceCalls(page)).filter((call) => call.op === 'speak')).toEqual([]);
 });
+
+test('wake drafts stay local and hands-free waits for playback before following up', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { speakAnswers: true });
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  const wake = { kind: 'wake', text: 'Who needs me?', handsFree: false };
+  await emitVoice(page, wake);
+  const ask = island.getByRole('textbox', { name: 'Ask Spark' });
+  await expect(ask).toHaveValue('Who needs me');
+  await ask.clear();
+  await emitVoice(page, { ...wake, handsFree: true });
+  const ops = async () => (await voiceCalls(page)).map((c) => c.op);
+  await expect.poll(ops).toContain('speak');
+  expect(await ops()).not.toContain('follow');
+  await emitVoice(page, { kind: 'spoken', id: 'spoken-1', interrupted: false });
+  await expect.poll(ops).toContain('follow');
+  await expect(island.getByText('You wrote: "Who needs me"')).toHaveCount(1);
+});

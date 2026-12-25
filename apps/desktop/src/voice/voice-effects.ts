@@ -26,7 +26,14 @@ export interface VoiceEffects {
   sendTo(owner: number, event: VoiceEvent): void;
   sendIsland(event: VoiceEvent): void;
   sendFocused(event: VoiceEvent): boolean;
+  islandAvailable?(): boolean;
   meetingRecording(): boolean;
+  renderSpeech?(
+    line: string,
+    voice: string | undefined,
+    signal: AbortSignal,
+  ): Promise<string | undefined>;
+  cloudConfigured?(): boolean;
   voiceOver(): boolean;
   language: string;
   allowFileInput: boolean;

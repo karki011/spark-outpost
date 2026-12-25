@@ -19,12 +19,12 @@ const VOICE_INFO = {
   lead: 'Push to talk: press the shortcut or a mic button, speak, and Spark turns it into text on this Mac.',
   items: [
     {
-      label: 'Never',
-      text: 'Always listening, a wake word, or starting work without your confirm.',
+      label: 'Default',
+      text: 'Push to talk. Listening for Spark is optional.',
     },
     {
       label: 'Stays on the Mac',
-      text: 'Audio and spoken answers. Text leaves only when you send it.',
+      text: 'Wake detection and transcription. You can opt in to cloud speech separately.',
     },
     {
       label: 'Download',
@@ -34,7 +34,7 @@ const VOICE_INFO = {
 };
 
 const SPEAK_INFO = {
-  lead: 'Reads instant answers, Ask Spark’s replies and what an open command found with an Apple system voice.',
+  lead: 'Reads Ask Spark’s replies and what an open command found with your chosen voice.',
   items: [{ label: 'Stop', text: 'Esc or a new press stops it before the mic opens.' }],
 };
 
@@ -48,7 +48,11 @@ export const VOICE_ROWS = [
   SPEECH_MODEL_LABEL,
   SHORTCUT_LABEL,
   HOLD_LABEL,
+  'Listen for Spark',
+  'Hands-free questions',
+  'Ask during meetings',
   'Speak answers',
+  'ElevenLabs',
 ] as const;
 
 const SHOWN_WHEN_OFF: readonly string[] = [SPEECH_MODEL_LABEL, SHORTCUT_LABEL, HOLD_LABEL];
@@ -253,6 +257,7 @@ function Setup({ status }: { status: VoiceStatus }) {
 }
 
 export function VoiceSection() {
+  const island = useCompanionStatus();
   const [status, setStatus] = useSpeechStatusState();
   const [busy, setBusy] = useState(false);
   const speech = desktopSpeech();
@@ -279,7 +284,7 @@ export function VoiceSection() {
           missing
             ? 'This build has no voice helper. From source, run pnpm desktop:voice.'
             : on
-              ? 'On. Press the shortcut or a mic button to talk; nothing starts until you confirm.'
+              ? 'On. Press the shortcut or a mic button to talk.'
               : 'Off. Spark never listens.'
         }
         onChange={(next) => void toggle(next)}
@@ -303,6 +308,60 @@ export function VoiceSection() {
           onChange={(next) => void speech.update({ hold: next }).then(take)}
         />
       )}
+      {on && (
+        <VoiceSwitch
+          label="Listen for Spark"
+          disabled={!island?.enabled && !status.settings.wakeWord}
+          checked={!!status.settings.wakeWord}
+          hint={
+            !island?.enabled
+              ? 'Turn on Show Spark Island in Notifications'
+              : status.settings.wakeWord
+                ? status.wakeState === 'ready'
+                  ? 'Listening on this Mac'
+                  : 'Paused or unavailable'
+                : 'Off'
+          }
+          info={{
+            lead: 'Keeps the microphone open while Spark runs, even with the main window closed. Say “Spark” or “Hey Spark” and your question.',
+            items: [
+              {
+                label: 'Privacy',
+                text: 'Nearby voices can trigger Scout. Wake detection stays on this Mac. Questions start as drafts.',
+              },
+            ],
+          }}
+          onChange={(wakeWord) =>
+            void speech
+              .update(wakeWord ? { wakeWord } : { wakeWord, handsFree: false, meetingWake: false })
+              .then(take)
+          }
+        />
+      )}
+      {on && status.settings.wakeWord && (
+        <>
+          <VoiceSwitch
+            label="Hands-free questions"
+            checked={!!status.settings.handsFree}
+            hint="Anyone nearby can send questions to Ask Spark. Follow-ups stay open for 8 seconds."
+            info={{
+              lead: 'Anyone nearby can ask your configured AI provider. After an answer you have eight seconds to follow up without saying Spark.',
+              items: [{ label: 'Actions', text: 'Voice cannot approve a permission card.' }],
+            }}
+            onChange={(handsFree) => void speech.update({ handsFree }).then(take)}
+          />
+          <VoiceSwitch
+            label="Ask during meetings"
+            checked={!!status.settings.meetingWake}
+            hint="Use the meeting transcript for silent answers"
+            info={{
+              lead: 'Sends questions starting with Spark from your microphone transcript to the live meeting assistant.',
+              items: [{ label: 'Paused', text: 'Off in Listen only and phone-only mode.' }],
+            }}
+            onChange={(meetingWake) => void speech.update({ meetingWake }).then(take)}
+          />
+        </>
+      )}
       <VoiceSwitch
         label="Speak answers"
         info={SPEAK_INFO}
@@ -315,6 +374,84 @@ export function VoiceSection() {
         }
         onChange={(next) => void speech.update({ speakAnswers: next }).then(take)}
       />
+      {on && status.settings.speakAnswers && <CloudVoice status={status} take={take} />}
     </div>
+  );
+}
+
+function CloudVoice({ status, take }: { status: VoiceStatus; take: (next: VoiceStatus) => void }) {
+  const [key, setKey] = useState('');
+  const [voiceId, setVoice] = useState(status.settings.voiceId ?? 'JBFqnCBsd6RMkjVDRZzb');
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const save = async (elevenLabs: boolean, apiKey?: string) => {
+    setBusy(true);
+    const result = await desktopSpeech()
+      ?.update({
+        elevenLabs,
+        ...(apiKey !== undefined && { apiKey }),
+        ...(elevenLabs && { voiceId }),
+      })
+      .catch(() => null);
+    setBusy(false);
+    setError(!result);
+    setKey('');
+    if (result) take(result);
+  };
+  return (
+    <>
+      <VoiceSwitch
+        label="ElevenLabs"
+        checked={!!status.settings.elevenLabs}
+        disabled={busy || !status.cloudConfigured}
+        hint="Sends reply text to ElevenLabs. Usage may cost money."
+        info={{
+          lead: 'Uses Flash v2.5 with your API key. Your Mac reads answers if the service is unavailable.',
+          items: [{ label: 'Storage', text: 'Your key is encrypted on this Mac.' }],
+        }}
+        onChange={(on) => void save(on)}
+      />
+      <form
+        className="voice-cloud"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save(true, key.trim() || undefined);
+        }}
+      >
+        <input
+          className="input"
+          aria-label="ElevenLabs API key"
+          type="password"
+          autoComplete="off"
+          placeholder={status.cloudConfigured ? 'Replace API key' : 'API key'}
+          required={!status.cloudConfigured}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+        />
+        <input
+          className="input"
+          title="ElevenLabs voice ID"
+          aria-label="ElevenLabs voice ID"
+          required
+          pattern="[A-Za-z0-9_\-]{1,80}"
+          value={voiceId}
+          onChange={(e) => setVoice(e.target.value)}
+        />
+        <button className="btn sm" disabled={busy}>
+          Save and enable
+        </button>
+        {status.cloudConfigured && (
+          <button
+            type="button"
+            className="btn sm"
+            disabled={busy}
+            onClick={() => void save(false, '')}
+          >
+            Forget key
+          </button>
+        )}
+        {error && <p role="alert">Couldn’t save. Check the key and unlock this Mac.</p>}
+      </form>
+    </>
   );
 }

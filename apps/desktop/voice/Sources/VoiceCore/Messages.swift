@@ -20,6 +20,10 @@ public enum MeetingSource: String, Sendable {
 
 public enum Request: Equatable, Sendable {
     case meetingStart(MeetingRequest)
+    case wake(String, String?)
+    case disarm
+    case follow
+    case quiet
     case meetingStop
     case status
     case load(path: String, sha256: String, vad: String)
@@ -84,6 +88,10 @@ public enum Message: Equatable, Sendable {
     case hushed
     case keys(taking: Bool)
     case key(KeyEvent)
+    case armed
+    case waking
+    case wakeStop
+    case wakeQuestion(String)
     case meetingStarted
     case meetingSystem(Bool)
     case meetingLine(source: MeetingSource, text: String, startMs: Int, endMs: Int)
@@ -114,6 +122,10 @@ public struct ParseFailure: Error, Equatable {
 
 private func request(op: String, object: [String: Any]) -> Request? {
     switch op {
+    case "wake": return .wake(string(object, "language") ?? "en", string(object, "file"))
+    case "disarm": return .disarm
+    case "follow": return .follow
+    case "quiet": return .quiet
     case "status": return .status
     case "stop": return .stop
     case "cancel": return .cancel
@@ -162,6 +174,12 @@ public func encode(id: String?, _ message: Message) -> String {
         object["systemAudio"] = status.systemAudio
         object["accessibility"] = status.accessibility
         object["fnWatching"] = status.fnWatching
+    case .armed: object["event"] = "armed"
+    case .waking: object["event"] = "waking"
+    case .wakeStop: object["event"] = "wake_stop"
+    case .wakeQuestion(let text):
+        object["event"] = "wake_question"
+        object["text"] = text
     case .loaded: object["event"] = "loaded"
     case .level(let level):
         object["event"] = "level"

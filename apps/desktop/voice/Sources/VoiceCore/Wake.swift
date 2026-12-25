@@ -1,0 +1,168 @@
+import Foundation
+
+struct WakePhrase {
+    static func remainder(_ text: String) -> String? {
+        guard let range = text.range(
+            of: #"(?i)^\s*(?:hey[\s,]+)?spark(?:[\s,.:!?—-]+|$)"#, options: .regularExpression)
+        else { return nil }
+        return String(text[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+final class Wake {
+    private let platform: Platform
+    private let clock: () -> Double
+    private let emit: Engine.Emit
+    private var current: Capture?
+    private var followUntil: Double = 0
+    private var mutedUntil: Double = 0
+    private var playing = false
+
+    private final class Capture {
+        let id: String
+        let model: SpeechModel
+        let language: String
+        let stream: MeetingStream
+        var pending = false
+        var tail = [Float]()
+        var checked = false
+        var detected = false
+        var follow = false
+        var interrupt = false
+        var index = 0
+        var revision = 0
+        var discarded = false
+
+        init(_ id: String, _ model: SpeechModel, _ language: String) {
+            self.id = id
+            self.model = model
+            self.language = language
+            var limits = ListenRules()
+            limits.interimMinimum = 1.5
+            limits.dictationPause = 0.75
+            limits.meetingSoftLimit = 19
+            limits.meetingSegmentLimit = 20
+            stream = MeetingStream(rules: limits)
+        }
+    }
+
+    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit) {
+        self.platform = platform
+        self.clock = clock
+        self.emit = emit
+    }
+
+    func stop() {
+        if current != nil { platform.stopInput() }
+        current = nil
+        followUntil = 0
+    }
+
+    func follow() { followUntil = clock() + 8 }
+    func quiet() {
+        followUntil = 0
+        guard let c = current else { return }
+        c.revision += 1
+        c.index += 1
+        c.discarded = c.stream.openStartMs != nil
+    }
+
+    func playback(_ on: Bool) {
+        playing = on
+        if on { quiet() } else { mutedUntil = clock() + 0.4 }
+    }
+
+    func arm(id: String, model: SpeechModel, language: String, file: String?) {
+        stop()
+        let c = Capture(id, model, language)
+        current = c
+        model.resetDetector()
+        let error = platform.startInput(
+            file: file,
+            onFrames: { [weak self, weak c] samples in
+                guard let self, let c, self.current === c else { return }
+                self.take(samples, c)
+            },
+            onEnd: { [weak self, weak c] in
+                guard let self, let c, self.current === c, let end = c.stream.flush() else { return }
+                self.finish(end, c)
+            })
+        if let error {
+            current = nil
+            emit(id, .error(error, "Cannot start wake detection"))
+        } else {
+            emit(id, .armed)
+        }
+    }
+
+    private func take(_ samples: [Float], _ c: Capture) {
+        let size = ListenRules.frameSamples
+        let buffer = c.tail + samples
+        var offset = 0
+        while offset + size <= buffer.count {
+            let frame = Array(buffer[offset..<(offset + size)])
+            offset += size
+            let starting = c.stream.openStartMs == nil
+            let segment = c.stream.feed(frame: frame, probability: c.model.probability(frame))
+            if starting && c.stream.openStartMs != nil {
+                c.follow = clock() < followUntil && clock() >= mutedUntil
+                c.interrupt = playing || clock() < mutedUntil
+            }
+            if playing { c.interrupt = true }
+            if let segment {
+                finish(segment, c)
+            } else if !c.discarded, !c.checked, !c.pending, !c.interrupt, !c.follow, let draft = c.stream.draft() {
+                c.checked = true
+                let index = c.index
+                c.model.transcribe(draft, language: c.language, hint: "", draft: true) { [weak self, weak c] text in
+                    guard let self, let c, self.current === c, c.index == index, !c.interrupt,
+                          WakePhrase.remainder(text) != nil else { return }
+                    c.detected = true
+                    self.emit(c.id, .waking)
+                }
+            }
+        }
+        c.tail = Array(buffer.dropFirst(offset))
+    }
+
+    private func finish(_ segment: MeetingSegment, _ c: Capture) {
+        let interrupt = c.interrupt
+        let follow = c.follow && followUntil > 0
+        let detected = c.detected
+        let revision = c.revision
+        let skip = c.discarded || c.pending
+        c.index += 1
+        c.discarded = false
+        c.checked = false
+        c.detected = false
+        c.follow = false
+        c.interrupt = false
+        guard !skip else { return }
+        c.pending = true
+        c.model.transcribe(segment.samples, language: c.language, hint: "", draft: false) { [weak self, weak c] text in
+            guard let self, let c, self.current === c else { return }
+            c.pending = false
+            guard c.revision == revision else { return }
+            let heard = cleanTranscript(text)
+            let command = WakePhrase.remainder(heard)
+            if interrupt || self.playing {
+                if self.playing && ["stop", "wait", "cancel"].contains(
+                    (command ?? heard).lowercased().trimmingCharacters(in: .punctuationCharacters)) {
+                    self.emit(c.id, .wakeStop)
+                }
+                return
+            }
+            guard let question = command ?? (follow && self.followUntil > 0 ? heard : nil) else {
+                if detected { self.emit(c.id, .armed) }
+                return
+            }
+            if question.isEmpty {
+                self.follow()
+                self.emit(c.id, .waking)
+            } else {
+                self.quiet()
+                self.emit(c.id, .wakeQuestion(String(question.prefix(2000))))
+            }
+        }
+    }
+}

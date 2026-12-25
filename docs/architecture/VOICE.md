@@ -2,6 +2,14 @@
 
 > **Status: Phase 1 built (2026-10-15); see [Built in Phase 1](#built-in-phase-1) for what it settled, the real tests run so far and what is still open. Phase 2 built: one speech model, [Parakeet](#models), through transcribe.cpp, and live words while listening; Whisper base and Whisper large v3 turbo, offered earlier in Phase 2, were removed; see [Phase 2](#phase-2-speech-models-and-live-words).** Push-to-talk speech on the Mac: dictation into Spark drafts, spoken commands that open a prefilled, confirmable screen ("Spark, start a chat in spark-outpost for CP-49084 to fix the login redirect"), and questions about Spark that it can answer out loud. Speech becomes text, and answers become speech, on this Mac; audio never leaves it. Mac app only, off until the user turns it on. The owner's decisions are in [Decided](#decided).
 
+## Optional wake detection on Mac
+
+Wake detection is off by default. The existing helper runs Silero on local microphone frames and Parakeet on speech segments. It sends an early glow signal, then requires a final anchored Spark or Hey Spark match. An isolated wake phrase opens an eight-second window. The separate hands-free switch sends questions through the existing voice queue and reopens that window after the answer. Nearby speech can trigger it. This does not identify a speaker. Escape cancels pending recognition. During playback only interruption words are accepted.
+
+Island closure, app lock, screen lock, sleep, explicit dictation and meetings suspend the listener. During meetings a separate opt-in uses final microphone lines in the existing recorder. Meeting questions use the matching live assistant and skip busy, phone-only and Listen only sessions.
+
+Optional ElevenLabs speech sends up to 4,000 reply characters to the fixed Flash endpoint. The main process stores the key with Electron safeStorage. It limits responses to 5 MB, cancels on interruption and falls back to native speech on request failure. Input audio stays local. The default remains Apple speech.
+
 ## Pieces
 
 | Piece     | Where                                      | Does                                                                                                 |
@@ -179,10 +187,10 @@ With a ticket, Send uses the existing ticket start route (`projectId`, `note` = 
 
 ## Safety
 
-- **Push-to-talk only:** no always-listening, no wake word; the mic is open only with the listening view on screen. The Fn monitor watches modifier changes only, and only when Fn twice is picked.
-- **Voice never starts work on its own:** commands open a screen the user confirms, dictation is never sent automatically, and a question is sent only when the user confirms; what Ask Spark then does follows **When Ask Spark acts**.
+- **Push-to-talk by default.** Continuous capture requires a separate opt-in. The Fn monitor watches modifier changes only, and only when Fn twice is picked.
+- **Commands** open a screen the user confirms. Dictation stays manual. Questions require confirmation unless hands-free questions are enabled, and what Ask Spark then does follows **When Ask Spark acts**.
 - **Never by voice:** approval and denial cards, pushes, pull requests, Mac control, Settings, remote control, anything with hold-to-confirm; `confirm` answers only its own voice result.
-- **A transcript is the user's message only once the user sends it**; the matcher's choice grants nothing.
+- **Sent questions retain voice provenance**; the matcher's choice grants nothing.
 - **Paired devices** get no voice: the bridge is Electron IPC, not an HTTP route.
 - **Never stored:** audio. Command transcripts stay in memory until the screen closes, unlogged and unaudited.
 

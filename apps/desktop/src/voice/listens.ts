@@ -1,3 +1,4 @@
+import type { VoiceEvent, VoiceHelperMessage } from '@spark-outpost/contracts';
 import type { VoiceEffects } from './voice-effects.ts';
 
 export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 'sendTo'>) {
@@ -19,6 +20,34 @@ export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 
   };
 
   return {
+    route(message: VoiceHelperMessage, done: () => void) {
+      if (message.id === null) return;
+      const id = message.id;
+      const owner = owners.get(id);
+      if (owner === undefined) return;
+      const send = (event: VoiceEvent) => sendTo(owner, event);
+      const finish = (event: VoiceEvent) => {
+        end(id);
+        send(event);
+        done();
+      };
+      switch (message.event) {
+        case 'level':
+          return send({ kind: 'level', id, level: message.level });
+        case 'speech':
+          return send({ kind: 'speech', id });
+        case 'partial':
+          return send({ kind: 'partial', id, text: message.text });
+        case 'final':
+          return finish({ kind: 'final', id, text: message.text, reason: message.reason });
+        case 'cancelled':
+          return finish({ kind: 'cancelled', id });
+        case 'error':
+          return finish({ kind: 'error', id, error: message.error });
+        default:
+          return undefined;
+      }
+    },
     begin(owner: number) {
       const start = { owner };
       starting.add(start);

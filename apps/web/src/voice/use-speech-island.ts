@@ -196,7 +196,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
   };
 
-  const act = async (result: SpeechResult, index: number | null) => {
+  const act = async (result: SpeechResult, index: number | null, handsFree = false) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
     switch (command.intent) {
@@ -242,7 +242,13 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         return;
       }
       case 'none':
-        hand({ kind: 'ask', id: result.id, question: command.text, answer: null });
+        hand({
+          kind: 'ask',
+          id: result.id,
+          question: command.text,
+          answer: null,
+          ...(handsFree && { handsFree }),
+        });
         openPanel('ask');
     }
   };
@@ -356,6 +362,18 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
 
   useSpeechEvents((event) => {
     switch (event.kind) {
+      case 'glow':
+        document.documentElement.toggleAttribute('data-wake', event.active);
+        return;
+      case 'wake': {
+        const { state: now, lists: current } = latest.current;
+        if (event.meetingId || now.listen || !event.text.trim()) return;
+        const command = matchCommand(event.text, current);
+        const result = { id: now.results + 1, transcript: event.text, command };
+        dispatch({ type: 'wake', result });
+        setSelected(pickedIndex(command));
+        return void act(result, null, event.handsFree);
+      }
       case 'press':
         return void begin(event.file, event.holdId);
       case 'level':

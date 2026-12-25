@@ -143,6 +143,7 @@ export const IPC = {
   voiceStop: 'voice:stop',
   voiceCancel: 'voice:cancel',
   voiceSpeak: 'voice:speak',
+  voiceFollow: 'voice:follow',
   voiceHush: 'voice:hush',
   voiceTestPress: 'voice:test-press',
   voicePressTarget: 'voice:press-target',

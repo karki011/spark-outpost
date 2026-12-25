@@ -1,3 +1,4 @@
+import { createElevenLabs } from './eleven.ts';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -9,6 +10,7 @@ import {
   powerMonitor,
   shell,
   systemPreferences,
+  safeStorage,
   webContents,
   type IpcMainInvokeEvent,
 } from 'electron';
@@ -49,6 +51,7 @@ export interface VoiceHostOptions {
 
 export interface VoiceHost {
   meetings: MeetingCapture;
+  syncIsland(): void;
   shortcut(): string | null;
   dispose(): void;
 }
@@ -65,6 +68,7 @@ const INVOKE = [
   IPC.voiceStop,
   IPC.voiceCancel,
   IPC.voiceSpeak,
+  IPC.voiceFollow,
   IPC.voiceHush,
   IPC.voiceTestPress,
   IPC.voicePressTarget,
@@ -94,6 +98,11 @@ function patchFrom(value: unknown): SettingsPatch | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Record<string, unknown>;
   const patch: SettingsPatch = {};
+  for (const field of ['wakeWord', 'handsFree', 'meetingWake', 'elevenLabs'] as const) {
+    if (typeof record[field] === 'boolean') patch[field] = record[field];
+  }
+  if (typeof record.voiceId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(record.voiceId))
+    patch.voiceId = record.voiceId;
   if (typeof record.speakAnswers === 'boolean') patch.speakAnswers = record.speakAnswers;
   if (typeof record.hold === 'boolean') patch.hold = record.hold;
   const mode = voiceShortcutModeSchema.safeParse(record.shortcutMode);
@@ -126,7 +135,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const pressTargets = new Set<number>();
   let capture: MeetingCapture | null = null;
   const watched = new WeakSet<Electron.WebContents>();
+  const provider = createElevenLabs(options.userData, safeStorage, fetch);
+  await provider.load();
   const voice = createVoice({
+    islandAvailable: () => !!options.island(),
+    cloudConfigured: provider.configured,
+    renderSpeech: provider.render,
     helper,
     helperExists: () => fake || existsSync(options.helperPath),
     settings: await loadVoiceSettings(settingsPath),
@@ -227,7 +241,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   );
   ipcMain.handle(
     IPC.voiceUpdate,
-    guard((_event, patch) => {
+    guard(async (_event, patch) => {
+      if (patch && typeof patch === 'object' && 'apiKey' in patch) {
+        if (appLockGate.locked() || !(await provider.save(patch.apiKey).catch(() => false)))
+          return null;
+        voice.hush();
+      }
       const parsed = patchFrom(patch);
       return parsed ? voice.update(parsed) : voice.status();
     }, null),
@@ -263,6 +282,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     guard((event, text) => voice.speak(event.sender.id, text), null),
   );
   ipcMain.handle(
+    IPC.voiceFollow,
+    guard((event) => {
+      if (options.island()?.id === event.sender.id) voice.follow();
+    }, undefined),
+  );
+  ipcMain.handle(
     IPC.voiceHush,
     guard(() => voice.hush(), undefined),
   );
@@ -294,22 +319,44 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     }, undefined),
   );
 
-  const resume = () => void voice.resumeKeys();
-  const silence = () => voice.silence();
+  let screenLocked = powerMonitor.getSystemIdleState(1) === 'locked';
+  let asleep = false;
+  const reconcile = () => {
+    if (screenLocked || asleep || appLockGate.locked()) voice.silence();
+    else void voice.resumeKeys();
+  };
+  const resume = () => {
+    asleep = false;
+    reconcile();
+  };
+  const silence = () => {
+    asleep = true;
+    reconcile();
+  };
+  const lock = () => {
+    screenLocked = true;
+    reconcile();
+  };
+  const unlock = () => {
+    screenLocked = false;
+    reconcile();
+  };
+  if (screenLocked) voice.silence();
   powerMonitor.on('resume', resume);
-  powerMonitor.on('lock-screen', silence);
+  powerMonitor.on('lock-screen', lock);
+  powerMonitor.on('unlock-screen', unlock);
   powerMonitor.on('suspend', silence);
   void voice.start();
 
-  const stopLockWatch = appLockGate.onLockedChange((locked) => {
-    if (locked) voice.silence();
-  });
+  const stopLockWatch = appLockGate.onLockedChange(reconcile);
   return {
     meetings,
+    syncIsland: voice.syncIsland,
     shortcut: () => voice.shortcut(),
     dispose() {
       powerMonitor.off('resume', resume);
-      powerMonitor.off('lock-screen', silence);
+      powerMonitor.off('lock-screen', lock);
+      powerMonitor.off('unlock-screen', unlock);
       powerMonitor.off('suspend', silence);
       stopLockWatch();
       for (const channel of INVOKE) ipcMain.removeHandler(channel);

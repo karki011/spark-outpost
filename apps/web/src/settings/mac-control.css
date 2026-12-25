@@ -23,3 +23,14 @@
   margin: 8px 0 0;
   color: var(--muted);
 }
+.voice-cloud {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+}
+.voice-cloud input {
+  flex: 1 1 160px;
+  min-width: 0;
+}

@@ -19,7 +19,19 @@ export interface DesktopSpeech {
   download(): Promise<VoiceStatus | null>;
   cancelDownload(): Promise<VoiceStatus | null>;
   update(
-    patch: Partial<Pick<VoiceSettings, 'speakAnswers' | 'shortcutMode' | 'hold'>>,
+    patch: Partial<
+      Pick<
+        VoiceSettings,
+        | 'speakAnswers'
+        | 'shortcutMode'
+        | 'hold'
+        | 'wakeWord'
+        | 'handsFree'
+        | 'meetingWake'
+        | 'elevenLabs'
+        | 'voiceId'
+      >
+    > & { apiKey?: string },
   ): Promise<VoiceStatus | null>;
   setShortcut(accelerator: string | null): Promise<VoiceShortcutResult | null>;
   listen(
@@ -31,6 +43,7 @@ export interface DesktopSpeech {
   stop(id: string): Promise<void>;
   cancel(id: string): Promise<void>;
   speak(text: string): Promise<string | null>;
+  follow?(): Promise<void>;
   hush(): Promise<void>;
   setPressTarget?(on: boolean): Promise<void>;
   pressIsland?(holdId?: string): Promise<void>;

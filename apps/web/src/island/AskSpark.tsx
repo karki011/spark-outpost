@@ -1,3 +1,4 @@
+import { desktopSpeech, useSpeechEvents } from '../voice/speech-bridge.ts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assistantSpeaker } from '@spark-outpost/contracts';
@@ -118,9 +119,36 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   };
 
   const { speak } = useSpeechSeeds();
+  const automatic = useRef<string | null>(null);
+  const playback = useRef<string | null>(null);
+  useSpeechEvents((event) => {
+    if (event.kind === 'spoken' && event.id === playback.current) {
+      playback.current = null;
+      if (!event.interrupted) void desktopSpeech()?.follow?.();
+    }
+  });
   const seed = useSeed(
     'ask',
     (next) => {
+      if (consumed.has(next)) return;
+      if (next.handsFree) {
+        consumed.add(next);
+        if (text.trim() || voiceDraft.dictation.active) return;
+      }
+      const question = next.question.trim();
+      if (
+        next.handsFree &&
+        !next.answer &&
+        !sending &&
+        !thinking &&
+        question &&
+        !secrets.blocks(question)
+      ) {
+        heard.current = null;
+        automatic.current = send(question, true);
+        setSpokenId(automatic.current);
+        return;
+      }
       setSpokenId(null);
       heard.current = null;
       if (next.answer) {
@@ -142,7 +170,14 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     if (!latest?.answer || latest.live || latest.key !== spokenId || readId.current === spokenId)
       return;
     readId.current = spokenId;
-    speak(plainLine(latest.answer));
+    const line = plainLine(latest.answer);
+    const speech = desktopSpeech();
+    if (!speech || automatic.current !== spokenId) return speak(line);
+    automatic.current = null;
+    void speech.speak(line).then((id) => {
+      if (id) playback.current = id;
+      else void speech.follow?.();
+    });
   }, [latest, speak, spokenId]);
   const cheer = useCheer(thinking, latest?.answer ? latest.key : null);
   const step = run?.step ? plainLine(run.step) : null;
@@ -249,3 +284,5 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     </div>
   );
 }
+
+const consumed = new WeakSet<object>();

@@ -325,6 +325,13 @@
   pointer-events: none;
 }
 
+:root[data-wake] .isl-glow[data-mood],
+:root[data-wake] .isl-scout-wrap .isl-glow {
+  --gc: var(--accent);
+  opacity: 0.85;
+  transition: opacity 0.12s;
+}
+
 .isl-glow[data-mood='working'] {
   --gc: var(--accent);
   opacity: 0.35;
