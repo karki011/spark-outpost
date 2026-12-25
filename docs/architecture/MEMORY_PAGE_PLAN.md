@@ -1,6 +1,6 @@
 # Memory page (plan)
 
-> **Status: step 1 (the page) is built; steps 2 to 6 are not (December 24, 2026).** The mocks named here are not in the repository; the owner has them. Mock: `docs/design/mocks/memory-briefing-mock.html` (`?view=catchup|briefing|chat|everywhere|learn|defaults`, `&theme=dark`). Earlier directions, not chosen: `memory-page-mock.html` (lists) and `memory-campground-mock.html` (map; its add box, paste preview and sign-in form still apply). Builds on `SPARK_MEMORY_PLAN.md`, phases 1 to 6. Replaces phase 5's fixed camp lessons with a camp memory list.
+> **Status: step 1 (the page) and step 2 (briefings by hand) are built, except sign-ins, which get their own pull request; steps 3 to 6 are not (December 24, 2026).** The mocks named here are not in the repository; the owner has them. Mock: `docs/design/mocks/memory-briefing-mock.html` (`?view=catchup|briefing|chat|everywhere|learn|defaults`, `&theme=dark`). Earlier directions, not chosen: `memory-page-mock.html` (lists) and `memory-campground-mock.html` (map; its add box, paste preview and sign-in form still apply). Builds on `SPARK_MEMORY_PLAN.md`, phases 1 to 6. Replaces phase 5's fixed camp lessons with a camp memory list.
 
 ## What changes
 
@@ -62,7 +62,7 @@ About you reaches every chat in every camp, so one bad line there does the most 
 ## Pull requests
 
 1. **Page and move.** `memory` view, lazy-loaded, with a command palette entry. Move the existing editors in and remove the Settings section. `requestSettings('memory')` callers open the page instead: `AboutMeNote`, `MemoryCommandNote`, `open-memory`, `SparkMemory`. Settings search for "memory" leads to the page. No storage change.
-2. **Briefings by hand.** `camp_memory_lines` table, `camp` as a target of `applyMemoryCommand`, the briefing, the add box, "for this camp, remember …", sign-ins, and delivery. Kept camp lessons become lines.
+2. **Briefings by hand.** `camp_memory_lines` table, `camp` as a target of `applyMemoryCommand`, the briefing, the add box, "for this camp, remember …", and delivery. Kept camp lessons become lines. **2b. Sign-ins** in the briefing, on their own.
 3. **Agents propose.** The tool, offered only in chats linked to one camp, with untrusted reads tracked for the whole session, and **Remember** after a correction. Everything becomes a question, on a first catch-up.
 4. **Automatic, on by default.** The fact check, its daily limit, pausing on file change, the chat note with **Undo**, and the learning choice in both places, replacing the three switches.
 5. **Catch-up in full and changing many projects.**
@@ -82,4 +82,4 @@ Each pull request updates `.agents/rules/memory.md`, the guide pages (`about-me`
 
 ## Apple check
 
-The learning choices are standard pop-up menus; Settings keeps app preferences only; **Settings…** ⌘, is unchanged; ⌘F finds within the page, its standard use, and Memory takes no other shortcut. Margin notes are reachable from their sentence, also open as context menus, and every action works from the keyboard and VoiceOver.
+The learning choices are standard pop-up menus; Settings keeps app preferences only; **Settings…** ⌘, is unchanged; ⌘F finds a camp on the Memory page, its standard use (a briefing holds at most 20 sentences, so it has no find of its own), and Memory takes no other shortcut. Margin notes are reachable from their sentence, also open as context menus, and every action works from the keyboard and VoiceOver.

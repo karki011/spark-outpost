@@ -4,7 +4,8 @@ import { listLines, replaceLines } from '../src/about-me/store.ts';
 import { applyMemoryCommand, undoMemoryCommand } from '../src/memory/command.ts';
 import { StaleSuggestionError } from '../src/memory/review/replace.ts';
 import { acceptSuggestion } from '../src/memory/review/suggestions.ts';
-import { editSparkLine, sparkMemoryView } from '../src/memory/spark-lines.ts';
+import { editLineOf } from '../src/memory/line-store.ts';
+import { sparkLines, sparkMemoryView } from '../src/memory/spark-lines.ts';
 import { withTransaction } from '../src/persistence/db.ts';
 import { seedTypedChat, seedWorld, type World } from './memory-preview-support.ts';
 import { dayAt, review, suggestionsOn, waiting } from './memory-suggestions-support.ts';
@@ -138,7 +139,7 @@ describe('a suggestion that updates a saved line', () => {
     const result = await accept(suggestion.id, { lineId: saved.lineId! });
     const [line] = (await sparkMemoryView(t.db, t.workspaceId, w.juniper.id)).lines;
     await withTransaction(t.db, (client) =>
-      editSparkLine(client, t.workspaceId, w.juniper.id, {
+      editLineOf(client, sparkLines(t.workspaceId, w.juniper.id), {
         lineId: line!.id,
         text: 'Use emoji sometimes',
         revision: line!.revision,

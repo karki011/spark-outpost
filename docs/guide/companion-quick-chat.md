@@ -4,7 +4,7 @@ nav: Chats from anywhere
 section: Mac app
 type: how-to
 order: 920
-summary: Start a chat from any app with ⌥Space, open the inbox with ⌥⇧Space, ask Spark a question, and change the shortcuts.
+summary: Start a chat from any app with ⌥Space, open the inbox with ⌥⇧Space and change the shortcuts.
 ---
 
 You'll start, check and ask about chats from any app. About 2 minutes.

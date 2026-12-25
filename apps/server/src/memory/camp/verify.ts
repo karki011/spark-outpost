@@ -136,22 +136,28 @@ async function readCamp(path: string, signal: AbortSignal): Promise<CampLesson[]
 export class CampReadTimeout extends Error {}
 
 const MAX_OUTSTANDING = 4;
-const outstanding = new Set<{ path: string; signal: AbortSignal }>();
+
+interface CampRead {
+  path: string;
+  signal: AbortSignal;
+  work: Promise<CampLesson[]>;
+}
+
+const outstanding = new Set<CampRead>();
+
+function readsInTheWay(path: string): CampRead[] {
+  const reads = [...outstanding];
+  if (reads.some((read) => read.path === path && read.signal.aborted)) throw new CampReadTimeout();
+  if (reads.length < MAX_OUTSTANDING) return [];
+  const running = reads.filter((read) => !read.signal.aborted);
+  if (running.length === 0) throw new CampReadTimeout();
+  return running;
+}
 
 export async function verifyCamp(root: string): Promise<CampLesson[]> {
   if (!isAbsolute(root)) return [];
   const path = resolve(root);
-  if (
-    outstanding.size >= MAX_OUTSTANDING ||
-    [...outstanding].some((job) => job.path === path && job.signal.aborted)
-  )
-    throw new CampReadTimeout();
   const controller = new AbortController();
-  const job = { path, signal: controller.signal };
-  outstanding.add(job);
-  const work = readCamp(path, job.signal).finally(() => {
-    outstanding.delete(job);
-  });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -160,7 +166,18 @@ export async function verifyCamp(root: string): Promise<CampLesson[]> {
     }, 500);
   });
   try {
-    return await Promise.race([work, timeout]);
+    for (let waiting = readsInTheWay(path); waiting.length > 0; waiting = readsInTheWay(path)) {
+      await Promise.race([...waiting.map((read) => read.work), timeout]);
+    }
+    const read: CampRead = {
+      path,
+      signal: controller.signal,
+      work: readCamp(path, controller.signal).finally(() => {
+        outstanding.delete(read);
+      }),
+    };
+    outstanding.add(read);
+    return await Promise.race([read.work, timeout]);
   } finally {
     clearTimeout(timer);
   }

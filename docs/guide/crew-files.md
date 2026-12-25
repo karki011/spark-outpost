@@ -4,7 +4,7 @@ nav: Spark and workflow files
 section: Reference
 type: reference
 order: 1260
-summary: The formats of a Spark's folder, a skill's SKILL.md and a workflow file, and how an agent reads and proposes changes to them.
+summary: The file formats of a Spark's folder, a skill and a workflow, and how agents propose changes to them.
 ---
 
 A Spark's instructions, skills and scripts are files in its folder, and a workflow is one JSON file. You edit them on the [Sparks page](sparks.md); an agent reads them with `spark_crew` and proposes changes with `spark_crew_edit`.

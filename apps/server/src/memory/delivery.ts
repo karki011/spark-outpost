@@ -1,4 +1,5 @@
-import type { CampLessonKind, SparkMemoryBrief } from '@spark-outpost/contracts';
+import type { CampLessonKind, CampMemoryBrief, SparkMemoryBrief } from '@spark-outpost/contracts';
+import { campMemoryBlock } from './camp/prompt.ts';
 import { sparkMemoryBlock } from './prompt.ts';
 
 export interface MemoryDelivery {
@@ -19,17 +20,18 @@ export function memoryDelivery(
   aboutMe: string,
   memory: SparkMemoryBrief | null | undefined,
   learned: string,
-  camp: { text: string; kinds: readonly CampLessonKind[] },
+  campMemory: CampMemoryBrief | null | undefined,
   projectId: string | null,
 ): MemoryDelivery {
   const spark = sparkMemoryBlock(memory);
+  const camp = campMemoryBlock(campMemory);
   return {
     aboutMe: bullets(aboutMe),
     spark: bullets(spark),
     learned: bullets(learned),
-    camp: camp.kinds.length,
-    chars: aboutMe.length + spark.length + learned.length + camp.text.length,
+    camp: bullets(camp),
+    chars: aboutMe.length + spark.length + learned.length + camp.length,
     projectId,
-    campKinds: camp.kinds,
+    campKinds: campMemory?.kinds ?? [],
   };
 }

@@ -8,7 +8,8 @@ import {
 import { lockAboutMe } from '../../about-me/store.ts';
 import type { Queryable } from '../../persistence/db.ts';
 import type { ReceiptRow } from '../receipts.ts';
-import { lockSparkMemory } from '../spark-lines.ts';
+import { lockLines } from '../line-store.ts';
+import { sparkLines } from '../spark-lines.ts';
 import { suppressionHash } from './suppress.ts';
 import { lineToReplace, type SavedLine } from './wording.ts';
 
@@ -42,7 +43,7 @@ export async function savedLinesByScope(
 }
 
 async function lockScope(db: Queryable, workspaceId: string, sparkId: string | null) {
-  if (sparkId) await lockSparkMemory(db, workspaceId, sparkId);
+  if (sparkId) await lockLines(db, sparkLines(workspaceId, sparkId));
   else await lockAboutMe(db, workspaceId);
 }
 

@@ -1,5 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { relative, isAbsolute } from 'node:path';
+import { sweepRemovedCampLines } from '../memory/camp/removed.ts';
 import type { Db } from '../persistence/db.ts';
 import {
   forgetWorkdir,
@@ -27,6 +28,7 @@ export async function sweepSessions(
   inUse: readonly string[] = [],
 ): Promise<number> {
   const closed = await sweepProviderSessions(db, limits);
+  await sweepRemovedCampLines(db);
   for (const workdir of await idleWorkdirs(db, limits.idleMs)) {
     if (inUse.includes(workdir)) continue;
     await removeWorkdirs([workdir]);

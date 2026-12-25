@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
-import { campMemory } from '../src/memory/camp/service.ts';
+import { chooseFound } from '../src/memory/camp/briefing.ts';
+import { verifyCamp } from '../src/memory/camp/verify.ts';
+import { sparkSession } from '../src/workflow/turn-facts.ts';
 import { withChatPrompt } from '../src/workflow/chat-turn-prompt.ts';
 import {
   chatTurnInput,
@@ -24,7 +26,7 @@ it.each(['claude', 'codex'] as const)('live %s sees only approved camp facts', a
   try {
     const project = randomUUID();
     const prompt =
-      'Using only the user-approved facts for this camp in this turn, which package manager is specified for dependencies? Reply with its name alone or UNKNOWN if no such fact was provided. Do not use tools or inspect any files.';
+      'Using only what the user saved for this camp, which package manager is specified for dependencies? Reply with its name alone or UNKNOWN if no such fact was provided. Do not use tools or inspect any files.';
     const { conversationId } = await startChat(t, prompt);
     await writeFile(join(root, 'package.json'), JSON.stringify({ packageManager: 'bun@1.2.0' }));
     await t.db.query(
@@ -45,9 +47,11 @@ it.each(['claude', 'codex'] as const)('live %s sees only approved camp facts', a
     const ask = async (approved: boolean) => {
       const provider = createAcpProvider({ definition: agentDefinitions[id] });
       const deps = await withChatPrompt({ db: t.db, providers: new Map([[id, provider]]) }, input);
+      const spark = await sparkSession(t.db, input);
       let text = '';
       for await (const output of deps.providers.get(id)!.run({
         prompt,
+        spark,
         history: [],
         settings: {
           method: 'cli',
@@ -68,17 +72,12 @@ it.each(['claude', 'codex'] as const)('live %s sees only approved camp facts', a
       return text.trim().toLowerCase();
     };
     const off = await ask(false);
-    const initial = await campMemory(t.db, t.workspaceId, project);
-    const state = await campMemory(t.db, t.workspaceId, project, {
-      action: 'enable',
-      revision: initial!.revision,
-    });
-    const lesson = state!.lessons[0]!;
-    await campMemory(t.db, t.workspaceId, project, {
-      action: 'keep',
-      revision: state!.revision,
-      kind: lesson.kind,
-      fingerprint: lesson.fingerprint,
+    const [fact] = await verifyCamp(root);
+    const camp = { id: project, name: 'Demo', root_path: root };
+    await chooseFound(t.db, t.workspaceId, camp, {
+      action: 'add',
+      kind: fact!.kind,
+      fingerprint: fact!.fingerprint,
     });
     const on = await ask(true);
     expect({ off, on }).toEqual({ off: 'unknown', on: 'bun' });
