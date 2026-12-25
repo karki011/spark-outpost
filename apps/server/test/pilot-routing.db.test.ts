@@ -113,7 +113,7 @@ it.each(['confirm', 'decline'] as const)(
 );
 
 it('keeps a local single-app read bound to the requested app and exposes no actions', async () => {
-  const { scope, input } = await prepare('Read the current result in Calculator', false);
+  const { scope, input } = await prepare('Read the current result in Calculator', true);
   expect(advise).not.toHaveBeenCalled();
   expect(input.pilotRoute).toEqual({ intent: 'read_app', app: 'Calculator', source: 'local' });
   await mac.start({ scope });
@@ -137,7 +137,9 @@ it('checks Mac control before contacting Jev', async () => {
   await mac.t.db.query('UPDATE profiles SET mac_control=false WHERE workspace_id=$1', [
     mac.t.workspaceId,
   ]);
-  await expect(prepare('Open Calculator', true)).rejects.toThrow('Turn on Mac control');
+  await expect(prepare('Bring Calculator to the front', true)).rejects.toThrow(
+    'Turn on Mac control',
+  );
   expect(advise).not.toHaveBeenCalled();
 });
 

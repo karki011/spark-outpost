@@ -58,13 +58,14 @@ describe('Pilot app routing before the turn', () => {
     ['Read the current expression and result in Calculator, do not change anything.', 'Calculator'],
     ['Read the title in Text Edit.', 'TextEdit'],
   ])('allows the single read in %s', async (request, app) => {
-    const { deps, fetch } = fixture();
-    fetch.mockResolvedValueOnce(response('read_app'));
+    const { deps, query, fetch } = fixture();
     expect(await routePilot(deps, request, signal)).toEqual({
-      source: 'jev',
+      source: 'local',
       intent: 'read_app',
       app,
     });
+    expect(query).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
     expect(await routePilot(null, request, signal)).toEqual({
       source: 'local',
       intent: 'read_app',
@@ -118,10 +119,17 @@ describe('Pilot app routing before the turn', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('skips even the connection lookup on explicit app opens', async () => {
+    const { deps, query, fetch } = fixture();
+    expect(await routePilot(deps, explicit, signal)).toEqual(open);
+    expect(query).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('falls back to strict local requests without a connection or credentials', async () => {
     const { deps, query, fetch } = fixture();
     query.mockResolvedValueOnce({ rows: [] });
-    expect(await routePilot(deps, explicit, signal)).toEqual(open);
+    expect(await routePilot(deps, natural, signal)).toEqual(other);
     await deps.secrets.delete('jev');
     expect(await routePilot(deps, explicit, signal)).toEqual(open);
     expect(await routePilot(deps, natural, signal)).toEqual(other);
@@ -137,7 +145,7 @@ describe('Pilot app routing before the turn', () => {
       response('allow'),
     ]) {
       fetch.mockResolvedValueOnce(reply);
-      expect(await routePilot(deps, explicit, signal)).toEqual({ source: 'jev', intent: 'other' });
+      expect(await routePilot(deps, natural, signal)).toEqual({ source: 'jev', intent: 'other' });
     }
   });
 
@@ -148,7 +156,7 @@ describe('Pilot app routing before the turn', () => {
       resolve = () => done({ rows: [{ model: null }] });
     });
     query.mockReturnValueOnce(pending);
-    expect(await routePilot({ ...deps, timeoutMs: 10 }, explicit, signal)).toEqual(open);
+    expect(await routePilot({ ...deps, timeoutMs: 10 }, natural, signal)).toEqual(other);
     resolve();
     await pending;
     expect(fetch).not.toHaveBeenCalled();
@@ -157,7 +165,7 @@ describe('Pilot app routing before the turn', () => {
   it('falls back on transport failure, bad responses and timeouts', async () => {
     const { deps, fetch } = fixture();
     fetch.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(Response.json({}));
-    expect(await routePilot(deps, explicit, signal)).toEqual(open);
+    expect(await routePilot(deps, natural, signal)).toEqual(other);
     expect(await routePilot(deps, natural, signal)).toEqual(other);
     fetch.mockImplementationOnce(
       async (_, init) =>
@@ -176,10 +184,10 @@ describe('Pilot app routing before the turn', () => {
       controller.abort();
       return response();
     });
-    await expect(routePilot(deps, explicit, controller.signal)).rejects.toMatchObject({
+    await expect(routePilot(deps, natural, controller.signal)).rejects.toMatchObject({
       name: 'AbortError',
     });
-    await expect(routePilot(deps, explicit, controller.signal)).rejects.toMatchObject({
+    await expect(routePilot(deps, natural, controller.signal)).rejects.toMatchObject({
       name: 'AbortError',
     });
     expect(fetch).toHaveBeenCalledOnce();

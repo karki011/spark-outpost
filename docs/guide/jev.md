@@ -19,7 +19,7 @@ Jev is an optional advisor from TypeSafe. It answers short questions outside you
 
 After connecting Jev, turn on **Settings → Voice → Route Pilot requests with Jev** to use it. This is off by default.
 
-When you click **Start Pilot**, Spark can ask Jev about a short command with the app name replaced. Jev receives no audio.
+Spark routes direct commands like “Open Calculator” locally. For conversational phrases like “Bring Calculator to the front,” **Start Pilot** can ask Jev to classify the command with the app name replaced. Jev receives no audio.
 
 If Jev is unavailable or takes longer than 350 ms, Spark uses local rules. Other requests continue through your usual Pilot provider. You still approve app access locally.
 

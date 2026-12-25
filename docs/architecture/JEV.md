@@ -6,7 +6,7 @@ Checked against the TypeSafe docs (https://docs.typesafe.ai/llms.txt), last re-r
 
 ## Pilot routing
 
-After Start Pilot, check eligibility before optional classification. Require the Voice opt-in, a connected Jev advisor and a stored key. Only locally matched single-app phrases qualify. Replace the app name with ExampleApp. Require agreement with the local candidate and at least 0.90 confidence. Give the request 350 ms before falling back to local rules. Cancellation stops the request. Revalidate the stored route against the original command on load. Existing Mac permissions apply to every route.
+After Start Pilot, check eligibility before optional classification. Require the Voice opt-in, a connected Jev advisor and a stored key. Handle explicit opens and reads locally before looking up the connection. Only conversational variants of locally matched single-app phrases qualify. Replace the app name with ExampleApp. Require agreement with the local candidate and at least 0.90 confidence. Give the request 350 ms before falling back to local rules. Cancellation stops the request. Revalidate the stored route against the original command on load. Existing Mac permissions apply to every route.
 
 ## What it is
 

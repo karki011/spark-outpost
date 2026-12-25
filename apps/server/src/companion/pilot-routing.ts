@@ -158,10 +158,8 @@ export async function routePilot(
   signal.throwIfAborted();
   const match = candidate(text);
   if (!match) return unknown;
-  const local: PilotRoute = match.local
-    ? { app: match.app, intent: match.intent, source: 'local' }
-    : unknown;
-  if (!deps) return local;
+  if (match.local) return { app: match.app, intent: match.intent, source: 'local' };
+  if (!deps) return unknown;
   const timeoutMs = Math.min(deadlineMs, deps.timeoutMs ?? deadlineMs);
   const stop = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
   const expired = new Promise<null>((resolve) =>
@@ -172,7 +170,7 @@ export async function routePilot(
     expired,
   ]);
   signal.throwIfAborted();
-  return answer ?? local;
+  return answer ?? unknown;
 }
 
 export function validatedPilotRoute(text: string, stored: unknown): PilotRoute | undefined {
