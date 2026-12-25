@@ -1,10 +1,10 @@
-import '../settings/memory/history/history.css';
+import './history/history.css';
 import './learned.css';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { MEMORY_LINE_MAX_LENGTH, type MemoryLearnedEntry } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { memoryLearningApi } from '../api/memory-learning.ts';
-import { notSavedWords } from '../settings/memory/suggestions/suggestion-words.ts';
+import { notSavedWords } from './suggestions/suggestion-words.ts';
 import { PauseIcon, SparkleIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { KEEP_HINT, NOT_SENT_WHILE_OFF, pausedWords, undoProblem } from './learned-words.ts';

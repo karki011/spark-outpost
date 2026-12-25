@@ -27,6 +27,9 @@ const loadAllThreads = () =>
 const loadSparkRun = () =>
   import('../spark-run/SparkRunPage.tsx').then((module) => ({ default: module.SparkRunPage }));
 
+const loadMemory = () =>
+  import('../memory/MemoryPage.tsx').then((module) => ({ default: module.MemoryPage }));
+
 export const Analytics = lazy(loadAnalytics);
 export const Tickets = lazy(loadTickets);
 export const Phone = lazy(loadPhone);
@@ -35,6 +38,7 @@ export const ReviewsPage = lazy(loadReviews);
 export const BrowserView = lazy(loadBrowser);
 export const SparksPage = lazy(loadSparks);
 export const SparkRunPage = lazy(loadSparkRun);
+export const MemoryPage = lazy(loadMemory);
 export const AllThreadsView = lazy(loadAllThreads);
 export const MapPage = lazy(() =>
   import('../map/MapPage.tsx').then((module) => ({ default: module.MapPage })),
@@ -60,6 +64,7 @@ const VIEW_LOADERS: Partial<Record<AppView, () => Promise<unknown>>> = {
   browser: loadBrowser,
   sparks: loadSparks,
   'spark-run': loadSparkRun,
+  memory: loadMemory,
   threads: loadAllThreads,
 };
 

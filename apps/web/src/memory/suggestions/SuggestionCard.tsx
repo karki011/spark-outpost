@@ -1,9 +1,9 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { MEMORY_LINE_MAX_LENGTH, type MemorySuggestion } from '@spark-outpost/contracts';
-import { ApiError } from '../../../api/client.ts';
-import { memorySuggestionsApi } from '../../../api/memory-suggestions.ts';
-import type { ReceiptFacts } from '../../../memory/MemoryReceipt.tsx';
-import { RefreshIcon, WarnIcon } from '../../../ui/icons.tsx';
+import { ApiError } from '../../api/client.ts';
+import { memorySuggestionsApi } from '../../api/memory-suggestions.ts';
+import type { ReceiptFacts } from '../MemoryReceipt.tsx';
+import { RefreshIcon, WarnIcon } from '../../ui/icons.tsx';
 import { targetName } from '../history/history-words.ts';
 import { conflictWords, notSavedWords, offeredUntil, replacesWords } from './suggestion-words.ts';
 import { useAcceptSuggestion, useSuggestionsChange } from './use-memory-suggestions.ts';

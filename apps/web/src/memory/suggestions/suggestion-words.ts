@@ -9,8 +9,8 @@ import {
   SPARK_GONE,
   fullWords,
   lineProblemWords,
-} from '../../../memory/memory-words.ts';
-import { countLabel } from '../../../ui/count-label.ts';
+} from '../memory-words.ts';
+import { countLabel } from '../../ui/count-label.ts';
 
 export const SUGGEST_LABEL = 'Suggest things to remember';
 export const SUGGEST_HINT =

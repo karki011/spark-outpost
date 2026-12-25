@@ -1,8 +1,8 @@
 import './memory-note.css';
-import { requestSettings } from '../settings/settings-request.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { WarnIcon } from '../ui/icons.tsx';
 import { MemoryReceipt } from './MemoryReceipt.tsx';
+import { openMemoryPage } from './memory-route.ts';
 import { rejectionWords } from './memory-words.ts';
 import type { MemoryCommands } from './use-memory-command.ts';
 
@@ -33,7 +33,7 @@ export function MemoryCommandNote(props: MemoryCommandNoteProps) {
         <WarnIcon />
         <span>{notice.words}</span>
         {notice.openMemory && (
-          <button type="button" className="btn line xs" onClick={() => requestSettings('memory')}>
+          <button type="button" className="btn line xs" onClick={openMemoryPage}>
             Open Memory
           </button>
         )}

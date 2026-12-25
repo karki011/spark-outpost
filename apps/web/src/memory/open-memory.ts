@@ -1,5 +1,5 @@
 import type { MemoryDestination } from '@spark-outpost/contracts';
-import { requestSettings } from '../settings/settings-request.ts';
+import { openMemoryPage } from './memory-route.ts';
 import { openSparkMemory } from '../sparks-page/sparks-route.ts';
 
 export function canOpenMemory(target: MemoryDestination): boolean {
@@ -7,6 +7,6 @@ export function canOpenMemory(target: MemoryDestination): boolean {
 }
 
 export function openMemory(target: MemoryDestination): void {
-  if (target.kind === 'about_me') requestSettings('memory');
+  if (target.kind === 'about_me') openMemoryPage();
   else if (target.sparkId) openSparkMemory(target.sparkId);
 }

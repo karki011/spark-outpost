@@ -2,25 +2,25 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MemoryUndoResult } from '@spark-outpost/contracts';
-import { useSettingsRequests } from '../settings/settings-request.ts';
 import { useSparksPageRequests, type SparksPageRequest } from '../sparks-page/sparks-route.ts';
 import { MemoryReceipt, type ReceiptFacts } from './MemoryReceipt.tsx';
+import { useMemoryPageOpener } from './memory-route.ts';
 import { OP, juniper, result, serve, withClient, workspace } from './memory-test-support.tsx';
 
 interface Opened {
-  settings: string[];
+  memory: true[];
   sparks: SparksPageRequest[];
 }
 
 function Listeners({ opened }: { opened: Opened }) {
-  useSettingsRequests((section) => opened.settings.push(section));
+  useMemoryPageOpener(() => opened.memory.push(true));
   useSparksPageRequests((request) => opened.sparks.push(request));
   return null;
 }
 
 function show(receipt: ReceiptFacts, remote = false) {
   workspace({ remote });
-  const opened: Opened = { settings: [], sparks: [] };
+  const opened: Opened = { memory: [], sparks: [] };
   const { tree, client } = withClient(
     <>
       <Listeners opened={opened} />
@@ -55,7 +55,7 @@ describe('the memory line in a chat', () => {
     expect(document.activeElement).toBe(screen.getByRole('status'));
   });
 
-  it('View opens the Spark’s Memory, or Settings → Memory for About me', async () => {
+  it('View opens the Spark’s Memory, or the Memory page for About me', async () => {
     const spark = show(result());
     fireEvent.click(await screen.findByRole('button', { name: 'View Juniper’s memory' }));
     expect(spark.opened.sparks).toEqual([{ sparkId: juniper.id, tab: 'crew', memory: true }]);
@@ -64,7 +64,7 @@ describe('the memory line in a chat', () => {
     expect(screen.getByRole('status').textContent).toContain('Remembered about you');
     expect(await screen.findByRole('button', { name: 'Undo remembering about you' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'View About me' }));
-    expect(mine.opened.settings).toEqual(['memory']);
+    expect(mine.opened.memory).toEqual([true]);
   });
 
   it.each([

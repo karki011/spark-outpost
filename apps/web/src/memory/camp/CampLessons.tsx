@@ -1,14 +1,15 @@
 import '../history/history.css';
-import '../../../ui/disclosure.css';
+import '../../ui/disclosure.css';
 import './camp-lessons.css';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CampLessonItem, CampMemoryAction } from '@spark-outpost/contracts';
-import { campMemoryApi } from '../../../api/camp-memory.ts';
-import { ChevronIcon } from '../../../ui/icons.tsx';
-import { QueryWait } from '../../../ui/loading/QueryWait.tsx';
-import { Skeleton } from '../../../ui/loading/Skeleton.tsx';
-import { SwitchSettingRow } from '../../SwitchSettingRow.tsx';
+import { campMemoryApi } from '../../api/camp-memory.ts';
+import { findCommandOf } from '../../ui/find-keys.ts';
+import { ChevronIcon } from '../../ui/icons.tsx';
+import { QueryWait } from '../../ui/loading/QueryWait.tsx';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { SwitchSettingRow } from '../../settings/SwitchSettingRow.tsx';
 
 const statusWords = {
   pending: 'For review',
@@ -113,6 +114,7 @@ function Lesson({ lesson, revision, busy, send }: LessonProps) {
   );
 }
 
+const FIND_FROM = 6;
 const campsKey = ['camp-memory'] as const;
 
 function CampPanel({ id }: { id: string }) {
@@ -206,15 +208,39 @@ function CampPanel({ id }: { id: string }) {
   );
 }
 
+function useFindShortcut(field: RefObject<HTMLInputElement | null>): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!field.current || findCommandOf(event) !== 'find') return;
+      if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      field.current.focus();
+      field.current.select();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [field]);
+}
+
 export function CampLessons() {
   const heading = useId();
   const [selected, setSelected] = useState<string | null>(null);
+  const [find, setFind] = useState('');
+  const [all, setAll] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const rows = useRef<HTMLDivElement>(null);
   const list = useQuery({ queryKey: campsKey, queryFn: campMemoryApi.list });
+  const camps = list.data?.camps ?? [];
+  const many = camps.length > FIND_FROM;
+  const wanted = find.trim().toLowerCase();
+  const found = camps.filter(({ name }) => name.toLowerCase().includes(wanted));
+  const shown = wanted || all ? found : found.slice(0, FIND_FROM);
+  useFindShortcut(field);
   return (
     <section className="mh camp-lessons" aria-labelledby={heading}>
-      <h4 id={heading} className="set-part-title">
+      <h2 id={heading} className="mem-title">
         Camp lessons
-      </h4>
+      </h2>
       <p className="mh-line mh-muted">
         Review package managers and checks for each camp. Spark never runs a script to verify a
         lesson.
@@ -223,8 +249,24 @@ export function CampLessons() {
         <Skeleton label="Loading camps" rows={1} />
       </QueryWait>
       {list.data?.camps.length === 0 && <p className="mh-line">Add a camp to get started.</p>}
-      <div>
-        {list.data?.camps.map(({ id, name }) => {
+      {(many || find !== '') && (
+        <div className="mem-find">
+          <input
+            ref={field}
+            type="search"
+            className="inp"
+            aria-label="Find a camp"
+            placeholder="Find a camp"
+            value={find}
+            onChange={(event) => setFind(event.target.value)}
+          />
+          <span className="mh-line mh-muted" role="status">
+            {shown.length} of {camps.length} camps
+          </span>
+        </div>
+      )}
+      <div ref={rows} tabIndex={-1}>
+        {shown.map(({ id, name }) => {
           const open = selected === id;
           const panel = `${heading}-${id}`;
           return (
@@ -253,6 +295,20 @@ export function CampLessons() {
           );
         })}
       </div>
+      {many && !wanted && !all && (
+        <div className="mh-acts">
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              rows.current?.focus();
+              setAll(true);
+            }}
+          >
+            Show all {camps.length} camps
+          </button>
+        </div>
+      )}
     </section>
   );
 }

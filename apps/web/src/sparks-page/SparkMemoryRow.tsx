@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { EditSparkMemoryResponse, SparkMemoryLine } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
 import { memoryApi } from '../memory/memory-api.ts';
 import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
+import { useKeptDraft } from '../memory/use-kept-draft.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 
 interface SparkMemoryRowProps {
@@ -15,6 +16,21 @@ interface SparkMemoryRowProps {
   onChanged: (answer: EditSparkMemoryResponse) => void;
   onRemove: () => void;
   removing: boolean;
+}
+
+interface LineEdit {
+  text: string;
+  revision: SparkMemoryLine['revision'];
+}
+
+interface LineSave extends LineEdit {
+  saveId: string;
+}
+
+interface LineDraft extends LineEdit {
+  saveId: string | null;
+  problem: string | null;
+  conflicted: boolean;
 }
 
 function editProblem(answer: EditSparkMemoryResponse, lineId: string): string | null {
@@ -53,35 +69,48 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
   const fieldId = useId();
   const problemId = useId();
   const field = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [base, setBase] = useState(line.revision);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [kept, keep] = useKeptDraft<LineDraft>(`spark-memory-line:${line.id}`);
+  const draft = kept?.text ?? null;
+  const problem = kept?.problem ?? null;
   const editing = draft !== null;
-  const opened = useRef(false);
+  const opened = useRef(editing);
   useEffect(() => {
-    if (editing) field.current?.focus();
-    else if (opened.current) document.getElementById(editId)?.focus();
+    if (editing && !opened.current) field.current?.focus();
+    else if (!editing && opened.current) document.getElementById(editId)?.focus();
     opened.current = editing;
   }, [editing, editId]);
 
-  const close = () => {
-    setDraft(null);
-    setProblem(null);
-  };
+  const close = () => keep(() => null);
   const save = useMutation({
-    mutationFn: (text: string) => memoryApi.edit(sparkId, line.id, { text, revision: base }),
-    onSuccess: (answer) => {
+    mutationFn: ({ text, revision }: LineSave) =>
+      memoryApi.edit(sparkId, line.id, { text, revision }),
+    onSuccess: (answer, sent) => {
       onChanged(answer);
       const newer = answer.view.lines.find((entry) => entry.id === line.id);
-      if (answer.outcome === 'conflict' && newer) setBase(newer.revision);
-      setProblem(editProblem(answer, line.id));
-      if (answer.outcome === 'saved') close();
+      const conflicted = answer.outcome === 'conflict';
+      const revision = conflicted ? newer?.revision : answer.revision;
+      keep((now) => {
+        if (now?.saveId !== sent.saveId) return now;
+        if (answer.outcome === 'saved' && now.text === sent.text) return null;
+        return {
+          ...now,
+          revision: revision ?? now.revision,
+          problem: editProblem(answer, line.id),
+          conflicted,
+        };
+      });
     },
-    onError: (error) => setProblem(error.message),
+    onError: (error, sent) =>
+      keep((now) =>
+        now?.saveId === sent.saveId ? { ...now, problem: error.message, conflicted: false } : now,
+      ),
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (draft !== null && !save.isPending) save.mutate(draft);
+    if (!kept || save.isPending) return;
+    const saveId = crypto.randomUUID();
+    keep(() => ({ ...kept, saveId }));
+    save.mutate({ text: kept.text, revision: kept.revision, saveId });
   };
 
   if (!editing) {
@@ -102,8 +131,13 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
           className="btn ghost xs"
           aria-label={`Edit: ${line.text}`}
           onClick={() => {
-            setBase(line.revision);
-            setDraft(line.text);
+            keep(() => ({
+              text: line.text,
+              revision: line.revision,
+              saveId: null,
+              problem: null,
+              conflicted: false,
+            }));
           }}
         >
           Edit
@@ -134,8 +168,10 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
           aria-invalid={problem !== null}
           aria-describedby={problem ? problemId : undefined}
           onChange={(event) => {
-            setDraft(event.target.value);
-            if (save.data?.outcome !== 'conflict') setProblem(null);
+            const typed = event.target.value;
+            keep(
+              (now) => now && { ...now, text: typed, problem: now.conflicted ? now.problem : null },
+            );
           }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') close();

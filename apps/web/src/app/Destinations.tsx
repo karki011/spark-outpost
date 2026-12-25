@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CALENDAR_PATH } from '../ui/icons.tsx';
+import { BOOK_PATH, CALENDAR_PATH } from '../ui/icons.tsx';
 import { ICON, SPARKS_ICON, REMOTE_ICON, THREADS_ICON } from './navigation-icons.tsx';
 import './navigation-controls.css';
 
@@ -14,6 +14,7 @@ export type AppView =
   | 'github'
   | 'sparks'
   | 'spark-run'
+  | 'memory'
   | 'map'
   | 'docs'
   | 'phone';
@@ -104,6 +105,15 @@ export const VIEWS: { id: AppView; label: string; icon: ReactNode }[] = [
         <circle cx="5" cy="12" r="1.4" fill="currentColor" />
         <circle cx="5" cy="18" r="1.4" fill="currentColor" />
         <path d="M10 6h10M10 12h10M10 18h7" />
+      </svg>
+    ),
+  },
+  {
+    id: 'memory',
+    label: 'Memory',
+    icon: (
+      <svg {...ICON}>
+        <path d={BOOK_PATH} />
       </svg>
     ),
   },

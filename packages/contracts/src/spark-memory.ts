@@ -159,6 +159,7 @@ export type EditSparkMemoryOutcome = z.infer<typeof editSparkMemoryOutcomeSchema
 export const editSparkMemoryResponseSchema = z.object({
   outcome: editSparkMemoryOutcomeSchema,
   reason: memoryLineProblemSchema.nullable(),
+  revision: z.number().int().positive().nullable(),
   view: sparkMemoryViewSchema,
 });
 export type EditSparkMemoryResponse = z.infer<typeof editSparkMemoryResponseSchema>;

@@ -9,9 +9,9 @@ import {
   type AboutMeView,
   type RemoteSession,
 } from '@spark-outpost/contracts';
-import { aboutMeKey } from '../../api/about-me.ts';
-import { phoneApi } from '../../phone/phone-api.ts';
-import { MemorySection } from './MemorySection.tsx';
+import { aboutMeKey } from '../api/about-me.ts';
+import { phoneApi } from '../phone/phone-api.ts';
+import { MemoryPage } from './MemoryPage.tsx';
 
 interface Call {
   method: string;
@@ -80,6 +80,17 @@ const LEARNING_OFF = {
   entries: [],
 };
 
+function holdSaves(): () => void {
+  const quick = globalThis.fetch;
+  let finish = () => {};
+  const held = new Promise<void>((done) => (finish = done));
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if ((init.method ?? 'GET') !== 'GET') await held;
+    return quick(url, init);
+  });
+  return finish;
+}
+
 function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   let saved = start;
   const calls: Call[] = [];
@@ -110,12 +121,13 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
   };
 }
 
-function show(remote = false) {
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+function show(remote = false, client = newClient()) {
   vi.spyOn(phoneApi, 'session').mockResolvedValue({ remote } as RemoteSession);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemorySection onOpenChat={() => {}} />
+      <MemoryPage onOpenChat={() => {}} />
     </QueryClientProvider>,
   );
   return { client };
@@ -145,7 +157,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Settings → Memory', () => {
+describe('the Memory page', () => {
   it('starts with an empty editor, the hint and nothing to save', async () => {
     fakeServer('');
     show();
@@ -325,5 +337,91 @@ describe('Settings → Memory', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it('keeps unsaved About me text when the page is left and opened again', async () => {
+    const server = fakeServer('I prefer short answers');
+    const { client } = show();
+    type(await editor(), 'I prefer short answers\nCall me Ada');
+    cleanup();
+    show(false, client);
+    const field = await editor();
+    expect(field.value).toBe('I prefer short answers\nCall me Ada');
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(statuses()).toEqual(['Saved']));
+    expect(server.calls.map((call) => call.body)).toEqual([
+      { text: 'I prefer short answers\nCall me Ada', base: 'I prefer short answers' },
+    ]);
+  });
+
+  it('shows About me as saved when the save finishes after the page is left and opened again', async () => {
+    fakeServer('I prefer short answers');
+    const finish = holdSaves();
+    const { client } = show();
+    type(await editor(), '- Call me Ada\n');
+    fireEvent.click(saveButton());
+    cleanup();
+    show(false, client);
+    expect((await editor()).value).toBe('- Call me Ada\n');
+    finish();
+    await waitFor(async () => expect((await editor()).value).toBe('Call me Ada'));
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it.each([
+    ['Revert', () => fireEvent.click(screen.getByRole('button', { name: 'Revert' }))],
+    ['typing the old text back', async () => type(await editor(), 'I prefer short answers')],
+  ])('shows the saved text, not an unsaved old one, after %s during a save', async (_, undo) => {
+    fakeServer('I prefer short answers');
+    const finish = holdSaves();
+    show();
+    type(await editor(), 'Call me Ada');
+    fireEvent.click(saveButton());
+    await undo();
+    expect((await editor()).value).toBe('I prefer short answers');
+    finish();
+    await waitFor(async () => expect((await editor()).value).toBe('Call me Ada'));
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it('keeps text typed during a save as unsaved', async () => {
+    const server = fakeServer('I prefer short answers');
+    const finish = holdSaves();
+    const { client } = show();
+    type(await editor(), 'Call me Ada');
+    fireEvent.click(saveButton());
+    type(await editor(), 'Call me Ada L');
+    finish();
+    await waitFor(() => expect(server.calls).toHaveLength(1));
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(saveButton().disabled).toBe(false);
+    expect((await editor()).value).toBe('Call me Ada L');
+    expect(statuses()).not.toContain('Saved');
+  });
+
+  it('never asks to forget a line learned during a save that finished after a return', async () => {
+    const server = fakeServer('A');
+    const quick = globalThis.fetch;
+    let finish = () => {};
+    const held = new Promise<void>((done) => (finish = done));
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if ((init.method ?? 'GET') === 'GET') return quick(url, init);
+      await held;
+      await quick(url, init);
+      return new Response(JSON.stringify(server.learn('D')), { status: 200 });
+    });
+    const { client } = show();
+    type(await editor(), 'A\nB');
+    fireEvent.click(saveButton());
+    cleanup();
+    show(false, client);
+    type(await editor(), 'A\nB\nC');
+    finish();
+    await screen.findByText(/^Spark learned a line while you were editing/);
+    expect((await editor()).value).toBe('A\nB\nC');
+    expect(statuses()).not.toContain('Saved');
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(server.calls).toHaveLength(2));
+    expect(server.calls[1]!.body).toEqual({ text: 'A\nB\nC', base: 'A\nB' });
   });
 });

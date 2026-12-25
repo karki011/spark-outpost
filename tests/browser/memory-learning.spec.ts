@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addSpark, openSparkEditor, openSparksPage } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const SHOTS = process.env.SPARK_MEMORY_SHOTS ?? '';
@@ -82,9 +82,8 @@ const savedLines = () =>
   });
 
 async function openMemory(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Memory' }).click();
-  const memory = page.getByRole('dialog', { name: 'Memory' });
+  await openDestination(page, 'Memory');
+  const memory = page.getByRole('main', { name: 'Memory' });
   const learning = memory.getByRole('region', { name: 'Automatic learning', exact: true });
   await expect(learning).toBeVisible();
   return { memory, learning };
@@ -122,9 +121,8 @@ test('formatting asked for three times is learned, shown as learned, and undone 
   await page.keyboard.press('Enter');
   await expect(learn).toHaveAttribute('aria-checked', 'true');
   await expect(first.learning.getByText('Nothing learned yet.')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Memory' })).toHaveCount(0);
 
+  await openChats(page);
   for (const text of [...SHORT_ASKS, ...BULLET_ASKS]) await sayInNewChat(page, text);
   await sayInNewChat(page, 'Fix the flaky login test');
   await recordSparkAndSpreadDays(juniper, [SHORT_ASKS[0]!, BULLET_ASKS[0]!]);
@@ -149,7 +147,6 @@ test('formatting asked for three times is learned, shown as learned, and undone 
   await expect(learning.getByRole('heading', { name: 'Learned lines (1)' })).toBeFocused();
   await expect(learning.locator('.mh-candidate-text')).toHaveText([BULLET_LINE]);
 
-  await page.keyboard.press('Escape');
   await openSparksPage(page);
   await page
     .locator('main.sparks')

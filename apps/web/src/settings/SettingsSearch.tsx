@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { SearchIcon, XIcon } from '../ui/icons.tsx';
 import { searchSettings, type SearchableSection, type SettingsMatch } from './settings-search.ts';
-import type { SettingsSection } from './settings-sections.tsx';
+import type { SearchTarget } from './settings-pages.ts';
 
-type Match = SettingsMatch<SettingsSection>;
+type Match = SettingsMatch<SearchTarget>;
 
 interface SettingsSearchProps {
-  sections: readonly SearchableSection<SettingsSection>[];
+  sections: readonly SearchableSection<SearchTarget>[];
   query: string;
   onQuery: (query: string) => void;
   onChoose: (match: Match) => void;
@@ -37,7 +37,6 @@ export function SettingsSearch({ sections, query, onQuery, onChoose }: SettingsS
   }, [listed, listId, activeIndex]);
 
   const choose = (match: Match) => {
-    onQuery('');
     setActive(0);
     onChoose(match);
     if (!match.row) input.current?.focus();

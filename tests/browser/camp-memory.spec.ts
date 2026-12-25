@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 test('a camp lesson requires approval and pauses when the script changes', async ({ page }) => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -24,8 +24,7 @@ test('a camp lesson requires approval and pauses when the script changes', async
     );
     await page.setViewportSize({ width: 1280, height: 900 });
     await openChats(page);
-    await clickSettings(page);
-    await page.getByRole('tab', { name: 'Memory' }).click();
+    await openDestination(page, 'Memory');
     const region = page.getByRole('region', { name: 'Camp lessons' });
     const shoot = async (name: string) => {
       if (process.env.SPARK_MEMORY_SHOTS) {

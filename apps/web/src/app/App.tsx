@@ -38,7 +38,7 @@ import { ChatSwitcherHost } from '../sessions/switcher/ChatSwitcherHost.tsx';
 import { useSettingsState } from '../settings/use-settings-state.ts';
 import { useAppMenu } from '../desktop/use-app-menu.ts';
 import { LEVEL_LABEL } from '../settings/setting-labels.ts';
-import { requestSettingFocus } from '../settings/setting-focus.ts';
+import { clearSettingFocus, requestSettingFocus } from '../settings/setting-focus.ts';
 import { DocsReachable } from '../ui/DocLink.tsx';
 import { FreezeWhileHidden } from '../ui/FreezeWhileHidden.tsx';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
@@ -58,10 +58,10 @@ import { ReconnectBanner } from './connection/ReconnectBanner.tsx';
 import { LivePausedHint } from './live/LivePausedHint.tsx';
 import { useAppEvents } from './live/use-app-events.ts';
 import { useFirstContent } from './first-content.ts';
+import { ChatLinkPages } from './ChatLinkPages.tsx';
 import {
   AllThreadsView,
   Analytics,
-  BrowserView,
   DocsPage,
   ReviewsPage,
   MapPage,
@@ -70,7 +70,6 @@ import {
   Phone,
   SettingsDialog,
   SparksPage,
-  SparkRunPage,
   Tickets,
   Today,
 } from './lazy-views.tsx';
@@ -116,6 +115,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     isDocLinkOpen() ? 'docs' : readSavedView(),
   );
   const setView = useCallback((next: AppView) => {
+    clearSettingFocus();
     setViewState(next);
     saveView(next);
     if (next !== 'docs') leaveDocs();
@@ -336,11 +336,7 @@ function ChatShell({ entering }: { entering: boolean }) {
                 onProviders={() => setSettings('ai')}
               />
             )}
-            {view === 'browser' && (
-              <Suspense fallback={<PageWait label="Browser" />}>
-                <BrowserView onOpenChat={openChat} />
-              </Suspense>
-            )}
+            <ChatLinkPages view={view} onOpenChat={openChat} />
             {view === 'today' && (
               <Suspense fallback={<PageWait label="Today" />}>
                 <Today chats={chats} onStartChat={startDraftChat} onOpenChat={openChat} />
@@ -371,11 +367,6 @@ function ChatShell({ entering }: { entering: boolean }) {
             {view === 'sparks' && (
               <Suspense fallback={<main className="main" aria-label="Sparks" aria-busy="true" />}>
                 <SparksPage />
-              </Suspense>
-            )}
-            {view === 'spark-run' && (
-              <Suspense fallback={<PageWait label="Spark Run" />}>
-                <SparkRunPage onOpenChat={openChat} />
               </Suspense>
             )}
             {view === 'map' && (

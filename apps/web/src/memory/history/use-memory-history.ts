@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MemoryHistoryState, MemoryPreviewChoice } from '@spark-outpost/contracts';
-import { memoryLearningKey } from '../../../api/memory-learning.ts';
-import { memorySuggestionsKey } from '../../../api/memory-suggestions.ts';
+import { memoryLearningKey } from '../../api/memory-learning.ts';
+import { memorySuggestionsKey } from '../../api/memory-suggestions.ts';
 import {
   memoryHistoryApi,
   memoryHistoryKey,
   memoryInventoryKey,
-} from '../../../api/memory-history.ts';
+} from '../../api/memory-history.ts';
 
 const READING_CHECK_MS = 3_000;
 

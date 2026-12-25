@@ -1,11 +1,11 @@
 import '../history/history.css';
 import './suggestions.css';
 import { useId, useRef, useState } from 'react';
-import { memorySuggestionsApi } from '../../../api/memory-suggestions.ts';
-import { MemoryReceipt, type ReceiptFacts } from '../../../memory/MemoryReceipt.tsx';
-import { QueryWait } from '../../../ui/loading/QueryWait.tsx';
-import { Skeleton } from '../../../ui/loading/Skeleton.tsx';
-import { SwitchSettingRow } from '../../SwitchSettingRow.tsx';
+import { memorySuggestionsApi } from '../../api/memory-suggestions.ts';
+import { MemoryReceipt, type ReceiptFacts } from '../MemoryReceipt.tsx';
+import { QueryWait } from '../../ui/loading/QueryWait.tsx';
+import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { SwitchSettingRow } from '../../settings/SwitchSettingRow.tsx';
 import { SuggestionCard } from './SuggestionCard.tsx';
 import {
   NEEDS_HISTORY,
@@ -36,9 +36,9 @@ export function MemorySuggestions({
   const toList = () => listHeading.current?.focus();
   return (
     <section className="mh" aria-labelledby={headingId}>
-      <h4 id={headingId} className="set-part-title">
+      <h2 id={headingId} className="mem-title">
         Suggestions
-      </h4>
+      </h2>
       <QueryWait query={state} what="memory suggestions">
         <Skeleton label="Loading memory suggestions" rows={2} />
       </QueryWait>
@@ -72,9 +72,9 @@ export function MemorySuggestions({
                 </button>
               </div>
               <section className="mh-examples" aria-labelledby={listId}>
-                <h5 id={listId} ref={listHeading} className="mh-sub" tabIndex={-1}>
+                <h3 id={listId} ref={listHeading} className="mh-sub" tabIndex={-1}>
                   {listTitle(data)}
-                </h5>
+                </h3>
                 {data.suggestions.length === 0 && <p className="mh-line">{NO_SUGGESTIONS}</p>}
                 <ul className="mh-candidates">
                   {data.suggestions.map((suggestion) => (

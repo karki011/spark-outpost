@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { useCalendarStatus } from '../calendar/use-calendar.ts';
+import { openMemoryPage } from '../memory/memory-route.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { SwitchWordsProvider } from '../ui/switch-words.ts';
 import { reveal } from '../ui/transitions.tsx';
@@ -19,6 +20,8 @@ import {
   type SettingsSectionEntry,
 } from './settings-sections.tsx';
 import { CompactHelp, RowHelp } from './RowHelp.tsx';
+import { MEMORY_SEARCH, type SearchTarget } from './settings-pages.ts';
+import type { SearchableSection } from './settings-search.ts';
 import { SettingsSearch } from './SettingsSearch.tsx';
 import './settings.css';
 import './settings-cards.css';
@@ -31,8 +34,11 @@ interface SettingsPanesProps {
   closeButton?: ReactNode;
 }
 
-function searchable(sections: readonly SettingsSectionEntry[], client: SettingsClient) {
-  return sections.flatMap((entry) => {
+function searchable(
+  sections: readonly SettingsSectionEntry[],
+  client: SettingsClient,
+): SearchableSection<SearchTarget>[] {
+  const inSettings = sections.flatMap((entry) => {
     const parts = partsOf(entry);
     return parts.map((part) => ({
       id: part.id,
@@ -41,6 +47,7 @@ function searchable(sections: readonly SettingsSectionEntry[], client: SettingsC
       rows: part.rows?.(client) ?? [],
     }));
   });
+  return client.remote ? inSettings : [...inSettings, MEMORY_SEARCH];
 }
 
 export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: SettingsPanesProps) {
@@ -72,9 +79,11 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
           query={query}
           onQuery={setQuery}
           onChoose={(match) => {
+            if (match.section === 'memory') openMemoryPage();
+            else setQuery('');
             if (match.row) requestSettingFocus(match.row);
             else clearSettingFocus();
-            onSection(match.section);
+            if (match.section !== 'memory') onSection(match.section);
           }}
         />
         {query.trim() === '' && (

@@ -12,7 +12,7 @@ summary: The optional parts of Insights and Memory where a model reads your chat
 | Suggestion   | Offered when                                        | Its button                                                                                 |
 | ------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | **Skill**    | You typed the same instruction in two or more chats | **Draft this skill in a chat** opens a new chat with the draft as an unsent message        |
-| **About me** | You typed a lasting preference                      | **Add to About me** adds the line to [About me](settings.md), as if you had typed it there |
+| **About me** | You typed a lasting preference                      | **Add to About me** adds the line to [About me](about-me.md), as if you had typed it there |
 
 **Dismiss** removes a suggestion, and the messages behind it are not suggested again. Each suggestion names the chats it came from.
 
@@ -32,7 +32,7 @@ summary: The optional parts of Insights and Memory where a model reads your chat
 
 ## Memory suggestions
 
-**Settings…** → **Memory** → **Suggest things to remember** is separate, Mac only and off. It needs **Learn from past chats**. While it is on, **About me** suggestions show there and not in **Insights**.
+**Memory** → **Suggest things to remember** is separate, Mac only and off. It needs **Learn from past chats**. While it is on, **About me** suggestions show there and not in **Insights**.
 
 | It does              | Detail                                                                                       |
 | -------------------- | -------------------------------------------------------------------------------------------- |
@@ -59,6 +59,6 @@ Chat text can contain instructions written by someone else. The model is told to
 
 ## Camp lessons
 
-In **Settings…** → **Memory**, open one camp and turn on **Use lessons in this camp**. Spark checks the package manager and scripts in the root `package.json` locally without running them. No history access is needed.
+In **Memory**, open one camp (**⌘F** finds one of many) and turn on **Use lessons in this camp**. Spark checks the package manager and scripts in the root `package.json` locally without running them. No history access is needed.
 
 **Keep** allows a verified fact in relevant single-camp chats. **Dismiss** hides it until **Restore**. **Remove** clears your decision. **Check again** refreshes the review. Changed facts pause automatically. Turning off stops future delivery without erasing previous messages.

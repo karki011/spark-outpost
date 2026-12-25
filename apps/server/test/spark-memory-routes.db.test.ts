@@ -77,14 +77,21 @@ describe('memory routes', () => {
       .expect(200);
     expect(edited.body).toMatchObject({
       outcome: 'saved',
+      revision: 2,
       view: { lines: [{ text: 'we ship on Fridays', revision: 2 }] },
     });
+
+    const unchanged = await client
+      .send('patch', `${path()}/${result.lineId}`, { text: 'we ship on Fridays', revision: 2 })
+      .expect(200);
+    expect(unchanged.body).toMatchObject({ outcome: 'saved', revision: 2 });
 
     const stale = await client
       .send('patch', `${path()}/${result.lineId}`, { text: 'we ship on Mondays', revision: 1 })
       .expect(200);
     expect(stale.body).toMatchObject({
       outcome: 'conflict',
+      revision: null,
       view: { lines: [{ text: 'we ship on Fridays', revision: 2 }] },
     });
 

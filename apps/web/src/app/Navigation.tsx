@@ -27,6 +27,7 @@ const order: AppView[] = [
   'map',
   'sparks',
   'spark-run',
+  'memory',
   'analytics',
   'docs',
   'phone',

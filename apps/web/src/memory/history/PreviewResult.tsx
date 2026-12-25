@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import type { MemoryPreview, MemoryPreviewCandidate } from '@spark-outpost/contracts';
-import { memoryHistoryApi } from '../../../api/memory-history.ts';
-import { countLabel } from '../../../ui/count-label.ts';
-import { CheckIcon, WarnIcon } from '../../../ui/icons.tsx';
+import { memoryHistoryApi } from '../../api/memory-history.ts';
+import { countLabel } from '../../ui/count-label.ts';
+import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
 import {
   ALREADY_SAVED,
   NOTHING_SAVED,
@@ -63,9 +63,9 @@ function Examples({ preview, onOpenChat }: Props) {
   const settled = preview.status === 'finished';
   return (
     <section className="mh-examples" aria-labelledby={id}>
-      <h5 id={id} className="mh-sub">
+      <h3 id={id} className="mh-sub">
         {examplesTitle(preview)}
-      </h5>
+      </h3>
       <p className="mh-note">
         <CheckIcon />
         <span>{NOTHING_SAVED}</span>

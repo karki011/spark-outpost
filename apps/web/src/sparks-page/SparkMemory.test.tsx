@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SparkMemoryLine, SparkMemoryView } from '@spark-outpost/contracts';
 import { useChatRequests } from '../app/chat-request.ts';
-import { useSettingsRequests } from '../settings/settings-request.ts';
+import { useMemoryPageOpener } from '../memory/memory-route.ts';
 import {
   juniper,
   line,
@@ -53,18 +54,171 @@ afterEach(() => {
 });
 
 describe('a Spark’s Memory', () => {
-  it('says how many suggestions wait and opens Settings → Memory to review them', async () => {
-    const asked: string[] = [];
-    function Settings() {
-      useSettingsRequests((part) => asked.push(part));
+  it('says how many suggestions wait and opens the Memory page to review them', async () => {
+    const opened = vi.fn();
+    function Opener() {
+      useMemoryPageOpener(opened);
       return null;
     }
     show({ ...memoryView([]), suggestions: 2 });
-    render(<Settings />);
+    render(<Opener />);
     const region = await section();
     await within(region).findByText('2 suggestions waiting for Juniper.');
-    fireEvent.click(within(region).getByRole('button', { name: 'Review in Settings' }));
-    expect(asked).toEqual(['memory']);
+    fireEvent.click(within(region).getByRole('button', { name: 'Review in Memory' }));
+    expect(opened).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an unsaved new line and an unsaved edit when the page is left and opened again', async () => {
+    workspace();
+    serve(() => ({ body: memoryView([line(1)]) }));
+    const { client } = withClient(null);
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <SparkMemory spark={juniper} />
+      </QueryClientProvider>
+    );
+    const first = render(page());
+    const adding = () => screen.findByRole('textbox', { name: 'Add a line for Juniper' });
+    fireEvent.change(await adding(), { target: { value: 'we ship on Thu' } });
+    fireEvent.click(screen.getByRole('button', { name: `Edit: ${line(1).text}` }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Edit line' }), {
+      target: { value: 'half an edit' },
+    });
+    first.unmount();
+    render(page());
+    expect(await adding()).toHaveProperty('value', 'we ship on Thu');
+    const editing = screen.getByRole('textbox', { name: 'Edit line' });
+    expect(editing).toHaveProperty('value', 'half an edit');
+    expect(document.activeElement).not.toBe(editing);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: `Edit: ${line(1).text}` })).toBeTruthy();
+  });
+
+  describe('a save that finishes after the page is left and opened again', () => {
+    type Sent = { body: { text: string; operationId?: string; revision?: number } };
+
+    async function leaveWhileSaving() {
+      workspace();
+      let view = memoryView([line(1)]);
+      serve(() => ({ body: view }));
+      const quick = globalThis.fetch;
+      const sent: (Sent & { answer: (body: unknown, status?: number) => void })[] = [];
+      vi.stubGlobal('fetch', (input: string, init: RequestInit = {}) =>
+        (init.method ?? 'GET') === 'GET'
+          ? quick(input, init)
+          : new Promise<Response>((resolve) => {
+              sent.push({
+                body: JSON.parse(String(init.body)) as Sent['body'],
+                answer: (body, status = 200) =>
+                  resolve(new Response(JSON.stringify(body), { status })),
+              });
+            }),
+      );
+      const { client } = withClient(null);
+      const page = () => (
+        <QueryClientProvider client={client}>
+          <SparkMemory spark={juniper} />
+        </QueryClientProvider>
+      );
+      const first = render(page());
+      fireEvent.change(await adding(), { target: { value: 'we ship on Thu' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      fireEvent.click(screen.getByRole('button', { name: `Edit: ${line(1).text}` }));
+      fireEvent.change(editing(), { target: { value: 'a better line' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      first.unmount();
+      render(page());
+      expect((await adding()).value).toBe('we ship on Thu');
+      expect(editing().value).toBe('a better line');
+      const stored = (text: string, revision: number) =>
+        (view = memoryView([line(1, { text, revision })]));
+      const settled = () => waitFor(() => expect(client.isMutating()).toBe(0));
+      return { sent, stored, settled };
+    }
+
+    const adding = () =>
+      screen.findByRole<HTMLInputElement>('textbox', { name: 'Add a line for Juniper' });
+    const editing = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Edit line' });
+    const alerts = () => screen.queryAllByRole('alert').map((entry) => entry.textContent);
+
+    it('clears the new line and closes the edit', async () => {
+      const { sent, stored } = await leaveWhileSaving();
+      const view = stored('a better line', 2);
+      sent[0]!.answer({ result: result({ outcome: 'added' }), view });
+      sent[1]!.answer({ outcome: 'saved', reason: null, revision: 2, view });
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Edit line' })).toBeNull());
+      await waitFor(async () => expect((await adding()).value).toBe(''));
+    });
+
+    it('keeps newer text, on the revision its own save made', async () => {
+      const { sent, stored, settled } = await leaveWhileSaving();
+      fireEvent.change(await adding(), { target: { value: 'another line' } });
+      fireEvent.change(editing(), { target: { value: 'an even better line' } });
+      const view = stored('someone else wrote this', 3);
+      sent[0]!.answer({ result: result({ outcome: 'added' }), view });
+      sent[1]!.answer({ outcome: 'saved', reason: null, revision: 2, view });
+      await settled();
+      expect((await adding()).value).toBe('another line');
+      expect(editing().value).toBe('an even better line');
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(sent).toHaveLength(3));
+      expect(sent[2]!.body).toEqual({ text: 'an even better line', revision: 2 });
+    });
+
+    it('still warns about a conflict before replacing the newer line', async () => {
+      const { sent, stored } = await leaveWhileSaving();
+      const view = stored('someone else wrote this', 2);
+      sent[1]!.answer({ outcome: 'conflict', reason: null, revision: null, view });
+      const warning =
+        'This line changed while you were editing. It now says “someone else wrote this”. Save again to replace it with your text.';
+      await waitFor(() => expect(alerts()).toEqual([warning]));
+      fireEvent.change(editing(), { target: { value: 'mine' } });
+      expect(alerts()).toEqual([warning]);
+    });
+
+    it('leaves a line that was cancelled and opened again out of the earlier answer', async () => {
+      const { sent, stored, settled } = await leaveWhileSaving();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(screen.getByRole('button', { name: `Edit: ${line(1).text}` }));
+      const view = stored('someone else wrote this', 2);
+      sent[1]!.answer({ outcome: 'conflict', reason: null, revision: null, view });
+      sent[0]!.answer({ result: result({ outcome: 'added' }), view });
+      await settled();
+      expect(editing().value).toBe(line(1).text);
+      expect(alerts()).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(sent).toHaveLength(3));
+      expect(sent[2]!.body.revision).toBe(line(1).revision);
+    });
+
+    it('keeps the answer of a second add when the first one answers late', async () => {
+      const { sent, stored } = await leaveWhileSaving();
+      fireEvent.change(await adding(), { target: { value: 'a second line' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      await waitFor(() => expect(sent).toHaveLength(3));
+      const view = stored(line(1).text, 1);
+      sent[2]!.answer({ result: result({ outcome: 'duplicate' }), view });
+      const refused = 'Juniper already remembers this.';
+      await waitFor(() => expect(alerts()).toEqual([refused]));
+      sent[0]!.answer({ error: 'Spark could not save that.' }, 500);
+      sent[1]!.answer({ error: 'No.' }, 500);
+      await waitFor(() => expect(alerts()).toContain('No.'));
+      expect(alerts()).toContain(refused);
+      expect(alerts()).not.toContain('Spark could not save that.');
+      expect((await adding()).value).toBe('a second line');
+    });
+
+    it('says why an add failed and tries the same add again', async () => {
+      const { sent, settled } = await leaveWhileSaving();
+      sent[0]!.answer({ error: 'Spark could not save that.' }, 500);
+      await waitFor(() => expect(alerts()).toEqual(['Spark could not save that.']));
+      sent[1]!.answer({ error: 'No.' }, 500);
+      await settled();
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+      await waitFor(() => expect(sent).toHaveLength(3));
+      expect(sent[2]!.body).toEqual(sent[0]!.body);
+    });
   });
 
   it('says how to teach it when nothing is remembered', async () => {
@@ -154,7 +308,7 @@ describe('a Spark’s Memory', () => {
     const before = memoryView([line(1, { text: 'We ship on Thursdays', revision: 3 })]);
     const after = memoryView([line(1, { text: 'We ship on Fridays', revision: 4 })]);
     const { calls } = show(before, () => ({
-      body: { outcome: 'saved', reason: null, view: after },
+      body: { outcome: 'saved', reason: null, revision: 4, view: after },
     }));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit: We ship on Thursdays' }));
     const field = screen.getByLabelText<HTMLInputElement>('Edit line');
@@ -179,8 +333,10 @@ describe('a Spark’s Memory', () => {
     const { calls } = show(before, () => {
       tries += 1;
       return tries === 1
-        ? { body: { outcome: 'conflict', reason: null, view: newer } }
-        : { body: { outcome: 'saved', reason: null, view: mine } };
+        ? { body: { outcome: 'conflict', reason: null, revision: null, view: newer } }
+        : {
+            body: { outcome: 'saved', reason: null, revision: mine.lines[0]!.revision, view: mine },
+          };
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Edit: We ship on Thursdays' }));
     const field = screen.getByLabelText<HTMLInputElement>('Edit line');

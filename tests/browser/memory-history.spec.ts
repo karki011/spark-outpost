@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addSpark } from './crew-files-kit.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 import { animationsSettled } from './settle.ts';
 
 const SHOTS = process.env.SPARK_MEMORY_SHOTS ?? '';
@@ -64,9 +64,8 @@ async function savedAnywhere(): Promise<number> {
 }
 
 async function openMemory(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Memory' }).click();
-  const memory = page.getByRole('dialog', { name: 'Memory' });
+  await openDestination(page, 'Memory');
+  const memory = page.getByRole('main', { name: 'Memory' });
   const past = memory.getByRole('region', { name: 'Past chats' });
   await expect(past).toBeVisible();
   return { memory, past };
@@ -149,7 +148,7 @@ test('a preview of past chats shows what Spark could learn and saves nothing', a
   await again.past.getByRole('button', { name: 'Start preview' }).click();
   await expect(again.past.getByRole('region', { name: 'Examples (2)' })).toBeVisible();
   await forMe.getByRole('button').first().click();
-  await expect(page.getByRole('dialog', { name: 'Memory' })).toHaveCount(0);
+  await expect(page.getByRole('main', { name: 'Memory' })).toHaveCount(0);
   await expect(page.locator('.md', { hasText: `You wrote: "${SHORT}"` })).toBeVisible();
   expect(await savedAnywhere()).toBe(0);
 });

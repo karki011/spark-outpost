@@ -25,7 +25,7 @@ Not saved: a question, several lines, a task ("remember to …") or anything tha
 
 ## See and change what Spark remembers
 
-1. Open **Settings…** → **Memory**.
+1. Open **Search & commands** → **Memory**.
 2. Type in the **About me** box, one line per row.
 3. Select **Save**, or press **⌘S**. **Revert** drops your changes.
 
@@ -52,7 +52,7 @@ A save that breaks a limit, repeats a row or looks like a password names the row
 
 ## Preview past chats
 
-1. In **Settings…** → **Memory**, turn on **Learn from past chats**.
+1. In **Memory**, turn on **Learn from past chats**.
 2. Pick a range and check the estimated cost.
 3. Select **Start preview**. Redacted excerpts go to your AI provider.
 

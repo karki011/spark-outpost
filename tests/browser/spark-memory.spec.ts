@@ -259,7 +259,7 @@ test('the assistant’s name saves to About me', async ({ page }) => {
 
   await note.getByRole('button', { name: 'View About me' }).click();
   await expect(
-    page.getByRole('dialog', { name: 'Memory' }).getByRole('textbox', { name: 'About me' }),
+    page.getByRole('main', { name: 'Memory' }).getByRole('textbox', { name: 'About me' }),
   ).toHaveValue('I prefer short answers');
 });
 
