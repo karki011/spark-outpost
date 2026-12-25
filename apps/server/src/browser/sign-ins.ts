@@ -16,6 +16,7 @@ import {
   updateSignInRow,
   type SignInRow,
 } from '../persistence/browser-sign-ins.ts';
+import { looksSecret } from '../memory/line-text.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import type { SecretStore } from '../setup/secrets.ts';
@@ -34,6 +35,8 @@ export class SignInProblem extends Error {}
 
 export const SIGN_IN_ORIGIN_HELP =
   'Type the site as https://… or a local address such as http://localhost:3000. Plain http works only for localhost, 127.0.0.1, *.localhost and *.test.';
+export const SIGN_IN_PURPOSE_SECRET =
+  'What it’s for looks like a password or key, and agents are told it. Leave it out.';
 export const SIGN_IN_NOT_FOUND = 'That sign-in is no longer saved.';
 export const SIGN_IN_MISSING_SECRET =
   'This sign-in is missing from the keychain. Save its username and password again in the camp’s briefing.';
@@ -85,6 +88,13 @@ function saved(row: SignInRow, secret: SignInSecret | null): SavedSignIn {
   };
 }
 
+function purposeOf(typed: string, secret: SignInSecret): string {
+  if (looksSecret(typed) || typed.includes(secret.password)) {
+    throw new SignInProblem(SIGN_IN_PURPOSE_SECRET);
+  }
+  return typed;
+}
+
 function originOf(typed: string): string {
   const origin = signInOriginOf(typed);
   if (!origin) throw new SignInProblem(SIGN_IN_ORIGIN_HELP);
@@ -114,13 +124,14 @@ export async function createSignIn(
   }
   const id = newId();
   const secret = { username: request.username, password: request.password };
+  const purpose = purposeOf(request.purpose ?? '', secret);
   const row = await insertSignInRow(deps.db, {
     id,
     projectId,
     label: request.label,
     origin,
     sites: sitesOf(origin, request.sites),
-    purpose: request.purpose ?? '',
+    purpose,
     keychainRef: keychainRef(id),
   });
   try {
@@ -149,11 +160,12 @@ export async function updateSignIn(
   }
   const secret = { username, password };
   const sites = request.sites === undefined ? before.sites : request.sites;
+  const purpose = purposeOf(request.purpose ?? before.purpose, secret);
   const row = await updateSignInRow(deps.db, projectId, id, {
     label: request.label,
     origin,
     sites: sitesOf(origin, sites),
-    purpose: request.purpose ?? before.purpose,
+    purpose,
   });
   if (!row) throw new SignInProblem(SIGN_IN_NOT_FOUND);
   if (request.username !== undefined || request.password !== undefined) {

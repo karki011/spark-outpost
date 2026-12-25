@@ -168,7 +168,7 @@ describe('saved sign-ins of a project', () => {
     expect(edited.body.error).toContain('missing from the keychain');
   });
 
-  it('keeps what a sign-in is for until an edit changes it, and refuses a long one', async () => {
+  it('keeps what a sign-in is for until an edit changes it, and refuses a long or secret one', async () => {
     const created = await client.send('post', url(), {
       ...STAGING,
       purpose: ' checking admin pages ',
@@ -189,6 +189,20 @@ describe('saved sign-ins of a project', () => {
       purpose: 'x'.repeat(201),
     });
     expect(long.status).toBe(400);
+    for (const purpose of [
+      `use ${PLANTED.password}`,
+      'token ghp_abcdefghijklmnopqrstuvwxyz0123456789',
+    ]) {
+      const secret = await client.send('put', url(id), {
+        label: 'Owner',
+        origin: STAGING.origin,
+        purpose,
+      });
+      expect(secret.status).toBe(400);
+      expect(secret.body.error).toContain('looks like a password or key');
+    }
+    expect((await listed())[0]).toMatchObject({ purpose: '' });
+    expect(plantedIn(await everyStoredValue(t))).toEqual([]);
   });
 
   it('keeps other sign-in sites as origins and clears a refused site once it is added', async () => {
