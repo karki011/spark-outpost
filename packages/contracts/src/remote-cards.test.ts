@@ -100,7 +100,15 @@ describe('where a paired device may answer a card', () => {
       bundleId: 'com.apple.Notes',
       first: 'Read Notes',
     };
-    for (const action of [first, mac.sparkAction]) {
+    const draft = {
+      action: 'mac_draft',
+      app: 'TextEdit',
+      bundleId: 'com.apple.TextEdit',
+      ref: 'ax_10',
+      window: 'Draft.txt',
+      text: 'A draft',
+    };
+    for (const action of [first, mac.sparkAction, draft]) {
       const card = { ...base, sparkAction: { ...action, pilot: true } };
       expect(remoteCardPlace(card, context(everywhere, true)).place).toBe('mac');
     }

@@ -1,3 +1,11 @@
+import {
+  macActActionSchema,
+  macDraftActionSchema,
+  macPressActionSchema,
+  macUseAppActionSchema,
+} from './mac-actions.ts';
+export * from './mac-actions.ts';
+import { pilotNavigation } from './mac-control.ts';
 import { databaseWriteLabels, databaseWriteSchema } from './database-write.ts';
 import { checkPlan } from './pr-check-in.ts';
 import { z } from 'zod';
@@ -192,39 +200,6 @@ export const prFollowUpRoundActionSchema = z.object({
     .max(100),
 });
 
-const macApp = {
-  app: z.string().max(200),
-  bundleId: z.string().max(200),
-};
-export const macUseAppActionSchema = z.object({
-  action: z.literal('mac_use_app'),
-  pilot: z.literal(true).optional(),
-  ...macApp,
-  first: z.string().max(300),
-});
-export type MacUseAppAction = z.infer<typeof macUseAppActionSchema>;
-export const macActActionSchema = z.object({
-  action: z.literal('mac_act'),
-  ...macApp,
-  did: z.string().max(300),
-});
-export type MacActAction = z.infer<typeof macActActionSchema>;
-export const macPressActionSchema = z.object({
-  action: z.literal('mac_press'),
-  pilot: z.literal(true).optional(),
-  ...macApp,
-  what: z.string().max(300),
-  window: z.string().max(300).nullable(),
-});
-export type MacPressAction = z.infer<typeof macPressActionSchema>;
-export type MacAction = MacUseAppAction | MacActAction | MacPressAction;
-
-const MAC_ACTIONS: ReadonlySet<string> = new Set(['mac_use_app', 'mac_act', 'mac_press']);
-
-export function isMacAction(action: string): action is MacAction['action'] {
-  return MAC_ACTIONS.has(action);
-}
-
 export const sparkActionSchema = z.discriminatedUnion('action', [
   createTicketActionSchema,
   commentTicketActionSchema,
@@ -257,6 +232,7 @@ export const sparkActionSchema = z.discriminatedUnion('action', [
   ...browserActionSchemas,
   macUseAppActionSchema,
   macActActionSchema,
+  macDraftActionSchema,
   macPressActionSchema,
   calendarReadActionSchema,
   calendarEditActionSchema,
@@ -321,6 +297,7 @@ const EDITABLE: Record<SparkActionName, readonly (keyof SparkActionEdits)[]> = {
   browser_handoff: [],
   mac_use_app: [],
   mac_act: [],
+  mac_draft: [],
   mac_press: [],
   calendar_read: [],
   calendar_edit: [],
@@ -443,6 +420,11 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
     confirm: 'Allow for this chat',
     doing: 'Allowing the app…',
   },
+  mac_draft: {
+    question: 'Type this draft?',
+    confirm: 'Type draft',
+    doing: 'Allowing the draft…',
+  },
   mac_press: {
     question: 'Press this in another app?',
     confirm: 'Press it',
@@ -476,10 +458,19 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
 export function sparkActionQuestion(action: SparkAction): string {
   const browser = browserQuestion(action);
   if (browser) return browser;
-  if (action.action === 'mac_use_app' && action.pilot)
-    return `Allow Pilot to open, read and scroll in ${action.app} for this request?`;
+  if (action.action === 'mac_use_app' && action.pilot) {
+    const navigation = pilotNavigation(action.bundleId);
+    const extra =
+      navigation === 'tabs'
+        ? ', and switch tabs'
+        : navigation === 'zoom'
+          ? ', and adjust zoom'
+          : '';
+    return `Allow Pilot to open, read and scroll in ${action.app}${extra} for this request?`;
+  }
   if (action.action === 'mac_use_app') return `Let the agent use ${action.app} in this chat?`;
   if (action.action === 'mac_act') return `Let the agent press buttons and menus in ${action.app}?`;
+  if (action.action === 'mac_draft') return `Type this draft in ${action.app}?`;
   if (action.action === 'mac_press') return `Press ${action.what} in ${action.app}?`;
   if (action.action === 'calendar_edit') return calendarEditQuestion(action);
   if (action.action === 'rules_edit') return rulesEditQuestion(action);

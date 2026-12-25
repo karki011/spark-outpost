@@ -40,9 +40,11 @@ Accessibility and Screen Recording are granted per app in System Settings → Pr
 
 ## Pilot
 
-The local Island recognises “Pilot mode” as a draft. Only **Start Pilot** submits it to `POST /api/spark-assistant/pilot`. The server checks the Mac host, profile switch and provider, refuses busy assistants and duplicate IDs, and creates a top-level voice run in the assistant chat. Migration 0389 marks it with `voice_pilot`. The provider starts fresh without chat history. Only the Mac tools are offered. Ordinary spoken turns have no such access.
+The local Island recognises “Pilot mode” as a draft. Only **Start Pilot** submits it to `POST /api/spark-assistant/pilot`. The server checks the Mac host, profile switch and provider, refuses busy assistants and duplicate IDs, and creates a top-level voice run in the assistant chat. Migration 0389 marks it with `voice_pilot`. The provider starts fresh without chat history. Skip loading prior messages, attachment data and chat seeds. Offer only Mac tools and the restricted Spark browser tools. Ordinary spoken turns have no such access.
 
-First use requires a local card. The grant permits opening, scrolling and reading one app for this request. App content can reach the selected provider. Every press needs a separate local card even in Act. Tool access ends on denial, cancellation, loss of the first lease or after ten minutes. At most ten actions may run. Never inherit an earlier app grant. Results stay on screen. Local screen questions below use a different path.
+Each app requires its own local card for opening, scrolling and reading during this request. Approved app content can reach the selected provider. Only known Clock tab switches and Preview zoom controls are covered by the app card. These presses return an updated window for verification when available. Other presses still need separate local approval even in Act. Tool access ends on denial, cancellation, loss of the first lease or after ten minutes. At most ten actions may run. Never inherit an earlier app grant. Results stay on screen. Local screen questions below use a different path.
+
+Pilot alone can use `spark_mac_act` with `action: draft`, an existing ref and up to 2,000 UTF-16 units of plain text. Each insertion requires a local **Type draft** card showing the exact text, app, bundle ID, document title and field ref. The card contains the draft, while the Mac audit omits its contents. The helper rechecks the Apple signature, PID, focused document, live ref and empty nonsecure AXTextArea in TextEdit or Stickies. It inserts via AXSelectedText once, then verifies the value. It never uses the clipboard, presses a key, submits or retries. The editor may autosave.
 
 ## Island screen requests
 

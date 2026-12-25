@@ -12,6 +12,7 @@ import {
   tabInput,
   type BrowserDecision,
 } from './context.ts';
+import { pilotAddress } from './pilot.ts';
 import { ensurePreview } from './preview.ts';
 import { signInScrub } from './scrub.ts';
 import { allowedNote } from '../allowed-note.ts';
@@ -31,6 +32,8 @@ async function addressToOpen(args: OpenArgs, context: SparkToolContext) {
 
 async function open(args: OpenArgs, context: SparkToolContext) {
   const session = browserSession(context);
+  if (context.scope.pilot && (!args.url || args.tab !== undefined))
+    throw new SparkToolError('Pilot needs an explicit web address and opens its own tab.');
   const address = await addressToOpen(args, context);
   if ('result' in address) return address.result;
   const { url } = address;
@@ -40,10 +43,11 @@ async function open(args: OpenArgs, context: SparkToolContext) {
       'That is not an address the browser can open. Use an http or https address with no username or password in it, or a file inside a camp.',
     );
   }
+  if (context.scope.pilot) pilotAddress(url);
   const place = kind === 'external' ? 'external' : 'local';
   const home = await chatHome(context.deps.db, session.chatId);
   let decision: BrowserDecision = 'local';
-  if (kind === 'external') {
+  if (kind === 'external' || context.scope.pilot) {
     const cleared = await clearBrowse(
       context,
       { action: 'open_page', ...pageParts(url) },
@@ -90,13 +94,15 @@ async function open(args: OpenArgs, context: SparkToolContext) {
   return {
     outcome: 'opened',
     tab: opened.tabId,
-    url: hidden(opened.url),
-    title: hidden(opened.title),
+    url: context.scope.pilot ? originAndPath(opened.url) : hidden(opened.url),
+    ...(!context.scope.pilot ? { title: hidden(opened.title) } : {}),
     status: opened.status,
     place: opened.place,
     reusedTab: opened.reused,
     ...allowedNote(decision),
-    note: 'Your tab stays open after this turn until the user closes it; you may reuse it unless the user pins it.',
+    note: context.scope.pilot
+      ? 'Pass this tab id to read or act. The tab closes when Pilot finishes.'
+      : 'Your tab stays open after this turn until the user closes it; you may reuse it unless the user pins it.',
   };
 }
 

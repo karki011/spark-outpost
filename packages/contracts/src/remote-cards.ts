@@ -47,8 +47,7 @@ export function remoteCardKind(card: ApprovalPayload): RemoteCardKind | null {
 function fixedOnMac(card: ApprovalPayload): boolean {
   if (card.openAddress) return true;
   const action = card.sparkAction;
-  if ((action?.action === 'mac_use_app' || action?.action === 'mac_press') && action.pilot)
-    return true;
+  if (action && 'pilot' in action && action.pilot) return true;
   if (action?.action === 'browser_handoff') return true;
   return action?.action === 'rules_edit' && action.target === 'managed';
 }

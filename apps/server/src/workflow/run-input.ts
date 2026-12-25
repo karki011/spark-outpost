@@ -1,33 +1,25 @@
 import {
   UNSET_RUN_LEVEL,
   type AgentRole,
-  type ChatAskKind,
   type ConfigValues,
-  type Attachment,
   type InvolvementLevel,
   type ModelSwitch,
   type RunMode,
   type StartAs,
   AGENT_DEFAULT_MODEL,
 } from '@spark-outpost/contracts';
-import {
-  attachmentFilesForMessages,
-  attachmentsForMessages,
-  type AttachmentFile,
-} from '../persistence/attachments.ts';
+import { runHistory } from './run-history.ts';
 import { usableDefault } from '../model-cards/cards.ts';
 import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
 import { resolveEffort } from '../providers/efforts.ts';
 import type { Db } from '../persistence/db.ts';
-import { latestSparkSeed } from '../persistence/compactions.ts';
 import type { AgentSettings, ConversationTurn, TurnAttachment } from '../providers/provider.ts';
 import { askTurnFacts } from '../threads/asks.ts';
-import { askHistoryLabel, type AskPromptFacts } from '../threads/message-prompt.ts';
+import type { AskPromptFacts } from '../threads/message-prompt.ts';
 import type { RunIdentity } from './run-events.ts';
 import { withInterruptionNote } from './continue-note.ts';
 import { usableSettings } from './model-guard.ts';
 import { roundPlace, stepRoots, type RunPlace } from './run-places.ts';
-import { WORKFLOW_START_COLUMN, withWorkflowStart } from '../crew-flows/workflow-origin.ts';
 
 export interface RunInput {
   identity: RunIdentity;
@@ -149,75 +141,6 @@ interface RunRow {
   continues_run_id: string | null;
 }
 
-interface HistoryRow {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  created_at: Date;
-  ask_kind: ChatAskKind | null;
-  ask_from: string | null;
-  from_chat: boolean;
-  workflow_start: unknown;
-}
-
-const RESENT_ATTACHMENT_TURNS = 3;
-
-const toTurnAttachment = ({ name, mediaType, kind, data }: AttachmentFile): TurnAttachment => ({
-  name,
-  mediaType,
-  kind,
-  data,
-});
-
-function asStored(row: HistoryRow): string {
-  if (!row.from_chat) return withWorkflowStart(row.content, row.workflow_start);
-  const ask = { id: row.id, kind: row.ask_kind ?? 'message', fromTitle: row.ask_from ?? '' };
-  return askHistoryLabel(ask, row.content);
-}
-
-function withEarlierMentions(content: string, attachments: readonly Attachment[]): string {
-  if (attachments.length === 0) return content;
-  const mentions = attachments.map((attachment) => `[Earlier attachment: ${attachment.name}]`);
-  return [content, ...mentions].join('\n');
-}
-
-function resentMessageIds(rows: readonly HistoryRow[]): Set<string> {
-  return new Set(
-    rows
-      .filter((row) => row.role === 'user')
-      .slice(-RESENT_ATTACHMENT_TURNS)
-      .map((row) => row.id),
-  );
-}
-
-async function loadHistory(
-  db: Db,
-  rows: readonly HistoryRow[],
-  currentMessageId: string,
-): Promise<{ history: ConversationTurn[]; attachments: TurnAttachment[] }> {
-  const resent = resentMessageIds(rows);
-  const earlierIds = rows.filter((row) => !resent.has(row.id)).map((row) => row.id);
-  const [files, earlier] = await Promise.all([
-    attachmentFilesForMessages(db, [currentMessageId, ...resent]),
-    attachmentsForMessages(db, earlierIds),
-  ]);
-  const history = rows.map((row): ConversationTurn => {
-    const resentFiles = resent.has(row.id) ? files.get(row.id) : undefined;
-    if (resentFiles) {
-      return {
-        role: row.role,
-        content: asStored(row),
-        attachments: resentFiles.map(toTurnAttachment),
-      };
-    }
-    return {
-      role: row.role,
-      content: withEarlierMentions(asStored(row), earlier.get(row.id) ?? []),
-    };
-  });
-  return { history, attachments: (files.get(currentMessageId) ?? []).map(toTurnAttachment) };
-}
-
 export async function loadRunInput(
   db: Db,
   runId: string,
@@ -307,31 +230,9 @@ export async function loadRunInput(
   if (row.parent_run_id) return withUsableModel(db, childInput(runId, row));
   if (row.agent_cycle && historyScope === 'prior')
     return withUsableModel(db, agentCycleInput(runId, row));
-  const history = await db.query<HistoryRow>(
-    `SELECT m.id, m.role, m.content, m.created_at,
-            ask.kind AS ask_kind, COALESCE(ac.title, ask.from_title) AS ask_from,
-            m.role = 'user' AND (ask.id IS NOT NULL OR EXISTS (
-              SELECT 1 FROM runs hr
-              WHERE hr.user_message_id = m.id AND hr.parent_run_id IS NULL
-                AND hr.source = 'chat'
-            )) AS from_chat, ${WORKFLOW_START_COLUMN}
-     FROM messages m
-     LEFT JOIN chat_asks ask ON ask.id = m.id AND m.role = 'user'
-     LEFT JOIN conversations ac ON ac.id = ask.from_conversation_id
-     WHERE m.conversation_id = $1
-       AND ($3 OR m.created_at < (SELECT created_at FROM messages WHERE id = $2))
-     ORDER BY m.created_at, m.id`,
-    [row.conversation_id, row.user_message_id, historyScope === 'completed'],
-  );
-  const seed = row.assistant_history_from
-    ? null
-    : await chatSeed(db, row.conversation_id, history.rows);
-  const visible = since(history.rows, row.assistant_history_from);
-  if (row.agent_cycle) {
-    const turns = visible.map((m) => ({ role: m.role, content: asStored(m) }));
-    return { ...agentCycleInput(runId, row), history: turns, seed };
-  }
-  const turns = await loadHistory(db, visible, row.user_message_id);
+  const turns = await runHistory(db, row, historyScope);
+  if (row.agent_cycle)
+    return { ...agentCycleInput(runId, row), history: turns.history, seed: turns.seed };
   const input: RunInput = {
     identity: { runId, threadId: row.conversation_id },
     workspaceId: row.workspace_id,
@@ -339,7 +240,7 @@ export async function loadRunInput(
     attachments: turns.attachments,
     provider: row.provider,
     ...agentOf(row),
-    history: row.voice_pilot ? [] : turns.history,
+    history: turns.history,
     settings: settingsOf(row),
     projectRoots: stepRoots(row),
     mode: row.run_mode,
@@ -366,10 +267,10 @@ export async function loadRunInput(
     userTitle: row.title_source === 'user' ? row.chat_title : null,
     assistant: row.assistant || row.voice_pilot,
     pilot: row.voice_pilot,
-    previousMessageId: history.rows.at(-1)?.id ?? null,
+    previousMessageId: turns.previousMessageId,
     startAs: row.start_as,
     chatWorktree: row.in_chat_worktree,
-    seed: row.voice_pilot ? null : seed,
+    seed: turns.seed,
     continuesRunId: row.continues_run_id,
   };
   const usable = await withUsableModel(db, input);
@@ -380,10 +281,6 @@ function agentOf(row: RunRow): Pick<RunInput, 'acpAgentId'> {
   return row.provider === 'acp' ? { acpAgentId: row.acp_agent_id } : {};
 }
 
-function since(rows: HistoryRow[], from: Date | null): HistoryRow[] {
-  return from ? rows.filter((row) => row.created_at > from) : rows;
-}
-
 async function withUsableModel(db: Db, input: RunInput): Promise<RunInput> {
   const { settings, change } = await usableSettings(
     db,
@@ -392,19 +289,6 @@ async function withUsableModel(db: Db, input: RunInput): Promise<RunInput> {
     input.settings,
   );
   return change ? { ...input, settings, modelSwitch: change } : input;
-}
-
-async function chatSeed(
-  db: Db,
-  conversationId: string,
-  rows: readonly HistoryRow[],
-): Promise<ChatSeed | null> {
-  const stored = await latestSparkSeed(db, conversationId);
-  if (!stored) return null;
-  const covered = stored.lastMessageId
-    ? rows.findIndex((row) => row.id === stored.lastMessageId)
-    : -1;
-  return { text: stored.summary, historyFrom: covered + 1 };
 }
 
 function settingsOf(row: RunRow): AgentSettings {

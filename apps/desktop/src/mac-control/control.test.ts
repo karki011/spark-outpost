@@ -176,11 +176,25 @@ describe('Mac control in the shell', () => {
   it('drops Pilot references at the end of their run and retains chat references', async () => {
     const { control } = setup();
     await control.run(read(700), signal);
-    await control.run({ ...read(700), chatId: RUN }, signal);
+    await control.run(
+      { ...read(700), chatId: RUN, expectedBundleId: 'com.apple.calculator' },
+      signal,
+    );
     await control.run({ op: 'end_run', chatId: CHAT, runId: RUN }, signal);
-    const stale = await failure(control.run({ ...press(), chatId: RUN }, signal));
+    const stale = await failure(
+      control.run({ ...press(), chatId: RUN, expectedBundleId: 'com.apple.calculator' }, signal),
+    );
     expect(stale.message).toContain('was not read');
     await control.run(press(NEXT_RUN), signal);
+  });
+
+  it('refuses Pilot access after the approved app changes at the same pid', async () => {
+    const { control, helper } = setup();
+    const pilot = { chatId: RUN, expectedBundleId: 'com.apple.Notes' };
+    for (const request of [read(700), press()]) {
+      expect((await failure(control.run({ ...request, ...pilot }, signal))).code).toBe('refused');
+    }
+    expect(helper.calls.some((call) => call.op === 'read' || call.op === 'press')).toBe(false);
   });
 
   it('includes document text in text mode while skipping secure text areas', () => {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const readPageActionSchema = z.object({
   action: z.literal('read_page'),
+  pilot: z.literal(true).optional(),
   origin: z.string().max(300),
   path: z.string().max(500),
   title: z.string().max(300),
@@ -11,6 +12,7 @@ export type ReadPageAction = z.infer<typeof readPageActionSchema>;
 
 export const openPageActionSchema = z.object({
   action: z.literal('open_page'),
+  pilot: z.literal(true).optional(),
   origin: z.string().max(300),
   path: z.string().max(500),
 });
@@ -18,6 +20,7 @@ export type OpenPageAction = z.infer<typeof openPageActionSchema>;
 
 export const actPageActionSchema = z.object({
   action: z.literal('act_page'),
+  pilot: z.literal(true).optional(),
   origin: z.string().max(300),
   path: z.string().max(500),
   title: z.string().max(300),
@@ -91,6 +94,8 @@ export function browserHandoffLine(action: BrowserHandoffAction): string {
 }
 
 export function browserQuestion(action: { action: string }): string | null {
+  if (action.action === 'act_page' && (action as ActPageAction).pilot)
+    return 'Allow this browser action once?';
   if (action.action === 'browser_sign_in') {
     const signIn = action as BrowserSignInAction;
     return `Sign in to ${signIn.site ?? signIn.origin} as ${signIn.label}?`;

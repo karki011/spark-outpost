@@ -42,6 +42,9 @@ public final class Engine<System: SystemSource, Source: AXSource> {
             return .focused(try focused(pid: pid))
         case .menu(let pid, let path):
             return .target(try menuItem(pid: pid, path: path))
+        case .draft(let pid, let ref, let expect, let bundleId, let windowTitle, let text):
+            try draft(pid: pid, ref: ref, expect: expect, bundleId: bundleId, windowTitle: windowTitle, text: text)
+            return .done
         case .press(let pid, let ref, let expect):
             try press(pid: pid, ref: ref, expect: expect)
             return .done

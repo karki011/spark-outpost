@@ -8,6 +8,7 @@ import {
   macRefSchema,
   macScrollDirectionSchema,
   macTargetName,
+  pilotNavigation,
   redactText,
   type MacApp,
   type MacPressClass,
@@ -23,21 +24,24 @@ import {
   auditFailures,
   auditMac,
   macSession,
+  pilotStep,
   type MacDecision,
   type MacSession,
 } from './context.ts';
 import { clearMacAct, clearMacApp, clearMacPress, type MacClearance } from './gate.ts';
-import { appInput, notCleared, refuseApp, resolveApp } from './read.ts';
+import { afterNavigation, appInput, notCleared, refuseApp, resolveApp } from './read.ts';
+import { typeDraft } from './draft.ts';
 import { allowedNote } from '../allowed-note.ts';
 
 const TOOL = 'spark_mac_act';
 
-const macActKindSchema = z.enum(['press', 'menu', 'key', 'scroll', 'open']);
+const macActKindSchema = z.enum(['press', 'menu', 'key', 'scroll', 'open', 'draft']);
 
 interface ActArgs {
   action: z.infer<typeof macActKindSchema>;
   app: string;
   ref?: string | undefined;
+  text?: string | undefined;
   menu?: string[] | undefined;
   key?: z.infer<typeof macHelperKeySchema> | undefined;
   direction?: z.infer<typeof macScrollDirectionSchema> | undefined;
@@ -56,8 +60,13 @@ function host<T>(work: Promise<T>): Promise<T> {
   });
 }
 
-async function aimedTarget(session: MacSession, pid: number, args: ActArgs, signal?: AbortSignal) {
-  const where = { chatId: session.chatId, runId: session.runId, pid };
+async function aimedTarget(session: MacSession, app: MacApp, args: ActArgs, signal?: AbortSignal) {
+  const where = {
+    chatId: session.chatId,
+    runId: session.runId,
+    pid: app.pid!,
+    expectedBundleId: app.bundleId ?? undefined,
+  };
   if (args.action === 'menu') {
     return (
       await host(
@@ -110,7 +119,7 @@ async function aim(
       what: '',
     };
   }
-  const target = await aimedTarget(session, app.pid!, args, signal);
+  const target = await aimedTarget(session, app, args, signal);
   if (target.pid !== app.pid) {
     throw new MacToolError(
       'other_app',
@@ -147,28 +156,48 @@ function problem(args: ActArgs): string | null {
   return null;
 }
 
+function routineNavigation(app: MacApp, target: MacTarget): boolean {
+  if (
+    app.refused ||
+    target.pid !== app.pid ||
+    target.state !== 'alive' ||
+    target.secure ||
+    !target.window ||
+    !target.actions.includes('AXPress')
+  )
+    return false;
+  const { role, subrole, title, description, identifier } = target.identity;
+  if (subrole !== 'AXSegment' || identifier || title || !description) return false;
+  switch (pilotNavigation(app.bundleId)) {
+    case 'tabs':
+      return (
+        role === 'AXRadioButton' &&
+        ['World Clock', 'Alarms', 'Stopwatch', 'Timers'].includes(description)
+      );
+    case 'zoom':
+      return (
+        role === 'AXButton' && ['zoom in', 'zoom out', 'zoom to actual size'].includes(description)
+      );
+    default:
+      return false;
+  }
+}
+
 async function clearAimed(
   context: SparkToolContext,
   app: MacApp,
   aimed: Aimed,
+  action: ActArgs['action'],
   window: string | null,
 ): Promise<MacClearance> {
-  if (aimed.press === 'floor' || (context.scope.pilot && aimed.target))
+  if (
+    aimed.press === 'floor' ||
+    (context.scope.pilot &&
+      aimed.target &&
+      (action !== 'press' || !routineNavigation(app, aimed.target)))
+  )
     return clearMacPress(context, app, aimed.what, window);
   return clearMacAct(context, app, aimed.did);
-}
-
-async function pilotStep(context: SparkToolContext): Promise<void> {
-  if (!context.scope.pilot) return;
-  await macSession(context);
-  const step = await context.deps.db.query(
-    `UPDATE runs SET pilot_steps = pilot_steps + 1
-      WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND pilot_steps < 10`,
-    [context.scope.runId],
-  );
-  if (!step.rowCount) throw new MacToolError('pilot_limit', 'Pilot stopped at its action limit.');
-  context.scope.actions?.signal.throwIfAborted();
-  context.signal?.throwIfAborted();
 }
 
 async function open(context: SparkToolContext, session: MacSession, app: MacApp) {
@@ -203,6 +232,8 @@ async function open(context: SparkToolContext, session: MacSession, app: MacApp)
 }
 
 async function act(args: ActArgs, context: SparkToolContext) {
+  if (args.action === 'draft' && (!context.scope.pilot || !args.ref || !args.text))
+    throw new SparkToolError('Draft requires Pilot, a ref and text.');
   const issue = problem(args);
   if (issue) throw new SparkToolError(issue);
   const session = await macSession(context);
@@ -214,6 +245,7 @@ async function act(args: ActArgs, context: SparkToolContext) {
   const first = await clearMacApp(context, app, `${args.action} in ${app.name}`);
   if (!first.cleared)
     return notCleared(context, TOOL, args.action, app, first.decision, first.approvalId);
+  if (args.action === 'draft') return typeDraft(context, session, app, args.ref!, args.text!);
   const aimed = await aim(session, app, args, context.signal);
   if (context.scope.pilot && aimed.target?.state === 'refound')
     throw new MacToolError('stale_ref', 'Read the app again before pressing this control.');
@@ -229,7 +261,7 @@ async function act(args: ActArgs, context: SparkToolContext) {
     throw alreadyAudited(new SparkToolError(MAC_MONEY_REFUSAL));
   }
   const window = aimed.target?.window?.title ?? null;
-  const cleared = await clearAimed(context, app, aimed, window);
+  const cleared = await clearAimed(context, app, aimed, args.action, window);
   if (!cleared.cleared)
     return notCleared(context, TOOL, args.action, app, cleared.decision, cleared.approvalId);
   await pilotStep(context);
@@ -238,6 +270,7 @@ async function act(args: ActArgs, context: SparkToolContext) {
     .request(
       {
         op: 'act',
+        expectedBundleId: app.bundleId ?? undefined,
         chatId: session.chatId,
         runId: session.runId,
         pid: app.pid,
@@ -274,6 +307,8 @@ async function act(args: ActArgs, context: SparkToolContext) {
       ...(aimed.target?.state === 'refound' ? { refound: true } : {}),
     },
   });
+  if (context.scope.pilot && args.action === 'press' && decision === 'allowed_earlier')
+    return afterNavigation(context, app, app.pid, did);
   return {
     outcome: 'done',
     did,
@@ -292,13 +327,14 @@ export const macActTool = sparkTool({
   acts: true,
   title: 'Act in a Mac app',
   description:
-    'Acts in a Mac app while the user watches: press a ref, choose a menu item by titles (menu ["File","New Note"]), press space, return or enter on the focused element, scroll, or open an app by bundle id. Follows the agent mode; the first use of an app, and a send, delete, submit or publish, always ask. Purchases, account creation and refused apps are never done.',
+    'Acts in a Mac app while the user watches: press a ref, choose a menu item by titles (menu ["File","New Note"]), press space, return or enter on the focused element, scroll, or open an app by bundle id. Pilot can draft into an empty TextEdit or Stickies AXTextArea using action draft, ref and text after exact one-time approval. Never submit a draft. Follows the agent mode; the first use of an app, and a send, delete, submit or publish, always ask. Purchases, account creation and refused apps are never done.',
   input: {
     action: macActKindSchema,
     app: appInput,
     ref: macRefSchema
       .optional()
       .describe('An ax_N from spark_mac_read; for press, or scroll inside it.'),
+    text: z.string().min(1).max(2000).optional().describe('Only for draft. Exact plain text.'),
     menu: z.array(z.string().min(1).max(200)).min(1).max(8).optional(),
     key: macHelperKeySchema.optional(),
     direction: macScrollDirectionSchema.optional(),

@@ -77,7 +77,7 @@ describe('Ask Spark', () => {
     expect((await resolveChatSettings(t.db, id)).provider).toBe('claude');
   });
 
-  it('starts a local Pilot through the API in a fresh provider session with only Mac tools', async () => {
+  it('starts a local Pilot through the API in a fresh provider session with only Mac and restricted browser tools', async () => {
     const id = await assistantId();
     await t.db.query('UPDATE profiles SET mac_control=true WHERE workspace_id=$1', [t.workspaceId]);
     const app = createApp({ ...testAppOptions(t, { fixedRunProvider: null }), pilotMac: true });
@@ -110,6 +110,9 @@ describe('Ask Spark', () => {
     expect(turn.steering).toBeUndefined();
     expect(turn.mode).toBe('chat');
     expect(sparkToolsFor(turn.sparkScope!, EVERYTHING_AVAILABLE).map((tool) => tool.name)).toEqual([
+      'spark_browser_open',
+      'spark_browser_act',
+      'spark_browser_read',
       'spark_mac_apps',
       'spark_mac_read',
       'spark_mac_act',

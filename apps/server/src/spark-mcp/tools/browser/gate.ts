@@ -1,6 +1,7 @@
 import type { ActPageAction, OpenPageAction, ReadPageAction } from '@spark-outpost/contracts';
 import { SPARK_ACTION_KIND } from '@spark-outpost/contracts';
-import { getApproval } from '../../../persistence/approvals.ts';
+import { macSession, pilotStep } from '../mac/context.ts';
+import { expirePendingApprovals, getApproval } from '../../../persistence/approvals.ts';
 import type { Queryable } from '../../../persistence/db.ts';
 import { actionFacts, actionPath, type ActionFacts } from '../../actions/action-policy.ts';
 import { actionRun, postCard, RESULT_WAIT_MS } from '../../actions/confirm.ts';
@@ -35,7 +36,7 @@ export async function allowedEarlier(
 ): Promise<boolean> {
   const { rows } = await db.query(
     `SELECT 1 FROM approvals a JOIN runs r ON r.id = a.run_id
-     WHERE r.conversation_id = $1 AND a.kind = $2 AND a.status = 'allowed'
+     WHERE NOT r.voice_pilot AND r.conversation_id = $1 AND a.kind = $2 AND a.status = 'allowed'
        AND a.decided_by = 'user'
        AND a.payload->'secretSend' IS NULL
        AND a.payload->'sparkAction'->>'action' = ANY($3::text[])
@@ -86,19 +87,44 @@ export async function clearSiteAction(
     return { cleared: false, decision: 'user_declined' };
   }
   const secretFiles = ask.secretFiles ?? [];
-  const once = secretFiles.length > 0;
+  if (scope.pilot) {
+    await macSession(context);
+    action = { ...action, pilot: true };
+  }
+  const once = scope.pilot || secretFiles.length > 0;
   if (!once && (await allowedEarlier(deps.db, scope.conversationId, action, ask.userTab))) {
     return { cleared: true, decision: 'allowed_earlier' };
   }
   const facts = await actionFacts(deps.db, scope.runId, action.action);
-  if (sitePath(facts, ask) === 'run') return { cleared: true, decision: 'mode' };
+  if (!scope.pilot && sitePath(facts, ask) === 'run') return { cleared: true, decision: 'mode' };
   const card = await postCard(deps.db, actionRun(scope), action, {
     path: 'confirm',
     requested: facts.requested,
     observed: ask.observed ?? [],
-    ...(once ? { secretSend: secretFiles, confirmName: 'Allow once' } : {}),
+    ...(secretFiles.length ? { secretSend: secretFiles } : {}),
+    ...(once ? { confirmName: 'Allow once' } : {}),
   });
-  const outcome = await cardDecision(context, card.id, once ? scope.actions.timeoutMs : waitMs);
+  let timeout = once ? scope.actions.timeoutMs : waitMs;
+  if (scope.pilot) {
+    const { rows } = await deps.db.query<{ remaining: number }>(
+      `SELECT (EXTRACT(EPOCH FROM created_at + interval '10 minutes' - now()) * 1000)::integer AS remaining
+       FROM runs WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND finished_at IS NULL`,
+      [scope.runId],
+    );
+    timeout = Math.min(timeout, rows[0]?.remaining ?? 0);
+  }
+  const outcome = await cardDecision(context, card.id, timeout);
+  if (scope.pilot) {
+    if (outcome === 'pending') {
+      await expirePendingApprovals(deps.db, scope.runId, 'stop', 'cancelled');
+      if (!context.signal?.aborted) scope.actions.onTimeout?.();
+      return { cleared: false, decision: 'user_declined' };
+    }
+    if (outcome === 'allowed') {
+      if (action.action === 'read_page') await macSession(context);
+      else await pilotStep(context);
+    }
+  }
   if (outcome === 'allowed')
     return { cleared: true, decision: 'user_allowed', approvalId: card.id };
   return {

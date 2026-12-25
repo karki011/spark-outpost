@@ -1,5 +1,6 @@
 import {
   Menu,
+  powerMonitor,
   clipboard,
   ipcMain,
   webContents,
@@ -24,7 +25,7 @@ import {
 } from '@spark-outpost/contracts';
 import { appLockGate } from '../app-lock-gate.ts';
 import { IPC } from '../ipc-channels.ts';
-import { runBrowserOp } from './agent-ops.ts';
+import { BrowserOpError, runBrowserOp } from './agent-ops.ts';
 import { connectWorkerBridge, type BridgePort, type WorkerBridge } from './bridge.ts';
 import { startDownloadsHost, type DownloadsHost } from './downloads-host.ts';
 import { runPaneCommand } from './pane-command.ts';
@@ -338,7 +339,18 @@ export async function startBrowserHost(options: BrowserHostOptions): Promise<Des
     blockedPorts: () => blocked,
     connectWorker(port) {
       return connectWorkerBridge(port, {
-        run: (request, signal) => runBrowserOp(panes, request, signal),
+        run: (request, signal) => {
+          if (
+            request.chatId === request.runId &&
+            request.op !== 'end_run' &&
+            (appLockGate.locked() || powerMonitor.getSystemIdleState(1) === 'locked')
+          ) {
+            return Promise.reject(
+              new BrowserOpError('not_allowed', 'Unlock Spark and the Mac before using Pilot.'),
+            );
+          }
+          return runBrowserOp(panes, request, signal);
+        },
         ports: (ports) => {
           for (const port of ports) blocked.add(port);
         },

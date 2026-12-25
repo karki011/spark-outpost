@@ -35,9 +35,18 @@ const button = (title: string): MacIdentity => ({
 });
 
 export const MAC_TARGETS: Record<string, MacIdentity> = {
+  ax_10: { ...button(''), role: 'AXTextArea' },
   ax_3: button('7'),
   ax_4: button('Send'),
   ax_5: button('Buy Now'),
+  ax_6: { ...button(''), role: 'AXRadioButton', subrole: 'AXSegment', description: 'Stopwatch' },
+  ax_7: {
+    ...button('Send'),
+    role: 'AXRadioButton',
+    subrole: 'AXSegment',
+    description: 'Stopwatch',
+  },
+  ax_8: { ...button(''), subrole: 'AXSegment', description: 'zoom in' },
 };
 
 function app(name: string, bundleId: string, pid: number): MacApp {

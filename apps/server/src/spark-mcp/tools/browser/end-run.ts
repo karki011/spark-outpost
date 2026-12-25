@@ -13,6 +13,10 @@ export async function endBrowserRun(deps: SparkToolDeps, scope: SparkScope): Pro
   forgetHandoffs(scope.runId);
   await rm(runShotDir(deps, scope.runId), { recursive: true, force: true }).catch(() => undefined);
   await deps.browser
-    .request({ op: 'end_run', chatId: scope.conversationId, runId: scope.runId })
+    .request({
+      op: 'end_run',
+      chatId: scope.pilot ? scope.runId : scope.conversationId,
+      runId: scope.runId,
+    })
     .catch(() => undefined);
 }

@@ -52,6 +52,7 @@ public protocol AXSource {
     func isAlive(_ element: Element) -> Bool
     func numberValue(of element: Element) -> Double?
     func perform(_ action: String, on element: Element) throws
+    func insertText(_ value: String, of element: Element) throws
     func setNumberValue(_ value: Double, of element: Element) throws
 }
 

@@ -75,6 +75,12 @@ export type MacHelperKey = z.infer<typeof macHelperKeySchema>;
 export const macScrollDirectionSchema = z.enum(['up', 'down', 'left', 'right']);
 export type MacScrollDirection = z.infer<typeof macScrollDirectionSchema>;
 
+export const macDraftSchema = z.object({
+  bundleId: z.enum(['com.apple.TextEdit', 'com.apple.Stickies']),
+  windowTitle: z.string().min(1).max(300),
+  text: z.string().min(1).max(2000),
+});
+
 export const macHelperRequestSchema = z.discriminatedUnion('op', [
   z.object({ id: z.string(), op: z.literal('status') }),
   z.object({ id: z.string(), op: z.literal('prompt') }),
@@ -100,6 +106,14 @@ export const macHelperRequestSchema = z.discriminatedUnion('op', [
     op: z.literal('menu'),
     pid,
     path: z.array(z.string().min(1).max(200)).min(1).max(8),
+  }),
+  z.object({
+    id: z.string(),
+    op: z.literal('draft'),
+    pid,
+    ref: macRefSchema,
+    expect: macIdentitySchema,
+    ...macDraftSchema.shape,
   }),
   z.object({
     id: z.string(),
@@ -156,6 +170,7 @@ export const macHelperResultSchemas = {
   target: macTargetSchema,
   focused: macTargetSchema.nullable(),
   menu: macTargetSchema,
+  draft: done,
   press: done,
   key: done,
   scroll: done,

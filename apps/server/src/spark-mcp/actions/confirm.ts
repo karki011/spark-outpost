@@ -110,6 +110,7 @@ function cardTitle(action: SparkAction): string {
     action.action === 'browser_handoff' ||
     action.action === 'mac_use_app' ||
     action.action === 'mac_act' ||
+    action.action === 'mac_draft' ||
     action.action === 'mac_press'
   ) {
     return question;
@@ -259,6 +260,13 @@ export async function postCard(
 }
 
 export function auditedAction(action: SparkAction): unknown {
+  if (action.action === 'mac_draft')
+    return {
+      action: action.action,
+      bundleId: action.bundleId,
+      ref: action.ref,
+      length: action.text.length,
+    };
   if (action.action === 'calendar_read' || action.action === 'calendar_edit') {
     return calendarAuditFacts(action);
   }

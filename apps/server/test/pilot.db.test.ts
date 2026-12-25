@@ -12,7 +12,7 @@ import { sparkToolsFor } from '../src/spark-mcp/server.ts';
 import { allowedApps } from '../src/spark-mcp/tools/mac/gate.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { assistantRun, assistantSetup, setActs } from './ask-spark-support.ts';
-import { MacHarness } from './spark-mac-support.ts';
+import { CALCULATOR, MacHarness } from './spark-mac-support.ts';
 
 const scope = { readOnly: true, assistant: true, pilot: true };
 const content = 'Open Calculator and press seven';
@@ -48,6 +48,45 @@ async function running() {
 }
 
 describe('one local Pilot request', () => {
+  it('binds each draft to the approved editor and exact text, even in Act', async () => {
+    const runId = await running();
+    const app = 'TextEdit';
+    const bundleId = 'com.apple.TextEdit';
+    mac.fake.apps = [{ ...CALCULATOR, name: app, bundleId }];
+    const args = { app, action: 'draft', ref: 'ax_10', text: 'One\nTwo' };
+    const read = mac.call('spark_mac_read', { app });
+    expect((await mac.answer('confirm')).payload.sparkAction?.action).toBe('mac_use_app');
+    await read;
+    for (const changes of [{ ref: 'ax_3' }, { text: 'test\u202e' }]) {
+      expect((await mac.call('spark_mac_act', { ...args, ...changes })).result.isError).toBe(true);
+    }
+    mac.fake.targetState = 'gone';
+    expect((await mac.call('spark_mac_act', args)).result.isError).toBe(true);
+    mac.fake.targetState = 'alive';
+    const allowed = mac.call('spark_mac_act', args);
+    expect((await mac.answer('confirm')).payload.sparkAction?.action).toBe('mac_draft');
+    expect((await allowed).facts.outcome).toBe('done');
+    const denied = mac.call('spark_mac_act', args);
+    expect((await mac.answer('decline')).payload.sparkAction).toMatchObject({
+      ...args,
+      action: 'mac_draft',
+      window: 'Calculator',
+      bundleId,
+      pilot: true,
+    });
+    await denied;
+    expect(mac.fake.requests.filter((r) => r.op === 'act')).toEqual([
+      expect.objectContaining({
+        runId,
+        chatId: runId,
+        action: 'draft',
+        ref: args.ref,
+        draft: { bundleId, text: args.text, windowTitle: 'Calculator' },
+      }),
+    ]);
+    expect(JSON.stringify(mac.audited())).not.toContain('One');
+  });
+
   it('requires a local Mac, enabled control and no concurrent task', async () => {
     expect(pilotRequestSchema.safeParse({ id: randomUUID(), content, pilot: true }).success).toBe(
       false,
@@ -71,17 +110,33 @@ describe('one local Pilot request', () => {
     await expect(start(rows[0]!.user_message_id)).rejects.toThrow('fresh request');
   });
 
-  it('offers just Mac tools, asks for ordinary presses even in Act, and never shares grants', async () => {
+  it('offers just Mac and browser tools, asks for ordinary presses even in Act, and never shares grants', async () => {
+    await mac.t.db.query(
+      "INSERT INTO messages (id, conversation_id, role, content) VALUES ($1,$2,'user','Previous task')",
+      [randomUUID(), chat],
+    );
     const runId = await running();
     expect(await loadRunInput(mac.t.db, runId)).toMatchObject({
       pilot: true,
       assistant: true,
       prompt: content,
       history: [],
+      attachments: [],
+      seed: null,
+      previousMessageId: null,
     });
     expect(
-      sparkToolsFor({ ...scope, codeMode: true }, EVERYTHING_AVAILABLE).map((t) => t.name),
-    ).toEqual(['spark_mac_apps', 'spark_mac_read', 'spark_mac_act']);
+      sparkToolsFor({ ...scope, codeMode: true }, EVERYTHING_AVAILABLE)
+        .map((t) => t.name)
+        .sort(),
+    ).toEqual([
+      'spark_browser_act',
+      'spark_browser_open',
+      'spark_browser_read',
+      'spark_mac_act',
+      'spark_mac_apps',
+      'spark_mac_read',
+    ]);
     const open = mac.call('spark_mac_act', { action: 'open', app: 'Calculator' });
     const first = await mac.answer('confirm');
     expect(first.payload.sparkAction).toMatchObject({ action: 'mac_use_app', pilot: true });
@@ -102,23 +157,62 @@ describe('one local Pilot request', () => {
     expect((await mac.call('spark_mac_apps')).result.isError).toBe(true);
   });
 
-  it('limits access to one app, ten actions and ten minutes', async () => {
+  it('requires each app once, shares the ten-action limit across apps, and expires after ten minutes', async () => {
     const runId = await running();
     await mac.allowFirstUse();
-    const other = await mac.call('spark_mac_read', { app: 'Notes' });
-    expect(other.result.isError).toBe(true);
+    const other = mac.call('spark_mac_read', { app: 'Notes' });
+    await mac.pending();
+    const duplicate = await mac.call('spark_mac_read', { app: 'Notes' });
+    expect(duplicate.result.isError).toBe(true);
     expect(mac.fake.ops().filter((op) => op === 'read')).toHaveLength(1);
+    expect((await mac.answer('confirm')).payload.sparkAction).toMatchObject({
+      action: 'mac_use_app',
+      bundleId: 'com.apple.Notes',
+      pilot: true,
+    });
+    expect((await other).result.isError).not.toBe(true);
+    expect((await mac.call('spark_mac_read', { app: 'Calculator' })).result.isError).not.toBe(true);
+    expect(await mac.cards()).toEqual(['mac_use_app', 'mac_use_app']);
     await mac.t.db.query('UPDATE runs SET pilot_steps=9 WHERE id=$1', [runId]);
     const scroll = () =>
       mac.call('spark_mac_act', { action: 'scroll', app: 'Calculator', direction: 'down' });
     expect((await scroll()).facts.outcome).toBe('done');
-    expect((await scroll()).result.isError).toBe(true);
+    expect(
+      (await mac.call('spark_mac_act', { action: 'scroll', app: 'Notes', direction: 'down' }))
+        .result.isError,
+    ).toBe(true);
     expect(mac.fake.ops().filter((op) => op === 'act')).toHaveLength(1);
     await mac.t.db.query("UPDATE runs SET created_at=now() - interval '11 minutes' WHERE id=$1", [
       runId,
     ]);
     expect((await mac.call('spark_mac_apps')).result.isError).toBe(true);
   });
+
+  it.each([
+    ['Clock', 'com.apple.clock', 'ax_6'],
+    ['Preview', 'com.apple.Preview', 'ax_8'],
+  ])(
+    'reads back a known %s navigation press, asks about ambiguous targets and refuses stale refs',
+    async (app, bundleId, ref) => {
+      await running();
+      mac.fake.apps.push({ ...CALCULATOR, name: app, bundleId, pid: 703 });
+      mac.fake.targetPid = 703;
+      await mac.allowFirstUse(app);
+      const press = (ref: string) => mac.call('spark_mac_act', { action: 'press', app, ref });
+      mac.fake.readText = 'Updated window contents';
+      const result = await press(ref);
+      expect(result.facts.outcome).toBe('done');
+      expect(result.texts.slice(1).join('')).toContain(mac.fake.readText);
+      expect(await mac.cards()).toEqual(['mac_use_app']);
+      mac.fake.targetState = 'refound';
+      expect((await press(ref)).result.isError).toBe(true);
+      mac.fake.targetState = 'alive';
+      const ambiguous = press('ax_7');
+      expect((await mac.answer('decline')).payload.sparkAction?.action).toBe('mac_press');
+      await ambiguous;
+      expect(mac.fake.ops().filter((op) => op === 'act')).toHaveLength(1);
+    },
+  );
 
   it('cancels an unanswered press when the user changes direction', async () => {
     const runId = await running();

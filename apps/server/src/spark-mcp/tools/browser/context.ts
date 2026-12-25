@@ -32,7 +32,9 @@ export function browserSession(context: SparkToolContext): BrowserSession {
   if (!context.scope.conversationId) {
     throw new SparkToolError('The browser belongs to a chat, and this session has none.');
   }
-  return { host, chatId: context.scope.conversationId, runId: context.scope.runId };
+  const { pilot, runId, conversationId } = context.scope;
+  if (pilot && !runId) throw new SparkToolError('Pilot needs a live request.');
+  return { host, chatId: pilot && runId ? runId : conversationId, runId };
 }
 
 export interface ChatHome {

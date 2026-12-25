@@ -147,3 +147,16 @@ export async function auditFailures<T>(
     throw error;
   }
 }
+
+export async function pilotStep(context: SparkToolContext): Promise<void> {
+  if (!context.scope.pilot) return;
+  await macSession(context);
+  const step = await context.deps.db.query(
+    `UPDATE runs SET pilot_steps = pilot_steps + 1
+      WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND pilot_steps < 10`,
+    [context.scope.runId],
+  );
+  if (!step.rowCount) throw new MacToolError('pilot_limit', 'Pilot stopped at its action limit.');
+  context.scope.actions?.signal.throwIfAborted();
+  context.signal?.throwIfAborted();
+}

@@ -181,3 +181,50 @@ describe('acting with a ref after the page re-rendered', () => {
     });
   });
 });
+
+describe('Pilot Work tabs', () => {
+  it('binds the approved tab, page and control to one request and releases its pane', async () => {
+    const chat = await openAndRead();
+    const runId = '33333333-4444-4555-8666-777777777777';
+    const pilot = { chatId: runId, runId };
+    const { tabId: tab } = await op<{ tabId: string }>({
+      op: 'open',
+      ...pilot,
+      url: LOCAL,
+      ...home,
+    });
+    expect(tab).not.toEqual(chat.tabId);
+    const read = { op: 'read', ...pilot, tab, mode: 'tree', offset: 0, pilotUrl: LOCAL } as const;
+    await expect(op({ ...read, pilotUrl: LOCAL + 'other' })).rejects.toMatchObject({
+      code: 'page_changed',
+    });
+    const { text } = await op<{ text: string }>(read);
+    const ref = refBeside(text, 'Write', 'button "Done"');
+    const { node, epoch } = await op<PageAnswer>({
+      op: 'page',
+      ...pilot,
+      tab,
+      ref,
+      action: 'click',
+    });
+    await expect(
+      op({
+        op: 'act',
+        ...pilot,
+        tab,
+        ref,
+        node,
+        epoch,
+        action: 'click',
+        origin: 'http://localhost:5173',
+        pilotUrl: LOCAL,
+        pilotTarget: { name: 'Other', role: 'button', sensitive: false },
+      }),
+    ).rejects.toMatchObject({ code: 'page_changed' });
+    panes.tab(runId, tab)!.pinned = true;
+    await expect(op(read)).rejects.toMatchObject({ code: 'not_allowed' });
+    await op({ op: 'end_run', ...pilot });
+    expect(panes.tabsOf(runId)).toHaveLength(0);
+    expect(panes.tabsOf(CHAT)).toHaveLength(1);
+  });
+});

@@ -1,4 +1,25 @@
 extension Engine {
+    func draft(pid: Int32, ref: String, expect: Identity, bundleId: String, windowTitle: String, text: String) throws {
+        let record = try checkedRecord(ref, pid: pid, expect: expect)
+        let status = system.status()
+        guard !status.locked, !status.secureInput, !text.isEmpty, text.utf16.count <= 2000,
+              ["com.apple.TextEdit", "com.apple.Stickies"].contains(bundleId),
+              let app = system.runningApps().first(where: { $0.pid == pid }),
+              app.bundleId == bundleId, app.signature.valid, app.signature.apple,
+              expect.role == "AXTextArea", !expect.isSecure,
+              let window = record.placement.window, !windowTitle.isEmpty,
+              source.text(.title, of: window) == windowTitle,
+              source.lineage(of: record.element).window == window, record.placement.sheet == nil,
+              source.element(.focusedWindow, of: source.application(pid: pid)) == window,
+              source.flag(.enabled, of: record.element) != false, source.valueText(of: record.element) == "" else {
+            throw OpError(.changed, "Draft requires the same empty editor in the approved document.")
+        }
+        try source.insertText(text, of: record.element)
+        guard source.valueText(of: record.element)?.utf8.elementsEqual(text.utf8) == true else {
+            throw OpError(.axFailed, "Draft could not be verified. Check the editor before retrying.")
+        }
+    }
+
     func press(pid: Int32, ref: String, expect: Identity) throws {
         let record = try checkedRecord(ref, pid: pid, expect: expect)
         let actions = source.actionNames(of: record.element)

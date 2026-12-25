@@ -88,6 +88,18 @@ struct RealAXSource: AXSource {
         }
     }
 
+    func insertText(_ value: String, of element: AXHandle) throws {
+        let attribute = kAXSelectedTextAttribute as CFString
+        var settable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(element.element, attribute, &settable) == .success,
+              settable.boolValue, valueText(of: element) == "" else {
+            throw AXFailure("This editor is not empty or cannot accept a draft.")
+        }
+        guard AXUIElementSetAttributeValue(element.element, attribute, value as CFString) == .success else {
+            throw AXFailure("Draft insertion was not confirmed. Check the editor before retrying.")
+        }
+    }
+
     func setNumberValue(_ value: Double, of element: AXHandle) throws {
         let result = AXUIElementSetAttributeValue(element.element, kAXValueAttribute as CFString, NSNumber(value: value))
         guard result == .success else {

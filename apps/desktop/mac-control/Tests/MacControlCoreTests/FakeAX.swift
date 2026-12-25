@@ -92,6 +92,10 @@ final class FakeAX: AXSource {
         performed.append((action, element))
     }
 
+    func insertText(_ value: String, of element: FakeNode) throws {
+        element.value = value
+    }
+
     func setNumberValue(_ value: Double, of element: FakeNode) throws {
         numbersSet.append((value, element))
         element.number = value

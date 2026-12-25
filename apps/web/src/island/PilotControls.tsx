@@ -10,7 +10,7 @@ const labels: Record<RunStatus, string> = {
   queued: 'Starting Pilot…',
   running: 'Pilot is working',
   awaiting_approval: 'Pilot needs you',
-  succeeded: 'Pilot finished',
+  succeeded: 'Pilot report',
   cancelled: 'Pilot stopped',
   failed: 'Pilot stopped with an error',
   outcome_unknown: 'Check the app before trying again',
@@ -34,7 +34,7 @@ export function PilotControls({
   if (concealed || compact) return null;
   const { content, conversationId, runId, waiting, draft, stopping } = pilot;
   const reason = !content
-    ? 'Say “Pilot mode” followed by a task for one app.'
+    ? 'Say “Pilot mode” followed by the task.'
     : content.length > 4000
       ? 'Try a shorter task.'
       : pastedSecretKinds(content).length
@@ -65,9 +65,9 @@ export function PilotControls({
         <span>
           {reason ?? (
             <>
-              Your request, app names and visible text from the approved app go to{' '}
-              {providerName(provider!)}. Review app access and each press in Spark. Voice can stop
-              Pilot but can’t approve.
+              {providerName(provider!)} receives your request, app names and approved app or page
+              content. Review each app, browser action and draft on this Mac. Approved apps can
+              allow routine navigation. Voice can stop Pilot but can’t approve.
             </>
           )}
         </span>

@@ -20,6 +20,7 @@ public enum Request: Equatable {
     case target(pid: Int32, ref: String, refind: Bool)
     case focused(pid: Int32)
     case menu(pid: Int32, path: [String])
+    case draft(pid: Int32, ref: String, expect: Identity, bundleId: String, windowTitle: String, text: String)
     case press(pid: Int32, ref: String, expect: Identity)
     case key(pid: Int32, ref: String, key: HelperKey, expect: Identity)
     case scroll(pid: Int32, ref: String?, direction: ScrollDirection)
@@ -47,6 +48,8 @@ private struct RawRequest: Decodable {
     let expect: Identity?
     let key: String?
     let direction: String?
+    let text: String?
+    let windowTitle: String?
     let bundleId: String?
 }
 
@@ -81,6 +84,10 @@ private func request(from raw: RawRequest) throws -> Request {
         return .focused(pid: try pid(raw.pid))
     case "menu":
         return .menu(pid: try pid(raw.pid), path: try menuPath(raw.path))
+    case "draft":
+        return .draft(pid: try pid(raw.pid), ref: try ref(raw.ref), expect: try required(raw.expect, "expect"),
+                      bundleId: try bundleId(raw.bundleId), windowTitle: try required(raw.windowTitle, "windowTitle"),
+                      text: try required(raw.text, "text"))
     case "press":
         return .press(pid: try pid(raw.pid), ref: try ref(raw.ref), expect: try required(raw.expect, "expect"))
     case "key":

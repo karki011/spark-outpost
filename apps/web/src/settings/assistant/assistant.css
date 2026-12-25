@@ -35,6 +35,8 @@
 }
 
 .assistant-readonly ul {
+  max-height: min(14vh, 100px);
+  overflow-y: auto;
   display: grid;
   gap: 2px;
   margin: 0;

@@ -18,6 +18,10 @@ import { decideApproval } from '../src/persistence/approvals.ts';
 import { sendUserMessage } from '../src/persistence/conversations.ts';
 import { listRailFlags } from '../src/persistence/rail-flags.ts';
 import { startSparkMcpHost, type SparkMcpHost } from '../src/spark-mcp/host.ts';
+import { startPilot } from '../src/companion/pilot.ts';
+import { claimNextJob } from '../src/persistence/jobs.ts';
+import { FakeMacHost } from './spark-mac-support.ts';
+import { assistantSetup, setActs } from './ask-spark-support.ts';
 import { doRun } from './approval-support.ts';
 import { repoWithRemote } from './ship-support.ts';
 import {
@@ -101,6 +105,7 @@ export class FakeBrowserHost implements BrowserHost {
 }
 
 export interface BrowseSession {
+  pilot?: boolean;
   provider?: string;
   mode?: string;
   message?: string;
@@ -145,6 +150,22 @@ export class BrowseHarness {
 
   async start(session: BrowseSession = {}): Promise<void> {
     const message = session.message ?? 'Fix the layout bug';
+    if (session.pilot) {
+      await assistantSetup(this.t);
+      await setActs(this.t, 'act');
+      await this.t.db.query('UPDATE profiles SET mac_control=true WHERE workspace_id=$1', [
+        this.t.workspaceId,
+      ]);
+      this.chat = await startPilot(
+        { ...this.t, pilotMac: true },
+        { id: randomUUID(), content: message },
+      );
+      await claimNextJob(this.t.db, 90);
+      await this.t.db.query("UPDATE runs SET status='running', started_at=now() WHERE id=$1", [
+        this.chat.runId,
+      ]);
+      return this.connect(session);
+    }
     this.chat = session.root
       ? await doRun(this.t, session.root, message)
       : await startChat(this.t, message);
@@ -173,11 +194,14 @@ export class BrowseHarness {
       session.provider ?? 'claude',
       session.mode ?? 'default',
     ]);
-    this.host = await startSparkMcpHost(toolDeps(t, { browser: this.fake }));
+    this.host = await startSparkMcpHost(
+      toolDeps(t, { browser: this.fake, ...(session.pilot ? { mac: new FakeMacHost() } : {}) }),
+    );
     const grant = await this.host.grant({
       workspaceId: t.workspaceId,
       conversationId,
       runId,
+      ...(session.pilot ? { pilot: true, assistant: true, readOnly: true } : {}),
       actions: recorded.hooks,
       observations: createRunObservations({ db: t.db, runId, audit: recorded.hooks.audit }),
     });

@@ -5,10 +5,10 @@ extension Engine {
         let stored = try ownedRecord(ref, pid: pid)
         let windowOpen = isOpen(stored.placement.window, pid: stored.pid)
         if windowOpen, source.isAlive(stored.element) {
-            var current = stored
-            current.identity = source.identity(of: stored.element)
-            refs.rebind(ref, to: current)
-            return liveTarget(ref: ref, record: current, state: .alive)
+            guard stored.identity == source.identity(of: stored.element) else {
+                throw OpError(.changed, "\(ref) changed since the last read. Read the app again.")
+            }
+            return liveTarget(ref: ref, record: stored, state: .alive)
         }
         guard refind, windowOpen, !sheetClosed(stored), let match = refindMatch(for: stored) else {
             return goneTarget(ref: ref, record: stored, windowOpen: windowOpen)

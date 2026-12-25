@@ -2,6 +2,7 @@ import {
   SPARK_ACTION_KIND,
   type MacActAction,
   type MacApp,
+  type MacDraftAction,
   type MacPressAction,
   type MacUseAppAction,
 } from '@spark-outpost/contracts';
@@ -71,9 +72,9 @@ async function onlyApp(db: Queryable, conversationId: string, app: MacApp): Prom
   }
 }
 
-async function waitFor(
+export async function waitFor(
   context: SparkToolContext,
-  action: MacUseAppAction | MacActAction | MacPressAction,
+  action: MacUseAppAction | MacActAction | MacPressAction | MacDraftAction,
   waitMs: number,
   requested: boolean,
 ): Promise<MacClearance> {
@@ -83,6 +84,7 @@ async function waitFor(
     ...(action.action === 'mac_use_app' && action.pilot
       ? { confirmName: 'Allow for this request' }
       : {}),
+    ...(action.action === 'mac_draft' ? { confirmName: 'Type draft' } : {}),
     observed: [],
   });
   if (context.scope.pilot) {
@@ -121,19 +123,29 @@ export async function clearMacApp(
   const conversationId = context.scope.conversationId!;
   const bundleId = app.bundleId ?? app.name;
   const pilotId = context.scope.pilot ? context.scope.runId : null;
+  if (pilotId && !app.bundleId) throw new MacToolError('refused', 'Pilot needs an identified app.');
   const allowed = await allowedApps(context.deps.db, conversationId, pilotId);
   if (allowed.some((id) => sameId(id, bundleId)))
     return { cleared: true, decision: 'allowed_earlier' };
+  if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
   if (pilotId) {
     const claimed = await context.deps.db.query(
-      'UPDATE runs SET pilot_app = $2 WHERE id = $1 AND voice_pilot AND pilot_app IS NULL',
+      `UPDATE runs SET pilot_app = $2 WHERE id = $1 AND voice_pilot AND pilot_app IS NULL
+         AND cancel_requested_at IS NULL AND finished_at IS NULL`,
       [pilotId, bundleId],
     );
     if (!claimed.rowCount)
-      throw new MacToolError('one_app_per_chat', 'Pilot can ask to use one app once per request.');
+      throw new MacToolError(
+        'refused',
+        'Wait for the current app approval before asking for another app.',
+      );
+    const current = await allowedApps(context.deps.db, conversationId, pilotId);
+    if (current.some((id) => sameId(id, bundleId))) {
+      await releaseApp(context.deps.db, pilotId, bundleId);
+      return { cleared: true, decision: 'allowed_earlier' };
+    }
   } else await onlyApp(context.deps.db, conversationId, app);
-  if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
-  return waitFor(
+  const result = await waitFor(
     context,
     {
       action: 'mac_use_app',
@@ -144,6 +156,15 @@ export async function clearMacApp(
     },
     pilotId ? context.scope.actions!.timeoutMs : RESULT_WAIT_MS,
     false,
+  );
+  if (pilotId && result.cleared) await releaseApp(context.deps.db, pilotId, bundleId);
+  return result;
+}
+
+async function releaseApp(db: Queryable, pilotId: string, bundleId: string): Promise<void> {
+  await db.query(
+    'UPDATE runs SET pilot_app = NULL WHERE id = $1 AND voice_pilot AND pilot_app = $2',
+    [pilotId, bundleId],
   );
 }
 
