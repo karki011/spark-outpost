@@ -153,8 +153,8 @@ export async function pilotStep(context: SparkToolContext): Promise<void> {
   await macSession(context);
   const step = await context.deps.db.query(
     `UPDATE runs SET pilot_steps = pilot_steps + 1
-      WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND pilot_steps < 10`,
-    [context.scope.runId],
+      WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND pilot_steps < $2`,
+    [context.scope.runId, context.scope.pilotRoute?.intent === 'open_app' ? 1 : 10],
   );
   if (!step.rowCount) throw new MacToolError('pilot_limit', 'Pilot stopped at its action limit.');
   context.scope.actions?.signal.throwIfAborted();

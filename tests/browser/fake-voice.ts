@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 export interface FakeVoiceOptions {
   enabled?: boolean;
   speakAnswers?: boolean;
+  jevRouting?: boolean;
   mic?: 'granted' | 'denied' | 'not_determined';
   listenError?: string;
   listenDelayMs?: number;
@@ -33,6 +34,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
     const state = {
       enabled: settings.enabled ?? true,
       speakAnswers: settings.speakAnswers ?? false,
+      jevRouting: settings.jevRouting ?? false,
       shortcutMode: 'keys',
       shortcut: 'Alt+Shift+V',
       hold: false,
@@ -48,6 +50,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
       settings: {
         enabled: state.enabled,
         speakAnswers: state.speakAnswers,
+        jevRouting: state.jevRouting,
         shortcutMode: state.shortcutMode,
         shortcut: state.shortcut,
         hold: state.hold,

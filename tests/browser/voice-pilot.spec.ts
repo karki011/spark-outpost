@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openSettingsTab } from './command-menu.ts';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { emitVoice, installFakeVoice, voiceCalls } from './fake-voice.ts';
 
@@ -15,14 +16,14 @@ test('Pilot requires a click, collapses on start and stops only the requested ru
   await installFakeVoice(page, { speakAnswers: true, accessibility: true });
   const runId = crypto.randomUUID();
   const conversationId = crypto.randomUUID();
-  const requests: string[] = [];
+  const requests: unknown[] = [];
   const cancels: string[] = [];
   let release!: () => void;
   const started = new Promise<void>((resolve) => {
     release = resolve;
   });
   await page.route('**/api/spark-assistant/pilot', async (route) => {
-    requests.push(route.request().postDataJSON().content);
+    requests.push(route.request().postDataJSON());
     await started;
     await route.fulfill({ json: { conversationId, runId } });
   });
@@ -42,7 +43,9 @@ test('Pilot requires a click, collapses on start and stops only the requested ru
   await expect(start).toBeVisible();
   expect(requests).toEqual([]);
   await start.click();
-  await expect.poll(() => requests).toEqual(['open Calculator.']);
+  await expect
+    .poll(() => requests)
+    .toEqual([{ id: expect.any(String), content: 'open Calculator.' }]);
   await expect(island).toHaveAttribute('data-view', 'peek');
   await island.getByRole('button', { name: 'Show Pilot progress' }).click();
   await expect(island.getByRole('button', { name: 'Stop Pilot' })).toBeVisible();
@@ -183,3 +186,69 @@ test('a correction stops the pending Pilot and only starts the latest task after
     await db.end();
   }
 });
+
+test('Jev routing requires a connection and explicit opt-in in Voice settings', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page);
+  await page.goto('/');
+  await openSettingsTab(page, 'Voice');
+  const toggle = page.getByRole('switch', { name: 'Route Pilot requests with Jev' });
+  await expect(page.getByRole('switch', { name: 'Speak answers' })).toBeVisible();
+  await expect(toggle).toHaveCount(0);
+  await page.goto('about:blank');
+  await resetTestDatabase({ onboarded: true, jev: true });
+  await page.goto('/');
+  await openSettingsTab(page, 'Voice');
+  await expect(toggle).not.toBeChecked();
+  await toggle.press('Space');
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+});
+
+for (const { jev, jevRouting } of [
+  { jev: true, jevRouting: true },
+  { jev: true, jevRouting: false },
+  { jev: false, jevRouting: true },
+]) {
+  test(`Pilot disclosure and routing match connection ${jev} and preference ${jevRouting}`, async ({
+    page,
+  }) => {
+    await resetTestDatabase({ onboarded: true, jev });
+    const db = openTestDb();
+    try {
+      await db.query('UPDATE profiles SET mac_control = true');
+    } finally {
+      await db.end();
+    }
+    await installFakeVoice(page, { jevRouting });
+    const requests: unknown[] = [];
+    await page.route('**/api/spark-assistant/pilot', async (route) => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({
+        json: { conversationId: crypto.randomUUID(), runId: crypto.randomUUID() },
+      });
+    });
+    await page.goto('/island');
+    const island = page.getByRole('region', { name: 'Spark Island' });
+    await expect(island).toBeVisible();
+    await emitVoice(page, { kind: 'wake', text: 'Pilot mode, open Calculator.', handsFree: true });
+    await island.getByRole('button', { name: 'Show Pilot request' }).click();
+    const start = island.getByRole('button', { name: 'Start Pilot' });
+    await expect(start).toBeVisible();
+    await expect(island.getByText(/TypeSafe’s Jev/)).toHaveCount(jev && jevRouting ? 1 : 0);
+    expect(requests).toEqual([]);
+    await start.click();
+    await expect
+      .poll(() => requests)
+      .toEqual([
+        {
+          id: expect.any(String),
+          content: 'open Calculator.',
+          ...(jev && jevRouting ? { jevRouting: true } : {}),
+        },
+      ]);
+  });
+}

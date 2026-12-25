@@ -63,6 +63,17 @@ async function* runTurn(options: AcpProviderOptions, pool: LivePool, turn: Provi
       `Chats through a ${options.definition.name} API key aren't supported yet. Reconnect ${options.definition.name} with the local CLI.`,
     );
   }
+  const scope = turn.sparkScope;
+  if (scope?.pilot && scope.pilotRoute?.intent === 'open_app') {
+    if (!options.sparkTools?.openPilotApp)
+      throw new ProviderError('Pilot needs the Spark desktop app.');
+    const delta = await options.sparkTools.openPilotApp(scope, turn.signal);
+    turn.signal.throwIfAborted();
+    const output = { kind: 'text_delta' as const, delta };
+    turn.observe?.(output);
+    yield output;
+    return;
+  }
   const channel = new Channel<ProviderOutput>(turn.observe);
   const turnOptions = await withAgentLaunch(options, turn);
   const abort = new AbortController();

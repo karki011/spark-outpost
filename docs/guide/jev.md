@@ -6,15 +6,22 @@ order: 1130
 summary: What Jev decides and never does, what it reads, what it costs, and what happens without it.
 ---
 
-Jev is an optional advisor from TypeSafe. It answers short questions outside your chats, never during a turn; Spark's rules take over when Jev is unsure or not connected.
+Jev is an optional advisor from TypeSafe. It answers short questions outside your chats, never during a turn. Spark's rules take over when Jev is unsure or not connected.
 
 ## What Jev decides
 
-| Job              | With Jev                               | Without Jev              |
-| ---------------- | -------------------------------------- | ------------------------ |
-| **The Map**      | Labels each area.                      | Rules label the areas.   |
-| **PR feedback**  | Sorts pull request comments.           | Keyword rules sort them. |
-| **Spark Island** | Picks what a chat's short update says. | Rules write the update.  |
+| Job              | With Jev                                      | Without Jev                         |
+| ---------------- | --------------------------------------------- | ----------------------------------- |
+| **The Map**      | Labels each area.                             | Rules label the areas.              |
+| **PR feedback**  | Sorts pull request comments.                  | Keyword rules sort them.            |
+| **Spark Island** | Picks what a chat's short update says.        | Rules write the update.             |
+| **Pilot**        | Recognises more ways to open or read one app. | Local rules handle simple requests. |
+
+After connecting Jev, turn on **Settings → Voice → Route Pilot requests with Jev** to use it. This is off by default.
+
+When you click **Start Pilot**, Spark can ask Jev about a short command with the app name replaced. Jev receives no audio.
+
+If Jev is unavailable or takes longer than 350 ms, Spark uses local rules. Other requests continue through your usual Pilot provider. You still approve app access locally.
 
 Jev never answers a chat, edits files, runs code, answers an approval card, loosens a mode, picks a model or checks a change. To add it, see [Connect Jev](providers-and-models.md#connect-jev).
 
@@ -27,10 +34,10 @@ Jev never answers a chat, edits files, runs code, answers an approval card, loos
 | Pull request comments and check names, for [PR feedback](pr-follow-up.md) | Keys and tokens                 |
 | Short facts about a chat's latest turn, for its island update             | Tool output                     |
 | Some file contents for [the Map](map.md#what-jev-reads)                   | Your full chat history          |
-|                                                                           | Secret and `.sparkignore` files |
+| Eligible Pilot commands with the app name replaced                        | Secret and `.sparkignore` files |
 
-Everything is redacted first. TypeSafe doesn't train on it. Your requests and diffs are no longer sent.
+Everything is redacted first. TypeSafe doesn't train on it. Chat prompts and diffs are excluded.
 
 ## What it costs
 
-TypeSafe bills your account by input tokens, well under $0.0001 a call. **Settings → Usage** shows the cost.
+TypeSafe bills your account by input tokens, well under $0.0001 a call. Pilot routing calls are billed by TypeSafe and are excluded from the Spark usage total.

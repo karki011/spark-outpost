@@ -36,6 +36,7 @@ export interface DesktopSpeech {
         | 'wakeWord'
         | 'handsFree'
         | 'meetingWake'
+        | 'jevRouting'
         | 'elevenLabs'
         | 'voiceId'
       >

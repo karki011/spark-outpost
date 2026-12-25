@@ -33,7 +33,11 @@ export function pilotCorrection(text: string): string | null {
 
 export type PilotModel = ReturnType<typeof usePilot>;
 
-export function usePilot(request: PilotRequest | null, compact: () => void) {
+export function usePilot(
+  request: Pick<PilotRequest, 'id' | 'content'> | null,
+  compact: () => void,
+  jevEnabled: boolean,
+) {
   const client = useQueryClient();
   const { id, detail } = useAssistantChat();
   const pending = useRef<string | null>(null);
@@ -107,10 +111,15 @@ export function usePilot(request: PilotRequest | null, compact: () => void) {
       run && !replacing
         ? detail?.messages.findLast((m) => m.runId === run.id && m.role === 'assistant')?.content
         : undefined,
-    start: () => {
+    jevEnabled,
+    start: (jevRouting: boolean) => {
       if (!draft || !request || pending.current) return;
       pending.current = request.id;
-      start.mutate(request);
+      start.mutate({
+        id: request.id,
+        content: request.content,
+        ...(jevEnabled && jevRouting ? { jevRouting: true } : {}),
+      });
       compact();
     },
   };

@@ -12,6 +12,13 @@ describe('parseVoiceSettings', () => {
     });
   });
 
+  it('only enables Jev routing for an explicit saved opt-in', () => {
+    expect(parseVoiceSettings('{"enabled":true}').jevRouting).toBeFalsy();
+    expect(parseVoiceSettings('{"enabled":true,"jevRouting":"true"}').jevRouting).toBeFalsy();
+    expect(parseVoiceSettings('{"enabled":true,"jevRouting":true}').jevRouting).toBe(true);
+    expect(parseVoiceSettings('{"enabled":true,"jevRouting":false}').jevRouting).toBe(false);
+  });
+
   it('keeps saved choices and drops what it cannot read', () => {
     expect(
       parseVoiceSettings(JSON.stringify({ enabled: true, speakAnswers: true, shortcutMode: 'fn' })),

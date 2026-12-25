@@ -16,6 +16,8 @@ For a spoken Ask request the Island matches the message ID to a top-level run an
 
 [Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
 
+With Jev connected and Voice on, **Settings → Voice → Route Pilot requests with Jev** lets the user opt in on this Mac. The switch defaults off. The Island discloses the extra service on the draft. Only **Start Pilot** can submit the request with `jevRouting: true`, allowing Spark to send redacted request text to TypeSafe for classification. The microphone audio, screen contents and app output stay out of the routing call. A disconnected advisor uses local routing. App and action approvals still apply.
+
 ### Wake detector comparison on Apple M4
 
 Use the existing Silero and Parakeet helper. The early check starts with 1.2 seconds of buffered audio. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.

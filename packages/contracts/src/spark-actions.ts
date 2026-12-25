@@ -459,6 +459,9 @@ export function sparkActionQuestion(action: SparkAction): string {
   const browser = browserQuestion(action);
   if (browser) return browser;
   if (action.action === 'mac_use_app' && action.pilot) {
+    if (action.pilotIntent === 'open_app') return `Allow Pilot to open ${action.app} once?`;
+    if (action.pilotIntent === 'read_app')
+      return `Allow Pilot to read ${action.app} for this request?`;
     const navigation = pilotNavigation(action.bundleId);
     const extra =
       navigation === 'tabs'

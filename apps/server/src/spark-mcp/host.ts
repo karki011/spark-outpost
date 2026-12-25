@@ -8,6 +8,7 @@ import type { SparkScope, SparkToolDeps } from './deps.ts';
 import { offersPrChecks, sparkInstructionsFor, sparkMcpServer, sparkToolsFor } from './server.ts';
 import { endMacRun } from '../mac-control/end-run.ts';
 import { endBrowserRun } from './tools/browser/end-run.ts';
+import { openPilotApp } from './tools/mac/act.ts';
 import { auditInvalidMacCall } from './tools/mac/invalid-input.ts';
 
 export interface SparkGrant {
@@ -22,6 +23,7 @@ export interface SparkGrant {
 export interface SparkMcpHost {
   port: number;
   browser: boolean;
+  openPilotApp?(scope: SparkScope, signal: AbortSignal): Promise<string>;
   grant(scope: SparkScope): Promise<SparkGrant>;
   restore(scope: SparkScope, key: string): Promise<SparkGrant>;
   rebind(scope: SparkScope, key: string): Promise<SparkGrant>;
@@ -220,6 +222,13 @@ export async function startSparkMcpHost(
   return {
     port,
     browser: deps.browser !== undefined,
+    async openPilotApp(scope, signal) {
+      try {
+        return await openPilotApp({ deps, scope, signal });
+      } finally {
+        if (scope.pilot && scope.runId) await endMacRun(deps.mac, scope.runId, scope.runId);
+      }
+    },
     grant(scope) {
       const token = randomBytes(32).toString('base64url');
       return register(scope, digest(token), token);

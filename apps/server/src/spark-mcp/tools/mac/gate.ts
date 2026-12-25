@@ -153,6 +153,9 @@ export async function clearMacApp(
       bundleId,
       first: first.slice(0, 300),
       ...(pilotId ? { pilot: true } : {}),
+      ...(pilotId && context.scope.pilotRoute && context.scope.pilotRoute.intent !== 'other'
+        ? { pilotIntent: context.scope.pilotRoute.intent }
+        : {}),
     },
     pilotId ? context.scope.actions!.timeoutMs : RESULT_WAIT_MS,
     false,

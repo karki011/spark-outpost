@@ -114,6 +114,7 @@ function patchFrom(value: unknown): SettingsPatch | null {
     'wakeWord',
     'handsFree',
     'meetingWake',
+    'jevRouting',
     'elevenLabs',
   ] as const) {
     if (typeof record[field] === 'boolean') patch[field] = record[field];

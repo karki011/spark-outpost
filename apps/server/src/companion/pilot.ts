@@ -4,9 +4,11 @@ import {
   type PilotRequest,
   type PilotResponse,
 } from '@spark-outpost/contracts';
+import type { IntakeDeps } from '../advisor/jev-types.ts';
+import { routePilot } from './pilot-routing.ts';
 import { resolveRunTarget, type RunTargetDeps } from '../api/run-target.ts';
 import { sendInTransaction } from '../persistence/conversations.ts';
-import { withTransaction } from '../persistence/db.ts';
+import { withTransaction, type Queryable } from '../persistence/db.ts';
 import { activeTurn, lockChat } from '../persistence/queue-flow.ts';
 import { deviceOfRequest } from '../remote/run-mark.ts';
 import {
@@ -16,8 +18,9 @@ import {
 } from './assistant.ts';
 
 export async function startPilot(
-  deps: RunTargetDeps & { pilotMac?: boolean },
+  deps: RunTargetDeps & { pilotMac?: boolean; jev?: IntakeDeps },
   request: PilotRequest,
+  signal: AbortSignal = new AbortController().signal,
 ): Promise<PilotResponse> {
   if (!deps.pilotMac || deviceOfRequest())
     throw new AssistantUnavailableError('Start Pilot on the Mac running Spark.');
@@ -26,27 +29,14 @@ export async function startPilot(
   const conversationId = await ensureAssistantChat(deps.db, deps.workspaceId);
   const target = await resolveRunTarget(deps, conversationId);
   if (!isGatedProvider(target.provider)) throw new AssistantUnavailableError(ASK_SPARK_NEEDS_GATED);
+  const advisor =
+    request.jevRouting && deps.jev ? { ...deps.jev, workspaceId: deps.workspaceId } : null;
+  if (advisor) await checkStart(deps.db, deps.workspaceId, conversationId, request, false);
+  const route = await routePilot(advisor, request.content, signal);
+  signal.throwIfAborted();
   return withTransaction(deps.db, async (client) => {
-    const profile = await client.query(
-      'SELECT 1 FROM profiles WHERE workspace_id = $1 AND assistant_conversation_id = $2 AND mac_control FOR UPDATE',
-      [deps.workspaceId, conversationId],
-    );
-    if (!profile.rowCount)
-      throw new AssistantUnavailableError('Turn on Mac control in Settings to use Pilot.');
-    const chat = await lockChat(client, conversationId);
-    if (!chat || chat.archived || chat.terminal || (await activeTurn(client, conversationId)))
-      throw new AssistantUnavailableError(
-        'Wait for Spark to finish or stop it before starting Pilot.',
-      );
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [request.id]);
-    const used = await client.query(
-      `SELECT 1 FROM messages WHERE id = $1
-       UNION ALL SELECT 1 FROM member_messages WHERE id = $1
-       UNION ALL SELECT 1 FROM chat_queue WHERE id = $1 OR conversation_id = $2
-       UNION ALL SELECT 1 FROM remote_messages WHERE message_id = $1`,
-      [request.id, conversationId],
-    );
-    if (used.rowCount) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
+    await checkStart(client, deps.workspaceId, conversationId, request, true);
+    signal.throwIfAborted();
     const { run } = await sendInTransaction(
       client,
       conversationId,
@@ -62,6 +52,44 @@ export async function startPilot(
     if (run.mode !== 'chat')
       throw new AssistantUnavailableError('Pilot requires an unlinked Ask Spark conversation.');
     if (!run.pilot) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
+    await client.query(
+      "UPDATE runs SET route = COALESCE(route, '{}'::jsonb) || $2::jsonb WHERE id = $1 AND voice_pilot",
+      [run.id, JSON.stringify({ pilotRoute: route })],
+    );
+    signal.throwIfAborted();
     return { conversationId, runId: run.id };
   });
+}
+
+async function checkStart(
+  client: Queryable,
+  workspaceId: string,
+  conversationId: string,
+  request: PilotRequest,
+  lock: boolean,
+) {
+  const profile = await client.query(
+    `SELECT 1 FROM profiles WHERE workspace_id = $1 AND assistant_conversation_id = $2 AND mac_control ${lock ? 'FOR UPDATE' : ''}`,
+    [workspaceId, conversationId],
+  );
+  if (!profile.rowCount)
+    throw new AssistantUnavailableError('Turn on Mac control in Settings to use Pilot.');
+  const chat = lock ? await lockChat(client, conversationId) : null;
+  if (
+    (lock && (!chat || chat.archived || chat.terminal)) ||
+    (await activeTurn(client, conversationId))
+  )
+    throw new AssistantUnavailableError(
+      'Wait for Spark to finish or stop it before starting Pilot.',
+    );
+  if (lock)
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [request.id]);
+  const used = await client.query(
+    `SELECT 1 FROM messages WHERE id = $1
+       UNION ALL SELECT 1 FROM member_messages WHERE id = $1
+       UNION ALL SELECT 1 FROM chat_queue WHERE id = $1 OR conversation_id = $2
+       UNION ALL SELECT 1 FROM remote_messages WHERE message_id = $1`,
+    [request.id, conversationId],
+  );
+  if (used.rowCount) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
 }

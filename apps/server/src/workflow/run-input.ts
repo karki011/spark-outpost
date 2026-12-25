@@ -8,6 +8,7 @@ import {
   type StartAs,
   AGENT_DEFAULT_MODEL,
 } from '@spark-outpost/contracts';
+import { validatedPilotRoute, type PilotRoute } from '../companion/pilot-routing.ts';
 import { runHistory } from './run-history.ts';
 import { usableDefault } from '../model-cards/cards.ts';
 import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
@@ -51,6 +52,7 @@ export interface RunInput {
   chatWorktree?: boolean;
   assistant?: boolean;
   pilot?: boolean;
+  pilotRoute?: PilotRoute | undefined;
   seed?: ChatSeed | null;
   continuesRunId?: string | null;
   modelSwitch?: ModelSwitch | null;
@@ -137,6 +139,7 @@ interface RunRow {
   chat_title: string | null;
   assistant: boolean;
   voice_pilot: boolean;
+  pilot_route: unknown;
   assistant_history_from: Date | null;
   continues_run_id: string | null;
 }
@@ -183,7 +186,7 @@ export async function loadRunInput(
             EXISTS (
               SELECT 1 FROM profiles pf
               WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
-            ) AS assistant, r.voice_pilot,
+            ) AS assistant, r.voice_pilot, r.route->'pilotRoute' AS pilot_route,
             (SELECT pf.assistant_history_from FROM profiles pf
              WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
             ) AS assistant_history_from,
@@ -233,6 +236,11 @@ export async function loadRunInput(
   const turns = await runHistory(db, row, historyScope);
   if (row.agent_cycle)
     return { ...agentCycleInput(runId, row), history: turns.history, seed: turns.seed };
+  const pilotRoute = row.voice_pilot
+    ? validatedPilotRoute(row.content, row.pilot_route)
+    : undefined;
+  if (row.voice_pilot && row.pilot_route != null && !pilotRoute)
+    throw new Error('Invalid Pilot route.');
   const input: RunInput = {
     identity: { runId, threadId: row.conversation_id },
     workspaceId: row.workspace_id,
@@ -267,6 +275,7 @@ export async function loadRunInput(
     userTitle: row.title_source === 'user' ? row.chat_title : null,
     assistant: row.assistant || row.voice_pilot,
     pilot: row.voice_pilot,
+    ...(pilotRoute ? { pilotRoute } : {}),
     previousMessageId: turns.previousMessageId,
     startAs: row.start_as,
     chatWorktree: row.in_chat_worktree,

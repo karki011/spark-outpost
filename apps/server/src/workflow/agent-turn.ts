@@ -318,7 +318,7 @@ export async function runAgentTurn(
       session,
     );
     auditSparkHandoff(audit, input, spark.teammate);
-    const preamble = input.assistant ? assistantPreamble(input.pilot) : withMoveNote(input);
+    const preamble = input.assistant ? assistantPreamble(input) : withMoveNote(input);
     assistantTurn =
       input.assistant && !input.pilot
         ? await startAssistantTurn(

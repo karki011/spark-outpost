@@ -56,6 +56,10 @@ export function MacFacts({ action }: { action: MacAction }) {
 
 export function macByline(action: SparkAction, agent: string): string | null {
   if (!isMac(action)) return null;
+  if (action.action === 'mac_use_app' && action.pilotIntent === 'open_app')
+    return 'Spark can open this app directly.';
+  if (action.action === 'mac_use_app' && action.pilotIntent === 'read_app')
+    return `${agent} wants to read ${action.app}.`;
   if (action.action === 'mac_use_app') return `${agent} wants to read and use ${action.app}.`;
   if (action.action === 'mac_act')
     return `${agent} wants to press buttons and menus in ${action.app}.`;
@@ -68,6 +72,10 @@ export function macByline(action: SparkAction, agent: string): string | null {
 export function macNote(action: SparkAction): string | null {
   if (!isMac(action)) return null;
   if (action.action === 'mac_use_app') {
+    if (action.pilotIntent === 'open_app')
+      return 'Open only. Spark won’t read the window or interact with its controls.';
+    if (action.pilotIntent === 'read_app')
+      return 'Read only. The window content goes to your model provider.';
     if (action.pilot)
       return 'Only this app and this request. App content goes to your model provider. Other actions need your approval.';
     return 'What the agent reads in this app goes to the model provider, and Spark treats it as untrusted. Allowing covers this app for the rest of this chat.';

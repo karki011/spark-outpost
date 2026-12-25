@@ -185,6 +185,7 @@ export const voiceSettingsSchema = z.object({
   wakeWord: z.boolean().optional(),
   handsFree: z.boolean().optional(),
   meetingWake: z.boolean().optional(),
+  jevRouting: z.boolean().optional(),
   elevenLabs: z.boolean().optional(),
   voiceId: z
     .string()

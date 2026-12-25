@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { pastedSecretKinds, providerName, type RunStatus } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
 import type { PilotModel } from '../voice/use-pilot.ts';
 import './screen-card.css';
@@ -31,6 +31,7 @@ export function PilotControls({
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const provider = assistant.data?.runsOn?.provider;
+  const jevRouting = pilot.jevEnabled && jevConnected(setup.data);
   if (concealed || compact) return null;
   const { content, conversationId, runId, waiting, draft, stopping } = pilot;
   const reason = !content
@@ -65,7 +66,8 @@ export function PilotControls({
         <span>
           {reason ?? (
             <>
-              {providerName(provider!)} receives your request, app names and approved app or page
+              {jevRouting && 'TypeSafe’s Jev may receive redacted request text for routing. '}
+              {providerName(provider!)} may receive your request, app names and approved app or page
               content. Review each app, browser action and draft on this Mac. Approved apps can
               allow routine navigation. Voice can stop Pilot but can’t approve.
             </>
@@ -76,7 +78,7 @@ export function PilotControls({
       {pilot.error && <span role="alert">{pilot.error}</span>}
       <div className="isl-screen-actions">
         {draft && !reason && (
-          <button type="button" className="isl-btn primary" onClick={pilot.start}>
+          <button type="button" className="isl-btn primary" onClick={() => pilot.start(jevRouting)}>
             Start Pilot
           </button>
         )}

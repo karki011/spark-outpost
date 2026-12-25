@@ -84,7 +84,9 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
 
   router.post('/spark-assistant/pilot', async (req, res) => {
     const input = parseBody(pilotRequestSchema, req);
-    await answer(res, () => startPilot(deps, input));
+    const cancel = new AbortController();
+    res.once('close', () => cancel.abort());
+    await answer(res, () => startPilot({ ...deps, jev }, input, cancel.signal));
   });
 
   router.get('/spark-assistant/settings', async (_req, res) => {

@@ -14,6 +14,7 @@ import {
   type MacPressClass,
   type MacTarget,
 } from '@spark-outpost/contracts';
+import { pilotBundleId } from '../../../companion/pilot-routing.ts';
 import { SparkToolError, sparkTool, type SparkToolContext } from '../../tool.ts';
 import {
   MacToolError,
@@ -202,13 +203,15 @@ async function clearAimed(
 
 async function open(context: SparkToolContext, session: MacSession, app: MacApp) {
   const bundleId = app.bundleId ?? app.name;
+  const direct = context.scope.pilotRoute?.intent === 'open_app';
+  if (direct) await pilotStep(context);
   const first = await clearMacApp(context, app, `Open ${app.name}`);
   if (!first.cleared)
     return notCleared(context, TOOL, 'open', app, first.decision, first.approvalId);
   const did = macActLine({ action: 'open', app: app.name });
   const mode = await clearMacAct(context, app, did);
   if (!mode.cleared) return notCleared(context, TOOL, 'open', app, mode.decision, mode.approvalId);
-  await pilotStep(context);
+  if (!direct) await pilotStep(context);
   const opened = await host(
     session.host.request(
       { op: 'open', chatId: session.chatId, runId: session.runId, bundleId },
@@ -229,6 +232,24 @@ async function open(context: SparkToolContext, session: MacSession, app: MacApp)
     ...allowedNote(first.decision, mode.decision),
     note: 'Read the app with spark_mac_read.',
   };
+}
+
+export async function openPilotApp(context: SparkToolContext): Promise<string> {
+  const { scope, signal } = context;
+  const route = scope.pilotRoute;
+  if (!scope.pilot || !scope.actions || route?.intent !== 'open_app')
+    throw new SparkToolError('Pilot needs a local request.');
+  const bundleId = pilotBundleId(route.app);
+  if (!bundleId) throw new SparkToolError('Pilot could not identify this app.');
+  return auditFailures(context, { tool: TOOL, action: 'open', app: route.app }, async () => {
+    const session = await macSession(context);
+    const app = await resolveApp(session, bundleId, signal);
+    refuseApp(context, TOOL, 'open', app);
+    if (app.bundleId?.toLowerCase() !== bundleId.toLowerCase())
+      throw new MacToolError('refused', 'Pilot could not verify the requested app.');
+    const result = await open(context, session, { ...app, name: route.app });
+    return result.outcome === 'done' ? `Opened ${route.app}.` : `Pilot did not open ${route.app}.`;
+  });
 }
 
 async function act(args: ActArgs, context: SparkToolContext) {

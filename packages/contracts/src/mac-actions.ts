@@ -7,6 +7,7 @@ const macApp = {
 };
 export const macUseAppActionSchema = z.object({
   action: z.literal('mac_use_app'),
+  pilotIntent: z.enum(['open_app', 'read_app']).optional(),
   pilot: z.literal(true).optional(),
   ...macApp,
   first: z.string().max(300),

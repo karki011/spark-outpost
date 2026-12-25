@@ -141,7 +141,9 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const [state, dispatch] = useReducer(speechReducer, IDLE);
   const [finished, setFinished] = useState<number | null>(null);
   const [seed, setSeed] = useState<SpeechSeed | null>(null);
-  const pilot = usePilot(seed?.kind === 'pilot' ? seed.request : null, options.compact);
+  const pilotRequest = seed?.kind === 'pilot' ? seed.request : null;
+  const jev = status?.settings.enabled && status.settings.jevRouting;
+  const pilot = usePilot(pilotRequest, options.compact, !!jev);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
   const [selected, setSelected] = useState(0);

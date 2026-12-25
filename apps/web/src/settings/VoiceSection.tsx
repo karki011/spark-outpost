@@ -42,7 +42,9 @@ const SHORTCUT_TAKEN =
   'Another app is using this shortcut, so only the Fn shortcut and the mic buttons work. Pick a different one.';
 const HOLD_LABEL = 'Hold to talk';
 
-export const VOICE_ROWS = [
+const JEV_LABEL = 'Route Pilot requests with Jev';
+
+const VOICE_ROWS = [
   'Voice',
   SPEECH_MODEL_LABEL,
   SHORTCUT_LABEL,
@@ -53,9 +55,14 @@ export const VOICE_ROWS = [
   'Local vision',
   'Hands-free questions',
   'Ask during meetings',
+  JEV_LABEL,
   'Speak answers',
   'ElevenLabs',
 ] as const;
+
+export function voiceRows(jev: boolean): readonly string[] {
+  return jev ? VOICE_ROWS : VOICE_ROWS.filter((row) => row !== JEV_LABEL);
+}
 
 const SHOWN_WHEN_OFF: readonly string[] = VOICE_ROWS.slice(1);
 const SHOWN_WITH_FN: readonly string[] = [HOLD_LABEL];
@@ -225,7 +232,7 @@ function Setup({ status }: { status: VoiceStatus }) {
   );
 }
 
-export function VoiceSection() {
+export function VoiceSection({ jev }: { jev: boolean }) {
   const island = useCompanionStatus();
   const [status, setStatus] = useSpeechStatusState();
   const [busy, setBusy] = useState(false);
@@ -345,6 +352,20 @@ export function VoiceSection() {
             onChange={(meetingWake) => void speech.update({ meetingWake }).then(take)}
           />
         </>
+      )}
+      {on && jev && (
+        <VoiceSwitch
+          label={JEV_LABEL}
+          checked={!!status.settings.jevRouting}
+          hint="After you click Start Pilot, Spark can send redacted request text to TypeSafe for routing."
+          info={{
+            lead: 'Jev helps identify simple Mac commands. Audio stays on this Mac.',
+            items: [
+              { label: 'Approvals', text: 'Jev cannot grant access to apps or approve actions.' },
+            ],
+          }}
+          onChange={(jevRouting) => void speech.update({ jevRouting }).then(take)}
+        />
       )}
       <VoiceSwitch
         label="Speak answers"

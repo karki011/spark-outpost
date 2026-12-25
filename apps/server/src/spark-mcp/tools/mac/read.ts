@@ -1,3 +1,4 @@
+import { pilotBundleId } from '../../../companion/pilot-routing.ts';
 import { z } from 'zod';
 import {
   BROWSER_READ_MAX_CHARS,
@@ -140,7 +141,13 @@ function readNote(page: { mode: string; scope: string; leftOut: number; rootRef:
 
 async function read(args: ReadArgs, context: SparkToolContext) {
   const session = await macSession(context);
+  const route = context.scope.pilotRoute;
   const app = await resolveApp(session, args.app, context.signal);
+  if (
+    route?.intent === 'read_app' &&
+    (!app.bundleId || app.bundleId.toLowerCase() !== pilotBundleId(route.app)?.toLowerCase())
+  )
+    throw new MacToolError('refused', 'Pilot can only read the requested app.');
   refuseApp(context, READ_TOOL, 'read', app);
   if (app.pid === null) {
     throw new MacToolError(
