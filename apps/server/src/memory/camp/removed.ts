@@ -1,7 +1,8 @@
 import { SPARK_MEMORY_MAX_CHARS, SPARK_MEMORY_MAX_LINES } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import { lockLines, storedLines, usedChars, type StoredLine } from '../line-store.ts';
-import { campLines } from './lines.ts';
+import { ProjectNotFoundError } from '../../projects/projects.ts';
+import { campLines, heldCampName } from './lines.ts';
 
 export async function parkCampLines(db: Queryable, campId: string): Promise<void> {
   await db.query('UPDATE camp_memory_lines SET removed_at = now() WHERE project_id = $1', [campId]);
@@ -26,6 +27,7 @@ async function moveLines(
   campId: string,
 ): Promise<void> {
   await lockLines(db, campLines(workspaceId, campId));
+  if ((await heldCampName(db, workspaceId, campId)) === null) throw new ProjectNotFoundError();
   const own = await storedLines(db, campLines(workspaceId, campId));
   const parked = await storedLines(db, campLines(workspaceId, removedId));
   const moved = linesThatFit(own, parked).map((line) => line.id);

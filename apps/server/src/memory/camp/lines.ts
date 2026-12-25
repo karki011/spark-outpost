@@ -37,7 +37,7 @@ export async function chatCamp(
   return rows.length === 1 ? rows[0]! : null;
 }
 
-async function heldCampName(db: Queryable, workspaceId: string, campId: string) {
+export async function heldCampName(db: Queryable, workspaceId: string, campId: string) {
   const { rows } = await db.query<{ name: string }>(
     'SELECT name FROM projects WHERE id = $1 AND workspace_id = $2 FOR SHARE',
     [campId, workspaceId],

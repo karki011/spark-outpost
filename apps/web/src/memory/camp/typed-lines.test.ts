@@ -46,6 +46,16 @@ describe('pasted lines', () => {
     expect(split.map((line) => line.section)).toEqual(['never', 'never']);
   });
 
+  it('leaves the part of another line alone when a piece says the same', () => {
+    const typed = {
+      ...draft(`Refunds are slow.\n${'Refunds are slow. '.repeat(2)}`),
+      sections: { [typedLines(draft('Refunds are slow.'))[0]!.key]: 'setup' as const },
+    };
+    const long = typedLines(typed)[1]!;
+    const split = typedLines(withSplitLine(typed, { ...long, section: 'never' }, 20));
+    expect(split.map((line) => line.section)).toEqual(['setup']);
+  });
+
   it('reads a line named like a built-in property as any other', () => {
     const lines = typedLines(draft('constructor\n__proto__'));
     expect(lines.map(({ section, problem }) => [section, problem])).toEqual([

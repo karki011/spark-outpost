@@ -105,9 +105,12 @@ export function splitText(text: string, max: number): string[] {
 
 export function withSplitLine(draft: AddDraft, line: TypedLine, max: number): AddDraft {
   const parts = splitText(line.text, max);
+  const others = new Set(typedLines(draft).map((typed) => typed.key));
   const chosen = parts
     .flatMap((part) => aboutMeRows(part))
-    .map((row) => [memoryLineKey(row), line.section]);
+    .map(memoryLineKey)
+    .filter((key) => !others.has(key))
+    .map((key) => [key, line.section]);
   const sections = Object.fromEntries([...Object.entries(draft.sections), ...chosen]);
   return { ...draft, sections, text: replaceRow(draft.text, line.key, parts) };
 }

@@ -11,7 +11,7 @@ import {
   type CampSection,
 } from '@spark-outpost/contracts';
 import { chooseFound } from '../src/memory/camp/briefing.ts';
-import { sweepRemovedCampLines } from '../src/memory/camp/removed.ts';
+import { returnCampLines, sweepRemovedCampLines } from '../src/memory/camp/removed.ts';
 import { verifyCamp } from '../src/memory/camp/verify.ts';
 import { undoMemoryCommand } from '../src/memory/command.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
@@ -178,6 +178,16 @@ describe('what the user writes', () => {
     const undone = await undoMemoryCommand(t.db, t.workspaceId, moved.operationId);
     expect(undone?.outcome).toBe('undone');
     expect(await texts()).toEqual(['Prices are in cents']);
+  });
+
+  it('keeps lines parked when the camp they would join is gone', async () => {
+    await add('Prices are in cents');
+    await removeProject(t.db, t.workspaceId, camp);
+    await expect(returnCampLines(t.db, t.workspaceId, camp, randomUUID())).rejects.toThrow();
+    const { rows } = await t.db.query(
+      'SELECT project_id FROM camp_memory_lines WHERE removed_at IS NOT NULL',
+    );
+    expect(rows).toEqual([{ project_id: camp }]);
   });
 
   it('answers 404 for a camp or line that is not there', async () => {
