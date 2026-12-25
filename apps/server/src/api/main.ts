@@ -352,6 +352,7 @@ const { app, reconcileRemote } = createAppParts({
   artifactOriginDown: artifactPages === null,
   ...shares,
   terminals,
+  pilotMac: !!desktopBrowser?.mac && process.platform === 'darwin',
   nativeTerminals,
   previews,
   agentTerminals,

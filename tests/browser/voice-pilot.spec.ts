@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test';
+import { openTestDb, resetTestDatabase } from './database.ts';
+import { emitVoice, installFakeVoice, voiceCalls } from './fake-voice.ts';
+
+test('Pilot requires a click, collapses on start and stops only the requested run', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  const db = openTestDb();
+  try {
+    await db.query('UPDATE profiles SET mac_control = true');
+  } finally {
+    await db.end();
+  }
+  await installFakeVoice(page, { speakAnswers: true, accessibility: true });
+  const runId = crypto.randomUUID();
+  const conversationId = crypto.randomUUID();
+  const requests: string[] = [];
+  const cancels: string[] = [];
+  let release!: () => void;
+  const started = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/spark-assistant/pilot', async (route) => {
+    requests.push(route.request().postDataJSON().content);
+    await started;
+    await route.fulfill({ json: { conversationId, runId } });
+  });
+  await page.route('**/api/runs/*/cancel', async (route) => {
+    cancels.push(new URL(route.request().url()).pathname);
+    await route.fulfill({ status: 409, json: { error: 'Run already finished' } });
+  });
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  await emitVoice(page, { kind: 'wakeStop' });
+  await emitVoice(page, { kind: 'wake', text: 'Pilot mode, open Calculator.', handsFree: true });
+  await island.getByRole('button', { name: 'Show Pilot request' }).click();
+  await expect(island.getByText('open Calculator.', { exact: true })).toBeVisible();
+  await emitVoice(page, { kind: 'wake', text: 'yes', handsFree: true });
+  const start = island.getByRole('button', { name: 'Start Pilot' });
+  await expect(start).toBeVisible();
+  expect(requests).toEqual([]);
+  await start.click();
+  await expect.poll(() => requests).toEqual(['open Calculator.']);
+  await expect(island).toHaveAttribute('data-view', 'peek');
+  await island.getByRole('button', { name: 'Show Pilot progress' }).click();
+  await expect(island.getByRole('button', { name: 'Stop Pilot' })).toBeVisible();
+  await emitVoice(page, { kind: 'wakeStop' });
+  await expect(island.getByText('Stopping Pilot…')).toBeVisible();
+  expect(cancels).toEqual([]);
+  release();
+  await expect.poll(() => cancels).toEqual([`/api/runs/${runId}/cancel`]);
+  expect((await voiceCalls(page)).some((call) => call.op === 'speak')).toBe(false);
+});
+
+test('Scout recovers a waiting Pilot and opens the exact chat without accepting a spoken yes', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { speakAnswers: true });
+  const response = await page.request.post('/api/spark-assistant', { data: {} });
+  const { conversationId } = await response.json();
+  const runId = crypto.randomUUID();
+  const messageId = crypto.randomUUID();
+  const approvalId = crypto.randomUUID();
+  const db = openTestDb();
+  try {
+    await db.query(
+      `INSERT INTO messages (id,conversation_id,role,content) VALUES ($1,$2,'user','Open Calculator')`,
+      [messageId, conversationId],
+    );
+    await db.query(
+      `INSERT INTO runs (id,conversation_id,user_message_id,provider,status,source,voice_pilot,started_at) VALUES ($1,$2,$3,'fake','awaiting_approval','voice',true,now())`,
+      [runId, conversationId, messageId],
+    );
+    await db.query(
+      `INSERT INTO approvals (id,run_id,tool_call_id,kind,title,payload,payload_hash,options,status)
+      VALUES ($1,$2,$3,'spark_action','Use Calculator?',$4,'hash',$5,'pending')`,
+      [
+        approvalId,
+        runId,
+        crypto.randomUUID(),
+        {
+          command: null,
+          cwd: null,
+          paths: [],
+          diffs: [],
+          truncated: false,
+          sparkAction: {
+            action: 'mac_use_app',
+            pilot: true,
+            app: 'Calculator',
+            bundleId: 'com.apple.calculator',
+            first: 'Open',
+          },
+          sparkResult: { state: 'waiting', message: null, url: null },
+        },
+        JSON.stringify([
+          { optionId: 'confirm', name: 'Allow once', kind: 'allow_once' },
+          { optionId: 'decline', name: 'Deny', kind: 'reject_once' },
+        ]),
+      ],
+    );
+  } finally {
+    await db.end();
+  }
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && /approvals|queue|pilot|cancel/.test(r.url())) writes.push(r.url());
+  });
+  await page.goto('/island');
+  const scout = page.getByRole('button', { name: 'Pilot needs you. Review in Spark' });
+  await expect(scout).toBeVisible();
+  await expect(page.locator('.isl-pbadge')).toHaveText('!');
+  await emitVoice(page, { kind: 'wake', text: 'yes', handsFree: true });
+  await page.evaluate(() => {
+    const desktop = (
+      window as unknown as { sparkDesktop: { island: { openChat: (...ids: string[]) => void } } }
+    ).sparkDesktop;
+    desktop.island.openChat = (...ids) => {
+      (window as unknown as { openedChats: string[] }).openedChats = ids;
+    };
+  });
+  await scout.click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { openedChats: string[] }).openedChats))
+    .toEqual([conversationId, runId, approvalId]);
+  expect(writes).toEqual([]);
+});

@@ -369,6 +369,7 @@ export async function sendInTransaction(
   request: SendMessageInput,
   target: RunTarget,
   workspaceId?: string,
+  voicePilot = false,
 ): Promise<SendMessageResponse> {
   if (workspaceId) await insertConversation(client, workspaceId, conversationId);
   const conversation = await client.query<{ title: string; session_type: string }>(
@@ -405,9 +406,9 @@ export async function sendInTransaction(
     `INSERT INTO runs (id, conversation_id, user_message_id, provider, model, effort, status,
        task_id, plan_version, mode, level, agent_mode, config_values,
        picked_mode, start_as, source, continues_run_id, model_switch, remote_device_id,
-       queued_plan_change, acp_agent_id, agent_default)
+       queued_plan_change, acp_agent_id, agent_default, voice_pilot)
      VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $11, $12, $9, $13, $14, $15, $16,
-       $17, $18, $19, $20)
+       $17, $18, $19, $20, $21)
      RETURNING *`,
     [
       runId,
@@ -430,6 +431,7 @@ export async function sendInTransaction(
       request.queuedPlanChange === true,
       target.acpAgentId ?? null,
       target.model === AGENT_DEFAULT_MODEL,
+      voicePilot,
     ],
   );
   await reopenThread(client, conversationId);

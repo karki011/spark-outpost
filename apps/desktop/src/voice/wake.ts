@@ -36,6 +36,11 @@ export function createWake(
       timer = undefined;
     }
   }
+  function interrupt() {
+    effects.sendIsland({ kind: 'wakeStop' });
+    stopSpeech();
+    quiet();
+  }
   function stop() {
     if (session) {
       quiet();
@@ -108,15 +113,12 @@ export function createWake(
         glow(true);
         break;
       case 'wake_stop':
-        stopSpeech();
-        quiet();
+        interrupt();
         break;
       case 'wake_question':
         glow(false);
         if (/^(?:stop|cancel|wait)[.!?]*$/i.test(message.text)) {
-          stopSpeech();
-          quiet();
-          return;
+          return interrupt();
         }
         effects.sendIsland({
           kind: 'wake',

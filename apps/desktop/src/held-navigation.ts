@@ -1,6 +1,7 @@
 export interface ChatRequest {
   id: string;
   runId: string | null;
+  pilotApprovalId?: string;
 }
 
 export type NavigationKind = 'chat' | 'settings';

@@ -29,6 +29,12 @@ What the agent reads goes to the model provider. Paired devices never get Mac co
 
 Answer these cards on the Mac, or with a passkey on a [device you allow](answer-remotely.md); the agent is told you allowed it. Agents can't type into other apps yet.
 
+## Use Pilot
+
+With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Click Scout, check the request and choose **Start Pilot**. Approve access on your Mac.
+
+Pilot can open, scroll and read one app for this request. Each press asks again. Click **Stop Pilot** to cancel. Results stay on screen.
+
 ## Watch, take over and stop
 
 - A panel names the app and the agent's last step.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MacIndicator, MacNode, MacRunningApp, MacStatus } from '@spark-outpost/contracts';
 import { createMacControl, MacOpError } from './control.ts';
+import { macOutlinePage } from './outline.ts';
 import { MacHelperError, type MacHelper, type MacHelperCall } from './helper-process.ts';
 
 const CHAT = '11111111-1111-4111-8111-111111111111';
@@ -172,6 +173,26 @@ async function failure(promise: Promise<unknown>): Promise<MacOpError> {
 }
 
 describe('Mac control in the shell', () => {
+  it('drops Pilot references at the end of their run and retains chat references', async () => {
+    const { control } = setup();
+    await control.run(read(700), signal);
+    await control.run({ ...read(700), chatId: RUN }, signal);
+    await control.run({ op: 'end_run', chatId: CHAT, runId: RUN }, signal);
+    const stale = await failure(control.run({ ...press(), chatId: RUN }, signal));
+    expect(stale.message).toContain('was not read');
+    await control.run(press(NEXT_RUN), signal);
+  });
+
+  it('includes document text in text mode while skipping secure text areas', () => {
+    const nodes = [
+      node('ax_1', 'AXTextArea', null, 1, { value: 'Unit tests failed.' }),
+      node('ax_2', 'AXTextArea', null, 1, { value: 'private', secure: true }),
+    ];
+    const page = macOutlinePage(nodes, 'text', 0, 12000);
+    expect(page.text).toBe('Unit tests failed.');
+    expect(page.masked).toBe(1);
+  });
+
   it('reads an app as an outline with refs, values and masked secure fields', async () => {
     const { control, shown } = setup();
     const result = (await control.run(read(700), signal)) as { text: string; masked: number };

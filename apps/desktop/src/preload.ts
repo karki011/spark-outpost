@@ -145,8 +145,8 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     pointerMoved: () => ipcRenderer.send(IPC.islandPointerMoved),
     setFocusable: (on: boolean) => ipcRenderer.send(IPC.islandFocusable, on),
     drag: (phase: DragPhase, x: number, y: number) => ipcRenderer.send(IPC.islandDrag, phase, x, y),
-    openChat: (id: string | null, runId?: string) =>
-      ipcRenderer.send(IPC.islandOpenChat, id, runId ?? null),
+    openChat: (id: string | null, runId?: string, pilotApprovalId?: string) =>
+      ipcRenderer.send(IPC.islandOpenChat, id, runId ?? null, pilotApprovalId),
     openSettings: (target: string) => ipcRenderer.send(IPC.islandOpenSettings, target),
     setRestSize: (size: { width: number; height: number } | null) =>
       ipcRenderer.send(IPC.islandRestSize, size),
@@ -250,11 +250,20 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     take();
     return listen(IPC.openSettings, take);
   },
-  onOpenChat: (callback: (id: string, runId: string | null) => void) => {
+  onOpenChat: (callback: (id: string, runId: string | null, pilotApprovalId?: string) => void) => {
     const take = () =>
       void ipcRenderer.invoke(IPC.pendingChat).then((pending: unknown) => {
-        const { id, runId } = (pending ?? {}) as { id?: unknown; runId?: unknown };
-        if (typeof id === 'string') callback(id, typeof runId === 'string' ? runId : null);
+        const { id, runId, pilotApprovalId } = (pending ?? {}) as {
+          id?: unknown;
+          runId?: unknown;
+          pilotApprovalId?: unknown;
+        };
+        if (typeof id === 'string')
+          callback(
+            id,
+            typeof runId === 'string' ? runId : null,
+            typeof pilotApprovalId === 'string' ? pilotApprovalId : undefined,
+          );
       });
     take();
     return listen(IPC.openChat, take);

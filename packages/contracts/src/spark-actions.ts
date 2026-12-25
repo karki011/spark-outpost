@@ -198,6 +198,7 @@ const macApp = {
 };
 export const macUseAppActionSchema = z.object({
   action: z.literal('mac_use_app'),
+  pilot: z.literal(true).optional(),
   ...macApp,
   first: z.string().max(300),
 });
@@ -210,6 +211,7 @@ export const macActActionSchema = z.object({
 export type MacActAction = z.infer<typeof macActActionSchema>;
 export const macPressActionSchema = z.object({
   action: z.literal('mac_press'),
+  pilot: z.literal(true).optional(),
   ...macApp,
   what: z.string().max(300),
   window: z.string().max(300).nullable(),
@@ -474,6 +476,8 @@ export const sparkActionLabels: Record<SparkActionName, SparkActionLabel> = {
 export function sparkActionQuestion(action: SparkAction): string {
   const browser = browserQuestion(action);
   if (browser) return browser;
+  if (action.action === 'mac_use_app' && action.pilot)
+    return `Allow Pilot to open, read and scroll in ${action.app} for this request?`;
   if (action.action === 'mac_use_app') return `Let the agent use ${action.app} in this chat?`;
   if (action.action === 'mac_act') return `Let the agent press buttons and menus in ${action.app}?`;
   if (action.action === 'mac_press') return `Press ${action.what} in ${action.app}?`;

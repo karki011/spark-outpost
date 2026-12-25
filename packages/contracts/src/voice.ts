@@ -259,6 +259,8 @@ export interface ScreenResult {
 export type VoiceEvent =
   | { kind: 'screenClosed' }
   | { kind: 'speakerRejected' }
+  | { kind: 'wakeStop' }
+  | { kind: 'speechInterrupted' }
   | { kind: 'wake'; text: string; handsFree: boolean; meetingId?: string }
   | { kind: 'glow'; active: boolean }
   | { kind: 'press'; file?: string; holdId?: string }

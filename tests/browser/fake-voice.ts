@@ -28,6 +28,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
     const changes: ((status: unknown) => void)[] = [];
     const opened: string[] = [];
     let counter = 0;
+    let utterance = 0;
     const modelId = 'parakeet-v3';
     const state = {
       enabled: settings.enabled ?? true,
@@ -184,7 +185,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
           },
           speak: async (text: string) => {
             record('speak', text);
-            return 'spoken-1';
+            return `spoken-${++utterance}`;
           },
           follow: async () => record('follow'),
           hush: async () => record('hush'),
@@ -237,7 +238,10 @@ export async function press(page: Page): Promise<{ id: string; purpose: string }
   );
   const latest = (await listens(page)).at(-1)!;
   if (latest.args[0] !== 'dictation')
-    await page.getByRole('button', { name: 'Done', exact: true }).waitFor();
+    await page
+      .locator('.isl[data-voice="listening"]')
+      .or(page.getByRole('button', { name: 'Done', exact: true }))
+      .waitFor();
   return { id: `listen-${before + 1}`, purpose: String(latest.args[0]) };
 }
 

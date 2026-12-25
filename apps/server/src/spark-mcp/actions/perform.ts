@@ -114,7 +114,9 @@ export function performSparkAction(
       });
     case 'mac_use_app':
       return Promise.resolve({
-        message: `The agent can use ${action.app} in this chat.`,
+        message: action.pilot
+          ? `Allowed ${action.app} for this Pilot request.`
+          : `The agent can use ${action.app} in this chat.`,
         url: null,
       });
     case 'mac_act':

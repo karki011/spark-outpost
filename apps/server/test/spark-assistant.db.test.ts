@@ -8,7 +8,8 @@ import type { Provider, ProviderTurn } from '../src/providers/provider.ts';
 import { EVERYTHING_AVAILABLE } from '../src/spark-mcp/availability.ts';
 import { sparkToolsFor } from '../src/spark-mcp/server.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
-import { createTestApp, localClient } from './app-support.ts';
+import { createApp } from '../src/api/app.ts';
+import { createTestApp, localClient, testAppOptions } from './app-support.ts';
 import { connectCliProvider, createTestDb, eventually, type TestDb } from './support.ts';
 
 let t: TestDb;
@@ -74,6 +75,45 @@ describe('Ask Spark', () => {
     ]);
     expect(await assistantId()).toBe(id);
     expect((await resolveChatSettings(t.db, id)).provider).toBe('claude');
+  });
+
+  it('starts a local Pilot through the API in a fresh provider session with only Mac tools', async () => {
+    const id = await assistantId();
+    await t.db.query('UPDATE profiles SET mac_control=true WHERE workspace_id=$1', [t.workspaceId]);
+    const app = createApp({ ...testAppOptions(t, { fixedRunProvider: null }), pilotMac: true });
+    const endpoint = '/api/spark-assistant/pilot';
+    const request = { id: randomUUID(), content: 'Open Calculator and read its display' };
+    expect((await api().send('post', endpoint, request)).status).toBe(409);
+    const sent = await localClient(app).send('post', endpoint, request);
+    expect(sent.status).toBe(200);
+    expect(sent.body.conversationId).toBe(id);
+    worker = startWorker({
+      db: t.db,
+      runStore: pgRunStore(t.db),
+      providers: new Map([['codex', recordingProvider('codex')]]),
+      leaseSeconds: 30,
+      pollMs: 20,
+      cancelPollMs: 20,
+    });
+    const turn = await eventually(async () => turns[0]);
+    expect(turn.sparkScope).toMatchObject({
+      runId: sent.body.runId,
+      conversationId: id,
+      readOnly: true,
+      assistant: true,
+      pilot: true,
+    });
+    expect(turn.history).toEqual([]);
+    expect(turn.preamble).toContain('Pilot mode');
+    expect(turn.userMcp).toBeUndefined();
+    expect(turn.session).toBeUndefined();
+    expect(turn.steering).toBeUndefined();
+    expect(turn.mode).toBe('chat');
+    expect(sparkToolsFor(turn.sparkScope!, EVERYTHING_AVAILABLE).map((tool) => tool.name)).toEqual([
+      'spark_mac_apps',
+      'spark_mac_read',
+      'spark_mac_act',
+    ]);
   });
 
   it('runs the turn with the Spark tools a chat gets and its own actions, no repo and no user MCP servers', async () => {

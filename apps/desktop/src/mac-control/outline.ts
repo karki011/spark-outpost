@@ -50,7 +50,7 @@ const MARKS = new Set([
   'AXSplitGroup',
 ]);
 
-const TEXT_ROLES = new Set(['AXStaticText', 'AXHeading']);
+const TEXT_ROLES = new Set(['AXStaticText', 'AXHeading', 'AXTextArea']);
 const DEPTH_INDENT_MAX = 30;
 
 function tierOf(role: string): RowTier {

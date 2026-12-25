@@ -3,6 +3,9 @@ import {
   assistantHistorySchema,
   assistantSettingsViewSchema,
   homeHandoffResultSchema,
+  pilotResponseSchema,
+  type PilotRequest,
+  type PilotResponse,
   usageSummarySchema,
   type AssistantEvent,
   type AssistantIdentityPatch,
@@ -23,6 +26,11 @@ export const assistantKeys = {
 };
 
 export const assistantApi = {
+  pilot: (input: PilotRequest): Promise<PilotResponse> =>
+    request(pilotResponseSchema, '/spark-assistant/pilot', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   settings: (): Promise<AssistantSettingsView> =>
     request(assistantSettingsViewSchema, '/spark-assistant/settings'),
   save: (settings: AssistantSettings): Promise<AssistantSettingsView> =>

@@ -18,6 +18,7 @@ import { openBuilderChat } from '../sparks-page/sparks-route.ts';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { AgentTvHost } from '../crew/AgentTvHost.tsx';
 import { JUMP_TRIES, scrollToAnchor, scrollToChatApproval } from '../crew/scroll-to-anchor.ts';
+import { approvalAnchor } from '../crew/conversation-crew.ts';
 import { turnAnchor } from '../chat/outline/outline-model.ts';
 import { ConversationList } from '../conversations/ConversationList.tsx';
 import { attention, isRunning, rowState } from '../conversations/row-state.ts';
@@ -193,11 +194,13 @@ function ChatShell({ entering }: { entering: boolean }) {
 
   useEffect(
     () =>
-      sparkDesktop()?.onOpenChat((id, runId) => {
+      sparkDesktop()?.onOpenChat((id, runId, pilotApprovalId) => {
+        if (pilotApprovalId) setSettings(null);
         openChat(id);
-        if (runId) scrollToAnchor(turnAnchor(runId), JUMP_TRIES);
+        if (pilotApprovalId) scrollToAnchor(approvalAnchor(pilotApprovalId), JUMP_TRIES);
+        else if (runId) scrollToAnchor(turnAnchor(runId), JUMP_TRIES);
       }),
-    [openChat],
+    [openChat, setSettings],
   );
   useChatRequests(openChat);
   const startDraftChat = useStableCallback((text: string) => queueDraft(startDraft(), text));

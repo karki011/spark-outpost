@@ -194,6 +194,7 @@ export function createVoice(effects: VoiceEffects) {
   const sendPress = () => {
     const event: VoiceEvent = { kind: 'press', ...(held && { holdId: held.token }) };
     if (!effects.sendFocused(event)) effects.sendIsland(event);
+    else if (settings.speakAnswers) effects.sendIsland({ kind: 'speechInterrupted' });
   };
 
   const press = (hold = false) => {

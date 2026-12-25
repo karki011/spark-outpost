@@ -46,12 +46,15 @@ export function macByline(action: SparkAction, agent: string): string | null {
   if (action.action === 'mac_use_app') return `${agent} wants to read and use ${action.app}.`;
   if (action.action === 'mac_act')
     return `${agent} wants to press buttons and menus in ${action.app}.`;
+  if (action.pilot) return `Pilot wants to press a control in ${action.app}.`;
   return `${agent} wants to press something that may send, delete, submit or publish.`;
 }
 
 export function macNote(action: SparkAction): string | null {
   if (!isMac(action)) return null;
   if (action.action === 'mac_use_app') {
+    if (action.pilot)
+      return 'Pilot can read this app for this request only. App content goes to your model provider. Each press needs your approval.';
     return 'What the agent reads in this app goes to the model provider, and Spark treats it as untrusted. Allowing covers this app for the rest of this chat.';
   }
   if (action.action === 'mac_act') {

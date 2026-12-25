@@ -134,3 +134,31 @@ it('drops late ElevenLabs audio after hush and uses native speech if a request f
   output.hush();
   voice.dispose();
 });
+
+it('interrupts speech and Pilot only for a stop from the current listener', async () => {
+  const { voice, emit, island, helper } = await setup();
+  const send = vi.spyOn(helper, 'send');
+  await voice.turnOn();
+  await voice.update({ wakeWord: true });
+  const id = send.mock.calls.find(([m]) => m.op === 'wake')?.[1];
+  expect(id).toBeTruthy();
+  emit({ event: 'wake_stop', id: 'old' });
+  emit({ event: 'wake_question', id, text: 'stop.' });
+  emit({ event: 'wake_stop', id });
+  await voice.update({ wakeWord: false });
+  emit({ event: 'wake_question', id, text: 'Cancel' });
+  expect(island.filter((e) => e.kind === 'wakeStop')).toHaveLength(2);
+  expect(island.filter((e) => e.kind === 'wake')).toHaveLength(0);
+  voice.dispose();
+});
+
+it('cancels queued speech between sentences when a shortcut dictates into a chat', async () => {
+  const { voice, view, island, focused } = await setup({ enabled: true });
+  await voice.start();
+  await voice.update({ speakAnswers: true });
+  view.target = true;
+  voice.press();
+  expect(focused).toEqual([{ kind: 'press' }]);
+  expect(island).toEqual([{ kind: 'speechInterrupted' }]);
+  voice.dispose();
+});

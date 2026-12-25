@@ -58,6 +58,7 @@ export interface RunInput {
   projectMove?: ProjectMove | null;
   chatWorktree?: boolean;
   assistant?: boolean;
+  pilot?: boolean;
   seed?: ChatSeed | null;
   continuesRunId?: string | null;
   modelSwitch?: ModelSwitch | null;
@@ -143,6 +144,7 @@ interface RunRow {
   title_source: string;
   chat_title: string | null;
   assistant: boolean;
+  voice_pilot: boolean;
   assistant_history_from: Date | null;
   continues_run_id: string | null;
 }
@@ -258,7 +260,7 @@ export async function loadRunInput(
             EXISTS (
               SELECT 1 FROM profiles pf
               WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
-            ) AS assistant,
+            ) AS assistant, r.voice_pilot,
             (SELECT pf.assistant_history_from FROM profiles pf
              WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
             ) AS assistant_history_from,
@@ -337,7 +339,7 @@ export async function loadRunInput(
     attachments: turns.attachments,
     provider: row.provider,
     ...agentOf(row),
-    history: turns.history,
+    history: row.voice_pilot ? [] : turns.history,
     settings: settingsOf(row),
     projectRoots: stepRoots(row),
     mode: row.run_mode,
@@ -362,11 +364,12 @@ export async function loadRunInput(
     role: row.run_role,
     askTitle: row.title_source !== 'user',
     userTitle: row.title_source === 'user' ? row.chat_title : null,
-    assistant: row.assistant,
+    assistant: row.assistant || row.voice_pilot,
+    pilot: row.voice_pilot,
     previousMessageId: history.rows.at(-1)?.id ?? null,
     startAs: row.start_as,
     chatWorktree: row.in_chat_worktree,
-    seed,
+    seed: row.voice_pilot ? null : seed,
     continuesRunId: row.continues_run_id,
   };
   const usable = await withUsableModel(db, input);

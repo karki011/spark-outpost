@@ -233,7 +233,7 @@ export interface SparkDesktop {
     pointerMoved?(): void;
     setFocusable(on: boolean): void;
     drag(phase: 'start' | 'lift' | 'move' | 'end', x: number, y: number): void;
-    openChat(id: string | null, runId?: string): void;
+    openChat(id: string | null, runId?: string, pilotApprovalId?: string): void;
     openSettings?(target: IslandSettingsTarget): void;
     setRestSize(size: { width: number; height: number } | null): void;
     ready?(): void;
@@ -268,7 +268,9 @@ export interface SparkDesktop {
     reportSidebar(shown: boolean | null): void;
   };
   lock?: DesktopAppLock;
-  onOpenChat(callback: (id: string, runId: string | null) => void): Unsubscribe;
+  onOpenChat(
+    callback: (id: string, runId: string | null, pilotApprovalId?: string) => void,
+  ): Unsubscribe;
   onOpenSettings?(
     callback: (target: IslandSettingsTarget | 'settings' | 'feedback') => void,
   ): Unsubscribe;

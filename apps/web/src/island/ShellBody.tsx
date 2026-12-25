@@ -1,3 +1,5 @@
+import { PilotControls } from './PilotControls.tsx';
+import { useSpeechSeeds } from '../voice/speech-seed.tsx';
 import { LiveAssistant } from '../meetings/assistant/LiveAssistant.tsx';
 import { useState, type RefObject } from 'react';
 import type { CalendarLine } from '../calendar/island-calendar.ts';
@@ -51,6 +53,7 @@ export interface IslandShellProps {
   calendar: IslandCalendar;
   calendarLine: CalendarLine | null;
   voice: Voice;
+  compactVoice?: boolean;
   speech: SpeechScreenModel | null;
   now: number;
   note: IslandNote | null;
@@ -71,7 +74,7 @@ export interface IslandShellProps {
   announcement: string;
   onDraft: (draft: QuickDraft) => void;
   onTab: (panel: Panel) => void;
-  onOpenChat: (id: string, runId?: string) => void;
+  onOpenChat: (id: string, runId?: string, pilotApprovalId?: string) => void;
   assistantId?: string | null;
   onCloseAssistant?: () => void;
   onOpenMeeting: (id: string) => void;
@@ -86,6 +89,8 @@ export interface IslandShellProps {
 type Direction = 'next' | 'prev' | 'none';
 
 function PanelPane({ panel, props }: { panel: Panel; props: IslandShellProps }) {
+  const { pilot, seed, focusAsk } = useSpeechSeeds();
+  const showPilot = pilot && (seed?.kind === 'pilot' || pilot.active);
   const focusDelay = props.reduced ? 0 : 240;
   switch (panel) {
     case 'home':
@@ -113,18 +118,31 @@ function PanelPane({ panel, props }: { panel: Panel; props: IslandShellProps }) 
       );
     case 'ask':
       return (
-        <AskSpark
-          voice={props.voice}
-          focusDelay={focusDelay}
-          session={props.askSession}
-          links={{
-            reviewable: new Set(
-              [...props.home.cards, ...props.home.aside].map((card) => card.chat.id),
-            ),
-            onReview: props.onReviewChat,
-            onOpenChat: props.onOpenChat,
-          }}
-        />
+        <>
+          {showPilot && (
+            <PilotControls
+              pilot={pilot}
+              close={() => focusAsk?.()}
+              open={props.onOpenChat}
+              compact={!!props.compactVoice}
+            />
+          )}
+          <div hidden={showPilot} className="isl-pilot-host">
+            <AskSpark
+              voice={props.voice}
+              focusDelay={focusDelay}
+              compact={!!props.compactVoice || !!showPilot}
+              session={props.askSession}
+              links={{
+                reviewable: new Set(
+                  [...props.home.cards, ...props.home.aside].map((card) => card.chat.id),
+                ),
+                onReview: props.onReviewChat,
+                onOpenChat: props.onOpenChat,
+              }}
+            />
+          </div>
+        </>
       );
   }
 }
@@ -136,6 +154,7 @@ function RecordingRow({ props }: { props: IslandShellProps }) {
 }
 
 function PanelBody({ panel, props }: { panel: Panel; props: IslandShellProps }) {
+  const speechOnly = props.speech?.keepsPanel ? null : props.speech;
   const [shown, setShown] = useState<{ panel: Panel; direction: Direction }>({
     panel,
     direction: 'none',
@@ -149,10 +168,12 @@ function PanelBody({ panel, props }: { panel: Panel; props: IslandShellProps }) 
       <IslandBar panel={panel} counts={props.counts} actions={props.bar} onTab={props.onTab} />
       <RecordingRow props={props} />
       <div key={panel} className="isl-pane" data-dir={shown.direction}>
-        {props.speech && !props.speech.keepsPanel ? (
-          <div className="isl-panel">
-            <SpeechScreen screen={props.speech} />
-          </div>
+        {speechOnly ? (
+          !props.compactVoice && (
+            <div className="isl-panel">
+              <SpeechScreen screen={speechOnly} />
+            </div>
+          )
         ) : (
           <>
             {props.speech && <SpeechScreen screen={props.speech} />}

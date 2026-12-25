@@ -24,3 +24,7 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.isl-pilot-host:not([hidden]) {
+  display: contents;
+}

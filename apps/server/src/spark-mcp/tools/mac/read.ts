@@ -87,7 +87,13 @@ async function apps(context: SparkToolContext) {
       throw asToolError(error);
     });
   const used = new Set(
-    (await allowedApps(context.deps.db, session.chatId)).map((id) => id.toLowerCase()),
+    (
+      await allowedApps(
+        context.deps.db,
+        context.scope.conversationId!,
+        context.scope.pilot ? session.runId : null,
+      )
+    ).map((id) => id.toLowerCase()),
   );
   auditMac(context, { tool: APPS_TOOL, action: 'apps', app: null, decision: 'mode' });
   return {
@@ -99,7 +105,9 @@ async function apps(context: SparkToolContext) {
       ...(app.refused ? { refused: refusalFor(app) } : {}),
       ...(app.bundleId && used.has(app.bundleId.toLowerCase()) ? { usedInThisChat: true } : {}),
     })),
-    note: 'One app per chat for now. Reading or acting in an app the chat has not used asks the user first, in every mode. Refused apps never work; hand those over to the user.',
+    note: context.scope.pilot
+      ? 'One app for this Pilot request. Ask before use.'
+      : 'One app per chat for now. Reading or acting in an app the chat has not used asks the user first, in every mode. Refused apps never work; hand those over to the user.',
   };
 }
 
@@ -142,6 +150,7 @@ async function read(args: ReadArgs, context: SparkToolContext) {
   const cleared = await clearMacApp(context, app, `Read ${app.name}`);
   if (!cleared.cleared)
     return notCleared(context, READ_TOOL, 'read', app, cleared.decision, cleared.approvalId);
+  if (context.scope.pilot) await macSession(context);
   const page = await session.host
     .request(
       {

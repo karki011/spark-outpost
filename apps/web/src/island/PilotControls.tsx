@@ -1,0 +1,99 @@
+import { useQuery } from '@tanstack/react-query';
+import { pastedSecretKinds, providerName, type RunStatus } from '@spark-outpost/contracts';
+import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { setupApi, setupKey } from '../api/setup.ts';
+import { useConcealed } from '../app-lock/use-app-lock.ts';
+import type { PilotModel } from '../voice/use-pilot.ts';
+import './screen-card.css';
+
+const labels: Record<RunStatus, string> = {
+  queued: 'Starting Pilot…',
+  running: 'Pilot is working',
+  awaiting_approval: 'Pilot needs you',
+  succeeded: 'Pilot finished',
+  cancelled: 'Pilot stopped',
+  failed: 'Pilot stopped with an error',
+  outcome_unknown: 'Check the app before trying again',
+};
+
+export function PilotControls({
+  pilot,
+  open,
+  close,
+  compact,
+}: {
+  pilot: PilotModel;
+  open: (id: string, runId?: string, pilotApprovalId?: string) => void;
+  close: () => void;
+  compact: boolean;
+}) {
+  const concealed = useConcealed();
+  const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
+  const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
+  const provider = assistant.data?.runsOn?.provider;
+  if (concealed || compact) return null;
+  const { content, conversationId, runId, waiting, draft, stopping } = pilot;
+  const reason = !content
+    ? 'Say “Pilot mode” followed by a task for one app.'
+    : content.length > 4000
+      ? 'Try a shorter task.'
+      : pastedSecretKinds(content).length
+        ? 'Try again without any secrets.'
+        : !setup.data?.profile.macControl
+          ? 'Turn on Mac control in Settings to use Pilot.'
+          : !provider
+            ? 'Choose a provider for Ask Spark in Settings.'
+            : null;
+  return (
+    <section className="isl-screen" aria-label="Pilot">
+      <strong role="status">
+        {draft
+          ? 'Pilot · One task'
+          : stopping
+            ? 'Stopping Pilot…'
+            : waiting
+              ? 'Pilot needs you'
+              : labels[pilot.status ?? 'queued']}
+      </strong>
+      {content && (!draft || !pastedSecretKinds(content).length) && <span>{content}</span>}
+      {draft && (
+        <span>
+          {reason ?? (
+            <>
+              Your request, app names and visible text from the approved app go to{' '}
+              {providerName(provider!)}. Review app access and each press in Spark. Voice can stop
+              Pilot but can’t approve.
+            </>
+          )}
+        </span>
+      )}
+      {pilot.answer && <pre>{pilot.answer}</pre>}
+      {pilot.error && <span role="alert">{pilot.error}</span>}
+      <div className="isl-screen-actions">
+        {draft && !reason && (
+          <button type="button" className="isl-btn primary" onClick={pilot.start}>
+            Start Pilot
+          </button>
+        )}
+        {conversationId && runId && (
+          <button
+            type="button"
+            className="isl-btn primary"
+            onClick={() => open(conversationId, runId, pilot.approvalId)}
+          >
+            {waiting ? 'Review in Spark' : 'Open in Spark'}
+          </button>
+        )}
+        {pilot.active ? (
+          <button type="button" className="isl-btn" onClick={pilot.stop} disabled={stopping}>
+            Stop Pilot
+          </button>
+        ) : (
+          <button type="button" className="isl-btn" onClick={close}>
+            {draft ? 'Dismiss' : 'Back to Ask'}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

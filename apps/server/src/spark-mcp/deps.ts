@@ -61,6 +61,7 @@ export interface SparkScope {
   runId: string | null;
   readOnly?: boolean;
   assistant?: boolean;
+  pilot?: boolean;
   customAgent?: boolean;
   testRun?: boolean;
   reviewRun?: boolean;

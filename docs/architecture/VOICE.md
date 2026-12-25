@@ -10,6 +10,12 @@ Island closure, app lock, screen lock, sleep, explicit dictation and meetings su
 
 Optional ElevenLabs speech sends up to 4,000 reply characters to the fixed Flash endpoint. The main process stores the key with Electron safeStorage. It limits responses to 5 MB, cancels on interruption and falls back to native speech on request failure. Input audio stays local. The default remains Apple speech.
 
+### Streaming replies and Pilot
+
+For a spoken Ask request the Island matches the message ID to a top-level run and subscribes to its existing event stream. Play complete sentences serially and drain remaining prose from the saved answer. If a rewrite changes text already spoken, stop. An interruption drops queued speech. Only the end of the whole answer opens the hands-free follow-up window. With ElevenLabs each chunk can be a separate billable request.
+
+[Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
+
 ### Wake detector comparison on Apple M4
 
 Use the existing Silero and Parakeet helper. The early check starts with 1.2 seconds of buffered audio. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.
@@ -177,7 +183,7 @@ Matching runs locally in TypeScript with a subset of Home Assistant's [hassil](h
 ### Answers
 
 - **Every question** goes into **Ask Spark** as text, sent on the same confirm as a typed question, including questions about Spark (who needs me, what's running, spend, pending tickets, a ticket's status); its session looks things up with the Spark tools (`spark_attention`, `spark_tickets` `list`, `read`, `search`). There are no instant answers: they answered from stale local state, so "What's happening? Anything new?" got "Nothing is running right now." The `open` intent's result card is a command, not an answer, and stays.
-- **A spoken question acts as a typed one.** Once the user sends it, what Ask Spark does follows **When Ask Spark acts** (Manual: a card; Act: at once), except that a spoken run gets no Mac control tools (`mac-control/offered.ts`) and never answers an approval card (`ASK_SPARK_REFUSALS.voice` in `spark-mcp/actions/ask-spark-limits.ts`); covered by `ask-spark-acts.db.test.ts`.
+- **A spoken question acts as a typed one.** Once the user sends it, what Ask Spark does follows **When Ask Spark acts** (Manual: a card; Act: at once), except that an ordinary spoken run gets no Mac control tools (`mac-control/offered.ts`) and never answers an approval card (`ASK_SPARK_REFUSALS.voice` in `spark-mcp/actions/ask-spark-limits.ts`); covered by `ask-spark-acts.db.test.ts`.
 
 ## UI flows
 
@@ -433,6 +439,6 @@ Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, th
 
 ## Screen questions in the Island
 
-Enable Screen awareness and Mac control separately. “Spark, look at my screen. Which check failed?” opens a [window request](MAC_CONTROL.md#island-screen-requests) in the Island. Hands-free questions cannot approve it. Use Read text for Accessibility or See window for Apple Vision OCR and a preview. Local vision uses the pinned Qwen3-VL 2B build on loopback Ollama only after a click. Local answers stay silent so a speech service never receives screen data. A 60-second idle timer releases the model. Screen questions are unavailable while recording a meeting.
+Enable Screen awareness and Mac control separately. “Spark, look at my screen. Which check failed?” prepares a [window request](MAC_CONTROL.md#island-screen-requests) in the Island. Click Scout to review it. Hands-free questions cannot approve it. Use Read text for Accessibility or See window for Apple Vision OCR and a preview. Local vision uses the pinned Qwen3-VL 2B build on loopback Ollama only after a click. Local answers stay silent so a speech service never receives screen data. A 60-second idle timer releases the model. Screen questions are unavailable while recording a meeting.
 
 Review text creates a draft for the configured assistant. Inspect it before sending. Sending records the text in Ask Spark and uses spoken-turn restrictions. Window images never go into the assistant conversation. A screen request expires after 90 seconds. Changing the app or window invalidates a pending read or press. Check both disabled and enabled paths with a disposable window before release.

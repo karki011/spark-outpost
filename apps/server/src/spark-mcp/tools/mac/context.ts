@@ -36,6 +36,10 @@ const RUN_REFUSALS: Record<MacRefusedRun, string> = {
 };
 
 export async function macSession(context: SparkToolContext): Promise<MacSession> {
+  if (context.scope.pilot) {
+    context.scope.actions?.signal.throwIfAborted();
+    context.signal?.throwIfAborted();
+  }
   const host = context.deps.mac;
   if (!host)
     throw new MacToolError(
@@ -43,8 +47,11 @@ export async function macSession(context: SparkToolContext): Promise<MacSession>
       'Mac control is only available in the Spark Outpost Mac app.',
     );
   const refused = await macRunRefusal(context.deps.db, context.scope);
+  if (refused && context.scope.pilot)
+    throw new MacToolError(refused, 'Pilot access ended. Stop here.');
   if (refused) throw new MacToolError(refused, RUN_REFUSALS[refused]);
-  return { host, chatId: context.scope.conversationId!, runId: context.scope.runId };
+  const { pilot, runId, conversationId } = context.scope;
+  return { host, chatId: pilot ? runId! : conversationId!, runId };
 }
 
 const HOST_MESSAGES: Partial<Record<MacHostError['code'], string>> = {

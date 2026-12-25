@@ -38,6 +38,12 @@ Accessibility and Screen Recording are granted per app in System Settings → Pr
 3. Agent screenshots are planned for Phase 3. Island’s **See window** checks for Screen Recording separately.
 4. Tools are registered only with the desktop shell and the switch on, so the plain-chat tool budget is unchanged. Without permission, each returns one line saying so.
 
+## Pilot
+
+The local Island recognises “Pilot mode” as a draft. Only **Start Pilot** submits it to `POST /api/spark-assistant/pilot`. The server checks the Mac host, profile switch and provider, refuses busy assistants and duplicate IDs, and creates a top-level voice run in the assistant chat. Migration 0389 marks it with `voice_pilot`. The provider starts fresh without chat history. Only the Mac tools are offered. Ordinary spoken turns have no such access.
+
+First use requires a local card. The grant permits opening, scrolling and reading one app for this request. App content can reach the selected provider. Every press needs a separate local card even in Act. Tool access ends on denial, cancellation, loss of the first lease or after ten minutes. At most ten actions may run. Never inherit an earlier app grant. Results stay on screen. Local screen questions below use a different path.
+
 ## Island screen requests
 
 The Island has a separate, user-operated path in `apps/desktop/src/voice/screen.ts`. Voice, screen awareness and Mac control must be enabled. Spoken requests open a card. They grant no Mac tools to Ask Spark or to any agent. Electron starts `spark-mac-control --screen` once per operation with one JSON line on stdin. The host keeps one pending request for up to 90 seconds. Cancel, expiry and replacement invalidate it.

@@ -140,6 +140,7 @@ export interface AppOptions
       'cloudflareCheck' | 'cloudflareClient' | 'cloudflareSetup' | 'tunnelRunner' | 'cloudflareBoot'
     > {
   terminals: TerminalSessions;
+  pilotMac?: boolean;
   nativeTerminals?: NativeRuntime;
   previews: PreviewServers;
   agentTerminals: AgentTerminals;

@@ -1,5 +1,5 @@
 import { ScreenCard } from './ScreenCard.tsx';
-import { desktopSpeech, useSpeechEvents } from '../voice/speech-bridge.ts';
+import { useSpokenAnswer, type SpokenRequest } from './use-spoken-answer.ts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assistantSpeaker } from '@spark-outpost/contracts';
@@ -24,6 +24,7 @@ import { useSeed, useSpeechSeeds } from '../voice/speech-seed.tsx';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 
 interface AskSparkProps {
+  compact?: boolean;
   voice: Voice;
   focusDelay: number;
   session: AskSession;
@@ -50,7 +51,7 @@ function useCheer(thinking: boolean, latest: string | null): string | null {
   return cheer;
 }
 
-export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
+export function AskSpark({ compact, voice, focusDelay, session, links }: AskSparkProps) {
   const queryClient = useQueryClient();
   const assistant = useAssistant();
   const { history, pages, asks, send, sending, error: askError } = useAsk();
@@ -78,21 +79,22 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const thinking = run?.status === 'queued' || run?.status === 'running';
 
   useEffect(() => {
+    if (compact) return;
     const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), focusDelay);
     return () => clearTimeout(timer);
-  }, [focusDelay]);
+  }, [compact, focusDelay]);
 
   useEffect(() => {
     const conversation = detail?.conversation;
-    if (conversation?.unread && !thinking)
+    if (!compact && conversation?.unread && !thinking)
       void api.markConversationSeen(conversation.id).catch(() => null);
-  }, [detail, thinking]);
+  }, [compact, detail, thinking]);
 
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
     onSuccess: (view) => {
       heard.current = null;
-      setSpokenId(null);
+      setRequest(null);
       keepSettingsReply(queryClient, view);
       void queryClient.invalidateQueries({ queryKey: assistantKeys.history });
       if (view.conversationId) {
@@ -104,8 +106,8 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     },
   });
 
-  const [spokenId, setSpokenId] = useState<string | null>(null);
-  const readId = useRef<string | null>(null);
+  const { focusAsk, speakAnswers } = useSpeechSeeds();
+  const [request, setRequest] = useState<SpokenRequest | null>(null);
   const submit = () => {
     const question = text.trim();
     if (voiceDraft.dictation.active || !question || secrets.blocks(text)) return;
@@ -115,7 +117,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     setReviewing(false);
     heard.current = null;
     const id = send(question, spoken);
-    setSpokenId(spoken ? id : null);
+    setRequest(spoken && !reviewing && speakAnswers ? { key: id, aloud: true } : null);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -124,15 +126,6 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     submit();
   };
 
-  const { speak, focusAsk } = useSpeechSeeds();
-  const automatic = useRef<string | null>(null);
-  const playback = useRef<string | null>(null);
-  useSpeechEvents((event) => {
-    if (event.kind === 'spoken' && event.id === playback.current) {
-      playback.current = null;
-      if (!event.interrupted) void desktopSpeech()?.follow?.();
-    }
-  });
   const seed = useSeed(
     'ask',
     (next) => {
@@ -166,11 +159,10 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
         !secrets.blocks(question)
       ) {
         heard.current = null;
-        automatic.current = send(question, true);
-        setSpokenId(automatic.current);
+        setRequest({ key: send(question, true), seedId: next.id, aloud: !!speakAnswers });
         return;
       }
-      setSpokenId(null);
+      setRequest(null);
       heard.current = null;
       if (next.answer) {
         session.add(next.question, next.answer.text, next.answer.chats);
@@ -189,19 +181,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const speaker = assistantSpeaker(identity);
   const rows = askRows(pages ?? [], session.answers, asks, now);
   const latest = lastExchange(rows);
-  useEffect(() => {
-    if (!latest?.answer || latest.live || latest.key !== spokenId || readId.current === spokenId)
-      return;
-    readId.current = spokenId;
-    const line = plainLine(latest.answer);
-    const speech = desktopSpeech();
-    if (!speech || automatic.current !== spokenId) return speak(line);
-    automatic.current = null;
-    void speech.speak(line).then((id) => {
-      if (id) playback.current = id;
-      else void speech.follow?.();
-    });
-  }, [latest, speak, spokenId]);
+  useSpokenAnswer(request, detail, rows);
   const cheer = useCheer(thinking, latest?.answer ? latest.key : null);
   const step = run?.step ? plainLine(run.step) : null;
   const cards = assistantCards(detail);
@@ -271,7 +251,15 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       />
       <div className="isl-ask-chips" role="group" aria-label="Suggested questions">
         {ASKED_CHIPS.map((chip) => (
-          <button key={chip} type="button" className="isl-chip" onClick={() => send(chip)}>
+          <button
+            key={chip}
+            type="button"
+            className="isl-chip"
+            onClick={() => {
+              setRequest(null);
+              send(chip);
+            }}
+          >
             {chip}
           </button>
         ))}

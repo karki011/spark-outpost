@@ -347,6 +347,7 @@ export const SPEC_GROUPS = {
     'voice-enter-send',
     'voice-focus',
     'voice-models',
+    'voice-pilot',
     'voice-shortcut',
   ],
   phone: [

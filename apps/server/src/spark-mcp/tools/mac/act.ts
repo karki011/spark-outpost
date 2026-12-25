@@ -153,8 +153,22 @@ async function clearAimed(
   aimed: Aimed,
   window: string | null,
 ): Promise<MacClearance> {
-  if (aimed.press === 'floor') return clearMacPress(context, app, aimed.what, window);
+  if (aimed.press === 'floor' || (context.scope.pilot && aimed.target))
+    return clearMacPress(context, app, aimed.what, window);
   return clearMacAct(context, app, aimed.did);
+}
+
+async function pilotStep(context: SparkToolContext): Promise<void> {
+  if (!context.scope.pilot) return;
+  await macSession(context);
+  const step = await context.deps.db.query(
+    `UPDATE runs SET pilot_steps = pilot_steps + 1
+      WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND pilot_steps < 10`,
+    [context.scope.runId],
+  );
+  if (!step.rowCount) throw new MacToolError('pilot_limit', 'Pilot stopped at its action limit.');
+  context.scope.actions?.signal.throwIfAborted();
+  context.signal?.throwIfAborted();
 }
 
 async function open(context: SparkToolContext, session: MacSession, app: MacApp) {
@@ -165,6 +179,7 @@ async function open(context: SparkToolContext, session: MacSession, app: MacApp)
   const did = macActLine({ action: 'open', app: app.name });
   const mode = await clearMacAct(context, app, did);
   if (!mode.cleared) return notCleared(context, TOOL, 'open', app, mode.decision, mode.approvalId);
+  await pilotStep(context);
   const opened = await host(
     session.host.request(
       { op: 'open', chatId: session.chatId, runId: session.runId, bundleId },
@@ -200,6 +215,8 @@ async function act(args: ActArgs, context: SparkToolContext) {
   if (!first.cleared)
     return notCleared(context, TOOL, args.action, app, first.decision, first.approvalId);
   const aimed = await aim(session, app, args, context.signal);
+  if (context.scope.pilot && aimed.target?.state === 'refound')
+    throw new MacToolError('stale_ref', 'Read the app again before pressing this control.');
   const did = redactText(aimed.did);
   if (aimed.press === 'refused') {
     auditMac(context, {
@@ -215,6 +232,7 @@ async function act(args: ActArgs, context: SparkToolContext) {
   const cleared = await clearAimed(context, app, aimed, window);
   if (!cleared.cleared)
     return notCleared(context, TOOL, args.action, app, cleared.decision, cleared.approvalId);
+  await pilotStep(context);
   const decision: MacDecision = cleared.decision;
   await session.host
     .request(

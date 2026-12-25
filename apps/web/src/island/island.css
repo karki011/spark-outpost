@@ -325,6 +325,25 @@
   pointer-events: none;
 }
 
+.isl[data-voice] .isl-glow[data-mood] {
+  --gc: var(--accent);
+  opacity: 0.8;
+  animation: scout-listen 1s ease-in-out infinite alternate;
+}
+.isl[data-voice='request'] .isl-glow[data-mood] {
+  animation-iteration-count: 3;
+}
+@keyframes scout-listen {
+  from {
+    opacity: 0.45;
+    scale: 0.9;
+  }
+  to {
+    opacity: 0.95;
+    scale: 1.1;
+  }
+}
+
 :root[data-wake] .isl-glow[data-mood],
 :root[data-wake] .isl-scout-wrap .isl-glow {
   --gc: var(--accent);
@@ -337,6 +356,7 @@
   opacity: 0.35;
 }
 
+.isl[data-voice] .isl-glow[data-mood='alert'],
 .isl-glow[data-mood='alert'] {
   --gc: var(--warn);
   opacity: 0.55;

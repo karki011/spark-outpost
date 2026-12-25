@@ -31,6 +31,7 @@ import {
   type SpeechResult,
   type SpeechState,
 } from './speech-machine.ts';
+import { pilotInstruction, usePilot } from './use-pilot.ts';
 import type { SpeechSeed, SpeechSeeds } from './speech-seed.tsx';
 
 const CHAT_LIMIT = 200;
@@ -44,6 +45,7 @@ export interface SpeechIslandOptions {
   openPanel(panel: Panel, by?: 'screen'): void;
   replyTo(chat: ConversationSummary): void;
   openChat(id: string): void;
+  compact(): void;
 }
 
 export type ScreenChoice = { label: string; detail: string | null };
@@ -137,7 +139,9 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const queryClient = useQueryClient();
   const lists = useLists(options.chats, options.projects);
   const [state, dispatch] = useReducer(speechReducer, IDLE);
+  const [finished, setFinished] = useState<number | null>(null);
   const [seed, setSeed] = useState<SpeechSeed | null>(null);
+  const pilot = usePilot(seed?.kind === 'pilot' ? seed.request : null, options.compact);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
   const [selected, setSelected] = useState(0);
@@ -199,6 +203,12 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
+    const content = pilotInstruction(result.transcript);
+    if (content !== null) {
+      hand({ kind: 'pilot', id: result.id, request: { id: crypto.randomUUID(), content } });
+      openPanel('ask');
+      return;
+    }
     if (
       latest.current.status?.settings.screenAware &&
       /\b(?:my screen|this window|the screen|on screen|this chart|this error|this fail(?:ed)?|longest bar)\b|^(?:please )?(?:click|tap|press) /i.test(
@@ -235,6 +245,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
       }
       case 'open': {
         if (index === null) {
+          openPanel('ask');
           const found = command.target.picked;
           if (found) speak(`Found ${targetChoice(found).label}. Open it?`);
           return;
@@ -274,7 +285,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     if (given === result.id) {
       const answered = current?.kind === 'ask' && current.answer !== null;
-      if (current?.kind === 'ask' && current.screen) return;
+      if (current?.kind === 'pilot' || (current?.kind === 'ask' && current.screen)) return;
       if (answer.answer === 'yes' && current?.id === result.id && !answered)
         setConfirmed((last) => ({ id: result.id, count: last.count + 1 }));
       return;
@@ -341,7 +352,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
 
   const begin = async (file?: string, holdId?: string) => {
     const { state: now, lists: names, options: opts } = latest.current;
-    if (!speech || now.listen) return;
+    if (!speech || now.listen || pilot.active) return;
     const purpose = nextPurpose(now);
     starts.current += 1;
     const start = starts.current;
@@ -380,10 +391,19 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
       case 'glow':
         document.documentElement.toggleAttribute('data-wake', event.active);
         return;
+      case 'wakeStop':
+        if (pilot.active) pilot.stop();
+        else if (latest.current.seed?.kind === 'pilot') {
+          dispatch({ type: 'close' });
+          setSeed(null);
+        }
+        return;
       case 'wake': {
+        if (pilot.active || (pilot.draft && pilotInstruction(event.text) === null)) return;
         const { state: now, lists: current } = latest.current;
         if (event.meetingId || now.listen || !event.text.trim()) return;
         const command = matchCommand(event.text, current);
+        if (!latest.current.options.panel) latest.current.options.openPanel('ask');
         const result = { id: now.results + 1, transcript: event.text, command };
         dispatch({ type: 'wake', result });
         setSelected(pickedIndex(command));
@@ -446,17 +466,22 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
 
   const seeds: SpeechSeeds = {
     seed,
+    pilot,
     confirmed,
     focusAsk: () => {
       dispatch({ type: 'close' });
       setSeed(null);
       latest.current.options.openPanel('ask');
     },
-    speak,
+    speakAnswers: Boolean(status?.settings.speakAnswers),
+    onPlaybackEnd: setFinished,
   };
 
   return {
     screen,
+    pilot,
     seeds,
+    active: screenNeeded || (seed !== null && finished !== seed.id),
+    screenRequest: seed?.kind === 'ask' && seed.screen,
   };
 }

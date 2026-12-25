@@ -317,6 +317,7 @@ export function createMacControl(options: MacControlOptions): MacControl {
   };
 
   const endRun = (request: Extract<MacHostRequest, { op: 'end_run' }>) => {
+    if (request.runId) chatRefs.delete(request.runId);
     const ending = [...active.values()]
       .filter((entry) =>
         request.runId === null ? entry.chatId === request.chatId : entry.run === request.runId,

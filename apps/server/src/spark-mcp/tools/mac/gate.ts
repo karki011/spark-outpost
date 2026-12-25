@@ -32,6 +32,7 @@ async function appsOfChat(
   conversationId: string,
   action: 'mac_use_app' | 'mac_act',
   statuses: readonly string[],
+  pilotId: string | null = null,
 ): Promise<string[]> {
   const { rows } = await db.query<{ bundle_id: string }>(
     `SELECT DISTINCT a.payload->'sparkAction'->>'bundleId' AS bundle_id
@@ -39,14 +40,19 @@ async function appsOfChat(
      WHERE r.conversation_id = $1 AND a.kind = $2
        AND a.payload->'sparkAction'->>'action' = $3
        AND a.status = ANY($4::text[])
+       AND (($5::uuid IS NULL AND NOT r.voice_pilot) OR (r.voice_pilot AND r.id = $5))
        AND (a.status = 'pending' OR a.decided_by = 'user')`,
-    [conversationId, SPARK_ACTION_KIND, action, statuses],
+    [conversationId, SPARK_ACTION_KIND, action, statuses, pilotId],
   );
   return rows.map((row) => row.bundle_id);
 }
 
-export function allowedApps(db: Queryable, conversationId: string): Promise<string[]> {
-  return appsOfChat(db, conversationId, 'mac_use_app', ['allowed']);
+export function allowedApps(
+  db: Queryable,
+  conversationId: string,
+  pilotId: string | null = null,
+): Promise<string[]> {
+  return appsOfChat(db, conversationId, 'mac_use_app', ['allowed'], pilotId);
 }
 
 function sameId(a: string, b: string): boolean {
@@ -73,9 +79,22 @@ async function waitFor(
   const card = await postCard(context.deps.db, actionRun(context.scope), action, {
     path: 'confirm',
     requested,
+    ...(action.action === 'mac_use_app' && action.pilot
+      ? { confirmName: 'Allow for this request' }
+      : {}),
     observed: [],
   });
+  if (context.scope.pilot) {
+    const { rows } = await context.deps.db.query<{ remaining: number }>(
+      `SELECT (EXTRACT(EPOCH FROM created_at + interval '10 minutes' - now()) * 1000)::integer AS remaining
+       FROM runs WHERE id = $1 AND voice_pilot`,
+      [context.scope.runId],
+    );
+    waitMs = Math.min(waitMs, rows[0]?.remaining ?? 0);
+  }
   const outcome = await cardDecision(context, card.id, waitMs);
+  if (context.scope.pilot && outcome === 'pending' && !context.signal?.aborted)
+    context.scope.actions?.onTimeout?.();
   if (outcome === 'allowed')
     return { cleared: true, decision: 'user_allowed', approvalId: card.id };
   return {
@@ -96,15 +115,29 @@ export async function clearMacApp(
 ): Promise<MacClearance> {
   const conversationId = context.scope.conversationId!;
   const bundleId = app.bundleId ?? app.name;
-  const allowed = await allowedApps(context.deps.db, conversationId);
+  const pilotId = context.scope.pilot ? context.scope.runId : null;
+  const allowed = await allowedApps(context.deps.db, conversationId, pilotId);
   if (allowed.some((id) => sameId(id, bundleId)))
     return { cleared: true, decision: 'allowed_earlier' };
-  await onlyApp(context.deps.db, conversationId, app);
+  if (pilotId) {
+    const claimed = await context.deps.db.query(
+      'UPDATE runs SET pilot_app = $2 WHERE id = $1 AND voice_pilot AND pilot_app IS NULL',
+      [pilotId, bundleId],
+    );
+    if (!claimed.rowCount)
+      throw new MacToolError('one_app_per_chat', 'Pilot can ask to use one app once per request.');
+  } else await onlyApp(context.deps.db, conversationId, app);
   if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
   return waitFor(
     context,
-    { action: 'mac_use_app', app: app.name, bundleId, first: first.slice(0, 300) },
-    RESULT_WAIT_MS,
+    {
+      action: 'mac_use_app',
+      app: app.name,
+      bundleId,
+      first: first.slice(0, 300),
+      ...(pilotId ? { pilot: true } : {}),
+    },
+    pilotId ? context.scope.actions!.timeoutMs : RESULT_WAIT_MS,
     false,
   );
 }
@@ -117,6 +150,7 @@ export async function clearMacAct(
   const { scope, deps } = context;
   const bundleId = app.bundleId ?? app.name;
   if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
+  if (scope.pilot) return { cleared: true, decision: 'allowed_earlier' };
   const facts = await actionFacts(deps.db, scope.runId!, 'mac_act');
   if (actionPath(facts) === 'perform') return { cleared: true, decision: 'mode' };
   const allowed = await appsOfChat(deps.db, scope.conversationId!, 'mac_act', ['allowed']);
@@ -139,6 +173,7 @@ export async function clearMacPress(
   if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
   const action: MacPressAction = {
     action: 'mac_press',
+    ...(context.scope.pilot ? { pilot: true } : {}),
     app: app.name,
     bundleId: app.bundleId ?? app.name,
     what: what.slice(0, 300),
