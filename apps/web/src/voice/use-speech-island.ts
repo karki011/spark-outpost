@@ -31,7 +31,7 @@ import {
   type SpeechResult,
   type SpeechState,
 } from './speech-machine.ts';
-import { pilotInstruction, usePilot } from './use-pilot.ts';
+import { pilotCorrection, pilotInstruction, usePilot } from './use-pilot.ts';
 import type { SpeechSeed, SpeechSeeds } from './speech-seed.tsx';
 
 const CHAT_LIMIT = 200;
@@ -393,18 +393,29 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         return;
       case 'wakeStop':
         if (pilot.active) pilot.stop();
-        else if (latest.current.seed?.kind === 'pilot') {
+        if ((!pilot.active || pilot.replacing) && latest.current.seed?.kind === 'pilot') {
           dispatch({ type: 'close' });
           setSeed(null);
         }
         return;
       case 'wake': {
-        if (pilot.active || (pilot.draft && pilotInstruction(event.text) === null)) return;
         const { state: now, lists: current } = latest.current;
         if (event.meetingId || now.listen || !event.text.trim()) return;
-        const command = matchCommand(event.text, current);
+        let transcript = event.text;
+        if (pilot.active || pilot.draft) {
+          const content = pilotCorrection(event.text);
+          if (content === null) return;
+          if (pilot.active) pilot.stop();
+          if (!content) {
+            dispatch({ type: 'close' });
+            setSeed(null);
+            return;
+          }
+          transcript = `Pilot mode, ${content}`;
+        }
+        const command = matchCommand(transcript, current);
         if (!latest.current.options.panel) latest.current.options.openPanel('ask');
-        const result = { id: now.results + 1, transcript: event.text, command };
+        const result = { id: now.results + 1, transcript, command };
         dispatch({ type: 'wake', result });
         setSelected(pickedIndex(command));
         return void act(result, null, event.handsFree);

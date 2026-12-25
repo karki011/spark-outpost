@@ -55,7 +55,12 @@ export function PilotControls({
               ? 'Pilot needs you'
               : labels[pilot.status ?? 'queued']}
       </strong>
-      {content && (!draft || !pastedSecretKinds(content).length) && <span>{content}</span>}
+      {content && !pastedSecretKinds(content).length && (
+        <span>
+          {pilot.replacing && 'Next request · '}
+          {content}
+        </span>
+      )}
       {draft && (
         <span>
           {reason ?? (
@@ -75,7 +80,7 @@ export function PilotControls({
             Start Pilot
           </button>
         )}
-        {conversationId && runId && (
+        {conversationId && runId && !pilot.replacing && (
           <button
             type="button"
             className="isl-btn primary"

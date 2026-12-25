@@ -5,6 +5,7 @@ import {
   type MacPressAction,
   type MacUseAppAction,
 } from '@spark-outpost/contracts';
+import { expirePendingApprovals } from '../../../persistence/approvals.ts';
 import type { Queryable } from '../../../persistence/db.ts';
 import { actionFacts, actionPath } from '../../actions/action-policy.ts';
 import { actionRun, postCard, RESULT_WAIT_MS } from '../../actions/confirm.ts';
@@ -85,11 +86,15 @@ async function waitFor(
     observed: [],
   });
   if (context.scope.pilot) {
-    const { rows } = await context.deps.db.query<{ remaining: number }>(
-      `SELECT (EXTRACT(EPOCH FROM created_at + interval '10 minutes' - now()) * 1000)::integer AS remaining
+    const { rows } = await context.deps.db.query<{ remaining: number; stopped: boolean }>(
+      `SELECT (EXTRACT(EPOCH FROM created_at + interval '10 minutes' - now()) * 1000)::integer AS remaining, cancel_requested_at IS NOT NULL OR finished_at IS NOT NULL AS stopped
        FROM runs WHERE id = $1 AND voice_pilot`,
       [context.scope.runId],
     );
+    if (rows[0]?.stopped) {
+      await expirePendingApprovals(context.deps.db, context.scope.runId!, 'stop', 'cancelled');
+      throw new MacToolError('cancelled', 'Pilot has stopped.');
+    }
     waitMs = Math.min(waitMs, rows[0]?.remaining ?? 0);
   }
   const outcome = await cardDecision(context, card.id, waitMs);

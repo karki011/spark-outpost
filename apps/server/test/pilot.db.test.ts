@@ -1,3 +1,5 @@
+import { stopRun } from '../src/workflow/stop-run.ts';
+import { getApproval } from '../src/persistence/approvals.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { pilotRequestSchema } from '@spark-outpost/contracts';
@@ -116,6 +118,20 @@ describe('one local Pilot request', () => {
       runId,
     ]);
     expect((await mac.call('spark_mac_apps')).result.isError).toBe(true);
+  });
+
+  it('cancels an unanswered press when the user changes direction', async () => {
+    const runId = await running();
+    await mac.allowFirstUse();
+    const press = mac.call('spark_mac_act', { action: 'press', app: 'Calculator', ref: 'ax_4' });
+    const card = await mac.pending();
+    await stopRun(mac.t.db, runId);
+    expect(await getApproval(mac.t.db, card.id)).toMatchObject({
+      status: 'cancelled',
+      decidedBy: 'stop',
+    });
+    expect((await press).facts.outcome).toBe('declined');
+    expect(mac.fake.ops()).not.toContain('act');
   });
 
   it('rechecks stop after card approval and refuses replay after lease recovery', async () => {

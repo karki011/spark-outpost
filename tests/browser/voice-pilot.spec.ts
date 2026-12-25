@@ -46,7 +46,10 @@ test('Pilot requires a click, collapses on start and stops only the requested ru
   await expect(island).toHaveAttribute('data-view', 'peek');
   await island.getByRole('button', { name: 'Show Pilot progress' }).click();
   await expect(island.getByRole('button', { name: 'Stop Pilot' })).toBeVisible();
+  await emitVoice(page, { kind: 'wake', text: 'Actually, check Clock.', handsFree: true });
+  await expect(island.getByText('Next request · check Clock.')).toBeVisible();
   await emitVoice(page, { kind: 'wakeStop' });
+  await expect(island.getByText('Next request · check Clock.')).toHaveCount(0);
   await expect(island.getByText('Stopping Pilot…')).toBeVisible();
   expect(cancels).toEqual([]);
   release();
@@ -127,4 +130,56 @@ test('Scout recovers a waiting Pilot and opens the exact chat without accepting 
     .poll(() => page.evaluate(() => (window as unknown as { openedChats: string[] }).openedChats))
     .toEqual([conversationId, runId, approvalId]);
   expect(writes).toEqual([]);
+});
+
+test('a correction stops the pending Pilot and only starts the latest task after a new click', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { accessibility: true });
+  const response = await page.request.post('/api/spark-assistant', { data: {} });
+  const { conversationId } = await response.json();
+  const runId = crypto.randomUUID();
+  const messageId = crypto.randomUUID();
+  const db = openTestDb();
+  try {
+    await db.query('UPDATE profiles SET mac_control = true');
+    await db.query(
+      "INSERT INTO messages (id,conversation_id,role,content) VALUES ($1,$2,'user','Read Notes')",
+      [messageId, conversationId],
+    );
+    await db.query(
+      "INSERT INTO runs (id,conversation_id,user_message_id,provider,status,source,voice_pilot,started_at) VALUES ($1,$2,$3,'fake','queued','voice',true,now())",
+      [runId, conversationId, messageId],
+    );
+    await page.route('**/api/runs/*/cancel', async (route) => {
+      expect(route.request().url()).toContain(runId);
+      await db.query("UPDATE runs SET status='cancelled', finished_at=now() WHERE id=$1", [runId]);
+      await route.continue();
+    });
+    const requests: string[] = [];
+    await page.route('**/api/spark-assistant/pilot', async (route) => {
+      requests.push(route.request().postDataJSON().content);
+      await route.fulfill({ json: { conversationId, runId: crypto.randomUUID() } });
+    });
+    await page.goto('/island');
+    const wake = (text: string) => emitVoice(page, { kind: 'wake', text, handsFree: true });
+    await page.getByRole('button', { name: 'Show Pilot progress' }).click();
+    await expect(
+      page.getByRole('region', { name: 'Pilot' }).getByText('Read Notes', { exact: true }),
+    ).toBeVisible();
+    const cancelled = page.waitForResponse((r) => r.url().endsWith('/runs/' + runId + '/cancel'));
+    await wake('Actually, inspect Clock.');
+    expect((await cancelled).ok()).toBe(true);
+    await wake('Instead, read the Calculator display.');
+    await wake('yes');
+    expect(requests).toEqual([]);
+    const show = page.getByRole('button', { name: 'Show Pilot request' });
+    if (await show.isVisible()) await show.click();
+    await expect(page.getByText('read the Calculator display.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Start Pilot' }).click();
+    await expect.poll(() => requests).toEqual(['read the Calculator display.']);
+  } finally {
+    await db.end();
+  }
 });

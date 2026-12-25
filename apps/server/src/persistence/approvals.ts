@@ -459,11 +459,12 @@ export async function expirePendingApprovals(
   db: Queryable,
   runId: string,
   decidedBy: ApprovalDecider,
+  status: 'expired' | 'cancelled' = 'expired',
 ): Promise<number> {
   const { rows } = await db.query<{ id: string }>(
-    `UPDATE approvals SET status = 'expired', decided_by = $2, decided_at = now()
+    `UPDATE approvals SET status = $3, decided_by = $2, decided_at = now()
      WHERE run_id = $1 AND status = 'pending' RETURNING id`,
-    [runId, decidedBy],
+    [runId, decidedBy, status],
   );
   for (const row of rows) await notifyApprovalChanged(db, row.id);
   return rows.length;

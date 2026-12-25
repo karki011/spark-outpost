@@ -35,6 +35,8 @@ With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Click 
 
 Pilot can open, scroll and read one app for this request. Each press asks again. Click **Stop Pilot** to cancel. Results stay on screen.
 
+To change direction, say “Hey Spark, actually, check the stopwatch in Clock instead.” Give the full new task. Spark requests a stop and shows the replacement for review. Click **Start Pilot** again after the first task ends. Previous approvals don’t carry over. Stopping won’t undo actions already taken. Say “Hey Spark, never mind” to cancel without a replacement.
+
 ## Watch, take over and stop
 
 - A panel names the app and the agent's last step.

@@ -15,6 +15,22 @@ export function pilotInstruction(text: string): string | null {
   return match ? text.trim().slice(match[0].length) : null;
 }
 
+export function pilotCorrection(text: string): string | null {
+  const spoken = text.trim().replace(/^(?:hey\s+)?spark[,.:!]?\s+/i, '');
+  if (/^(?:never\s*mind|cancel that|stop pilot|forget it|stop|cancel|wait)[.!?]*$/i.test(spoken))
+    return '';
+  const task = pilotInstruction(spoken);
+  if (task !== null) return task || null;
+  const change =
+    /^(?:actually|instead|change of plans|scratch that|i changed my mind|no[, ]+instead|stop[, ]+instead)[\s,.:!?—-]+(.+)$/i.exec(
+      spoken,
+    );
+  if (!change) return null;
+  const next = change[1]!.trim();
+  if (/^(?:never\s*mind|stop|cancel|cancel that|forget it)[.!?]*$/i.test(next)) return '';
+  return pilotInstruction(next) ?? next;
+}
+
 export type PilotModel = ReturnType<typeof usePilot>;
 
 export function usePilot(request: PilotRequest | null, compact: () => void) {
@@ -46,15 +62,19 @@ export function usePilot(request: PilotRequest | null, compact: () => void) {
   });
   const live = detail?.runs.find((r) => r.pilot && !isTerminalRunStatus(r.status));
   const mine = request && request.id === start.variables?.id;
+  const started = start.data?.runId;
+  const previous = detail?.runs.find((r) => r.id === started);
+  const tracking = started && !previous && cancel.variables === started;
   const run =
     live ?? detail?.runs.find((r) => r.pilot && request && r.userMessageId === request.id);
-  const runId = run?.id ?? (mine ? start.data?.runId : undefined);
+  const runId = run?.id ?? (mine || tracking ? started : undefined);
   const conversationId = run ? id : start.data?.conversationId;
   const active = start.isPending || !!live || (!!runId && !run);
   const draft = !!request && !active && !run;
+  const replacing = active && !!request && !mine && run?.userMessageId !== request.id;
   const approvalId =
     live && detail?.approvals.find((a) => a.runId === live.id && a.status === 'pending')?.id;
-  const waiting = live?.status === 'awaiting_approval' || !!approvalId;
+  const waiting = !replacing && (live?.status === 'awaiting_approval' || !!approvalId);
   const stopping =
     deferredStop || !!live?.cancelRequested || (cancel.isPending && cancel.variables === runId);
   const stop = () => {
@@ -68,6 +88,7 @@ export function usePilot(request: PilotRequest | null, compact: () => void) {
     runId,
     conversationId,
     draft,
+    replacing,
     active,
     waiting,
     approvalId,
@@ -78,12 +99,14 @@ export function usePilot(request: PilotRequest | null, compact: () => void) {
       (mine && draft ? start.error?.message : null) ??
       (active && cancel.variables === runId ? cancel.error?.message : null) ??
       run?.error,
-    content: run
-      ? detail?.messages.find((m) => m.id === run.userMessageId)?.content
-      : request?.content,
-    answer: run
-      ? detail?.messages.findLast((m) => m.runId === run.id && m.role === 'assistant')?.content
-      : undefined,
+    content:
+      run && !replacing
+        ? detail?.messages.find((m) => m.id === run.userMessageId)?.content
+        : request?.content,
+    answer:
+      run && !replacing
+        ? detail?.messages.findLast((m) => m.runId === run.id && m.role === 'assistant')?.content
+        : undefined,
     start: () => {
       if (!draft || !request || pending.current) return;
       pending.current = request.id;
