@@ -265,6 +265,19 @@ describe('what Spark finds in package.json', () => {
     expect((await briefing()).lines).toMatchObject([{ text, source: 'user', paused: false }]);
   });
 
+  it('keeps a newer fact dismissed when the paused line before it is reworded or removed', async () => {
+    for (const change of ['reword', 'remove']) {
+      await manifest('vitest');
+      await choose('add', await found('test'));
+      const [line] = (await briefing()).lines;
+      await manifest('jest');
+      await choose('dismiss', await found('test'));
+      if (change === 'remove') await api.send('delete', `${url()}/lines/${line!.id}`).expect(200);
+      else await edit(line!.id, { text: 'Use --run', section: 'setup', revision: line!.revision });
+      expect((await briefing()).found.map((fact) => fact.kind)).toEqual(['manager']);
+    }
+  });
+
   it('turns a camp lesson kept before briefings into a line, and drops one that changed since', async () => {
     await manifest('vitest');
     const [fact] = await verifyCamp(root);

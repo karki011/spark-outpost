@@ -124,8 +124,13 @@ export async function addLesson(
     conversationId: null,
     messageId: null,
   });
-  if (added.outcome === 'added') await describeLine(db, added.lineId, 'setup', lesson);
-  else if (added.outcome !== 'duplicate') {
+  if (added.outcome === 'added') {
+    await describeLine(db, added.lineId, 'setup', lesson);
+    await db.query('DELETE FROM camp_lessons WHERE project_id = $1 AND kind = $2', [
+      campId,
+      lesson.kind,
+    ]);
+  } else if (added.outcome !== 'duplicate') {
     await db.query('ROLLBACK TO SAVEPOINT replace_lesson');
   }
   await db.query('RELEASE SAVEPOINT replace_lesson');
@@ -137,7 +142,7 @@ async function dismissLessonOf(db: Queryable, campId: string, lineId: string): P
     `INSERT INTO camp_lessons (project_id, kind, fingerprint, kept)
      SELECT project_id, lesson_kind, lesson_fingerprint, false FROM camp_memory_lines
      WHERE id = $1 AND project_id = $2 AND lesson_kind IS NOT NULL
-     ON CONFLICT (project_id, kind) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, kept = false`,
+     ON CONFLICT (project_id, kind) DO NOTHING`,
     [lineId, campId],
   );
 }

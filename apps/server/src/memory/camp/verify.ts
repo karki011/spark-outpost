@@ -145,17 +145,13 @@ interface CampRead {
 
 const outstanding = new Set<CampRead>();
 
-async function freeSlot(path: string, timeout: Promise<never>): Promise<void> {
-  for (;;) {
-    const reads = [...outstanding];
-    if (reads.some((read) => read.path === path && read.signal.aborted)) {
-      throw new CampReadTimeout();
-    }
-    if (reads.length < MAX_OUTSTANDING) return;
-    const running = reads.filter((read) => !read.signal.aborted);
-    if (running.length === 0) throw new CampReadTimeout();
-    await Promise.race([...running.map((read) => read.work), timeout]);
-  }
+function readsInTheWay(path: string): CampRead[] {
+  const reads = [...outstanding];
+  if (reads.some((read) => read.path === path && read.signal.aborted)) throw new CampReadTimeout();
+  if (reads.length < MAX_OUTSTANDING) return [];
+  const running = reads.filter((read) => !read.signal.aborted);
+  if (running.length === 0) throw new CampReadTimeout();
+  return running;
 }
 
 export async function verifyCamp(root: string): Promise<CampLesson[]> {
@@ -170,7 +166,9 @@ export async function verifyCamp(root: string): Promise<CampLesson[]> {
     }, 500);
   });
   try {
-    await freeSlot(path, timeout);
+    for (let waiting = readsInTheWay(path); waiting.length > 0; waiting = readsInTheWay(path)) {
+      await Promise.race([...waiting.map((read) => read.work), timeout]);
+    }
     const read: CampRead = {
       path,
       signal: controller.signal,
