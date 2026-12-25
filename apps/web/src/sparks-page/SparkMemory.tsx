@@ -27,7 +27,7 @@ function addProblem(answer: AddSparkMemoryResponse, name: string): string | null
   if (outcome === 'duplicate') return `${name} already remembers this.`;
   if (outcome === 'full') return `${name}’s memory is full. Remove or shorten a line first.`;
   if (outcome === 'secret') return SECRET_LINE;
-  return lineProblemWords(reason === 'renamed' || reason === 'missing' ? null : reason);
+  return lineProblemWords(reason);
 }
 
 function meterWords(view: SparkMemoryView): string {

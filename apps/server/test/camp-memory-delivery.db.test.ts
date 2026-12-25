@@ -157,3 +157,17 @@ it('saves “for this camp, remember …” from a chat in one camp and nothing 
   expect(await say(both, 'For this project, remember tabs')).toBe('refused');
   expect((await t.db.query('SELECT 1 FROM about_me_lines')).rows).toEqual([]);
 });
+
+it('saves nothing when the chat left that one camp after the command was read', async () => {
+  const save = (conversationId: string) =>
+    applyMemoryCommand(t.db, t.workspaceId, {
+      operationId: randomUUID(),
+      target: { kind: 'camp', campId: storefront, expectedName: 'Storefront', section: 'know' },
+      text: 'Use tabs',
+      origin: { conversationId },
+    });
+  for (const chat of [await chatIn(storefront, atlas), await chatIn(atlas), await chatIn()]) {
+    expect(await save(chat)).toMatchObject({ outcome: 'target_mismatch', reason: 'no_camp' });
+  }
+  expect(await save(await chatIn(storefront))).toMatchObject({ outcome: 'added' });
+});

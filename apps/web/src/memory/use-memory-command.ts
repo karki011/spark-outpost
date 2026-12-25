@@ -26,6 +26,7 @@ import {
   FORGOTTEN_LINE,
   SECRET_LINE,
   SPARK_GONE,
+  rejectionWords,
   destinationHint,
   lineProblemWords,
 } from './memory-words.ts';
@@ -182,9 +183,10 @@ export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands 
     });
     if (result.outcome === 'added' || result.outcome === 'duplicate') onSaved(submitted);
     if (result.outcome === 'secret') return refused(SECRET_LINE);
-    if (result.outcome === 'invalid') return refused(lineProblemWords(invalidReason(result)));
+    if (result.outcome === 'invalid') return refused(lineProblemWords(result.reason));
     if (result.outcome === 'forgotten') return refused(FORGOTTEN_LINE, true);
     if (result.outcome !== 'target_mismatch') return { kind: 'receipt', result };
+    if (result.reason === 'no_camp') return refused(rejectionWords('no_camp'));
     const target = renamedTarget(result.target, attempt.target);
     if (!target || target.kind === 'about_me') {
       return refused(attempt.target.kind === 'camp' ? CAMP_GONE : SPARK_GONE);
@@ -273,9 +275,4 @@ export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands 
     saveTo,
     again,
   };
-}
-
-function invalidReason(result: MemoryCommandResult) {
-  const { reason } = result;
-  return reason === 'renamed' || reason === 'missing' ? null : reason;
 }

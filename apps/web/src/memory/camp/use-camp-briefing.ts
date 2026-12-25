@@ -19,6 +19,7 @@ export function useKeepBriefing(campId: string): (view: CampBriefing) => void {
   return (view) => {
     void queryClient.cancelQueries({ queryKey: campBriefingKey(campId) });
     queryClient.setQueryData(campBriefingKey(campId), view);
+    void queryClient.invalidateQueries({ queryKey: campBriefingKey(campId) });
     void queryClient.invalidateQueries({ queryKey: campListKey });
   };
 }

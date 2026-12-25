@@ -48,11 +48,11 @@ export function previewText(lines: readonly { section: CampSection; text: string
 }
 
 export function addProblem({ result }: AddCampMemoryResponse): string | null {
-  const { outcome, reason } = result;
+  const { outcome } = result;
   if (outcome === 'added' || outcome === 'duplicate') return null;
   if (outcome === 'full') return FULL;
   if (outcome === 'secret') return SECRET_LINE;
-  return lineProblemWords(reason === 'renamed' || reason === 'missing' ? null : reason);
+  return lineProblemWords(result.reason);
 }
 
 export function editProblem(answer: EditCampMemoryResponse, lineId: string): string | null {

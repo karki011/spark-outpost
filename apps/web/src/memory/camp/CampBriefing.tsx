@@ -12,10 +12,18 @@ import { BackIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { showCampBriefing } from '../memory-route.ts';
-import { BriefingAdd } from './BriefingAdd.tsx';
+import { BriefingAdd, type SavedLines } from './BriefingAdd.tsx';
 import { BriefingPart, sentenceId } from './BriefingPart.tsx';
 import { CampSwitch } from './CampSwitch.tsx';
 import { useBriefingChange, useCampBriefing } from './use-camp-briefing.ts';
+
+function savedWords({ added, known }: SavedLines): string {
+  const parts = [
+    ...(added > 0 ? [`Added ${countLabel(added, 'line')}`] : []),
+    ...(known > 0 ? [`${countLabel(known, 'line')} already in this briefing`] : []),
+  ];
+  return parts.join(', ');
+}
 
 const backToMemory = () => showCampBriefing(null);
 
@@ -114,8 +122,8 @@ function Document({ view }: { view: CampBriefingView }) {
       <BriefingAdd
         view={view}
         fieldId={addId}
-        onAdded={(count) => {
-          setSaid(`Added ${countLabel(count, 'line')}`);
+        onSaved={(saved) => {
+          setSaid(savedWords(saved));
           document.getElementById(addId)?.focus();
         }}
       />

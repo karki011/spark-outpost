@@ -81,6 +81,7 @@ export function LineEditor({ campId, lineId, maxLength, onSaved, onCancel }: Lin
       onSubmit={submit}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (event.nativeEvent.isComposing) return;
         event.stopPropagation();
         onCancel();
       }}

@@ -64,6 +64,7 @@ export type MemoryOutcome = z.infer<typeof memoryOutcomeSchema>;
 
 export const memoryReasonSchema = z.enum([
   'renamed',
+  'no_camp',
   'missing',
   ...memoryLineProblemSchema.options,
 ]);

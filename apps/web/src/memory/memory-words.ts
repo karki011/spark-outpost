@@ -3,6 +3,7 @@ import {
   type MemoryCommandRejection,
   type MemoryDestination,
   type MemoryLineProblem,
+  type MemoryReason,
   type ParsedMemoryCommand,
 } from '@spark-outpost/contracts';
 
@@ -20,8 +21,9 @@ const PROBLEMS: Record<MemoryLineProblem, string> = {
   heading: 'A line can’t start with #.',
 };
 
-export function lineProblemWords(problem: MemoryLineProblem | null): string {
-  return problem ? PROBLEMS[problem] : 'That line can’t be saved.';
+export function lineProblemWords(reason: MemoryReason | null): string {
+  const aboutTarget = reason === 'renamed' || reason === 'missing' || reason === 'no_camp';
+  return reason === null || aboutTarget ? 'That line can’t be saved.' : PROBLEMS[reason];
 }
 
 const REJECTIONS: Record<MemoryCommandRejection, string> = {

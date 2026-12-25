@@ -28,7 +28,12 @@ export interface TypedLine {
   text: string;
   section: CampSection;
   problem: string | null;
+  blocked: boolean;
   tooLong: boolean;
+}
+
+function own<Value>(values: Record<string, Value>, key: string): Value | null {
+  return Object.hasOwn(values, key) ? (values[key] ?? null) : null;
 }
 
 export function typedLines(draft: AddDraft): TypedLine[] {
@@ -38,8 +43,9 @@ export function typedLines(draft: AddDraft): TypedLine[] {
     return {
       key,
       text,
-      section: draft.sections[key] ?? campSectionFor(text),
-      problem: problem ? lineProblemWords(problem) : (draft.problems[key] ?? null),
+      section: own(draft.sections, key) ?? campSectionFor(text),
+      problem: problem ? lineProblemWords(problem) : own(draft.problems, key),
+      blocked: problem !== null,
       tooLong: problem === 'too_long',
     };
   });
@@ -73,17 +79,35 @@ function packed(pieces: readonly string[], max: number): string[] {
   return parts;
 }
 
+function chopped(word: string, max: number): string[] {
+  const pieces: string[] = [];
+  let rest = word;
+  while (rest.length > max) {
+    const end = /[\uD800-\uDBFF]/.test(rest[max - 1]!) ? max - 1 : max;
+    pieces.push(rest.slice(0, end));
+    rest = rest.slice(end);
+  }
+  return [...pieces, rest];
+}
+
 export function splitText(text: string, max: number): string[] {
   const sentences = text.split(/(?<=[.!?;])\s+/);
   const pieces = sentences.flatMap((sentence) =>
-    sentence.length <= max ? [sentence] : packed(sentence.split(/\s+/), max),
+    sentence.length <= max
+      ? [sentence]
+      : packed(
+          sentence.split(/\s+/).flatMap((word) => chopped(word, max)),
+          max,
+        ),
   );
   return packed(pieces, max);
 }
 
 export function withSplitLine(draft: AddDraft, line: TypedLine, max: number): AddDraft {
   const parts = splitText(line.text, max);
-  const sections = { ...draft.sections };
-  for (const part of parts) sections[memoryLineKey(part)] = line.section;
+  const chosen = parts
+    .flatMap((part) => aboutMeRows(part))
+    .map((row) => [memoryLineKey(row), line.section]);
+  const sections = Object.fromEntries([...Object.entries(draft.sections), ...chosen]);
   return { ...draft, sections, text: replaceRow(draft.text, line.key, parts) };
 }

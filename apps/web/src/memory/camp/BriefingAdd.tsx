@@ -37,13 +37,18 @@ function forgetOperation(draft: AddDraft, line: TypedLine): AddDraft {
   return { ...draft, operations };
 }
 
+export interface SavedLines {
+  added: number;
+  known: number;
+}
+
 interface BriefingAddProps {
   view: CampBriefing;
   fieldId: string;
-  onAdded: (lines: number) => void;
+  onSaved: (lines: SavedLines) => void;
 }
 
-export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
+export function BriefingAdd({ view, fieldId, onSaved }: BriefingAddProps) {
   const hintId = useId();
   const errorId = useId();
   const { campId, lineMaxLength } = view;
@@ -51,11 +56,11 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
   const keepView = useKeepBriefing(campId);
   const draft = kept ?? EMPTY_DRAFT;
   const lines = typedLines(draft);
-  const ready = lines.filter((line) => line.problem === null);
+  const ready = lines.filter((line) => !line.blocked);
 
   const add = useMutation({
     mutationFn: async (sent: readonly Sent[]) => {
-      let added = 0;
+      const saved: SavedLines = { added: 0, known: 0 };
       for (const line of sent) {
         const { operationId, section, text } = line;
         try {
@@ -68,7 +73,8 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
             const problems = { ...now.problems, [line.key]: problem };
             return forgetOperation({ ...now, problems }, line);
           });
-          if (problem === null) added += 1;
+          if (answer.result.outcome === 'added') saved.added += 1;
+          if (answer.result.outcome === 'duplicate') saved.known += 1;
         } catch (error) {
           const words = error instanceof Error ? error.message : 'Something went wrong.';
           keepDraft((now) => {
@@ -79,10 +85,10 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
           break;
         }
       }
-      return added;
+      return saved;
     },
-    onSuccess: (added) => {
-      if (added > 0) onAdded(added);
+    onSuccess: (saved) => {
+      if (saved.added + saved.known > 0) onSaved(saved);
     },
   });
 
@@ -95,7 +101,7 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
     const operations = Object.fromEntries(
       sent.map((line) => [operationKey(line), line.operationId]),
     );
-    keepDraft((now) => now && { ...now, error: null, operations });
+    keepDraft((now) => now && { ...now, problems: {}, error: null, operations });
     add.mutate(sent);
   };
   const type = (text: string) =>
@@ -123,6 +129,7 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
         aria-describedby={draft.error ? `${hintId} ${errorId}` : hintId}
         onChange={(event) => type(event.target.value)}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
           if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
           event.preventDefault();
           submit();
@@ -135,6 +142,7 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
               <SectionPicker
                 label={`Part for “${line.text.slice(0, 60)}”`}
                 value={line.section}
+                disabled={add.isPending}
                 onChange={(section) =>
                   keepDraft(
                     (now) => now && { ...now, sections: { ...now.sections, [line.key]: section } },
@@ -154,6 +162,7 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
                 <button
                   type="button"
                   className="btn line sm"
+                  disabled={add.isPending}
                   onClick={() => keepDraft((now) => now && withSplitLine(now, line, lineMaxLength))}
                 >
                   Split it

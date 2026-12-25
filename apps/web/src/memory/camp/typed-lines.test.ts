@@ -37,6 +37,28 @@ describe('pasted lines', () => {
     expect(typedLines(split).some((line) => line.tooLong)).toBe(false);
   });
 
+  it('splits a word longer than a line and keeps the part of a piece that starts like a list', () => {
+    const [word] = typedLines(draft('界'.repeat(201)));
+    expect(typedLines(withSplitLine(draft('界'.repeat(201)), word!, 200))).toHaveLength(2);
+    const typed = draft(`${'Push to production now. '.repeat(4)}- directly, always`);
+    const [row] = typedLines(typed);
+    const split = typedLines(withSplitLine(typed, { ...row!, section: 'never' }, 95));
+    expect(split.map((line) => line.section)).toEqual(['never', 'never']);
+  });
+
+  it('reads a line named like a built-in property as any other', () => {
+    const lines = typedLines(draft('constructor\n__proto__'));
+    expect(lines.map(({ section, problem }) => [section, problem])).toEqual([
+      ['know', null],
+      ['know', null],
+    ]);
+  });
+
+  it('lets a line the server refused be sent again', () => {
+    const [line] = typedLines({ ...draft('One'), problems: { one: 'Full' } });
+    expect(line).toMatchObject({ problem: 'Full', blocked: false });
+  });
+
   it('keeps every piece of a split line in the part the user chose', () => {
     const typed = draft('Push directly to production. '.repeat(9));
     const [row] = typedLines(typed);

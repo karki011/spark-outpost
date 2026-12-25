@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -49,7 +49,7 @@ const choose = (action: string, { kind, fingerprint }: { kind: string; fingerpri
 
 beforeEach(async () => {
   t = await createTestDb();
-  root = await mkdtemp(join(tmpdir(), 'camp-briefing-'));
+  root = await realpath(await mkdtemp(join(tmpdir(), 'camp-briefing-')));
   camp = randomUUID();
   await t.db.query(
     "INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'Storefront', $3)",
@@ -160,6 +160,24 @@ describe('what the user writes', () => {
       'undone',
     );
     expect((await briefing()).lines).toEqual([]);
+  });
+
+  it('joins the briefing of a camp already at that folder when a removal is undone', async () => {
+    await add('Prices are in cents');
+    const moved = (await add('Refunds are slow')).result;
+    const removed = await removeProject(t.db, t.workspaceId, camp);
+    camp = randomUUID();
+    await t.db.query(
+      "INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'Again', $3)",
+      [camp, t.workspaceId, removed.project.rootPath],
+    );
+    await add('Prices are in cents');
+    await restoreProject(t.db, t.workspaceId, removed);
+    const texts = async () => (await briefing()).lines.map((line) => line.text);
+    expect(await texts()).toEqual(['Prices are in cents', 'Refunds are slow']);
+    const undone = await undoMemoryCommand(t.db, t.workspaceId, moved.operationId);
+    expect(undone?.outcome).toBe('undone');
+    expect(await texts()).toEqual(['Prices are in cents']);
   });
 
   it('answers 404 for a camp or line that is not there', async () => {

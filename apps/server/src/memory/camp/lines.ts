@@ -45,6 +45,19 @@ async function heldCampName(db: Queryable, workspaceId: string, campId: string) 
   return rows[0]?.name ?? null;
 }
 
+async function chatIsOnlyIn(
+  db: Queryable,
+  workspaceId: string,
+  conversationId: string,
+  campId: string,
+): Promise<boolean> {
+  await db.query('SELECT 1 FROM conversations WHERE id = $1 FOR UPDATE', [conversationId]);
+  await db.query('SELECT 1 FROM conversation_projects WHERE conversation_id = $1 FOR SHARE', [
+    conversationId,
+  ]);
+  return (await chatCamp(db, workspaceId, conversationId))?.id === campId;
+}
+
 async function describeLine(
   db: Queryable,
   lineId: string,
@@ -74,6 +87,11 @@ export async function saveForCamp(
   const target: MemoryDestination = { kind: 'camp', campId, name };
   if (expectedName !== null && expectedName !== name) {
     return { ...none, target, outcome: 'target_mismatch', reason: 'renamed' };
+  }
+  const { conversationId } = line;
+  if (conversationId && !(await chatIsOnlyIn(db, workspaceId, conversationId, campId))) {
+    const nowhere: MemoryDestination = { kind: 'camp', campId: null, name: null };
+    return { ...none, target: nowhere, outcome: 'target_mismatch', reason: 'no_camp' };
   }
   const added = await addLineTo(db, campLines(workspaceId, campId), line);
   if (added.outcome === 'added') {
