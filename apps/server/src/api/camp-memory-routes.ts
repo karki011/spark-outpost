@@ -87,7 +87,12 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
     if (!camp) return;
     const choice = parseBody(campFoundChoiceSchema, req);
     try {
-      if ((await chooseFound(db, workspaceId, camp, choice)) === 'full') {
+      const chosen = await chooseFound(db, workspaceId, camp, choice);
+      if (chosen === 'missing') {
+        gone(res, CAMP_GONE);
+        return;
+      }
+      if (chosen === 'full') {
         res.status(409).json({ error: 'This briefing is full. Remove or shorten a line first.' });
         return;
       }

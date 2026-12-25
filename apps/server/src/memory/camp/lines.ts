@@ -92,8 +92,10 @@ export async function addLesson(
   workspaceId: string,
   campId: string,
   lesson: CampLesson,
-): Promise<LineAdd> {
+): Promise<LineAdd | { outcome: 'missing' }> {
   const owner = campLines(workspaceId, campId);
+  if ((await heldCampName(db, workspaceId, campId)) === null) return { outcome: 'missing' };
+  await db.query('SAVEPOINT replace_lesson');
   await db.query('DELETE FROM camp_memory_lines WHERE project_id = $1 AND lesson_kind = $2', [
     campId,
     lesson.kind,
@@ -105,6 +107,10 @@ export async function addLesson(
     messageId: null,
   });
   if (added.outcome === 'added') await describeLine(db, added.lineId, 'setup', lesson);
+  else if (added.outcome !== 'duplicate') {
+    await db.query('ROLLBACK TO SAVEPOINT replace_lesson');
+  }
+  await db.query('RELEASE SAVEPOINT replace_lesson');
   return added;
 }
 
@@ -120,6 +126,7 @@ export async function editCampLine(
   const { rows } = await db.query<{ revision: number }>(
     `UPDATE camp_memory_lines
      SET section = $2, revision = $3 + 1, updated_at = now(),
+       source = CASE WHEN $4 AND lesson_kind IS NOT NULL THEN 'user' ELSE source END,
        lesson_kind = CASE WHEN $4 THEN NULL ELSE lesson_kind END,
        lesson_fingerprint = CASE WHEN $4 THEN NULL ELSE lesson_fingerprint END
      WHERE id = $1 AND ($4 OR section <> $2) RETURNING revision`,

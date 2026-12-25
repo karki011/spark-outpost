@@ -125,7 +125,7 @@ test('a fact from package.json is told only after Add, and pauses when the file 
   await page.getByRole('button', { name: 'storefront, 1 line' }).click();
   await expect(sentence(page, /test script/)).toContainText('Paused');
   await sentence(page, /test script/).click();
-  await expect(page.getByText('agents are no longer told this')).toBeVisible();
+  await expect(page.getByText('package.json no longer says this')).toBeVisible();
   await shoot(page, 'paused');
 });
 

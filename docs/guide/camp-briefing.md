@@ -32,10 +32,10 @@ A chat in several camps, or in none, saves nothing.
 
 Spark reads the package manager and script names in the camp's root `package.json`, without running anything. Agents are told one only after you select **Add**. **Dismiss** hides it until it changes.
 
-| You see      | Meaning                                                   |
-| ------------ | --------------------------------------------------------- |
-| **Paused**   | `package.json` changed, so agents are no longer told this |
-| **Not sent** | The sentence looks like a password or key                 |
+| You see      | Meaning                                                                          |
+| ------------ | -------------------------------------------------------------------------------- |
+| **Paused**   | `package.json` no longer says this, or could not be read, so agents are not told |
+| **Not sent** | The sentence looks like a password or key                                        |
 
 | Limit     | Size             |
 | --------- | ---------------- |

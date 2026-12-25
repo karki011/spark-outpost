@@ -37,7 +37,7 @@ ALTER TABLE memory_operations DROP CONSTRAINT memory_operations_target_kind_chec
 ALTER TABLE memory_operations
   ADD CONSTRAINT memory_operations_target_kind_check
     CHECK (target_kind IN ('spark', 'about_me', 'camp')),
-  ADD COLUMN project_id uuid REFERENCES projects (id) ON DELETE SET NULL,
+  ADD COLUMN project_id uuid,
   ADD COLUMN project_name text;
 
 CREATE INDEX memory_operations_project_idx

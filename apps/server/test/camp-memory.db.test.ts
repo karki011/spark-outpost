@@ -10,6 +10,7 @@ import {
   editCampMemoryResponseSchema,
   type CampSection,
 } from '@spark-outpost/contracts';
+import { chooseFound } from '../src/memory/camp/briefing.ts';
 import { sweepRemovedCampLines } from '../src/memory/camp/removed.ts';
 import { verifyCamp } from '../src/memory/camp/verify.ts';
 import { undoMemoryCommand } from '../src/memory/command.ts';
@@ -148,6 +149,19 @@ describe('what the user writes', () => {
     expect((await t.db.query('SELECT 1 FROM camp_memory_lines')).rows).toEqual([]);
   });
 
+  it('can still undo a chat’s save after the camp was removed and restored', async () => {
+    const saved = (await add('Prices are in cents')).result;
+    const removed = await removeProject(t.db, t.workspaceId, camp);
+    expect((await undoMemoryCommand(t.db, t.workspaceId, saved.operationId))?.outcome).toBe(
+      'changed',
+    );
+    await restoreProject(t.db, t.workspaceId, removed);
+    expect((await undoMemoryCommand(t.db, t.workspaceId, saved.operationId))?.outcome).toBe(
+      'undone',
+    );
+    expect((await briefing()).lines).toEqual([]);
+  });
+
   it('answers 404 for a camp or line that is not there', async () => {
     await api.get(`/api/memory/camps/${randomUUID()}`).expect(404);
     const { lineId } = (await add('Prices are in cents')).result;
@@ -175,6 +189,32 @@ describe('what Spark finds in package.json', () => {
     expect((await briefing()).lines).toMatchObject([{ paused: true }]);
   });
 
+  it('keeps the old fact when a longer one does not fit', async () => {
+    const manager = (name: string) =>
+      writeFile(join(root, 'package.json'), JSON.stringify({ packageManager: `${name}@10.0.0` }));
+    await manager('npm');
+    await choose('add', await found('manager'));
+    const used = (await briefing()).usedChars;
+    for (let index = 0; index < 7; index += 1) await add(`${index}${'a'.repeat(199)}`);
+    await add('b'.repeat(1500 - 1400 - used));
+    expect((await briefing()).usedChars).toBe(1500);
+    await manager('pnpm');
+    await choose('add', await found('manager')).then((reply) => expect(reply.status).toBe(409));
+    expect((await briefing()).lines).toContainEqual(
+      expect.objectContaining({ text: 'This camp uses npm for dependencies', paused: true }),
+    );
+  });
+
+  it('adds nothing for a camp removed in the meantime', async () => {
+    await manifest('vitest');
+    const fact = await found('manager');
+    await removeProject(t.db, t.workspaceId, camp);
+    const gone = { id: camp, name: 'Storefront', root_path: root };
+    const choice = { action: 'add' as const, kind: fact.kind, fingerprint: fact.fingerprint };
+    expect(await chooseFound(t.db, t.workspaceId, gone, choice)).toBe('missing');
+    expect((await t.db.query('SELECT 1 FROM camp_memory_lines')).rows).toEqual([]);
+  });
+
   it('does not offer a dismissed or removed fact again until it changes', async () => {
     await manifest('vitest');
     await choose('dismiss', await found('manager'));
@@ -193,7 +233,7 @@ describe('what Spark finds in package.json', () => {
     const text = 'Add --run to pnpm test';
     await edit(line!.id, { text, section: 'setup', revision: line!.revision });
     await manifest('jest');
-    expect((await briefing()).lines).toMatchObject([{ text, paused: false }]);
+    expect((await briefing()).lines).toMatchObject([{ text, source: 'user', paused: false }]);
   });
 
   it('turns a camp lesson kept before briefings into a line once it is verified', async () => {

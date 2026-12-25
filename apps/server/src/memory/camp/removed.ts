@@ -16,6 +16,10 @@ export async function returnCampLines(
        AND ($2 = $3 OR NOT EXISTS (SELECT 1 FROM camp_memory_lines WHERE project_id = $3))`,
     [workspaceId, removedId, campId],
   );
+  await db.query(
+    'UPDATE memory_operations SET project_id = $3 WHERE workspace_id = $1 AND project_id = $2',
+    [workspaceId, removedId, campId],
+  );
 }
 
 export async function sweepRemovedCampLines(db: Queryable): Promise<void> {

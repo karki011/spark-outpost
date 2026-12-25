@@ -64,7 +64,7 @@ export function BriefingAdd({ view, fieldId, onAdded }: BriefingAddProps) {
           const problem = addProblem(answer);
           keepDraft((now) => {
             if (!now) return now;
-            if (problem === null) return withoutLine(now, line.key);
+            if (problem === null) return withoutLine(forgetOperation(now, line), line.key);
             const problems = { ...now.problems, [line.key]: problem };
             return forgetOperation({ ...now, problems }, line);
           });

@@ -82,5 +82,8 @@ export function splitText(text: string, max: number): string[] {
 }
 
 export function withSplitLine(draft: AddDraft, line: TypedLine, max: number): AddDraft {
-  return { ...draft, text: replaceRow(draft.text, line.key, splitText(line.text, max)) };
+  const parts = splitText(line.text, max);
+  const sections = { ...draft.sections };
+  for (const part of parts) sections[memoryLineKey(part)] = line.section;
+  return { ...draft, sections, text: replaceRow(draft.text, line.key, parts) };
 }

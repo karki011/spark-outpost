@@ -91,6 +91,7 @@ export async function adoptKeptLessons(db: Db, workspaceId: string, camp: Camp):
       const fact = facts.find((entry) => entry.kind === kind && entry.fingerprint === fingerprint);
       if (!kept || !fact) continue;
       const added = await addLesson(client, workspaceId, camp.id, fact);
+      if (added.outcome === 'missing') return;
       if (added.outcome === 'full') continue;
       await client.query('DELETE FROM camp_lessons WHERE project_id = $1 AND kind = $2', [
         camp.id,
@@ -181,7 +182,7 @@ export async function campBriefing(
       conversationTitle: row.conversation_title,
       revision: row.revision,
       held: looksSecret(row.body),
-      paused: facts !== null && !verifiedBy(row, facts),
+      paused: !verifiedBy(row, facts ?? []),
       createdAt: row.created_at.toISOString(),
     })),
     found: (facts ?? []).filter((fact) => !settled(fact)),
@@ -198,15 +199,16 @@ export async function chooseFound(
   workspaceId: string,
   camp: Camp,
   { action, kind, fingerprint }: CampFoundChoice,
-): Promise<'done' | 'full'> {
+): Promise<'done' | 'full' | 'missing'> {
   const facts = await verifyCamp(camp.root_path);
   const fact = facts.find((entry) => entry.kind === kind && entry.fingerprint === fingerprint);
   if (!fact) throw new CampFactChanged();
   return withTransaction(db, async (client) => {
     await lockLines(client, campLines(workspaceId, camp.id));
+    if (!(await findCamp(client, workspaceId, camp.id))) return 'missing';
     if (action === 'add') {
       const added = await addLesson(client, workspaceId, camp.id, fact);
-      return added.outcome === 'full' ? 'full' : 'done';
+      return added.outcome === 'full' || added.outcome === 'missing' ? added.outcome : 'done';
     }
     await client.query(
       `INSERT INTO camp_lessons (project_id, kind, fingerprint, kept) VALUES ($1, $2, $3, false)

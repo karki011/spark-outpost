@@ -38,7 +38,8 @@ function NotSent({ line }: { line: CampMemoryLine }) {
     <p className="cb-warn">
       <WarnIcon />
       <span>
-        <b>Paused.</b> package.json changed, so agents are no longer told this.
+        <b>Paused.</b> package.json no longer says this, or could not be read, so agents are not
+        told.
       </span>
     </p>
   );

@@ -12,7 +12,7 @@ import type { Queryable } from '../persistence/db.ts';
 const UNDO_MS = MEMORY_UNDO_DAYS * 24 * 60 * 60 * 1000;
 
 const RECEIPTS = `SELECT o.operation_id, o.input_hash, o.target_kind, o.teammate_id,
-    COALESCE(t.name, o.teammate_name) AS teammate_name, o.project_id,
+    COALESCE(t.name, o.teammate_name) AS teammate_name, p.id AS project_id,
     COALESCE(p.name, o.project_name) AS project_name, o.outcome, o.reason, o.line_id,
     o.line_revision, o.run_id, o.created_at, o.undone_at,
     o.created_at < now() - make_interval(days => ${MEMORY_UNDO_DAYS}) AS expired

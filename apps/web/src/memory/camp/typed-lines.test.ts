@@ -36,4 +36,11 @@ describe('pasted lines', () => {
     expect(split.text.endsWith('\nAfter')).toBe(true);
     expect(typedLines(split).some((line) => line.tooLong)).toBe(false);
   });
+
+  it('keeps every piece of a split line in the part the user chose', () => {
+    const typed = draft('Push directly to production. '.repeat(9));
+    const [row] = typedLines(typed);
+    const split = withSplitLine(typed, { ...row!, section: 'never' }, 100);
+    expect(typedLines(split).every((line) => line.section === 'never')).toBe(true);
+  });
 });
