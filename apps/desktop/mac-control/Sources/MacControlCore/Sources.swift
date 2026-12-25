@@ -43,6 +43,7 @@ public protocol AXSource {
 
     func application(pid: Int32) -> Element
     func text(_ attribute: TextAttribute, of element: Element) -> String?
+    func displayedSize(of element: Element) -> String?
     func valueText(of element: Element) -> String?
     func flag(_ attribute: FlagAttribute, of element: Element) -> Bool?
     func element(_ attribute: ElementAttribute, of element: Element) -> Element?

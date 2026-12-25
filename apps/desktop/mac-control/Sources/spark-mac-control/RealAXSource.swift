@@ -27,6 +27,16 @@ struct RealAXSource: AXSource {
         copy(name(of: attribute), of: element) as? String
     }
 
+    func displayedSize(of element: AXHandle) -> String? {
+        var size = CGSize.zero
+        guard let value = copy(kAXSizeAttribute, of: element),
+              CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(value as! AXValue, .cgSize, &size),
+              size.width.isFinite, size.height.isFinite,
+              size.width > 0, size.height > 0 else { return nil }
+        return String(format: "%.1f × %.1f pt", size.width, size.height)
+    }
+
     func valueText(of element: AXHandle) -> String? {
         guard let value = copy(kAXValueAttribute, of: element) else { return nil }
         let typeId = CFGetTypeID(value)

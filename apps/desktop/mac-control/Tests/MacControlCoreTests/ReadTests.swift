@@ -2,6 +2,14 @@ import Testing
 @testable import MacControlCore
 
 @Suite struct ReadTests {
+    @Test func readsImageDimensionsWithoutPixels() throws {
+        let scene = Scene()
+        let picture = scene.window.add(FakeNode("AXImage"))
+        picture.value = "Chart"
+        let result = try scene.read()
+        #expect(result.nodes.last?.value == "Displayed size: 600 × 400 pt, Chart")
+    }
+
     @Test func refsAreStableAcrossReads() throws {
         let scene = Scene()
         scene.button("Send")

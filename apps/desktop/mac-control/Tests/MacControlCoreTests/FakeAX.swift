@@ -63,6 +63,8 @@ final class FakeAX: AXSource {
         }
     }
 
+    func displayedSize(of element: FakeNode) -> String? { "600 × 400 pt" }
+
     func valueText(of element: FakeNode) -> String? {
         valueRequests.append(element)
         return element.value

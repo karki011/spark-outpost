@@ -69,7 +69,10 @@ extension Engine {
 
     private func node(for visit: Visit<Element>, ref: String) -> Node {
         let secure = visit.identity.isSecure
-        let value = secure ? nil : source.valueText(of: visit.element).map { clip($0, Limits.value) }
+        var value = secure ? nil : source.valueText(of: visit.element).map { clip($0, Limits.value) }
+        if !secure, visit.identity.role == "AXImage", let size = source.displayedSize(of: visit.element) {
+            value = clip("Displayed size: " + size + (value.map { ", " + $0 } ?? ""), Limits.value)
+        }
         return Node(
             ref: ref,
             depth: visit.depth,
