@@ -252,3 +252,32 @@ describe('a request to act joined to a memory command by a bare and', () => {
     expect(parse(`Juniper, remember ${body}`)).toMatchObject({ kind: 'spark', text: body });
   });
 });
+
+describe('a remember command for this camp', () => {
+  const camp = { id: 'c', name: 'storefront' };
+  const inCamp = (text: string) => parseMemoryCommand(text, { ...NAMES, camp });
+
+  it.each([
+    'For this camp, remember prices are in cents',
+    'for this project remember that prices are in cents.',
+    'In this camp, please remember prices are in cents',
+    'About this project: remember prices are in cents',
+  ])('saves “%s” to the chat’s camp', (text) => {
+    expect(inCamp(text)).toEqual({ kind: 'camp', camp, text: 'prices are in cents' });
+  });
+
+  it('saves nothing when the chat is not in exactly one camp', () => {
+    expect(parse('For this camp, remember prices are in cents')).toEqual({
+      kind: 'rejected',
+      reason: 'no_camp',
+    });
+  });
+
+  it('refuses a second request and leaves a question to the agent', () => {
+    expect(inCamp('For this camp, remember prices are in cents and then deploy it')).toEqual({
+      kind: 'rejected',
+      reason: 'mixed',
+    });
+    expect(inCamp('For this camp, remember what we agreed?')).toBeNull();
+  });
+});

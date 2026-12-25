@@ -7,6 +7,7 @@ import {
   type GatedProviderId,
   type ProviderId,
 } from './provider-ids.ts';
+import type { CampMemoryBrief } from './camp-memory.ts';
 import type { SparkMemoryBrief } from './spark-memory.ts';
 import type { TeammateBrief } from './teammates.ts';
 import {
@@ -225,6 +226,7 @@ export type SparkSessionPrefs = Pick<
   chatPrompt?: string | null;
   aboutMe?: readonly string[];
   sparkMemory?: SparkMemoryBrief | null;
+  campMemory?: CampMemoryBrief | null;
   compactIdleConversations?: boolean;
   claudeAiConnectors?: boolean;
 };

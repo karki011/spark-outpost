@@ -17,7 +17,7 @@ Each Spark has its own list. Only that Spark gets it, in every camp, after its i
 3. Press **Return**. The chat shows **Remembered for Juniper**. No agent runs.
 4. Select **Undo** to take it back, within 30 days, or **View** to open the list.
 
-`@Juniper remember …` works too. Your assistant's name saves to [About me](about-me.md) instead.
+`@Juniper remember …` works too. `For this camp, remember …` saves to [the camp's briefing](camp-briefing.md). Your assistant's name saves to [About me](about-me.md) instead.
 
 ## When nothing is saved
 

@@ -57,7 +57,7 @@ export async function impactSummary(
  ARRAY(SELECT json_build_object('id',id,'name',name) FROM projects WHERE workspace_id=$1 ORDER BY name,id) AS camps,
  (SELECT json_build_object(
  'learned',(SELECT count(*) FROM memory_learned WHERE workspace_id=$1 AND status IN ('active','paused')),
- 'kept',(SELECT count(*) FROM camp_lessons l JOIN projects p ON p.id=l.project_id WHERE p.workspace_id=$1 AND l.kept),
+ 'kept',(SELECT count(*) FROM camp_memory_lines l JOIN projects p ON p.id=l.project_id WHERE p.workspace_id=$1),
  'accepted',count(*) FILTER (WHERE status='accepted'),
  'dismissed',count(*) FILTER (WHERE status='dismissed'))
  FROM memory_suggestions WHERE workspace_id=$1

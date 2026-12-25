@@ -22,16 +22,12 @@ function Examples({ examples, library }: MemoryImpact) {
     <details className="an-how">
       <summary>Recent memory use and workspace totals</summary>
       {examples.map(
-        (
-          { conversationId, title, at, provider, aboutMe, learned, spark, camp, campKinds, chars },
-          index,
-        ) => {
+        ({ conversationId, title, at, provider, aboutMe, learned, spark, camp, chars }, index) => {
           const lines = [
             aboutMe && plural(aboutMe, 'About me line'),
             spark && plural(spark, 'Spark line'),
             learned && plural(learned, 'learned preference'),
-            camp &&
-              `${plural(camp, 'Camp lesson')} (${campKinds.map((kind) => (kind === 'manager' ? 'package manager' : kind)).join(', ')})`,
+            camp && plural(camp, 'camp briefing line'),
           ].filter(Boolean);
           return (
             <div className="an-insight-chats" key={`${conversationId}-${at}-${index}`}>
@@ -52,7 +48,7 @@ function Examples({ examples, library }: MemoryImpact) {
       )}
       <p>
         This workspace has {plural(library.learned, 'saved learned preference')} and{' '}
-        {plural(library.kept, 'saved Camp approval')}. Some may be paused or switched off.
+        {plural(library.kept, 'camp briefing line')}. Some may be paused or switched off.
       </p>
       <p>
         Of the workspace suggestions still on record for this range, you accepted {library.accepted}{' '}

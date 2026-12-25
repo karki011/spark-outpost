@@ -2,23 +2,27 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DEFAULT_ASSISTANT_IDENTITY,
+  campSectionFor,
   memoryCommandTo,
   parseMemoryCommand,
   type MemoryAddressee,
   type MemoryCommandRejection,
   type MemoryCommandResult,
+  type MemoryDestination,
   type MemoryNames,
   type MemoryTarget,
   type ParsedMemoryCommand,
 } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../api/about-me.ts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { campBriefingKey, campListKey } from '../api/camp-memory.ts';
 import { ApiError, api, queryKeys } from '../api/client.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
 import { memoryApi, sparkMemoryKey } from './memory-api.ts';
 import {
+  CAMP_GONE,
   FORGOTTEN_LINE,
   SECRET_LINE,
   SPARK_GONE,
@@ -48,6 +52,7 @@ export type MemoryNotice =
 interface MemoryCommandOptions {
   conversationId: string | null;
   draft: string;
+  camps?: readonly MemoryAddressee[];
   off?: boolean;
   onSaved: (submitted: string) => void;
 }
@@ -67,7 +72,27 @@ type Saved = Exclude<ParsedMemoryCommand, { kind: 'rejected' }>;
 
 function targetOf(parsed: Saved): MemoryTarget {
   if (parsed.kind === 'about_me') return { kind: 'about_me' };
+  if (parsed.kind === 'camp') {
+    const { id, name } = parsed.camp;
+    return { kind: 'camp', campId: id, expectedName: name, section: campSectionFor(parsed.text) };
+  }
   return { kind: 'spark', sparkId: parsed.spark.id, expectedName: parsed.spark.name };
+}
+
+function renamedTarget(now: MemoryDestination, asked: MemoryTarget): MemoryTarget | null {
+  if (now.kind === 'about_me' || !now.name) return null;
+  if (now.kind === 'spark') {
+    return now.sparkId ? { kind: 'spark', sparkId: now.sparkId, expectedName: now.name } : null;
+  }
+  return asked.kind === 'camp' && now.campId ? { ...asked, expectedName: now.name } : null;
+}
+
+function listsOf(target: MemoryDestination): (readonly string[])[] {
+  if (target.kind === 'about_me') return [aboutMeKey];
+  if (target.kind === 'camp') {
+    return [campListKey, ...(target.campId ? [campBriefingKey(target.campId)] : [])];
+  }
+  return [teammateKeys.all, ...(target.sparkId ? [sparkMemoryKey(target.sparkId)] : [])];
 }
 
 const retriable = (error: unknown) =>
@@ -95,7 +120,12 @@ function submittedOf(notice: MemoryNotice): string | null {
   return 'attempt' in notice ? notice.attempt.submitted : notice.submitted;
 }
 
-function useNames(active: boolean): { names: MemoryNames; ready: boolean } {
+const NO_CAMPS: readonly MemoryAddressee[] = [];
+
+function useNames(
+  active: boolean,
+  camps: readonly MemoryAddressee[],
+): { names: MemoryNames; ready: boolean } {
   const { teammates, state } = useTeammates();
   const assistant = useQuery({
     queryKey: assistantKeys.settings,
@@ -104,7 +134,11 @@ function useNames(active: boolean): { names: MemoryNames; ready: boolean } {
     enabled: active,
   });
   const assistantName = (assistant.data?.identity ?? DEFAULT_ASSISTANT_IDENTITY).name;
-  const names = useMemo(() => ({ sparks: teammates, assistantName }), [teammates, assistantName]);
+  const camp = camps.length === 1 ? camps[0]! : null;
+  const names = useMemo(
+    () => ({ sparks: teammates, assistantName, camp }),
+    [teammates, assistantName, camp],
+  );
   return { names, ready: active && state === 'ready' && assistant.isSuccess };
 }
 
@@ -119,10 +153,10 @@ function useNotedInChat(conversationId: string | null): readonly string[] | unde
 }
 
 export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands {
-  const { conversationId, draft, off = false, onSaved } = options;
+  const { conversationId, draft, camps = NO_CAMPS, off = false, onSaved } = options;
   const { remote, session } = useRemoteClient();
   const queryClient = useQueryClient();
-  const { names, ready } = useNames(!off && session !== undefined && !remote);
+  const { names, ready } = useNames(!off && session !== undefined && !remote, camps);
   const noted = useNotedInChat(conversationId);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<MemoryNotice | null>(null);
@@ -132,12 +166,7 @@ export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands 
   );
 
   const refresh = async (result: MemoryCommandResult) => {
-    const { target } = result;
-    const lists =
-      target.kind === 'about_me'
-        ? [aboutMeKey]
-        : [teammateKeys.all, ...(target.sparkId ? [sparkMemoryKey(target.sparkId)] : [])];
-    for (const queryKey of lists) void queryClient.invalidateQueries({ queryKey });
+    for (const queryKey of listsOf(result.target)) void queryClient.invalidateQueries({ queryKey });
     if (conversationId) {
       await queryClient.invalidateQueries({ queryKey: queryKeys.conversation(conversationId) });
     }
@@ -156,16 +185,14 @@ export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands 
     if (result.outcome === 'invalid') return refused(lineProblemWords(invalidReason(result)));
     if (result.outcome === 'forgotten') return refused(FORGOTTEN_LINE, true);
     if (result.outcome !== 'target_mismatch') return { kind: 'receipt', result };
-    const { target } = result;
-    if (target.kind !== 'spark' || !target.sparkId || !target.name) return refused(SPARK_GONE);
+    const target = renamedTarget(result.target, attempt.target);
+    if (!target || target.kind === 'about_me') {
+      return refused(attempt.target.kind === 'camp' ? CAMP_GONE : SPARK_GONE);
+    }
     return {
       kind: 'renamed',
-      name: target.name,
-      attempt: {
-        ...attempt,
-        operationId: crypto.randomUUID(),
-        target: { kind: 'spark', sparkId: target.sparkId, expectedName: target.name },
-      },
+      name: target.expectedName,
+      attempt: { ...attempt, operationId: crypto.randomUUID(), target },
     };
   };
 

@@ -243,6 +243,12 @@ POST /api/analytics/suggestions/:id/dismiss
 GET /api/about-me
 PUT /api/about-me
 DELETE /api/about-me/:id
+GET /api/memory/camps
+GET /api/memory/camps/:id
+POST /api/memory/camps/:id/lines
+PATCH /api/memory/camps/:id/lines/:lineId
+DELETE /api/memory/camps/:id/lines/:lineId
+POST /api/memory/camps/:id/found
 POST /api/memory/commands
 POST /api/memory/commands/:id/undo
 GET /api/teammates/:id/memory
@@ -262,9 +268,6 @@ POST /api/memory/suggestions/review
 POST /api/memory/suggestions/:id/accept
 POST /api/memory/suggestions/:id/dismiss
 DELETE /api/memory/suggestions/dismissed
-GET /api/memory/camps
-GET /api/memory/camps/:id
-POST /api/memory/camps/:id
 GET /api/memory/learning
 PUT /api/memory/learning/setting
 POST /api/memory/learning/:id/keep

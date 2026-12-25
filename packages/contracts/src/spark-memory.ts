@@ -5,6 +5,7 @@ import {
   aboutMeHeadingLevel,
   memoryLineText,
 } from './about-me.ts';
+import { campSectionSchema } from './camp-section.ts';
 import { memoryLearnedEntrySchema } from './memory-learned-entry.ts';
 import { TEAMMATE_NAME_MAX } from './teammates.ts';
 
@@ -32,6 +33,12 @@ export const memoryTargetSchema = z.discriminatedUnion('kind', [
     expectedName: z.string().trim().min(1).max(TEAMMATE_NAME_MAX),
   }),
   z.object({ kind: z.literal('about_me') }),
+  z.object({
+    kind: z.literal('camp'),
+    campId: z.uuid(),
+    expectedName: z.string().min(1),
+    section: campSectionSchema,
+  }),
 ]);
 export type MemoryTarget = z.infer<typeof memoryTargetSchema>;
 
@@ -69,6 +76,11 @@ export const memoryDestinationSchema = z.discriminatedUnion('kind', [
     name: z.string().nullable(),
   }),
   z.object({ kind: z.literal('about_me') }),
+  z.object({
+    kind: z.literal('camp'),
+    campId: z.uuid().nullable(),
+    name: z.string().nullable(),
+  }),
 ]);
 export type MemoryDestination = z.infer<typeof memoryDestinationSchema>;
 

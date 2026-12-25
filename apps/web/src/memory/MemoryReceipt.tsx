@@ -11,8 +11,15 @@ import { queryKeys } from '../api/client.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { BookIcon, WarnIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
+import { campBriefingKey } from '../api/camp-memory.ts';
 import { memoryApi, sparkMemoryKey } from './memory-api.ts';
-import { fullWords, rememberedWords, sparkNameOf, updatedWords } from './memory-words.ts';
+import {
+  fullWords,
+  memoryNameOf,
+  memoryPlace,
+  rememberedWords,
+  updatedWords,
+} from './memory-words.ts';
 import { canOpenMemory, openMemory } from './open-memory.ts';
 
 export type ReceiptFacts = Pick<
@@ -48,11 +55,11 @@ function undoLabel(receipt: ReceiptFacts): string {
   if (receipt.outcome === 'updated') {
     return target.kind === 'about_me'
       ? 'Undo the change about you'
-      : `Undo the change for ${sparkNameOf(target)}`;
+      : `Undo the change for ${memoryNameOf(target)}`;
   }
   return target.kind === 'about_me'
     ? 'Undo remembering about you'
-    : `Undo remembering for ${sparkNameOf(target)}`;
+    : `Undo remembering for ${memoryNameOf(target)}`;
 }
 
 function words(receipt: ReceiptFacts): string {
@@ -62,7 +69,7 @@ function words(receipt: ReceiptFacts): string {
 }
 
 function viewWords(target: MemoryDestination, full: boolean): { text: string; label: string } {
-  const place = target.kind === 'about_me' ? 'About me' : `${sparkNameOf(target)}’s memory`;
+  const place = memoryPlace(target);
   if (!full) return { text: 'View', label: `View ${place}` };
   return target.kind === 'about_me'
     ? { text: 'Open Memory', label: 'Open Memory' }
@@ -78,6 +85,7 @@ function useUndo(receipt: ReceiptFacts, conversationId: string | null, onDone: (
       const lists = [
         ...(target.kind === 'about_me' ? [aboutMeKey] : []),
         ...(target.kind === 'spark' && target.sparkId ? [sparkMemoryKey(target.sparkId)] : []),
+        ...(target.kind === 'camp' && target.campId ? [campBriefingKey(target.campId)] : []),
         ...(conversationId ? [queryKeys.conversation(conversationId)] : []),
       ];
       for (const queryKey of lists) void queryClient.invalidateQueries({ queryKey });

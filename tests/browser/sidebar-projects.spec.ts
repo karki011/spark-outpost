@@ -49,6 +49,7 @@ test('renames a project from its menu', async ({ page }) => {
   await expect(menu.getByRole('menuitem')).toHaveText([
     'Open camp conversation',
     'New chat',
+    'Briefing',
     'Camp leaderNo leader',
     'Rename',
     'Remove camp',

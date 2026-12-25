@@ -4,7 +4,6 @@ import { builderChatScope } from '../crew-flows/builder-chat.ts';
 import { delegationModelsFor } from '../delegation-tiers/load.ts';
 import { chatWorktreeAt } from '../persistence/chat-worktrees.ts';
 import { memoryDelivery, type MemoryDelivery } from '../memory/delivery.ts';
-import { campTurnNote } from '../memory/camp/note.ts';
 import { learnedTurnNote } from '../memory/learned/note.ts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { splitsIntoThreads } from '../threads/availability.ts';
@@ -162,7 +161,6 @@ export async function withChatPrompt<
     campCheckRecipes(deps.db, input.identity.threadId).catch(() => []),
     deps.slackcli?.() ?? null,
   ]);
-  const camp = await campTurnNote(deps.db, input, learned);
   const block = chatPromptParts(facts);
   const note = chatTurnNoteFor(input, facts, round, workflow, threads, signIns, recipe);
   let delivery: MemoryDelivery | null = null;
@@ -174,14 +172,14 @@ export async function withChatPrompt<
       const slack = slackcli ? slackcliNote(slackcli) : null;
       const folder = input.projectRoots[0] ?? '';
       const preparing = deps.dependencies?.running(folder) ? PREPARING_NOTE : null;
-      const turnPreamble = [note, preparing, slack, learned, camp.text, turn.turnPreamble]
+      const turnPreamble = [note, preparing, slack, learned, turn.turnPreamble]
         .filter(Boolean)
         .join('\n\n');
       delivery = memoryDelivery(
         spark ? block.aboutMe : '',
         spark?.sparkMemory,
         learned,
-        camp,
+        spark?.campMemory,
         facts.projectId,
       );
       return provider.run({

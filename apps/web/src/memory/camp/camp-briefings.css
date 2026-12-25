@@ -1,0 +1,63 @@
+.cbs {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cbs-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cbs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+}
+
+.cbs-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 112px;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cbs-card:hover {
+  border-color: var(--line-strong);
+}
+
+.cbs-card b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cbs-card span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cbs-card span[data-empty] {
+  color: var(--faint);
+}
+
+.cbs-all {
+  justify-self: start;
+}

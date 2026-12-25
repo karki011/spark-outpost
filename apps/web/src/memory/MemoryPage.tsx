@@ -1,5 +1,4 @@
 import './memory-page.css';
-import { onWindows } from '../desktop/desktop-bridge.ts';
 import { hostWords } from '../desktop/host-words.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CompactHelp } from '../settings/RowHelp.tsx';
@@ -8,9 +7,11 @@ import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { SwitchWordsProvider } from '../ui/switch-words.ts';
 import { AboutMe } from './about-me/AboutMe.tsx';
 import { useAboutMe } from './about-me/use-about-me.ts';
-import { CampLessons } from './camp/CampLessons.tsx';
+import { CampBriefing } from './camp/CampBriefing.tsx';
+import { CampBriefings } from './camp/CampBriefings.tsx';
 import { HistoryPreview } from './history/HistoryPreview.tsx';
 import { MemoryLearning } from './learning/MemoryLearning.tsx';
+import { useShownCamp } from './memory-route.ts';
 import { MemorySuggestions } from './suggestions/MemorySuggestions.tsx';
 
 interface MemoryPageProps {
@@ -26,7 +27,7 @@ function MemoryOnThisComputer({ onOpenChat }: MemoryPageProps) {
           <Skeleton label="Loading About me" rows={3} />
         </QueryWait>
         {view.data && <AboutMe view={view.data} />}
-        {!onWindows() && <CampLessons />}
+        <CampBriefings />
       </div>
       <div className="mem-col">
         <HistoryPreview onOpenChat={onOpenChat} />
@@ -39,6 +40,16 @@ function MemoryOnThisComputer({ onOpenChat }: MemoryPageProps) {
 
 export function MemoryPage({ onOpenChat }: MemoryPageProps) {
   const { remote, session } = useRemoteClient();
+  const campId = useShownCamp();
+  if (campId && session && !remote) {
+    return (
+      <main className="page" aria-labelledby="mem-title">
+        <div className="mem">
+          <CampBriefing key={campId} campId={campId} titleId="mem-title" />
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="page" aria-labelledby="mem-title">
       <div className="mem">
