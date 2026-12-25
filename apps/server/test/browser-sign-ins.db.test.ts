@@ -208,6 +208,24 @@ describe('saved sign-ins of a project', () => {
       password: 'another-Passw0rd',
     });
     expect(swapped.status).toBe(400);
+    const gapped = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      password: 'two  wide\tgaps',
+    });
+    expect(gapped.status).toBe(200);
+    for (const purpose of [
+      'it is two  wide\tgaps',
+      'it is two wide gaps',
+      'notes\nPASSWORD=hunter2hunter2',
+    ]) {
+      const refused = await client.send('put', url(id), {
+        label: 'Owner',
+        origin: STAGING.origin,
+        purpose,
+      });
+      expect(refused.status).toBe(400);
+    }
     const spaced = await client.send('put', url(id), {
       label: 'Owner',
       origin: STAGING.origin,

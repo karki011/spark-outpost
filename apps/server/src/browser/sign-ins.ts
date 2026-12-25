@@ -88,9 +88,17 @@ function saved(row: SignInRow, secret: SignInSecret | null): SavedSignIn {
   };
 }
 
+const onOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+function holdsPassword(typed: string, purpose: string, password: string): boolean {
+  const collapsed = onOneLine(password);
+  return typed.includes(password) || (collapsed !== '' && purpose.includes(collapsed));
+}
+
 function purposeOf(typed: string, passwords: readonly string[]): string {
-  const purpose = typed.replace(/\s+/g, ' ').trim();
-  if (looksSecret(purpose) || passwords.some((password) => purpose.includes(password))) {
+  const purpose = onOneLine(typed);
+  const secret = looksSecret(typed) || looksSecret(purpose);
+  if (secret || passwords.some((password) => holdsPassword(typed, purpose, password))) {
     throw new SignInProblem(SIGN_IN_PURPOSE_SECRET);
   }
   return purpose;
