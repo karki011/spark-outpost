@@ -1,4 +1,5 @@
 import {
+  SIGN_IN_PASSWORD_MIN,
   SIGN_INS_PER_PROJECT_MAX,
   maskUsername,
   signInOriginOf,
@@ -92,7 +93,8 @@ const onOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 function holdsPassword(typed: string, purpose: string, password: string): boolean {
   const collapsed = onOneLine(password);
-  return typed.includes(password) || (collapsed !== '' && purpose.includes(collapsed));
+  if (typed.includes(password)) return true;
+  return collapsed.length >= SIGN_IN_PASSWORD_MIN && purpose.includes(collapsed);
 }
 
 function purposeOf(typed: string, passwords: readonly string[]): string {

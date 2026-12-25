@@ -226,6 +226,13 @@ describe('saved sign-ins of a project', () => {
       });
       expect(refused.status).toBe(400);
     }
+    const mostlySpaces = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      password: 'a      ',
+      purpose: 'checking a page',
+    });
+    expect(mostlySpaces.status).toBe(200);
     const spaced = await client.send('put', url(id), {
       label: 'Owner',
       origin: STAGING.origin,
