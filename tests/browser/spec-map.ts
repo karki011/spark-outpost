@@ -342,6 +342,7 @@ export const SPEC_GROUPS = {
     'island-terminal',
     'voice',
     'voice-answers',
+    'voice-extras',
     'voice-fn',
     'voice-enter-send',
     'voice-focus',
