@@ -67,6 +67,7 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
   const voiceDraft = useDictationDraft(
     text,
     (value) => {
+      setBlockedWake(false);
       heard.current = value.trim();
       setText(value);
     },
@@ -276,7 +277,6 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
           placeholder="Ask about your chats, tickets, spend, calendar…"
           value={voiceDraft.value}
           onChange={(event) => {
-            setBlockedWake(false);
             if (!event.target.value.trim()) setReviewing(false);
             voiceDraft.change(event.target.value);
             heard.current = null;
