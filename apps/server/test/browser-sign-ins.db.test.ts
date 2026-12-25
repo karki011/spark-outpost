@@ -201,6 +201,20 @@ describe('saved sign-ins of a project', () => {
       expect(secret.status).toBe(400);
       expect(secret.body.error).toContain('looks like a password or key');
     }
+    const swapped = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: `old one was ${PLANTED.password}`,
+      password: 'another-Passw0rd',
+    });
+    expect(swapped.status).toBe(400);
+    const spaced = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: 'admin\n  pages',
+    });
+    expect(spaced.body.purpose).toBe('admin pages');
+    await client.send('put', url(id), { label: 'Owner', origin: STAGING.origin, purpose: '' });
     expect((await listed())[0]).toMatchObject({ purpose: '' });
     expect(plantedIn(await everyStoredValue(t))).toEqual([]);
   });

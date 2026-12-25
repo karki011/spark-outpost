@@ -88,11 +88,12 @@ function saved(row: SignInRow, secret: SignInSecret | null): SavedSignIn {
   };
 }
 
-function purposeOf(typed: string, secret: SignInSecret): string {
-  if (looksSecret(typed) || typed.includes(secret.password)) {
+function purposeOf(typed: string, passwords: readonly string[]): string {
+  const purpose = typed.replace(/\s+/g, ' ').trim();
+  if (looksSecret(purpose) || passwords.some((password) => purpose.includes(password))) {
     throw new SignInProblem(SIGN_IN_PURPOSE_SECRET);
   }
-  return typed;
+  return purpose;
 }
 
 function originOf(typed: string): string {
@@ -124,7 +125,7 @@ export async function createSignIn(
   }
   const id = newId();
   const secret = { username: request.username, password: request.password };
-  const purpose = purposeOf(request.purpose ?? '', secret);
+  const purpose = purposeOf(request.purpose ?? '', [secret.password]);
   const row = await insertSignInRow(deps.db, {
     id,
     projectId,
@@ -160,7 +161,10 @@ export async function updateSignIn(
   }
   const secret = { username, password };
   const sites = request.sites === undefined ? before.sites : request.sites;
-  const purpose = purposeOf(request.purpose ?? before.purpose, secret);
+  const purpose = purposeOf(request.purpose ?? before.purpose, [
+    password,
+    ...(kept ? [kept.password] : []),
+  ]);
   const row = await updateSignInRow(deps.db, projectId, id, {
     label: request.label,
     origin,
