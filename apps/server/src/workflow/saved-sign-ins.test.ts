@@ -8,6 +8,7 @@ const signIn = {
   label: 'Staging admin',
   origin: 'https://app.example.com',
   sites: ['https://auth.example.com'],
+  purpose: 'checking the admin pages',
   keychain_ref: 'browser-sign-in:s1',
 };
 
@@ -25,12 +26,13 @@ function database(projects: readonly string[]): Queryable {
 
 const chat = { identity: { threadId: 'chat', runId: 'run' }, provider: 'claude' } as never;
 
-it('lists the label and sites of the camp’s saved sign-ins and nothing from the keychain', async () => {
+it('lists the label, sites and purpose of the camp’s saved sign-ins and nothing from the keychain', async () => {
   expect(await savedSignIns(database(['p1']), chat, true)).toEqual([
     {
       id: 's1',
       label: 'Staging admin',
       sites: ['https://app.example.com', 'https://auth.example.com'],
+      purpose: 'checking the admin pages',
     },
   ]);
 });

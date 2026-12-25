@@ -15,6 +15,7 @@ import { showCampBriefing } from '../memory-route.ts';
 import { BriefingAdd, type SavedLines } from './BriefingAdd.tsx';
 import { BriefingPart, sentenceId } from './BriefingPart.tsx';
 import { CampSwitch } from './CampSwitch.tsx';
+import { BriefingSignIns } from './sign-ins/BriefingSignIns.tsx';
 import { useBriefingChange, useCampBriefing } from './use-camp-briefing.ts';
 
 function savedWords({ added, known }: SavedLines): string {
@@ -128,6 +129,7 @@ function Document({ view }: { view: CampBriefingView }) {
         }}
       />
       <Found view={view} onSaid={setSaid} />
+      <BriefingSignIns camp={{ id: campId, name: view.name }} />
       <p className="cb-foot">
         Every chat in this camp gets this on its next message. A chat in several camps gets none.
         {view.aboutMe > 0 && (

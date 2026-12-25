@@ -54,10 +54,10 @@ Right-click links or highlighted text: **Add to chat**, **Ask about this** (**�
 
 ## Save a test sign-in
 
-1. In **Settings** → **Camps**, select **Add** beside **Saved sign-ins**: label, site, **Other sign-in sites**, test account.
-2. When a page asks the agent to sign in, Spark types it; no card.
+1. In **Memory**, select the camp and **Add a sign-in**: label, site, **Other sign-in sites**, **What it’s for** (agents see it), test account.
+2. When a page asks the agent to sign in, Spark types it.
 
-Spark fills only approved sites, never external HTTP. For another HTTPS site, choose **Add this site** in **Settings → Camps → Saved sign-ins**.
+Spark fills only approved sites, never external HTTP. For another HTTPS site, choose **Add this site**.
 
 SSO, MFA: sign in, then **Done**, or send a message.
 

@@ -6,7 +6,7 @@ import { chatRepo, type ChatRepo, linkedChat, resetWithAgents, send } from './pr
 import { openTestDb } from './database.ts';
 import { withDesktopBrowser } from './desktop-browser.ts';
 import { SERVER_LOG_DIR, SIGN_IN_FIXTURE } from './stub-config.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 const SHOTS = process.env.SPARK_SHOTS ?? '';
 const FAKE_HOST = process.env.SPARK_FAKE_BROWSER === '1';
@@ -37,13 +37,9 @@ async function link(page: Page): Promise<string> {
 
 async function openSignIns(page: Page) {
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
-  await page
-    .getByRole('list', { name: 'Linked folders' })
-    .getByRole('button', { name: new RegExp(`^${name}\\b`) })
-    .click();
-  return page.getByRole('group', { name: `Saved sign-ins in ${name}` });
+  await openDestination(page, 'Memory');
+  await page.getByRole('button', { name: new RegExp(`^${name}, `) }).click();
+  return page.getByRole('region', { name: `Sign-ins in ${name}` });
 }
 
 async function everythingStored(): Promise<string> {
@@ -100,19 +96,18 @@ test('the web app says saved sign-ins need the Mac app', async ({ page }) => {
   await link(page);
   const block = await openSignIns(page);
   await expect(block).toContainText('Saved sign-ins are available in the Spark Outpost Mac app.');
-  await expect(block.getByRole('button', { name: `Add a sign-in to ${name}` })).toBeDisabled();
+  await expect(block.getByRole('button', { name: 'Add a sign-in' })).toBeDisabled();
 });
 
-test('Settings adds, edits and deletes a sign-in without ever showing it back @packaged', async ({
+test('The briefing adds, edits and deletes a sign-in without ever showing it back @packaged', async ({
   page,
 }) => {
   await withDesktopBrowser(page);
   await link(page);
   const block = await openSignIns(page);
-  await expect(block).toContainText('agents never see them');
-  await expect(block.getByRole('list')).toHaveCount(0);
+  await expect(block).toContainText('agents never see it');
 
-  const add = block.getByRole('button', { name: `Add a sign-in to ${name}` });
+  const add = block.getByRole('button', { name: 'Add a sign-in' });
   await add.focus();
   await page.keyboard.press('Enter');
   const form = page.getByRole('form', { name: `New sign-in for ${name}` });
@@ -127,31 +122,32 @@ test('Settings adds, edits and deletes a sign-in without ever showing it back @p
   await fillForm(page, {
     Label: 'Staging admin',
     Site: 'http://staging.example.com',
+    'What it’s for': 'checking the admin pages',
     Username: USERNAME,
     Password: PASSWORD,
   });
   await expect(form).toContainText('Plain http works only for local addresses.');
   await form.getByLabel('Site', { exact: true }).fill('https://staging.example.com/login');
-  await shoot(page, '.set-builders:has(.signin-form)', 'settings-sign-in-form');
+  await shoot(page, '.cb-signins', 'briefing-sign-in-form');
   await page.keyboard.press('Enter');
 
-  const list = block.getByRole('list', { name: `Saved sign-ins in ${name}` });
-  const item = list.getByRole('listitem');
+  const item = block.getByRole('button', { name: /^Staging (admin|owner) on / });
   await expect(item).toContainText('Staging admin');
   await expect(item).toContainText('https://staging.example.com');
-  await expect(item).toContainText('v•••@example.test');
+  await expect(item).toContainText('as v•••@example.test, for checking the admin pages.');
   await expect(form).toHaveCount(0);
+  await expect(add).toBeFocused();
   expectNoSecret(await page.content());
   expectNoSecret(await everythingStored());
 
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .include('.set-project')
+    .include('.cb')
     .analyze();
   expect(axe.violations).toEqual([]);
-  await shoot(page, '.set-project', 'settings-sign-ins');
+  await shoot(page, '.cb-signins', 'briefing-sign-ins');
 
-  await item.getByRole('button', { name: 'Edit sign-in Staging admin' }).click();
+  await item.click();
   const edit = page.getByRole('form', { name: `Sign-in Staging admin of ${name}` });
   await expect(edit.getByLabel('Label')).toBeFocused();
   await expect(edit.getByLabel('Username')).toHaveValue('');
@@ -163,7 +159,7 @@ test('Settings adds, edits and deletes a sign-in without ever showing it back @p
   expectNoSecret(await page.content());
   const editAxe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .include('.set-project')
+    .include('.cb')
     .analyze();
   expect(editAxe.violations).toEqual([]);
   await edit.getByLabel('Label').fill('Staging owner');
@@ -174,11 +170,12 @@ test('Settings adds, edits and deletes a sign-in without ever showing it back @p
   const listed = await page.request.get(`/api/projects/${await projectId(page)}/sign-ins`);
   expectNoSecret(await listed.text());
 
-  await item.getByRole('button', { name: 'Edit sign-in Staging owner' }).click();
+  await expect(item).toBeFocused();
+  await page.keyboard.press('Enter');
   const hold = page.getByRole('button', { name: 'Hold to delete Staging owner' });
   await hold.focus();
   await page.keyboard.down(' ');
-  await expect(list).toHaveCount(0, { timeout: 5_000 });
+  await expect(item).toHaveCount(0, { timeout: 5_000 });
   await page.keyboard.up(' ');
   expectNoSecret(await everythingStored());
   expectNoSecret(serverLogs());

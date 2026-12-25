@@ -68,6 +68,7 @@ describe('saved sign-ins of a project', () => {
       'updated_at',
       'sites',
       'refused_site',
+      'purpose',
     ]);
     expect(plantedIn(await everyStoredValue(t))).toEqual([]);
     expect(JSON.parse((await secrets.get(`signin:${saved.id}`))!)).toEqual(PLANTED);
@@ -89,6 +90,7 @@ describe('saved sign-ins of a project', () => {
     });
     expect(edited.status).toBe(200);
     expect(edited.body).toMatchObject({ label: 'Staging owner', username: 'o•••@example.test' });
+    expect(edited.body.purpose).toBe('');
     expect(JSON.parse((await secrets.get(`signin:${saved.id}`))!)).toEqual({
       username: 'owner@example.test',
       password: PLANTED.password,
@@ -164,6 +166,29 @@ describe('saved sign-ins of a project', () => {
     });
     expect(edited.status).toBe(400);
     expect(edited.body.error).toContain('missing from the keychain');
+  });
+
+  it('keeps what a sign-in is for until an edit changes it, and refuses a long one', async () => {
+    const created = await client.send('post', url(), {
+      ...STAGING,
+      purpose: ' checking admin pages ',
+    });
+    expect(created.body.purpose).toBe('checking admin pages');
+    const id = savedSignInSchema.parse(created.body).id;
+    const renamed = await client.send('put', url(id), { label: 'Owner', origin: STAGING.origin });
+    expect(renamed.body.purpose).toBe('checking admin pages');
+    const cleared = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: '',
+    });
+    expect(cleared.body.purpose).toBe('');
+    const long = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: 'x'.repeat(201),
+    });
+    expect(long.status).toBe(400);
   });
 
   it('keeps other sign-in sites as origins and clears a refused site once it is added', async () => {

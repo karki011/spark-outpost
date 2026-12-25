@@ -43,6 +43,6 @@ Spark reads the package manager and script names in the camp's root `package.jso
 | One line  | 200 characters   |
 | All of it | 1,500 characters |
 
-> **Note:** A line never approves or allows anything. Never write a password here. A chat in several camps gets no briefing, and a paired device has no **Memory**.
+> **Note:** A line never approves or allows anything. Never write a password here; add a [sign-in](use-the-browser.md#save-a-test-sign-in) under **Sign-ins**. A chat in several camps gets no briefing, and a paired device has no **Memory**.
 
 **Next:** [Teach Spark your preferences](about-me.md)

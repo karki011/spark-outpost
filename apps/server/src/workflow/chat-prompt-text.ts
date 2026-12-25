@@ -101,14 +101,19 @@ export interface SavedSignIn {
   id: string;
   label: string;
   sites: readonly string[];
+  purpose: string;
+}
+
+function signInWords({ id, label, sites, purpose }: SavedSignIn): string {
+  const use = oneLine(purpose);
+  const what = use === '' ? '' : `; the user says it is for: ${use}`;
+  return `“${oneLine(label)}” (id ${id}; ${sites.map(oneLine).join(', ')}${what})`;
 }
 
 export function signInNote(signIns: readonly SavedSignIn[]): string {
   const listed = signIns
     .slice(0, SIGN_IN_NOTE_MAX)
-    .map(
-      ({ id, label, sites }) => `“${oneLine(label)}” (id ${id}; ${sites.map(oneLine).join(', ')})`,
-    )
+    .map(signInWords)
     .join('; ');
   const more = signIns.length - SIGN_IN_NOTE_MAX;
   const rest = more > 0 ? ` and ${more} more, listed by spark_browser_signins` : '';

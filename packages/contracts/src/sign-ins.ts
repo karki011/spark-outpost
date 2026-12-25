@@ -9,6 +9,7 @@ export const SIGN_IN_PASSWORD_MIN = 4;
 export const SIGN_IN_PASSWORD_MAX = 500;
 export const SIGN_INS_PER_PROJECT_MAX = 20;
 export const SIGN_IN_SITES_MAX = 8;
+export const SIGN_IN_PURPOSE_MAX = 200;
 
 export const SIGN_INS_NEED_APP = 'Saved sign-ins are available in the Spark Outpost Mac app.';
 
@@ -36,7 +37,7 @@ function listed(sites: readonly string[]): string {
 
 export function signInOriginProblem(sites: readonly string[], pageUrl: string): string | null {
   if (sites.length === 0 || sites.some((site) => allowedOrigin(site) !== site)) {
-    return 'The site saved for this sign-in is not valid. Edit it in Settings.';
+    return 'The site saved for this sign-in is not valid. Edit it in the camp’s briefing.';
   }
   const kind = classifyBrowserUrl(pageUrl);
   const page = parseBrowserUrl(pageUrl);
@@ -47,7 +48,7 @@ export function signInOriginProblem(sites: readonly string[], pageUrl: string): 
     return 'Spark signs in only on https pages and local development hosts.';
   }
   if (!sites.includes(page.origin)) {
-    return `This sign-in types only on ${listed(sites)}, and the tab is on ${page.origin}. If ${page.origin} is where this sign-in belongs, ask the user to add it in Settings, Camps, Saved sign-ins (Add this site).`;
+    return `This sign-in types only on ${listed(sites)}, and the tab is on ${page.origin}. If ${page.origin} is where this sign-in belongs, ask the user to add it in Memory, this camp's briefing, Sign-ins (Add this site).`;
   }
   return null;
 }
@@ -64,6 +65,7 @@ const origin = z.string().trim().min(1).max(SIGN_IN_ORIGIN_MAX);
 const username = z.string().min(SIGN_IN_USERNAME_MIN).max(SIGN_IN_USERNAME_MAX);
 const password = z.string().min(SIGN_IN_PASSWORD_MIN).max(SIGN_IN_PASSWORD_MAX);
 const sites = z.array(origin).max(SIGN_IN_SITES_MAX);
+const purpose = z.string().trim().max(SIGN_IN_PURPOSE_MAX);
 
 export const savedSignInSchema = z.object({
   id: z.uuid(),
@@ -71,6 +73,7 @@ export const savedSignInSchema = z.object({
   label,
   origin,
   sites: z.array(z.string()).default([]),
+  purpose: z.string().default(''),
   refusedSite: z.string().nullable().default(null),
   username: z.string().nullable(),
   createdAt: z.string(),
@@ -85,6 +88,7 @@ export const createSignInRequestSchema = z.object({
   label,
   origin,
   sites: sites.optional(),
+  purpose: purpose.optional(),
   username,
   password,
 });
@@ -94,6 +98,7 @@ export const updateSignInRequestSchema = z.object({
   label,
   origin,
   sites: sites.optional(),
+  purpose: purpose.optional(),
   username: username.optional(),
   password: password.optional(),
 });

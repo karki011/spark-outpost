@@ -36,7 +36,7 @@ export const SIGN_IN_ORIGIN_HELP =
   'Type the site as https://… or a local address such as http://localhost:3000. Plain http works only for localhost, 127.0.0.1, *.localhost and *.test.';
 export const SIGN_IN_NOT_FOUND = 'That sign-in is no longer saved.';
 export const SIGN_IN_MISSING_SECRET =
-  'This sign-in is missing from the keychain. Save its username and password again in Settings.';
+  'This sign-in is missing from the keychain. Save its username and password again in the camp’s briefing.';
 
 const keychainRef = (id: string) => `signin:${id}` as const;
 
@@ -77,6 +77,7 @@ function saved(row: SignInRow, secret: SignInSecret | null): SavedSignIn {
     label: row.label,
     origin: row.origin,
     sites: row.sites,
+    purpose: row.purpose,
     refusedSite: row.refused_site,
     username: secret ? maskUsername(secret.username) : null,
     createdAt: row.created_at.toISOString(),
@@ -119,6 +120,7 @@ export async function createSignIn(
     label: request.label,
     origin,
     sites: sitesOf(origin, request.sites),
+    purpose: request.purpose ?? '',
     keychainRef: keychainRef(id),
   });
   try {
@@ -151,6 +153,7 @@ export async function updateSignIn(
     label: request.label,
     origin,
     sites: sitesOf(origin, sites),
+    purpose: request.purpose ?? before.purpose,
   });
   if (!row) throw new SignInProblem(SIGN_IN_NOT_FOUND);
   if (request.username !== undefined || request.password !== undefined) {

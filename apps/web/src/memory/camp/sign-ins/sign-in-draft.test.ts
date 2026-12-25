@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SavedSignIn } from '@spark-outpost/contracts';
-import { checkedSignIn, draftOf, withSite } from './sign-in-draft.ts';
+import { checkedSignIn, draftOf, signInSentence, withSite } from './sign-in-draft.ts';
 
 const saved: SavedSignIn = {
   id: '5a0f0e7e-7f2a-4d4e-9c1b-2f6f6c0a1b11',
@@ -8,6 +8,7 @@ const saved: SavedSignIn = {
   label: 'Staging admin',
   origin: 'https://staging.example.com',
   sites: ['https://auth.example.com'],
+  purpose: 'checking the admin pages.',
   refusedSite: null,
   username: 'a•••@example.com',
   createdAt: '2026-10-05T10:00:00.000Z',
@@ -20,6 +21,7 @@ describe('the saved sign-in form', () => {
       label: 'Staging admin',
       origin: 'https://staging.example.com',
       sites: 'https://auth.example.com',
+      purpose: 'checking the admin pages.',
       username: '',
       password: '',
     });
@@ -37,6 +39,7 @@ describe('the saved sign-in form', () => {
       label: 'Staging owner',
       origin: 'https://staging.example.com',
       sites: ['https://auth.example.com'],
+      purpose: 'checking the admin pages.',
     });
   });
 
@@ -46,6 +49,7 @@ describe('the saved sign-in form', () => {
       label: 'Staging admin',
       origin: 'https://staging.example.com',
       sites: ['https://auth.example.com'],
+      purpose: 'checking the admin pages.',
       password: 'new-Passw0rd',
     });
   });
@@ -71,6 +75,24 @@ describe('the saved sign-in form', () => {
     ]);
     const bad = checkedSignIn({ ...draftOf(saved), sites: 'http://idp.example.com' }, saved);
     expect(bad.errors.sites).toContain('http://idp.example.com');
+  });
+
+  it('reads as one sentence with a masked username and what it is for', () => {
+    expect(signInSentence(saved)).toBe(
+      'Staging admin on https://staging.example.com +1, as a•••@example.com, for checking the admin pages.',
+    );
+    expect(signInSentence({ ...saved, sites: [], purpose: '', username: null })).toBe(
+      'Staging admin on https://staging.example.com, not in the keychain, so edit it to save it again.',
+    );
+  });
+
+  it('refuses a purpose over the limit', () => {
+    const { request, errors } = checkedSignIn(
+      { ...draftOf(saved), purpose: 'x'.repeat(201) },
+      saved,
+    );
+    expect(request).toBeNull();
+    expect(errors.purpose).toBe('Use 200 characters or fewer.');
   });
 
   it('adds a refused site to what is saved', () => {

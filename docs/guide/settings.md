@@ -46,7 +46,7 @@ summary: Settings by group, with defaults and guides.
 
 ## Work
 
-**Camps**: linked folders, **Add folder…**, [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Saved sign-ins**, **Preview**.
+**Camps**: linked folders, **Add folder…**, [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Preview**.
 
 **Chats & autonomy**
 

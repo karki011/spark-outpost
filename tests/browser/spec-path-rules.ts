@@ -28,6 +28,10 @@ export const PATH_RULES: readonly { prefix: string; groups: readonly SpecGroup[]
   { prefix: 'apps/web/src/chat/about-me/', groups: ['settings-providers'] },
   { prefix: 'apps/web/src/chat/memory/', groups: ['sparks'] },
   { prefix: 'apps/web/src/memory/', groups: ['chat', 'sparks', 'home', 'settings-providers'] },
+  {
+    prefix: 'apps/web/src/memory/camp/sign-ins/',
+    groups: ['terminal-preview-browser', 'settings-providers'],
+  },
   { prefix: 'apps/web/src/chat/threads/', groups: ['threads'] },
   { prefix: 'apps/web/src/threads/', groups: ['threads', 'sidebar-projects'] },
   { prefix: 'apps/web/src/chat/tickets/', groups: ['tickets'] },
