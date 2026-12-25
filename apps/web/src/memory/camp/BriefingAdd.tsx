@@ -125,6 +125,7 @@ export function BriefingAdd({ view, fieldId, onSaved }: BriefingAddProps) {
         className="cb-field"
         rows={2}
         value={draft.text}
+        readOnly={add.isPending}
         placeholder="Add something every agent here should know"
         aria-describedby={draft.error ? `${hintId} ${errorId}` : hintId}
         onChange={(event) => type(event.target.value)}
