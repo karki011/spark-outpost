@@ -23,7 +23,8 @@ final class Wake {
         let model: SpeechModel
         let language: String
         let stream: MeetingStream
-        var pending = false
+        var pending = 0
+        var addressedNext = false
         var tail = [Float]()
         var checked = false
         var detected = false
@@ -38,7 +39,7 @@ final class Wake {
             self.model = model
             self.language = language
             var limits = ListenRules()
-            limits.interimMinimum = 1.5
+            limits.interimMinimum = 1.2
             limits.dictationPause = 0.75
             limits.meetingSoftLimit = 19
             limits.meetingSegmentLimit = 20
@@ -62,6 +63,7 @@ final class Wake {
     func quiet() {
         followUntil = 0
         guard let c = current else { return }
+        c.addressedNext = false
         c.revision += 1
         c.index += 1
         c.discarded = c.stream.openStartMs != nil
@@ -111,7 +113,7 @@ final class Wake {
             if playing { c.interrupt = true }
             if let segment {
                 finish(segment, c)
-            } else if !c.discarded, !c.checked, !c.pending, !c.interrupt, !c.follow, let draft = c.stream.draft() {
+            } else if !c.discarded, !c.checked, c.pending == 0, !c.interrupt, !c.follow, let draft = c.stream.draft() {
                 c.checked = true
                 let index = c.index
                 c.model.transcribe(draft, language: c.language, hint: "", draft: true) { [weak self, weak c] text in
@@ -130,7 +132,7 @@ final class Wake {
         let follow = c.follow && followUntil > 0
         let detected = c.detected
         let revision = c.revision
-        let skip = c.discarded || c.pending
+        let skip = c.discarded || c.pending >= 3
         c.index += 1
         c.discarded = false
         c.checked = false
@@ -138,11 +140,13 @@ final class Wake {
         c.follow = false
         c.interrupt = false
         guard !skip else { return }
-        c.pending = true
+        c.pending += 1
         c.model.transcribe(segment.samples, language: c.language, hint: "", draft: false) { [weak self, weak c] text in
             guard let self, let c, self.current === c else { return }
-            c.pending = false
+            c.pending -= 1
             guard c.revision == revision else { return }
+            let addressed = follow || (c.addressedNext && self.clock() < self.followUntil)
+            c.addressedNext = false
             let heard = cleanTranscript(text)
             let command = WakePhrase.remainder(heard)
             if interrupt || self.playing {
@@ -152,15 +156,16 @@ final class Wake {
                 }
                 return
             }
-            guard let question = command ?? (follow && self.followUntil > 0 ? heard : nil) else {
+            guard let question = command ?? (addressed && self.followUntil > 0 ? heard : nil) else {
                 if detected { self.emit(c.id, .armed) }
                 return
             }
             if question.isEmpty {
+                c.addressedNext = true
                 self.follow()
                 self.emit(c.id, .waking)
             } else {
-                self.quiet()
+                self.followUntil = 0
                 self.emit(c.id, .wakeQuestion(String(question.prefix(2000))))
             }
         }

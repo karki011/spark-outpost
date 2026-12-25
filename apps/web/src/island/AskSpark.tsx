@@ -55,6 +55,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
+  const [blockedWake, setBlockedWake] = useState(false);
   const heard = useRef<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const secrets = useSecretGuard(text);
@@ -105,6 +106,7 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
   const submit = () => {
     const question = text.trim();
     if (voiceDraft.dictation.active || !question || secrets.blocks(text)) return;
+    setBlockedWake(false);
     setText('');
     const spoken = heard.current === question;
     heard.current = null;
@@ -131,9 +133,13 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
     'ask',
     (next) => {
       if (consumed.has(next)) return;
-      if (next.handsFree) {
+      setBlockedWake(false);
+      if (next.handsFree !== undefined) {
         consumed.add(next);
-        if (text.trim() || voiceDraft.dictation.active) return;
+        if (text.trim() || voiceDraft.dictation.active) {
+          setBlockedWake(true);
+          return;
+        }
       }
       const question = next.question.trim();
       if (
@@ -159,7 +165,9 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
       setText(next.question);
       inputRef.current?.focus({ preventScroll: true });
     },
-    submit,
+    () => {
+      if (!blockedWake) submit();
+    },
   );
 
   const identity = useAssistantIdentity();
@@ -245,16 +253,19 @@ export function AskSpark({ voice, focusDelay, session, links }: AskSparkProps) {
           placeholder="Ask about your chats, tickets, spend, calendar…"
           value={voiceDraft.value}
           onChange={(event) => {
+            setBlockedWake(false);
             voiceDraft.change(event.target.value);
             heard.current = null;
           }}
           onKeyDown={onKeyDown}
         />
         <div className="isl-qc-bar">
-          <span className="isl-qc-hint">
-            {seed && !seed.answer && text.trim() === seed.question
-              ? 'Enter to ask, or press the Voice shortcut and say “send”'
-              : 'Answers use the Spark assistant model'}
+          <span className="isl-qc-hint" role="status">
+            {blockedWake
+              ? 'Kept your draft. Ask again when it’s clear.'
+              : seed && !seed.answer && text.trim() === seed.question
+                ? 'Enter to ask, or press the Voice shortcut and say “send”'
+                : 'Answers use the Spark assistant model'}
           </span>
           <span className="isl-sp" />
           <MicButton className="isl-chip" dictation={voiceDraft.dictation} />

@@ -45,4 +45,43 @@ import Testing
         #expect(!scene.events.contains(.wakeQuestion("what time?")))
         #expect(scene.platform.inputStops == 1)
     }
+
+    @Test func earlyGlowStillRequiresFinalAddress() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        scene.platform.model.draftText = "Hey Spark"
+        scene.platform.model.lines = ["Hey Mark"]
+        scene.play(frames(seconds: 1.3, speech: true))
+        #expect(scene.events == [.armed, .waking])
+        scene.play(frames(seconds: 0.9, speech: false))
+        #expect(scene.events == [.armed, .waking, .armed])
+    }
+
+    @Test func queuedWakeAndQuestionSurviveSlowRecognition() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        scene.platform.model.holdTranscripts = true
+        burst(scene, "An unrelated conversation.")
+        burst(scene, "Spark.")
+        burst(scene, "Which chat?")
+        scene.platform.model.deferred.forEach { $0() }
+        #expect(scene.events == [.armed, .waking, .wakeQuestion("Which chat?")])
+    }
+
+    @Test func queuedSpeechCannotReuseFollowOrSurviveQuiet() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        scene.send(#"{"id":"f","op":"follow"}"#)
+        scene.platform.model.holdTranscripts = true
+        burst(scene, "Which chat?")
+        burst(scene, "Another conversation")
+        burst(scene, "Spark, who needs me?")
+        for done in scene.platform.model.deferred { done() }
+        #expect(scene.events == [.armed, .wakeQuestion("Which chat?"), .wakeQuestion("who needs me?")])
+        scene.platform.model.deferred.removeAll()
+        burst(scene, "Spark, cancel this")
+        scene.send(#"{"id":"q","op":"quiet"}"#)
+        scene.platform.model.deferred.forEach { $0() }
+        #expect(!scene.events.contains(.wakeQuestion("cancel this")))
+    }
 }

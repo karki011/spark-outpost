@@ -196,7 +196,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
   };
 
-  const act = async (result: SpeechResult, index: number | null, handsFree = false) => {
+  const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
     switch (command.intent) {
@@ -247,7 +247,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
           id: result.id,
           question: command.text,
           answer: null,
-          ...(handsFree && { handsFree }),
+          ...(handsFree !== undefined && { handsFree }),
         });
         openPanel('ask');
     }

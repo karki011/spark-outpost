@@ -60,7 +60,12 @@ test('wake drafts stay local and hands-free waits for playback before following 
   await emitVoice(page, wake);
   const ask = island.getByRole('textbox', { name: 'Ask Spark' });
   await expect(ask).toHaveValue('Who needs me');
+  await ask.fill('My unfinished draft');
+  await emitVoice(page, { ...wake, handsFree: true });
+  await expect(island.getByText(/Kept your draft/)).toBeVisible();
+  await expect(ask).toHaveValue('My unfinished draft');
   await ask.clear();
+  await expect(island.getByText(/Kept your draft/)).toHaveCount(0);
   await emitVoice(page, { ...wake, handsFree: true });
   const ops = async () => (await voiceCalls(page)).map((c) => c.op);
   await expect.poll(ops).toContain('speak');

@@ -10,6 +10,25 @@ Island closure, app lock, screen lock, sleep, explicit dictation and meetings su
 
 Optional ElevenLabs speech sends up to 4,000 reply characters to the fixed Flash endpoint. The main process stores the key with Electron safeStorage. It limits responses to 5 MB, cancels on interruption and falls back to native speech on request failure. Input audio stays local. The default remains Apple speech.
 
+### Wake detector comparison on Apple M4
+
+Use the existing Silero and Parakeet helper. The early check starts with 1.2 seconds of buffered audio. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.
+
+On 2026-12-24 we replayed the same 48 prerecorded English clips on a 16 GB Mac mini. macOS generated four voices at 180, 160, 190 and 175 words per minute (Samantha, Daniel, Rishi, Karen). Each read four commands, one standalone “Spark” and seven controls including “Hey Mark”, “The spark was bright” and “Sparkling water”. Only Karen had added white noise (about 15 dB SNR), so voice and noise effects cannot be separated. Each mono 16 kHz clip had 300 ms of leading and 1.4 s of trailing silence. We rearmed between clips.
+
+| Detector                                   | Positive cues / 20 | False cues / 28 | Accepted after final check / 20 | Idle CPU | Replay CPU | Idle RSS |
+| ------------------------------------------ | -----------------: | --------------: | ------------------------------: | -------: | ---------: | -------: |
+| Parakeet TDT 0.6B v3 Q5_K_M (baseline)     |                 14 |               0 |                              14 |     2.2% |       6.5% |  753 MiB |
+| Parakeet (earlier glow)                    |                 14 |               0 |                              14 |     2.0% |       5.4% |  630 MiB |
+| Whisper tiny.en Q5_K_M                     |                  7 |               0 |                               7 |     1.9% |       4.9% |  144 MiB |
+| Sherpa-ONNX GigaSpeech Zipformer 3.3M int8 |                 15 |              11 |                              13 |     3.0% |       2.9% |   93 MiB |
+
+For each Tiny or Sherpa candidate we separately replayed the original file through Parakeet to check the address and command. No control produced a confirmed wake. A standalone wake counts only as a listening window. The other positives required a question event. Parakeet caught just one of five noisy positives.
+
+CPU is process time as a percentage of one core over ten seconds of silence and over the clip run. RSS was sampled after silence. These are first-stage costs, including the Python host for Sherpa and excluding second-pass Parakeet for both alternatives. Runs overlapped. These measurements exclude live microphone capture, a combined streaming cascade, the UI and assistant response time.
+
+Moving the interim check from 1.5 s to 1.2 s reduced median time from speech onset to first helper cue from 1.29 s to 1.03 s across the same 14 hits. Median question delivery remained about 0.86 s after speech ended. File input feeds 100 ms chunks. Timing is approximate. Keep wake listening opt-in pending live testing.
+
 ## Pieces
 
 | Piece     | Where                                      | Does                                                                                                 |
