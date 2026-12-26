@@ -3,9 +3,25 @@ import { plainLine } from './plain-line.ts';
 
 const LIMIT = 4000;
 
+function stableInline(prose: string) {
+  const text = prose.replace(/\[[^\]]*(?:\]\([^)]*)?$/, '');
+  const start = text.lastIndexOf('\n') + 1;
+  const line = text.slice(start);
+  const listMarker = /^\s{0,3}\*\s/.exec(line);
+  const open = new Map<string, number>();
+  for (const match of line.matchAll(/\*+|_+|~~|\x60+/g)) {
+    const marker = match[0];
+    if (listMarker && match.index < listMarker[0].length) continue;
+    if (open.has(marker)) open.delete(marker);
+    else open.set(marker, match.index);
+  }
+  const first = open.values().next();
+  return first.done ? text : text.slice(0, start + first.value) + '…';
+}
+
 function spokenText(markdown: string, final: boolean) {
   const prose = markdown.replace(/(```|~~~)[\s\S]*?(?:\1|$)/g, ' ');
-  const line = plainLine(final ? prose : prose.replace(/\[[^\]]*(?:\]\([^)]*)?$/, ''));
+  const line = plainLine(final ? prose : stableInline(prose));
   if (final) return line.slice(0, LIMIT);
   const sentences = line.slice(0, LIMIT).match(/^.*[.!?。！？]["'”’)]?(?=\s)/u);
   return sentences?.[0] ?? '';

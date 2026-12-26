@@ -82,3 +82,33 @@ it('keeps a single reply budget across all chunks', async () => {
   stream.update('First. Second' + 'a'.repeat(6000), true);
   expect(speak.mock.calls.flat().join(' ')).toHaveLength(4000);
 });
+
+it.each(['**', '__', '*', '_', '~~', '`'])(
+  'keeps streaming across unfinished %s formatting',
+  async (marker) => {
+    const { stream, speak, finish, hush } = fixture();
+    const start = 'Ready. ' + marker + 'The first check passed. The second';
+    stream.update(start);
+    await Promise.resolve();
+    expect(speak.mock.calls).toEqual([['Ready.']]);
+    stream.spoken('1', false);
+    stream.update(start + ' check passed.' + marker, true);
+    await Promise.resolve();
+    expect(speak.mock.calls[1]).toEqual(['The first check passed. The second check passed.']);
+    stream.spoken('2', false);
+    expect(finish.mock.calls).toEqual([['played']]);
+    expect(hush).not.toHaveBeenCalled();
+  },
+);
+
+it('waits for both closing stars before reading a two-sentence answer', async () => {
+  const { stream, speak, finish } = fixture();
+  stream.update('**The first check passed. The second');
+  stream.update('**The first check passed. The second check passed.*');
+  expect(speak).not.toHaveBeenCalled();
+  stream.update('**The first check passed. The second check passed.**', true);
+  await Promise.resolve();
+  expect(speak.mock.calls).toEqual([['The first check passed. The second check passed.']]);
+  stream.spoken('1', false);
+  expect(finish.mock.calls).toEqual([['played']]);
+});
