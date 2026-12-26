@@ -33,8 +33,9 @@ const textOf = (params: Record<string, unknown>) =>
 let turns = 0;
 let open: string | null = null;
 
-function refusesSettings(): boolean {
+function refusesSettings(params: Record<string, unknown>): boolean {
   const refuses = process.env.FAKE_CODEX_SETTINGS_FAIL;
+  if (refuses === 'full-access') return JSON.stringify(params).includes('dangerFullAccess');
   return refuses === 'always' || (Boolean(refuses) && open !== null);
 }
 
@@ -169,8 +170,11 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     send({ id, error: { code: -32600, message: 'no active turn to steer' } });
     return;
   }
-  if (method === 'thread/settings/update' && refusesSettings()) {
-    send({ id, error: { code: -32600, message: 'refused' } });
+  if (method === 'thread/settings/update') {
+    const reply = refusesSettings(params)
+      ? { id, error: { code: -32600, message: 'refused' } }
+      : { id, result: answer(method, params) };
+    setTimeout(() => send(reply), Number(process.env.FAKE_CODEX_SETTINGS_DELAY_MS ?? 0));
     return;
   }
   if (method === 'turn/interrupt' && process.env.FAKE_CODEX_INTERRUPT_FAIL) {

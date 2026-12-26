@@ -191,6 +191,49 @@ describe.skipIf(process.platform === 'win32')(
       expect(modeOf((await setMode('read-only')).configOptions)).toBe('read-only');
     });
 
+    it('starts a turn in the earlier mode while a looser one waits for Codex, which then refuses it', async () => {
+      codex = await startCodexAdapter({
+        FAKE_CODEX_SETTINGS_FAIL: 'full-access',
+        FAKE_CODEX_SETTINGS_DELAY_MS: '500',
+      });
+      await setMode('read-only');
+      const change = setMode('agent-full-access');
+      change.catch(() => undefined);
+      await vi.waitFor(async () =>
+        expect(await codex.calls('thread/settings/update')).toHaveLength(2),
+      );
+      const during = await nextTurn();
+      expect(during).toMatchObject({
+        approvalPolicy: 'on-request',
+        sandboxPolicy: { type: 'readOnly' },
+      });
+      await expect(change).rejects.toThrow();
+      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'readOnly' });
+    });
+
+    it('starts a turn in a looser mode only once Codex has saved it', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '500' });
+      await setMode('read-only');
+      const change = setMode('workspace-write');
+      await vi.waitFor(async () =>
+        expect(await codex.calls('thread/settings/update')).toHaveLength(2),
+      );
+      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'readOnly' });
+      await change;
+      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'workspaceWrite' });
+    });
+
+    it('starts a turn in a stricter mode at once, before Codex has saved it', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '500' });
+      await setMode('agent-full-access');
+      const change = setMode('read-only');
+      await vi.waitFor(async () =>
+        expect(await codex.calls('thread/settings/update')).toHaveLength(2),
+      );
+      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'readOnly' });
+      await change;
+    });
+
     it('keeps the earlier mode when Codex refuses a change with no turn open', async () => {
       codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_FAIL: 'always' });
       const before = (await nextTurn()).sandboxPolicy;
