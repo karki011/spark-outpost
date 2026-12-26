@@ -93,7 +93,7 @@ public final class Engine {
         case .releaseSpeaker: wake.releaseSpeaker()
         case .disarm: wake.stop()
         case .quiet: wake.quiet()
-        case .follow: wake.follow()
+        case .follow(let conversation): wake.follow(conversation: conversation)
         case .meetingStart(let request):
             wake.stop()
             startMeeting(id: id, request: request)

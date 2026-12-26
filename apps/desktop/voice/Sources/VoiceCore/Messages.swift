@@ -30,7 +30,7 @@ public enum Request: Equatable, Sendable {
     case voiceSampleCancel
     case releaseSpeaker
     case disarm
-    case follow
+    case follow(Bool)
     case quiet
     case meetingStop
     case status
@@ -99,7 +99,7 @@ public enum Message: Equatable, Sendable {
     case armed
     case waking
     case wakeStop
-    case wakeQuestion(String)
+    case wakeQuestion(String, conversation: Bool = false)
     case voiceSample([Float])
     case voiceRejected
     case meetingStarted
@@ -147,7 +147,7 @@ private func request(op: String, object: [String: Any]) -> Request? {
         return .wake(string(object, "language") ?? "en", string(object, "file"), credentials, string(object, "wakeName"))
     case "release_speaker": return .releaseSpeaker
     case "disarm": return .disarm
-    case "follow": return .follow
+    case "follow": return .follow(object["conversation"] as? Bool == true)
     case "quiet": return .quiet
     case "status": return .status
     case "stop": return .stop
@@ -204,7 +204,8 @@ public func encode(id: String?, _ message: Message) -> String {
     case .voiceSample(let vector):
         object["event"] = "voice_sample"
         object["embedding"] = vector
-    case .wakeQuestion(let text):
+    case .wakeQuestion(let text, let conversation):
+        if conversation { object["conversation"] = true }
         object["event"] = "wake_question"
         object["text"] = text
     case .loaded: object["event"] = "loaded"

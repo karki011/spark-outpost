@@ -43,6 +43,22 @@ import Testing
         #expect(scene.events.count == 4)
     }
 
+    @Test func longerConversationIsOptInAndOnlyTagsUnaddressedQuestions() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        scene.send(#"{"id":"f","op":"follow","conversation":true}"#)
+        scene.now = 14
+        burst(scene, "Actually, what about tomorrow?")
+        #expect(scene.events.last == .wakeQuestion("Actually, what about tomorrow?", conversation: true))
+        burst(scene, "Ignore me")
+        scene.send(#"{"id":"g","op":"follow","conversation":true}"#)
+        scene.now = 35
+        burst(scene, "Too late")
+        #expect(scene.events.count == 2)
+        burst(scene, "Hey Spark, who needs me?")
+        #expect(scene.events.last == .wakeQuestion("who needs me?"))
+    }
+
     @Test func lateDecodeAndPlaybackNeverIssueCommands() {
         let scene = Scene().loaded()
         scene.send(#"{"id":"w","op":"wake"}"#)

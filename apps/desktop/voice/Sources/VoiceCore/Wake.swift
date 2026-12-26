@@ -104,7 +104,11 @@ final class Wake {
         followUntil = 0
     }
 
-    func follow() { followUntil = clock() + 8 }
+    private var conversation = false
+    func follow(conversation: Bool = false) {
+        self.conversation = conversation
+        followUntil = clock() + (conversation ? 20 : 8)
+    }
     func quiet() {
         followUntil = 0
         guard let c = current else { return }
@@ -228,7 +232,8 @@ final class Wake {
                 self.emit(c.id, .waking)
             } else {
                 self.followUntil = 0
-                let message = Message.wakeQuestion(String(question.prefix(2000)))
+                let message = Message.wakeQuestion(String(question.prefix(2000)),
+                    conversation: command == nil && self.conversation)
                 guard let speaker = c.speaker else { return self.emit(c.id, message) }
                 c.pending += 1
                 speaker.embed(segment.samples, enrollment: false, reply: self.reply, token: c.token) { [weak self, weak c] vector in
