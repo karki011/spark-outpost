@@ -59,15 +59,19 @@ const NOT_OUTSIDE_LABELS: readonly string[] = OWN_STATUS_READS.map(
   (tool) => `private work data (${tool})`,
 );
 
-export function readsAnotherChat(
-  tool: string,
-  args: unknown,
-  ownConversationId: string | null,
-): boolean {
-  if (!OWN_CHAT_READS.includes(tool) || typeof args !== 'object' || args === null) return false;
-  const named = args as { chat?: unknown; run?: unknown };
-  if (named.run !== undefined) return true;
-  return named.chat !== undefined && named.chat !== ownConversationId;
+export const CHAT_READING_TOOLS: ReadonlySet<string> = new Set(OWN_CHAT_READS);
+
+export async function runConversation(
+  db: Queryable,
+  workspaceId: string,
+  runId: string,
+): Promise<string | null> {
+  const { rows } = await db.query<{ conversation_id: string }>(
+    `SELECT r.conversation_id FROM runs r JOIN conversations c ON c.id = r.conversation_id
+     WHERE r.id = $1 AND c.workspace_id = $2`,
+    [runId, workspaceId],
+  );
+  return rows[0]?.conversation_id ?? null;
 }
 
 export function otherChatRead(tool: string): Observation {

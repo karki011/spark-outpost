@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   aboutMeSuggestedSchema,
+  SPARK_URL_SCHEME,
   campBriefingSchema,
   memoryLineKey,
   type SuggestedLine,
@@ -342,5 +343,25 @@ describe('a camp that is removed', () => {
     expect(Date.now() - Date.parse(waiting[0]!.createdAt)).toBeLessThan(DAY_MS);
     const kept = await keep(waiting[0]!, again).expect(200);
     expect(kept.body.result).toMatchObject({ outcome: 'added' });
+  });
+});
+
+describe('a Spark tool that names this chat or one of its runs', () => {
+  const link = () => `${SPARK_URL_SCHEME}://chat/${chat.conversationId}`;
+
+  it('is not another chat’s content, however the chat is written', async () => {
+    expect((await tools.call('spark_run', { run: chat.runId })).isError).toBe(false);
+    expect((await tools.call('spark_audit', { run: chat.runId })).isError).toBe(false);
+    expect(
+      (await tools.call('spark_chat', { chat: chat.conversationId.toUpperCase() })).isError,
+    ).toBe(false);
+    expect((await tools.call('spark_chat', { chat: link() })).isError).toBe(false);
+    expect(await outcomeOf('I prefer short answers', 'me')).toBe('suggested');
+  });
+
+  it('is another chat’s content when the run belongs to another chat', async () => {
+    const other = await chatIn(camp, 'Lead chat');
+    expect((await tools.call('spark_run', { run: other.runId })).isError).toBe(false);
+    expect((await suggest('I prefer short answers', 'me')).isError).toBe(true);
   });
 });
