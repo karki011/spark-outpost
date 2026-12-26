@@ -1,6 +1,9 @@
 import './camp-briefings.css';
+import '../suggested/suggested.css';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import type { CampMemoryList } from '@spark-outpost/contracts';
 import { countLabel } from '../../ui/count-label.ts';
+import { AskIcon } from '../../ui/icons.tsx';
 import { findCommandOf } from '../../ui/find-keys.ts';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
@@ -24,6 +27,12 @@ function useFindShortcut(field: RefObject<HTMLInputElement | null>): void {
   }, [field]);
 }
 
+function cardLabel({ name, lines, suggested }: CampMemoryList['camps'][number]): string {
+  const written = lines === 0 ? 'nothing written yet' : countLabel(lines, 'line');
+  const waiting = suggested > 0 ? `, ${countLabel(suggested, 'suggestion')} waiting` : '';
+  return `${name}, ${written}${waiting}`;
+}
+
 export function CampBriefings() {
   const heading = useId();
   const [find, setFind] = useState('');
@@ -33,6 +42,7 @@ export function CampBriefings() {
   const list = useCampList();
   const camps = list.data?.camps ?? [];
   const many = camps.length > SHOWN;
+  const waiting = camps.filter((camp) => camp.suggested > 0).length;
   const wanted = find.trim().toLowerCase();
   const found = camps.filter(({ name }) => name.toLowerCase().includes(wanted));
   const shown = wanted || all ? found : found.slice(0, SHOWN);
@@ -48,6 +58,14 @@ export function CampBriefings() {
       </QueryWait>
       {list.data?.camps.length === 0 && (
         <p className="cbs-note">Add a camp to write its briefing.</p>
+      )}
+      {waiting > 0 && (
+        <p className="ms-waiting" role="status">
+          <AskIcon />
+          <span>
+            Agents suggested sentences in {countLabel(waiting, 'camp')}. Those camps come first.
+          </span>
+        </p>
       )}
       {(many || find !== '') && (
         <div className="mem-find">
@@ -71,10 +89,15 @@ export function CampBriefings() {
             key={camp.id}
             type="button"
             className="cbs-card"
-            aria-label={`${camp.name}, ${camp.lines === 0 ? 'nothing written yet' : countLabel(camp.lines, 'line')}`}
+            aria-label={cardLabel(camp)}
             onClick={() => showCampBriefing(camp.id)}
           >
             <b>{camp.name}</b>
+            {camp.suggested > 0 && (
+              <span className="cbs-waiting">
+                <AskIcon /> {countLabel(camp.suggested, 'suggestion')} waiting
+              </span>
+            )}
             <span data-empty={camp.lines === 0 || undefined}>
               {camp.lines === 0 ? 'Nothing written yet' : previewText(camp.preview)}
             </span>

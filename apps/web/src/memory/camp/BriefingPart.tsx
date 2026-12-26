@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import type { CampMemoryLine, CampSection } from '@spark-outpost/contracts';
+import type {
+  CampMemoryLine,
+  CampSection,
+  MemoryCommandResult,
+  SuggestedLine,
+} from '@spark-outpost/contracts';
 import { anchorFor } from '../../conversations/menu-anchor.ts';
 import { MenuItem, MenuShell, type MenuAnchor } from '../../conversations/MenuShell.tsx';
 import { PenIcon, TrashIcon, WarnIcon } from '../../ui/icons.tsx';
@@ -8,6 +13,7 @@ import { partText } from './briefing-words.ts';
 import { CodeText } from './CodeText.tsx';
 import { LineEditor, draftOf, lineDraftKey, type LineDraft } from './LineEditor.tsx';
 import { LineNote } from './LineNote.tsx';
+import { SuggestedSentence } from '../suggested/SuggestedSentence.tsx';
 
 export const sentenceId = (lineId: string) => `camp-line-${lineId}`;
 
@@ -139,6 +145,9 @@ interface BriefingPartProps {
   campId: string;
   section: CampSection;
   lines: readonly CampMemoryLine[];
+  suggested: readonly SuggestedLine[];
+  onKept: (result: MemoryCommandResult) => void;
+  onDismissed: (lineId: string) => void;
   maxLength: number;
   selected: string | null;
   removing: boolean;
@@ -147,8 +156,9 @@ interface BriefingPartProps {
 }
 
 export function BriefingPart(props: BriefingPartProps) {
-  const { campId, section, lines, maxLength, selected, removing, onSelect, onRemove } = props;
-  const { opening, sentences } = partText(section, lines);
+  const { campId, section, lines, suggested, maxLength, selected, removing } = props;
+  const { onSelect, onRemove, onKept, onDismissed } = props;
+  const { opening, sentences } = partText(section, [...lines, ...suggested]);
   return (
     <div className="cb-part">
       <b>{opening}</b>{' '}
@@ -163,6 +173,18 @@ export function BriefingPart(props: BriefingPartProps) {
           removing={removing}
           onSelect={(on) => onSelect(on ? line.id : null)}
           onRemove={() => onRemove(line.id)}
+        />
+      ))}
+      {suggested.map((line, index) => (
+        <SuggestedSentence
+          key={line.id}
+          campId={campId}
+          line={line}
+          text={sentences[lines.length + index]?.text ?? line.text}
+          selected={selected === line.id}
+          onSelect={(on) => onSelect(on ? line.id : null)}
+          onKept={onKept}
+          onDismissed={() => onDismissed(line.id)}
         />
       ))}
     </div>

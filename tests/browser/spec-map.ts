@@ -238,6 +238,7 @@ export const SPEC_GROUPS = {
     'memory-suggestions',
     'memory-learning',
     'camp-memory',
+    'memory-suggested',
     'agent-instructions',
     'fast-mode',
     'keychain-notice',

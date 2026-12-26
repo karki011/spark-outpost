@@ -6,6 +6,7 @@ import {
   memoryLineProblemSchema,
 } from './spark-memory.ts';
 import { campSectionSchema, type CampSection } from './camp-section.ts';
+import { suggestedLineSchema } from './memory-suggested.ts';
 
 const kind = z.enum(['manager', 'test', 'lint', 'typecheck', 'build']);
 const fingerprint = z.string().regex(/^[a-f0-9]{64}$/);
@@ -27,6 +28,7 @@ export const campMemoryListSchema = z.object({
       name: z.string(),
       lines: z.number().int().min(0),
       preview: z.array(campSentenceSchema),
+      suggested: z.number().int().min(0),
       changedAt: z.string().nullable(),
     }),
   ),
@@ -35,7 +37,7 @@ export type CampMemoryList = z.infer<typeof campMemoryListSchema>;
 
 export const campMemoryLineSchema = campSentenceSchema.extend({
   id: z.uuid(),
-  source: z.enum(['chat', 'user', 'project']),
+  source: z.enum(['chat', 'user', 'project', 'agent']),
   conversationId: z.uuid().nullable(),
   conversationTitle: z.string().nullable(),
   revision: z.number().int().min(1),
@@ -50,6 +52,7 @@ export const campBriefingSchema = z.object({
   name: z.string(),
   lines: z.array(campMemoryLineSchema),
   found: z.array(lesson),
+  suggested: z.array(suggestedLineSchema),
   usedChars: z.number().int().min(0),
   maxChars: z.number().int().min(0),
   maxLines: z.number().int().min(0),

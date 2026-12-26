@@ -30,6 +30,7 @@ const NOTHING_AVAILABLE: SparkAvailability = {
   crew_edit: true,
   crew_flows: false,
   github_review_post: false,
+  memory_suggest: false,
 };
 
 export const SESSION_CASES = {
@@ -41,6 +42,7 @@ export const SESSION_CASES = {
     pull_requests: true,
     github: true,
     threads: true,
+    memory_suggest: true,
   },
   'plain chat with workflows': { ...NOTHING_AVAILABLE, crew_flows: true },
   'plain chat, calendar read and edit on': {

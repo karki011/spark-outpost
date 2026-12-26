@@ -14,6 +14,7 @@ import {
 import { withTransaction, type Db, type Queryable } from '../../persistence/db.ts';
 import { lockLines, usedChars } from '../line-store.ts';
 import { looksSecret } from '../line-text.ts';
+import { campSuggested, campSuggestedCounts } from '../suggested/store.ts';
 import { addLesson, campLines } from './lines.ts';
 import { CampReadTimeout, verifyCamp } from './verify.ts';
 
@@ -106,7 +107,11 @@ export async function adoptKeptLessons(db: Db, workspaceId: string, camp: Camp):
   });
 }
 
-export async function campList(db: Queryable, workspaceId: string): Promise<CampMemoryList> {
+export async function campList(
+  db: Queryable,
+  workspaceId: string,
+  now: Date,
+): Promise<CampMemoryList> {
   const { rows } = await db.query<{
     id: string;
     name: string;
@@ -126,14 +131,20 @@ export async function campList(db: Queryable, workspaceId: string): Promise<Camp
      WHERE p.workspace_id = $1 ORDER BY l.changed_at DESC NULLS LAST, p.name, p.id`,
     [workspaceId],
   );
+  const waiting = await campSuggestedCounts(db, workspaceId, now);
+  const camps = rows.map((row) => ({
+    id: row.id,
+    name: row.shared ? row.root_path : row.name,
+    lines: row.lines.length,
+    preview: row.lines.filter((line) => !looksSecret(line.text)).slice(0, PREVIEW_LINES),
+    suggested: waiting.get(row.id) ?? 0,
+    changedAt: row.changed_at?.toISOString() ?? null,
+  }));
   return {
-    camps: rows.map((row) => ({
-      id: row.id,
-      name: row.shared ? row.root_path : row.name,
-      lines: row.lines.length,
-      preview: row.lines.filter((line) => !looksSecret(line.text)).slice(0, PREVIEW_LINES),
-      changedAt: row.changed_at?.toISOString() ?? null,
-    })),
+    camps: [
+      ...camps.filter((camp) => camp.suggested > 0),
+      ...camps.filter((camp) => camp.suggested === 0),
+    ],
   };
 }
 
@@ -158,15 +169,17 @@ export async function campBriefing(
   db: Db,
   workspaceId: string,
   campId: string,
+  now: Date,
 ): Promise<CampBriefing | null> {
   const camp = await findCamp(db, workspaceId, campId);
   if (!camp) return null;
   await adoptKeptLessons(db, workspaceId, camp);
-  const [facts, rows, decided, aboutMe] = await Promise.all([
+  const [facts, rows, decided, aboutMe, suggested] = await Promise.all([
     campFacts(camp),
     campLineRows(db, campId),
     decisions(db, campId),
     aboutMeCount(db, workspaceId),
+    campSuggested(db, workspaceId, campId, now),
   ]);
   const settled = (fact: CampLesson) =>
     decided.some((row) => row.kind === fact.kind && row.fingerprint === fact.fingerprint) ||
@@ -191,6 +204,7 @@ export async function campBriefing(
       createdAt: row.created_at.toISOString(),
     })),
     found: (facts ?? []).filter((fact) => !settled(fact)),
+    suggested,
     usedChars: usedChars(rows),
     maxChars: SPARK_MEMORY_MAX_CHARS,
     maxLines: SPARK_MEMORY_MAX_LINES,

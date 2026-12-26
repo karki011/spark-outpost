@@ -1,0 +1,67 @@
+.ms-sentence {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  text-decoration: underline dashed var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.cb-flag.ms-flag {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.ms-waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ms-waiting svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+
+.ms-about {
+  position: relative;
+  margin: 0;
+  font-size: 14px;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.ms-about > b {
+  font-weight: 600;
+}
+
+.ms-about .cb-note {
+  position: static;
+  width: auto;
+  margin: var(--space-2) 0;
+}
+
+.cbs-card .cbs-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cbs-waiting svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.cbs .ms-waiting {
+  margin: 0;
+}

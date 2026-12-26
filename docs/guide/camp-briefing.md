@@ -7,15 +7,15 @@ order: 526
 summary: Lines every agent in one camp is told.
 ---
 
-Write down once what every agent in a camp should know. About 2 minutes.
+Write once what every agent in a camp should know. About 2 minutes.
 
-Each camp has one briefing. Only chats in that camp get it, on their next message.
+Each camp has one briefing. Only its chats get it, on their next message.
 
 ## Write a briefing
 
-1. Open **Search & commands** → **Memory** and select a camp under **Camp briefings**. **⌘F** finds one of many. Or open the camp's options menu and select **Briefing**.
-2. Type in the box, or paste several lines. Each line is checked on its own.
-3. Check the part each line goes in: **To get it running**, **Never** or **Good to know**. **Split it** divides a line that is too long.
+1. Open **Search & commands** → **Memory** and select a camp under **Camp briefings**. **⌘F** finds one. Or select **Briefing** in the camp's options menu.
+2. Type in the box, or paste several lines; each is checked alone.
+3. Check the part each line goes in: **To get it running**, **Never** or **Good to know**. **Split it** divides a long line.
 4. Select **Add**.
 
 Select a sentence to see where it came from, and to **Edit** or **Remove** it.
@@ -27,6 +27,10 @@ Select a sentence to see where it came from, and to **Edit** or **Remove** it.
 3. Select **Undo** to take it back, or **View** to open the briefing.
 
 A chat in several camps, or in none, saves nothing.
+
+## Keep what an agent suggests
+
+An agent there can suggest a sentence, marked **Suggested**; agents are not told it yet. Select it, then **Keep**, or **Dismiss** so it is never suggested again.
 
 ## Add what Spark finds
 

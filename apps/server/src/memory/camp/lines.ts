@@ -1,6 +1,8 @@
 import type { CampLesson, CampSection, MemoryDestination } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import type { Applied } from '../command.ts';
+import { suppress } from '../review/suppress.ts';
+import { scopeHash } from '../suggested/store.ts';
 import {
   addLineTo,
   editLineOf,
@@ -32,6 +34,23 @@ export async function chatCamp(
     `SELECT p.id, p.name FROM conversation_projects cp
      JOIN projects p ON p.id = cp.project_id AND p.workspace_id = $1
      WHERE cp.conversation_id = $2 LIMIT 2`,
+    [workspaceId, conversationId],
+  );
+  return rows.length === 1 ? rows[0]! : null;
+}
+
+export async function onlyCampOf(
+  db: Queryable,
+  workspaceId: string,
+  conversationId: string,
+): Promise<{ id: string; name: string; root_path: string } | null> {
+  const { rows } = await db.query<{ id: string; name: string; root_path: string }>(
+    `SELECT p.id, p.name, p.root_path FROM conversation_projects cp
+     JOIN projects p ON p.id = cp.project_id AND p.workspace_id = $1
+     WHERE cp.conversation_id = $2 AND NOT EXISTS (
+       SELECT 1 FROM crew_builder_chats b
+       WHERE b.conversation_id = cp.conversation_id AND b.removed_at IS NULL)
+     LIMIT 2`,
     [workspaceId, conversationId],
   );
   return rows.length === 1 ? rows[0]! : null;
@@ -178,5 +197,9 @@ export async function removeCampLine(
   const owner = campLines(workspaceId, campId);
   await lockLines(db, owner);
   await dismissLessonOf(db, campId, lineId);
-  return (await removeLineOf(db, owner, lineId)) !== null;
+  const removed = await removeLineOf(db, owner, lineId);
+  if (!removed) return false;
+  const hash = scopeHash(workspaceId, { kind: 'camp', campId }, removed.key);
+  await suppress(db, workspaceId, null, hash, 'removed');
+  return true;
 }

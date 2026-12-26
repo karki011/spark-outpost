@@ -1,5 +1,5 @@
 import './camp-briefing.css';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   CAMP_SECTIONS,
   type CampBriefing as CampBriefingView,
@@ -8,10 +8,12 @@ import {
 import { ApiError } from '../../api/client.ts';
 import { campMemoryApi } from '../../api/camp-memory.ts';
 import { countLabel } from '../../ui/count-label.ts';
-import { BackIcon } from '../../ui/icons.tsx';
+import { AskIcon, BackIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { showCampBriefing } from '../memory-route.ts';
+import { suggestedId } from '../suggested/SuggestedSentence.tsx';
+import { waitingWords } from '../suggested/suggested-words.ts';
 import { BriefingAdd, type SavedLines } from './BriefingAdd.tsx';
 import { BriefingPart, sentenceId } from './BriefingPart.tsx';
 import { CampSwitch } from './CampSwitch.tsx';
@@ -74,12 +76,30 @@ function Document({ view }: { view: CampBriefingView }) {
   const addId = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [said, setSaid] = useState('');
-  const { campId, lines } = view;
+  const { campId, lines, suggested } = view;
   const shown = CAMP_SECTIONS.map((section) => ({
     section,
     lines: lines.filter((line) => line.section === section),
-  })).filter((part) => part.lines.length > 0);
+    suggested: suggested.filter((line) => (line.section ?? 'know') === section),
+  })).filter((part) => part.lines.length + part.suggested.length > 0);
   const inOrder = shown.flatMap((part) => part.lines);
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const next = focusNext.current && document.getElementById(focusNext.current);
+    if (!next) return;
+    focusNext.current = null;
+    next.focus();
+  });
+  const decided = (words: string, elementId: string) => {
+    focusNext.current = elementId;
+    setSelected(null);
+    setSaid(words);
+  };
+  const dismissed = (lineId: string) => {
+    const index = suggested.findIndex((line) => line.id === lineId);
+    const next = suggested[index + 1] ?? suggested[index - 1];
+    decided('Dismissed', next ? suggestedId(next.id) : addId);
+  };
 
   const remove = useBriefingChange(
     campId,
@@ -96,6 +116,12 @@ function Document({ view }: { view: CampBriefingView }) {
   );
   return (
     <>
+      {suggested.length > 0 && (
+        <p className="ms-waiting">
+          <AskIcon />
+          <span>{waitingWords(suggested.length)}</span>
+        </p>
+      )}
       {shown.length === 0 && (
         <p className="cb-empty">
           Nothing yet. Write how to get this camp running, what never to do and what is good to
@@ -108,6 +134,9 @@ function Document({ view }: { view: CampBriefingView }) {
           campId={campId}
           section={part.section}
           lines={part.lines}
+          suggested={part.suggested}
+          onKept={({ lineId }) => decided('Kept', lineId ? sentenceId(lineId) : addId)}
+          onDismissed={dismissed}
           maxLength={view.lineMaxLength}
           selected={selected}
           removing={remove.isPending}

@@ -1,5 +1,6 @@
 import type { Db } from '../persistence/db.ts';
 import {
+  OWN_CHAT_LABELS,
   recordObservation,
   turnObservations,
   type Observation,
@@ -42,11 +43,7 @@ export interface RunObservationsOptions {
 }
 
 const MAX_LABEL = 200;
-const CHAT_CONTEXT_TOOLS = [
-  ...['spark_task', 'spark_chat', 'spark_chat_history'],
-  ...['spark_run', 'spark_audit'],
-];
-const RETIRED_LABELS = new Set(CHAT_CONTEXT_TOOLS.map((tool) => `private work data (${tool})`));
+const RETIRED_LABELS = new Set(OWN_CHAT_LABELS);
 
 const keyOf = (observation: Observation) => `${observation.source}\u0000${observation.label}`;
 

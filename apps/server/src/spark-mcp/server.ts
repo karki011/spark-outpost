@@ -57,6 +57,7 @@ import { mcpServersTool } from './tools/mcp-tool.ts';
 import { threadsTool } from './tools/threads-tool.ts';
 import { threadResultTool } from './tools/thread-result-tool.ts';
 import { setupTools } from './tools/setup-tools.ts';
+import { memorySuggestTool } from './tools/memory-suggest-tool.ts';
 import { taskTool } from './tools/task-tool.ts';
 import { teammatesTool } from './tools/teammates-tool.ts';
 import { terminalRunTool } from './tools/terminal-run-tool.ts';
@@ -115,6 +116,7 @@ export const SPARK_TOOLS: readonly SparkTool[] = [
   prepareSetupTool,
   threadsTool,
   threadResultTool,
+  memorySuggestTool,
   ...browserTools,
   macAppsTool,
   macReadTool,
@@ -237,6 +239,7 @@ export const CHAT_TURN_ONLY: ReadonlySet<string> = new Set([
   'spark_terminal_run',
   'spark_threads',
   'spark_thread_result',
+  'spark_memory_suggest',
   'spark_browser_sign_in',
   'spark_artifact',
   'spark_map_note',
@@ -259,6 +262,7 @@ export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([
   'spark_research_repo',
   'spark_threads',
   'spark_send_to_chat',
+  'spark_memory_suggest',
 ]);
 
 export const WITHHELD_FROM_CUSTOM_AGENTS: ReadonlySet<string> = new Set([

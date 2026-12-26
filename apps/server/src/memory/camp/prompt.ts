@@ -8,6 +8,7 @@ import type { Db } from '../../persistence/db.ts';
 import type { RunInput } from '../../workflow/run-input.ts';
 import { looksSecret, plainLine } from '../line-text.ts';
 import { adoptKeptLessons, campLineRows, verifiedBy, type Camp } from './briefing.ts';
+import { onlyCampOf } from './lines.ts';
 import { verifyCamp } from './verify.ts';
 
 export const CAMP_MEMORY_HEADING = '# What the user wants every agent in this camp to know';
@@ -29,19 +30,6 @@ export function campMemoryBlock(memory: CampMemoryBrief | null | undefined): str
   return [`${CAMP_MEMORY_HEADING} (${plainLine(memory.name)})`, INTRO, ...parts].join('\n');
 }
 
-async function onlyCamp(db: Db, input: RunInput): Promise<Camp | null> {
-  const { rows } = await db.query<Camp>(
-    `SELECT p.id, p.name, p.root_path FROM conversation_projects cp
-     JOIN projects p ON p.id = cp.project_id AND p.workspace_id = $1
-     WHERE cp.conversation_id = $2 AND NOT EXISTS (
-       SELECT 1 FROM crew_builder_chats b
-       WHERE b.conversation_id = cp.conversation_id AND b.removed_at IS NULL)
-     LIMIT 2`,
-    [input.workspaceId, input.identity.threadId],
-  );
-  return rows.length === 1 ? rows[0]! : null;
-}
-
 async function verifiedEverywhere(camp: Camp, workRoot: string | undefined) {
   const roots = [...new Set([camp.root_path, workRoot ?? camp.root_path])];
   const [own = [], ...others] = await Promise.all(roots.map((root) => verifyCamp(root)));
@@ -53,7 +41,7 @@ async function verifiedEverywhere(camp: Camp, workRoot: string | undefined) {
 }
 
 async function readCampMemory(db: Db, input: RunInput): Promise<CampMemoryBrief | null> {
-  const camp = await onlyCamp(db, input);
+  const camp = await onlyCampOf(db, input.workspaceId, input.identity.threadId);
   if (!camp) return null;
   await adoptKeptLessons(db, input.workspaceId, camp);
   const rows = (await campLineRows(db, camp.id)).filter((row) => !looksSecret(row.body));

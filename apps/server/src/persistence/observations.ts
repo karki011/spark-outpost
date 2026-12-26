@@ -33,3 +33,26 @@ export async function turnObservations(db: Queryable, runId: string): Promise<Ob
   );
   return rows;
 }
+
+const OWN_CHAT_READS = [
+  'spark_task',
+  'spark_chat',
+  'spark_chat_history',
+  'spark_run',
+  'spark_audit',
+];
+
+export const OWN_CHAT_LABELS: readonly string[] = OWN_CHAT_READS.map(
+  (tool) => `private work data (${tool})`,
+);
+
+export async function chatReadOutside(db: Queryable, conversationId: string): Promise<boolean> {
+  const { rows } = await db.query(
+    `SELECT 1 FROM run_observations
+     WHERE conversation_id = $1 AND label <> ALL($2::text[])
+       AND source IN ('web_page', 'private_data', 'mac_app', 'calendar')
+     LIMIT 1`,
+    [conversationId, OWN_CHAT_LABELS],
+  );
+  return rows.length > 0;
+}

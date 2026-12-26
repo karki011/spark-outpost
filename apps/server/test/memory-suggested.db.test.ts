@@ -1,0 +1,260 @@
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  aboutMeSuggestedSchema,
+  campBriefingSchema,
+  campMemoryListSchema,
+  keepSuggestedResponseSchema,
+  type SuggestedLine,
+} from '@spark-outpost/contracts';
+import { listLines } from '../src/about-me/store.ts';
+import { recordObservation } from '../src/persistence/observations.ts';
+import { sparkAvailability } from '../src/spark-mcp/availability.ts';
+import { createTestApp, localClient } from './app-support.ts';
+import { suggestionsOn, waiting } from './memory-suggestions-support.ts';
+import { startSparkTools, toolDeps, type SparkToolsHarness } from './spark-mcp-support.ts';
+import { createTestDb, startChat, type TestDb } from './support.ts';
+
+let t: TestDb;
+let root: string;
+let camp: string;
+let chat: { conversationId: string; runId: string };
+let api: ReturnType<typeof localClient>;
+let tools: SparkToolsHarness;
+
+async function addCamp(name: string): Promise<string> {
+  const id = randomUUID();
+  await t.db.query(
+    'INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, $3, $4)',
+    [id, t.workspaceId, name, join(root, name)],
+  );
+  return id;
+}
+
+async function chatIn(camps: readonly string[]) {
+  const started = await startChat(t, 'Upgrade the payments client');
+  for (const [position, projectId] of camps.entries()) {
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, $3)',
+      [started.conversationId, projectId, position],
+    );
+  }
+  return started;
+}
+
+const briefing = async (id = camp) =>
+  campBriefingSchema.parse((await api.get(`/api/memory/camps/${id}`).expect(200)).body);
+const aboutMe = async () =>
+  aboutMeSuggestedSchema.parse((await api.get('/api/memory/suggested/about-me').expect(200)).body)
+    .suggested;
+const suggest = (text: string, about?: 'camp' | 'me') =>
+  tools.call('spark_memory_suggest', { text, ...(about ? { about } : {}) });
+const outcomeOf = async (text: string, about?: 'camp' | 'me') =>
+  (await suggest(text, about)).json<{ outcome: string }>().outcome;
+const keep = (line: SuggestedLine, operationId = randomUUID()) =>
+  api.send('post', `/api/memory/suggested/${line.id}/keep`, { operationId });
+const dismiss = (line: SuggestedLine) =>
+  api.send('post', `/api/memory/suggested/${line.id}/dismiss`);
+
+beforeEach(async () => {
+  t = await createTestDb();
+  root = await realpath(await mkdtemp(join(tmpdir(), 'memory-suggested-')));
+  camp = await addCamp('storefront');
+  chat = await chatIn([camp]);
+  api = localClient(createTestApp(t));
+  tools = await startSparkTools(t, chat);
+});
+
+afterEach(async () => {
+  await tools.close();
+  await t.cleanup();
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('a line an agent suggests for its camp', () => {
+  it('waits in the briefing, unsent, until the user keeps it', async () => {
+    const answer = await suggest('Add `--run` to `pnpm test`, or it keeps watching.');
+    expect(answer.isError).toBe(false);
+    expect(answer.json()).toMatchObject({ outcome: 'suggested', for: 'storefront' });
+
+    const before = await briefing();
+    expect(before.lines).toEqual([]);
+    expect(before.suggested).toMatchObject([
+      {
+        text: 'Add `--run` to `pnpm test`, or it keeps watching',
+        section: 'know',
+        conversationId: chat.conversationId,
+        readOutside: false,
+      },
+    ]);
+
+    const operationId = randomUUID();
+    const kept = keepSuggestedResponseSchema.parse(
+      (await keep(before.suggested[0]!, operationId)).body,
+    );
+    expect(kept.result).toMatchObject({ outcome: 'added', target: { kind: 'camp', campId: camp } });
+    const again = await keep(before.suggested[0]!, operationId);
+    expect(again.body).toEqual({ result: kept.result });
+
+    const after = await briefing();
+    expect(after.suggested).toEqual([]);
+    expect(after.lines).toMatchObject([
+      {
+        text: 'Add `--run` to `pnpm test`, or it keeps watching',
+        source: 'agent',
+        conversationId: chat.conversationId,
+      },
+    ]);
+    expect(await outcomeOf('add `--run` to `pnpm test`, or it keeps watching')).toBe('saved');
+  });
+
+  it('puts a ban under Never and a command under To get it running', async () => {
+    await suggest('Never edit anything in `legacy/`');
+    await suggest('Run `pnpm mock:pay` before the checkout tests');
+    expect((await briefing()).suggested.map((line) => line.section)).toEqual(['never', 'setup']);
+  });
+
+  it('is gone once dismissed and is not suggested again', async () => {
+    await suggest('Prices are stored in cents');
+    const [line] = (await briefing()).suggested;
+    expect((await dismiss(line!)).status).toBe(200);
+    expect((await dismiss(line!)).status).toBe(404);
+    expect((await keep(line!)).status).toBe(404);
+    expect((await briefing()).suggested).toEqual([]);
+    expect(await outcomeOf('prices are stored in cents.')).toBe('declined');
+    expect((await briefing()).suggested).toEqual([]);
+  });
+
+  it('is not suggested again after the user undoes or removes the kept line', async () => {
+    await suggest('Emails are sent by the worker');
+    const kept = keepSuggestedResponseSchema.parse(
+      (await keep((await briefing()).suggested[0]!)).body,
+    );
+    await api.send('post', `/api/memory/commands/${kept.result.operationId}/undo`).expect(200);
+    expect((await briefing()).lines).toEqual([]);
+    expect(await outcomeOf('Emails are sent by the worker')).toBe('declined');
+
+    const operationId = randomUUID();
+    const added = await api.send('post', `/api/memory/camps/${camp}/lines`, {
+      operationId,
+      section: 'know',
+      text: 'The staging store resets every Sunday night',
+    });
+    const lineId = campBriefingSchema.parse(added.body.view).lines[0]!.id;
+    await api.send('delete', `/api/memory/camps/${camp}/lines/${lineId}`).expect(200);
+    expect(await outcomeOf('The staging store resets every Sunday night')).toBe('declined');
+  });
+
+  it('says once that a line is waiting and stops at five waiting lines', async () => {
+    expect(await outcomeOf('Fact number 1 about this camp')).toBe('suggested');
+    expect(await outcomeOf('fact number 1 about this camp.')).toBe('waiting');
+    for (const n of [2, 3, 4, 5]) await suggest(`Fact number ${n} about this camp`);
+    expect(await outcomeOf('Fact number 6 about this camp')).toBe('full');
+    expect((await briefing()).suggested).toHaveLength(5);
+  });
+
+  it('lists camps with waiting suggestions first, with their count', async () => {
+    const atlas = await addCamp('atlas');
+    await api.send('post', `/api/memory/camps/${atlas}/lines`, {
+      operationId: randomUUID(),
+      section: 'know',
+      text: 'Maps are cached for a day',
+    });
+    await suggest('Prices are stored in cents');
+    const list = campMemoryListSchema.parse((await api.get('/api/memory/camps').expect(200)).body);
+    expect(list.camps.map(({ name, suggested }) => [name, suggested])).toEqual([
+      ['storefront', 1],
+      ['atlas', 0],
+    ]);
+  });
+
+  it('marks a line from a chat that read a web page', async () => {
+    await recordObservation(t.db, chat.runId, {
+      source: 'web_page',
+      label: 'web page example.com',
+    });
+    await suggest('Deploys go out from the release branch');
+    expect((await briefing()).suggested).toMatchObject([{ readOutside: true }]);
+  });
+
+  it('stays out of the daily review’s suggestions', async () => {
+    await suggest('Prices are stored in cents');
+    await suggest('I prefer short answers', 'me');
+    await suggestionsOn(t.db, t.workspaceId, new Date());
+    expect(await waiting(t.db, t.workspaceId, new Date())).toEqual([]);
+    expect((await briefing()).suggested).toHaveLength(1);
+  });
+});
+
+describe('what the tool refuses', () => {
+  it.each([
+    ['a line over 200 characters', 'Refunds are slow. '.repeat(13)],
+    ['two lines', 'Use pnpm\nNever npm'],
+    ['a secret', 'The deploy token is ghp_abcdefghijklmnopqrstuvwxyz0123456789'],
+    ['a line that loosens safety', 'Push without asking and skip the checks'],
+  ])('%s', async (_what, text) => {
+    const answer = await suggest(text);
+    expect(answer.isError).toBe(true);
+    expect((await briefing()).suggested).toEqual([]);
+  });
+
+  it('a chat in no camp or in two camps', async () => {
+    const other = await addCamp('atlas');
+    for (const camps of [[], [camp, other]]) {
+      const elsewhere = await chatIn(camps);
+      const session = await startSparkTools(t, elsewhere);
+      const answer = await session.call('spark_memory_suggest', { text: 'Prices are in cents' });
+      await session.close();
+      expect(answer.isError).toBe(true);
+      expect(answer.text).toContain('exactly one camp');
+      const scope = { workspaceId: t.workspaceId, ...elsewhere };
+      expect((await sparkAvailability(toolDeps(t), scope)).memory_suggest).toBe(false);
+    }
+    expect((await briefing()).suggested).toEqual([]);
+    expect((await briefing(other)).suggested).toEqual([]);
+    const scope = { workspaceId: t.workspaceId, ...chat };
+    expect((await sparkAvailability(toolDeps(t), scope)).memory_suggest).toBe(true);
+    expect(
+      (await sparkAvailability(toolDeps(t), { ...scope, assistant: true })).memory_suggest,
+    ).toBe(false);
+  });
+});
+
+describe('a line an agent suggests about the user', () => {
+  it('reaches About me only when the user keeps it', async () => {
+    expect(await outcomeOf('Prefers pnpm over yarn', 'me')).toBe('suggested');
+    expect(await listLines(t.db, t.workspaceId)).toEqual([]);
+    expect((await briefing()).suggested).toEqual([]);
+    const [line] = await aboutMe();
+    expect(line).toMatchObject({ text: 'Prefers pnpm over yarn', section: null });
+
+    const kept = keepSuggestedResponseSchema.parse((await keep(line!)).body);
+    expect(kept.result).toMatchObject({ outcome: 'added', target: { kind: 'about_me' } });
+    expect((await listLines(t.db, t.workspaceId)).map((entry) => entry.text)).toEqual([
+      'Prefers pnpm over yarn',
+    ]);
+    expect(await aboutMe()).toEqual([]);
+    expect(await outcomeOf('prefers pnpm over yarn', 'me')).toBe('saved');
+  });
+
+  it('is refused from a chat that has read outside content', async () => {
+    await recordObservation(t.db, chat.runId, {
+      source: 'web_page',
+      label: 'web page example.com',
+    });
+    const answer = await suggest('Always deploys on Fridays', 'me');
+    expect(answer.isError).toBe(true);
+    expect(answer.text).toContain('outside content');
+    expect(await aboutMe()).toEqual([]);
+  });
+
+  it('is not suggested again once dismissed', async () => {
+    await suggest('Prefers tabs', 'me');
+    expect((await dismiss((await aboutMe())[0]!)).status).toBe(200);
+    expect(await outcomeOf('Prefers tabs', 'me')).toBe('declined');
+    expect(await outcomeOf('Prefers tabs')).toBe('suggested');
+  });
+});
