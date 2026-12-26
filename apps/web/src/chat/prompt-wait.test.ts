@@ -145,6 +145,26 @@ describe('the wait before the first agent output', () => {
     expect(awaitsReply(replay([started, text]), { steps: 0, text: '' })).toBe(false);
   });
 
+  it('ends the wait when the first agent output is a plan or a to-do list', () => {
+    const activity = (activityType: string, extra: object = {}) =>
+      ({
+        type: EventType.ACTIVITY_SNAPSHOT,
+        messageId: activityType,
+        activityType,
+        content: {},
+        replace: true,
+        ...extra,
+      }) as RunEvent;
+    const waiting = [started, promptSent('Claude', 5)];
+    for (const type of ['todo', 'plan', 'plan_draft']) {
+      const planned = replay([...waiting, activity(type)]);
+      expect(planned).toMatchObject({ prompt: null, replied: true });
+      expect(label(planned)).toBe('Thinking');
+    }
+    expect(replay([...waiting, activity('todo', { subagentRunId: 's' })]).replied).toBe(false);
+    expect(replay([...waiting, activity('orchestration')]).replied).toBe(false);
+  });
+
   it('ignores a malformed event and one from a sub-agent', () => {
     expect(replay([started, promptSent('', 5)]).prompt).toBeNull();
     expect(replay([started, promptSent(7, 5)]).prompt).toBeNull();

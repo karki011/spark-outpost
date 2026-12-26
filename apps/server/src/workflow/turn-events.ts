@@ -105,6 +105,7 @@ export function createTurnEvents({
   const openCalls = new Set<string>();
   const startedCalls = new Set<string>();
   let thought: Thought | null = null;
+  let prompted = false;
 
   const think = async ({
     delta,
@@ -218,7 +219,10 @@ export function createTurnEvents({
         );
       }
       if (output.kind === 'file_focus') await append(runEvents.fileFocus(output));
-      if (output.kind === 'prompt_sent') await append(runEvents.promptSent(output.agent, now()));
+      if (output.kind === 'prompt_sent' && !prompted) {
+        prompted = true;
+        await append(runEvents.promptSent(output.agent, now()));
+      }
       if (output.kind === 'thought_delta') await think(output);
       if (output.kind === 'tool_started') {
         await startCall(output.id, output.name, output.subagent);

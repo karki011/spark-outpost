@@ -1,7 +1,9 @@
 import {
   COMMAND_STARTED,
   EventType,
+  PLAN_DRAFT_ACTIVITY,
   PROMPT_SENT_ACTIVITY,
+  TODO_ACTIVITY,
   promptSentSchema,
   type RunEvent,
 } from '@spark-outpost/contracts';
@@ -30,6 +32,13 @@ function promptSent(event: RunEvent): PromptWait | null {
   return { agent: sent.data.agent, since: event.timestamp ?? null };
 }
 
+const PLAN_ACTIVITY = 'plan';
+const REPLY_ACTIVITIES: ReadonlySet<string> = new Set([
+  TODO_ACTIVITY,
+  PLAN_ACTIVITY,
+  PLAN_DRAFT_ACTIVITY,
+]);
+
 function startsReply(event: RunEvent, prompted: boolean): boolean {
   switch (event.type) {
     case EventType.TEXT_MESSAGE_CONTENT:
@@ -38,6 +47,8 @@ function startsReply(event: RunEvent, prompted: boolean): boolean {
       return !event.subagentRunId;
     case EventType.STEP_STARTED:
       return !event.subagentRunId && (prompted || stepKind(event.stepName) === 'think');
+    case EventType.ACTIVITY_SNAPSHOT:
+      return !event.subagentRunId && REPLY_ACTIVITIES.has(event.activityType);
     case EventType.CUSTOM:
       return event.name === COMMAND_STARTED;
     default:

@@ -40,6 +40,7 @@ describe('turn events', () => {
       now: () => 1_234,
     });
     await events.observe({ kind: 'prompt_sent', agent: `  ${'Claude '.repeat(30)}` });
+    await events.observe({ kind: 'prompt_sent', agent: 'Claude' });
     await events.close();
     expect(written).toHaveLength(1);
     const [event] = written;
