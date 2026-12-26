@@ -28,3 +28,13 @@
 .isl-pilot-host:not([hidden]) {
   display: contents;
 }
+
+.isl-pilot-ready {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.isl-pilot-ready small {
+  color: var(--muted);
+}

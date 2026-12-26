@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  PILOT_READY_MS,
+  pilotReadApp,
+  pilotTaskApp,
+  pilotBundleId,
+  type ConversationDetail,
+  type PilotRequest,
+} from '@spark-outpost/contracts';
+
+interface Session {
+  app: string;
+  until: number;
+  requestId: string;
+}
+
+function readyRun(session: Session, detail: ConversationDetail | undefined) {
+  if (!detail) return;
+  const latest = detail.runs.findLast((r) => !r.parentRunId);
+  if (
+    !latest?.pilot ||
+    latest.userMessageId !== session.requestId ||
+    latest.status !== 'succeeded' ||
+    latest.cancelRequested
+  )
+    return;
+  const approvals = detail.approvals.filter((a) => a.runId === latest.id);
+  if (
+    !approvals.length ||
+    !approvals.every((a) => a.status === 'allowed' && a.decidedBy === 'user' && !a.answeredDevice)
+  )
+    return;
+  const bundle = pilotBundleId(session.app)?.toLowerCase();
+  if (
+    bundle &&
+    approvals.some((a) => {
+      const action = a.payload.sparkAction;
+      return action?.action === 'mac_use_app' && action.bundleId.toLowerCase() === bundle;
+    })
+  )
+    return latest.id;
+}
+
+export function usePilotSession(detail: ConversationDetail | undefined, enabled: boolean) {
+  const current = useRef<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  function save(value: Session | null) {
+    current.current = value;
+    setSession(value);
+  }
+  function end() {
+    if (current.current) save(null);
+  }
+  useEffect(() => {
+    if (!session) return;
+    const timer = setTimeout(
+      () => {
+        if (current.current === session) {
+          current.current = null;
+          setSession(null);
+        }
+      },
+      enabled ? Math.max(0, session.until - Date.now()) : 0,
+    );
+    return () => clearTimeout(timer);
+  }, [session, enabled]);
+  const approved = enabled && session && readyRun(session, detail);
+  return {
+    end,
+    app: session?.app,
+    ready: !!approved,
+    begin(input: PilotRequest) {
+      const app = pilotTaskApp(input.content);
+      save(app ? { app, until: Date.now() + PILOT_READY_MS, requestId: input.id } : null);
+    },
+    take(input: PilotRequest) {
+      const prior = current.current;
+      const now = Date.now();
+      const runId =
+        enabled &&
+        prior &&
+        now < prior.until &&
+        now >= prior.until - PILOT_READY_MS &&
+        readyRun(prior, detail);
+      if (!prior || !runId || pilotReadApp(input.content) !== prior.app) {
+        end();
+        return;
+      }
+      save({ ...prior, requestId: input.id });
+      return runId;
+    },
+  };
+}

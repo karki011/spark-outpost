@@ -125,6 +125,7 @@ export const islandRequestsSchema = z.object({ requests: z.array(islandRequestSc
 export type IslandRequests = z.infer<typeof islandRequestsSchema>;
 
 export const pilotRequestSchema = z.strictObject({
+  followUp: z.union([z.literal('ready'), z.uuid()]).optional(),
   jevRouting: z.literal(true).optional(),
   id: z.uuid(),
   content: z.string().trim().min(1).max(ASK_SPARK_TEXT_MAX),

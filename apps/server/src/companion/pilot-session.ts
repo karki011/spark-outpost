@@ -1,0 +1,57 @@
+import {
+  PILOT_READY_MS,
+  pilotTaskApp,
+  pilotReadApp,
+  pilotBundleId,
+  type PilotRequest,
+} from '@spark-outpost/contracts';
+import { chatTurn } from '../persistence/chat-turns.ts';
+import type { Queryable } from '../persistence/db.ts';
+import { AssistantUnavailableError } from './assistant.ts';
+import type { PilotRoute } from './pilot-routing.ts';
+
+function ended(): never {
+  throw new AssistantUnavailableError(
+    'Pilot follow-ups ended. Review the request and start Pilot again.',
+  );
+}
+
+export async function pilotSession(
+  db: Queryable,
+  conversationId: string,
+  request: PilotRequest,
+  route: PilotRoute,
+  provider: string,
+) {
+  if (!request.followUp) return;
+  const app = pilotTaskApp(request.content);
+  if (
+    !app ||
+    route.intent === 'other' ||
+    route.source !== 'local' ||
+    route.app !== app ||
+    (route.titles && route.titles.length !== 1)
+  )
+    return ended();
+  if (request.followUp === 'ready') return Date.now() + PILOT_READY_MS;
+  if (route.intent !== 'read_app' || pilotReadApp(request.content) !== app) return ended();
+  const { rows } = await db.query<{ until_ms: unknown }>(
+    `SELECT r.route->'pilotReadyUntil' AS until_ms
+     FROM runs r
+    WHERE r.id=$1 AND r.conversation_id=$2 AND r.provider=$3
+      AND r.voice_pilot AND r.source='voice' AND r.remote_device_id IS NULL
+      AND r.status='succeeded' AND r.cancel_requested_at IS NULL
+      AND r.route->'pilotRoute'->>'app'=$4
+      AND r.id=(SELECT id FROM runs WHERE conversation_id=$2 AND ${chatTurn()} ORDER BY created_at DESC,id DESC LIMIT 1)
+      AND EXISTS (SELECT 1 FROM approvals a WHERE a.run_id=r.id AND a.kind='spark_action'
+        AND a.payload->'sparkAction'->>'action'='mac_use_app'
+        AND lower(a.payload->'sparkAction'->>'bundleId')=lower($5))
+      AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.run_id=r.id AND
+        (a.status<>'allowed' OR a.decided_by IS DISTINCT FROM 'user' OR a.answered_device_id IS NOT NULL))`,
+    [request.followUp, conversationId, provider, app, pilotBundleId(app)],
+  );
+  const until = rows[0]?.until_ms;
+  const now = Date.now();
+  if (typeof until !== 'number' || until <= now || until > now + PILOT_READY_MS) return ended();
+  return until;
+}

@@ -43,14 +43,19 @@ afterEach(async () => {
   await mac.close();
 });
 
-async function prepare(content: string, enabled: boolean) {
+async function prepare(content: string, enabled: boolean, ready = false) {
   const { db, workspaceId } = mac.t;
   const deps = toolDeps(mac.t, { mac: mac.fake });
   await deps.secrets.set('jev', 'fixture');
   const jev = { db, secrets: deps.secrets, fetch: advise, baseUrl: 'https://typesafe.test' };
   mac.chat = await startPilot(
     { db, workspaceId, pilotMac: true, jev },
-    { id: randomUUID(), content, ...(enabled ? { jevRouting: true as const } : {}) },
+    {
+      id: randomUUID(),
+      content,
+      ...(ready ? { followUp: 'ready' } : {}),
+      ...(enabled ? { jevRouting: true as const } : {}),
+    },
   );
   const { runId } = mac.chat;
   expect((await claimNextJob(db, 90))?.runId).toBe(runId);
@@ -174,3 +179,61 @@ it('refuses a stored target mismatch instead of widening Pilot access', async ()
   );
   await expect(loadRunInput(mac.t.db, scope.runId)).rejects.toThrow('Invalid Pilot route');
 });
+
+it.each(['confirm', 'decline'] as const)(
+  'checks the last local approval and fixed deadline after %s',
+  async (answer) => {
+    const { scope, deps } = await prepare('Open Calculator', false, true);
+    const host = await startSparkMcpHost(deps);
+    try {
+      const opening = host.openPilotApp!(scope, scope.actions.signal);
+      await mac.answer(answer);
+      await opening;
+    } finally {
+      await host.close();
+    }
+    const { db } = mac.t;
+    await db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [
+      scope.runId,
+    ]);
+    const next = (content: string) =>
+      startPilot(
+        { ...mac.t, pilotMac: true },
+        { id: randomUUID(), content, followUp: scope.runId },
+      );
+    const question = 'Read the display in Calculator';
+    await expect(next('Open Calculator')).rejects.toThrow('follow-ups ended');
+    await expect(next('Read the selection in Notes')).rejects.toThrow('follow-ups ended');
+    if (answer === 'decline') {
+      await expect(next(question)).rejects.toThrow('follow-ups ended');
+      return;
+    }
+    const { rows } = await db.query(
+      "SELECT route->'pilotReadyUntil' AS deadline FROM runs WHERE id=$1",
+      [scope.runId],
+    );
+    const deadline = rows[0].deadline;
+    expect(deadline).toBeGreaterThan(Date.now());
+    const setDeadline = (value: number) =>
+      db.query(
+        "UPDATE runs SET route=jsonb_set(route,'{pilotReadyUntil}',to_jsonb($2::bigint)) WHERE id=$1",
+        [scope.runId, value],
+      );
+    await setDeadline(Date.now() - 1);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+    await setDeadline(deadline);
+    const follow = await next(question);
+    const row = await db.query(
+      "SELECT route->'pilotReadyUntil' AS deadline FROM runs WHERE id=$1",
+      [follow.runId],
+    );
+    expect(row.rows[0].deadline).toBe(deadline);
+    expect((await loadRunInput(db, follow.runId)).pilotRoute).toEqual({
+      intent: 'read_app',
+      app: 'Calculator',
+      source: 'local',
+    });
+    await db.query("UPDATE runs SET status='succeeded' WHERE id=$1", [follow.runId]);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+  },
+);

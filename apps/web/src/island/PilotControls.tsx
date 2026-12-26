@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { pilotTaskApp } from '@spark-outpost/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { pastedSecretKinds, providerName, type RunStatus } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
@@ -41,6 +43,7 @@ export function PilotControls({
   close: () => void;
   compact: boolean;
 }) {
+  const [keepId, setKeepId] = useState<string | null>(null);
   const concealed = useConcealed();
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
@@ -132,6 +135,8 @@ export function PilotControls({
       </section>
     );
   }
+  const app = pilot.wakeEnabled && content && pilotTaskApp(content);
+  const keep = !!app && !!pilot.requestId && keepId === pilot.requestId;
   const reason = !content
     ? 'Say “Pilot mode” followed by the task.'
     : content.length > 4000
@@ -147,12 +152,16 @@ export function PilotControls({
     <section className="isl-screen" aria-label="Pilot">
       <strong role="status">
         {draft
-          ? 'Pilot · One task'
+          ? keep
+            ? 'Pilot · Follow-ups'
+            : 'Pilot · One task'
           : stopping
             ? 'Stopping Pilot…'
             : waiting
               ? 'Pilot needs you'
-              : labels[pilot.status ?? 'queued']}
+              : pilot.ready
+                ? 'Pilot ready'
+                : labels[pilot.status ?? 'queued']}
       </strong>
       {content && !pastedSecretKinds(content).length && (
         <span>
@@ -164,13 +173,34 @@ export function PilotControls({
         <span>
           {reason ?? (
             <>
-              {jevRouting && 'TypeSafe’s Jev may receive redacted request text for routing. '}
+              {jevRouting &&
+                !keep &&
+                'TypeSafe’s Jev may receive redacted request text for routing. '}
               {providerName(provider!)} may receive your request, app names and approved app or page
               content. Review each app, browser action and draft on this Mac. Approved apps can
               allow routine navigation. Voice can stop Pilot but can’t approve.
             </>
           )}
         </span>
+      )}
+      {draft && !reason && app && (
+        <label className="isl-pilot-ready">
+          <input
+            type="checkbox"
+            checked={keep}
+            onChange={(e) => setKeepId(e.target.checked ? (pilot.requestId ?? null) : null)}
+          />
+          <span>
+            Keep Pilot ready for 90 seconds
+            <br />
+            <small>
+              Say “Hey Spark” to ask about {app} again. Each read still asks for approval.
+            </small>
+          </span>
+        </label>
+      )}
+      {pilot.ready && (
+        <span role="status">Ready for another question about {pilot.sessionApp}</span>
       )}
       {pilot.active &&
         conversationId &&
@@ -184,7 +214,11 @@ export function PilotControls({
       {pilot.error && <span role="alert">{pilot.error}</span>}
       <div className="isl-screen-actions">
         {draft && !reason && (
-          <button type="button" className="isl-btn primary" onClick={() => pilot.start(jevRouting)}>
+          <button
+            type="button"
+            className="isl-btn primary"
+            onClick={() => pilot.start(jevRouting, keep)}
+          >
             Start Pilot
           </button>
         )}
@@ -203,7 +237,7 @@ export function PilotControls({
           </button>
         ) : (
           <button type="button" className="isl-btn" onClick={close}>
-            {draft ? 'Dismiss' : 'Back to Ask'}
+            {draft ? 'Dismiss' : pilot.ready ? 'End Pilot' : 'Back to Ask'}
           </button>
         )}
       </div>

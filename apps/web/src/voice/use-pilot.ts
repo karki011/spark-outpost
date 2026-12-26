@@ -14,6 +14,7 @@ import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { api } from '../api/client.ts';
 import { useAssistantChat } from '../ask/use-ask.ts';
 import { islandKeys } from '../island/island-api.ts';
+import { usePilotSession } from './use-pilot-session.ts';
 import { desktopSpeech } from './speech-bridge.ts';
 
 export { pilotCorrection, pilotInstruction } from '@spark-outpost/contracts';
@@ -35,9 +36,11 @@ export function usePilot(
   request: Pick<PilotRequest, 'id' | 'content'> | null,
   compact: () => void,
   jevEnabled: boolean,
+  wakeEnabled: boolean,
 ) {
   const client = useQueryClient();
   const { id, detail } = useAssistantChat();
+  const session = usePilotSession(detail, wakeEnabled);
   const submitted = useRef<string | null>(null);
   const search = useMutation({
     mutationFn: async (task: Pick<PilotRequest, 'id' | 'content'>) => {
@@ -59,6 +62,9 @@ export function usePilot(
   });
   const start = useMutation({
     mutationFn: assistantApi.pilot,
+    retry: false,
+    networkMode: 'always',
+    onError: session.end,
     onSuccess: ({ runId, conversationId }, input) => {
       if (stopRequest.current === input.id) cancel.mutate(runId);
       client.setQueryData(islandKeys.assistant, conversationId);
@@ -111,6 +117,7 @@ export function usePilot(
   const stopping =
     deferredStop || !!live?.cancelRequested || (cancel.isPending && cancel.variables === runId);
   const stop = () => {
+    session.end();
     if (stopping) return;
     if (pending.current) {
       stopRequest.current = pending.current;
@@ -118,6 +125,19 @@ export function usePilot(
     } else if (active && runId) cancel.mutate(runId);
   };
   return {
+    requestId: request?.id,
+    wakeEnabled,
+    sessionApp: session.app,
+    ready: session.ready,
+    endSession: session.end,
+    follow(input: PilotRequest) {
+      if (active || pending.current || draft) return;
+      const followUp = session.take(input);
+      if (!followUp) return;
+      pending.current = input.id;
+      start.mutate({ ...input, followUp });
+      compact();
+    },
     runId,
     conversationId,
     draft: draft && !searched && !immediate,
@@ -164,13 +184,19 @@ export function usePilot(
         ? detail?.messages.findLast((m) => m.runId === run.id && m.role === 'assistant')?.content
         : undefined,
     jevEnabled,
-    start: (jevRouting: boolean) => {
+    start: (jevRouting: boolean, keepReady = false) => {
       if (!draft || !request || target || position || immediate || pending.current) return;
+      if (keepReady) session.begin(request);
+      else session.end();
       pending.current = request.id;
       start.mutate({
         id: request.id,
         content: request.content,
-        ...(jevEnabled && jevRouting ? { jevRouting: true } : {}),
+        ...(keepReady
+          ? { followUp: 'ready' }
+          : jevEnabled && jevRouting
+            ? { jevRouting: true }
+            : {}),
       });
       compact();
     },
