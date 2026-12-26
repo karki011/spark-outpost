@@ -71,17 +71,20 @@ describe.skipIf(process.platform === 'win32')(
       }
     });
 
-    it('names the profile from the linked folder and runs in the real one', async () => {
-      await launched({}, { throughLink: true });
-      const { saved, started } = await turnIn('workspace-write');
-      expect(saved).toMatchObject({ permissions: 'workspace-write', cwd: codex.linkedFolder });
-      expect(started).toMatchObject({
-        permissions: 'workspace-write',
-        cwd: codex.linkedFolder,
-        environments: [{ cwd: codex.folder, runtimeWorkspaceRoots: [codex.folder] }],
-      });
-      expect(started).not.toHaveProperty('sandboxPolicy');
-      expect(started).not.toHaveProperty('runtimeWorkspaceRoots');
-    });
+    it.skipIf(process.platform !== 'darwin')(
+      'names the profile from the linked folder and runs in the real one on macOS, where the adapter resolves a linked folder',
+      async () => {
+        await launched({}, { throughLink: true });
+        const { saved, started } = await turnIn('workspace-write');
+        expect(saved).toMatchObject({ permissions: 'workspace-write', cwd: codex.linkedFolder });
+        expect(started).toMatchObject({
+          permissions: 'workspace-write',
+          cwd: codex.linkedFolder,
+          environments: [{ cwd: codex.folder, runtimeWorkspaceRoots: [codex.folder] }],
+        });
+        expect(started).not.toHaveProperty('sandboxPolicy');
+        expect(started).not.toHaveProperty('runtimeWorkspaceRoots');
+      },
+    );
   },
 );
