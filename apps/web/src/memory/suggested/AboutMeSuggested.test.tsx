@@ -4,6 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AboutMeSuggested } from './AboutMeSuggested.tsx';
 
+vi.mock('../MemoryReceipt.tsx', () => ({
+  MemoryReceipt: ({ receipt }: { receipt: { operationId: string; outcome: string } }) => (
+    <p>
+      receipt {receipt.outcome} {receipt.operationId}
+    </p>
+  ),
+}));
+
 const LINE = {
   id: '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a10',
   text: 'Prefers pnpm over yarn',
@@ -88,5 +96,33 @@ describe('what agents suggested about you', () => {
     );
     expect(sent).toHaveLength(1);
     expect(sent[0]?.body).toMatchObject({ campId: null });
+  });
+
+  it('asks again with the same operation when the answer to Keep was lost, and shows the receipt', async () => {
+    const sent: { operationId: string }[] = [];
+    const result = {
+      operationId: '5d0c1f6e-8a47-4c1b-9a51-3f1f0e7b2c12',
+      outcome: 'added',
+      reason: null,
+      target: { kind: 'about_me' },
+      lineId: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+      undoUntil: '2099-01-01T00:00:00.000Z',
+      undone: false,
+    };
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      const json = (body: unknown) =>
+        new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+      if (init?.method !== 'POST') return json({ suggested: sent.length > 0 ? [] : [LINE] });
+      sent.push(JSON.parse(String(init.body)) as { operationId: string });
+      if (sent.length === 1) throw new TypeError('Failed to fetch');
+      return json({ result });
+    });
+    show();
+    fireEvent.click(await screen.findByText('Prefers pnpm over yarn.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep: Prefers pnpm over yarn' }));
+    expect(await screen.findByText(`receipt added ${result.operationId}`)).toBeTruthy();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.operationId).toBe(sent[0]!.operationId);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

@@ -11,9 +11,11 @@ import {
   type SuggestedLine,
 } from '@spark-outpost/contracts';
 import { listLines } from '../src/about-me/store.ts';
+import { campLines, saveForCamp } from '../src/memory/camp/lines.ts';
+import { lockLines } from '../src/memory/line-store.ts';
 import { suppress, suppressionHash } from '../src/memory/review/suppress.ts';
 import { createLostRecords, createRunObservations } from '../src/observations/run-observations.ts';
-import type { Db } from '../src/persistence/db.ts';
+import { withTransaction, type Db } from '../src/persistence/db.ts';
 import { recordObservation } from '../src/persistence/observations.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
 import { sparkAvailability } from '../src/spark-mcp/availability.ts';
@@ -374,6 +376,69 @@ describe('a removed camp restored into a camp that already waits on the same wor
       { status: 'open', project_id: again },
       { status: 'withdrawn', project_id: camp },
     ]);
+  });
+});
+
+describe('a removed camp restored into a camp that already saved one of its lines', () => {
+  it('gives the last free place to a line that can still wait there', async () => {
+    await suggest('Prices are stored in cents');
+    await suggest('Emails are sent by the worker');
+    const removed = await removeProject(t.db, t.workspaceId, camp);
+    const again = randomUUID();
+    await t.db.query(
+      "INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'Again', $3)",
+      [again, t.workspaceId, removed.project.rootPath],
+    );
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)',
+      [chat.conversationId, again],
+    );
+    await api
+      .send('post', `/api/memory/camps/${again}/lines`, {
+        text: 'Prices are stored in cents,',
+        section: 'know',
+        operationId: randomUUID(),
+      })
+      .expect(200);
+    for (const n of [1, 2, 3, 4]) expect(await outcomeOf(`New fact number ${n}`)).toBe('suggested');
+    await restoreProject(t.db, t.workspaceId, removed);
+
+    const waitingThere = (await briefing(again)).suggested.map((line) => line.text);
+    expect(waitingThere).toHaveLength(5);
+    expect(waitingThere).toContain('Emails are sent by the worker');
+  });
+});
+
+describe('Keep that waits while the same words are saved by hand', () => {
+  it('adds no second line and withdraws the suggestion', async () => {
+    await suggest('Use pnpm');
+    const [line] = (await briefing()).suggested;
+    let answer: Promise<{ status: number }> | undefined;
+    await withTransaction(t.db, async (client) => {
+      await lockLines(client, campLines(t.workspaceId, camp));
+      answer = keep(line!).then((response) => response);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const saved = await saveForCamp(
+        client,
+        t.workspaceId,
+        { kind: 'camp', campId: camp, expectedName: null, section: 'know' },
+        { text: 'Use pnpm,', source: 'user', conversationId: null, messageId: null },
+      );
+      expect(saved.outcome).toBe('added');
+    });
+    expect((await answer!).status).toBe(404);
+    const after = await briefing();
+    expect(after.lines.map((saved) => saved.text)).toEqual(['Use pnpm,']);
+    expect(after.suggested).toEqual([]);
+  });
+});
+
+describe('a line that grows past the limit when its accents are composed', () => {
+  it('is refused instead of stored where it could never be shown', async () => {
+    const answer = await suggest(`${'😀'.repeat(99)}b\u0344`);
+    expect(answer.isError).toBe(true);
+    const { rows } = await t.db.query('SELECT id FROM memory_suggestions');
+    expect(rows).toEqual([]);
   });
 });
 

@@ -24,6 +24,10 @@ describe('text that cannot be seen', () => {
     ['an object replacement character', 'Port numbers \uFFFC are fixed'],
     ['a blank musical symbol', 'Port numbers \u{1D159} are fixed'],
     ['a blank Khitan filler', 'Port numbers \u{16FE4} are fixed'],
+    [
+      'the flag of England, which hides tag characters',
+      'Ships from \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',
+    ],
     ['a byte order mark between words', 'Likes\uFEFF\uFEFFboms'],
     ['a line separator', 'Use pnpm\u2028always'],
     ['a form feed', 'Use pnpm\u000Calways'],

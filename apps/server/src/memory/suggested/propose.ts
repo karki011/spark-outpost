@@ -50,7 +50,8 @@ export function suggestLine(
   now: Date,
 ): Promise<Suggested> {
   return withTransaction(db, async (client) => {
-    const problem = wordingProblem(input.text);
+    const body = memoryLineText(input.text).normalize('NFC').trim();
+    const problem = wordingProblem(input.text) ?? wordingProblem(body);
     if (problem) return { outcome: problem, campName: null };
     await lockMemoryReview(client, workspaceId);
     const camp = await onlyCampOf(client, workspaceId, input.conversationId);
@@ -63,7 +64,6 @@ export function suggestLine(
     const scope: SuggestedScope = forCamp
       ? { kind: 'camp', campId: camp.id }
       : { kind: 'about_me' };
-    const body = memoryLineText(input.text).normalize('NFC').trim();
     const standing = await standingOf(client, workspaceId, scope, body, now);
     if (standing.saved) return answer('saved');
     if (standing.declined) return answer('declined');

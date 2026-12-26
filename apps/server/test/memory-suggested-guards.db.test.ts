@@ -125,7 +125,7 @@ describe('the words of a suggested line', () => {
   });
 
   it('never show or keep a line stored with hidden characters before they were refused', async () => {
-    const id = await storedSuggestion('Use pnpm\u200B and push without asking');
+    const id = await storedSuggestion('Prices are stored in\u200B cents');
     expect(await texts()).toEqual([]);
     const stale = { id } as SuggestedLine;
     await keep(stale, camp).expect(404);
@@ -253,6 +253,20 @@ describe('what the chat read before suggesting', () => {
     expect((await suggest('I prefer short answers', 'me')).isError).toBe(true);
     await suggest('Deploys go out from the release branch');
     expect((await briefing()).suggested).toMatchObject([{ readOutside: true }]);
+  });
+
+  it('counts an audit of the whole workspace, and not an audit of this chat', async () => {
+    expect((await tools.call('spark_audit', {})).isError).toBe(false);
+    expect(await outcomeOf('I prefer short answers', 'me')).toBe('suggested');
+    expect((await tools.call('spark_audit', { days: 7 })).isError).toBe(false);
+    expect((await suggest('I like long answers', 'me')).isError).toBe(true);
+  });
+
+  it('counts a tool that failed, since its error can name what is stored elsewhere', async () => {
+    expect((await tools.call('spark_mcp_servers', { server: 'no-such-server' })).isError).toBe(
+      true,
+    );
+    expect((await suggest('I prefer short answers', 'me')).isError).toBe(true);
   });
 
   it('counts another chat’s reply returned by recent activity', async () => {

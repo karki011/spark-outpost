@@ -10,6 +10,13 @@ export const MEMORY_GATE: Readonly<Record<string, MemoryGateClass>> = {
   spark_db_schema: 'safe',
   spark_memory_suggest: 'safe',
   spark_thread_result: 'safe',
+  spark_map_note: 'safe',
+  spark_pause: 'safe',
+  spark_link_repo: 'safe',
+  spark_create_spark: 'safe',
+  spark_add_mcp_server: 'safe',
+  spark_rules_edit: 'safe',
+  spark_prepare_setup: 'safe',
 
   spark_chat: 'this_chat_or_outside',
   spark_chat_history: 'this_chat_or_outside',
@@ -24,7 +31,6 @@ export const MEMORY_GATE: Readonly<Record<string, MemoryGateClass>> = {
   spark_mcp_servers: 'outside',
   spark_projects: 'outside',
   spark_map: 'outside',
-  spark_map_note: 'outside',
   spark_find: 'outside',
   spark_find_repo: 'outside',
   spark_github_repos: 'outside',
@@ -54,14 +60,11 @@ export const MEMORY_GATE: Readonly<Record<string, MemoryGateClass>> = {
   spark_pull_request: 'outside',
   spark_terminal_run: 'outside',
   spark_artifact: 'outside',
-  spark_create_spark: 'outside',
   spark_update_spark: 'outside',
   spark_workflow: 'outside',
-  spark_add_mcp_server: 'outside',
   spark_update_mcp_server: 'outside',
   spark_switch_mcp_server: 'outside',
   spark_remove_mcp_server: 'outside',
-  spark_prepare_setup: 'outside',
   spark_threads: 'outside',
   spark_browser_open: 'outside',
   spark_browser_act: 'outside',
@@ -84,18 +87,15 @@ export const MEMORY_GATE: Readonly<Record<string, MemoryGateClass>> = {
   spark_confluence_edit: 'outside',
   spark_servicenow: 'outside',
   spark_servicenow_edit: 'outside',
-  spark_rules_edit: 'outside',
   spark_plugins_edit: 'outside',
   spark_crew_edit: 'outside',
   spark_github_review_post: 'outside',
-  spark_link_repo: 'outside',
   spark_clone_repo: 'outside',
   spark_start_chat: 'outside',
   spark_send_to_chat: 'outside',
   spark_stop_chat: 'outside',
   spark_archive_chat: 'outside',
   spark_answer_card: 'outside',
-  spark_pause: 'outside',
   spark_start_ticket: 'outside',
   spark_hand_to_spark: 'outside',
   spark_clear_finished: 'outside',
@@ -117,13 +117,22 @@ async function namedRunChat(context: SparkToolContext, run: unknown): Promise<st
   return runConversation(context.deps.db, context.scope.workspaceId, run).catch(() => null);
 }
 
-async function readsAnotherChat(args: unknown, context: SparkToolContext): Promise<boolean> {
+function auditsWorkspace(tool: string, named: { chat?: unknown; run?: unknown; days?: unknown }) {
+  return tool === 'spark_audit' && named.days !== undefined && !named.chat && !named.run;
+}
+
+async function readsOnlyThisChat(
+  tool: string,
+  args: unknown,
+  context: SparkToolContext,
+): Promise<boolean> {
   const own = context.scope.conversationId;
-  if (own === null) return true;
-  if (typeof args !== 'object' || args === null) return false;
-  const named = args as { chat?: unknown; run?: unknown };
-  if (named.run !== undefined && (await namedRunChat(context, named.run)) !== own) return true;
-  return named.chat !== undefined && namedChat(context, named.chat) !== own;
+  if (own === null) return false;
+  const named: { chat?: unknown; run?: unknown; days?: unknown } =
+    typeof args === 'object' && args !== null ? args : {};
+  if (auditsWorkspace(tool, named)) return false;
+  if (named.run !== undefined && (await namedRunChat(context, named.run)) !== own) return false;
+  return named.chat === undefined || namedChat(context, named.chat) === own;
 }
 
 export async function countsAsOutsideRead(
@@ -133,5 +142,5 @@ export async function countsAsOutsideRead(
 ): Promise<boolean> {
   const gate = MEMORY_GATE[tool] ?? 'outside';
   if (gate === 'safe') return false;
-  return gate === 'outside' || readsAnotherChat(args, context);
+  return gate === 'outside' || !(await readsOnlyThisChat(tool, args, context));
 }

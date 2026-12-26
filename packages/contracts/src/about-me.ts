@@ -67,6 +67,7 @@ const TEXT_STYLE_EMOJI = /^(?!\p{Emoji_Presentation})\p{Emoji}$/u;
 const KEYCAP_BASE = /^[0-9#*]$/;
 const WHOLE_EMOJI = new RegExp('\\p{RGI_Emoji}', 'gv');
 const JOINERS_MAX = 4;
+const TAG_CHARACTERS = /[\u{E0000}-\u{E007F}]/u;
 const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 const JOINING_SCRIPTS: readonly RegExp[] = [
   /\p{Script=Arabic}/u,
@@ -114,6 +115,7 @@ function outsideEmoji(text: string): string[] {
 }
 
 export function hasHiddenText(text: string): boolean {
+  if (TAG_CHARACTERS.test(text)) return true;
   const chars = outsideEmoji(text);
   const joiners = chars.filter((char) => char === JOINER || char === NON_JOINER).length;
   return joiners > JOINERS_MAX || chars.some((_, at) => unseen(chars, at));

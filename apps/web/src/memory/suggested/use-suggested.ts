@@ -39,7 +39,12 @@ export function useDecideSuggested(campId: string | null, decided: Decided) {
   const keep = useMutation({
     mutationFn: (id: string): Promise<MemoryCommandResult> => {
       if (attempt.current?.id !== id) attempt.current = { id, operationId: crypto.randomUUID() };
-      return memorySuggestedApi.keep(id, campId, attempt.current.operationId);
+      const { operationId } = attempt.current;
+      return memorySuggestedApi.keep(id, campId, operationId).catch((error: unknown) => {
+        const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+        if (refused) throw error;
+        return memorySuggestedApi.keep(id, campId, operationId);
+      });
     },
     onSuccess: async (result) => {
       attempt.current = null;

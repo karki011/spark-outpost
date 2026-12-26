@@ -210,7 +210,12 @@ export async function callSparkTool(
       await recordHeldSend(context.deps.db, context.scope.runId, heldTool(tool.name, args));
       throw new SparkToolError(HELD_TOOL_MESSAGE);
     }
-    const result = await tool.run(args, context);
+    const result = await Promise.resolve(tool.run(args, context)).catch(async (error: unknown) => {
+      if (await countsAsOutsideRead(tool.name, args, context)) {
+        context.scope.observations?.record(sparkToolRead(tool.name));
+      }
+      throw error;
+    });
     if (await returnsPrivateData(tool, args, context)) {
       context.scope.observations?.record({
         source: 'private_data',

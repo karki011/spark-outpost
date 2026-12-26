@@ -267,9 +267,15 @@ export async function moveSuggested(
   const to: SuggestedScope = { kind: 'camp', campId: toCampId };
   const waiting = await waitingSuggested(db, workspaceId, now, to);
   const taken = new Set(waiting.map((row) => memorySameWordsKey(row.body)));
-  const moving = (await waitingSuggested(db, workspaceId, now, from))
-    .filter((row) => !taken.has(memorySameWordsKey(row.body)))
-    .slice(0, Math.max(0, MEMORY_SUGGESTED_WAITING_MAX - waiting.length));
+  const candidates = await waitingSuggested(db, workspaceId, now, from);
+  const fresh: typeof candidates = [];
+  for (const row of candidates) {
+    const standing = await standingOf(db, workspaceId, to, row.body, now);
+    if (!taken.has(memorySameWordsKey(row.body)) && !standing.saved && !standing.declined) {
+      fresh.push(row);
+    }
+  }
+  const moving = fresh.slice(0, Math.max(0, MEMORY_SUGGESTED_WAITING_MAX - waiting.length));
   const shown = new Set(waiting.map((row) => row.id));
   const movingKeys = new Set(moving.map((row) => row.body_key));
   const blocking = (await openRows(db, workspaceId)).filter(

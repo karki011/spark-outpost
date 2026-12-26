@@ -122,7 +122,7 @@ export function keepSuggested(
     await lockOperation(client, workspaceId, operationId);
     await lockScope(client, workspaceId, row);
     const standing = await standingOf(client, workspaceId, scopeOf(row), row.body, now);
-    if (standing.declined) return withdrawn(client, row, now);
+    if (standing.declined || standing.saved) return withdrawn(client, row, now);
     const result = await applyMemoryCommandIn(client, workspaceId, commandFor(row, operationId));
     if (result.outcome !== 'added' && result.outcome !== 'duplicate') {
       await reopen(client, row);
