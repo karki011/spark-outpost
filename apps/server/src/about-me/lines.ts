@@ -38,10 +38,17 @@ function repeatedLines(rows: readonly string[]): number[] {
   return [...seen.values()].find((numbers) => numbers.length > 1) ?? [];
 }
 
-export function documentRefusal(rows: readonly string[]): DocumentRefusal | null {
+export function hiddenInLine(text: string): boolean {
+  return hasHiddenText(text.replace(/\s+/g, ' '));
+}
+
+export function documentRefusal(
+  rows: readonly string[],
+  stored: readonly string[] = [],
+): DocumentRefusal | null {
   const tooLong = rowNumbers(rows, (row) => row.length > ABOUT_ME_LINE_MAX_LENGTH);
   if (tooLong.length > 0) return { reason: 'too_long', rows: tooLong };
-  const hidden = rowNumbers(rows, hasHiddenText);
+  const hidden = rowNumbers(rows, (row) => !stored.includes(row) && hiddenInLine(row));
   if (hidden.length > 0) return { reason: 'hidden', rows: hidden };
   const secret = rowNumbers(rows, looksSecret);
   if (secret.length > 0) return { reason: 'secret', rows: secret };

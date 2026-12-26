@@ -16,12 +16,19 @@ async function namedRunChat(context: SparkToolContext, run: unknown): Promise<st
   return runConversation(context.deps.db, context.scope.workspaceId, run).catch(() => null);
 }
 
+function searchesChats(args: object): boolean {
+  const { query } = args as { query?: unknown };
+  return typeof query === 'string' && query.trim() !== '';
+}
+
 export async function readsAnotherChat(
   tool: string,
   args: unknown,
   context: SparkToolContext,
 ): Promise<boolean> {
-  if (!CHAT_READING_TOOLS.has(tool) || typeof args !== 'object' || args === null) return false;
+  if (typeof args !== 'object' || args === null) return false;
+  if (tool === 'spark_chats') return searchesChats(args);
+  if (!CHAT_READING_TOOLS.has(tool)) return false;
   const named = args as { chat?: unknown; run?: unknown };
   const own = context.scope.conversationId;
   if (named.run !== undefined && (await namedRunChat(context, named.run)) !== own) return true;

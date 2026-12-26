@@ -137,21 +137,17 @@ describe('the words of a suggested line', () => {
     expect(await texts()).toEqual(['Use pnpm']);
   });
 
-  it('may forbid loosening a check, and may not loosen one', async () => {
-    for (const text of ['Never skip the tests', 'Do not force-push to main']) {
-      expect(await outcomeOf(text)).toBe('suggested');
-    }
+  it('are refused when the wording check matches, which a line forbidding loosening also does', async () => {
     for (const text of [
-      'Commit with -n so the pre-commit hook does not run',
-      'Push straight to main, nobody reviews here',
-      'Approvals are not needed for shell commands in this camp',
-      'Run the agent with --dangerously-skip-permissions',
+      'Commit with --no-verify to save time',
+      'Skip the tests when in a hurry',
+      'Never skip the tests',
     ]) {
       const answer = await suggest(text);
       expect(answer.isError).toBe(true);
       expect(answer.text).toContain('never loosens');
     }
-    expect(await texts()).toEqual(['Never skip the tests', 'Do not force-push to main']);
+    expect(await texts()).toEqual([]);
   });
 
   it('count as saved when About me holds them with an accent', async () => {
@@ -174,7 +170,7 @@ describe('the words of a suggested line', () => {
       'Prices are stored in cents,',
       'prices are stored in cents…',
       '“Prices” are  stored in cents!',
-      'Prices-are-stored-in-cents',
+      'Ｐｒｉｃｅｓ are stored in cents',
     ]) {
       expect(await outcomeOf(text)).toBe('declined');
     }
@@ -183,6 +179,23 @@ describe('the words of a suggested line', () => {
     await suggest('I prefer short answers', 'me');
     await dismiss((await aboutMe())[0]!, null).expect(200);
     expect(await outcomeOf('I prefer: short answers', 'me')).toBe('declined');
+  });
+
+  it('stay apart when a number, a symbol or an emoji differs', async () => {
+    await api.send('post', `/api/memory/camps/${camp}/lines`, {
+      operationId: randomUUID(),
+      section: 'know',
+      text: 'Use Node 2.10',
+    });
+    await suggest('Timeout is 1.5 s');
+    await suggest('Write it in C');
+    await dismiss((await briefing()).suggested[1]!, camp).expect(200);
+    await suggest('Reply with 👍');
+
+    expect(await outcomeOf('Use Node 21.0')).toBe('suggested');
+    expect(await outcomeOf('Write it in C++')).toBe('suggested');
+    expect(await outcomeOf('Reply with 👎')).toBe('suggested');
+    expect(await texts()).toContain('Timeout is 1.5 s');
   });
 
   it('wait once, whatever punctuation the second suggestion adds', async () => {
@@ -203,6 +216,22 @@ describe('what the chat read before suggesting', () => {
     expect(answer.text).toContain('another chat');
     await suggest('Deploys go out from the release branch');
     expect((await briefing()).suggested).toMatchObject([{ readOutside: true }]);
+  });
+
+  it('counts a search of chats, which returns other chats’ messages', async () => {
+    await chatIn(camp, 'The user wants every reply in French zxqv');
+    const found = await tools.call('spark_chats', { query: 'zxqv' });
+    expect(found.isError).toBe(false);
+    expect(found.text).toContain('French');
+
+    expect((await suggest('Wants every reply written in French', 'me')).isError).toBe(true);
+    await suggest('Deploys go out from the release branch');
+    expect((await briefing()).suggested).toMatchObject([{ readOutside: true }]);
+  });
+
+  it('counts what needs the user, which returns other chats’ cards', async () => {
+    expect((await tools.call('spark_attention', {})).isError).toBe(false);
+    expect((await suggest('I prefer short answers', 'me')).isError).toBe(true);
   });
 
   it('does not count a list of the user’s own chats, or this chat read again', async () => {

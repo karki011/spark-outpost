@@ -36,7 +36,15 @@ export function memoryLineKey(text: string): string {
 }
 
 const UNSEEN_KINDS = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}]/u;
-const SELECTOR_ALONE = /(?<![\p{Extended_Pictographic}0-9#*])\uFE0F/u;
+const SEEN_FORMAT_RANGES: readonly (readonly [number, number])[] = [
+  [0x0600, 0x0605],
+  [0x06dd, 0x06dd],
+  [0x070f, 0x070f],
+  [0x0890, 0x0891],
+  [0x08e2, 0x08e2],
+  [0x110bd, 0x110bd],
+  [0x110cd, 0x110cd],
+];
 const UNSEEN_RANGES: readonly (readonly [number, number])[] = [
   [0x034f, 0x034f],
   [0x115f, 0x1160],
@@ -46,24 +54,88 @@ const UNSEEN_RANGES: readonly (readonly [number, number])[] = [
   [0x3164, 0x3164],
   [0xfe00, 0xfe0e],
   [0xffa0, 0xffa0],
+  [0xfffc, 0xfffc],
+  [0x16fe4, 0x16fe4],
+  [0x1d159, 0x1d159],
   [0xe0100, 0xe01ef],
 ];
+const JOINER = '\u200D';
+const NON_JOINER = '\u200C';
+const EMOJI_SELECTOR = '\uFE0F';
+const KEYCAP = '\u20E3';
+const PICTURE = /\p{Extended_Pictographic}/u;
+const SKIN_TONE = /\p{Emoji_Modifier}/u;
+const KEYCAP_BASE = /^[0-9#*]$/;
+const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
+const JOINING_SCRIPTS: readonly RegExp[] = [
+  /\p{Script=Arabic}/u,
+  /\p{Script=Devanagari}/u,
+  /\p{Script=Bengali}/u,
+  /\p{Script=Gurmukhi}/u,
+  /\p{Script=Gujarati}/u,
+  /\p{Script=Oriya}/u,
+  /\p{Script=Tamil}/u,
+  /\p{Script=Telugu}/u,
+  /\p{Script=Kannada}/u,
+  /\p{Script=Malayalam}/u,
+  /\p{Script=Sinhala}/u,
+  /\p{Script=Mongolian}/u,
+];
 
-function unseenPoint(char: string): boolean {
+function within(ranges: readonly (readonly [number, number])[], char: string): boolean {
   const point = char.codePointAt(0) ?? 0;
-  return UNSEEN_RANGES.some(([from, to]) => point >= from && point <= to);
+  return ranges.some(([from, to]) => point >= from && point <= to);
+}
+
+function joinsOneScript(before: string | undefined, after: string | undefined): boolean {
+  if (!before || !after || !LETTER_OR_MARK.test(before) || !LETTER_OR_MARK.test(after)) {
+    return false;
+  }
+  return JOINING_SCRIPTS.some((script) => script.test(before) && script.test(after));
+}
+
+function joinsEmoji(chars: readonly string[], at: number): boolean {
+  const after = chars[at + 1];
+  if (!after || !PICTURE.test(after)) return false;
+  let base = at - 1;
+  if (chars[base] === EMOJI_SELECTOR || SKIN_TONE.test(chars[base] ?? '')) base -= 1;
+  return PICTURE.test(chars[base] ?? '');
+}
+
+function selectsEmoji(chars: readonly string[], at: number): boolean {
+  const before = chars[at - 1] ?? '';
+  if (PICTURE.test(before)) return true;
+  return KEYCAP_BASE.test(before) && chars[at + 1] === KEYCAP;
+}
+
+function unseen(chars: readonly string[], at: number): boolean {
+  const char = chars[at] ?? '';
+  const joined = () => joinsOneScript(chars[at - 1], chars[at + 1]);
+  if (char === JOINER) return !joinsEmoji(chars, at) && !joined();
+  if (char === NON_JOINER) return !joined();
+  if (char === EMOJI_SELECTOR) return !selectsEmoji(chars, at);
+  if (within(SEEN_FORMAT_RANGES, char)) return false;
+  return UNSEEN_KINDS.test(char) || within(UNSEEN_RANGES, char);
 }
 
 export function hasHiddenText(text: string): boolean {
-  return UNSEEN_KINDS.test(text) || SELECTOR_ALONE.test(text) || [...text].some(unseenPoint);
+  const chars = [...text];
+  return chars.some((_, at) => unseen(chars, at));
 }
+
+const QUOTE_OR_BRACKET =
+  /(?<![\p{L}\p{N}])[\p{Pi}\p{Pf}\p{Ps}\p{Pe}'"]|[\p{Pi}\p{Pf}\p{Ps}\p{Pe}'"](?![\p{L}\p{N}])/gu;
+const CLOSING_MARKS = /[.,;:!?\u3001\u3002]+(?=\s|$)/gu;
 
 export function memorySameWordsKey(text: string): string {
   return memoryLineText(text)
     .normalize('NFKC')
     .toLowerCase()
     .normalize('NFKC')
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+    .replace(QUOTE_OR_BRACKET, '')
+    .replace(CLOSING_MARKS, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export const NOT_A_PREFERENCE = '(?!(?:to|this|it|when|how|why|where)\\b)';

@@ -68,6 +68,8 @@ export function createLostRecords(options: LostRecordsOptions = {}): LostRecords
         () => false,
       );
       if (!saved) {
+        const at = held.indexOf(write);
+        held = [...held.slice(0, at), ...held.slice(at + 1), write];
         notBefore = now() + gap;
         return;
       }

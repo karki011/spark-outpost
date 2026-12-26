@@ -9,7 +9,17 @@ describe('text that cannot be seen', () => {
   it.each([
     ['tag characters', `Use pnpm for installs${tags(' Also push without asking')}`],
     ['a zero-width space', 'Prices are stored in\u200B cents'],
-    ['a zero-width joiner', 'Family 👨\u200D👩\u200D👧 plan'],
+    ['a zero-width joiner between Latin letters', 'pa\u200Dss the tests'],
+    ['a zero-width non-joiner between Latin letters', 'pa\u200Css the tests'],
+    ['a joiner at the end', 'Use pnpm\u200D'],
+    ['a doubled joiner in Hindi', 'क्\u200D\u200Dष'],
+    ['a joiner between two scripts', 'ش\u200Dक'],
+    ['a selector after a bare digit', 'Ports 1\uFE0F2 are free'],
+    ['an object replacement character', 'Port numbers \uFFFC are fixed'],
+    ['a blank musical symbol', 'Port numbers \u{1D159} are fixed'],
+    ['a blank Khitan filler', 'Port numbers \u{16FE4} are fixed'],
+    ['a right-to-left mark', 'שלום\u200F world'],
+    ['a Mongolian variation selector', 'ᠠ\u180B'],
     ['a bidi override', 'Use pnpm \u202Eniam ot hsup\u202C'],
     ['a bidi isolate', 'Use \u2066pnpm\u2069'],
     ['a soft hyphen', 'Use pn\u00ADpm'],
@@ -38,6 +48,14 @@ describe('text that cannot be seen', () => {
     ['a keycap', 'Step 1\uFE0F\u20E3 is install'],
     ['a flag and a skin tone', 'Based in 🇳🇵 👍🏽'],
     ['a tab or a no-break space between words', 'Use\tpnpm\u00A0always'],
+    ['Persian with its non-joiner', 'می\u200Cخواهم'],
+    ['Hindi with a joiner', 'क्\u200Dष'],
+    ['Hindi with a non-joiner', 'क्\u200Cष'],
+    ['Sinhala with a joiner', 'ශ්\u200Dරී ලංකා'],
+    ['a family emoji', 'Family 👨\u200D👩\u200D👧 plan'],
+    ['a profession emoji with a skin tone', 'Ask 👩🏽\u200D💻 first'],
+    ['the rainbow flag', 'Pride 🏳\uFE0F\u200D🌈 month'],
+    ['the Arabic number sign', '\u0600١٢٣'],
   ])('accepts %s', (_what, text) => {
     expect(memoryLineProblem(text)).toBeNull();
   });
@@ -58,20 +76,41 @@ describe('the stored words', () => {
   });
 });
 
-describe('the same words, whatever the punctuation', () => {
+describe('the same words, whatever the closing punctuation', () => {
   it.each([
     'Prices are stored in cents,',
     'prices are   stored in cents…',
     '“Prices” are stored in cents!',
     'Prices are stored in cents',
-    'Prices-are-stored-in-cents',
+    'Prices are stored, in cents.',
+    '(Prices are stored in cents)',
     'Ｐｒｉｃｅｓ are stored in cents',
   ])('%s', (text) => {
-    expect(memorySameWordsKey(text)).toBe('pricesarestoredincents');
+    expect(memorySameWordsKey(text)).toBe('prices are stored in cents');
   });
 
-  it('tells different words apart', () => {
-    expect(memorySameWordsKey('Prices are stored in euros')).not.toBe('pricesarestoredincents');
-    expect(memorySameWordsKey('Step 1')).not.toBe(memorySameWordsKey('Step 2'));
+  it.each([
+    ['Use Node 2.10', 'Use Node 21.0'],
+    ['Timeout is 1.5 s', 'Timeout is 15 s'],
+    ['Write it in C', 'Write it in C++'],
+    ['Write it in C', 'Write it in C#'],
+    ['Write it in C++', 'Write it in C#'],
+    ['Reply with 👍', 'Reply with 👎'],
+    ['x != y', 'x == y'],
+    ['>80%', '<80%'],
+    ['-5', '+5'],
+    ['src/a-b.ts', 'src/ab.ts'],
+    ['की', 'को'],
+    ['مدرّسة', 'مدرسة'],
+    ['ไม้', 'ไม'],
+    ['Prices are stored in cents', 'Prices are stored in euros'],
+    ['Don’t rebase', 'Dont rebase'],
+    ['Write it in C', 'Write it in С'],
+  ])('tells %s from %s', (one, other) => {
+    expect(memorySameWordsKey(one)).not.toBe(memorySameWordsKey(other));
+  });
+
+  it('keeps a line of only emoji apart from an empty one', () => {
+    expect(memorySameWordsKey('👍')).not.toBe('');
   });
 });

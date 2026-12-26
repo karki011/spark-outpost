@@ -89,4 +89,15 @@ describe('records that could not be saved', () => {
     expect(tries).toBe(202);
     expect(lost.any()).toBe(false);
   });
+
+  it('saves the records behind one that keeps failing', async () => {
+    const lost = createLostRecords({ retryGapMs: 0 });
+    const saved: string[] = [];
+    lost.add(() => Promise.reject(new Error('never')));
+    lost.add(async () => void saved.push('good'));
+    await lost.retry();
+    await lost.retry();
+    expect(saved).toEqual(['good']);
+    expect(lost.any()).toBe(true);
+  });
 });

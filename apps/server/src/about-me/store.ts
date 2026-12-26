@@ -10,9 +10,9 @@ import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { looksSecret } from '../memory/line-text.ts';
 import { retireSavedSuggested, retireSuggestedWords } from '../memory/suggested/store.ts';
-import { documentRefusal, fits, type DocumentRefusal } from './lines.ts';
+import { documentRefusal, fits, hiddenInLine, type DocumentRefusal } from './lines.ts';
 
-export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret';
+export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret' | 'hidden';
 export type UpdateOutcome = Exclude<AddOutcome, 'added'> | 'updated' | 'missing';
 
 export interface ChatLine {
@@ -111,6 +111,7 @@ export async function addLine(
 ): Promise<AddOutcome> {
   await lockAboutMe(db, workspaceId);
   const key = textKey(line.text);
+  if (hiddenInLine(line.text)) return 'hidden';
   if (await forgotten(db, workspaceId, key)) return 'forgotten';
   if (looksSecret(line.text)) return 'secret';
   const texts = (await storedRows(db, workspaceId)).map((row) => row.text);
@@ -138,6 +139,7 @@ export async function updateLine(
   const line = stored.find((row) => row.id === id && !isHeading(row.text));
   if (!line) return 'missing';
   const key = textKey(text);
+  if (hiddenInLine(text)) return 'hidden';
   if (await forgotten(db, workspaceId, key)) return 'forgotten';
   if (looksSecret(text)) return 'secret';
   const others = stored.filter((row) => row.id !== id).map((row) => row.text);
@@ -214,7 +216,10 @@ export async function replaceLines(
   await lockAboutMe(db, workspaceId);
   const stored = await storedRows(db, workspaceId);
   const rows = withLinesLearnedSince(typed, stored, base);
-  const refused = documentRefusal(rows);
+  const refused = documentRefusal(
+    rows,
+    stored.map((row) => row.text),
+  );
   if (refused) return refused;
   const byKey = firstLineByKey(stored);
   const lines = rows.filter((row) => !isHeading(row));

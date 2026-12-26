@@ -24,22 +24,22 @@ Select a sentence for its source, **Edit** and **Remove**.
 
 1. In a chat in that camp, type `For this camp, remember prices are in cents`.
 2. Press **Return**. No agent runs.
-3. **Undo** takes it back; **View** opens the briefing.
+3. **Undo** reverts it; **View** opens the briefing.
 
 A chat in several camps, or none, saves nothing and gets no briefing.
 
 ## Keep what an agent suggests
 
-An agent there can suggest a sentence, marked **Suggested**; agents are not told it. Select it, then **Keep** (**Undo** follows) or **Dismiss**, which stops those words, not a rewording.
+An agent there can suggest a sentence, marked **Suggested**; agents are not told it. Select it, then **Keep** (**Undo** follows) or **Dismiss**. Read it first: Spark's wording check is rough, and dismissed lines can return reworded.
 
 ## Add what Spark finds
 
-Spark reads the package manager and script names in the camp's root `package.json`, running nothing. Agents are told one after **Add**. **Dismiss** hides it until it changes.
+Spark reads the package manager and script names in the root `package.json`, running nothing. Agents are told one after **Add**. **Dismiss** hides it until it changes.
 
 | You see            | Meaning                                                                                                                 |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| **Paused**         | `package.json` no longer says this or cannot be read; agents are not told                                               |
-| **Not sent**       | The sentence looks like a password or key                                                                               |
+| **Paused**         | `package.json` changed or is unreadable; agents are not told                                                            |
+| **Not sent**       | It looks like a password or key                                                                                         |
 | **Check it first** | The chat read a web page, ticket, other chat or app, so it cannot suggest for **About me**; shell commands are not seen |
 
 | Limit     | Size             |

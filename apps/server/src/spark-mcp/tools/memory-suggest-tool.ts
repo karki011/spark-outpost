@@ -15,7 +15,7 @@ const REFUSED: Partial<Record<SuggestOutcome, string>> = {
   invalid: `Write one line of at most ${MEMORY_LINE_MAX_LENGTH} characters, in visible characters only.`,
   secret: 'That looks like a password or key. Spark never remembers one.',
   unsafe:
-    'A remembered line never loosens approvals, modes, rules, pushes, reviews or checks. A line that forbids doing so is fine: start it with Never or Do not.',
+    'A remembered line never loosens approvals, modes, rules, pushes, reviews or checks. This check matches words, so it can refuse a line that forbids loosening; the user can type that one themselves.',
   no_camp: NOT_HERE,
   outside:
     'This chat has read outside content (a web page, a ticket, another chat or another app), so it cannot suggest a line about the user. They can type “remember …” themselves.',

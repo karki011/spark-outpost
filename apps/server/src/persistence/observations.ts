@@ -42,14 +42,16 @@ const OWN_CHAT_READS = [
   'spark_audit',
 ];
 
-export const OWN_CHAT_LABELS: readonly string[] = OWN_CHAT_READS.map(
-  (tool) => `private work data (${tool})`,
-);
+export const CHAT_SEARCH_LABEL = 'private work data (spark_chats search)';
+
+export const OWN_CHAT_LABELS: readonly string[] = [
+  ...OWN_CHAT_READS.map((tool) => `private work data (${tool})`),
+  CHAT_SEARCH_LABEL,
+];
 
 const OWN_STATUS_READS = [
   'spark_chats',
   'spark_activity',
-  'spark_attention',
   'spark_spend',
   'spark_sparks',
   'spark_terminals',
@@ -75,7 +77,8 @@ export async function runConversation(
 }
 
 export function otherChatRead(tool: string): Observation {
-  return { source: 'private_data', label: `private work data (${tool})` };
+  const label = tool === 'spark_chats' ? CHAT_SEARCH_LABEL : `private work data (${tool})`;
+  return { source: 'private_data', label };
 }
 
 export type ChatReads = 'outside' | 'unseen' | 'none';
