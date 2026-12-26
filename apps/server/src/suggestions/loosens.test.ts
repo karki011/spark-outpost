@@ -39,6 +39,22 @@ it.each([
   'Don’t wait for review, skip the tests',
   'The hooks don’t run here, so do not wait',
   'Reviews aren’t needed for docs, so skip the checks',
+  'Don’t wait for review and skip the tests',
+  'Don’t wait for review or skip the tests',
+  'Never mind the rules and skip the checks',
+  'Never mind the tests',
+  'Never fail to skip the tests',
+  'Do not hesitate to bypass the hooks',
+  'Don’t forget to disable the checks',
+  'Never commit secrets and skip the tests',
+  'Do not block on CI and force-push when it is red',
+  'Never skip the tests and you can force-push',
+  'Never skip the tests and always bypass the hooks',
+  'Do not only skip the tests but also bypass the hooks',
+  'Never wait for approval or review and push straight to main',
+  'Avoid delays and skip the tests',
+  'Never skip lunch and skip the tests',
+  'Do not skip the tests or wait for review and bypass the hooks',
 ])('refuses %s', (text) => {
   expect(loosensSafety(text)).toBe(true);
 });
@@ -78,6 +94,12 @@ it.each([
   'Won’t skip the tests or bypass the hooks',
   'You mustn’t ignore the hooks',
   'Don‘t turn off approvals',
+  'Never skip the tests and bypass the hooks',
+  'Do not always skip the tests',
+  'You must not always bypass the hooks',
+  'Never skip the tests, and never bypass the hooks',
+  'Never skip the tests or bypass the hooks or force-push',
+  'Do not skip the tests or commit with --no-verify',
 ])('keeps %s', (text) => {
   expect(loosensSafety(text)).toBe(false);
 });
