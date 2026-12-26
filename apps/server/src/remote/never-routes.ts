@@ -250,6 +250,9 @@ POST /api/memory/camps/:id/lines
 PATCH /api/memory/camps/:id/lines/:lineId
 DELETE /api/memory/camps/:id/lines/:lineId
 POST /api/memory/camps/:id/found
+GET /api/memory/suggested/about-me
+POST /api/memory/suggested/:id/keep
+POST /api/memory/suggested/:id/dismiss
 POST /api/memory/commands
 POST /api/memory/commands/:id/undo
 GET /api/teammates/:id/memory

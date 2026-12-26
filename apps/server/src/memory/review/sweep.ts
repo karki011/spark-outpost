@@ -15,7 +15,8 @@ END`;
 export const HAS_EVIDENCE = `EXISTS (
   SELECT 1 FROM memory_suggestion_evidence e WHERE e.suggestion_id = s.id)`;
 
-export const OPEN = `s.workspace_id = $1 AND s.status = 'open' AND s.created_at > $2
+export const OPEN = `s.workspace_id = $1 AND s.origin = 'review' AND s.status = 'open'
+  AND s.created_at > $2
   AND ${HAS_EVIDENCE} AND NOT ${SAVED_IN_SCOPE}`;
 
 export function suggestionExpiry(createdAt: Date): Date {
@@ -29,7 +30,8 @@ export function suggestionCutoff(now: Date): Date {
 async function expire(db: Queryable, workspaceId: string, now: Date): Promise<void> {
   const { rows } = await db.query<{ teammate_id: string | null; body_key: string }>(
     `UPDATE memory_suggestions s SET status = 'expired', decided_at = $2
-     WHERE s.workspace_id = $1 AND s.status = 'open' AND s.created_at <= $3
+     WHERE s.workspace_id = $1 AND s.origin = 'review' AND s.status = 'open'
+       AND s.created_at <= $3
      RETURNING s.teammate_id, s.body_key`,
     [workspaceId, now, suggestionCutoff(now)],
   );
@@ -43,14 +45,14 @@ export async function sweepSuggestions(db: Queryable, workspaceId: string, now: 
   await expire(db, workspaceId, now);
   await db.query(
     `UPDATE memory_suggestions s SET status = 'withdrawn', decided_at = $2
-     WHERE s.workspace_id = $1 AND s.status = 'open'
+     WHERE s.workspace_id = $1 AND s.origin = 'review' AND s.status = 'open'
        AND (NOT ${HAS_EVIDENCE} OR ${SAVED_IN_SCOPE})`,
     [workspaceId, now],
   );
   const kept = new Date(now.getTime() - MEMORY_REVIEW_DETAIL_DAYS * DAY_MS);
   await db.query(
     `DELETE FROM memory_suggestions
-     WHERE workspace_id = $1 AND status <> 'open' AND decided_at < $2`,
+     WHERE workspace_id = $1 AND origin = 'review' AND status <> 'open' AND decided_at < $2`,
     [workspaceId, kept],
   );
   await db.query('DELETE FROM memory_reviews WHERE workspace_id = $1 AND started_at < $2', [

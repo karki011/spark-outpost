@@ -9,9 +9,10 @@ import { recordAssistantEvent } from '../companion/assistant-events.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { looksSecret } from '../memory/line-text.ts';
-import { documentRefusal, fits, type DocumentRefusal } from './lines.ts';
+import { retireSavedSuggested, retireSuggestedWords } from '../memory/suggested/store.ts';
+import { documentRefusal, fits, hiddenInLine, type DocumentRefusal } from './lines.ts';
 
-export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret';
+export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret' | 'hidden';
 export type UpdateOutcome = Exclude<AddOutcome, 'added'> | 'updated' | 'missing';
 
 export interface ChatLine {
@@ -93,6 +94,7 @@ async function forget(db: Queryable, workspaceId: string, key: string): Promise<
      ON CONFLICT (workspace_id, text_key) DO NOTHING`,
     [workspaceId, key],
   );
+  await retireSuggestedWords(db, workspaceId, { kind: 'about_me' }, key);
 }
 
 async function remember(db: Queryable, workspaceId: string, key: string): Promise<void> {
@@ -109,6 +111,7 @@ export async function addLine(
 ): Promise<AddOutcome> {
   await lockAboutMe(db, workspaceId);
   const key = textKey(line.text);
+  if (hiddenInLine(line.text)) return 'hidden';
   if (await forgotten(db, workspaceId, key)) return 'forgotten';
   if (looksSecret(line.text)) return 'secret';
   const texts = (await storedRows(db, workspaceId)).map((row) => row.text);
@@ -121,6 +124,7 @@ export async function addLine(
        (SELECT COALESCE(MAX(position), -1) + 1 FROM about_me_lines WHERE workspace_id = $2))`,
     [line.id ?? newId(), workspaceId, line.text, line.conversationId, line.messageId],
   );
+  await retireSavedSuggested(db, workspaceId);
   return 'added';
 }
 
@@ -135,6 +139,7 @@ export async function updateLine(
   const line = stored.find((row) => row.id === id && !isHeading(row.text));
   if (!line) return 'missing';
   const key = textKey(text);
+  if (hiddenInLine(text)) return 'hidden';
   if (await forgotten(db, workspaceId, key)) return 'forgotten';
   if (looksSecret(text)) return 'secret';
   const others = stored.filter((row) => row.id !== id).map((row) => row.text);
@@ -145,6 +150,7 @@ export async function updateLine(
     'UPDATE about_me_lines SET text = $3, updated_at = now() WHERE workspace_id = $1 AND id = $2',
     [workspaceId, id, text],
   );
+  await retireSavedSuggested(db, workspaceId);
   return 'updated';
 }
 
@@ -209,8 +215,11 @@ export async function replaceLines(
 ): Promise<'saved' | DocumentRefusal> {
   await lockAboutMe(db, workspaceId);
   const stored = await storedRows(db, workspaceId);
-  const rows = withLinesLearnedSince(typed, stored, base);
-  const refused = documentRefusal(rows);
+  const storedTexts = stored.map((row) => row.text);
+  const rows = withLinesLearnedSince(typed, stored, base).map((row) =>
+    storedTexts.includes(row) ? row : row.replace(/\t/g, ' '),
+  );
+  const refused = documentRefusal(rows, storedTexts);
   if (refused) return refused;
   const byKey = firstLineByKey(stored);
   const lines = rows.filter((row) => !isHeading(row));
@@ -233,6 +242,7 @@ export async function replaceLines(
     await insertOwnRow(db, workspaceId, text, position);
     if (!isHeading(text)) await remember(db, workspaceId, key);
   }
+  await retireSavedSuggested(db, workspaceId);
   return 'saved';
 }
 

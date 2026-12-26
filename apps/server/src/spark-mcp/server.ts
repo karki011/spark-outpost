@@ -34,6 +34,8 @@ import { jiraEditTool } from './tools/atlassian/jira-edit-tool.ts';
 import { jiraTool } from './tools/atlassian/jira-tool.ts';
 import { serviceNowEditTool } from './tools/servicenow/edit-tool.ts';
 import { serviceNowReadTool } from './tools/servicenow/read-tool.ts';
+import { sparkToolRead } from '../persistence/observations.ts';
+import { countsAsOutsideRead } from './memory-gate.ts';
 import { PR_CHECK_GUIDANCE } from './guide/pr-check.ts';
 import { prFollowUpRoundTool } from './actions/pr-follow-up-action.ts';
 import { ticketActionTools } from './actions/ticket-actions.ts';
@@ -57,6 +59,7 @@ import { mcpServersTool } from './tools/mcp-tool.ts';
 import { threadsTool } from './tools/threads-tool.ts';
 import { threadResultTool } from './tools/thread-result-tool.ts';
 import { setupTools } from './tools/setup-tools.ts';
+import { memorySuggestTool } from './tools/memory-suggest-tool.ts';
 import { taskTool } from './tools/task-tool.ts';
 import { teammatesTool } from './tools/teammates-tool.ts';
 import { terminalRunTool } from './tools/terminal-run-tool.ts';
@@ -115,6 +118,7 @@ export const SPARK_TOOLS: readonly SparkTool[] = [
   prepareSetupTool,
   threadsTool,
   threadResultTool,
+  memorySuggestTool,
   ...browserTools,
   macAppsTool,
   macReadTool,
@@ -233,12 +237,19 @@ export async function callSparkTool(
       await recordHeldSend(context.deps.db, context.scope.runId, heldTool(tool.name, args));
       throw new SparkToolError(HELD_TOOL_MESSAGE);
     }
-    const result = await tool.run(args, context);
+    const result = await Promise.resolve(tool.run(args, context)).catch(async (error: unknown) => {
+      if (await countsAsOutsideRead(tool.name, args, context)) {
+        context.scope.observations?.record(sparkToolRead(tool.name));
+      }
+      throw error;
+    });
     if (await returnsPrivateData(tool, args, context)) {
       context.scope.observations?.record({
         source: 'private_data',
         label: `private work data (${tool.name})`,
       });
+    } else if (await countsAsOutsideRead(tool.name, args, context)) {
+      context.scope.observations?.record(sparkToolRead(tool.name));
     }
     if (result instanceof SparkBlocks) return { content: [...result.blocks] };
     const executionFailed =
@@ -264,6 +275,7 @@ export const CHAT_TURN_ONLY: ReadonlySet<string> = new Set([
   'spark_terminal_run',
   'spark_threads',
   'spark_thread_result',
+  'spark_memory_suggest',
   'spark_browser_sign_in',
   'spark_artifact',
   'spark_map_note',
@@ -286,6 +298,7 @@ export const WITHHELD_FROM_HOSTED_AGENTS: ReadonlySet<string> = new Set([
   'spark_research_repo',
   'spark_threads',
   'spark_send_to_chat',
+  'spark_memory_suggest',
 ]);
 
 export const WITHHELD_FROM_CUSTOM_AGENTS: ReadonlySet<string> = new Set([

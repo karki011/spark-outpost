@@ -12,6 +12,7 @@ const PLUGINS_EDIT_TOOL_MAX_CHARS = 500;
 const CREW_TOOLS_MAX_CHARS = 1_300;
 const CHAT_MESSAGES_TOOL_MAX_CHARS = 800;
 const THREADS_TOOL_MAX_CHARS = 1_750;
+const MEMORY_SUGGEST_TOOL_MAX_CHARS = 800;
 
 describe('the size of the Spark tool list a session is sent', () => {
   it('stays within the budget for a plain chat with nothing connected', async () => {
@@ -67,8 +68,10 @@ describe('the size of the Spark tool list a session is sent', () => {
         linked.groups.publish! +
         linked.groups.pull_requests! +
         linked.groups.github! +
-        linked.groups.threads!,
+        linked.groups.threads! +
+        linked.groups.memory_suggest!,
     );
+    expect(linked.groups.memory_suggest).toBeLessThanOrEqual(MEMORY_SUGGEST_TOOL_MAX_CHARS);
     expect(linked.groups.threads).toBeLessThanOrEqual(THREADS_TOOL_MAX_CHARS);
     expect(everything.tools).toBeGreaterThan(linked.tools);
     expect(everything.groups.browser).toBeLessThanOrEqual(BROWSER_GROUP_MAX_CHARS);

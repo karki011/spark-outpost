@@ -32,11 +32,11 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
   };
 
   router.get('/memory/camps', async (_req, res) => {
-    res.json(await campList(db, workspaceId));
+    res.json(await campList(db, workspaceId, new Date()));
   });
 
   router.get('/memory/camps/:id', async (req, res) => {
-    const view = await campBriefing(db, workspaceId, paramId(req));
+    const view = await campBriefing(db, workspaceId, paramId(req), new Date());
     if (view) res.json(view);
     else gone(res, CAMP_GONE);
   });
@@ -52,7 +52,7 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
       origin: { conversationId: null },
     });
     if (!result) return;
-    const view = await campBriefing(db, workspaceId, camp.id);
+    const view = await campBriefing(db, workspaceId, camp.id, new Date());
     if (view) res.json({ result, view });
     else gone(res, CAMP_GONE);
   });
@@ -65,7 +65,7 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
     const edited = await withTransaction(db, (client) =>
       editCampLine(client, workspaceId, camp.id, { lineId, ...change }),
     );
-    const view = await campBriefing(db, workspaceId, camp.id);
+    const view = await campBriefing(db, workspaceId, camp.id, new Date());
     if (edited.outcome === 'missing' || !view) gone(res, LINE_GONE);
     else res.json({ ...edited, view });
   });
@@ -77,7 +77,7 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
     const removed = await withTransaction(db, (client) =>
       removeCampLine(client, workspaceId, camp.id, lineId),
     );
-    const view = await campBriefing(db, workspaceId, camp.id);
+    const view = await campBriefing(db, workspaceId, camp.id, new Date());
     if (!removed || !view) gone(res, LINE_GONE);
     else res.json(view);
   });
@@ -105,7 +105,7 @@ export function campMemoryRoutes({ db, workspaceId }: { db: Db; workspaceId: str
       res.status(409).json({ error: 'package.json changed since this was shown. Look again.' });
       return;
     }
-    const view = await campBriefing(db, workspaceId, camp.id);
+    const view = await campBriefing(db, workspaceId, camp.id, new Date());
     if (view) res.json(view);
     else gone(res, CAMP_GONE);
   });

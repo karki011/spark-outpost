@@ -28,6 +28,9 @@ function refusalSentence({ reason, rows }: DocumentRefusal): string {
   if (reason === 'too_long') {
     return `${which} ${one ? 'is' : 'are'} longer than ${ABOUT_ME_LINE_MAX_LENGTH} characters.`;
   }
+  if (reason === 'hidden') {
+    return `${which} ${one ? 'has' : 'have'} characters that cannot be seen. Type ${one ? 'it' : 'them'} again.`;
+  }
   if (reason === 'secret') {
     return `${which} ${one ? 'looks' : 'look'} like a password, key or token. About me does not keep secrets.`;
   }

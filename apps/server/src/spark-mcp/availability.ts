@@ -5,6 +5,7 @@ import { macRunRefusal, type MacRefusedRun } from '../mac-control/offered.ts';
 import { rulesRunRefusal, type RulesRefusedRun } from './actions/rules-edit-session.ts';
 import { CREW_HOW_TO, crewEditRefusal, crewReadRefusal } from '../crew/tool-offer.ts';
 import { postGrant } from '../github-inbox/review/post.ts';
+import { onlyCampOf } from '../memory/camp/lines.ts';
 import { listProjects } from '../projects/projects.ts';
 import { chatMessagesNeed, threadNeeds } from '../threads/availability.ts';
 import { lastKnownGitHubReachability } from '../ship/github/access.ts';
@@ -43,6 +44,7 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
   crew_edit: true,
   crew_flows: true,
   github_review_post: true,
+  memory_suggest: true,
 };
 
 const NONE_AVAILABLE = Object.fromEntries(
@@ -63,6 +65,12 @@ async function hasWorkflowOrSpark(deps: SparkToolDeps, scope: SparkScope): Promi
 async function chatHasProject(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
   if (!scope.conversationId) return false;
   return (await conversationProjectIds(deps.db, scope.conversationId)).length > 0;
+}
+
+async function suggestingCamp(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
+  const { assistant, reviewRun, testRun, conversationId, workspaceId } = scope;
+  if (assistant || reviewRun || testRun || !conversationId) return false;
+  return (await onlyCampOf(deps.db, workspaceId, conversationId)) !== null;
 }
 
 async function anyProject(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
@@ -136,6 +144,7 @@ export async function sparkAvailability(
     threads,
     reviewPost,
     gitHub,
+    memoryCamp,
   ] = await Promise.all([
     connectedSources(tickets),
     scope.assistant ? anyProject(deps, scope) : chatHasProject(deps, scope),
@@ -153,6 +162,7 @@ export async function sparkAvailability(
     scope.assistant ? ASK_SPARK_THREADS : threadNeeds(deps.db, scope),
     scope.assistant ? null : postGrant(deps.db, scope.runId),
     gitHubReach(deps, scope),
+    suggestingCamp(deps, scope),
   ]);
   const chat = scope.assistant !== true;
   const hasMacHost = deps.mac !== undefined;
@@ -185,6 +195,7 @@ export async function sparkAvailability(
     crew_flows: crewEditRefused === null && anyCrew,
     github_review_post: reviewPost?.grant.mayPost === true,
     chat_messages: chatMessages,
+    memory_suggest: memoryCamp,
     ...threads,
     howTo: {
       ...(calendar.howTo.read ? { calendar_read: calendar.howTo.read } : {}),
@@ -223,6 +234,7 @@ const HOW_TO_GET: Record<
     | 'crew_edit'
     | 'crew_flows'
     | 'github_review_post'
+    | 'memory_suggest'
   >,
   string
 > = {

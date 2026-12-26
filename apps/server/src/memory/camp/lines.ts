@@ -1,6 +1,7 @@
 import type { CampLesson, CampSection, MemoryDestination } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import type { Applied } from '../command.ts';
+import { retireSavedSuggested, suppressIn } from '../suggested/store.ts';
 import {
   addLineTo,
   editLineOf,
@@ -32,6 +33,23 @@ export async function chatCamp(
     `SELECT p.id, p.name FROM conversation_projects cp
      JOIN projects p ON p.id = cp.project_id AND p.workspace_id = $1
      WHERE cp.conversation_id = $2 LIMIT 2`,
+    [workspaceId, conversationId],
+  );
+  return rows.length === 1 ? rows[0]! : null;
+}
+
+export async function onlyCampOf(
+  db: Queryable,
+  workspaceId: string,
+  conversationId: string,
+): Promise<{ id: string; name: string; root_path: string } | null> {
+  const { rows } = await db.query<{ id: string; name: string; root_path: string }>(
+    `SELECT p.id, p.name, p.root_path FROM conversation_projects cp
+     JOIN projects p ON p.id = cp.project_id AND p.workspace_id = $1
+     WHERE cp.conversation_id = $2 AND NOT EXISTS (
+       SELECT 1 FROM crew_builder_chats b
+       WHERE b.conversation_id = cp.conversation_id AND b.removed_at IS NULL)
+     LIMIT 2`,
     [workspaceId, conversationId],
   );
   return rows.length === 1 ? rows[0]! : null;
@@ -96,6 +114,7 @@ export async function saveForCamp(
   const added = await addLineTo(db, campLines(workspaceId, campId), line);
   if (added.outcome === 'added') {
     await describeLine(db, added.lineId, section, null);
+    await retireSavedSuggested(db, workspaceId);
     return { ...none, target, outcome: 'added', lineId: added.lineId, lineRevision: 1 };
   }
   if (added.outcome === 'duplicate') {
@@ -126,6 +145,7 @@ export async function addLesson(
   });
   if (added.outcome === 'added') {
     await describeLine(db, added.lineId, 'setup', lesson);
+    await retireSavedSuggested(db, workspaceId);
     await db.query('DELETE FROM camp_lessons WHERE project_id = $1 AND kind = $2', [
       campId,
       lesson.kind,
@@ -156,7 +176,10 @@ export async function editCampLine(
   const edited = await editLineOf(db, campLines(workspaceId, campId), edit);
   if (edited.outcome !== 'saved') return edited;
   const reworded = edited.revision !== edit.revision;
-  if (reworded) await dismissLessonOf(db, campId, edit.lineId);
+  if (reworded) {
+    await dismissLessonOf(db, campId, edit.lineId);
+    await retireSavedSuggested(db, workspaceId);
+  }
   const { rows } = await db.query<{ revision: number }>(
     `UPDATE camp_memory_lines
      SET section = $2, revision = $3 + 1, updated_at = now(),
@@ -178,5 +201,8 @@ export async function removeCampLine(
   const owner = campLines(workspaceId, campId);
   await lockLines(db, owner);
   await dismissLessonOf(db, campId, lineId);
-  return (await removeLineOf(db, owner, lineId)) !== null;
+  const removed = await removeLineOf(db, owner, lineId);
+  if (!removed) return false;
+  await suppressIn(db, workspaceId, { kind: 'camp', campId }, removed.key, 'removed');
+  return true;
 }

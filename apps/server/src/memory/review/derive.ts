@@ -128,7 +128,8 @@ async function loadKnown(db: Queryable, workspaceId: string): Promise<Known> {
     `SELECT s.id, s.teammate_id, s.body_key,
        (SELECT array_agg(e.message_id::text) FROM memory_suggestion_evidence e
         WHERE e.suggestion_id = s.id) AS messages
-     FROM memory_suggestions s WHERE s.workspace_id = $1 AND s.status = 'open'`,
+     FROM memory_suggestions s
+     WHERE s.workspace_id = $1 AND s.origin = 'review' AND s.status = 'open'`,
     [workspaceId],
   );
   const { rows: sparkLines } = await db.query<{ teammate_id: string; body_key: string }>(
