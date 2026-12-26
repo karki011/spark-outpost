@@ -44,7 +44,7 @@ export async function pilotSession(
        WHERE c.id=$1 AND e.session_id=$2 AND e.expires_at>now()`,
       [conversationId, request.id],
     );
-    if (stopped.rowCount) return ended();
+    if (stopped.rowCount) return;
     return { pilotReadyUntil: Date.now() + PILOT_READY_MS, pilotSessionId: request.id };
   }
   if (route.intent !== 'read_app' || pilotReadApp(request.content) !== app) return ended();

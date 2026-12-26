@@ -305,7 +305,7 @@ it('revokes the approved window on the server through End Pilot', async () => {
   expect(refused.body.error).toContain('follow-ups ended');
 });
 
-it('keeps a late start revoked after repeated End requests and accepts a fresh ID', async () => {
+it('keeps the requested task but revokes follow-ups when End arrives before Start', async () => {
   const api = localClient(
     createApp({ ...testAppOptions(mac.t, { fixedRunProvider: null }), pilotMac: true }),
   );
@@ -313,6 +313,16 @@ it('keeps a late start revoked after repeated End requests and accepts a fresh I
   const id = randomUUID();
   for (let i = 0; i < 2; i++) expect((await api.send('delete', path + '/' + id)).status).toBe(200);
   const request = { id, content: 'Open Calculator', followUp: 'ready' };
-  expect((await api.send('post', path, request)).status).toBe(409);
-  expect((await api.send('post', path, { ...request, id: randomUUID() })).status).toBe(200);
+  const started = await api.send('post', path, request);
+  expect(started.status).toBe(200);
+  const { rows } = await mac.t.db.query(
+    "UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1 RETURNING route",
+    [started.body.runId],
+  );
+  expect(rows[0].route.pilotRoute.app).toBe('Calculator');
+  expect(rows[0].route.pilotReadyUntil).toBeUndefined();
+  const fresh = await api.send('post', path, { ...request, id: randomUUID() });
+  expect(fresh.status).toBe(200);
+  const next = await mac.t.db.query('SELECT route FROM runs WHERE id=$1', [fresh.body.runId]);
+  expect(next.rows[0].route.pilotReadyUntil).toBeGreaterThan(Date.now());
 });
