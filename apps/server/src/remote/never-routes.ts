@@ -5,6 +5,7 @@ GET /api/analytics/memory-impact
 GET /api/quiet-turns
 PUT /api/spark-assistant/identity
 POST /api/spark-assistant/pilot
+DELETE /api/spark-assistant/pilot/:id
 GET /api/runs/:id/background-tasks/:taskId/output
 POST /api/runs/:id/background-tasks/:taskId/stop
 POST /api/runs/:id/subagents/:subagentId/stop

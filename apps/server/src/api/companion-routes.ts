@@ -8,6 +8,7 @@ import {
   type IslandRequests,
 } from '@spark-outpost/contracts';
 import { AssistantUnavailableError, ensureAssistantChat } from '../companion/assistant.ts';
+import { endPilotSession } from '../companion/pilot-session.ts';
 import { startPilot } from '../companion/pilot.ts';
 import { listAssistantEvents } from '../companion/assistant-events.ts';
 import { listAssistantHistory } from '../companion/assistant-history.ts';
@@ -80,6 +81,10 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
     await answer(res, async () => ({
       conversationId: await ensureAssistantChat(deps.db, deps.workspaceId),
     }));
+  });
+
+  router.delete('/spark-assistant/pilot/:id', async (req, res) => {
+    await answer(res, () => endPilotSession(deps.db, deps.workspaceId, paramId(req)));
   });
 
   router.post('/spark-assistant/pilot', async (req, res) => {

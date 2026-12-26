@@ -8,7 +8,9 @@ import { startPilot } from '../src/companion/pilot.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { startSparkMcpHost } from '../src/spark-mcp/host.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
-import { assistantSetup, setActs } from './ask-spark-support.ts';
+import { createApp } from '../src/api/app.ts';
+import { localClient, testAppOptions } from './app-support.ts';
+import { assistantRun, assistantSetup, setActs } from './ask-spark-support.ts';
 import { MacHarness } from './spark-mac-support.ts';
 import { toolDeps } from './spark-mcp-support.ts';
 
@@ -43,14 +45,19 @@ afterEach(async () => {
   await mac.close();
 });
 
-async function prepare(content: string, enabled: boolean) {
+async function prepare(content: string, enabled: boolean, ready = false) {
   const { db, workspaceId } = mac.t;
   const deps = toolDeps(mac.t, { mac: mac.fake });
   await deps.secrets.set('jev', 'fixture');
   const jev = { db, secrets: deps.secrets, fetch: advise, baseUrl: 'https://typesafe.test' };
   mac.chat = await startPilot(
     { db, workspaceId, pilotMac: true, jev },
-    { id: randomUUID(), content, ...(enabled ? { jevRouting: true as const } : {}) },
+    {
+      id: randomUUID(),
+      content,
+      ...(ready ? { followUp: 'ready' } : {}),
+      ...(enabled ? { jevRouting: true as const } : {}),
+    },
   );
   const { runId } = mac.chat;
   expect((await claimNextJob(db, 90))?.runId).toBe(runId);
@@ -173,4 +180,151 @@ it('refuses a stored target mismatch instead of widening Pilot access', async ()
     [scope.runId],
   );
   await expect(loadRunInput(mac.t.db, scope.runId)).rejects.toThrow('Invalid Pilot route');
+});
+
+it.each(['confirm', 'decline'] as const)(
+  'checks the last local approval and fixed deadline after %s',
+  async (answer) => {
+    const { scope, deps } = await prepare('Open Calculator', false, true);
+    const host = await startSparkMcpHost(deps);
+    try {
+      const opening = host.openPilotApp!(scope, scope.actions.signal);
+      await mac.answer(answer);
+      await opening;
+    } finally {
+      await host.close();
+    }
+    const { db } = mac.t;
+    await db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [
+      scope.runId,
+    ]);
+    const next = (content: string) =>
+      startPilot(
+        { ...mac.t, pilotMac: true },
+        { id: randomUUID(), content, followUp: scope.runId },
+      );
+    const question = 'Read the display in Calculator';
+    await expect(next('Open Calculator')).rejects.toThrow('follow-ups ended');
+    await expect(next('Read the selection in Notes')).rejects.toThrow('follow-ups ended');
+    if (answer === 'decline') {
+      await expect(next(question)).rejects.toThrow('follow-ups ended');
+      return;
+    }
+    const { rows } = await db.query(
+      "SELECT route->'pilotReadyUntil' AS deadline FROM runs WHERE id=$1",
+      [scope.runId],
+    );
+    const deadline = rows[0].deadline;
+    expect(deadline).toBeGreaterThan(Date.now());
+    const setDeadline = (value: number) =>
+      db.query(
+        "UPDATE runs SET route=jsonb_set(route,'{pilotReadyUntil}',to_jsonb($2::bigint)) WHERE id=$1",
+        [scope.runId, value],
+      );
+    await setDeadline(Date.now() - 1);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+    await setDeadline(Date.now() + 180000);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+    await setDeadline(deadline);
+    for (const [change, restore] of [
+      ['answered_device_id=gen_random_uuid()', 'answered_device_id=NULL'],
+      ["decided_by='auto'", "decided_by='user'"],
+      ["status='pending',decided_at=NULL", "status='allowed',decided_at=now()"],
+    ]) {
+      await db.query(`UPDATE approvals SET ${change} WHERE run_id=$1`, [scope.runId]);
+      await expect(next(question)).rejects.toThrow('follow-ups ended');
+      await db.query(`UPDATE approvals SET ${restore} WHERE run_id=$1`, [scope.runId]);
+    }
+    await db.query('UPDATE runs SET cancel_requested_at=now() WHERE id=$1', [scope.runId]);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+    await db.query('UPDATE runs SET cancel_requested_at=NULL WHERE id=$1', [scope.runId]);
+    const depsForFollow = { ...mac.t, pilotMac: true };
+    const input = { id: randomUUID(), content: question, followUp: scope.runId };
+    await expect(
+      startPilot({ ...depsForFollow, fixedRunProvider: 'codex' }, input),
+    ).rejects.toThrow('follow-ups ended');
+    await expect(startPilot(depsForFollow, { ...input, jevRouting: true })).rejects.toThrow(
+      'without Jev',
+    );
+    const follow = await next(question);
+    const row = await db.query(
+      "SELECT route->'pilotReadyUntil' AS deadline FROM runs WHERE id=$1",
+      [follow.runId],
+    );
+    expect(row.rows[0].deadline).toBe(deadline);
+    expect((await loadRunInput(db, follow.runId)).pilotRoute).toEqual({
+      intent: 'read_app',
+      app: 'Calculator',
+      source: 'local',
+    });
+    const approveRead = async (chat: typeof follow) => {
+      mac.chat = chat;
+      const { runId } = chat;
+      expect((await claimNextJob(db, 90))?.runId).toBe(runId);
+      await db.query("UPDATE runs SET status='running',started_at=now() WHERE id=$1", [runId]);
+      await mac.start({ scope: assistantScope(await loadRunInput(db, runId)) });
+      const read = mac.call('spark_mac_read', { app: 'Calculator' });
+      expect((await mac.answer('confirm')).runId).toBe(runId);
+      expect((await read).texts.join(' ')).toContain('42');
+      await db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [runId]);
+    };
+    await approveRead(follow);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+    const second = await startPilot(depsForFollow, { ...input, followUp: follow.runId });
+    await approveRead(second);
+    const ordinary = await assistantRun(mac.t, second.conversationId, 'Hello');
+    await db.query("UPDATE runs SET status='succeeded' WHERE id=$1", [ordinary]);
+    await expect(
+      startPilot(depsForFollow, { ...input, id: randomUUID(), followUp: second.runId }),
+    ).rejects.toThrow('follow-ups ended');
+  },
+);
+
+it('revokes the approved window on the server through End Pilot', async () => {
+  const { scope } = await prepare('Read the display in Calculator', false, true);
+  await mac.start({ scope });
+  const read = mac.call('spark_mac_read', { app: 'Calculator' });
+  await mac.answer('confirm');
+  await read;
+  const result = await mac.t.db.query(
+    "UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1 RETURNING user_message_id",
+    [scope.runId],
+  );
+  const api = localClient(
+    createApp({ ...testAppOptions(mac.t, { fixedRunProvider: null }), pilotMac: true }),
+  );
+  const path = '/api/spark-assistant/pilot';
+  const id = result.rows[0].user_message_id;
+  expect((await api.send('delete', path + '/' + id)).status).toBe(200);
+  const refused = await api.send('post', path, {
+    id: randomUUID(),
+    content: 'Read the display in Calculator',
+    followUp: scope.runId,
+  });
+  expect(refused.status).toBe(409);
+  expect(refused.body.error).toContain('follow-ups ended');
+});
+
+it('keeps the requested task but revokes follow-ups when End arrives before Start', async () => {
+  const api = localClient(
+    createApp({ ...testAppOptions(mac.t, { fixedRunProvider: null }), pilotMac: true }),
+  );
+  const path = '/api/spark-assistant/pilot';
+  const id = randomUUID();
+  for (let i = 0; i < 2; i++) expect((await api.send('delete', path + '/' + id)).status).toBe(200);
+  const request = { id, content: 'Open Calculator', followUp: 'ready' };
+  const started = await api.send('post', path, request);
+  expect(started.status).toBe(200);
+  expect(started.body.readyUntil).toBeUndefined();
+  const { rows } = await mac.t.db.query(
+    "UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1 RETURNING route",
+    [started.body.runId],
+  );
+  expect(rows[0].route.pilotRoute.app).toBe('Calculator');
+  expect(rows[0].route.pilotReadyUntil).toBeUndefined();
+  const fresh = await api.send('post', path, { ...request, id: randomUUID() });
+  expect(fresh.status).toBe(200);
+  expect(fresh.body.readyUntil).toBeGreaterThan(Date.now());
+  const next = await mac.t.db.query('SELECT route FROM runs WHERE id=$1', [fresh.body.runId]);
+  expect(next.rows[0].route.pilotReadyUntil).toBeGreaterThan(Date.now());
 });

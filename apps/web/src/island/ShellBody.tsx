@@ -91,7 +91,7 @@ type Direction = 'next' | 'prev' | 'none';
 
 function PanelPane({ panel, props }: { panel: Panel; props: IslandShellProps }) {
   const { pilot, seed, focusAsk } = useSpeechSeeds();
-  const showPilot = pilot && (seed?.kind === 'pilot' || pilot.active);
+  const showPilot = pilot && (seed?.kind === 'pilot' || pilot.active || pilot.ready);
   const focusDelay = props.reduced ? 0 : 240;
   switch (panel) {
     case 'home':

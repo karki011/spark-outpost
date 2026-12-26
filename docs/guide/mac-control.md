@@ -25,17 +25,19 @@ Spark blocks agent control of external browsers, System Settings, password manag
 
 ## Use Pilot
 
-With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Check Scout and choose **Start Pilot**.
+Enable [Voice](voice.md). Say “Pilot mode, open Calculator.” Check Scout. With wake enabled, supported single-app requests offer **Keep Pilot ready for 90 seconds from Start**. Select it before **Start Pilot**.
 
-- Approve each app on Mac. “Read window titles in Finder and Notes” reports each in turn. Presses ask again except Clock tabs and Preview zoom.
-- Check the empty, named TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
-- Omit URL queries and fragments. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
+- Approve each app locally. “Read window titles in Finder and Notes” reports each in turn. Presses ask again except Clock tabs and Preview zoom.
+- Check the empty TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
+- Omit URL queries and fragments. Approve opens, reads, clicks and scrolling. The temporary tab shares Work sign-ins.
 
-Within 90 seconds of naming one app, ask “Hey Spark, what’s selected there?” Approve again. **Stop Pilot** cancels without undoing actions.
+Ask “Hey Spark, read the display” to skip Start. Approve each read on Mac. **End Pilot** ends follow-ups.
+
+**Stop Pilot** cancels without undoing actions.
 
 ## Search YouTube by voice
 
-Say “Hey Spark, in Chrome search YouTube for calculus lectures.” Safari works too.
+“Hey Spark, in Chrome search YouTube for calculus.” Safari works too.
 
 Confirm **Search YouTube**. Browsers may save searches.
 
@@ -47,6 +49,6 @@ Say “Hey Spark, play the second one” within 90 seconds. Hands-free skips “
 
 ## Take over
 
-Mouse or keyboard input pauses control until **Resume** or your next message. Locking blocks control. Choose **Stop** or press **⌃⌥⌘.** to stop.
+Using your Mac pauses control until **Resume** or your next message. Locking blocks control. Choose **Stop** or press **⌃⌥⌘.** to stop.
 
 **Next:** [Answer an approval card](answer-approvals.md)

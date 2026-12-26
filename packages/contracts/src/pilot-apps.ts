@@ -73,3 +73,25 @@ export function pilotTitleApps(text: string): string[] | undefined {
   }
   return titles;
 }
+
+export const PILOT_READY_MS = 90000;
+
+export function pilotTaskApp(content: string): string | null {
+  if (content.length > 180 || /[^a-zA-Z ,.?'’]/u.test(content)) return null;
+  const titles = pilotTitleApps(content);
+  if (titles) return titles.length === 1 ? titles[0]! : null;
+  const match =
+    /^(?:please )?(?:(?:open|launch|activate|switch (?:over )?to|read) |read (?:the )?(?:current )?(?:selected item|selected row|selected tab|selection|display|duration|file name) (?:in|of|from) )([a-z]+(?: [a-z]+){0,2})[.?]?$/i.exec(
+      content.trim(),
+    );
+  const app = match && pilotAppName(match[1]!);
+  return app || null;
+}
+
+export function pilotReadApp(content: string) {
+  return /^Read the (?:window title|selected item|selected row|selected tab|selection|display|duration|file name) in [a-z ]+$/i.test(
+    content,
+  )
+    ? pilotTaskApp(content)
+    : null;
+}
