@@ -1,4 +1,9 @@
-import { continuePilot, rememberPilot, followUpTranscript } from './pilot-context.ts';
+import {
+  useRecentPilot,
+  continuePilot,
+  rememberPilot,
+  followUpTranscript,
+} from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -106,21 +111,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const [state, dispatch] = useReducer(speechReducer, IDLE);
   const [finished, setFinished] = useState<number | null>(null);
   const [seed, setSeed] = useState<SpeechSeed | null>(null);
-  const recentPilot = useRef<ReturnType<typeof rememberPilot>>(null);
   const pilotRequest = seed?.kind === 'pilot' ? seed.request : null;
   const jev = status?.settings.enabled && status.settings.jevRouting;
   const pilot = usePilot(pilotRequest, options.compact, !!jev);
-  useEffect(() => {
-    if (
-      !pilot.replacing &&
-      !pilot.draft &&
-      (pilot.stopping ||
-        pilot.status === 'cancelled' ||
-        pilot.status === 'failed' ||
-        pilot.status === 'outcome_unknown')
-    )
-      recentPilot.current = null;
-  }, [pilot.replacing, pilot.draft, pilot.stopping, pilot.status]);
+  const recentPilot = useRecentPilot(pilot);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
   const [selected, setSelected] = useState(0);
@@ -305,14 +299,16 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     const { state: now, lists } = latest.current;
     if (now.listen?.id !== event.id) return;
+    const transcript =
+      text && recentPilot.current ? followUpTranscript(text, text, recentPilot) : text;
     const names = projects ? { ...lists, projects } : lists;
-    const command = text ? matchCommand(text, names) : null;
-    dispatch({ type: 'heard', id: event.id, text, command });
+    const command = transcript ? matchCommand(transcript, names) : null;
+    dispatch({ type: 'heard', id: event.id, text: transcript, command });
     if (!command) {
       speak('Didn’t catch that.');
       return;
     }
-    const result = { id: now.results + 1, transcript: text, command };
+    const result = { id: now.results + 1, transcript, command };
     setSelected(pickedIndex(command));
     void act(result, null);
   };
@@ -385,6 +381,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         if (event.meetingId || now.listen || !event.text.trim()) return;
         if (event.conversation) {
           if (pilot.active || pilot.draft) return latest.current.options.pilotBusy();
+          recentPilot.current = null;
           const transcript = event.text.trim();
           const id = now.results + 1;
           dispatch({
@@ -395,10 +392,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
           return latest.current.options.openPanel('ask');
         }
         let transcript = wakeTranscript(event.text);
-        if (!pilot.active && !pilot.draft && recentPilot.current)
-          transcript = followUpTranscript(event.text, transcript, recentPilot);
+        if (!pilot.active && recentPilot.current)
+          transcript = followUpTranscript(event.text, transcript, recentPilot, pilot.draft);
         if (pilot.active || pilot.draft) {
-          const content = pilotCorrection(event.text);
+          const content = pilotCorrection(transcript);
           if (content === null) return latest.current.options.pilotBusy();
           if (pilot.active) pilot.stop();
           if (!content) {

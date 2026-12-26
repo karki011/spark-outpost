@@ -36,6 +36,8 @@ function fixture() {
 
 describe('Pilot app routing before the turn', () => {
   it.each([
+    ['Open X Code', 'open_app', 'Xcode', 'com.apple.dt.Xcode'],
+    ['Read the selected row in Numbers', 'read_app', 'Numbers', 'com.apple.iWork.Numbers'],
     ['Open Dictionary', 'open_app', 'Dictionary', 'com.apple.Dictionary'],
     [
       'Read the window title in Activity Monitor',

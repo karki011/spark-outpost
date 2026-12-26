@@ -1,4 +1,9 @@
-import { pilotAppName, pilotAliases, pilotBundleId } from '@spark-outpost/contracts';
+import {
+  pilotTitleApps,
+  pilotAppName,
+  pilotAliases,
+  pilotBundleId,
+} from '@spark-outpost/contracts';
 import { callJev } from '../advisor/jev-calls.ts';
 import { validChoice, type IntakeDeps } from '../advisor/jev-types.ts';
 import { requestModel } from '../advisor/jev.ts';
@@ -41,19 +46,8 @@ interface Candidate {
 }
 
 function titleRoute(text: string): PilotRoute | undefined {
-  if (text.length > 180 || /[^a-zA-Z ,.?'’]/u.test(text)) return;
-  const match =
-    /^(?:please )?(?:read|tell me|what is|what are|what's) (?:the )?(?:current )?window titles? (?:in|of|from) (.+?)[.?]?$/.exec(
-      text.trim().toLowerCase().replaceAll('’', "'").replace(/ +/g, ' '),
-    );
-  if (!match) return;
-  const titles: string[] = [];
-  for (const name of match[1]!.split(/,? (?:and then|then|and) /)) {
-    const app = pilotAppName(name);
-    if (!app || titles.includes(app) || titles.length >= 3) return;
-    titles.push(app);
-  }
-  return { intent: 'read_app', source: 'local', app: titles[0]!, titles };
+  const titles = pilotTitleApps(text);
+  if (titles) return { intent: 'read_app', source: 'local', app: titles[0]!, titles };
 }
 
 function candidate(text: string): Candidate | null {
