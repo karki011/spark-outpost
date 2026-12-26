@@ -66,6 +66,7 @@ export function usePilot(
     networkMode: 'always',
     onError: session.end,
     onSuccess: ({ runId, conversationId }, input) => {
+      session.submitted(input);
       if (stopRequest.current === input.id) cancel.mutate(runId);
       client.setQueryData(islandKeys.assistant, conversationId);
       void invalidateChatDetail(client, conversationId);

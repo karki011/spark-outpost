@@ -25,9 +25,9 @@ Spark blocks agent control of external browsers, System Settings, password manag
 
 ## Use Pilot
 
-With [Voice](voice.md), say “Pilot mode, open Calculator.” With wake enabled, supported single-app requests offer **Keep Pilot ready for 90 seconds**. Select it before **Start Pilot** to ask follow-up questions.
+Enable [Voice](voice.md). Say “Pilot mode, open Calculator.” Check Scout. With wake enabled, supported single-app requests offer **Keep Pilot ready for 90 seconds from Start**. Select it before **Start Pilot**.
 
-- Approve each app on Mac. Presses ask again except Clock tabs and Preview zoom.
+- Approve each app locally. “Read window titles in Finder and Notes” reports each in turn. Presses ask again except Clock tabs and Preview zoom.
 - Check the empty TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
 - Omit URL queries and fragments. Approve opens, reads, clicks and scrolling. The temporary tab shares Work sign-ins.
 

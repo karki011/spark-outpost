@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { pilotTaskApp } from '@spark-outpost/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { pastedSecretKinds, providerName, type RunStatus } from '@spark-outpost/contracts';
+import {
+  pilotTaskApp,
+  pastedSecretKinds,
+  providerName,
+  type RunStatus,
+} from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
@@ -191,7 +195,7 @@ export function PilotControls({
             onChange={(e) => setKeepId(e.target.checked ? (pilot.requestId ?? null) : null)}
           />
           <span>
-            Keep Pilot ready for 90 seconds
+            Keep Pilot ready for 90 seconds from Start
             <br />
             <small>
               Say “Hey Spark” to ask about {app} again. Each read still asks for approval.

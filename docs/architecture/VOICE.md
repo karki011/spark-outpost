@@ -22,7 +22,7 @@ For a spoken Ask request the Island matches the message ID to a top-level run an
 
 [Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
 
-For 90 seconds after a supported Pilot draft, the Island can resolve “What’s selected there?” against the named app. Only the app name is remembered for this shortcut. It produces a new draft and requires fresh access to read the current state. It never repeats a press. With **Keep Pilot ready for 90 seconds** selected at Start, explicit wake questions can skip the draft for [same-app reads](MAC_CONTROL.md#pilot). The Island keeps the request ID, app and fixed deadline in memory while the user reviews approvals in Spark. **End Pilot** clears this state.
+For 90 seconds after a supported Pilot draft, the Island can resolve “What’s selected there?” against the named app. Only the app name is remembered for this shortcut. It produces a new draft and requires fresh access to read the current state. It never repeats a press. With **Keep Pilot ready for 90 seconds from Start** selected at Start, explicit wake questions can skip the draft for [same-app reads](MAC_CONTROL.md#pilot). The Island keeps the request ID, app and fixed deadline in memory while the user reviews approvals in Spark. **End Pilot** clears this state.
 
 “Activate Notes” and “Switch over to Finder” use local routing.
 

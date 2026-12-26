@@ -6,7 +6,8 @@ import {
   type PilotRequest,
 } from '@spark-outpost/contracts';
 import { chatTurn } from '../persistence/chat-turns.ts';
-import type { Queryable } from '../persistence/db.ts';
+import { deviceOfRequest } from '../remote/run-mark.ts';
+import { withTransaction, type Db, type Queryable } from '../persistence/db.ts';
 import { AssistantUnavailableError } from './assistant.ts';
 import type { PilotRoute } from './pilot-routing.ts';
 
@@ -32,11 +33,16 @@ export async function pilotSession(
     route.app !== app ||
     (route.titles && route.titles.length !== 1)
   )
-    return ended();
-  if (request.followUp === 'ready') return Date.now() + PILOT_READY_MS;
+    throw new AssistantUnavailableError(
+      request.followUp === 'ready'
+        ? 'Choose a supported single-app request to keep Pilot ready.'
+        : 'Pilot follow-ups ended. Review the request and start Pilot again.',
+    );
+  if (request.followUp === 'ready')
+    return { pilotReadyUntil: Date.now() + PILOT_READY_MS, pilotSessionId: request.id };
   if (route.intent !== 'read_app' || pilotReadApp(request.content) !== app) return ended();
-  const { rows } = await db.query<{ until_ms: unknown }>(
-    `SELECT r.route->'pilotReadyUntil' AS until_ms
+  const { rows } = await db.query<{ until_ms: unknown; session_id: string | null }>(
+    `SELECT r.route->'pilotReadyUntil' AS until_ms, r.route->>'pilotSessionId' AS session_id
      FROM runs r
     WHERE r.id=$1 AND r.conversation_id=$2 AND r.provider=$3
       AND r.voice_pilot AND r.source='voice' AND r.remote_device_id IS NULL
@@ -53,5 +59,21 @@ export async function pilotSession(
   const until = rows[0]?.until_ms;
   const now = Date.now();
   if (typeof until !== 'number' || until <= now || until > now + PILOT_READY_MS) return ended();
-  return until;
+  const pilotSessionId = rows[0]?.session_id;
+  if (!pilotSessionId) return ended();
+  return { pilotReadyUntil: until, pilotSessionId };
+}
+
+export async function endPilotSession(db: Db, workspaceId: string, sessionId: string) {
+  if (deviceOfRequest()) throw new AssistantUnavailableError('End Pilot on the Mac running Spark.');
+  return withTransaction(db, async (client) => {
+    await client.query('SELECT 1 FROM profiles WHERE workspace_id=$1 FOR UPDATE', [workspaceId]);
+    await client.query(
+      `UPDATE runs r SET route=r.route - 'pilotReadyUntil' - 'pilotSessionId'
+      FROM conversations c WHERE c.id=r.conversation_id AND c.workspace_id=$1
+      AND r.voice_pilot AND r.route->>'pilotSessionId'=$2`,
+      [workspaceId, sessionId],
+    );
+    return { ok: true };
+  });
 }

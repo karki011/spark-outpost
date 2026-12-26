@@ -58,7 +58,7 @@ export async function startPilot(
     if (!run.pilot) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
     await client.query(
       "UPDATE runs SET route = COALESCE(route, '{}'::jsonb) || $2::jsonb WHERE id = $1 AND voice_pilot",
-      [run.id, JSON.stringify({ pilotRoute: route, pilotReadyUntil: ready })],
+      [run.id, JSON.stringify({ pilotRoute: route, ...ready })],
     );
     signal.throwIfAborted();
     return { conversationId, runId: run.id };

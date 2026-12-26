@@ -8,7 +8,9 @@ import { startPilot } from '../src/companion/pilot.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { startSparkMcpHost } from '../src/spark-mcp/host.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
-import { assistantSetup, setActs } from './ask-spark-support.ts';
+import { createApp } from '../src/api/app.ts';
+import { localClient, testAppOptions } from './app-support.ts';
+import { assistantRun, assistantSetup, setActs } from './ask-spark-support.ts';
 import { MacHarness } from './spark-mac-support.ts';
 import { toolDeps } from './spark-mcp-support.ts';
 
@@ -221,7 +223,29 @@ it.each(['confirm', 'decline'] as const)(
       );
     await setDeadline(Date.now() - 1);
     await expect(next(question)).rejects.toThrow('follow-ups ended');
+    await setDeadline(Date.now() + 180000);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
     await setDeadline(deadline);
+    for (const [change, restore] of [
+      ['answered_device_id=gen_random_uuid()', 'answered_device_id=NULL'],
+      ["decided_by='auto'", "decided_by='user'"],
+      ["status='pending',decided_at=NULL", "status='allowed',decided_at=now()"],
+    ]) {
+      await db.query(`UPDATE approvals SET ${change} WHERE run_id=$1`, [scope.runId]);
+      await expect(next(question)).rejects.toThrow('follow-ups ended');
+      await db.query(`UPDATE approvals SET ${restore} WHERE run_id=$1`, [scope.runId]);
+    }
+    await db.query('UPDATE runs SET cancel_requested_at=now() WHERE id=$1', [scope.runId]);
+    await expect(next(question)).rejects.toThrow('follow-ups ended');
+    await db.query('UPDATE runs SET cancel_requested_at=NULL WHERE id=$1', [scope.runId]);
+    const depsForFollow = { ...mac.t, pilotMac: true };
+    const input = { id: randomUUID(), content: question, followUp: scope.runId };
+    await expect(
+      startPilot({ ...depsForFollow, fixedRunProvider: 'codex' }, input),
+    ).rejects.toThrow('follow-ups ended');
+    await expect(startPilot(depsForFollow, { ...input, jevRouting: true })).rejects.toThrow(
+      'without Jev',
+    );
     const follow = await next(question);
     const row = await db.query(
       "SELECT route->'pilotReadyUntil' AS deadline FROM runs WHERE id=$1",
@@ -233,7 +257,50 @@ it.each(['confirm', 'decline'] as const)(
       app: 'Calculator',
       source: 'local',
     });
-    await db.query("UPDATE runs SET status='succeeded' WHERE id=$1", [follow.runId]);
+    const approveRead = async (chat: typeof follow) => {
+      mac.chat = chat;
+      const { runId } = chat;
+      expect((await claimNextJob(db, 90))?.runId).toBe(runId);
+      await db.query("UPDATE runs SET status='running',started_at=now() WHERE id=$1", [runId]);
+      await mac.start({ scope: assistantScope(await loadRunInput(db, runId)) });
+      const read = mac.call('spark_mac_read', { app: 'Calculator' });
+      expect((await mac.answer('confirm')).runId).toBe(runId);
+      expect((await read).texts.join(' ')).toContain('42');
+      await db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [runId]);
+    };
+    await approveRead(follow);
     await expect(next(question)).rejects.toThrow('follow-ups ended');
+    const second = await startPilot(depsForFollow, { ...input, followUp: follow.runId });
+    await approveRead(second);
+    const ordinary = await assistantRun(mac.t, second.conversationId, 'Hello');
+    await db.query("UPDATE runs SET status='succeeded' WHERE id=$1", [ordinary]);
+    await expect(
+      startPilot(depsForFollow, { ...input, id: randomUUID(), followUp: second.runId }),
+    ).rejects.toThrow('follow-ups ended');
   },
 );
+
+it('revokes the approved window on the server through End Pilot', async () => {
+  const { scope } = await prepare('Read the display in Calculator', false, true);
+  await mac.start({ scope });
+  const read = mac.call('spark_mac_read', { app: 'Calculator' });
+  await mac.answer('confirm');
+  await read;
+  const result = await mac.t.db.query(
+    "UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1 RETURNING user_message_id",
+    [scope.runId],
+  );
+  const api = localClient(
+    createApp({ ...testAppOptions(mac.t, { fixedRunProvider: null }), pilotMac: true }),
+  );
+  const path = '/api/spark-assistant/pilot';
+  const id = result.rows[0].user_message_id;
+  expect((await api.send('delete', path + '/' + id)).status).toBe(200);
+  const refused = await api.send('post', path, {
+    id: randomUUID(),
+    content: 'Read the display in Calculator',
+    followUp: scope.runId,
+  });
+  expect(refused.status).toBe(409);
+  expect(refused.body.error).toContain('follow-ups ended');
+});

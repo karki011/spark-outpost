@@ -8,7 +8,17 @@ import {
   type PilotRequest,
 } from '@spark-outpost/contracts';
 
+import { assistantApi } from '../api/assistant.ts';
+
+function revoke(id: string) {
+  void assistantApi
+    .endPilot(id)
+    .catch(() => assistantApi.endPilot(id))
+    .catch(() => undefined);
+}
+
 interface Session {
+  sessionId: string;
   app: string;
   until: number;
   requestId: string;
@@ -16,7 +26,7 @@ interface Session {
 
 function readyRun(session: Session, detail: ConversationDetail | undefined) {
   if (!detail) return;
-  const latest = detail.runs.findLast((r) => !r.parentRunId);
+  const latest = detail.runs.findLast((r) => !r.parentRunId && !r.workflowLane && !r.prFollowUp);
   if (
     !latest?.pilot ||
     latest.userMessageId !== session.requestId ||
@@ -49,7 +59,10 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
     setSession(value);
   }
   function end() {
-    if (current.current) save(null);
+    const prior = current.current;
+    if (!prior) return;
+    save(null);
+    revoke(prior.sessionId);
   }
   useEffect(() => {
     if (!session) return;
@@ -58,6 +71,7 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
         if (current.current === session) {
           current.current = null;
           setSession(null);
+          revoke(session.sessionId);
         }
       },
       enabled ? Math.max(0, session.until - Date.now()) : 0,
@@ -69,9 +83,17 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
     end,
     app: session?.app,
     ready: !!approved,
+    submitted(input: PilotRequest) {
+      if (input.followUp === 'ready' && current.current?.sessionId !== input.id) revoke(input.id);
+    },
     begin(input: PilotRequest) {
+      end();
       const app = pilotTaskApp(input.content);
-      save(app ? { app, until: Date.now() + PILOT_READY_MS, requestId: input.id } : null);
+      save(
+        app
+          ? { sessionId: input.id, app, until: Date.now() + PILOT_READY_MS, requestId: input.id }
+          : null,
+      );
     },
     take(input: PilotRequest) {
       const prior = current.current;
