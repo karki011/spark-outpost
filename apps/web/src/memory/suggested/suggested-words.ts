@@ -10,7 +10,7 @@ import {
 
 export const NOT_TOLD = 'Agents are not told this until you keep it.';
 export const READ_OUTSIDE =
-  'Before suggesting this, the chat read something from outside this camp’s files, such as a web page, a ticket, another chat or another app.';
+  'Before suggesting this, the chat read or used something outside this camp’s files, such as a web page, a ticket, another chat or another app.';
 
 export function waitingWords(count: number): string {
   return `${countLabel(count, 'suggested sentence')} ${count === 1 ? 'is' : 'are'} waiting. Select one to keep or dismiss it.`;

@@ -1,6 +1,7 @@
 import type { Db } from '../persistence/db.ts';
 import {
   OWN_CHAT_LABELS,
+  SPARK_TOOL_READ,
   recordObservation,
   turnObservations,
   type Observation,
@@ -109,7 +110,9 @@ const RETIRED_LABELS = new Set(OWN_CHAT_LABELS);
 const keyOf = (observation: Observation) => `${observation.source}\u0000${observation.label}`;
 
 function labelsOf(observations: readonly Observation[]): string[] {
-  const counted = observations.filter((observation) => !RETIRED_LABELS.has(observation.label));
+  const counted = observations.filter(
+    ({ label }) => !RETIRED_LABELS.has(label) && !label.startsWith(SPARK_TOOL_READ),
+  );
   return [...new Set(counted.map((observation) => observation.label))];
 }
 
@@ -164,7 +167,9 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
       const key = keyOf(kept);
       if (label === '' || seen.has(key)) return;
       seen.set(key, kept);
-      audit('spark/observed', { source: kept.source, label: kept.label });
+      if (!label.startsWith(SPARK_TOOL_READ)) {
+        audit('spark/observed', { source: kept.source, label: kept.label });
+      }
       save(kept);
     },
     async labels() {

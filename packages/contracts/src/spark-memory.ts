@@ -5,6 +5,7 @@ import {
   aboutMeHeadingLevel,
   hasHiddenText,
   memoryLineText,
+  spacedLine,
 } from './about-me.ts';
 import { campSectionSchema } from './camp-section.ts';
 import { memoryLearnedEntrySchema } from './memory-learned-entry.ts';
@@ -29,7 +30,7 @@ export function memoryLineProblem(raw: string): MemoryLineProblem | null {
   if (/[\r\n]/.test(raw.trim())) return 'multiline';
   const text = memoryLineText(raw);
   if (text === '') return 'empty';
-  if (hasHiddenText(text)) return 'hidden';
+  if (hasHiddenText(spacedLine(raw.trim()))) return 'hidden';
   if (aboutMeHeadingLevel(text) > 0) return 'heading';
   return text.length > MEMORY_LINE_MAX_LENGTH ? 'too_long' : null;
 }

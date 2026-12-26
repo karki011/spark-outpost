@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { hasHiddenText, memoryLineKey, memoryLineText, memorySameWordsKey } from './about-me.ts';
+import {
+  hasHiddenText,
+  memoryLineKey,
+  memoryLineText,
+  memorySameWordsKey,
+  spacedLine,
+} from './about-me.ts';
 import { memoryLineProblem } from './spark-memory.ts';
 
 const tags = (text: string) =>
@@ -18,6 +24,12 @@ describe('text that cannot be seen', () => {
     ['an object replacement character', 'Port numbers \uFFFC are fixed'],
     ['a blank musical symbol', 'Port numbers \u{1D159} are fixed'],
     ['a blank Khitan filler', 'Port numbers \u{16FE4} are fixed'],
+    ['a byte order mark between words', 'Likes\uFEFF\uFEFFboms'],
+    ['a line separator', 'Use pnpm\u2028always'],
+    ['a form feed', 'Use pnpm\u000Calways'],
+    ['a selector after an emoji that is already one', 'Reply with 👍\uFE0F'],
+    ['a joiner between two emoji that make no sequence', 'Reply with 👍\u200D🚀'],
+    ['five non-joiners, each in its script', 'اد\u200Cاد\u200Cا\u200Cدا\u200Cدا\u200Cد'],
     ['a right-to-left mark', 'שלום\u200F world'],
     ['a Mongolian variation selector', 'ᠠ\u180B'],
     ['a bidi override', 'Use pnpm \u202Eniam ot hsup\u202C'],
@@ -35,7 +47,7 @@ describe('text that cannot be seen', () => {
     ['a blank braille cell', 'Use pnpm \u2800'],
     ['a combining grapheme joiner', 'Use pn\u034Fpm'],
   ])('refuses %s', (_what, text) => {
-    expect(hasHiddenText(memoryLineText(text))).toBe(true);
+    expect(hasHiddenText(spacedLine(text))).toBe(true);
     expect(memoryLineProblem(text)).toBe('hidden');
   });
 
@@ -48,6 +60,8 @@ describe('text that cannot be seen', () => {
     ['a keycap', 'Step 1\uFE0F\u20E3 is install'],
     ['a flag and a skin tone', 'Based in 🇳🇵 👍🏽'],
     ['a tab or a no-break space between words', 'Use\tpnpm\u00A0always'],
+    ['four non-joiners, each in its script', 'اد\u200Cاد\u200Cا\u200Cدا\u200Cدا'],
+    ['a keycap and a text-style emoji with its selector', '1\uFE0F\u20E3 then ↔\uFE0F'],
     ['Persian with its non-joiner', 'می\u200Cخواهم'],
     ['Hindi with a joiner', 'क्\u200Dष'],
     ['Hindi with a non-joiner', 'क्\u200Cष'],
@@ -61,18 +75,16 @@ describe('text that cannot be seen', () => {
   });
 });
 
-describe('the stored words', () => {
-  it('composes accents the same way however they were typed', () => {
-    expect(memoryLineText('Call me E\u0301mile')).toBe('Call me \u00C9mile');
-    expect(memoryLineKey('Call me E\u0301mile')).toBe(memoryLineKey('call me \u00E9mile.'));
-  });
-
+describe('the line key', () => {
   it.each([
-    ['Use pnpm .', 'Use pnpm'],
-    ['Use pnpm !?. .', 'Use pnpm'],
-    ['  Use   pnpm.  ', 'Use pnpm'],
-  ])('ends %j without a space or a full stop', (typed, stored) => {
-    expect(memoryLineText(typed)).toBe(stored);
+    ['Call me E\u0301mile', 'call me e\u0301mile'],
+    ['Call me \u00C9mile.', 'call me \u00E9mile'],
+    ['Use pnpm .', 'use pnpm '],
+    ['Trailing ?!', 'trailing '],
+    ['  Use   pnpm.  ', 'use pnpm'],
+  ])('of %j is %j, as it was before suggestions existed', (typed, key) => {
+    expect(memoryLineKey(typed)).toBe(key);
+    expect(memoryLineText(typed).toLowerCase()).toBe(key);
   });
 });
 
@@ -84,6 +96,17 @@ describe('the same words, whatever the closing punctuation', () => {
     'Prices are stored in cents',
     'Prices are stored, in cents.',
     '(Prices are stored in cents)',
+    '- Prices are stored in cents',
+    '• Prices are stored in cents',
+    '* Prices are stored in cents *',
+    'Prices are stored in cents -',
+    'Prices are stored in cents —',
+    'Prices are stored in cents /',
+    'Prices are stored in cents ~ |',
+    'Prices are stored in cents ·',
+    'Prices are stored in cents ...',
+    'Prices are stored in cents،',
+    'Prices – are stored in cents',
     'Ｐｒｉｃｅｓ are stored in cents',
   ])('%s', (text) => {
     expect(memorySameWordsKey(text)).toBe('prices are stored in cents');
@@ -100,6 +123,13 @@ describe('the same words, whatever the closing punctuation', () => {
     ['>80%', '<80%'],
     ['-5', '+5'],
     ['src/a-b.ts', 'src/ab.ts'],
+    ['a/b', 'ab'],
+    ['a/b', 'a b'],
+    ['x-ray', 'xray'],
+    ['>80%', '80%'],
+    ['-5', '5'],
+    ['char*', 'char'],
+    ['Write it in C', 'Write it in C*'],
     ['की', 'को'],
     ['مدرّسة', 'مدرسة'],
     ['ไม้', 'ไม'],

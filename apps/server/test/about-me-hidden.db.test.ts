@@ -88,6 +88,27 @@ describe('an About me row saved before hidden text was refused', () => {
     await storedBeforeTheRule(LEGACY);
     const api = localClient(createTestApp(t, { fixedRunProvider: null }));
     await api.send('put', '/api/about-me', { text: `${LEGACY}\nUses vim` }).expect(200);
-    await api.send('put', '/api/about-me', { text: 'Use\tpnpm' }).expect(200);
+  });
+});
+
+describe('a row typed into the About me box', () => {
+  const put = (text: string) =>
+    localClient(createTestApp(t, { fixedRunProvider: null })).send('put', '/api/about-me', {
+      text,
+    });
+
+  it.each([
+    ['byte order marks', 'Likes\uFEFF\uFEFF\uFEFF\uFEFF\uFEFF\uFEFFboms'],
+    ['a vertical tab', 'Use\u000Bpnpm'],
+    ['a form feed', 'Use\u000Cpnpm'],
+  ])('is refused with %s in it, and nothing is stored', async (_what, row) => {
+    const refused = await put(`Call me Ada\n${row}`).expect(409);
+    expect(refused.body).toMatchObject({ reason: 'hidden', rows: [2] });
+    expect(await texts()).toEqual([]);
+  });
+
+  it('is stored with a space where a tab was typed', async () => {
+    await put('Use\tpnpm').expect(200);
+    expect(await texts()).toEqual(['Use pnpm']);
   });
 });

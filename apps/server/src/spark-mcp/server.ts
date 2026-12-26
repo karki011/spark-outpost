@@ -34,8 +34,8 @@ import { jiraEditTool } from './tools/atlassian/jira-edit-tool.ts';
 import { jiraTool } from './tools/atlassian/jira-tool.ts';
 import { serviceNowEditTool } from './tools/servicenow/edit-tool.ts';
 import { serviceNowReadTool } from './tools/servicenow/read-tool.ts';
-import { otherChatRead } from '../persistence/observations.ts';
-import { readsAnotherChat } from './other-chat-read.ts';
+import { sparkToolRead } from '../persistence/observations.ts';
+import { countsAsOutsideRead } from './memory-gate.ts';
 import { PR_CHECK_GUIDANCE } from './guide/pr-check.ts';
 import { prFollowUpRoundTool } from './actions/pr-follow-up-action.ts';
 import { ticketActionTools } from './actions/ticket-actions.ts';
@@ -211,14 +211,13 @@ export async function callSparkTool(
       throw new SparkToolError(HELD_TOOL_MESSAGE);
     }
     const result = await tool.run(args, context);
-    if (await readsAnotherChat(tool.name, args, context)) {
-      context.scope.observations?.record(otherChatRead(tool.name));
-    }
     if (await returnsPrivateData(tool, args, context)) {
       context.scope.observations?.record({
         source: 'private_data',
         label: `private work data (${tool.name})`,
       });
+    } else if (await countsAsOutsideRead(tool.name, args, context)) {
+      context.scope.observations?.record(sparkToolRead(tool.name));
     }
     if (result instanceof SparkBlocks) return { content: [...result.blocks] };
     const executionFailed =

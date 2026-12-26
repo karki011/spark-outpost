@@ -5,6 +5,7 @@ import {
   aboutMeUsedChars,
   hasHiddenText,
   memoryLineKey,
+  spacedLine,
   type AboutMeRefusalReason,
 } from '@spark-outpost/contracts';
 import { looksSecret } from '../memory/line-text.ts';
@@ -39,7 +40,7 @@ function repeatedLines(rows: readonly string[]): number[] {
 }
 
 export function hiddenInLine(text: string): boolean {
-  return hasHiddenText(text.replace(/\s+/g, ' '));
+  return hasHiddenText(spacedLine(text));
 }
 
 export function documentRefusal(

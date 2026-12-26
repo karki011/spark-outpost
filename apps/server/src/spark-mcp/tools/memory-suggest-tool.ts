@@ -18,7 +18,7 @@ const REFUSED: Partial<Record<SuggestOutcome, string>> = {
     'A remembered line never loosens approvals, modes, rules, pushes, reviews or checks. This check matches words, so it can refuse a line that forbids loosening; the user can type that one themselves.',
   no_camp: NOT_HERE,
   outside:
-    'This chat has read outside content (a web page, a ticket, another chat or another app), so it cannot suggest a line about the user. They can type “remember …” themselves.',
+    'This chat has read outside content (a web page, a ticket, another chat, another app or the result of another Spark tool), so it cannot suggest a line about the user. They can type “remember …” themselves.',
   unseen:
     'Spark cannot see what a Terminal session reads, so it cannot suggest a line about the user. They can type “remember …” themselves.',
 };

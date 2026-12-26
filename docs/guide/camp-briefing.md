@@ -36,11 +36,11 @@ An agent there can suggest a sentence, marked **Suggested**; agents are not told
 
 Spark reads the package manager and script names in the root `package.json`, running nothing. Agents are told one after **Add**. **Dismiss** hides it until it changes.
 
-| You see            | Meaning                                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| **Paused**         | `package.json` changed or is unreadable; agents are not told                                                            |
-| **Not sent**       | It looks like a password or key                                                                                         |
-| **Check it first** | The chat read a web page, ticket, other chat or app, so it cannot suggest for **About me**; shell commands are not seen |
+| You see            | Meaning                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Paused**         | `package.json` changed or is unreadable; agents are not told                                                                     |
+| **Not sent**       | It looks like a password or key                                                                                                  |
+| **Check it first** | The chat read a web page, ticket, other chat, app or Spark tool result: no **About me** suggestions; shell commands are not seen |
 
 | Limit     | Size             |
 | --------- | ---------------- |

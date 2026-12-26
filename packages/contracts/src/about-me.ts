@@ -25,10 +25,9 @@ export function aboutMeHeadingLevel(row: string): number {
 
 export function memoryLineText(text: string): string {
   return text
-    .normalize('NFC')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/[\s.!?]+$/, '');
+    .replace(/[.!?]+$/, '');
 }
 
 export function memoryLineKey(text: string): string {
@@ -50,6 +49,7 @@ const UNSEEN_RANGES: readonly (readonly [number, number])[] = [
   [0x115f, 0x1160],
   [0x17b4, 0x17b5],
   [0x180b, 0x180f],
+  [0x2028, 0x2029],
   [0x2800, 0x2800],
   [0x3164, 0x3164],
   [0xfe00, 0xfe0e],
@@ -63,9 +63,10 @@ const JOINER = '\u200D';
 const NON_JOINER = '\u200C';
 const EMOJI_SELECTOR = '\uFE0F';
 const KEYCAP = '\u20E3';
-const PICTURE = /\p{Extended_Pictographic}/u;
-const SKIN_TONE = /\p{Emoji_Modifier}/u;
+const TEXT_STYLE_EMOJI = /^(?!\p{Emoji_Presentation})\p{Emoji}$/u;
 const KEYCAP_BASE = /^[0-9#*]$/;
+const WHOLE_EMOJI = new RegExp('\\p{RGI_Emoji}', 'gv');
+const JOINERS_MAX = 4;
 const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 const JOINING_SCRIPTS: readonly RegExp[] = [
   /\p{Script=Arabic}/u,
@@ -94,38 +95,38 @@ function joinsOneScript(before: string | undefined, after: string | undefined): 
   return JOINING_SCRIPTS.some((script) => script.test(before) && script.test(after));
 }
 
-function joinsEmoji(chars: readonly string[], at: number): boolean {
-  const after = chars[at + 1];
-  if (!after || !PICTURE.test(after)) return false;
-  let base = at - 1;
-  if (chars[base] === EMOJI_SELECTOR || SKIN_TONE.test(chars[base] ?? '')) base -= 1;
-  return PICTURE.test(chars[base] ?? '');
-}
-
 function selectsEmoji(chars: readonly string[], at: number): boolean {
   const before = chars[at - 1] ?? '';
-  if (PICTURE.test(before)) return true;
-  return KEYCAP_BASE.test(before) && chars[at + 1] === KEYCAP;
+  if (KEYCAP_BASE.test(before)) return chars[at + 1] === KEYCAP;
+  return TEXT_STYLE_EMOJI.test(before);
 }
 
 function unseen(chars: readonly string[], at: number): boolean {
   const char = chars[at] ?? '';
-  const joined = () => joinsOneScript(chars[at - 1], chars[at + 1]);
-  if (char === JOINER) return !joinsEmoji(chars, at) && !joined();
-  if (char === NON_JOINER) return !joined();
+  if (char === JOINER || char === NON_JOINER) return !joinsOneScript(chars[at - 1], chars[at + 1]);
   if (char === EMOJI_SELECTOR) return !selectsEmoji(chars, at);
   if (within(SEEN_FORMAT_RANGES, char)) return false;
   return UNSEEN_KINDS.test(char) || within(UNSEEN_RANGES, char);
 }
 
+function outsideEmoji(text: string): string[] {
+  return [...text.replace(WHOLE_EMOJI, '\u{1F600}')];
+}
+
 export function hasHiddenText(text: string): boolean {
-  const chars = [...text];
-  return chars.some((_, at) => unseen(chars, at));
+  const chars = outsideEmoji(text);
+  const joiners = chars.filter((char) => char === JOINER || char === NON_JOINER).length;
+  return joiners > JOINERS_MAX || chars.some((_, at) => unseen(chars, at));
+}
+
+export function spacedLine(text: string): string {
+  return text.replace(/[\t\p{Zs}]+/gu, ' ');
 }
 
 const QUOTE_OR_BRACKET =
   /(?<![\p{L}\p{N}])[\p{Pi}\p{Pf}\p{Ps}\p{Pe}'"]|[\p{Pi}\p{Pf}\p{Ps}\p{Pe}'"](?![\p{L}\p{N}])/gu;
-const CLOSING_MARKS = /[.,;:!?\u3001\u3002]+(?=\s|$)/gu;
+const CLOSING_MARKS = /[.,;:!?\u3001\u3002\u060C]+(?=\s|$)/gu;
+const LONE_MARKS = /^[-\u2013\u2014\u2022\u00B7*/~|.]+$/u;
 
 export function memorySameWordsKey(text: string): string {
   return memoryLineText(text)
@@ -134,8 +135,9 @@ export function memorySameWordsKey(text: string): string {
     .normalize('NFKC')
     .replace(QUOTE_OR_BRACKET, '')
     .replace(CLOSING_MARKS, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .split(/\s+/)
+    .filter((word) => word !== '' && !LONE_MARKS.test(word))
+    .join(' ');
 }
 
 export const NOT_A_PREFERENCE = '(?!(?:to|this|it|when|how|why|where)\\b)';

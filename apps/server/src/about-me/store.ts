@@ -215,11 +215,11 @@ export async function replaceLines(
 ): Promise<'saved' | DocumentRefusal> {
   await lockAboutMe(db, workspaceId);
   const stored = await storedRows(db, workspaceId);
-  const rows = withLinesLearnedSince(typed, stored, base);
-  const refused = documentRefusal(
-    rows,
-    stored.map((row) => row.text),
+  const storedTexts = stored.map((row) => row.text);
+  const rows = withLinesLearnedSince(typed, stored, base).map((row) =>
+    storedTexts.includes(row) ? row : row.replace(/\t/g, ' '),
   );
+  const refused = documentRefusal(rows, storedTexts);
   if (refused) return refused;
   const byKey = firstLineByKey(stored);
   const lines = rows.filter((row) => !isHeading(row));

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Db } from '../persistence/db.ts';
+import { sparkToolRead } from '../persistence/observations.ts';
 import { createLostRecords, createRunObservations } from './run-observations.ts';
 
 const failingDb = {
@@ -16,6 +17,17 @@ describe('reading a turn’s observations', () => {
     observations.record({ source: 'web_page', label: 'web page (example.com)' });
     expect(await observations.labels()).toEqual(['web page (example.com)']);
     expect(await observations.completeLabels()).toBeNull();
+  });
+
+  it('leaves a Spark tool read out of what the egress checks see', async () => {
+    const observations = createRunObservations({
+      db: failingDb,
+      runId: 'run',
+      lost: createLostRecords(),
+    });
+    observations.record(sparkToolRead('spark_settings'));
+    observations.record({ source: 'web_page', label: 'web page (example.com)' });
+    expect(await observations.labels()).toEqual(['web page (example.com)']);
   });
 
   it('keeps a read that could not be saved against later turns until it is saved', async () => {
