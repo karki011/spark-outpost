@@ -22,6 +22,10 @@ For a spoken Ask request the Island matches the message ID to a top-level run an
 
 [Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
 
+For 90 seconds after a supported Pilot draft, the Island can resolve “What’s selected there?” against the named app. Only the app name is remembered for this shortcut. It produces a new draft and requires fresh access to read the current state. It never repeats a press. “Activate Notes” and “Switch over to Finder” use local routing.
+
+Wake noise reduction uses the median power of eight short intervals and requires at least five stable overlapping frames. A brief dip can be excluded from the noise estimate. A loud transient still disables the filter.
+
 Say “Hey Spark, close this tab” with the browser in front, or name an open browser. With Mac control on, Scout closes the selected tab immediately and checks the result. Bring Dia to the front if its tabs auto-hide. This [local action](BROWSER.md#voice-pilot) does not start a chat or send the title to a provider.
 
 For “Hey Spark, open Chrome, go to YouTube and search for best Nepali songs,” the [local YouTube search](BROWSER.md#voice-pilot) card takes the place of Start Pilot. It also accepts Safari and an explicit “Pilot mode” prefix. This path skips the provider, Jev and the worker queue. Only a local click sends the search to the browser. The approved browser and search terms stay in desktop memory for 90 seconds. With hands-free enabled, one eight-second follow-up can omit the wake word. “Play the second one” selects a standard result from the first five. A new local click is required. Stop, lock, expiry or replacement clears the pending selection.

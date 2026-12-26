@@ -22,6 +22,7 @@ import {
   auditFailures,
   auditMac,
   macSession,
+  pilotStep,
   refusalFor,
   type MacSession,
   type MacDecision,
@@ -162,7 +163,48 @@ async function read(args: ReadArgs, context: SparkToolContext) {
   return readWindow(args, context, session, app, app.pid, cleared.decision);
 }
 
-async function readWindow(
+export async function pilotTitle(context: SparkToolContext, name: string): Promise<string | null> {
+  const route = context.scope.pilotRoute;
+  const bundle = pilotBundleId(name);
+  if (
+    !context.scope.pilot ||
+    !context.scope.actions ||
+    route?.intent !== 'read_app' ||
+    !route.titles?.includes(name) ||
+    !bundle
+  )
+    throw new SparkToolError('Pilot needs a local title request.');
+  return auditFailures(context, { tool: READ_TOOL, action: 'read', app: name }, async () => {
+    const session = await macSession(context);
+    const app = await resolveApp(session, bundle, context.signal);
+    refuseApp(context, READ_TOOL, 'read', app);
+    if (!app.pid || app.bundleId?.toLowerCase() !== bundle.toLowerCase())
+      throw new SparkToolError('Pilot could not verify the requested app.');
+    const cleared = await clearMacApp(context, { ...app, name }, 'Read the current window title');
+    if (!cleared.cleared) {
+      notCleared(context, READ_TOOL, 'read', app, cleared.decision, cleared.approvalId);
+      return null;
+    }
+    await pilotStep(context);
+    const page = await readPage(
+      { app: name, mode: 'tree', offset: 0, maxChars: BROWSER_READ_MIN_CHARS },
+      context,
+      session,
+      app,
+      app.pid,
+      cleared.decision,
+    );
+    context.signal?.throwIfAborted();
+    const title = page.window.title?.trim();
+    if (page.scope !== 'window' || !title) return null;
+    return redactText(title)
+      .replace(/[\p{C}]/gu, ' ')
+      .slice(0, 200)
+      .replace(/([`*_[\]<>])/g, '\\$1');
+  });
+}
+
+async function readPage(
   args: ReadArgs,
   context: SparkToolContext,
   session: MacSession,
@@ -206,6 +248,18 @@ async function readWindow(
     decision,
     detail: { window: page.window.title ? redactText(page.window.title).slice(0, 200) : null },
   });
+  return page;
+}
+
+async function readWindow(
+  args: ReadArgs,
+  context: SparkToolContext,
+  session: MacSession,
+  app: MacApp,
+  pid: number,
+  decision: MacDecision,
+) {
+  const page = await readPage(args, context, session, app, pid, decision);
   const facts = {
     app: app.name,
     bundleId: app.bundleId,

@@ -8,10 +8,15 @@ enum WakeNoise {
 
     static func reduce(_ samples: [Float]) -> [Float]? {
         guard samples.count >= 2 * ListenRules.sampleRate / 3, samples.count < 5 * ListenRules.sampleRate else { return nil }
+        let peak = vDSP.maximumMagnitude(samples)
         let power = stride(from: 0, to: 8 * hop, by: hop).map { vDSP.sumOfSquares(samples[$0..<($0 + hop)]) }
-        guard let low = power.min(), let high = power.max(), low > 0.000025 * Float(hop),
-              high < low * 1.8, vDSP.maximumMagnitude(samples) > sqrt(high / Float(hop)) * 6
-        else { return nil }
+        let floor = power.sorted()[3]
+        guard floor > 0.000025 * Float(hop), peak > sqrt(floor / Float(hop)) * 6,
+              power.allSatisfy({ $0 < floor * 4 }) else { return nil }
+        let stable = (0..<7).filter { n in
+            (n...(n + 1)).allSatisfy { power[$0] > floor / 1.5 && power[$0] < floor * 1.5 }
+        }
+        guard stable.count >= 5 else { return nil }
         guard let fft = vDSP_DFT_zop_CreateSetup(nil, vDSP_Length(width), .FORWARD) else { return nil }
         defer { vDSP_DFT_DestroySetup(fft) }
         guard let inverse = vDSP_DFT_zop_CreateSetup(nil, vDSP_Length(width), .INVERSE) else { return nil }
@@ -25,9 +30,9 @@ enum WakeNoise {
             }
             vDSP_DFT_Execute(fft, signal, zeros, &real, &imag)
         }
-        for n in 0..<7 {
+        for n in stable {
             transform(n * hop)
-            for i in 0..<width { noise[i] += (real[i] * real[i] + imag[i] * imag[i]) * (1.2 / 7) }
+            for i in 0..<width { noise[i] += (real[i] * real[i] + imag[i] * imag[i]) * (1.2 / Float(stable.count)) }
         }
         for start in stride(from: -hop, to: samples.count, by: hop) {
             transform(start)

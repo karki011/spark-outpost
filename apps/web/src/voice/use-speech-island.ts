@@ -1,3 +1,4 @@
+import { continuePilot, rememberPilot, followUpTranscript } from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -105,9 +106,21 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const [state, dispatch] = useReducer(speechReducer, IDLE);
   const [finished, setFinished] = useState<number | null>(null);
   const [seed, setSeed] = useState<SpeechSeed | null>(null);
+  const recentPilot = useRef<ReturnType<typeof rememberPilot>>(null);
   const pilotRequest = seed?.kind === 'pilot' ? seed.request : null;
   const jev = status?.settings.enabled && status.settings.jevRouting;
   const pilot = usePilot(pilotRequest, options.compact, !!jev);
+  useEffect(() => {
+    if (
+      !pilot.replacing &&
+      !pilot.draft &&
+      (pilot.stopping ||
+        pilot.status === 'cancelled' ||
+        pilot.status === 'failed' ||
+        pilot.status === 'outcome_unknown')
+    )
+      recentPilot.current = null;
+  }, [pilot.replacing, pilot.draft, pilot.stopping, pilot.status]);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
   const [selected, setSelected] = useState(0);
@@ -169,8 +182,11 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
-    const content = pilotInstruction(result.transcript);
+    const request = pilotInstruction(result.transcript);
+    const content =
+      request === null ? null : continuePilot(request, recentPilot.current, Date.now());
     if (content !== null) {
+      recentPilot.current = rememberPilot(content, Date.now());
       hand({ kind: 'pilot', id: result.id, request: { id: crypto.randomUUID(), content } });
       openPanel('ask');
       return;
@@ -243,6 +259,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const result = now.result;
     if (!result) return;
     if (answer.answer === 'no') {
+      recentPilot.current = null;
       dispatch({ type: 'close' });
       setSeed(null);
       return;
@@ -356,6 +373,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         document.documentElement.toggleAttribute('data-wake', event.active);
         return;
       case 'wakeStop':
+        recentPilot.current = null;
         if (pilot.active) pilot.stop();
         if ((!pilot.active || pilot.replacing) && latest.current.seed?.kind === 'pilot') {
           dispatch({ type: 'close' });
@@ -377,11 +395,14 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
           return latest.current.options.openPanel('ask');
         }
         let transcript = wakeTranscript(event.text);
+        if (!pilot.active && !pilot.draft && recentPilot.current)
+          transcript = followUpTranscript(event.text, transcript, recentPilot);
         if (pilot.active || pilot.draft) {
           const content = pilotCorrection(event.text);
           if (content === null) return latest.current.options.pilotBusy();
           if (pilot.active) pilot.stop();
           if (!content) {
+            recentPilot.current = null;
             dispatch({ type: 'close' });
             setSeed(null);
             return;

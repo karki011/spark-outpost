@@ -8,6 +8,7 @@ import type { SparkScope, SparkToolDeps } from './deps.ts';
 import { offersPrChecks, sparkInstructionsFor, sparkMcpServer, sparkToolsFor } from './server.ts';
 import { endMacRun } from '../mac-control/end-run.ts';
 import { endBrowserRun } from './tools/browser/end-run.ts';
+import { pilotTitle } from './tools/mac/read.ts';
 import { openPilotApp } from './tools/mac/act.ts';
 import { auditInvalidMacCall } from './tools/mac/invalid-input.ts';
 
@@ -23,6 +24,7 @@ export interface SparkGrant {
 export interface SparkMcpHost {
   port: number;
   browser: boolean;
+  pilotTitles?(scope: SparkScope, signal: AbortSignal): AsyncGenerator<string>;
   openPilotApp?(scope: SparkScope, signal: AbortSignal): Promise<string>;
   grant(scope: SparkScope): Promise<SparkGrant>;
   restore(scope: SparkScope, key: string): Promise<SparkGrant>;
@@ -222,6 +224,24 @@ export async function startSparkMcpHost(
   return {
     port,
     browser: deps.browser !== undefined,
+    async *pilotTitles(scope, signal) {
+      const route = scope.pilotRoute;
+      if (!scope.pilot || !scope.runId || route?.intent !== 'read_app' || !route.titles)
+        throw new Error('Invalid title request.');
+      try {
+        for (const app of route.titles) {
+          signal.throwIfAborted();
+          const title = await pilotTitle({ deps, scope, signal }, app);
+          signal.throwIfAborted();
+          yield title
+            ? app + ' — ' + title + '\n\n'
+            : 'Stopped before reading the title in ' + app + '.';
+          if (!title) return;
+        }
+      } finally {
+        await endMacRun(deps.mac, scope.runId, scope.runId);
+      }
+    },
     async openPilotApp(scope, signal) {
       try {
         return await openPilotApp({ deps, scope, signal });

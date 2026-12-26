@@ -125,19 +125,25 @@ private struct ScreenContext {
         try request.validate(pid: pid, bundleId: bundleId, windowToken: initial.token)
         var response = initial
         if request.op == .front { return response }
-        let snapshot = try readScreen(source, window: window, target: request.target, visibleText: visibleText)
+        var snapshot = try readScreen(source, window: window, target: request.target, visibleText: visibleText)
         try revalidate()
         response.window = clip(title, Limits.title)
         response.text = clip(snapshot.text, 12000)
-        if request.visual == true && request.op == .read {
+        if request.visual == true {
             guard #available(macOS 14, *) else { throw ScreenError.unsupported }
             guard !snapshot.truncated else { throw ScreenError.unavailable }
             let image = try screenImage(pid: pid, number: number, bounds: bounds, crop: request.crop)
             try revalidate()
-            let check = try readScreen(source, window: window, target: nil) { _, _ in nil }
-            guard !check.truncated else { throw ScreenError.unavailable }
-            response.image = image.jpeg
-            response.text = clip(request.crop == nil ? image.text + "\n" + snapshot.text : image.text, 12000)
+            let check = try readScreen(
+                source, window: window, target: request.target, labels: image.labels,
+                frame: frame, visibleText: visibleText
+            )
+            guard !check.truncated, check.text == snapshot.text else { throw ScreenError.changed }
+            snapshot = check
+            if request.op == .read {
+                response.image = image.jpeg
+                response.text = clip(request.crop == nil ? image.text + "\n" + snapshot.text : image.text, 12000)
+            }
             try revalidate()
         }
         guard let button = snapshot.button, let identity = snapshot.identity, let rect = frame(button),
@@ -147,7 +153,7 @@ private struct ScreenContext {
         }
         response.bounds = ScreenBounds(rect)
         response.token = try screenToken([
-            initial.token, target, identity.role, identity.subrole ?? "", identity.title ?? "",
+            initial.token, request.visual == true ? "visual" : "text", target, identity.role, identity.subrole ?? "", identity.title ?? "",
             identity.description ?? "", identity.identifier ?? "", NSStringFromRect(rect), snapshot.text,
         ] + snapshot.context)
         if request.op == .press {

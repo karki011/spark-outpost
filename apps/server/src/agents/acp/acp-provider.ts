@@ -64,6 +64,16 @@ async function* runTurn(options: AcpProviderOptions, pool: LivePool, turn: Provi
     );
   }
   const scope = turn.sparkScope;
+  if (scope?.pilot && scope.pilotRoute?.intent === 'read_app' && scope.pilotRoute.titles) {
+    if (!options.sparkTools?.pilotTitles)
+      throw new ProviderError('Pilot needs the Spark desktop app.');
+    for await (const delta of options.sparkTools.pilotTitles(scope, turn.signal)) {
+      const output = { kind: 'text_delta' as const, delta };
+      turn.observe?.(output);
+      yield output;
+    }
+    return;
+  }
   if (scope?.pilot && scope.pilotRoute?.intent === 'open_app') {
     if (!options.sparkTools?.openPilotApp)
       throw new ProviderError('Pilot needs the Spark desktop app.');

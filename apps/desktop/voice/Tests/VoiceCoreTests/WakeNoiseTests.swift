@@ -42,6 +42,8 @@ import Testing
         #expect(abs(filtered[1000]) < 0.01)
         #expect(filtered[5000] > 0.4)
         #expect(WakeNoise.reduce(samples + frames(seconds: 5, speech: false)) == nil)
+        for i in 512..<768 { samples[i] = 0.001 }
+        #expect(WakeNoise.reduce(samples) != nil)
         samples[0] = 0.9
         #expect(WakeNoise.reduce(samples) == nil)
     }

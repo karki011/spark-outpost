@@ -1,4 +1,4 @@
-import { refusedBundleId } from '@spark-outpost/contracts';
+import { pilotAppName, pilotAliases, pilotBundleId } from '@spark-outpost/contracts';
 import { callJev } from '../advisor/jev-calls.ts';
 import { validChoice, type IntakeDeps } from '../advisor/jev-types.ts';
 import { requestModel } from '../advisor/jev.ts';
@@ -8,50 +8,11 @@ type RouteDeps = IntakeDeps & { workspaceId: string };
 type Intent = 'open_app' | 'read_app';
 type Source = 'local' | 'jev';
 export type PilotRoute =
-  { intent: Intent; app: string; source: Source } | { intent: 'other'; source: Source };
+  | { intent: Intent; app: string; source: Source; titles?: string[] }
+  | { intent: 'other'; source: Source };
 
-const bundles = new Map([
-  ['Activity Monitor', 'com.apple.ActivityMonitor'],
-  ['Books', 'com.apple.iBooksX'],
-  ['Calculator', 'com.apple.calculator'],
-  ['Calendar', 'com.apple.iCal'],
-  ['Chess', 'com.apple.Chess'],
-  ['Clock', 'com.apple.clock'],
-  ['Dictionary', 'com.apple.Dictionary'],
-  ['FaceTime', 'com.apple.FaceTime'],
-  ['Finder', 'com.apple.finder'],
-  ['Font Book', 'com.apple.FontBook'],
-  ['Freeform', 'com.apple.freeform'],
-  ['Mail', 'com.apple.mail'],
-  ['Maps', 'com.apple.Maps'],
-  ['Messages', 'com.apple.MobileSMS'],
-  ['Music', 'com.apple.Music'],
-  ['Notes', 'com.apple.Notes'],
-  ['Photos', 'com.apple.Photos'],
-  ['Podcasts', 'com.apple.podcasts'],
-  ['Preview', 'com.apple.Preview'],
-  ['QuickTime Player', 'com.apple.QuickTimePlayerX'],
-  ['Reminders', 'com.apple.reminders'],
-  ['Slack', 'com.tinyspeck.slackmacgap'],
-  ['Stickies', 'com.apple.Stickies'],
-  ['Stocks', 'com.apple.stocks'],
-  ['TextEdit', 'com.apple.TextEdit'],
-  ['Voice Memos', 'com.apple.VoiceMemos'],
-  ['Weather', 'com.apple.weather'],
-  ['Zoom', 'us.zoom.xos'],
-]);
-
-export function pilotBundleId(app: string): string | null {
-  const id = bundles.get(app);
-  return id && !refusedBundleId(id) ? id : null;
-}
-
-const names = new Map([...bundles.keys()].map((app) => [app.toLowerCase(), app]));
-names.set('quick time player', 'QuickTime Player');
-names.set('text edit', 'TextEdit');
-names.set('face time', 'FaceTime');
-
-const namedApp = new RegExp('\\b(?:' + [...names.keys()].join('|') + ')\\b', 'g');
+export { pilotBundleId };
+const namedApp = new RegExp('\\b(?:' + pilotAliases.join('|') + ')\\b', 'g');
 const unknown: PilotRoute = { intent: 'other', source: 'local' };
 const deadlineMs = 350;
 const minimumConfidence = 0.9;
@@ -79,18 +40,36 @@ interface Candidate {
   local: boolean;
 }
 
+function titleRoute(text: string): PilotRoute | undefined {
+  if (text.length > 180 || /[^a-zA-Z ,.?'’]/u.test(text)) return;
+  const match =
+    /^(?:please )?(?:read|tell me|what is|what are|what's) (?:the )?(?:current )?window titles? (?:in|of|from) (.+?)[.?]?$/.exec(
+      text.trim().toLowerCase().replaceAll('’', "'").replace(/ +/g, ' '),
+    );
+  if (!match) return;
+  const titles: string[] = [];
+  for (const name of match[1]!.split(/,? (?:and then|then|and) /)) {
+    const app = pilotAppName(name);
+    if (!app || titles.includes(app) || titles.length >= 3) return;
+    titles.push(app);
+  }
+  return { intent: 'read_app', source: 'local', app: titles[0]!, titles };
+}
+
 function candidate(text: string): Candidate | null {
   if (text.length > 180 || /[^a-zA-Z ,.?’']/u.test(text)) return null;
   const normalized = text.trim().toLowerCase().replaceAll('’', "'").replace(/ +/g, ' ');
   const [name, extra] = normalized.match(namedApp) ?? [];
-  const app = name && names.get(name);
-  if (!app || extra || !pilotBundleId(app)) return null;
+  const app = name && pilotAppName(name);
+  if (!app || extra) return null;
   const request = normalized.replace(name, 'ExampleApp');
   const phrase = request
     .replace(/[.?]$/, '')
     .replace(/^(?:(?:can|could|would) you |please,? )/, '')
     .replace(/,? please$/, '');
-  if (/^(?:open|launch|switch to) (?:the )?ExampleApp(?: app)?$/.test(phrase))
+  if (
+    /^(?:open|launch|switch to|activate|switch over to) (?:the )?ExampleApp(?: app)?$/.test(phrase)
+  )
     return { app, request, intent: 'open_app', local: true };
   const conversational = phrase
     .replace(/^(?:i'd like to |i would like to )/, '')
@@ -168,6 +147,8 @@ export async function routePilot(
   signal: AbortSignal,
 ): Promise<PilotRoute> {
   signal.throwIfAborted();
+  const titles = titleRoute(text);
+  if (titles) return titles;
   const match = candidate(text);
   if (!match) return unknown;
   if (match.local) return { app: match.app, intent: match.intent, source: 'local' };
@@ -190,6 +171,19 @@ export function validatedPilotRoute(text: string, stored: unknown): PilotRoute |
     return;
   const { source, intent } = stored;
   if (source !== 'local' && source !== 'jev') return;
+  if ('titles' in stored) {
+    const expected = titleRoute(text);
+    if (
+      expected?.intent !== 'read_app' ||
+      source !== 'local' ||
+      intent !== 'read_app' ||
+      !('app' in stored) ||
+      expected.app !== stored.app ||
+      JSON.stringify(stored.titles) !== JSON.stringify(expected.titles)
+    )
+      return;
+    return expected;
+  }
   if (intent === 'other') return { intent, source };
   const match = candidate(text);
   if (!match || !('app' in stored) || stored.app !== match.app || intent !== match.intent) return;

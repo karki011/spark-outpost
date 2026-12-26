@@ -122,6 +122,7 @@ export function createScreen(
           pid,
           bundleId,
           token: item.shot.token,
+          ...(item.shot.image && { visual: true }),
           target: item.target,
           approved: true,
         };

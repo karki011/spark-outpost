@@ -16,7 +16,13 @@ function setup() {
   const allowed = vi.fn(async () => true);
   const native = vi.fn(async (_path: string, request: object) =>
     'op' in request && request.op === 'read'
-      ? { ...app, token: 'button', text: 'Visible text', bounds: {} }
+      ? {
+          ...app,
+          token: 'button',
+          text: 'Visible text',
+          bounds: {},
+          ...('visual' in request && request.visual === true ? { image: 'preview' } : {}),
+        }
       : app,
   );
   const screen = createScreen(options, () => new Set(), native, allowed);
@@ -31,6 +37,14 @@ describe('Island window grants', () => {
     allowed.mockResolvedValueOnce(false);
     expect(await run({ id, op: 'press' })).toEqual({ error: 'disabled' });
     expect(native).toHaveBeenCalledTimes(2);
+    screen.clear();
+  });
+  it('requires a fresh visual check for a button proposed from a window capture', async () => {
+    const { run, native, screen } = setup();
+    await run(front);
+    expect(await run({ id, op: 'visual' })).toMatchObject({ image: 'preview', target: 'Back' });
+    await run({ id, op: 'press' });
+    expect(native.mock.calls[2]?.[1]).toMatchObject({ op: 'press', visual: true, token: 'button' });
     screen.clear();
   });
   it('consumes approval before dispatch even when the helper fails', async () => {

@@ -49,11 +49,37 @@ describe('Pilot app routing before the turn', () => {
   ])('routes %s locally and binds it to the requested app', async (request, intent, app, id) => {
     const { deps, fetch } = fixture();
     const route = await routePilot(deps, request, signal);
-    expect(route).toEqual({ intent, app, source: 'local' });
+    expect(route).toEqual({
+      intent,
+      app,
+      source: 'local',
+      ...(request.includes('window title') ? { titles: [app] } : {}),
+    });
     expect(fetch).not.toHaveBeenCalled();
     expect(pilotBundleId(app)).toBe(id);
     expect(validatedPilotRoute(request, route)).toEqual(route);
     expect(validatedPilotRoute(request, { ...route, app: 'Music' })).toBeUndefined();
+  });
+
+  it('binds local title steps to their original apps and order', async () => {
+    const text = 'Read the window titles in Finder and Text Edit then Notes.';
+    const route = await routePilot(null, text, signal);
+    expect(route).toEqual({
+      intent: 'read_app',
+      app: 'Finder',
+      titles: ['Finder', 'TextEdit', 'Notes'],
+      source: 'local',
+    });
+    expect(validatedPilotRoute(text, { ...route, titles: ['Notes'] })).toBeUndefined();
+    expect(validatedPilotRoute(text, { ...route, source: 'jev' })).toBeUndefined();
+    for (const suffix of [
+      'Finder and Finder',
+      'Notes and Safari',
+      'Notes and send email',
+      'Maps and Clock and Music and Zoom',
+    ]) {
+      expect(await routePilot(null, 'Read window titles in ' + suffix, signal)).toEqual(other);
+    }
   });
 
   it('only sends a constrained app-neutral request and keeps the actual target local', async () => {
