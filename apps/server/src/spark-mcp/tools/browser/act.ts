@@ -23,6 +23,7 @@ import {
   tabInput,
   type BrowserDecision,
 } from './context.ts';
+import { checkPilotPage, pilotTarget } from './pilot.ts';
 import { signInScrub } from './scrub.ts';
 import { allowedNote } from '../allowed-note.ts';
 
@@ -44,6 +45,15 @@ async function scrubbedFailure(error: Error, context: SparkToolContext): Promise
 async function act(args: ActArgs, context: SparkToolContext) {
   const problem = browserActProblem(args);
   if (problem) throw new SparkToolError(problem);
+  await pilotTarget(context, args.tab);
+  if (
+    context.scope.pilot &&
+    ((args.action !== 'click' && args.action !== 'scroll') ||
+      args.text !== undefined ||
+      args.key ||
+      (args.action === 'scroll' && args.ref !== undefined))
+  )
+    throw new SparkToolError('Pilot only clicks a named ref or scrolls the page.');
   const session = browserSession(context);
   const where = { chatId: session.chatId, runId: session.runId, tab: args.tab };
   const page = await session.host
@@ -52,6 +62,18 @@ async function act(args: ActArgs, context: SparkToolContext) {
       throw asToolError(error);
     });
   const target = page.target ?? null;
+  if (context.scope.pilot) {
+    checkPilotPage(page, args.tab);
+    if (
+      args.action === 'click' &&
+      (!target?.name.trim() ||
+        target.sensitive ||
+        !page.node ||
+        page.epoch === undefined ||
+        page.refound)
+    )
+      throw new SparkToolError('Pilot needs a current named control. Read the page again.');
+  }
   const { action, key, direction } = args;
   const did = browserActLine({ action, target, key, direction });
   const detail = {
@@ -74,7 +96,7 @@ async function act(args: ActArgs, context: SparkToolContext) {
   }
   const { origin, path } = pageParts(page.url);
   let decision: BrowserDecision = 'local';
-  if (page.place === 'external') {
+  if (page.place === 'external' || context.scope.pilot) {
     const sends = browserActSends(action) && args.text !== undefined;
     const home = sends ? await chatHome(context.deps.db, session.chatId) : null;
     const cleared = await clearBrowse(
@@ -84,7 +106,11 @@ async function act(args: ActArgs, context: SparkToolContext) {
         origin,
         path,
         title: page.title.slice(0, 300),
-        did: redactText(did).slice(0, 200),
+        did: redactText(
+          context.scope.pilot
+            ? did.replace(/^Clicked /, 'Click ').replace(/^Scrolled /, 'Scroll ')
+            : did,
+        ).slice(0, 200),
         userTab: page.owner === 'user',
       },
       {
@@ -105,6 +131,7 @@ async function act(args: ActArgs, context: SparkToolContext) {
     .request(
       {
         op: 'act',
+        ...(context.scope.pilot ? { pilotUrl: page.url, pilotTarget: target } : {}),
         ...where,
         tab: page.tabId,
         action,
@@ -129,8 +156,8 @@ async function act(args: ActArgs, context: SparkToolContext) {
     outcome: 'done',
     did: hidden(redactText(done.did)),
     tab: done.tabId,
-    url: hidden(done.url),
-    title: hidden(done.title),
+    url: context.scope.pilot ? originAndPath(done.url) : hidden(done.url),
+    ...(!context.scope.pilot ? { title: hidden(done.title) } : {}),
     place: done.place,
     ...allowedNote(decision),
     ...(page.refound

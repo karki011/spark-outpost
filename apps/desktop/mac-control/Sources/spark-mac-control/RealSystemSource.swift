@@ -17,10 +17,13 @@ struct RealSystemSource: SystemSource {
         sessionStatus()
     }
 
-    func runningApps() -> [RunningApp] {
+    func runningApps(matching lookup: AppLookup?) -> [RunningApp] {
         let frontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier
         return NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && !$0.isTerminated }
+            .filter { app in
+                lookup?.matches(pid: app.processIdentifier, name: app.localizedName, bundleId: app.bundleIdentifier) ?? true
+            }
             .map { app in
                 RunningApp(
                     pid: app.processIdentifier,

@@ -8,7 +8,7 @@ import type { SparkToolsHint } from './spark-instructions.ts';
 import { acpMcpServer, supportsTransport, type NamedMcpServer } from './repo-session.ts';
 
 export type SparkToolsAccess = Pick<SparkMcpHost, 'grant'> &
-  Partial<Pick<SparkMcpHost, 'browser' | 'rebind'>>;
+  Partial<Pick<SparkMcpHost, 'browser' | 'rebind' | 'openPilotApp'>>;
 
 export interface SparkTools {
   name: string;
@@ -33,7 +33,9 @@ export function sparkToolsHint(
 ): SparkToolsHint | null {
   if (!access || !scope) return null;
   const name = reserved.includes(SPARK_MCP_NAME) ? FALLBACK_NAME : SPARK_MCP_NAME;
-  return { name, browser: access.browser === true };
+  return scope.pilot
+    ? { name, browser: false, pilot: true }
+    : { name, browser: access.browser === true };
 }
 
 export async function openSparkTools(

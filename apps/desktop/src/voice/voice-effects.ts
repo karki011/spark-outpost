@@ -10,6 +10,12 @@ import type { FetchModel } from './model.ts';
 
 export interface VoiceEffects {
   helper: VoiceHelper;
+  wakeFile?: string;
+  voiceStorage?: {
+    isEncryptionAvailable(): boolean;
+    encryptString(plain: string): Buffer;
+    decryptString(data: Buffer): string;
+  };
   helperExists(): boolean;
   settings: VoiceSettings;
   save(settings: VoiceSettings): void;
@@ -23,10 +29,17 @@ export interface VoiceEffects {
   register(accelerator: string, run: () => void): boolean;
   unregister(accelerator: string): void;
   takenBy(accelerator: string): string | null;
-  sendTo(owner: number, event: VoiceEvent): void;
+  sendTo(owner: number, event: VoiceEvent, command?: boolean): void;
   sendIsland(event: VoiceEvent): void;
   sendFocused(event: VoiceEvent): boolean;
+  islandAvailable?(): boolean;
   meetingRecording(): boolean;
+  renderSpeech?(
+    line: string,
+    voice: string | undefined,
+    signal: AbortSignal,
+  ): Promise<string | undefined>;
+  cloudConfigured?(): boolean;
   voiceOver(): boolean;
   language: string;
   allowFileInput: boolean;

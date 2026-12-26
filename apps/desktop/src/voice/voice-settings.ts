@@ -26,14 +26,7 @@ export function parseVoiceSettings(raw: string | null): VoiceSettings {
   if (!merged.success) return { ...VOICE_DEFAULT_SETTINGS };
   const settings = merged.data;
   if (!isAccelerator(settings.shortcut)) settings.shortcut = VOICE_DEFAULT_SETTINGS.shortcut;
-  return {
-    enabled: settings.enabled,
-    speakAnswers: settings.speakAnswers,
-    shortcutMode: settings.shortcutMode,
-    shortcut: settings.shortcut,
-    hold: settings.hold,
-    model: settings.model,
-  };
+  return settings;
 }
 
 export async function loadVoiceSettings(file: string): Promise<VoiceSettings> {

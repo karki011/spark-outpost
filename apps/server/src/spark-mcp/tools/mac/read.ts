@@ -1,3 +1,4 @@
+import { pilotBundleId } from '../../../companion/pilot-routing.ts';
 import { z } from 'zod';
 import {
   BROWSER_READ_MAX_CHARS,
@@ -23,6 +24,7 @@ import {
   macSession,
   refusalFor,
   type MacSession,
+  type MacDecision,
 } from './context.ts';
 import { allowedApps, clearMacApp, DECLINED_APP, WAITING_FOR_APP } from './gate.ts';
 import { allowedNote } from '../allowed-note.ts';
@@ -34,7 +36,7 @@ export const appInput = z
   .string()
   .min(1)
   .max(200)
-  .describe('App name or bundle id from spark_mac_apps.');
+  .describe('App name or bundle id. Use the name directly when known.');
 
 export async function resolveApp(
   session: MacSession,
@@ -87,7 +89,13 @@ async function apps(context: SparkToolContext) {
       throw asToolError(error);
     });
   const used = new Set(
-    (await allowedApps(context.deps.db, session.chatId)).map((id) => id.toLowerCase()),
+    (
+      await allowedApps(
+        context.deps.db,
+        context.scope.conversationId!,
+        context.scope.pilot ? session.runId : null,
+      )
+    ).map((id) => id.toLowerCase()),
   );
   auditMac(context, { tool: APPS_TOOL, action: 'apps', app: null, decision: 'mode' });
   return {
@@ -99,7 +107,9 @@ async function apps(context: SparkToolContext) {
       ...(app.refused ? { refused: refusalFor(app) } : {}),
       ...(app.bundleId && used.has(app.bundleId.toLowerCase()) ? { usedInThisChat: true } : {}),
     })),
-    note: 'One app per chat for now. Reading or acting in an app the chat has not used asks the user first, in every mode. Refused apps never work; hand those over to the user.',
+    note: context.scope.pilot
+      ? 'Spark asks for each app separately for this Pilot request.'
+      : 'One app per chat for now. Reading or acting in an app the chat has not used asks the user first, in every mode. Refused apps never work; hand those over to the user.',
   };
 }
 
@@ -131,7 +141,13 @@ function readNote(page: { mode: string; scope: string; leftOut: number; rootRef:
 
 async function read(args: ReadArgs, context: SparkToolContext) {
   const session = await macSession(context);
+  const route = context.scope.pilotRoute;
   const app = await resolveApp(session, args.app, context.signal);
+  if (
+    route?.intent === 'read_app' &&
+    (!app.bundleId || app.bundleId.toLowerCase() !== pilotBundleId(route.app)?.toLowerCase())
+  )
+    throw new MacToolError('refused', 'Pilot can only read the requested app.');
   refuseApp(context, READ_TOOL, 'read', app);
   if (app.pid === null) {
     throw new MacToolError(
@@ -142,13 +158,26 @@ async function read(args: ReadArgs, context: SparkToolContext) {
   const cleared = await clearMacApp(context, app, `Read ${app.name}`);
   if (!cleared.cleared)
     return notCleared(context, READ_TOOL, 'read', app, cleared.decision, cleared.approvalId);
+  if (context.scope.pilot) await macSession(context);
+  return readWindow(args, context, session, app, app.pid, cleared.decision);
+}
+
+async function readWindow(
+  args: ReadArgs,
+  context: SparkToolContext,
+  session: MacSession,
+  app: MacApp,
+  pid: number,
+  decision: MacDecision,
+) {
   const page = await session.host
     .request(
       {
         op: 'read',
+        ...(context.scope.pilot && app.bundleId ? { expectedBundleId: app.bundleId } : {}),
         chatId: session.chatId,
         runId: session.runId,
-        pid: app.pid,
+        pid,
         ...(args.window === undefined ? {} : { window: args.window }),
         ...(args.ref === undefined ? {} : { ref: args.ref }),
         ...(args.scope === undefined ? {} : { scope: args.scope }),
@@ -174,7 +203,7 @@ async function read(args: ReadArgs, context: SparkToolContext) {
     tool: READ_TOOL,
     action: 'read',
     app,
-    decision: cleared.decision,
+    decision,
     detail: { window: page.window.title ? redactText(page.window.title).slice(0, 200) : null },
   });
   const facts = {
@@ -192,13 +221,48 @@ async function read(args: ReadArgs, context: SparkToolContext) {
       ? { truncated: 'The app has more than Spark reads at once; read a ref for a part.' }
       : {}),
     maskedFields: page.masked,
-    ...allowedNote(cleared.decision),
+    ...allowedNote(decision),
     note: readNote(page),
   };
   return new SparkBlocks([
     { type: 'text', text: renderResult(facts) },
     { type: 'text', text: untrustedApp(app.name, page.window.title, redactText(page.text)) },
   ]);
+}
+
+export async function afterNavigation(
+  context: SparkToolContext,
+  app: MacApp,
+  pid: number,
+  did: string,
+) {
+  const result = { outcome: 'done', did, app: app.name };
+  try {
+    const session = await macSession(context);
+    const snapshot = await readWindow(
+      { app: app.name, mode: 'tree', offset: 0, maxChars: 6000 },
+      context,
+      session,
+      app,
+      pid,
+      'allowed_earlier',
+    );
+    return new SparkBlocks([
+      {
+        type: 'text',
+        text: renderResult({
+          ...result,
+          note: 'Current window follows. Verify the result here before making another call.',
+        }),
+      },
+      ...snapshot.blocks,
+    ]);
+  } catch {
+    return {
+      ...result,
+      note: 'The action ran but the window could not be verified. Do not repeat the action.',
+    };
+  }
 }
 
 export const macAppsTool = sparkTool({

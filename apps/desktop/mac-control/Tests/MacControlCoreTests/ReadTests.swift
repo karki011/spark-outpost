@@ -2,6 +2,27 @@ import Testing
 @testable import MacControlCore
 
 @Suite struct ReadTests {
+    @Test func marksOnlySelectedRowsAndTabs() throws {
+        let scene = Scene()
+        let row = scene.window.add(FakeNode("AXRow"))
+        row.selected = true
+        row.value = "Downloads"
+        scene.window.add(FakeNode("AXRow")).selected = false
+        scene.window.add(FakeNode("AXRadioButton")).value = "1"
+        scene.window.add(FakeNode("AXTextField")).selected = true
+        let result = try scene.read()
+        #expect(result.nodes.compactMap(\.value) == ["Downloads", "1"])
+        #expect(result.nodes.map(\.selected) == [false, true, false, true, false])
+    }
+
+    @Test func readsImageDimensionsWithoutPixels() throws {
+        let scene = Scene()
+        let picture = scene.window.add(FakeNode("AXImage"))
+        picture.value = "Chart"
+        let result = try scene.read()
+        #expect(result.nodes.last?.value == "Displayed size: 600 × 400 pt, Chart")
+    }
+
     @Test func refsAreStableAcrossReads() throws {
         let scene = Scene()
         scene.button("Send")
@@ -177,6 +198,13 @@ import Testing
         guard case .apps(let trustedApps) = try scene.engine.handle(.apps) else { throw OpError(.invalid, "apps") }
         #expect(trustedApps.first?.windows == [WindowInfo(index: 0, title: "Inbox")])
         #expect(trustedApps.first?.app.name == "com.apple.Notes")
+        for lookup in [AppLookup.pid(Scene.pid), .named("com.apple.notes")] {
+            guard case .apps(let matches) = try scene.engine.handle(.lookup(lookup)) else { throw OpError(.invalid, "lookup") }
+            #expect(matches.map(\.app) == scene.system.apps)
+            #expect(matches.first?.windows == [])
+        }
+        guard case .apps(let missing) = try scene.engine.handle(.lookup(.pid(Scene.pid + 1))) else { throw OpError(.invalid, "lookup") }
+        #expect(missing.isEmpty)
         scene.system.trusted = false
         guard case .apps(let untrustedApps) = try scene.engine.handle(.apps) else { throw OpError(.invalid, "apps") }
         #expect(untrustedApps.first?.windows == [])

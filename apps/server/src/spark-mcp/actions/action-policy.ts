@@ -100,6 +100,7 @@ const REQUESTS: Readonly<Record<SparkActionName, RegExp | null>> = {
     'press|click|use|operate|control|calculate|choose|select|scroll|open',
     'apps?|calculator|notes|textedit|mail|buttons?|menus?|mac|windows?',
   ),
+  mac_draft: null,
   mac_press: null,
   publish_artifact: asked(
     'make|build|create|draw|show|publish|update|change|render|chart|plot|design',

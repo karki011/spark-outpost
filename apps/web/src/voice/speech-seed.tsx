@@ -1,22 +1,34 @@
+import type { PilotRequest } from '@spark-outpost/contracts';
+import type { PilotModel } from './use-pilot.ts';
 import { createContext, useContext, useEffect, useRef } from 'react';
 import type { InstantAnswer } from './answers.ts';
 import type { TicketRef } from './commands.ts';
 
 export type SpeechSeed =
   | { kind: 'quick'; id: number; text: string; projectId: string | null; ticket: TicketRef | null }
-  | { kind: 'ask'; id: number; question: string; answer: InstantAnswer | null }
+  | {
+      kind: 'ask';
+      id: number;
+      screen?: boolean;
+      handsFree?: boolean;
+      question: string;
+      answer: InstantAnswer | null;
+    }
+  | { kind: 'pilot'; id: number; request: PilotRequest }
   | { kind: 'reply'; id: number; chatId: string; text: string };
 
 export interface SpeechSeeds {
   seed: SpeechSeed | null;
+  pilot?: PilotModel;
+  speakAnswers?: boolean;
   confirmed: { id: number; count: number };
-  speak(text: string): void;
+  focusAsk?(): void;
+  onPlaybackEnd?(seedId: number): void;
 }
 
 const NONE: SpeechSeeds = {
   seed: null,
   confirmed: { id: 0, count: 0 },
-  speak: () => undefined,
 };
 
 export const SpeechSeedContext = createContext<SpeechSeeds>(NONE);

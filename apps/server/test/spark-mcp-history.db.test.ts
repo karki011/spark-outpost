@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { recordAssistantEvent } from '../src/companion/assistant-events.ts';
 import { insertCompaction } from '../src/persistence/compactions.ts';
 import { startSparkTools, type SparkToolsHarness } from './spark-mcp-support.ts';
 import { createTestDb, startChat, type TestDb } from './support.ts';
@@ -75,6 +76,32 @@ describe('spark_chat_history', () => {
     ]);
     expect(found.turns.map((turn) => turn.text)).toEqual(['Remember PELICAN']);
     expect(paged).toMatchObject({ matched: 13, nextFrom: 2, compactions: [] });
+  });
+
+  it('searches earlier topics but excludes cleared turns and summaries in Ask Spark', async () => {
+    const chat = await startChat(t, 'Before clearing');
+    await insertCompaction(t.db, {
+      conversationId: chat.conversationId,
+      runId: chat.runId,
+      sessionRowId: null,
+      agentKey: 'chat:chat',
+      method: 'spark',
+      tokensBefore: 40000,
+      tokensAfter: 2000,
+      contextSize: 200000,
+      summary: 'Old topic',
+      lastMessageId: null,
+    });
+    await recordAssistantEvent(t.db, t.workspaceId, 'history_cleared', null);
+    await message(chat.conversationId, 'user', 'After clearing');
+    await recordAssistantEvent(t.db, t.workspaceId, 'topic_started', null);
+    tools = await startSparkTools(t, { conversationId: chat.conversationId, assistant: true });
+    const result = (await tools.call('spark_chat_history', { query: 'clearing' })).json<History>();
+    expect(result).toMatchObject({
+      totalTurns: 1,
+      turns: [{ text: 'After clearing' }],
+      compactions: [],
+    });
   });
 
   it('refuses a chat from another workspace', async () => {

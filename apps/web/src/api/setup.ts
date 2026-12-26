@@ -17,6 +17,10 @@ import { ApiError, request } from './client.ts';
 
 export const setupKey = ['setup'] as const;
 
+export function jevConnected(setup: SetupState | undefined): boolean {
+  return setup?.advisors.some((advisor) => advisor.id === 'jev' && !!advisor.connection) ?? false;
+}
+
 export const setupApi = {
   get: (): Promise<SetupState> => request(setupStateSchema, '/setup'),
   git: (): Promise<GitStatus> => request(gitStatusSchema, '/setup/git'),

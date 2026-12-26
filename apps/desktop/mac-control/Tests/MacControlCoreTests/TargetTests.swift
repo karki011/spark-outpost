@@ -16,6 +16,17 @@ import Testing
         #expect(!target.secure)
     }
 
+    @Test func changedIdentityRequiresAnotherRead() throws {
+        let scene = Scene()
+        let button = scene.button("Send")
+        let ref = try #require(scene.ref(of: button, in: try scene.read()))
+        button.title = "Stopwatch"
+        #expect(scene.errorCode(.target(pid: Scene.pid, ref: ref, refind: true)) == .changed)
+        #expect(scene.errorCode(.target(pid: Scene.pid, ref: ref, refind: false)) == .changed)
+        let fresh = try #require(scene.ref(of: button, in: try scene.read()))
+        #expect(try scene.target(fresh, refind: false).identity.title == "Stopwatch")
+    }
+
     @Test func deadTargetWithoutRefindIsGoneWithStoredIdentity() throws {
         let scene = Scene()
         let send = scene.button("Send")

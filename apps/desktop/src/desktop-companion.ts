@@ -129,6 +129,7 @@ function openTray(iconFile: string, toolTip: string): MenuBarTray {
 export async function startCompanionHost(options: CompanionHostOptions): Promise<CompanionHost> {
   const initial = await loadSettings(options.settingsPath);
   let island: IslandWindow | null = null;
+  let voice: VoiceHost | null = null;
   const navigation = heldNavigation({
     locked: appLockGate.locked,
     announce: (kind) => {
@@ -209,10 +210,12 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
         log: options.log,
         onGone: () => {
           if (island === opened) island = null;
+          voice?.syncIsland();
           onGone();
         },
       });
       island = opened;
+      voice?.syncIsland();
       opened.sparkFocus(sparkFocused());
       return opened;
     },
@@ -336,9 +339,9 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
     else if (isSize(size)) island!.setRestSize({ width: size.width, height: size.height });
   });
 
-  const openChat = (id: string, runId: string | null = null) => {
+  const openChat = (id: string, runId: string | null = null, pilotApprovalId?: string) => {
     options.showSpark();
-    navigation.openChat({ id, runId });
+    navigation.openChat({ id, runId, ...(pilotApprovalId && { pilotApprovalId }) });
   };
 
   attention = startAttentionHost({
@@ -379,7 +382,10 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
     log: options.log,
   });
 
-  const voice: VoiceHost | null = await startVoiceHost({
+  voice = await startVoiceHost({
+    origin: options.origin,
+    apiToken: options.apiToken,
+    macPath: layout.macControlBin,
     helperPath: layout.voiceBin,
     modelsDir: layout.voiceModels,
     userData: path.dirname(options.settingsPath),
@@ -410,10 +416,12 @@ export async function startCompanionHost(options: CompanionHostOptions): Promise
   });
   if (voice) meetingHub.attach(voice.meetings);
 
-  ipcMain.on(IPC.islandOpenChat, (event, id: unknown, runId: unknown) => {
+  ipcMain.on(IPC.islandOpenChat, (event, id: unknown, runId: unknown, approval: unknown) => {
     if (!fromIsland(event)) return;
     const turn = typeof runId === 'string' && CHAT_ID.test(runId) ? runId : null;
-    if (typeof id === 'string' && CHAT_ID.test(id)) openChat(id, turn);
+    const card =
+      turn && typeof approval === 'string' && CHAT_ID.test(approval) ? approval : undefined;
+    if (typeof id === 'string' && CHAT_ID.test(id)) openChat(id, turn, card);
     else options.showSpark();
   });
 

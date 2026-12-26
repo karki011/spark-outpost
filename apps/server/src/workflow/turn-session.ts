@@ -228,6 +228,7 @@ export interface TurnSessionDeps {
 }
 
 export function turnSessionFor(deps: TurnSessionDeps, input: RunInput) {
+  if (input.pilot) return Promise.resolve(null);
   return prepareTurnSession(deps.runStore, input, deps.sessionLimits);
 }
 

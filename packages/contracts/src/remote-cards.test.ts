@@ -93,6 +93,27 @@ function context(answering: RemoteCardAnswering, passkey = false): RemoteCardCon
 const everywhere: RemoteCardAnswering = { from: 'devices', macOnly: [] };
 
 describe('where a paired device may answer a card', () => {
+  it('keeps Pilot grants on the Mac even when the phone may answer Mac cards', () => {
+    const first = {
+      action: 'mac_use_app',
+      app: 'Notes',
+      bundleId: 'com.apple.Notes',
+      first: 'Read Notes',
+    };
+    const draft = {
+      action: 'mac_draft',
+      app: 'TextEdit',
+      bundleId: 'com.apple.TextEdit',
+      ref: 'ax_10',
+      window: 'Draft.txt',
+      text: 'A draft',
+    };
+    for (const action of [first, mac.sparkAction, draft]) {
+      const card = { ...base, sparkAction: { ...action, pilot: true } };
+      expect(remoteCardPlace(card, context(everywhere, true)).place).toBe('mac');
+    }
+  });
+
   it('uses valid card payloads', () => {
     for (const [name, card] of Object.entries(CARDS)) {
       expect(approvalPayloadSchema.safeParse(card).success, name).toBe(true);

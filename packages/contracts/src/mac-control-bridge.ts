@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BROWSER_READ_MAX_CHARS, BROWSER_READ_MIN_CHARS } from './browser-bridge.ts';
 import {
+  macDraftSchema,
   macHelperKeySchema,
   macIdentitySchema,
   macReadScopeSchema,
@@ -36,6 +37,7 @@ export const macHostRequestSchema = z.discriminatedUnion('op', [
     op: z.literal('read'),
     ...chat,
     pid,
+    expectedBundleId: z.string().min(1).max(200).optional(),
     window: z.number().int().min(0).max(49).optional(),
     ref: macRefSchema.optional(),
     scope: macReadScopeSchema.optional(),
@@ -47,6 +49,7 @@ export const macHostRequestSchema = z.discriminatedUnion('op', [
     op: z.literal('target'),
     ...chat,
     pid,
+    expectedBundleId: z.string().min(1).max(200).optional(),
     ref: macRefSchema.optional(),
     focused: z.boolean().optional(),
     menu: z.array(z.string().min(1).max(200)).min(1).max(8).optional(),
@@ -56,8 +59,10 @@ export const macHostRequestSchema = z.discriminatedUnion('op', [
     op: z.literal('act'),
     ...chat,
     pid,
+    expectedBundleId: z.string().min(1).max(200).optional(),
     app: z.string().max(200),
-    action: z.enum(['press', 'key', 'scroll']),
+    action: z.enum(['press', 'key', 'scroll', 'draft']),
+    draft: macDraftSchema.optional(),
     ref: macRefSchema.optional(),
     key: macHelperKeySchema.optional(),
     direction: macScrollDirectionSchema.optional(),

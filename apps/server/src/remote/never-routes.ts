@@ -4,6 +4,7 @@ GET /api/conversations/:id/pull-requests/:watchId/files
 GET /api/analytics/memory-impact
 GET /api/quiet-turns
 PUT /api/spark-assistant/identity
+POST /api/spark-assistant/pilot
 GET /api/runs/:id/background-tasks/:taskId/output
 POST /api/runs/:id/background-tasks/:taskId/stop
 POST /api/runs/:id/subagents/:subagentId/stop

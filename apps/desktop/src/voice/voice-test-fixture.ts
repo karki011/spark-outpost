@@ -34,7 +34,7 @@ export async function setup(
   const sent: { owner: number; event: VoiceEvent }[] = [];
   const island: VoiceEvent[] = [];
   const focused: VoiceEvent[] = [];
-  const view = { target: false, meeting: false, locked: false };
+  const view = { target: false, meeting: false, island: true, locked: false };
   const registered = new Map<string, () => void>();
   const elsewhere = new Set<string>();
   const saved: unknown[] = [];
@@ -54,6 +54,12 @@ export async function setup(
   };
   const voice = createVoice({
     helper,
+    voiceStorage: {
+      isEncryptionAvailable: () => true,
+      encryptString: (s) => Buffer.from(s),
+      decryptString: (b) => b.toString(),
+    },
+    islandAvailable: () => view.island,
     helperExists: () => true,
     settings: { ...VOICE_DEFAULT_SETTINGS, enabled: options.enabled ?? false },
     save: (settings) => saved.push(settings),
@@ -90,6 +96,8 @@ export async function setup(
   });
   return {
     voice,
+    emit: (message: unknown) =>
+      child.stdout.emit('data', Buffer.from(JSON.stringify(message) + '\n')),
     key,
     registration: () => registration,
     sent,

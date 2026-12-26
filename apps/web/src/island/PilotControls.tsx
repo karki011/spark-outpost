@@ -1,0 +1,190 @@
+import { useQuery } from '@tanstack/react-query';
+import { pastedSecretKinds, providerName, type RunStatus } from '@spark-outpost/contracts';
+import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
+import { useConcealed } from '../app-lock/use-app-lock.ts';
+import type { PilotModel } from '../voice/use-pilot.ts';
+import './screen-card.css';
+
+const labels: Record<RunStatus, string> = {
+  queued: 'Starting Pilot…',
+  running: 'Pilot is working',
+  awaiting_approval: 'Pilot needs you',
+  succeeded: 'Pilot report',
+  cancelled: 'Pilot stopped',
+  failed: 'Pilot stopped with an error',
+  outcome_unknown: 'Check the app before trying again',
+};
+
+export function PilotControls({
+  pilot,
+  open,
+  close,
+  compact,
+}: {
+  pilot: PilotModel;
+  open: (id: string, runId?: string, pilotApprovalId?: string) => void;
+  close: () => void;
+  compact: boolean;
+}) {
+  const concealed = useConcealed();
+  const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
+  const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
+  const provider = assistant.data?.runsOn?.provider;
+  const jevRouting = pilot.jevEnabled && jevConnected(setup.data);
+  if (concealed || compact) return null;
+  const { content, conversationId, runId, waiting, draft, stopping, search } = pilot;
+  if (search) {
+    const { browser, query, position, loading, pending, result, failed } = search;
+    if (search.immediate)
+      return (
+        <section key={search.id} className="isl-screen" aria-label="Pilot">
+          <strong role="status">
+            {result || failed ? 'Pilot report' : search.quick ? 'Checking Mac…' : 'Checking tab…'}
+          </strong>
+          {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
+          {failed && <span role="alert">Check your Mac before trying again.</span>}
+          <div className="isl-screen-actions">
+            <button
+              type="button"
+              className="isl-btn"
+              onClick={() => {
+                if (pending) search.dismiss();
+                close();
+              }}
+            >
+              {pending ? 'Cancel' : 'Back to Ask'}
+            </button>
+          </div>
+        </section>
+      );
+    const warning = !browser
+      ? loading
+        ? 'Checking your last search…'
+        : 'Search YouTube with Scout first, then ask which video to play.'
+      : pastedSecretKinds(content ?? '').length
+        ? 'Try again without any secrets.'
+        : !setup.data?.profile.macControl
+          ? 'Turn on Mac control in Settings to use Pilot.'
+          : null;
+    return (
+      <section key={search.id} className="isl-screen" aria-label="Pilot">
+        <strong role="status">
+          {draft
+            ? position
+              ? browser
+                ? `Play video ${position} in ${browser}?`
+                : 'Play a YouTube result'
+              : `Search YouTube in ${browser}?`
+            : pending
+              ? `Opening ${browser}…`
+              : 'Pilot report'}
+        </strong>
+        {draft && warning ? (
+          <span>{warning}</span>
+        ) : (
+          <>
+            <span>
+              <bdi>{query}</bdi>
+            </span>
+            {draft && (
+              <span>
+                {position
+                  ? 'Scout will check the selected results page and open the requested video. Only standard video results count.'
+                  : 'YouTube receives your search in your browser profile. Then say “Play the second one” to choose a video.'}
+              </span>
+            )}
+            {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
+            {failed && <span role="alert">Check {browser} before trying again.</span>}
+          </>
+        )}
+        <div className="isl-screen-actions">
+          {draft && !warning && (
+            <button type="button" className="isl-btn primary" onClick={search.approve}>
+              {position ? 'Play video' : 'Search YouTube'}
+            </button>
+          )}
+          <button
+            type="button"
+            className="isl-btn"
+            onClick={() => {
+              if (draft || pending) search.dismiss();
+              close();
+            }}
+          >
+            {draft ? 'Dismiss' : pending ? 'Cancel' : 'Back to Ask'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+  const reason = !content
+    ? 'Say “Pilot mode” followed by the task.'
+    : content.length > 4000
+      ? 'Try a shorter task.'
+      : pastedSecretKinds(content).length
+        ? 'Try again without any secrets.'
+        : !setup.data?.profile.macControl
+          ? 'Turn on Mac control in Settings to use Pilot.'
+          : !provider
+            ? 'Choose a provider for Ask Spark in Settings.'
+            : null;
+  return (
+    <section className="isl-screen" aria-label="Pilot">
+      <strong role="status">
+        {draft
+          ? 'Pilot · One task'
+          : stopping
+            ? 'Stopping Pilot…'
+            : waiting
+              ? 'Pilot needs you'
+              : labels[pilot.status ?? 'queued']}
+      </strong>
+      {content && !pastedSecretKinds(content).length && (
+        <span>
+          {pilot.replacing && 'Next request · '}
+          {content}
+        </span>
+      )}
+      {draft && (
+        <span>
+          {reason ?? (
+            <>
+              {jevRouting && 'TypeSafe’s Jev may receive redacted request text for routing. '}
+              {providerName(provider!)} may receive your request, app names and approved app or page
+              content. Review each app, browser action and draft on this Mac. Approved apps can
+              allow routine navigation. Voice can stop Pilot but can’t approve.
+            </>
+          )}
+        </span>
+      )}
+      {pilot.answer && <pre>{pilot.answer}</pre>}
+      {pilot.error && <span role="alert">{pilot.error}</span>}
+      <div className="isl-screen-actions">
+        {draft && !reason && (
+          <button type="button" className="isl-btn primary" onClick={() => pilot.start(jevRouting)}>
+            Start Pilot
+          </button>
+        )}
+        {conversationId && runId && !pilot.replacing && (
+          <button
+            type="button"
+            className="isl-btn primary"
+            onClick={() => open(conversationId, runId, pilot.approvalId)}
+          >
+            {waiting ? 'Review in Spark' : 'Open in Spark'}
+          </button>
+        )}
+        {pilot.active ? (
+          <button type="button" className="isl-btn" onClick={pilot.stop} disabled={stopping}>
+            Stop Pilot
+          </button>
+        ) : (
+          <button type="button" className="isl-btn" onClick={close}>
+            {draft ? 'Dismiss' : 'Back to Ask'}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

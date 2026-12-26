@@ -1,3 +1,4 @@
+import { jevConnected } from '../api/setup.ts';
 import type { ReactNode } from 'react';
 import type { RemoteSwitch, SetupState } from '@spark-outpost/contracts';
 import { CALENDAR_BRIEF_LABEL, CALENDAR_NOTIFY_ROWS } from '../calendar/CalendarNotifySettings.tsx';
@@ -61,7 +62,7 @@ import { SPARK_RULES_ROWS } from './spark-rules/rule-rows.ts';
 import { SparkRulesSection } from './spark-rules/SparkRulesSection.tsx';
 import { TERMINAL_RECORD_LABEL } from './TerminalRecordSetting.tsx';
 import { UPDATE_ROWS, UpdatesSection } from './UpdatesSection.tsx';
-import { VOICE_ROWS, VoiceSection } from './VoiceSection.tsx';
+import { voiceRows, VoiceSection } from './VoiceSection.tsx';
 import { WIDE_WINDOW_LABEL } from './WideWindowSetting.tsx';
 import * as icons from './settings-icons.tsx';
 import { sectionAvailable, type SettingsPage, type SettingsSection } from './section-ids.ts';
@@ -87,6 +88,7 @@ interface SectionBodyProps {
 export interface SettingsClient {
   remote: boolean;
   calendar: boolean;
+  jev?: boolean;
 }
 
 export interface SettingsPartEntry {
@@ -181,8 +183,8 @@ export const SETTINGS_SECTIONS = [
     group: 'general',
     label: 'Voice',
     icon: icons.VOICE_ICON,
-    rows: () => VOICE_ROWS,
-    render: () => <VoiceSection />,
+    rows: ({ jev }) => voiceRows(!!jev),
+    render: ({ setup }) => <VoiceSection jev={jevConnected(setup)} />,
   },
   {
     id: 'notifications',

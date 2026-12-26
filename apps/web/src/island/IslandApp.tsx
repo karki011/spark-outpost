@@ -1,3 +1,4 @@
+import { useMeetingWake } from '../meetings/use-assistant.ts';
 import './island.css';
 import './island-views.css';
 import './island-panels.css';
@@ -14,7 +15,7 @@ import './island-rest.css';
 import '../chat/project/project.css';
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ConversationSummary, Project } from '@spark-outpost/contracts';
+import type { Project } from '@spark-outpost/contracts';
 import { newDraftId } from '../api/client.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { useAppEvents } from '../app/live/use-app-events.ts';
@@ -33,11 +34,10 @@ import { useMeetingHop } from '../calendar/use-meeting-hop.ts';
 import { useVoice } from '../spark/use-voice.ts';
 import { useReducedMotion } from '../ui/motion.ts';
 import type { Decided } from './use-decide.ts';
-import { islandKeys, islandApi } from './island-api.ts';
 import {
   hoverOpensHome,
   islandView,
-  sessionState,
+  isRunningChat,
   quickShortcutTarget,
   shortcutClosesPanel,
   type PanelOpener,
@@ -65,7 +65,7 @@ import { useIslandAttention } from './use-island-attention.ts';
 import { islandViewedChat, useIslandViewing } from './use-island-viewing.ts';
 import { PANEL_ANNOUNCEMENTS } from './panel-announcements.ts';
 import { useGreeting, useMoments } from './use-island-moments.ts';
-import { useAssistantInbox } from './ask-assistant.ts';
+import { assistantQuery, useAssistantInbox } from './ask-assistant.ts';
 import { SpeechSeedContext } from '../voice/speech-seed.tsx';
 import { useSpeechIsland } from '../voice/use-speech-island.ts';
 
@@ -76,10 +76,6 @@ const NO_IDS: string[] = [];
 const IN_PLACE = '[data-in-place]';
 const CAPTURING = '[data-capturing]';
 
-function isRunningChat(chat: ConversationSummary): boolean {
-  return !chat.archivedAt && sessionState(chat) === 'working';
-}
-
 export function IslandApp() {
   const liveClient = useQueryClient();
   useAppEvents(useMemo(() => stepsLeaveDetail(liveClient), [liveClient]));
@@ -87,12 +83,7 @@ export function IslandApp() {
   const reduced = useReducedMotion();
   const voice = useVoice();
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
-  const assistant = useQuery({
-    queryKey: islandKeys.assistant,
-    queryFn: islandApi.assistant,
-    enabled: false,
-    staleTime: Infinity,
-  });
+  const assistant = useQuery({ ...assistantQuery, enabled: false });
   const hidden = useMemo(() => new Set(assistant.data ? [assistant.data] : []), [assistant.data]);
   const data = useIslandData(hidden, NO_IDS);
   useChatListAttentionReport();
@@ -149,6 +140,19 @@ export function IslandApp() {
   });
   const size = useIslandSize();
   const recordingId = useRecordingId();
+  useMeetingWake(
+    recordingId,
+    (id) => {
+      openPanel('home');
+      setAssistantId(id);
+    },
+    () =>
+      setNote({
+        title: 'Couldn’t ask the meeting assistant',
+        sub: 'Check the meeting and try again.',
+        closeMs: 3500,
+      }),
+  );
   const waiting = fresh.length;
   const calendar = useIslandCalendar(now, waiting, data.chats, {
     open: panel === 'home',
@@ -162,6 +166,7 @@ export function IslandApp() {
     recordingId,
   };
   const hoverLine = hasHoverLine(strip, calendar.line !== null);
+  const compact = opener === 'voice' && panel !== null && !note;
   const view = islandView({
     note: note !== null,
     panel,
@@ -201,12 +206,12 @@ export function IslandApp() {
 
   const calendarLine = view.kind === 'peek' && !sparkFocused ? calendar.line : null;
 
-  const openChat = (id: string | null, runId?: string) => {
+  const openChat = (id: string | null, runId?: string, pilotApprovalId?: string) => {
     closePanel();
     if (id) attention.readChat(id);
     if (id && moment?.chatId === id) dismiss();
     const desktop = sparkDesktop();
-    if (desktop) desktop.island.openChat(id, runId);
+    if (desktop) desktop.island.openChat(id, runId, pilotApprovalId);
     else window.open('/', '_blank', 'noopener');
   };
 
@@ -216,9 +221,9 @@ export function IslandApp() {
     setFocusSignal((value) => value + 1);
   };
 
-  const replyTo = (chat: FollowUp) => {
+  const replyTo = (chat: FollowUp, by: PanelOpener = 'user') => {
     setFollowUp({ id: chat.id, title: chat.title });
-    openPanel('quick');
+    openPanel('quick', by);
   };
 
   const command = (action: IslandAction) => {
@@ -257,14 +262,14 @@ export function IslandApp() {
     focusable: (panel !== null && opener === 'user') || (focusSignal > 0 && view.kind === 'card'),
     coreRects: () => coreRects(islandRef.current),
     blobRects: () => lineRects(islandRef.current),
-    peek: resting,
+    peek: resting || compact,
     strip: view.kind === 'now',
     hovered: hover,
     onHover,
     onCommand: command,
     onBlur: () => {
       if (!sparkDesktop() || islandRef.current?.querySelector(CAPTURING)) return;
-      if (panel) closePanel();
+      if (panel && !compact) closePanel();
       if (selfOpened !== null && review === selfOpened) setReview(null);
       setFocusSignal(0);
     },
@@ -334,14 +339,22 @@ export function IslandApp() {
   };
   const askSession = useAskSession();
   const speechIsland = useSpeechIsland({
+    pilotBusy: () => setNote({ title: 'Pilot is busy', sub: 'Finish or dismiss Pilot first.' }),
+    compact: () => setOpener('voice'),
     chatsLoaded: data.loaded,
     chats: data.chats,
     projects: data.projects,
     panel,
-    openPanel,
-    replyTo,
+    openPanel: (next, by) =>
+      openPanel(
+        next,
+        !panel || compact || opener === 'hover' || opener === 'answer' ? 'voice' : by,
+      ),
+    replyTo: (chat) => replyTo(chat, !panel || compact ? 'voice' : 'user'),
     openChat,
   });
+
+  if (compact && !speechIsland.active) setPanel(null);
 
   const backFromDrop = () => {
     if (beforeDrop.current) openPanel(beforeDrop.current);
@@ -389,7 +402,8 @@ export function IslandApp() {
   useEffect(() => {
     settleHover.current = (inside: boolean) => {
       if (inside) {
-        if (grab.phase === 'idle' && hoverOpensHome(view, hoverLine)) openPanel('home', 'hover');
+        if (!speechIsland.pilot.active && grab.phase === 'idle' && hoverOpensHome(view, hoverLine))
+          openPanel('home', 'hover');
         return;
       }
       if (panel && opener === 'hover') closePanel();
@@ -406,13 +420,15 @@ export function IslandApp() {
       <SpeechSeedContext.Provider value={speechIsland.seeds}>
         <IslandShell
           islandRef={islandRef}
+          compactVoice={compact}
+          voiceAnswer={opener === 'answer'}
           speech={speechIsland.screen}
           compose={{ attachments, adder, added, note: dropNote }}
           drop={{ grab, note: dropNote, replyingTo: followUp?.title ?? null, sceneRef }}
           view={view}
           geometry={geometry}
           size={size}
-          mood={mood}
+          mood={compact ? 'working' : mood}
           reduced={reduced}
           wave={wave}
           hover={hover}
@@ -441,6 +457,7 @@ export function IslandApp() {
             sound,
             onSettings: settingsReady ? () => openSettings('island') : null,
             onOpenSpark: () => openChat(null),
+            onHistory: askInbox.conversationId ? () => openChat(askInbox.conversationId) : null,
           }}
           counts={{
             waiting: fresh.length,
@@ -464,7 +481,8 @@ export function IslandApp() {
           onReview={(card) => reviewCard(card.chat.id)}
           onReviewChat={reviewCard}
           onScout={() => {
-            if (panel) closePanel();
+            if (compact) setOpener(speechIsland.voiceOpener);
+            else if (panel) closePanel();
             else openPanel('home');
           }}
           onSent={(_id, title) => {

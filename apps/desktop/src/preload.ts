@@ -44,6 +44,11 @@ const macOnly = {
       listen(IPC.macControlIndicatorChanged, callback),
   },
   speech: {
+    screen: (request: unknown) => ipcRenderer.invoke(IPC.voiceScreen, request),
+    pilotPreview: (preview: string) => ipcRenderer.invoke(IPC.voicePilotSearch, { preview }),
+    pilotSearch: (content: string | null) => ipcRenderer.invoke(IPC.voicePilotSearch, content),
+    vision: (action: unknown) => ipcRenderer.invoke(IPC.voiceVision, action),
+    enroll: (step: unknown) => ipcRenderer.invoke(IPC.voiceEnroll, step),
     status: () => ipcRenderer.invoke(IPC.voiceStatus),
     turnOn: () => ipcRenderer.invoke(IPC.voiceTurnOn),
     turnOff: () => ipcRenderer.invoke(IPC.voiceTurnOff),
@@ -57,6 +62,7 @@ const macOnly = {
     stop: (id: string) => ipcRenderer.invoke(IPC.voiceStop, id),
     cancel: (id: string) => ipcRenderer.invoke(IPC.voiceCancel, id),
     speak: (text: string) => ipcRenderer.invoke(IPC.voiceSpeak, text),
+    follow: () => ipcRenderer.invoke(IPC.voiceFollow),
     hush: () => ipcRenderer.invoke(IPC.voiceHush),
     testPress: (file: string) => ipcRenderer.invoke(IPC.voiceTestPress, file),
     setPressTarget: (on: boolean) => ipcRenderer.invoke(IPC.voicePressTarget, on),
@@ -141,8 +147,8 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     pointerMoved: () => ipcRenderer.send(IPC.islandPointerMoved),
     setFocusable: (on: boolean) => ipcRenderer.send(IPC.islandFocusable, on),
     drag: (phase: DragPhase, x: number, y: number) => ipcRenderer.send(IPC.islandDrag, phase, x, y),
-    openChat: (id: string | null, runId?: string) =>
-      ipcRenderer.send(IPC.islandOpenChat, id, runId ?? null),
+    openChat: (id: string | null, runId?: string, pilotApprovalId?: string) =>
+      ipcRenderer.send(IPC.islandOpenChat, id, runId ?? null, pilotApprovalId),
     openSettings: (target: string) => ipcRenderer.send(IPC.islandOpenSettings, target),
     setRestSize: (size: { width: number; height: number } | null) =>
       ipcRenderer.send(IPC.islandRestSize, size),
@@ -246,11 +252,20 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     take();
     return listen(IPC.openSettings, take);
   },
-  onOpenChat: (callback: (id: string, runId: string | null) => void) => {
+  onOpenChat: (callback: (id: string, runId: string | null, pilotApprovalId?: string) => void) => {
     const take = () =>
       void ipcRenderer.invoke(IPC.pendingChat).then((pending: unknown) => {
-        const { id, runId } = (pending ?? {}) as { id?: unknown; runId?: unknown };
-        if (typeof id === 'string') callback(id, typeof runId === 'string' ? runId : null);
+        const { id, runId, pilotApprovalId } = (pending ?? {}) as {
+          id?: unknown;
+          runId?: unknown;
+          pilotApprovalId?: unknown;
+        };
+        if (typeof id === 'string')
+          callback(
+            id,
+            typeof runId === 'string' ? runId : null,
+            typeof pilotApprovalId === 'string' ? pilotApprovalId : undefined,
+          );
       });
     take();
     return listen(IPC.openChat, take);

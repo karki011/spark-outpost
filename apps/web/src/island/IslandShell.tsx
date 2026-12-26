@@ -1,3 +1,4 @@
+import { useSpeechSeeds } from '../voice/speech-seed.tsx';
 import {
   useCallback,
   useEffect,
@@ -29,6 +30,7 @@ interface ShellRefs {
   islandRef: RefObject<HTMLDivElement | null>;
 }
 
+const PEEK: IslandView = { kind: 'peek' };
 const KHINT_HEIGHT = 18;
 const PANEL_MIN_WIDTH = 320;
 const PANEL_SIDE_GAP = 16;
@@ -75,7 +77,31 @@ function viewKey(view: IslandView): string {
 const REST_AFTER_IDLE_MS = 10_000;
 
 export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRefs) {
-  const { view, geometry, size } = props;
+  const { geometry, size, compactVoice } = props;
+  const view: IslandView = compactVoice ? PEEK : props.view;
+  const { pilot, seed } = useSpeechSeeds();
+  const pilotShown = compactVoice
+    ? seed?.kind === 'pilot' || pilot?.active
+    : (props.view.kind === 'peek' || props.view.kind === 'now') && pilot?.active;
+  const waiting = pilotShown && pilot?.waiting;
+  const mood = waiting ? 'alert' : pilotShown && pilot?.active ? 'working' : props.mood;
+  const onScout = () => {
+    if (waiting && pilot?.conversationId && pilot.runId)
+      return props.onOpenChat(pilot.conversationId, pilot.runId, pilot.approvalId);
+    if (pilotShown && !compactVoice) return props.onTab('ask');
+    props.onScout();
+  };
+  const voiceLabel = pilotShown
+    ? waiting
+      ? 'Pilot needs you. Review in Spark'
+      : pilot?.draft
+        ? 'Show Pilot request'
+        : 'Show Pilot progress'
+    : compactVoice
+      ? props.speech?.state.listen
+        ? 'Listening. Show voice controls'
+        : 'Show voice request'
+      : undefined;
   const height = useIslandHeight();
   const scoutRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -88,7 +114,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const rest = restMetrics(size);
   const quiet = peeking;
   const top = bare || loose ? 0 : stripHeight(fit, quiet);
-  const out = props.hover || !restsQuietly(props.mood);
+  const out = props.hover || !!pilotShown || !restsQuietly(mood);
   const { docked } = geometry;
   const pose = peeking
     ? restPose({ docked, edge: top, tuck: rest.tuck, out, height, blob: rest.blob })
@@ -100,9 +126,12 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const room = Math.max(PANEL_MIN_WIDTH, viewport - PANEL_SIDE_GAP);
   const width = bare
     ? rest.blob
-    : Math.min(props.assistantId ? 460 : viewWidth(view, notchSpan, screenWidth), room);
+    : Math.min(
+        props.assistantId || props.voiceAnswer ? 460 : viewWidth(view, notchSpan, screenWidth),
+        room,
+      );
   const quickKeys = useQuickKeys();
-  const hint = !props.assistantId && keyHint(view, quickKeys);
+  const hint = !props.assistantId && !props.voiceAnswer && keyHint(view, quickKeys);
   const scout = scoutSpot(view, width, top, rest, docked, out, height);
   const setTarget = useIslandShape(
     islandRef,
@@ -114,7 +143,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const threadTop = rest.blob * SCOUT_FEET;
   const lineTop = Math.max(restLineTop(flat, rowTop) - (pose?.y ?? 0), threadTop + THREAD);
   const hanging = peeking && props.calendarLine !== null;
-  const wings = wingsFor(props, quickKeys);
+  const wings = wingsFor({ ...props, view }, quickKeys);
   const resting = (quiet || view.kind === 'now') && !props.hover;
   const hidden = usePageHidden();
   const idle = useIdleAfter(REST_AFTER_IDLE_MS);
@@ -129,7 +158,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
     if (!node) return;
     return () => {
       if (viewRef.current === node) viewRef.current = null;
-      if (!reducedRef.current && node.dataset.panel) leaveAsGhost(node);
+      if (!node.hidden && !reducedRef.current && node.dataset.panel) leaveAsGhost(node);
     };
   }, []);
 
@@ -173,7 +202,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
       data-hidden={hidden || undefined}
     >
       <div className="sr-only" aria-live="polite">
-        {props.announcement}
+        {voiceLabel ?? props.announcement}
       </div>
       <div
         ref={islandRef}
@@ -181,6 +210,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
         role="region"
         aria-label="Spark Island"
         data-view={view.kind}
+        data-voice={compactVoice ? (props.speech?.state.listen?.phase ?? 'request') : undefined}
         style={
           {
             '--top': `${top}px`,
@@ -201,12 +231,13 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
               <span className="isl-wr">{wings.right}</span>
             </div>
           </div>
-          {!quiet && (
+          {(!quiet || compactVoice) && (
             <div
               ref={attachView}
-              key={viewKey(view)}
+              hidden={compactVoice}
+              key={viewKey(props.view)}
               className="isl-view"
-              data-panel={view.kind === 'panel' ? view.panel : undefined}
+              data-panel={props.view.kind === 'panel' ? props.view.panel : undefined}
               data-drop={props.drop.grab.phase !== 'idle' || undefined}
               style={{ width, marginLeft: -width / 2 }}
             >
@@ -228,19 +259,28 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
         >
           {peeking && (
             <ScoutMarks
-              asking={props.asking}
+              asking={waiting ? 0 : props.asking}
               setAside={props.setAside}
               recording={props.strip.recordingId !== null}
               hidden={Math.max(0, top - (pose?.y ?? 0))}
             />
           )}
-          <span className="isl-glow" data-mood={props.mood ?? 'idle'} aria-hidden="true" />
-          <BlobScout mood={props.mood} size={30} lookAtPointer={quiet} />
+          {waiting && (
+            <span className="isl-pbadge" aria-hidden="true">
+              !
+            </span>
+          )}
+          <span className="isl-glow" data-mood={mood ?? 'idle'} aria-hidden="true" />
+          <BlobScout mood={mood} size={30} lookAtPointer={quiet} />
           <button
             type="button"
             className="isl-scout-btn"
-            aria-label={scoutLabel(props.asking, props.setAside, props.strip.recordingId !== null)}
-            onClick={props.onScout}
+            title={voiceLabel}
+            aria-label={
+              voiceLabel ??
+              scoutLabel(props.asking, props.setAside, props.strip.recordingId !== null)
+            }
+            onClick={onScout}
           />
           {hanging && (
             <span

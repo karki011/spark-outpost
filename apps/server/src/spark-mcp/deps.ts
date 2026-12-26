@@ -1,3 +1,4 @@
+import type { PilotRoute } from '../companion/pilot-routing.ts';
 import type { AgentRuntime } from '../agents/acp/spark-tools.ts';
 import type { BrowserHost } from '../browser/host-client.ts';
 import type { AgentCalendarHosts } from '../calendar/agent/access.ts';
@@ -61,6 +62,8 @@ export interface SparkScope {
   runId: string | null;
   readOnly?: boolean;
   assistant?: boolean;
+  pilot?: boolean;
+  pilotRoute?: PilotRoute | undefined;
   customAgent?: boolean;
   testRun?: boolean;
   reviewRun?: boolean;

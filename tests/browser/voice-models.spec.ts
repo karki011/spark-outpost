@@ -192,6 +192,8 @@ test('the island shows the words as they are heard, then matches only the final 
   const listen = await press(page);
   await emitVoice(page, { kind: 'speech', id: listen.id });
   await emitVoice(page, { kind: 'partial', id: listen.id, text: 'who knees' });
+  await expect(island).toHaveAttribute('data-view', 'peek');
+  await island.getByRole('button', { name: 'Listening. Show voice controls' }).click();
   const live = island.getByTestId('speech-live');
   await expect(live).toHaveText('who knees');
   await expect(live).toHaveAttribute('aria-hidden', 'true');
@@ -202,4 +204,17 @@ test('the island shows the words as they are heard, then matches only the final 
   await emitVoice(page, { kind: 'final', id: listen.id, text: 'Who needs me?', reason: 'paused' });
   await expect(live).toHaveCount(0);
   await expect(island.getByRole('textbox', { name: 'Ask Spark' })).toHaveValue('Who needs me');
+});
+
+test('a denied microphone says so and opens Microphone settings', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { listenError: 'mic_denied' });
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  await emitVoice(page, { kind: 'press' });
+  await island.getByRole('button', { name: 'Show voice request' }).click();
+  await expect(island.getByText('Spark can’t use the microphone.')).toBeVisible();
+  await island.getByRole('button', { name: 'Open Microphone settings' }).click();
+  expect((await voiceCalls(page)).at(-1)).toEqual({ op: 'openSettings', args: ['microphone'] });
 });

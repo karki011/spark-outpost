@@ -4,9 +4,11 @@ import {
   assistantIdentityPatchSchema,
   assistantSettingsSchema,
   homeHandoffRequestSchema,
+  pilotRequestSchema,
   type IslandRequests,
 } from '@spark-outpost/contracts';
 import { AssistantUnavailableError, ensureAssistantChat } from '../companion/assistant.ts';
+import { startPilot } from '../companion/pilot.ts';
 import { listAssistantEvents } from '../companion/assistant-events.ts';
 import { listAssistantHistory } from '../companion/assistant-history.ts';
 import {
@@ -32,6 +34,8 @@ export interface CompanionRouteDeps {
   secrets: SecretStore;
   endpoints: ApiEndpoints;
   chatFolders?: string | undefined;
+  fixedRunProvider?: string | undefined;
+  pilotMac?: boolean;
 }
 
 export function companionRoutes(deps: CompanionRouteDeps): Router {
@@ -76,6 +80,13 @@ export function companionRoutes(deps: CompanionRouteDeps): Router {
     await answer(res, async () => ({
       conversationId: await ensureAssistantChat(deps.db, deps.workspaceId),
     }));
+  });
+
+  router.post('/spark-assistant/pilot', async (req, res) => {
+    const input = parseBody(pilotRequestSchema, req);
+    const cancel = new AbortController();
+    res.once('close', () => cancel.abort());
+    await answer(res, () => startPilot({ ...deps, jev }, input, cancel.signal));
   });
 
   router.get('/spark-assistant/settings', async (_req, res) => {

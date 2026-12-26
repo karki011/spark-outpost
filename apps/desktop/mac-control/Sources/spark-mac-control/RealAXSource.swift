@@ -27,6 +27,16 @@ struct RealAXSource: AXSource {
         copy(name(of: attribute), of: element) as? String
     }
 
+    func displayedSize(of element: AXHandle) -> String? {
+        var size = CGSize.zero
+        guard let value = copy(kAXSizeAttribute, of: element),
+              CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(value as! AXValue, .cgSize, &size),
+              size.width.isFinite, size.height.isFinite,
+              size.width > 0, size.height > 0 else { return nil }
+        return String(format: "%.1f × %.1f pt", size.width, size.height)
+    }
+
     func valueText(of element: AXHandle) -> String? {
         guard let value = copy(kAXValueAttribute, of: element) else { return nil }
         let typeId = CFGetTypeID(value)
@@ -37,7 +47,12 @@ struct RealAXSource: AXSource {
     }
 
     func flag(_ attribute: FlagAttribute, of element: AXHandle) -> Bool? {
-        let name = attribute == .enabled ? kAXEnabledAttribute : kAXFocusedAttribute
+        let name: String
+        switch attribute {
+        case .enabled: name = kAXEnabledAttribute
+        case .focused: name = kAXFocusedAttribute
+        case .selected: name = kAXSelectedAttribute
+        }
         return copy(name, of: element) as? Bool
     }
 
@@ -75,6 +90,18 @@ struct RealAXSource: AXSource {
         let result = AXUIElementPerformAction(element.element, action as CFString)
         guard result == .success else {
             throw AXFailure("\(action) failed (AX error \(result.rawValue))")
+        }
+    }
+
+    func insertText(_ value: String, of element: AXHandle) throws {
+        let attribute = kAXSelectedTextAttribute as CFString
+        var settable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(element.element, attribute, &settable) == .success,
+              settable.boolValue, valueText(of: element) == "" else {
+            throw AXFailure("This editor is not empty or cannot accept a draft.")
+        }
+        guard AXUIElementSetAttributeValue(element.element, attribute, value as CFString) == .success else {
+            throw AXFailure("Draft insertion was not confirmed. Check the editor before retrying.")
         }
     }
 

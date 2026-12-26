@@ -18,7 +18,7 @@ public enum TextAttribute: CaseIterable {
 }
 
 public enum FlagAttribute {
-    case enabled, focused
+    case enabled, focused, selected
 }
 
 public enum ElementAttribute {
@@ -43,6 +43,7 @@ public protocol AXSource {
 
     func application(pid: Int32) -> Element
     func text(_ attribute: TextAttribute, of element: Element) -> String?
+    func displayedSize(of element: Element) -> String?
     func valueText(of element: Element) -> String?
     func flag(_ attribute: FlagAttribute, of element: Element) -> Bool?
     func element(_ attribute: ElementAttribute, of element: Element) -> Element?
@@ -51,7 +52,17 @@ public protocol AXSource {
     func isAlive(_ element: Element) -> Bool
     func numberValue(of element: Element) -> Double?
     func perform(_ action: String, on element: Element) throws
+    func insertText(_ value: String, of element: Element) throws
     func setNumberValue(_ value: Double, of element: Element) throws
+}
+
+public extension AXSource {
+    func isSelected(_ element: Element, identity: Identity, value: String?) -> Bool {
+        guard !identity.isSecure, ["AXRow", "AXTab", "AXRadioButton", "AXListItem"].contains(identity.role)
+        else { return false }
+        if let selected = flag(.selected, of: element) { return selected }
+        return identity.role == "AXRadioButton" && (value == "1" || value == "true")
+    }
 }
 
 public enum KeyCode: UInt16 {
@@ -63,7 +74,7 @@ public protocol SystemSource {
     func isTrusted() -> Bool
     func promptForTrust() -> Bool
     func status() -> SessionStatus
-    func runningApps() -> [RunningApp]
+    func runningApps(matching: AppLookup?) -> [RunningApp]
     func isRunning(pid: Int32) -> Bool
     func open(bundleId: String) -> Int32?
     func postKey(_ key: KeyCode, toPid pid: Int32)

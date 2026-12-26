@@ -24,7 +24,7 @@ export async function clearPage(
   page: PageFacts,
   auditCleared = true,
 ): Promise<Cleared> {
-  if (page.place === 'local') {
+  if (page.place === 'local' && !context.scope.pilot) {
     if (auditCleared) {
       auditBrowser(context, {
         tool,
@@ -49,7 +49,7 @@ export async function clearPage(
       tool,
       action: what,
       page: page.url,
-      place: 'external',
+      place: page.place,
       decision: clearance.decision,
       ...(clearance.approvalId ? { detail: { approvalId: clearance.approvalId } } : {}),
     });

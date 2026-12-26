@@ -7,6 +7,14 @@ export function siteByline(
   agent: string,
   secretFiles: readonly string[] | undefined,
 ): string | null {
+  if (
+    (action.action === 'read_page' ||
+      action.action === 'open_page' ||
+      action.action === 'act_page') &&
+    action.pilot &&
+    !secretFiles
+  )
+    return `${agent} wants to use Spark’s Work browser for this Pilot request.`;
   if (action.action === 'read_page') return `${agent} wants to read a page in the browser.`;
   if (action.action === 'browser_sign_in') {
     return `${agent} asks Spark to sign in on a page in the browser.`;
@@ -48,6 +56,8 @@ export function siteNote(
   if (secretFiles) {
     return 'The site receives the value. This is allowed one time only; the card never shows the value.';
   }
+  if (action.pilot)
+    return 'This allows one step only. Your Work browser may be signed in, so actions can affect your account.';
   if (action.action === 'read_page') {
     return `The site is outside your camps. ${UNTRUSTED} Allowing covers this site for the rest of this chat.`;
   }

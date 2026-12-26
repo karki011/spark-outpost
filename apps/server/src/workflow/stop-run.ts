@@ -1,3 +1,4 @@
+import { expirePendingApprovals } from '../persistence/approvals.ts';
 import { isTerminalRunStatus, type Run } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import { missUnsentOnStop } from '../persistence/member-messages.ts';
@@ -20,6 +21,7 @@ export async function stopRun(db: Db, runId: string): Promise<StopResult | null>
   await withTransaction(db, async (client) => {
     await lockTopRun(client, runId);
     await requestCancel(client, runId);
+    if (before.pilot) await expirePendingApprovals(client, runId, 'stop', 'cancelled');
     await missUnsentOnStop(client, runId);
   });
   await stopTurnTerminals(db, runId);

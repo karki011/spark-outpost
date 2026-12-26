@@ -26,6 +26,19 @@ const PREFS: SparkSessionPrefs = {
 const SPARK = { name: 'spark', browser: false };
 
 describe('sparkInstructions', () => {
+  it('keeps standing instructions without directing Pilot to chat tools or delegation', () => {
+    const prefs = { ...PREFS, agentInstructions: 'Use metric units.' };
+    const hint = { ...SPARK, pilot: true };
+    const claude = withClaudeSpark(null, prefs, true, hint);
+    const codex = withCodexSpark(null, prefs, hint);
+    expect(claude?.agentTool).toBe(false);
+    for (const text of [claude?.appendPrompt, codex?.developerInstructions]) {
+      expect(text).toContain('Never delegate');
+      expect(text).toContain('Use metric units.');
+      expect(text).not.toMatch(/spark_guide|spark_docs|sub-agent|spark_browser/);
+    }
+  });
+
   it('points Spark questions at the spark tools without naming the removed crew or Jev picks', () => {
     const text = sparkInstructions(PREFS, true, true);
     expect(text).toContain('chats, runs, plans, files changed');

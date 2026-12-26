@@ -50,8 +50,17 @@ const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
   WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
   ORDER BY r.created_at DESC LIMIT 1)`;
 
+const NEW_VOICE_TOPIC = `q.origin = 'voice' AND EXISTS (
+  SELECT 1 FROM profiles p WHERE p.assistant_conversation_id = q.conversation_id
+    AND q.created_at > p.assistant_history_from
+    AND NOT EXISTS (
+      SELECT 1 FROM runs r WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
+        AND r.created_at >= p.assistant_history_from
+    )
+)`;
+
 export const GOES_NEXT = `(NOT ${PAUSED_BY_STOP}
-  AND ((${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP})))`;
+  AND ((${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP}) OR (${NEW_VOICE_TOPIC})))`;
 
 export async function nextInQueue(db: Queryable, conversationId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>(

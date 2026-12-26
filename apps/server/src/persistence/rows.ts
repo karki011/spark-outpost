@@ -61,6 +61,7 @@ export interface RunRow {
   conversation_id: string;
   user_message_id: string | null;
   provider: string;
+  voice_pilot?: boolean;
   source?: string | null;
   queued_plan_change?: boolean;
   route?: unknown;
@@ -209,6 +210,7 @@ export function toRun(row: RunRow): Run {
     ...(row.status === 'queued' && row.usage_wait_until
       ? { usageWaitUntil: row.usage_wait_until.toISOString() }
       : {}),
+    ...(row.voice_pilot ? { pilot: true } : {}),
     ...(row.source === 'agent_cycle' ? { agentCycle: true } : {}),
     ...(row.source === 'pr_follow_up' ? { prFollowUp: true } : {}),
     ...(row.source === 'workflow' ? { workflowStarted: true } : {}),

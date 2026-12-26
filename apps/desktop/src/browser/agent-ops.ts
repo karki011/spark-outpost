@@ -85,11 +85,27 @@ function listTabs(panes: BrowserPanes, request: Request<'tabs'>): { tabs: Browse
   };
 }
 
+function pilotTab(tab: PaneTab, request: Request<'read' | 'act' | 'page'>) {
+  if (request.chatId !== request.runId) return;
+  if (
+    !request.tab ||
+    tab.owner !== 'agent' ||
+    tab.pinned ||
+    tab.kept ||
+    tab.runId !== request.runId
+  )
+    throw new BrowserOpError('not_allowed', 'Pilot can only use a tab from this request.');
+  if (request.op !== 'page' && request.pilotUrl !== tab.currentUrl())
+    throw new BrowserOpError('page_changed', 'The page changed after approval.');
+}
+
 async function read(panes: BrowserPanes, request: Request<'read'>) {
   const tab = targetTab(panes, request.chatId, request.tab);
   return panes.whileDriving(tab, async () => {
     const { cdp } = await tab.wake();
+    pilotTab(tab, request);
     const page = await readPage(cdp, tab.refs, request, tab.filled);
+    pilotTab(tab, request);
     return { ...tabFacts(tab), mode: request.mode, ...page };
   });
 }
@@ -164,6 +180,7 @@ const MOVED = 'The element changed since it was checked, so nothing was done. Re
 
 async function page(panes: BrowserPanes, request: Request<'page'>, signal: AbortSignal) {
   const tab = targetTab(panes, request.chatId, request.tab);
+  pilotTab(tab, request);
   if (request.settle) {
     const { cdp } = await tab.wake();
     await pageSettles(cdp, SIGN_IN_TIMING, signal);
@@ -197,6 +214,17 @@ async function act(panes: BrowserPanes, request: Request<'act'>, signal: AbortSi
     const moved = request.epoch !== undefined && request.epoch !== tab.refs.epoch;
     if (moved || (request.node !== undefined && request.node !== node)) {
       throw new BrowserOpError('page_changed', MOVED);
+    }
+    pilotTab(tab, request);
+    if (request.chatId === request.runId && action === 'click') {
+      const now = node === null ? null : await describeTarget(cdp, node, tab.filled);
+      if (
+        !now ||
+        now.sensitive ||
+        now.role !== request.pilotTarget?.role ||
+        now.name !== request.pilotTarget.name
+      )
+        throw new BrowserOpError('page_changed', MOVED);
     }
     const target = await actOnPage(
       cdp,
@@ -262,6 +290,10 @@ async function releaseHandoff(tab: PaneTab): Promise<number> {
 
 async function endRun(panes: BrowserPanes, request: Request<'end_run'>) {
   if (!request.runId) return {};
+  if (request.chatId === request.runId) {
+    panes.forget(request.chatId);
+    return {};
+  }
   const held = panes.tabsOf(request.chatId).filter((tab) => tab.handoffRun === request.runId);
   for (const tab of held) await releaseHandoff(tab).catch(() => 0);
   panes.stopDriving(request.chatId, request.runId);
@@ -274,6 +306,20 @@ export async function runBrowserOp(
   signal: AbortSignal,
 ): Promise<unknown> {
   try {
+    if (request.chatId === request.runId && request.op !== 'end_run') {
+      signal.throwIfAborted();
+      const allowed =
+        request.op === 'page' ||
+        request.op === 'read' ||
+        (request.op === 'open' &&
+          !request.tab &&
+          /^https?:\/\//i.test(request.url) &&
+          !/[?#]/.test(request.url)) ||
+        (request.op === 'act' &&
+          (request.action === 'scroll' ||
+            (request.action === 'click' && request.node && request.epoch !== undefined)));
+      if (!allowed) throw new BrowserOpError('not_allowed', 'This action is unavailable in Pilot.');
+    }
     if (request.op === 'open') return await open(panes, request, signal);
     if (request.op === 'tabs') return listTabs(panes, request);
     if (request.op === 'read') return await read(panes, request);

@@ -1,3 +1,7 @@
+import { createLocalPilotSearch } from './pilot-search.ts';
+import { createScreen, macControlEnabled } from './screen.ts';
+import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
+import { createElevenLabs } from './eleven.ts';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -9,20 +13,24 @@ import {
   powerMonitor,
   shell,
   systemPreferences,
+  safeStorage,
   webContents,
   type IpcMainInvokeEvent,
 } from 'electron';
 import {
+  parsePilotSearch,
   VOICE_ACCESSIBILITY_SETTINGS_URL,
   VOICE_INPUT_MONITORING_SETTINGS_URL,
   VOICE_KEYBOARD_SETTINGS_URL,
   VOICE_MICROPHONE_SETTINGS_URL,
   VOICE_MODELS,
   VOICE_SILERO,
+  wakeNameSchema,
   voiceShortcutModeSchema,
   type VoiceEvent,
   type VoiceListenResult,
   type VoiceMicPermission,
+  type ScreenResult,
   type VoiceStatus,
 } from '@spark-outpost/contracts';
 import { IPC } from '../ipc-channels.ts';
@@ -36,6 +44,9 @@ import { createVoice, type SettingsPatch } from './voice.ts';
 import { loadVoiceSettings, saveVoiceSettings, voiceSettingsFile } from './voice-settings.ts';
 
 export interface VoiceHostOptions {
+  origin: string;
+  apiToken: string;
+  macPath: string;
   helperPath: string;
   modelsDir: string;
   userData: string;
@@ -49,11 +60,16 @@ export interface VoiceHostOptions {
 
 export interface VoiceHost {
   meetings: MeetingCapture;
+  syncIsland(): void;
   shortcut(): string | null;
   dispose(): void;
 }
 
 const INVOKE = [
+  IPC.voicePilotSearch,
+  IPC.voiceScreen,
+  IPC.voiceEnroll,
+  IPC.voiceVision,
   IPC.voiceStatus,
   IPC.voiceTurnOn,
   IPC.voiceTurnOff,
@@ -65,6 +81,7 @@ const INVOKE = [
   IPC.voiceStop,
   IPC.voiceCancel,
   IPC.voiceSpeak,
+  IPC.voiceFollow,
   IPC.voiceHush,
   IPC.voiceTestPress,
   IPC.voicePressTarget,
@@ -94,8 +111,25 @@ function patchFrom(value: unknown): SettingsPatch | null {
   if (!value || typeof value !== 'object') return null;
   const record = value as Record<string, unknown>;
   const patch: SettingsPatch = {};
+  for (const field of [
+    'verifySpeaker',
+    'screenAware',
+    'localVision',
+    'wakeWord',
+    'handsFree',
+    'conversation',
+    'meetingWake',
+    'jevRouting',
+    'elevenLabs',
+  ] as const) {
+    if (typeof record[field] === 'boolean') patch[field] = record[field];
+  }
+  if (typeof record.voiceId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(record.voiceId))
+    patch.voiceId = record.voiceId;
   if (typeof record.speakAnswers === 'boolean') patch.speakAnswers = record.speakAnswers;
   if (typeof record.hold === 'boolean') patch.hold = record.hold;
+  const name = wakeNameSchema.nullable().safeParse(record.wakeName);
+  if (name.success) patch.wakeName = name.data;
   const mode = voiceShortcutModeSchema.safeParse(record.shortcutMode);
   if (mode.success) patch.shortcutMode = mode.data;
   return patch;
@@ -126,7 +160,21 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const pressTargets = new Set<number>();
   let capture: MeetingCapture | null = null;
   const watched = new WeakSet<Electron.WebContents>();
+  const provider = createElevenLabs(options.userData, safeStorage, fetch);
+  await provider.load();
+  const wakeFile = allowFileInput ? process.env.SPARK_WAKE_FILE : undefined;
+  const pids = () => new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)]);
+  const search = createLocalPilotSearch(
+    options.macPath,
+    (signal) => macControlEnabled(options, signal),
+    pids,
+  );
   const voice = createVoice({
+    voiceStorage: safeStorage,
+    ...(wakeFile ? { wakeFile } : {}),
+    islandAvailable: () => !!options.island(),
+    cloudConfigured: provider.configured,
+    renderSpeech: provider.render,
     helper,
     helperExists: () => fake || existsSync(options.helperPath),
     settings: await loadVoiceSettings(settingsPath),
@@ -135,7 +183,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
         .then(() => saveVoiceSettings(settingsPath, settings))
         .catch((error: Error) => options.log(`Could not save Voice settings: ${error.message}`));
     },
-    micStatus: fake ? () => 'granted' : micStatus,
+    micStatus: fake || wakeFile ? () => 'granted' : micStatus,
     askMic: () => systemPreferences.askForMediaAccess('microphone'),
     modelDir: path.join(options.userData, 'voice'),
     models: downloads.models,
@@ -151,11 +199,18 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     },
     unregister: (accelerator) => globalShortcut.unregister(accelerator),
     takenBy: options.takenBy,
-    sendTo: (owner, event: VoiceEvent) => {
+    sendTo: (owner, event: VoiceEvent, command) => {
       const target = webContents.fromId(owner);
+      if (target && target === options.island() && command) search.observe(event);
       if (target && !target.isDestroyed()) target.send(IPC.voiceEvent, event);
     },
-    sendIsland: (event) => options.island()?.send(IPC.voiceEvent, event),
+    sendIsland: (event) => {
+      const island = options.island();
+      if (!island || island.isDestroyed()) return;
+      if (event.kind === 'wake') watch(island);
+      search.observe(event);
+      island.send(IPC.voiceEvent, event);
+    },
     sendFocused: (event) => {
       const id = pressWindow(options.windows(), options.appActive(), (each) =>
         pressTargets.has(each),
@@ -182,7 +237,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const meetings = createMeetingCapture({
     helper,
     state: () => voice.meetingState(),
-    prepare: () => voice.prepareMeeting(),
+    prepare: () => {
+      closeScreen();
+      return voice.prepareMeeting();
+    },
     language: language(),
     log: options.log,
   });
@@ -191,9 +249,11 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const watch = (sender: Electron.WebContents) => {
     if (watched.has(sender)) return;
     watched.add(sender);
+    const owner = sender.id;
     const forget = () => {
-      pressTargets.delete(sender.id);
-      voice.dropOwner(sender.id);
+      if (sender === options.island()) search.clear();
+      pressTargets.delete(owner);
+      voice.dropOwner(owner);
     };
     sender.on('did-navigate', forget);
     sender.on('render-process-gone', forget);
@@ -223,12 +283,21 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   );
   ipcMain.handle(
     IPC.voiceTurnOff,
-    guard(() => voice.turnOff(), null),
+    guard(() => {
+      reset();
+      return voice.turnOff();
+    }, null),
   );
   ipcMain.handle(
     IPC.voiceUpdate,
-    guard((_event, patch) => {
+    guard(async (_event, patch) => {
+      if (patch && typeof patch === 'object' && 'apiKey' in patch) {
+        if (appLockGate.locked() || !(await provider.save(patch.apiKey).catch(() => false)))
+          return null;
+        voice.hush();
+      }
       const parsed = patchFrom(patch);
+      if (parsed?.screenAware === false || parsed?.localVision === false) reset(true);
       return parsed ? voice.update(parsed) : voice.status();
     }, null),
   );
@@ -263,6 +332,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     guard((event, text) => voice.speak(event.sender.id, text), null),
   );
   ipcMain.handle(
+    IPC.voiceFollow,
+    guard((event) => {
+      if (options.island()?.id === event.sender.id) voice.follow();
+    }, undefined),
+  );
+  ipcMain.handle(
     IPC.voiceHush,
     guard(() => voice.hush(), undefined),
   );
@@ -294,25 +369,131 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     }, undefined),
   );
 
-  const resume = () => void voice.resumeKeys();
-  const silence = () => voice.silence();
+  let download: AbortController | undefined;
+  const screen = createScreen(options, pids);
+  function closeScreen(keepSearch = false) {
+    if (!keepSearch) search.clear();
+    screen.clear();
+    options.island()?.send(IPC.voiceEvent, { kind: 'screenClosed' });
+  }
+  const reset = (keepSearch = false) => {
+    download?.abort();
+    closeScreen(keepSearch);
+  };
+  const blocked = () => screenLocked || asleep || appLockGate.locked();
+  ipcMain.handle(
+    IPC.voiceEnroll,
+    guard(async (event, step) => {
+      if (blocked() || event.sender.id === options.island()?.id) return false;
+      watch(event.sender);
+      if (step === 'cancel' || step === 'forget' || step === 'prepare')
+        return voice.enroll(step, event.sender.id);
+      if (step !== 0 && step !== 1 && step !== 2) return false;
+      const dir = allowFileInput && process.env.SPARK_ENROLL_DIR;
+      if (wakeFile && !dir) return false;
+      const file = dir ? path.join(dir, '0-' + step + '.wav') : undefined;
+      return voice.enroll(step, event.sender.id, file);
+    }, Promise.resolve(false)),
+  );
+  ipcMain.handle(
+    IPC.voiceVision,
+    guard(async (event, action) => {
+      if (blocked() || event.sender.id === options.island()?.id) return 'unavailable';
+      if (action === 'cancel') download?.abort();
+      if (action === 'download' && !download) {
+        download = new AbortController();
+        try {
+          await downloadLocalVision(download.signal);
+        } finally {
+          download = undefined;
+        }
+      }
+      return localVisionStatus();
+    }, Promise.resolve('unavailable')),
+  );
+  ipcMain.handle(IPC.voicePilotSearch, (event, content: unknown) => {
+    const ready = () =>
+      process.platform === 'darwin' &&
+      event.sender === options.island() &&
+      !event.sender.isDestroyed() &&
+      event.senderFrame === event.sender.mainFrame &&
+      options.trusted(event) &&
+      !blocked() &&
+      !meetings.recording() &&
+      voice.currentSettings().enabled;
+    if (!ready()) return { ok: false, message: 'Local action is unavailable.' };
+    if (content && typeof content === 'object' && 'preview' in content)
+      return typeof content.preview === 'string' ? search.context(content.preview) : null;
+    return search.run(content, ready).then((result) => {
+      if (result.ok && typeof content === 'string' && parsePilotSearch(content) && ready())
+        voice.follow(false);
+      return result;
+    });
+  });
+  ipcMain.handle(
+    IPC.voiceScreen,
+    guard(
+      async (event, request) => {
+        if (event.sender.id !== options.island()?.id || blocked() || meetings.recording())
+          return { error: 'unavailable' };
+        const settings = voice.currentSettings();
+        if (blocked() || !settings.enabled || !settings.screenAware)
+          return { error: 'unavailable' };
+        return screen.run(request, !!settings.localVision);
+      },
+      Promise.resolve<ScreenResult>({ error: 'unavailable' }),
+    ),
+  );
+  let screenLocked = powerMonitor.getSystemIdleState(1) === 'locked';
+  let asleep = false;
+  const reconcile = () => {
+    if (screenLocked || asleep || appLockGate.locked()) {
+      reset();
+      voice.silence();
+    } else void voice.resumeKeys();
+  };
+  const resume = () => {
+    asleep = false;
+    reconcile();
+  };
+  const silence = () => {
+    asleep = true;
+    reconcile();
+  };
+  const lock = () => {
+    screenLocked = true;
+    reconcile();
+  };
+  const unlock = () => {
+    screenLocked = false;
+    reconcile();
+  };
+  if (screenLocked) voice.silence();
   powerMonitor.on('resume', resume);
-  powerMonitor.on('lock-screen', silence);
+  powerMonitor.on('lock-screen', lock);
+  powerMonitor.on('unlock-screen', unlock);
   powerMonitor.on('suspend', silence);
   void voice.start();
 
-  const stopLockWatch = appLockGate.onLockedChange((locked) => {
-    if (locked) voice.silence();
-  });
+  const stopLockWatch = appLockGate.onLockedChange(reconcile);
   return {
     meetings,
+    syncIsland: () => {
+      if (!options.island()) {
+        screen.clear();
+        search.clear();
+      }
+      voice.syncIsland();
+    },
     shortcut: () => voice.shortcut(),
     dispose() {
       powerMonitor.off('resume', resume);
-      powerMonitor.off('lock-screen', silence);
+      powerMonitor.off('lock-screen', lock);
+      powerMonitor.off('unlock-screen', unlock);
       powerMonitor.off('suspend', silence);
       stopLockWatch();
       for (const channel of INVOKE) ipcMain.removeHandler(channel);
+      reset();
       voice.dispose();
     },
   };

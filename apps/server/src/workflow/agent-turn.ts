@@ -58,7 +58,7 @@ import { commandAllowlistFromRules } from '../agent-config/allow-rules.ts';
 import { fulfilled, together } from './together.ts';
 import { doBaseline, startTurnReads } from './turn-preflight.ts';
 import { withMoveNote } from './project-move.ts';
-import { ASSISTANT_PREAMBLE } from '../companion/assistant.ts';
+import { assistantPreamble, assistantScope } from '../companion/assistant.ts';
 import { startAssistantTurn, type AssistantTurn } from '../companion/assistant-turn.ts';
 import type { AssistantIdleCompaction } from '../companion/assistant-idle.ts';
 import type { BeforeExpiry } from '../compaction/before-expiry.ts';
@@ -318,16 +318,17 @@ export async function runAgentTurn(
       session,
     );
     auditSparkHandoff(audit, input, spark.teammate);
-    const preamble = input.assistant ? ASSISTANT_PREAMBLE : withMoveNote(input);
-    assistantTurn = input.assistant
-      ? await startAssistantTurn(
-          deps.db,
-          input.workspaceId,
-          lease.runId,
-          audit,
-          session?.target ?? null,
-        )
-      : null;
+    const preamble = input.assistant ? assistantPreamble(input) : withMoveNote(input);
+    assistantTurn =
+      input.assistant && !input.pilot
+        ? await startAssistantTurn(
+            deps.db,
+            input.workspaceId,
+            lease.runId,
+            audit,
+            session?.target ?? null,
+          )
+        : null;
     const turnPreamble = assistantTurn
       ? assistantTurn.note
       : turnNotes(options.secondPrompt ? null : input.chatAsk);
@@ -384,7 +385,7 @@ export async function runAgentTurn(
           workspaceId: input.workspaceId,
           conversationId: input.identity.threadId,
           runId: lease.runId,
-          ...(input.assistant ? { readOnly: true, assistant: true } : {}),
+          ...assistantScope(input),
           ...(input.provider === 'acp' ? { customAgent: true } : {}),
           ...(input.testRun ? { testRun: true } : {}),
           ...(input.reviewRun ? { reviewRun: true } : {}),

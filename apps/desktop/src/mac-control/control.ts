@@ -126,8 +126,8 @@ export function createMacControl(options: MacControlOptions): MacControl {
     refused: macAppRefusal(app, options.sparkPids()),
   });
 
-  const listApps = async (signal: AbortSignal) =>
-    (await helper.call({ op: 'apps' }, signal)).apps.map(toApp);
+  const listApps = async (signal: AbortSignal, lookup?: { pid: number } | { matching: string }) =>
+    (await helper.call({ op: 'apps', ...lookup }, signal)).apps.map(toApp);
 
   const tookOver = (status: MacStatus): boolean => {
     if (!controlled || lastActionAt === null) return false;
@@ -172,8 +172,21 @@ export function createMacControl(options: MacControlOptions): MacControl {
     return target;
   };
 
+  const requestedApp = async (
+    request: Extract<MacHostRequest, { op: 'act' | 'read' | 'target' }>,
+    signal: AbortSignal,
+  ) => {
+    const app = await allowedApp(request.pid, signal);
+    if (
+      request.runId === request.chatId &&
+      (!request.expectedBundleId || request.expectedBundleId !== app.bundleId)
+    )
+      throw opError('refused', 'Pilot needs the same app you approved. Read the app again.');
+    return app;
+  };
+
   const allowedApp = async (pid: number, signal: AbortSignal): Promise<MacApp> => {
-    const app = (await listApps(signal)).find((candidate) => candidate.pid === pid);
+    const app = (await listApps(signal, { pid })).find((candidate) => candidate.pid === pid);
     if (!app) throw opError('no_app', 'That app is no longer running. Call spark_mac_apps again.');
     if (app.refused) throw opError('refused', macRefusalLine(app.refused, app.name));
     return app;
@@ -192,7 +205,9 @@ export function createMacControl(options: MacControlOptions): MacControl {
     request: Extract<MacHostRequest, { op: 'resolve' }>,
     signal: AbortSignal,
   ) => {
-    const found = (await listApps(signal)).find((app) => sameApp(app, request.app));
+    const found = (await listApps(signal, { matching: request.app.trim() })).find((app) =>
+      sameApp(app, request.app),
+    );
     if (found) return { app: found };
     const named = refusedAppName(request.app);
     if (named) return { app: { ...closedApp(request.app), bundleId: null, refused: named } };
@@ -205,7 +220,7 @@ export function createMacControl(options: MacControlOptions): MacControl {
   const read = async (request: Extract<MacHostRequest, { op: 'read' }>, signal: AbortSignal) => {
     const run = runKey(request);
     await guard(run, signal);
-    const app = await allowedApp(request.pid, signal);
+    const app = await requestedApp(request, signal);
     checkOwned(request.chatId, request.ref);
     const found = await helper.call(
       {
@@ -240,7 +255,7 @@ export function createMacControl(options: MacControlOptions): MacControl {
     signal: AbortSignal,
   ) => {
     await guard(runKey(request), signal);
-    const app = await allowedApp(request.pid, signal);
+    const app = await requestedApp(request, signal);
     const found = await aimAt(request, app, signal);
     own(request.chatId, [found.ref]);
     return { app, target: sameTarget(found, request.pid) };
@@ -270,7 +285,7 @@ export function createMacControl(options: MacControlOptions): MacControl {
   const act = async (request: Extract<MacHostRequest, { op: 'act' }>, signal: AbortSignal) => {
     const run = runKey(request);
     await guard(run, signal);
-    const app = await allowedApp(request.pid, signal);
+    const app = await requestedApp(request, signal);
     checkOwned(request.chatId, request.ref);
     if (request.action === 'scroll') {
       await helper.call(
@@ -284,6 +299,23 @@ export function createMacControl(options: MacControlOptions): MacControl {
       );
     } else if (!request.ref || !request.expect) {
       throw opError('not_found', 'Pass a ref.');
+    } else if (request.action === 'draft') {
+      if (
+        !request.draft ||
+        request.draft.bundleId !== app.bundleId ||
+        request.runId !== request.chatId
+      )
+        throw opError('refused', 'A draft requires the approved Pilot app and request.');
+      await helper.call(
+        {
+          op: 'draft',
+          pid: request.pid,
+          ref: request.ref,
+          expect: request.expect,
+          ...request.draft,
+        },
+        signal,
+      );
     } else if (request.action === 'key') {
       await helper.call(
         {
@@ -317,6 +349,7 @@ export function createMacControl(options: MacControlOptions): MacControl {
   };
 
   const endRun = (request: Extract<MacHostRequest, { op: 'end_run' }>) => {
+    if (request.runId) chatRefs.delete(request.runId);
     const ending = [...active.values()]
       .filter((entry) =>
         request.runId === null ? entry.chatId === request.chatId : entry.run === request.runId,

@@ -65,6 +65,7 @@ export function sparkInstructions(
   subagents: boolean | null,
   sparkTools = false,
   browser = false,
+  pilot = false,
 ): string {
   const chat = prefs.chatPrompt?.trim();
   const custom = chat ? '' : prefs.agentInstructions?.trim();
@@ -81,17 +82,19 @@ export function sparkInstructions(
   const name = firstName(prefs.displayName);
   const lines = [
     HEADER,
-    subagents === null
-      ? TEAM_WITH_UNKNOWN_SUBAGENTS
-      : subagents
-        ? TEAM_WITH_SUBAGENTS
-        : TEAM_WITHOUT_SUBAGENTS,
+    pilot
+      ? 'Handle this single Pilot request directly. Never delegate.'
+      : subagents === null
+        ? TEAM_WITH_UNKNOWN_SUBAGENTS
+        : subagents
+          ? TEAM_WITH_SUBAGENTS
+          : TEAM_WITHOUT_SUBAGENTS,
     ...(name
       ? [`The user's name is ${name}; use it sparingly, not to open or close every reply.`]
       : []),
     TONE[prefs.personality],
-    ...(sparkTools ? [SPARK_TOOLS_LINE] : []),
-    ...(sparkTools && browser ? [SPARK_BROWSER_LINE] : []),
+    ...(!pilot && sparkTools ? [SPARK_TOOLS_LINE] : []),
+    ...(!pilot && sparkTools && browser ? [SPARK_BROWSER_LINE] : []),
   ];
   const base = lines.join('\n').slice(0, SPARK_INSTRUCTIONS_MAX_LENGTH);
   return standing ? `${base}\n\n${standing}` : base;
@@ -105,6 +108,7 @@ export interface SparkToolsHint {
   name: string;
   browser: boolean;
   prChecks?: boolean;
+  pilot?: boolean;
 }
 
 function withSparkServer(repo: ClaudeRepoOptions | null, sparkServer: string | null) {
@@ -134,7 +138,13 @@ export function withClaudeSpark(
   const allowed = withSparkServer(repo, spark?.name ?? null);
   if (!prefs) return allowed;
   const base = allowed ?? NO_CLAUDE_REPO;
-  const instructions = sparkInstructions(prefs, hasTools, spark !== null, spark?.browser);
+  const instructions = sparkInstructions(
+    prefs,
+    hasTools,
+    spark !== null,
+    spark?.browser,
+    spark?.pilot,
+  );
   const readDirs = sparkReadDirs(prefs);
   return {
     ...base,
@@ -142,7 +152,7 @@ export function withClaudeSpark(
       base.appendPrompt,
       spark?.prChecks ? joined(instructions, PR_CHECK_GUIDANCE) : instructions,
     ),
-    agentTool: hasTools,
+    agentTool: !spark?.pilot && hasTools,
     readDirs,
   };
 }
@@ -156,7 +166,7 @@ const NO_CODEX_REPO: CodexRepoOptions = {
 export function withCodexSpark(
   repo: CodexRepoOptions | null,
   prefs: SparkSessionPrefs | undefined,
-  spark: Pick<SparkToolsHint, 'browser'> | null = null,
+  spark: Pick<SparkToolsHint, 'browser' | 'pilot'> | null = null,
 ): CodexRepoOptions | null {
   if (!prefs) return repo;
   const base = repo ?? NO_CODEX_REPO;
@@ -164,7 +174,7 @@ export function withCodexSpark(
     ...base,
     developerInstructions: joined(
       base.developerInstructions,
-      sparkInstructions(prefs, null, spark !== null, spark?.browser),
+      sparkInstructions(prefs, null, spark !== null, spark?.browser, spark?.pilot),
     ),
   };
 }

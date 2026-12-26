@@ -2,9 +2,11 @@ import {
   SPARK_ACTION_KIND,
   type MacActAction,
   type MacApp,
+  type MacDraftAction,
   type MacPressAction,
   type MacUseAppAction,
 } from '@spark-outpost/contracts';
+import { expirePendingApprovals } from '../../../persistence/approvals.ts';
 import type { Queryable } from '../../../persistence/db.ts';
 import { actionFacts, actionPath } from '../../actions/action-policy.ts';
 import { actionRun, postCard, RESULT_WAIT_MS } from '../../actions/confirm.ts';
@@ -32,6 +34,7 @@ async function appsOfChat(
   conversationId: string,
   action: 'mac_use_app' | 'mac_act',
   statuses: readonly string[],
+  pilotId: string | null = null,
 ): Promise<string[]> {
   const { rows } = await db.query<{ bundle_id: string }>(
     `SELECT DISTINCT a.payload->'sparkAction'->>'bundleId' AS bundle_id
@@ -39,14 +42,19 @@ async function appsOfChat(
      WHERE r.conversation_id = $1 AND a.kind = $2
        AND a.payload->'sparkAction'->>'action' = $3
        AND a.status = ANY($4::text[])
+       AND (($5::uuid IS NULL AND NOT r.voice_pilot) OR (r.voice_pilot AND r.id = $5))
        AND (a.status = 'pending' OR a.decided_by = 'user')`,
-    [conversationId, SPARK_ACTION_KIND, action, statuses],
+    [conversationId, SPARK_ACTION_KIND, action, statuses, pilotId],
   );
   return rows.map((row) => row.bundle_id);
 }
 
-export function allowedApps(db: Queryable, conversationId: string): Promise<string[]> {
-  return appsOfChat(db, conversationId, 'mac_use_app', ['allowed']);
+export function allowedApps(
+  db: Queryable,
+  conversationId: string,
+  pilotId: string | null = null,
+): Promise<string[]> {
+  return appsOfChat(db, conversationId, 'mac_use_app', ['allowed'], pilotId);
 }
 
 function sameId(a: string, b: string): boolean {
@@ -64,18 +72,36 @@ async function onlyApp(db: Queryable, conversationId: string, app: MacApp): Prom
   }
 }
 
-async function waitFor(
+export async function waitFor(
   context: SparkToolContext,
-  action: MacUseAppAction | MacActAction | MacPressAction,
+  action: MacUseAppAction | MacActAction | MacPressAction | MacDraftAction,
   waitMs: number,
   requested: boolean,
 ): Promise<MacClearance> {
   const card = await postCard(context.deps.db, actionRun(context.scope), action, {
     path: 'confirm',
     requested,
+    ...(action.action === 'mac_use_app' && action.pilot
+      ? { confirmName: 'Allow for this request' }
+      : {}),
+    ...(action.action === 'mac_draft' ? { confirmName: 'Type draft' } : {}),
     observed: [],
   });
+  if (context.scope.pilot) {
+    const { rows } = await context.deps.db.query<{ remaining: number; stopped: boolean }>(
+      `SELECT (EXTRACT(EPOCH FROM created_at + interval '10 minutes' - now()) * 1000)::integer AS remaining, cancel_requested_at IS NOT NULL OR finished_at IS NOT NULL AS stopped
+       FROM runs WHERE id = $1 AND voice_pilot`,
+      [context.scope.runId],
+    );
+    if (rows[0]?.stopped) {
+      await expirePendingApprovals(context.deps.db, context.scope.runId!, 'stop', 'cancelled');
+      throw new MacToolError('cancelled', 'Pilot has stopped.');
+    }
+    waitMs = Math.min(waitMs, rows[0]?.remaining ?? 0);
+  }
   const outcome = await cardDecision(context, card.id, waitMs);
+  if (context.scope.pilot && outcome === 'pending' && !context.signal?.aborted)
+    context.scope.actions?.onTimeout?.();
   if (outcome === 'allowed')
     return { cleared: true, decision: 'user_allowed', approvalId: card.id };
   return {
@@ -96,16 +122,67 @@ export async function clearMacApp(
 ): Promise<MacClearance> {
   const conversationId = context.scope.conversationId!;
   const bundleId = app.bundleId ?? app.name;
-  const allowed = await allowedApps(context.deps.db, conversationId);
+  const pilotId = context.scope.pilot ? context.scope.runId : null;
+  if (pilotId && !app.bundleId) throw new MacToolError('refused', 'Pilot needs an identified app.');
+  const allowed = await allowedApps(context.deps.db, conversationId, pilotId);
   if (allowed.some((id) => sameId(id, bundleId)))
     return { cleared: true, decision: 'allowed_earlier' };
-  await onlyApp(context.deps.db, conversationId, app);
   if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
-  return waitFor(
-    context,
-    { action: 'mac_use_app', app: app.name, bundleId, first: first.slice(0, 300) },
-    RESULT_WAIT_MS,
-    false,
+  if (pilotId) {
+    const claimed = await context.deps.db.query(
+      `UPDATE runs SET pilot_app = $2 WHERE id = $1 AND voice_pilot AND pilot_app IS NULL
+         AND cancel_requested_at IS NULL AND finished_at IS NULL`,
+      [pilotId, bundleId],
+    );
+    if (!claimed.rowCount)
+      throw new MacToolError(
+        'refused',
+        'Wait for the current app approval before asking for another app.',
+      );
+  } else await onlyApp(context.deps.db, conversationId, app);
+  try {
+    if (pilotId) {
+      const pending = await appsOfChat(
+        context.deps.db,
+        conversationId,
+        'mac_use_app',
+        ['pending'],
+        pilotId,
+      );
+      if (pending.length)
+        throw new MacToolError(
+          'refused',
+          'Wait for the current app approval before asking for another app.',
+        );
+      const current = await allowedApps(context.deps.db, conversationId, pilotId);
+      if (current.some((id) => sameId(id, bundleId))) {
+        return { cleared: true, decision: 'allowed_earlier' };
+      }
+    }
+    return await waitFor(
+      context,
+      {
+        action: 'mac_use_app',
+        app: app.name,
+        bundleId,
+        first: first.slice(0, 300),
+        ...(pilotId ? { pilot: true } : {}),
+        ...(pilotId && context.scope.pilotRoute && context.scope.pilotRoute.intent !== 'other'
+          ? { pilotIntent: context.scope.pilotRoute.intent }
+          : {}),
+      },
+      pilotId ? context.scope.actions!.timeoutMs : RESULT_WAIT_MS,
+      false,
+    );
+  } finally {
+    if (pilotId) await releaseApp(context.deps.db, pilotId, bundleId);
+  }
+}
+
+async function releaseApp(db: Queryable, pilotId: string, bundleId: string): Promise<void> {
+  await db.query(
+    'UPDATE runs SET pilot_app = NULL WHERE id = $1 AND voice_pilot AND pilot_app = $2',
+    [pilotId, bundleId],
   );
 }
 
@@ -117,6 +194,7 @@ export async function clearMacAct(
   const { scope, deps } = context;
   const bundleId = app.bundleId ?? app.name;
   if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
+  if (scope.pilot) return { cleared: true, decision: 'allowed_earlier' };
   const facts = await actionFacts(deps.db, scope.runId!, 'mac_act');
   if (actionPath(facts) === 'perform') return { cleared: true, decision: 'mode' };
   const allowed = await appsOfChat(deps.db, scope.conversationId!, 'mac_act', ['allowed']);
@@ -139,6 +217,7 @@ export async function clearMacPress(
   if (!canAsk(context)) throw new MacToolError('no_cards', NO_CARDS);
   const action: MacPressAction = {
     action: 'mac_press',
+    ...(context.scope.pilot ? { pilot: true } : {}),
     app: app.name,
     bundleId: app.bundleId ?? app.name,
     what: what.slice(0, 300),

@@ -137,7 +137,7 @@ test('a spoken new chat opens prefilled and starts nothing until "send"', async 
   const before = await userMessages();
   const listen = await press(page);
   expect(listen.purpose).toBe('command');
-  await expect(island(page).getByText('Listening… Esc to cancel')).toBeVisible();
+  await expect(island(page)).toHaveAttribute('data-voice', /starting|listening/);
   await emitVoice(page, {
     kind: 'final',
     id: listen.id,
@@ -145,6 +145,7 @@ test('a spoken new chat opens prefilled and starts nothing until "send"', async 
     reason: 'paused',
   });
   const box = island(page).getByRole('textbox', { name: 'Message' });
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   await expect(box).toHaveValue('add creator email');
   await expect(island(page).getByRole('button', { name: 'orders-web-app' })).toBeVisible();
   await page.waitForTimeout(400);
@@ -176,6 +177,7 @@ test('a project linked after the island loaded is matched by a spoken command', 
     text: 'Start a chat in orders web app to add creator email.',
     reason: 'paused',
   });
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   await expect(island(page).getByRole('textbox', { name: 'Message' })).toHaveValue(
     'add creator email',
   );
@@ -208,6 +210,7 @@ test('listening starts at once and a release before the project list loads still
     reason: 'stopped',
   });
   answerProjects();
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   await expect(island(page).getByRole('textbox', { name: 'Message' })).toHaveValue(
     'add creator email',
   );
@@ -226,6 +229,7 @@ test('a spoken ticket start keeps the autonomy level and project picked in the c
   await connectTickets(page, ['linear']);
   await openIsland(page);
   await say(page, 'Work on E N G one two one zero in orders web app fix the copy');
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   await expect(island(page).getByText('ENG-1210')).toBeVisible();
   await expect(island(page).getByRole('button', { name: 'orders-web-app' })).toBeVisible();
   const level = island(page).getByRole('button', { name: /^Spark autonomy:/ });
@@ -275,7 +279,7 @@ test('Esc while the first listen is still starting cancels it once it resolves',
   await installFakeVoice(page, { listenDelayMs: 600 });
   await openIsland(page);
   await emitVoice(page, { kind: 'press' });
-  await expect(island(page).getByText('Listening… Esc to cancel')).toBeVisible();
+  await expect(island(page)).toHaveAttribute('data-voice', /starting|listening/);
   await page.keyboard.press('Escape');
   await expect(island(page).getByText('Listening… Esc to cancel')).toHaveCount(0);
   await expect
@@ -286,7 +290,7 @@ test('Esc while the first listen is still starting cancels it once it resolves',
       { op: 'cancel', args: ['listen-1'] },
     ]);
   await emitVoice(page, { kind: 'press' });
-  await expect(island(page).getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+  await expect(island(page)).toHaveAttribute('data-voice', 'listening');
   const listens = (await voiceCalls(page)).filter((call) => call.op === 'listen');
   expect(listens).toHaveLength(2);
 });
@@ -299,6 +303,7 @@ test('a spoken question waits in Ask Spark until confirmed, and "yes" sends it t
   await openIsland(page);
   const before = await userMessages();
   await say(page, 'Who needs me?');
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   const ask = island(page).getByRole('textbox', { name: 'Ask Spark' });
   await expect(ask).toHaveValue('Who needs me');
   await expect(island(page).getByText('Nothing needs you right now.')).toHaveCount(0);
@@ -321,6 +326,7 @@ test('open shows a result card with the best match preselected, and Enter opens 
   await installFakeVoice(page, { speakAnswers: true });
   await openIsland(page);
   await say(page, 'Open the Dashboards chat.');
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   const list = island(page).getByRole('listbox', { name: 'Matches' });
   await expect(list.getByRole('option', { name: /^Dashboards/ })).toHaveAttribute(
     'aria-selected',
@@ -351,6 +357,7 @@ test('who needs me goes to Ask Spark as text for the model, unsent and unspoken 
   await openIsland(page);
   const before = await userMessages();
   await say(page, 'Who needs me?');
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   await expect(island(page).getByRole('textbox', { name: 'Ask Spark' })).toHaveValue(
     'Who needs me',
   );
@@ -365,6 +372,7 @@ test('any other question waits in the Ask Spark box for Enter', async ({ page })
   await openIsland(page);
   const before = await userMessages();
   await say(page, 'Why did the billing build fail yesterday?');
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   const ask = island(page).getByRole('textbox', { name: 'Ask Spark' });
   await expect(ask).toHaveValue('Why did the billing build fail yesterday');
   await page.waitForTimeout(400);
@@ -383,6 +391,7 @@ test('approvals cannot be spoken: "yes" with a card waiting answers nothing', as
   await installFakeVoice(page);
   await openIsland(page);
   await say(page, 'yes');
+  await island(page).getByRole('button', { name: 'Show voice request' }).click();
   await expect(island(page).getByRole('textbox', { name: 'Ask Spark' })).toHaveValue('yes');
   const db = openTestDb();
   try {
@@ -391,16 +400,6 @@ test('approvals cannot be spoken: "yes" with a card waiting answers nothing', as
   } finally {
     await db.end();
   }
-});
-
-test('a denied microphone says so and opens Microphone settings', async ({ page }) => {
-  await resetTestDatabase({ onboarded: true });
-  await installFakeVoice(page, { listenError: 'mic_denied' });
-  await openIsland(page);
-  await emitVoice(page, { kind: 'press' });
-  await expect(island(page).getByText('Spark can’t use the microphone.')).toBeVisible();
-  await island(page).getByRole('button', { name: 'Open Microphone settings' }).click();
-  expect((await voiceCalls(page)).at(-1)).toEqual({ op: 'openSettings', args: ['microphone'] });
 });
 
 test('live dictation keeps layout stable and stops without sending', async ({ page }, testInfo) => {

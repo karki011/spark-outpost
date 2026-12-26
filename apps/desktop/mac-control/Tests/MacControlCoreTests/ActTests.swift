@@ -6,6 +6,32 @@ import Testing
         try #require(scene.ref(of: node, in: try scene.read()))
     }
 
+    @Test func draftOnlyInApprovedEmptyDocumentWithoutKeys() throws {
+        let scene = Scene()
+        scene.system.apps = [RunningApp(pid: Scene.pid, name: "TextEdit", bundleId: "com.apple.TextEdit",
+                                        path: nil, frontmost: false, signature: Signature(valid: true, apple: true, teamId: nil))]
+        scene.app.related[.focusedWindow] = scene.window
+        let field = scene.window.add(FakeNode("AXTextArea"))
+        field.value = ""
+        let ref = try readRef(scene, field)
+        let request = Request.draft(pid: Scene.pid, ref: ref, expect: scene.ax.identity(of: field),
+                                     bundleId: "com.apple.TextEdit", windowTitle: "Inbox", text: "Hello")
+        scene.system.apps[0].signature.apple = false
+        #expect(scene.errorCode(request) == .changed)
+        scene.system.apps[0].signature.apple = true
+        scene.window.title = "Moved"
+        #expect(scene.errorCode(request) == .changed)
+        scene.window.title = "Inbox"
+        scene.app.related[.focusedWindow] = nil
+        #expect(scene.errorCode(request) == .changed)
+        scene.app.related[.focusedWindow] = scene.window
+        #expect(field.value == "")
+        #expect(try scene.engine.handle(request) == .done)
+        #expect(field.value == "Hello")
+        #expect(scene.errorCode(request) == .changed)
+        #expect(scene.system.postedKeys.isEmpty)
+    }
+
     @Test func pressPerformsAXPress() throws {
         let scene = Scene()
         let send = scene.button("Send")

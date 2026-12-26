@@ -59,6 +59,11 @@ describe('Spark tools for agent sessions', () => {
       false,
     );
     const browsing = { ...access, browser: true };
+    expect(sparkToolsHint(browsing, { ...scope, pilot: true }, [])).toEqual({
+      name: 'spark',
+      browser: false,
+      pilot: true,
+    });
     const hint = sparkToolsHint(browsing, scope, []);
     expect((await openSparkTools(browsing, scope, hint))?.browser).toBe(true);
   });

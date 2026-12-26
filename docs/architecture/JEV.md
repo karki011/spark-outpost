@@ -4,6 +4,10 @@
 
 Checked against the TypeSafe docs (https://docs.typesafe.ai/llms.txt), last re-read in full on September 27, 2026. This file is the current design and the open items; earlier rounds are in git history.
 
+## Pilot routing
+
+After Start Pilot, check eligibility before optional classification. Require the Voice opt-in, a connected Jev advisor and a stored key. Handle explicit opens and reads locally before looking up the connection. Only conversational variants of locally matched single-app phrases qualify. Replace the app name with ExampleApp. Require agreement with the local candidate and at least 0.90 confidence. Give the request 350 ms before falling back to local rules. Cancellation stops the request. Revalidate the stored route against the original command on load. Existing Mac permissions apply to every route.
+
 ## What it is
 
 Jev is TypeSafe's "System One" model. It takes a `state` (text or JSON) and typed questions, and returns typed answers with calibrated probabilities (https://docs.typesafe.ai/introduction):

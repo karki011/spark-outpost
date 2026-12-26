@@ -24,6 +24,13 @@ func currentArch() -> String {
 }
 
 final class RealPlatform: Platform {
+    var sessionUnlocked: Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any],
+              session[kCGSessionOnConsoleKey] as? Bool == true,
+              session[kCGSessionLoginDoneKey] as? Bool == true else { return false }
+        return session["CGSSessionScreenIsLocked"] as? Bool != true
+    }
+
     let fileInputAllowed: Bool
     private let queue: DispatchQueue
     private let microphone = Microphone()

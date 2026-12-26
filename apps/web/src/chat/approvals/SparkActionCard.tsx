@@ -172,6 +172,7 @@ function Facts({ action }: { action: SparkAction }) {
       return <HandoffFacts action={action} />;
     case 'mac_use_app':
     case 'mac_act':
+    case 'mac_draft':
     case 'mac_press':
       return <MacFacts action={action} />;
     case 'calendar_read':

@@ -45,6 +45,10 @@ export const EVERYTHING_AVAILABLE: SparkAvailability = {
   github_review_post: true,
 };
 
+const NONE_AVAILABLE = Object.fromEntries(
+  Object.keys(EVERYTHING_AVAILABLE).map((need) => [need, false]),
+) as Record<SparkToolNeed, boolean>;
+
 const ASK_SPARK_THREADS = { threads: false, thread_stop: true, thread_result: false };
 
 async function hasWorkflowOrSpark(deps: SparkToolDeps, scope: SparkScope): Promise<boolean> {
@@ -110,6 +114,10 @@ export async function sparkAvailability(
   deps: SparkToolDeps,
   scope: SparkScope,
 ): Promise<SparkAvailability> {
+  if (scope.pilot) {
+    const mac = deps.mac !== undefined && (await macRunRefusal(deps.db, scope)) === null;
+    return { ...NONE_AVAILABLE, mac, browser: mac && deps.browser !== undefined };
+  }
   const tickets = ticketDepsFor(deps, scope);
   const [
     sources,

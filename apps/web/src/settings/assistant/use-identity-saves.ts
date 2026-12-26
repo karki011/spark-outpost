@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AssistantIdentity, AssistantIdentityPatch } from '@spark-outpost/contracts';
+import { desktopSpeech } from '../../voice/speech-bridge.ts';
+import {
+  wakeNameSchema,
+  type AssistantIdentity,
+  type AssistantIdentityPatch,
+} from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../../api/assistant.ts';
 import { keepIdentityReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 
@@ -23,6 +28,7 @@ interface FieldError {
 type FieldErrors = Record<IdentityField, FieldError | null>;
 
 interface IdentitySaves {
+  wakeWarning: boolean;
   shown: AssistantIdentity;
   errors: FieldErrors;
   save(patch: AssistantIdentityPatch): Promise<boolean>;
@@ -49,6 +55,7 @@ function without(saves: Saves, patch: AssistantIdentityPatch): readonly Assistan
 
 export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
   const queryClient = useQueryClient();
+  const [wakeWarning, setWakeWarning] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const shownBy = useRef(identity);
   const latest = useRef<Partial<Record<IdentityField, AssistantIdentityPatch>>>({});
@@ -65,6 +72,17 @@ export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
       const over = shownBy.current;
       const value = keepIdentityReply(queryClient, patch, view);
       setSaves((now) => ({ waiting: without(now, patch), confirmed: { over, value } }));
+      if (patch.name !== undefined) {
+        const speech = desktopSpeech();
+        const status = await speech?.status().catch(() => null);
+        if (speech && status?.settings.wakeName) {
+          const name = wakeNameSchema.safeParse(view.identity.name).data ?? null;
+          const next = await speech.update({ wakeName: name }).catch(() => null);
+          setWakeWarning(!next || next.settings.wakeName !== name);
+        } else {
+          setWakeWarning(false);
+        }
+      }
       return true;
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : SAVE_FAILED;
@@ -87,5 +105,5 @@ export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
 
   const base = saves.confirmed?.over === identity ? saves.confirmed.value : identity;
   const shown = saves.waiting.reduce(withIdentityPatch, base);
-  return { shown, errors, save };
+  return { shown, errors, save, wakeWarning };
 }

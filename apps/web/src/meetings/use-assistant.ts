@@ -1,5 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { assistantViewSchema, type AssistantAction } from '@spark-outpost/contracts';
+import { useSpeechEvents } from '../voice/speech-bridge.ts';
+import {
+  pastedSecretKinds,
+  assistantViewSchema,
+  type AssistantAction,
+} from '@spark-outpost/contracts';
 import { z } from 'zod';
 import { ApiError, request } from '../api/client.ts';
 import { useKeptDraft } from './use-kept-draft.ts';
@@ -64,4 +69,38 @@ export function useAssistantDraft(meetingId: string) {
   const setDraft = (next: string | ((current: string) => string)) =>
     void change((current) => (typeof next === 'function' ? next(current ?? '') : next));
   return [draft ?? '', setDraft] as const;
+}
+
+export function useMeetingWake(
+  current: string | null,
+  show: (id: string) => void,
+  failed: () => void,
+) {
+  const client = useQueryClient();
+  useSpeechEvents((event) => {
+    if (
+      event.kind !== 'wake' ||
+      !current ||
+      event.meetingId !== current ||
+      pastedSecretKinds(event.text).length
+    )
+      return;
+    const ask = async () => {
+      const data = await request(assistantViewSchema.nullable(), path, { cache: 'no-store' });
+      if (data?.id !== current || data.phoneOnly || data.mode === 'listen') return;
+      show(current);
+      if (data.busy) return;
+      const action: AssistantAction = {
+        kind: 'ask',
+        question: event.text,
+        requestId: crypto.randomUUID(),
+      };
+      await request(z.null(), path, {
+        method: 'POST',
+        body: JSON.stringify({ id: current, action }),
+      });
+      await client.invalidateQueries({ queryKey: ['meeting-assistant'] });
+    };
+    void ask().catch(failed);
+  });
 }

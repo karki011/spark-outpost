@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MacIndicator, MacNode, MacRunningApp, MacStatus } from '@spark-outpost/contracts';
 import { createMacControl, MacOpError } from './control.ts';
+import { macOutlinePage } from './outline.ts';
 import { MacHelperError, type MacHelper, type MacHelperCall } from './helper-process.ts';
 
 const CHAT = '11111111-1111-4111-8111-111111111111';
@@ -172,6 +173,50 @@ async function failure(promise: Promise<unknown>): Promise<MacOpError> {
 }
 
 describe('Mac control in the shell', () => {
+  it('drops Pilot references at the end of their run and retains chat references', async () => {
+    const { control } = setup();
+    await control.run(read(700), signal);
+    await control.run(
+      { ...read(700), chatId: RUN, expectedBundleId: 'com.apple.calculator' },
+      signal,
+    );
+    await control.run({ op: 'end_run', chatId: CHAT, runId: RUN }, signal);
+    const stale = await failure(
+      control.run({ ...press(), chatId: RUN, expectedBundleId: 'com.apple.calculator' }, signal),
+    );
+    expect(stale.message).toContain('was not read');
+    await control.run(press(NEXT_RUN), signal);
+  });
+
+  it('refuses Pilot access after the approved app changes at the same pid', async () => {
+    const { control, helper } = setup();
+    const pilot = { chatId: RUN, expectedBundleId: 'com.apple.Notes' };
+    for (const request of [read(700), press()]) {
+      expect((await failure(control.run({ ...request, ...pilot }, signal))).code).toBe('refused');
+    }
+    expect(helper.calls.some((call) => call.op === 'read' || call.op === 'press')).toBe(false);
+  });
+
+  it('marks selected rows without changing their values or exposing secure selections', () => {
+    const nodes = [
+      node('ax_1', 'AXRow', null, 1, { value: 'Downloads', selected: true }),
+      node('ax_2', 'AXRow', null, 1, { value: 'private', secure: true, selected: true }),
+    ];
+    const page = macOutlinePage(nodes, 'tree', 0, 12000);
+    expect(page.text).toContain('[ax_1] value="Downloads" selected');
+    expect(page.text).not.toContain('[masked] selected');
+  });
+
+  it('includes document text in text mode while skipping secure text areas', () => {
+    const nodes = [
+      node('ax_1', 'AXTextArea', null, 1, { value: 'Unit tests failed.' }),
+      node('ax_2', 'AXTextArea', null, 1, { value: 'private', secure: true }),
+    ];
+    const page = macOutlinePage(nodes, 'text', 0, 12000);
+    expect(page.text).toBe('Unit tests failed.');
+    expect(page.masked).toBe(1);
+  });
+
   it('reads an app as an outline with refs, values and masked secure fields', async () => {
     const { control, shown } = setup();
     const result = (await control.run(read(700), signal)) as { text: string; masked: number };
@@ -206,6 +251,10 @@ describe('Mac control in the shell', () => {
     expect((await failure(control.run(read(701), signal))).code).toBe('refused');
     expect((await failure(control.run(read(702), signal))).message).toContain('code signature');
     expect(helper.calls.some((call) => call.op === 'read')).toBe(false);
+    expect(helper.calls.filter(({ op }) => op === 'apps')).toEqual([
+      { op: 'apps', pid: 701 },
+      { op: 'apps', pid: 702 },
+    ]);
   });
 
   it('refuses to open a refused app before launching it', async () => {
@@ -276,7 +325,7 @@ describe('Mac control in the shell', () => {
   });
 
   it('resolves an app by name or bundle id, and a bundle id that is not running', async () => {
-    const { control } = setup();
+    const { control, helper } = setup();
     const byName = (await control.run(
       { op: 'resolve', chatId: CHAT, runId: RUN, app: 'calculator' },
       signal,
@@ -284,6 +333,7 @@ describe('Mac control in the shell', () => {
       app: { pid: number };
     };
     expect(byName.app.pid).toBe(700);
+    expect(helper.calls).toEqual([{ op: 'apps', matching: 'calculator' }]);
     const closed = (await control.run(
       { op: 'resolve', chatId: CHAT, runId: RUN, app: 'com.apple.Preview' },
       signal,

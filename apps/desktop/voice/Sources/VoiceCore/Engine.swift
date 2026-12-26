@@ -11,6 +11,8 @@ public final class Engine {
     private var listening: Listening?
     private var speaking: String?
     private var generation = 0
+    private let reply: DispatchQueue
+    private lazy var wake = Wake(platform, clock, emit, reply: reply)
     private lazy var recorder = MeetingRecorder(
         platform: platform, rules: rules, clock: clock, emit: emit)
 
@@ -19,6 +21,7 @@ public final class Engine {
         let request: ListenRequest
         let session: ListenSession
         let generation: Int
+        var speaker: SpeakerEmbedding?
         var pending = 0
         var closed = 0
         var drafting = false
@@ -41,10 +44,11 @@ public final class Engine {
     }
 
     public init(
-        platform: Platform, rules: ListenRules = ListenRules(),
+        platform: Platform, reply: DispatchQueue = .main, rules: ListenRules = ListenRules(),
         clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime },
         emit: @escaping Emit
     ) {
+        self.reply = reply
         self.platform = platform
         self.rules = rules
         self.clock = clock
@@ -67,7 +71,31 @@ public final class Engine {
     public func handle(_ envelope: Envelope) {
         let id = envelope.id
         switch envelope.request {
+        case .voiceSampleCancel:
+            if let current = listening, current.speaker != nil { cancel(id: current.id) }
+        case .voiceSample(let path, let file):
+            wake.stop()
+            guard file != nil ? platform.fileInputAllowed : platform.sessionUnlocked else {
+                emit(id, .error(.busy, "Cannot enroll a voice now"))
+                return
+            }
+            guard let speaker = wake.speakerModel(path) else {
+                emit(id, .error(.badModel, "Voice ID model did not verify"))
+                return
+            }
+            listen(id: id, request: ListenRequest(purpose: .command, language: "", hint: "", file: file), speaker: speaker)
+        case .wake(let language, let file, let credentials, let name):
+            guard let model, listening == nil, !recorder.isRecording, file != nil ? platform.fileInputAllowed : platform.sessionUnlocked else {
+                emit(id, .error(.busy, "Cannot arm wake detection"))
+                return
+            }
+            wake.arm(id: id, model: model, language: language, file: file, credentials: credentials, name: name)
+        case .releaseSpeaker: wake.releaseSpeaker()
+        case .disarm: wake.stop()
+        case .quiet: wake.quiet()
+        case .follow(let conversation): wake.follow(conversation: conversation)
         case .meetingStart(let request):
+            wake.stop()
             startMeeting(id: id, request: request)
         case .meetingStop:
             recorder.stop(id: id)
@@ -78,6 +106,7 @@ public final class Engine {
         case .load(let path, let sha, let vad):
             load(id: id, path: path, sha: sha, vad: vad)
         case .listen(let request):
+            wake.stop()
             listen(id: id, request: request)
         case .stop:
             guard let current = listening, current.id == id else { return }
@@ -127,7 +156,7 @@ public final class Engine {
         recorder.start(id: id, request: request, model: model)
     }
 
-    private func listen(id: String, request: ListenRequest) {
+    private func listen(id: String, request: ListenRequest, speaker: SpeakerEmbedding? = nil) {
         guard !recorder.isRecording else {
             emit(id, .error(.busy, "recording a meeting"))
             return
@@ -147,10 +176,16 @@ public final class Engine {
         hush()
         generation += 1
         model.resetDetector()
+        var rules = self.rules
+        if speaker != nil {
+            rules.commandNoSpeechLimit = 10
+            rules.segmentLimit = 10
+        }
         let current = Listening(
             id: id, request: request,
             session: ListenSession(purpose: request.purpose, rules: rules),
             generation: generation)
+        current.speaker = speaker
         listening = current
         let failure = platform.startInput(
             file: request.file,
@@ -176,7 +211,7 @@ public final class Engine {
         while buffer.count - start >= size, listening === current {
             let frame = Array(buffer[start..<(start + size)])
             start += size
-            let canDraft = !current.drafting && current.pending == 0 && clock() >= current.nextDraftTime
+            let canDraft = current.speaker == nil && !current.drafting && current.pending == 0 && clock() >= current.nextDraftTime
             let actions = current.session.feed(
                 frame: frame, probability: model.probability(frame), canDraft: canDraft)
             apply(actions, to: current)
@@ -192,7 +227,18 @@ public final class Engine {
             case .speech: emit(current.id, .speech)
             case .segment(let samples):
                 current.closed += 1
-                transcribe(samples, for: current)
+                if let speaker = current.speaker {
+                    current.session.cancel()
+                    platform.stopInput()
+                    current.pending += 1
+                    speaker.embed(samples, enrollment: true, reply: reply, token: nil) { [weak self, weak current] vector in
+                        guard let self, let current, self.listening === current else { return }
+                        self.listening = nil
+                        self.emit(current.id, vector.map(Message.voiceSample) ?? .voiceRejected)
+                    }
+                } else {
+                    transcribe(samples, for: current)
+                }
             case .interim(let samples): draft(samples, for: current)
             case .end(let reason):
                 current.reason = reason
@@ -206,7 +252,7 @@ public final class Engine {
         guard let model else { return }
         current.pending += 1
         let request = current.request
-        model.transcribe(samples, language: request.language, hint: request.hint, draft: false) {
+        model.transcribe(samples, language: request.language, hint: request.hint, draft: false, token: nil) {
             [weak self] text in
             guard let self, current.generation == self.generation else { return }
             current.pending -= 1
@@ -225,7 +271,7 @@ public final class Engine {
         current.drafting = true
         let segment = current.closed
         let request = current.request
-        model.transcribe(samples, language: request.language, hint: request.hint, draft: true) {
+        model.transcribe(samples, language: request.language, hint: request.hint, draft: true, token: nil) {
             [weak self] text in
             guard let self, current.generation == self.generation else { return }
             current.drafting = false
@@ -246,6 +292,7 @@ public final class Engine {
     private func finishIfDone(_ current: Listening) {
         guard let reason = current.reason, current.pending == 0, listening === current else { return }
         listening = nil
+        if current.speaker != nil { return emit(current.id, .voiceRejected) }
         emit(current.id, .final(text: current.text, reason: reason))
     }
 
@@ -264,10 +311,14 @@ public final class Engine {
             return
         }
         hush()
+        wake.playback(true)
         speaking = id
         platform.speak(text: text, voice: voice) { [weak self] interrupted in
             guard let self else { return }
-            if self.speaking == id { self.speaking = nil }
+            if self.speaking == id {
+                self.speaking = nil
+                self.wake.playback(false)
+            }
             self.emit(id, interrupted ? .interrupted : .spoken)
         }
     }
@@ -275,6 +326,7 @@ public final class Engine {
     private func hush() {
         guard speaking != nil else { return }
         speaking = nil
+        wake.playback(false)
         platform.hush()
     }
 }

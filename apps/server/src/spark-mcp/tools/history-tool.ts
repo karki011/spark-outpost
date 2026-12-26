@@ -36,10 +36,20 @@ async function history({ deps, scope }: SparkToolContext, args: HistoryArgs) {
   if (!(await inWorkspace(deps.db, scope.workspaceId, id))) {
     throw new SparkToolError(CHAT_NOT_FOUND);
   }
+  const clearedAt =
+    scope.assistant && id === scope.conversationId
+      ? (
+          await deps.db.query<{ at: string }>(
+            `SELECT at::text FROM assistant_events WHERE workspace_id = $1
+         AND kind = 'history_cleared' ORDER BY at DESC LIMIT 1`,
+            [scope.workspaceId],
+          )
+        ).rows[0]?.at
+      : undefined;
   const { rows } = await deps.db.query<HistoryRow>(
     `SELECT role, content, created_at FROM messages WHERE conversation_id = $1
-     ORDER BY created_at, id`,
-    [id],
+     AND ($2::timestamptz IS NULL OR created_at > $2) ORDER BY created_at, id`,
+    [id, clearedAt ?? null],
   );
   const needle = args.query?.trim().toLowerCase() ?? '';
   const matching = rows
@@ -61,14 +71,16 @@ async function history({ deps, scope }: SparkToolContext, args: HistoryArgs) {
       text: clipped(row.content, args.maxChars),
     })),
     ...(last && matching.length > shown.length ? { nextFrom: last.index + 1 } : {}),
-    compactions: compactions.map((compaction) => ({
-      method: compaction.method,
-      at: compaction.createdAt,
-      tokensBefore: compaction.tokensBefore,
-      tokensAfter: compaction.tokensAfter,
-      ...(compaction.fromConversationId ? { fromChat: compaction.fromConversationId } : {}),
-      ...(compaction.summary ? { summary: clipped(compaction.summary, args.maxChars) } : {}),
-    })),
+    compactions: compactions
+      .filter((entry) => !clearedAt || Date.parse(entry.createdAt) > Date.parse(clearedAt))
+      .map((compaction) => ({
+        method: compaction.method,
+        at: compaction.createdAt,
+        tokensBefore: compaction.tokensBefore,
+        tokensAfter: compaction.tokensAfter,
+        ...(compaction.fromConversationId ? { fromChat: compaction.fromConversationId } : {}),
+        ...(compaction.summary ? { summary: clipped(compaction.summary, args.maxChars) } : {}),
+      })),
   };
 }
 

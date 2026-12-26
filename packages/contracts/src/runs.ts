@@ -53,6 +53,7 @@ export const messageSourceSchema = z.enum(['ui', 'e2e', 'bench']);
 export type MessageSource = z.infer<typeof messageSourceSchema>;
 
 export const runSchema = z.object({
+  pilot: z.literal(true).optional(),
   id: z.uuid(),
   conversationId: z.uuid(),
   userMessageId: z.uuid().nullable(),

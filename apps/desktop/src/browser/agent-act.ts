@@ -80,12 +80,13 @@ async function viewportCentre(cdp: Cdp): Promise<Point & { width: number; height
   };
 }
 
-async function click(cdp: Cdp, node: number, aim: AimContext): Promise<void> {
+async function click(cdp: Cdp, node: number, aim: AimContext, signal: AbortSignal): Promise<void> {
   await scrollTo(cdp, node);
   const point = await aimAt(cdp, node, aim);
   const button = { ...point, button: 'left', clickCount: 1 };
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
   await stillClear(cdp, node, point, aim);
+  signal.throwIfAborted();
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...button });
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...button });
 }
@@ -124,7 +125,7 @@ async function scroll(
 async function perform(cdp: Cdp, request: ActRequest, options: ActOptions): Promise<void> {
   const { action, node } = request;
   const aim = { filled: options.filled, label: request.ref ?? 'That element' };
-  if (action === 'click') return click(cdp, node!, aim);
+  if (action === 'click') return click(cdp, node!, aim, options.signal);
   if (action === 'type') return type(cdp, node!, request.text ?? '', aim);
   if (action === 'scroll') return scroll(cdp, node, request.direction ?? 'down', aim);
   if (action === 'key') {

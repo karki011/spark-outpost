@@ -14,6 +14,12 @@ import Testing
         return try object(response)
     }
 
+    @Test func scopedLookupsParseSeparatelyFromFullAppListings() {
+        #expect(parseRequestLine(#"{"id":"a","op":"apps","matching":"Calculator"}"#) == .request(id: "a", .lookup(.named("calculator"))))
+        #expect(parseRequestLine(#"{"id":"a","op":"apps","pid":71}"#) == .request(id: "a", .lookup(.pid(71))))
+        #expect(parseRequestLine(#"{"id":"a","op":"apps"}"#) == .request(id: "a", .apps))
+    }
+
     @Test func focusedWithNothingEncodesANullResult() {
         let line = successLine(id: "7", result: .focused(nil))
         #expect(line.contains(#""result":null"#))

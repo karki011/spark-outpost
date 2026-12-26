@@ -1,6 +1,7 @@
 import { LockButton } from '../app-lock/LockButton.tsx';
 import { BlobScout } from '../brand/BlobScout.tsx';
 import {
+  ClockIcon,
   AskIcon,
   ExternalLinkIcon,
   GearIcon,
@@ -19,6 +20,7 @@ export interface BarActions {
   sound: IslandSound | null;
   onSettings: (() => void) | null;
   onOpenSpark: () => void;
+  onHistory?: (() => void) | null;
 }
 
 export interface BarCounts {
@@ -82,6 +84,17 @@ export function IslandBar({ panel, counts, actions, onTab }: IslandBarProps) {
       <LockButton className="isl-ibtn" onlyWhenReady>
         <LockIcon />
       </LockButton>
+      {actions.onHistory && (
+        <button
+          type="button"
+          className="isl-ibtn"
+          aria-label="Assistant history"
+          title="Assistant history"
+          onClick={actions.onHistory}
+        >
+          <ClockIcon />
+        </button>
+      )}
       {actions.onSettings && (
         <button
           type="button"

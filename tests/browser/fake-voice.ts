@@ -3,7 +3,9 @@ import type { Page } from '@playwright/test';
 export interface FakeVoiceOptions {
   enabled?: boolean;
   speakAnswers?: boolean;
+  jevRouting?: boolean;
   mic?: 'granted' | 'denied' | 'not_determined';
+  searchFailure?: boolean;
   listenError?: string;
   listenDelayMs?: number;
   language?: string;
@@ -28,10 +30,12 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
     const changes: ((status: unknown) => void)[] = [];
     const opened: string[] = [];
     let counter = 0;
+    let utterance = 0;
     const modelId = 'parakeet-v3';
     const state = {
       enabled: settings.enabled ?? true,
       speakAnswers: settings.speakAnswers ?? false,
+      jevRouting: settings.jevRouting ?? false,
       shortcutMode: 'keys',
       shortcut: 'Alt+Shift+V',
       hold: false,
@@ -47,6 +51,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
       settings: {
         enabled: state.enabled,
         speakAnswers: state.speakAnswers,
+        jevRouting: state.jevRouting,
         shortcutMode: state.shortcutMode,
         shortcut: state.shortcut,
         hold: state.hold,
@@ -118,6 +123,13 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
           setRestSize: () => undefined,
         },
         speech: {
+          pilotPreview: async () => ({ browser: 'Chrome', query: 'ocean waves' }),
+          pilotSearch: async (content: string | null) => {
+            if (content === null) return record('dismissSearch');
+            record('pilotSearch', content);
+            if (settings.searchFailure) throw new Error('Desktop disconnected');
+            return { ok: true, message: 'Opened a YouTube search.' };
+          },
           status: async () => status(),
           turnOn: async () => {
             record('turnOn');
@@ -184,8 +196,9 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
           },
           speak: async (text: string) => {
             record('speak', text);
-            return 'spoken-1';
+            return `spoken-${++utterance}`;
           },
+          follow: async () => record('follow'),
           hush: async () => record('hush'),
           setPressTarget: async (on: boolean) => {
             routing.push({ op: 'setPressTarget', args: [on] });
@@ -236,7 +249,10 @@ export async function press(page: Page): Promise<{ id: string; purpose: string }
   );
   const latest = (await listens(page)).at(-1)!;
   if (latest.args[0] !== 'dictation')
-    await page.getByRole('button', { name: 'Done', exact: true }).waitFor();
+    await page
+      .locator('.isl[data-voice="listening"]')
+      .or(page.getByRole('button', { name: 'Done', exact: true }))
+      .waitFor();
   return { id: `listen-${before + 1}`, purpose: String(latest.args[0]) };
 }
 

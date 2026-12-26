@@ -89,17 +89,23 @@ export function performSparkAction(
       return performRemoveMcpServer(context, action);
     case 'read_page':
       return Promise.resolve({
-        message: `The agent can read ${action.origin} in this chat.`,
+        message: action.pilot
+          ? 'Allowed once for this Pilot request.'
+          : `The agent can read ${action.origin} in this chat.`,
         url: null,
       });
     case 'open_page':
       return Promise.resolve({
-        message: `The agent can open ${action.origin} in this chat.`,
+        message: action.pilot
+          ? 'Allowed once for this Pilot request.'
+          : `The agent can open ${action.origin} in this chat.`,
         url: null,
       });
     case 'act_page':
       return Promise.resolve({
-        message: `The agent can click and type on ${action.origin} in this chat.`,
+        message: action.pilot
+          ? 'Allowed once for this Pilot request.'
+          : `The agent can click and type on ${action.origin} in this chat.`,
         url: null,
       });
     case 'browser_sign_in':
@@ -114,7 +120,9 @@ export function performSparkAction(
       });
     case 'mac_use_app':
       return Promise.resolve({
-        message: `The agent can use ${action.app} in this chat.`,
+        message: action.pilot
+          ? `Allowed ${action.app} for this Pilot request.`
+          : `The agent can use ${action.app} in this chat.`,
         url: null,
       });
     case 'mac_act':
@@ -122,6 +130,7 @@ export function performSparkAction(
         message: `The agent can press buttons and menus in ${action.app} in this chat.`,
         url: null,
       });
+    case 'mac_draft':
     case 'mac_press':
       return Promise.resolve({ message: `Allowed once in ${action.app}.`, url: null });
     case 'calendar_read':

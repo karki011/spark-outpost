@@ -10,6 +10,7 @@ final class FakeNode: Hashable {
     var number: Double?
     var enabled = true
     var focused = false
+    var selected: Bool?
     var actions: [String] = []
     var children: [FakeNode] = []
     var windows: [FakeNode] = []
@@ -63,13 +64,19 @@ final class FakeAX: AXSource {
         }
     }
 
+    func displayedSize(of element: FakeNode) -> String? { "600 × 400 pt" }
+
     func valueText(of element: FakeNode) -> String? {
         valueRequests.append(element)
         return element.value
     }
 
     func flag(_ attribute: FlagAttribute, of element: FakeNode) -> Bool? {
-        attribute == .enabled ? element.enabled : element.focused
+        switch attribute {
+        case .enabled: return element.enabled
+        case .focused: return element.focused
+        case .selected: return element.selected
+        }
     }
 
     func element(_ attribute: ElementAttribute, of element: FakeNode) -> FakeNode? {
@@ -90,6 +97,10 @@ final class FakeAX: AXSource {
         performed.append((action, element))
     }
 
+    func insertText(_ value: String, of element: FakeNode) throws {
+        element.value = value
+    }
+
     func setNumberValue(_ value: Double, of element: FakeNode) throws {
         numbersSet.append((value, element))
         element.number = value
@@ -108,7 +119,9 @@ final class FakeSystem: SystemSource {
     func status() -> SessionStatus {
         SessionStatus(trusted: trusted, locked: false, secureInput: false, idleSeconds: 3, frontmostPid: nil)
     }
-    func runningApps() -> [RunningApp] { apps }
+    func runningApps(matching lookup: AppLookup?) -> [RunningApp] {
+        apps.filter { lookup?.matches(pid: $0.pid, name: $0.name, bundleId: $0.bundleId) ?? true }
+    }
     func isRunning(pid: Int32) -> Bool { running.contains(pid) }
     func open(bundleId: String) -> Int32? { openedPid }
     func postKey(_ key: KeyCode, toPid pid: Int32) { postedKeys.append((key, pid)) }

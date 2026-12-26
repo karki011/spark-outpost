@@ -2,6 +2,71 @@
 
 > **Status: Phase 1 built (2026-10-15); see [Built in Phase 1](#built-in-phase-1) for what it settled, the real tests run so far and what is still open. Phase 2 built: one speech model, [Parakeet](#models), through transcribe.cpp, and live words while listening; Whisper base and Whisper large v3 turbo, offered earlier in Phase 2, were removed; see [Phase 2](#phase-2-speech-models-and-live-words).** Push-to-talk speech on the Mac: dictation into Spark drafts, spoken commands that open a prefilled, confirmable screen ("Spark, start a chat in spark-outpost for CP-49084 to fix the login redirect"), and questions about Spark that it can answer out loud. Speech becomes text, and answers become speech, on this Mac; audio never leaves it. Mac app only, off until the user turns it on. The owner's decisions are in [Decided](#decided).
 
+## Optional wake detection on Mac
+
+Wake detection is off by default. The existing helper runs Silero on local microphone frames and Parakeet on speech segments. It sends an early glow signal, then requires a final anchored Spark or Hey Spark match. With Use assistant name enabled, the listener also accepts Hey followed by the saved assistant name (letters and spaces, first word other than Spark). The name alone does not wake Scout. Renaming re-arms the listener and clearing the name removes the alias. Opted-in meeting microphone questions use the same prefix. An isolated wake phrase opens an eight-second window. The separate hands-free switch sends questions through the existing voice queue and reopens that window after the answer. Nearby speech can trigger it. This does not identify a speaker. Escape cancels pending recognition. During playback only interruption words are accepted.
+
+**Longer follow-ups** opts into 20 seconds after each hands-free answer. Unaddressed speech in this window goes only to Ask Spark. It clears pending local actions. Saying “end conversation” clears the window. YouTube result selection retains its separate eight-second window. A new topic allows fresh spoken questions past a failed turn only in the assistant conversation. Existing paused items keep their pause rules.
+
+With Mac control enabled, exact addressed commands for output volume, running Apple Music (English Controls menu), or moving and minimizing standard focused windows use a short-lived single-use local request. Try “Hey Spark, what is the volume?” or “Hey Spark, center this window.” Pilot also reads selected rows and tabs when Accessibility exposes them and checks the result of approved navigation.
+
+On steady background noise the helper can retry a missed wake phrase once with filtered audio. Voice ID still receives original samples. A single Mac replay with 36 synthetic clips improved addressed recognition from 2/12 to 4/12 with 0/21 false triggers in each run and unchanged standalone recognition (1/3). Both recoveries were from one voice. Median delay after speech rose from 939 to 956 ms and CPU time excluding model load from 5.11 to 6.37 seconds over 124 seconds. Real room performance remains unverified.
+
+Island closure, app lock, screen lock, sleep, explicit dictation and meetings suspend the listener. During meetings a separate opt-in uses final microphone lines in the existing recorder. Meeting questions use the matching live assistant and skip busy, phone-only and Listen only sessions.
+
+Optional ElevenLabs speech sends up to 4,000 reply characters to the fixed Flash endpoint. The main process stores the key with Electron safeStorage. It limits responses to 5 MB, cancels on interruption and falls back to native speech on request failure. Input audio stays local. The default remains Apple speech.
+
+### Streaming replies and Pilot
+
+For a spoken Ask request the Island matches the message ID to a top-level run and subscribes to its existing event stream. Play complete sentences serially and drain remaining prose from the saved answer. If a rewrite changes text already spoken, stop. An interruption drops queued speech. Only the end of the whole answer opens the hands-free follow-up window. With ElevenLabs each chunk can be a separate billable request.
+
+[Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
+
+Say “Hey Spark, close this tab” with the browser in front, or name an open browser. With Mac control on, Scout closes the selected tab immediately and checks the result. Bring Dia to the front if its tabs auto-hide. This [local action](BROWSER.md#voice-pilot) does not start a chat or send the title to a provider.
+
+For “Hey Spark, open Chrome, go to YouTube and search for best Nepali songs,” the [local YouTube search](BROWSER.md#voice-pilot) card takes the place of Start Pilot. It also accepts Safari and an explicit “Pilot mode” prefix. This path skips the provider, Jev and the worker queue. Only a local click sends the search to the browser. The approved browser and search terms stay in desktop memory for 90 seconds. With hands-free enabled, one eight-second follow-up can omit the wake word. “Play the second one” selects a standard result from the first five. A new local click is required. Stop, lock, expiry or replacement clears the pending selection.
+
+With Jev connected and Voice on, **Settings → Voice → Route Pilot requests with Jev** lets the user opt in on this Mac. The switch defaults off. The Island discloses the extra service on the draft. Only **Start Pilot** can submit the request with `jevRouting: true`, allowing Spark to send redacted request text to TypeSafe for classification. The microphone audio, screen contents and app output stay out of the routing call. A disconnected advisor uses local routing. App and action approvals still apply.
+
+### Wake work and Voice ID lifetime
+
+For English speech segments of at least five seconds including padding with no custom wake name, the helper can skip a full decode when the interim transcript starts with two clearly unrelated words. Short, unknown, wake-like, follow-up and playback-interruption segments retain the final check. A mistaken interim prefix can still miss a long command. Quiet and disarm invalidate queued recognition and speaker checks. Work already running may finish, but its results are ignored.
+
+The helper reuses verified WeSpeaker weights across temporary disarms. It does not cache the speaker profile in the model. Turning off verification or wake detection releases the cached weights. If the enrolling window reloads or closes, Spark discards incomplete enrollment and rechecks listening availability.
+
+On 2026-12-25 the M4 helper replayed the same 48 clips below before and after the changes. Both runs accepted the same 14/20 positives and zero of 28 controls. Median final question delay was 856 and 852 ms respectively. Ten seconds of silence consumed 0.17 CPU seconds each. The mixed 34-second background clip fell from 1.52 to 0.87 CPU seconds. Two 37-second clips alternating the same two negative phrases in opposite orders went from 1.37 to 1.45 and from 1.11 to 0.58 CPU seconds. These single runs include a one-second drain and other local work overlapped. They are directional, not a general speed guarantee. Across 21 file-input Voice ID arms, median request-to-armed time fell from 10.64 to 0.80 ms. Retaining the model between arms costs about 25 MiB. Three repeated samples produced identical embeddings across builds. These are helper measurements with prerecorded audio.
+
+### First cue timing on Apple M4
+
+On 2026-12-26 we replayed the 48 clips below with three first-check delays. Each run accepted the same 14 of 20 positives and produced no cues on 28 controls. Only one of the five noisy positives worked. These were overlapping helper runs with 100 ms file chunks. Times are approximate.
+
+| Buffered audio | Median first cue from speech onset | Median question delay after speech | Questions with an early cue |
+| -------------- | ---------------------------------- | ---------------------------------- | --------------------------- |
+| 1.20 s         | 1.00 s                             | 859 ms                             | 10/12                       |
+| 0.96 s         | 0.77 s                             | 855 ms                             | 9/12                        |
+| 0.80 s         | 0.68 s                             | 877 ms                             | 6/12                        |
+
+We chose 0.96 s to limit late feedback. With the shortest window, six questions had to wait for the final transcript for their first cue. Two additional standalone wakes count toward the median first cue only. In a separate 16-clip replay both Juniper samples lost early feedback at 0.80 s. With a custom name enabled, keep the longer window for both phrases. Both timings missed both Jo Lee questions. An isolated desktop development build showed Scout glowing and received the expected drafts for prerecorded “Spark, who needs me?” and “Hey Nova, what meetings do I have today?” with hands-free submission off.
+
+### Wake detector comparison on Apple M4
+
+Use the existing Silero and Parakeet helper. The early check starts with 0.96 seconds of buffered audio, or 1.2 seconds when a custom wake name is enabled. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.
+
+On 2026-12-24 we replayed the same 48 prerecorded English clips on a 16 GB Mac mini. macOS generated four voices at 180, 160, 190 and 175 words per minute (Samantha, Daniel, Rishi, Karen). Each read four commands, one standalone “Spark” and seven controls including “Hey Mark”, “The spark was bright” and “Sparkling water”. Only Karen had added white noise (about 15 dB SNR), so voice and noise effects cannot be separated. Each mono 16 kHz clip had 300 ms of leading and 1.4 s of trailing silence. We rearmed between clips.
+
+| Detector                                   | Positive cues / 20 | False cues / 28 | Accepted after final check / 20 | Idle CPU | Replay CPU | Idle RSS |
+| ------------------------------------------ | -----------------: | --------------: | ------------------------------: | -------: | ---------: | -------: |
+| Parakeet TDT 0.6B v3 Q5_K_M (baseline)     |                 14 |               0 |                              14 |     2.2% |       6.5% |  753 MiB |
+| Parakeet (earlier glow)                    |                 14 |               0 |                              14 |     2.0% |       5.4% |  630 MiB |
+| Whisper tiny.en Q5_K_M                     |                  7 |               0 |                               7 |     1.9% |       4.9% |  144 MiB |
+| Sherpa-ONNX GigaSpeech Zipformer 3.3M int8 |                 15 |              11 |                              13 |     3.0% |       2.9% |   93 MiB |
+
+For each Tiny or Sherpa candidate we separately replayed the original file through Parakeet to check the address and command. No control produced a confirmed wake. A standalone wake counts only as a listening window. The other positives required a question event. Parakeet caught just one of five noisy positives.
+
+CPU is process time as a percentage of one core over ten seconds of silence and over the clip run. RSS was sampled after silence. These are first-stage costs, including the Python host for Sherpa and excluding second-pass Parakeet for both alternatives. Runs overlapped. These measurements exclude live microphone capture, a combined streaming cascade, the UI and assistant response time.
+
+Moving the interim check from 1.5 s to 1.2 s reduced median time from speech onset to first helper cue from 1.29 s to 1.03 s across the same 14 hits. Median question delivery remained about 0.86 s after speech ended. File input feeds 100 ms chunks. Timing is approximate. Keep wake listening opt-in pending live testing.
+
 ## Pieces
 
 | Piece     | Where                                      | Does                                                                                                 |
@@ -150,7 +215,7 @@ Matching runs locally in TypeScript with a subset of Home Assistant's [hassil](h
 ### Answers
 
 - **Every question** goes into **Ask Spark** as text, sent on the same confirm as a typed question, including questions about Spark (who needs me, what's running, spend, pending tickets, a ticket's status); its session looks things up with the Spark tools (`spark_attention`, `spark_tickets` `list`, `read`, `search`). There are no instant answers: they answered from stale local state, so "What's happening? Anything new?" got "Nothing is running right now." The `open` intent's result card is a command, not an answer, and stays.
-- **A spoken question acts as a typed one.** Once the user sends it, what Ask Spark does follows **When Ask Spark acts** (Manual: a card; Act: at once), except that a spoken run gets no Mac control tools (`mac-control/offered.ts`) and never answers an approval card (`ASK_SPARK_REFUSALS.voice` in `spark-mcp/actions/ask-spark-limits.ts`); covered by `ask-spark-acts.db.test.ts`.
+- **A spoken question acts as a typed one.** Once the user sends it, what Ask Spark does follows **When Ask Spark acts** (Manual: a card; Act: at once), except that an ordinary spoken run gets no Mac control tools (`mac-control/offered.ts`) and never answers an approval card (`ASK_SPARK_REFUSALS.voice` in `spark-mcp/actions/ask-spark-limits.ts`); covered by `ask-spark-acts.db.test.ts`.
 
 ## UI flows
 
@@ -179,10 +244,10 @@ With a ticket, Send uses the existing ticket start route (`projectId`, `note` = 
 
 ## Safety
 
-- **Push-to-talk only:** no always-listening, no wake word; the mic is open only with the listening view on screen. The Fn monitor watches modifier changes only, and only when Fn twice is picked.
-- **Voice never starts work on its own:** commands open a screen the user confirms, dictation is never sent automatically, and a question is sent only when the user confirms; what Ask Spark then does follows **When Ask Spark acts**.
+- **Push-to-talk by default.** Continuous capture requires a separate opt-in. The Fn monitor watches modifier changes only, and only when Fn twice is picked.
+- **Commands** open a screen the user confirms. Dictation stays manual. Questions require confirmation unless hands-free questions are enabled, and what Ask Spark then does follows **When Ask Spark acts**.
 - **Never by voice:** approval and denial cards, pushes, pull requests, Mac control, Settings, remote control, anything with hold-to-confirm; `confirm` answers only its own voice result.
-- **A transcript is the user's message only once the user sends it**; the matcher's choice grants nothing.
+- **Sent questions retain voice provenance**; the matcher's choice grants nothing.
 - **Paired devices** get no voice: the bridge is Electron IPC, not an HTTP route.
 - **Never stored:** audio. Command transcripts stay in memory until the screen closes, unlogged and unaudited.
 
@@ -374,6 +439,14 @@ On 2026-11-21 (Apple silicon, macOS 26.5.2), the helper built from this change r
 
 So a pause of up to about 0.8 s inside a command survives and one of a second ends it; under the old rule a pause of about 1.4 s survived. Not run: the microphone in a room, and a person's own mid-sentence pauses.
 
+## Voice ID for wake questions
+
+Set up Voice ID downloads the unmodified [WeSpeaker VoxCeleb ResNet34 LM weights](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/tree/f0c48c298fd835726c27956a5d617bad7115627e) by the WeSpeaker project ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 26,530,309 bytes). The desktop checks size and SHA-256 on download. The Swift helper checks both again before reading any weights. Its Accelerate implementation uses fixed tensor offsets from this exact ONNX file, 80 log-mel bands, residual convolutions, mean and sample deviation pooling, projection, centering and normalization. A different checkpoint needs new offsets and a comparison against ONNX Runtime.
+
+Three recordings produce three 256-element vectors. Each pair needs cosine similarity of at least 0.45. Spark stores the normalized average in `speaker.enc` using Electron safeStorage on the Mac. The recordings and individual vectors stay in memory. Forget removes the profile and switches off wake, hands-free and meeting questions.
+
+The helper checks every addressed question and follow-up before emitting its text. Missing credentials, invalid model bytes, too little speech, inference failure or similarity below 0.55 block the question. A wake word alone can still light the Island and a stop command can silence speech. Meeting transcripts have no verified audio path, so Voice ID disables meeting wake. The score is an experimental filter for nearby voices. Recordings, similar voices and mixed speech can fool it. It never grants permission for actions.
+
 ## Licences
 
 Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, the weights and Silero ship in `Contents/Resources/voice/licenses/`, as tmux's do; Apple system voices are part of macOS. Settings → Voice credits Parakeet (NVIDIA, CC BY 4.0, converted to GGUF) under the **Speech model** card. Whisper models are no longer offered or downloaded; their weights row stays because the notice still ships in the bundle.
@@ -395,3 +468,9 @@ Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, th
 | FluidAudio (not used)                     | Apache-2.0 code; macOS 14+                 | [FluidInference/FluidAudio](https://github.com/FluidInference/FluidAudio)                                                                                      |
 | openWakeWord (not used)                   | Apache-2.0 code, models CC BY-NC-SA 4.0    | [dscripka/openWakeWord README](https://github.com/dscripka/openWakeWord#license)                                                                               |
 | Porcupine (not used)                      | Needs a Picovoice Console AccessKey        | [Picovoice/porcupine README](https://github.com/Picovoice/porcupine)                                                                                           |
+
+## Screen questions in the Island
+
+Enable Screen awareness and Mac control separately. “Spark, look at my screen. Which check failed?” prepares a [window request](MAC_CONTROL.md#island-screen-requests) in the Island. Click Scout to review it. Hands-free questions cannot approve it. Use Read text for Accessibility or See window for Apple Vision OCR and a preview. Ask locally sends the preview to 127.0.0.1:11434 after a click. Spark checks the reported Qwen3-VL 2B digest but cannot authenticate the local service. Local answers stay silent so a speech service never receives screen data. A 60-second idle timer releases the model. Screen questions are unavailable while recording a meeting.
+
+Review text creates a draft for the configured assistant. Inspect it before sending. Sending records the text in Ask Spark and uses spoken-turn restrictions. Window images never go into the assistant conversation. A screen request expires after 90 seconds. Changing the app or window invalidates a pending read or press. Check both disabled and enabled paths with a disposable window before release.

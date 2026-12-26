@@ -6,17 +6,26 @@ public protocol SpeechDetector: AnyObject {
     func probability(_ frame: [Float]) -> Float
 }
 
+public final class DecodeToken {
+    private let lock = NSLock()
+    private var cancelled = false
+    public init() {}
+    public var isCancelled: Bool { lock.withLock { cancelled } }
+    func cancel() { lock.withLock { cancelled = true } }
+}
+
 public protocol SpeechModel: AnyObject {
     func makeDetector() -> SpeechDetector?
     func resetDetector()
     func probability(_ frame: [Float]) -> Float
     func transcribe(
-        _ samples: [Float], language: String, hint: String, draft: Bool,
+        _ samples: [Float], language: String, hint: String, draft: Bool, token: DecodeToken?,
         done: @escaping (String) -> Void
     )
 }
 
 public protocol Platform: AnyObject {
+    var sessionUnlocked: Bool { get }
     var fileInputAllowed: Bool { get }
     func status() -> HelperStatus
     func loadModel(path: String, vad: String) -> SpeechModel?

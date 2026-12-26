@@ -123,3 +123,16 @@ export type IslandRequest = z.infer<typeof islandRequestSchema>;
 
 export const islandRequestsSchema = z.object({ requests: z.array(islandRequestSchema).max(50) });
 export type IslandRequests = z.infer<typeof islandRequestsSchema>;
+
+export const pilotRequestSchema = z.strictObject({
+  jevRouting: z.literal(true).optional(),
+  id: z.uuid(),
+  content: z.string().trim().min(1).max(ASK_SPARK_TEXT_MAX),
+});
+export type PilotRequest = z.infer<typeof pilotRequestSchema>;
+
+export const pilotResponseSchema = z.strictObject({
+  conversationId: z.uuid(),
+  runId: z.uuid(),
+});
+export type PilotResponse = z.infer<typeof pilotResponseSchema>;

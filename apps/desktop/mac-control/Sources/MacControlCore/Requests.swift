@@ -12,14 +12,28 @@ public enum ScrollDirection: String, Equatable {
     case up, down, left, right
 }
 
+public enum AppLookup: Equatable {
+    case pid(Int32)
+    case named(String)
+
+    public func matches(pid: Int32, name: String?, bundleId: String?) -> Bool {
+        switch self {
+        case .pid(let wanted): return wanted == pid
+        case .named(let wanted): return name?.lowercased() == wanted || bundleId?.lowercased() == wanted
+        }
+    }
+}
+
 public enum Request: Equatable {
     case status
     case prompt
     case apps
+    case lookup(AppLookup)
     case read(pid: Int32, window: Int?, ref: String?, scope: RequestedScope?)
     case target(pid: Int32, ref: String, refind: Bool)
     case focused(pid: Int32)
     case menu(pid: Int32, path: [String])
+    case draft(pid: Int32, ref: String, expect: Identity, bundleId: String, windowTitle: String, text: String)
     case press(pid: Int32, ref: String, expect: Identity)
     case key(pid: Int32, ref: String, key: HelperKey, expect: Identity)
     case scroll(pid: Int32, ref: String?, direction: ScrollDirection)
@@ -39,6 +53,7 @@ private struct IdOnly: Decodable {
 private struct RawRequest: Decodable {
     let op: String
     let pid: Int?
+    let matching: String?
     let window: Int?
     let ref: String?
     let scope: String?
@@ -47,6 +62,8 @@ private struct RawRequest: Decodable {
     let expect: Identity?
     let key: String?
     let direction: String?
+    let text: String?
+    let windowTitle: String?
     let bundleId: String?
 }
 
@@ -72,7 +89,15 @@ private func request(from raw: RawRequest) throws -> Request {
     switch raw.op {
     case "status": return .status
     case "prompt": return .prompt
-    case "apps": return .apps
+    case "apps":
+        if let matching = raw.matching {
+            guard raw.pid == nil, !matching.isEmpty, matching.utf16.count <= Limits.appName else {
+                throw InvalidRequest(message: "invalid app lookup")
+            }
+            return .lookup(.named(matching.lowercased()))
+        }
+        if let value = raw.pid { return .lookup(.pid(try pid(value))) }
+        return .apps
     case "read":
         return .read(pid: try pid(raw.pid), window: try windowIndex(raw.window), ref: try optionalRef(raw.ref), scope: try scope(raw.scope))
     case "target":
@@ -81,6 +106,10 @@ private func request(from raw: RawRequest) throws -> Request {
         return .focused(pid: try pid(raw.pid))
     case "menu":
         return .menu(pid: try pid(raw.pid), path: try menuPath(raw.path))
+    case "draft":
+        return .draft(pid: try pid(raw.pid), ref: try ref(raw.ref), expect: try required(raw.expect, "expect"),
+                      bundleId: try bundleId(raw.bundleId), windowTitle: try required(raw.windowTitle, "windowTitle"),
+                      text: try required(raw.text, "text"))
     case "press":
         return .press(pid: try pid(raw.pid), ref: try ref(raw.ref), expect: try required(raw.expect, "expect"))
     case "key":

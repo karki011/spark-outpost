@@ -6,34 +6,47 @@ order: 970
 summary: Let an agent read another Mac app and press its buttons and menus, and see what it never does.
 ---
 
-You'll let an agent read and press in other Mac apps, one app per chat. About 2 minutes.
+About 2 minutes.
 
 ## Turn it on
 
 1. Open **Settings → Mac control**.
-2. Switch on **Let agents control other Mac apps**.
-3. Select **Ask macOS**, or **Open Accessibility settings**, and switch on **Spark Outpost**.
-4. Come back to Spark; the card shows **Allowed**.
+2. Enable **Let agents control other Mac apps**.
+3. Choose **Ask macOS** or **Open Accessibility settings**. Enable **Spark Outpost**.
+4. Check for **Allowed**.
 
-What the agent reads goes to the model provider. Paired devices never get Mac control.
+Your provider receives approved content. Paired devices cannot start Mac control.
 
-## What asks and what never happens
+## Approve chat actions
 
-| The agent                                                                                | Spark                                                       |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Reads or uses an app for the first time in a chat                                        | Asks in every mode: **Let the agent use … in this chat?**   |
-| Presses a send, delete, submit or publish control, or Return or Enter on the focused one | Asks each time, in every mode                               |
-| Presses anything else                                                                    | Follows the [agent mode](agent-mode.md), like Spark actions |
-| Buys, pays, transfers or creates an account                                              | Refuses                                                     |
-| Opens System Settings, passwords, a web browser, or Spark                                | Refuses; agents use the [Browser pane](use-the-browser.md)  |
+First use, sends, deletes, submissions, publishing and Return or Enter always ask. Other presses follow [agent mode](agent-mode.md). Answer on Mac or by passkey on an [allowed device](answer-remotely.md).
 
-Answer these cards on the Mac, or with a passkey on a [device you allow](answer-remotely.md); the agent is told you allowed it. Agents can't type into other apps yet.
+Spark blocks agent control of external browsers, System Settings, password managers and Spark itself. It refuses purchases, transfers and account creation.
 
-## Watch, take over and stop
+## Use Pilot
 
-- A panel names the app and the agent's last step.
-- Moving the mouse or typing in that app pauses the agent until **Resume** or your next message.
-- **Stop** on the panel, or **⌃⌥⌘.**, stops Mac control for the turn.
-- Nothing happens while the screen is locked.
+With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Check Scout and choose **Start Pilot**.
+
+- Approve each app on Mac for reading, opening and scrolling. Try “Read the selected item in Finder.” Presses ask again except Clock tabs and Preview zoom.
+- Check the empty, named TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
+- Give a web address without query or fragment. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
+
+Say “Hey Spark, actually, check Clock instead.” Approve the replacement separately. **Stop Pilot** or “Hey Spark, never mind” cancels without undoing completed actions.
+
+## Search YouTube by voice
+
+Say “Hey Spark, in Chrome search YouTube for calculus lectures.” Safari works too.
+
+Confirm **Search YouTube**. Browsers may save searches.
+
+Say “Hey Spark, play the second one” within 90 seconds. Hands-free skips “Hey Spark” for eight seconds. Confirm **Play video**.
+
+## Close tabs
+
+“Hey Spark, close this tab” closes immediately. Name a browser or use the frontmost one. Last tabs stay open.
+
+## Take over
+
+Mouse or keyboard input pauses control until **Resume** or your next message. Locking blocks control. Choose **Stop** or press **⌃⌥⌘.** to stop.
 
 **Next:** [Answer an approval card](answer-approvals.md)

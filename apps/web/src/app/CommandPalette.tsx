@@ -1,3 +1,4 @@
+import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,7 +24,14 @@ import { paletteEntries } from '../sessions/palette-model.ts';
 import { focusOpenedSession } from '../sessions/focus-session.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { requestTicket } from '../tickets/ticket-request.ts';
-import { ChatPlusIcon, FolderPlusIcon, PinIcon, SearchIcon, XIcon } from '../ui/icons.tsx';
+import {
+  ClockIcon,
+  ChatPlusIcon,
+  FolderPlusIcon,
+  PinIcon,
+  SearchIcon,
+  XIcon,
+} from '../ui/icons.tsx';
 import { keysText, NEW_CHAT_KEYS } from '../ui/Keys.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { shortcutText } from '../ui/shortcuts.ts';
@@ -191,6 +199,18 @@ function useCommands(text: string) {
             pinned: nav.pins.includes(id),
           }
         : {}),
+    });
+  }
+  const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
+  const assistantId = assistant.data?.conversationId;
+  if (assistantId && match('Assistant history Ask Spark Scout voice log')) {
+    commands.push({
+      group: 'Actions',
+      id: 'assistant-history',
+      label: 'Assistant history',
+      icon: <ClockIcon />,
+      hint: 'Ask Spark',
+      run: () => nav.onOpenChat(assistantId),
     });
   }
   const actions: Omit<Command, 'group'>[] = [

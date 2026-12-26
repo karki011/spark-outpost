@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
 import { useCalendarStatus } from '../calendar/use-calendar.ts';
 import { openMemoryPage } from '../memory/memory-route.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
@@ -54,13 +54,14 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
   const phone = useRemoteClient();
   const [sections] = useState(availableSections);
   const calendar = useCalendarStatus().data?.supported === true;
+  const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
+  const jev = jevConnected(setup.data);
   const index = useMemo(
-    () => searchable(sections, { remote: phone.remote, calendar }),
-    [sections, phone.remote, calendar],
+    () => searchable(sections, { remote: phone.remote, calendar, jev }),
+    [sections, phone.remote, calendar, jev],
   );
   const page = pageOf(section);
   const current = sections.find((entry) => entry.id === page);
-  const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const [query, setQuery] = useState('');
   const connected = setup.data?.providers.filter((provider) => provider.connection).length ?? 0;
   const title = current?.label ?? '';

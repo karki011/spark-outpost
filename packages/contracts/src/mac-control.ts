@@ -218,3 +218,14 @@ export function untrustedApp(app: string, window: string | null, body: string): 
   const where = window ? ` window="${attribute(window)}"` : '';
   return `<page_evidence app="${attribute(app)}"${where} note="${UNTRUSTED_APP_NOTE}">\n${safe}\n</page_evidence>`;
 }
+
+export function pilotNavigation(bundleId: string | null): 'tabs' | 'zoom' | null {
+  switch (bundleId?.toLowerCase()) {
+    case 'com.apple.clock':
+      return 'tabs';
+    case 'com.apple.preview':
+      return 'zoom';
+    default:
+      return null;
+  }
+}

@@ -1,0 +1,2 @@
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS pilot_app text,
+  ADD COLUMN IF NOT EXISTS pilot_steps smallint NOT NULL DEFAULT 0 CHECK (pilot_steps BETWEEN 0 AND 10);

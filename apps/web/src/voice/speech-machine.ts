@@ -39,6 +39,7 @@ export type SpeechAction =
   | { type: 'cancelled'; id: string }
   | { type: 'failed'; id: string; error: VoiceErrorCode }
   | { type: 'escape' }
+  | { type: 'wake'; result: SpeechResult }
   | { type: 'close' };
 
 export const IDLE: SpeechState = { listen: null, result: null, notice: null, results: 0 };
@@ -53,6 +54,8 @@ export function nextPurpose(state: SpeechState): VoicePurpose {
 
 export function speechReducer(state: SpeechState, action: SpeechAction): SpeechState {
   switch (action.type) {
+    case 'wake':
+      return { ...IDLE, result: action.result, results: action.result.id };
     case 'start':
       if (state.listen) return state;
       return {

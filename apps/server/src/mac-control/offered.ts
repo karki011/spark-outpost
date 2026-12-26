@@ -6,6 +6,7 @@ export interface MacScope {
   runId: string | null;
   readOnly?: boolean;
   assistant?: boolean;
+  pilot?: boolean;
 }
 
 async function switchedOn(db: Queryable, conversationId: string): Promise<boolean> {
@@ -39,6 +40,25 @@ export async function spokenRun(db: Queryable, runId: string): Promise<boolean> 
 export async function macRunRefusal(db: Queryable, scope: MacScope): Promise<MacRefusedRun | null> {
   if (scope.readOnly && !scope.assistant) return 'read_only';
   if (!scope.conversationId) return 'no_chat';
+  if (scope.pilot) {
+    if (!scope.runId || !scope.assistant || !scope.readOnly) return 'voice';
+    const live = await db.query(
+      `SELECT 1 FROM runs r JOIN profiles p ON p.assistant_conversation_id = r.conversation_id
+        JOIN jobs j ON j.run_id = r.id
+       WHERE r.id = $1 AND r.conversation_id = $2 AND r.voice_pilot AND r.source = 'voice'
+         AND r.parent_run_id IS NULL AND r.remote_device_id IS NULL AND p.mac_control
+         AND r.status IN ('running','awaiting_approval') AND r.cancel_requested_at IS NULL
+         AND r.created_at > now() - interval '10 minutes'
+         AND j.status = 'leased' AND j.attempts = 1 AND j.lease_expires_at > now()
+         AND NOT EXISTS (
+           SELECT 1 FROM approvals a WHERE a.run_id = r.id
+             AND (a.status IN ('denied', 'expired') OR a.answered_device_id IS NOT NULL
+               OR (a.status = 'allowed' AND a.decided_by IS DISTINCT FROM 'user'))
+         )`,
+      [scope.runId, scope.conversationId],
+    );
+    return live.rowCount === 1 ? null : 'voice';
+  }
   const runRefusal = scope.runId ? await refusedRun(db, scope.runId) : null;
   if (runRefusal) return runRefusal;
   if (!(await switchedOn(db, scope.conversationId))) return 'off';

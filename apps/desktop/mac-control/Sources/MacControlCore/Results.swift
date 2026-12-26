@@ -5,6 +5,7 @@ public struct Node: Equatable, Encodable {
     public var value: String?
     public var enabled: Bool
     public var focused: Bool
+    public var selected = false
     public var secure: Bool
     public var actions: [String]
 
@@ -16,12 +17,13 @@ public struct Node: Equatable, Encodable {
         try container.encodeNullable(value, forKey: .value)
         try container.encode(enabled, forKey: .enabled)
         try container.encode(focused, forKey: .focused)
+        if selected { try container.encode(selected, forKey: .selected) }
         try container.encode(secure, forKey: .secure)
         try container.encode(actions, forKey: .actions)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case ref, depth, value, enabled, focused, secure, actions
+        case ref, depth, value, enabled, focused, selected, secure, actions
     }
 }
 

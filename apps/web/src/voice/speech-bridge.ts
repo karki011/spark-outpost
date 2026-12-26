@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type {
+  PilotSearch,
+  ScreenAction,
+  ScreenResult,
   VoiceEvent,
   VoiceListenResult,
   VoicePurpose,
@@ -13,13 +16,36 @@ type Unsubscribe = () => void;
 export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
 
 export interface DesktopSpeech {
+  pilotPreview?(text: string): Promise<PilotSearch | null>;
+  pilotSearch?(content: string | null): Promise<{ ok: boolean; message: string }>;
+  enroll?(step: number | 'cancel' | 'forget' | 'prepare'): Promise<boolean>;
+  vision?(action: 'status' | 'download' | 'cancel'): Promise<'unavailable' | 'missing' | 'ready'>;
+  screen?(action: ScreenAction): Promise<ScreenResult>;
   status(): Promise<VoiceStatus | null>;
   turnOn(): Promise<VoiceStatus | null>;
   turnOff(): Promise<VoiceStatus | null>;
   download(): Promise<VoiceStatus | null>;
   cancelDownload(): Promise<VoiceStatus | null>;
   update(
-    patch: Partial<Pick<VoiceSettings, 'speakAnswers' | 'shortcutMode' | 'hold'>>,
+    patch: Partial<
+      Pick<
+        VoiceSettings,
+        | 'speakAnswers'
+        | 'shortcutMode'
+        | 'hold'
+        | 'verifySpeaker'
+        | 'screenAware'
+        | 'localVision'
+        | 'wakeWord'
+        | 'wakeName'
+        | 'handsFree'
+        | 'conversation'
+        | 'meetingWake'
+        | 'jevRouting'
+        | 'elevenLabs'
+        | 'voiceId'
+      >
+    > & { apiKey?: string },
   ): Promise<VoiceStatus | null>;
   setShortcut(accelerator: string | null): Promise<VoiceShortcutResult | null>;
   listen(
@@ -31,6 +57,7 @@ export interface DesktopSpeech {
   stop(id: string): Promise<void>;
   cancel(id: string): Promise<void>;
   speak(text: string): Promise<string | null>;
+  follow?(): Promise<void>;
   hush(): Promise<void>;
   setPressTarget?(on: boolean): Promise<void>;
   pressIsland?(holdId?: string): Promise<void>;

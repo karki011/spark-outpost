@@ -11,7 +11,7 @@ import {
   type BrowserReadResult,
 } from '@spark-outpost/contracts';
 import { renderResult } from '../../format.ts';
-import { SparkBlocks, sparkTool, type SparkToolContext } from '../../tool.ts';
+import { SparkToolError, SparkBlocks, sparkTool, type SparkToolContext } from '../../tool.ts';
 import { browserActTool } from './act.ts';
 import { asToolError, auditBrowser, browserSession, tabInput } from './context.ts';
 import { browserDevtoolsTool } from './devtools.ts';
@@ -20,6 +20,7 @@ import { browserOpenTool } from './open.ts';
 import { browserPreviewTool } from './preview.ts';
 import { clearPage } from './read-flow.ts';
 import { browserScreenshotTool } from './screenshot.ts';
+import { checkPilotPage, pilotTarget } from './pilot.ts';
 import { signInScrub } from './scrub.ts';
 import { browserSignInTools } from './sign-in.ts';
 import { allowedNote } from '../allowed-note.ts';
@@ -84,12 +85,32 @@ function readNote(page: BrowserReadResult) {
 
 async function read(args: ReadArgs, context: SparkToolContext) {
   const session = browserSession(context);
+  await pilotTarget(context, args.tab);
+  const where = { chatId: session.chatId, runId: session.runId, tab: args.tab };
+  const preview = context.scope.pilot
+    ? await session.host
+        .request({ op: 'page', ...where }, context.signal)
+        .catch((error: unknown) => {
+          throw asToolError(error);
+        })
+    : null;
+  if (preview) checkPilotPage(preview, args.tab);
+  const approval = preview ? await clearPage(context, 'spark_browser_read', 'read', preview) : null;
+  if (approval && !approval.cleared) return approval.result;
   const page = await session.host
-    .request({ op: 'read', chatId: session.chatId, runId: session.runId, ...args }, context.signal)
+    .request(
+      { op: 'read', ...where, ...args, ...(preview ? { pilotUrl: preview.url } : {}) },
+      context.signal,
+    )
     .catch((error: unknown) => {
       throw asToolError(error);
     });
-  const cleared = await clearPage(context, 'spark_browser_read', 'read', page);
+  if (preview) {
+    checkPilotPage(page, args.tab);
+    if (page.url !== preview.url)
+      throw new SparkToolError('The page changed before it could be read.');
+  }
+  const cleared = approval ?? (await clearPage(context, 'spark_browser_read', 'read', page));
   if (!cleared.cleared) return cleared.result;
   const hidden = (await signInScrub(context)) ?? keep;
   const facts = {

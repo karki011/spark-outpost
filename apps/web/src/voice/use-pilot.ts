@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  isTerminalRunStatus,
+  quickCommand,
+  pilotCloseTab,
+  parsePilotSearch,
+  pilotPosition,
+  pilotCorrection,
+  type PilotRequest,
+} from '@spark-outpost/contracts';
+import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { api } from '../api/client.ts';
+import { useAssistantChat } from '../ask/use-ask.ts';
+import { islandKeys } from '../island/island-api.ts';
+import { desktopSpeech } from './speech-bridge.ts';
+
+export { pilotCorrection, pilotInstruction } from '@spark-outpost/contracts';
+
+export function wakeTranscript(text: string) {
+  const request = pilotCorrection(text);
+  return request &&
+    (quickCommand(request) ||
+      pilotCloseTab(request) ||
+      parsePilotSearch(request) ||
+      pilotPosition(request))
+    ? `Pilot mode, ${request}`
+    : text;
+}
+
+export type PilotModel = ReturnType<typeof usePilot>;
+
+export function usePilot(
+  request: Pick<PilotRequest, 'id' | 'content'> | null,
+  compact: () => void,
+  jevEnabled: boolean,
+) {
+  const client = useQueryClient();
+  const { id, detail } = useAssistantChat();
+  const submitted = useRef<string | null>(null);
+  const search = useMutation({
+    mutationFn: async (task: Pick<PilotRequest, 'id' | 'content'>) => {
+      const result = await desktopSpeech()?.pilotSearch?.(task.content);
+      if (!result) throw new Error('Search unavailable');
+      return result;
+    },
+    retry: false,
+    networkMode: 'always',
+  });
+  const pending = useRef<string | null>(null);
+  const [deferredStop, setDeferredStop] = useState(false);
+  const stopRequest = useRef<string | null>(null);
+  const cancel = useMutation({
+    mutationFn: (runId: string) => api.cancelRun(runId, AbortSignal.timeout(10000)),
+    onSettled: () => {
+      if (id) void invalidateChatDetail(client, id);
+    },
+  });
+  const start = useMutation({
+    mutationFn: assistantApi.pilot,
+    onSuccess: ({ runId, conversationId }, input) => {
+      if (stopRequest.current === input.id) cancel.mutate(runId);
+      client.setQueryData(islandKeys.assistant, conversationId);
+      void invalidateChatDetail(client, conversationId);
+    },
+    onSettled: () => {
+      pending.current = null;
+      setDeferredStop(false);
+      void client.invalidateQueries({ queryKey: assistantKeys.settings });
+      void client.invalidateQueries({ queryKey: assistantKeys.history });
+      if (id) void invalidateChatDetail(client, id);
+    },
+  });
+  const live = detail?.runs.find((r) => r.pilot && !isTerminalRunStatus(r.status));
+  const mine = request && request.id === start.variables?.id;
+  const started = start.data?.runId;
+  const previous = detail?.runs.find((r) => r.id === started);
+  const tracking = started && !previous && cancel.variables === started;
+  const run =
+    live ?? detail?.runs.find((r) => r.pilot && request && r.userMessageId === request.id);
+  const runId = run?.id ?? (mine || tracking ? started : undefined);
+  const conversationId = run ? id : start.data?.conversationId;
+  const active = start.isPending || !!live || (!!runId && !run);
+  const draft = !!request && !active && !run;
+  const quick = request ? quickCommand(request.content) : null;
+  const immediate = quick ?? (request ? pilotCloseTab(request.content) : null);
+  const submit = search.mutate;
+  useEffect(() => {
+    if (!immediate || !request || submitted.current === request.id) return;
+    submitted.current = request.id;
+    submit(request);
+  }, [immediate, request, submit]);
+  const position = draft ? pilotPosition(request.content) : null;
+  const preview = useQuery({
+    queryKey: ['youtube-choice', request?.id],
+    enabled: !!position,
+    queryFn: async () => (await desktopSpeech()?.pilotPreview?.(request!.content)) ?? null,
+    networkMode: 'always',
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const target = draft ? parsePilotSearch(request.content) : null;
+  const searched = request && search.variables?.id === request.id;
+  const replacing = active && !!request && !mine && run?.userMessageId !== request.id;
+  const approvalId =
+    live && detail?.approvals.find((a) => a.runId === live.id && a.status === 'pending')?.id;
+  const waiting = !replacing && (live?.status === 'awaiting_approval' || !!approvalId);
+  const stopping =
+    deferredStop || !!live?.cancelRequested || (cancel.isPending && cancel.variables === runId);
+  const stop = () => {
+    if (stopping) return;
+    if (pending.current) {
+      stopRequest.current = pending.current;
+      setDeferredStop(true);
+    } else if (active && runId) cancel.mutate(runId);
+  };
+  return {
+    runId,
+    conversationId,
+    draft: draft && !searched && !immediate,
+    search: request &&
+      (target || position || immediate) && {
+        immediate,
+        quick,
+        browser: target?.browser ?? preview.data?.browser,
+        query: target?.query ?? preview.data?.query,
+        position,
+        loading: preview.isFetching,
+        id: request.id,
+        pending: searched && search.isPending,
+        result: searched ? search.data : undefined,
+        failed: searched && search.isError,
+        dismiss: () => {
+          void desktopSpeech()
+            ?.pilotSearch?.(null)
+            .catch(() => undefined);
+        },
+        approve: () => {
+          if (immediate || submitted.current === request.id || search.isPending) return;
+          submitted.current = request.id;
+          search.mutate(request);
+        },
+      },
+    replacing,
+    active,
+    waiting,
+    approvalId,
+    stopping,
+    stop,
+    status: run?.status,
+    error:
+      (mine && draft ? start.error?.message : null) ??
+      (active && cancel.variables === runId ? cancel.error?.message : null) ??
+      run?.error,
+    content:
+      run && !replacing
+        ? detail?.messages.find((m) => m.id === run.userMessageId)?.content
+        : request?.content,
+    answer:
+      run && !replacing
+        ? detail?.messages.findLast((m) => m.runId === run.id && m.role === 'assistant')?.content
+        : undefined,
+    jevEnabled,
+    start: (jevRouting: boolean) => {
+      if (!draft || !request || target || position || immediate || pending.current) return;
+      pending.current = request.id;
+      start.mutate({
+        id: request.id,
+        content: request.content,
+        ...(jevEnabled && jevRouting ? { jevRouting: true } : {}),
+      });
+      compact();
+    },
+  };
+}

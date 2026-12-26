@@ -13,6 +13,19 @@ afterEach(async () => {
 });
 
 describe('who gets Mac control', () => {
+  it('refuses typing outside Pilot before accessing any app', async () => {
+    await h.start({ mode: 'auto' });
+    const refused = await h.call('spark_mac_act', {
+      action: 'draft',
+      app: 'TextEdit',
+      ref: 'ax_10',
+      text: 'Hello',
+    });
+    expect(refused.result.isError).toBe(true);
+    expect(refused.texts[0]).toContain('Pilot');
+    expect(h.fake.ops()).toEqual([]);
+  });
+
   it('offers the tools only with the switch on', async () => {
     await h.start({ macControl: false });
     expect(await h.toolNames()).toEqual([]);

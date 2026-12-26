@@ -66,6 +66,7 @@ export const browserHostRequestSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('tabs'), ...chat }),
   z.object({
     op: z.literal('read'),
+    pilotUrl: z.string().min(1).max(BROWSER_URL_MAX).optional(),
     ...chat,
     tab,
     mode: browserReadModeSchema,
@@ -124,6 +125,8 @@ export const browserHostRequestSchema = z.discriminatedUnion('op', [
   }),
   z.object({
     op: z.literal('act'),
+    pilotUrl: z.string().min(1).max(BROWSER_URL_MAX).optional(),
+    pilotTarget: browserActTargetSchema.nullable().optional(),
     ...chat,
     tab,
     action: browserActKindSchema,

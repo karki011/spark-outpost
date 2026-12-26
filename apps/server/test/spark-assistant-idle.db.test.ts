@@ -21,7 +21,7 @@ let worker: Worker;
 let idle: AssistantIdleCompaction;
 let assistant: string;
 
-const LATER = () => new Date(Date.now() + 16 * 60_000);
+const LATER = () => new Date(Date.now() + 31 * 60_000);
 
 beforeEach(async () => {
   t = await createTestDb();
@@ -87,9 +87,9 @@ async function kinds(): Promise<string[]> {
 }
 
 describe('Ask Spark idle compaction', { timeout: 240_000 }, () => {
-  it('compacts the same session after 15 idle minutes and keeps it for the next question', async () => {
+  it('compacts the same session after 30 idle minutes and keeps it for the next question', async () => {
     await answered(await queue('the word is pineapple #ctx40'));
-    await idle.sweep(new Date());
+    await idle.sweep(new Date(Date.now() + 29 * 60_000));
     await idle.wait(assistant);
     expect(await kinds()).not.toContain('compacted_idle');
 

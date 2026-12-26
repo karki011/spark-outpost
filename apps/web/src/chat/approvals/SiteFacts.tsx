@@ -18,7 +18,7 @@ export function SiteFacts({ action }: { action: SiteAction }) {
       )}
       {action.action === 'act_page' && (
         <>
-          <dt>First step</dt>
+          <dt>{action.pilot ? 'Action' : 'First step'}</dt>
           <dd>{action.did}</dd>
           <dt>Tab</dt>
           <dd>{action.userTab ? 'Yours: you opened it' : 'The agent’s'}</dd>

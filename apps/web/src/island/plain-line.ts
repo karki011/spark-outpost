@@ -4,7 +4,8 @@ export function plainLine(markdown: string): string {
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
-    .replace(/(\*\*|__|\*|_|~~|`)(.+?)\1/g, '$2')
+    .replace(/(\*\*|\*|~~|`)(.+?)\1/g, '$2')
+    .replace(/(?<![\p{L}\p{N}_])(__|_)(.+?)\1(?![\p{L}\p{N}_])/gu, '$2')
     .replace(/\s+/g, ' ')
     .trim();
 }

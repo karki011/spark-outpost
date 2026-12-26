@@ -36,6 +36,10 @@ const RUN_REFUSALS: Record<MacRefusedRun, string> = {
 };
 
 export async function macSession(context: SparkToolContext): Promise<MacSession> {
+  if (context.scope.pilot) {
+    context.scope.actions?.signal.throwIfAborted();
+    context.signal?.throwIfAborted();
+  }
   const host = context.deps.mac;
   if (!host)
     throw new MacToolError(
@@ -43,8 +47,11 @@ export async function macSession(context: SparkToolContext): Promise<MacSession>
       'Mac control is only available in the Spark Outpost Mac app.',
     );
   const refused = await macRunRefusal(context.deps.db, context.scope);
+  if (refused && context.scope.pilot)
+    throw new MacToolError(refused, 'Pilot access ended. Stop here.');
   if (refused) throw new MacToolError(refused, RUN_REFUSALS[refused]);
-  return { host, chatId: context.scope.conversationId!, runId: context.scope.runId };
+  const { pilot, runId, conversationId } = context.scope;
+  return { host, chatId: pilot ? runId! : conversationId!, runId };
 }
 
 const HOST_MESSAGES: Partial<Record<MacHostError['code'], string>> = {
@@ -139,4 +146,17 @@ export async function auditFailures<T>(
     }
     throw error;
   }
+}
+
+export async function pilotStep(context: SparkToolContext): Promise<void> {
+  if (!context.scope.pilot) return;
+  await macSession(context);
+  const step = await context.deps.db.query(
+    `UPDATE runs SET pilot_steps = pilot_steps + 1
+      WHERE id = $1 AND voice_pilot AND cancel_requested_at IS NULL AND pilot_steps < $2`,
+    [context.scope.runId, context.scope.pilotRoute?.intent === 'open_app' ? 1 : 10],
+  );
+  if (!step.rowCount) throw new MacToolError('pilot_limit', 'Pilot stopped at its action limit.');
+  context.scope.actions?.signal.throwIfAborted();
+  context.signal?.throwIfAborted();
 }

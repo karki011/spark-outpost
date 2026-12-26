@@ -39,12 +39,12 @@ final class Transcriber: SpeechModel {
     }
 
     func transcribe(
-        _ samples: [Float], language: String, hint: String, draft: Bool,
+        _ samples: [Float], language: String, hint: String, draft: Bool, token: DecodeToken?,
         done: @escaping (String) -> Void
     ) {
-        let padded = Self.padded(samples)
         work.async(qos: draft ? .default : .userInitiated) { [self] in
-            let text = run(padded, language: language, hint: hint, draft: draft)
+            guard token?.isCancelled != true else { return }
+            let text = run(Self.padded(samples), language: language, hint: hint, draft: draft)
             reply.async { done(text) }
         }
     }
