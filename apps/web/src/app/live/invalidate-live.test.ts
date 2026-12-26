@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
-import { LIVE_GAP_MS, invalidateLive } from './invalidate-live.ts';
+import {
+  LIVE_GAP_MS,
+  LIVE_SETTLE_MS,
+  invalidateLive,
+  invalidateLiveSoon,
+  liveOrder,
+} from './invalidate-live.ts';
 
 const KEY = ['conversations'];
 
@@ -144,5 +150,93 @@ describe('invalidateLive', () => {
     expect(started).toBe(1);
     invalidateLive(client, { queryKey: KEY, exact: true });
     expect(client.getQueryState(KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('skips a reload for an event that arrived before the running fetch started', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    const arrived = liveOrder(client);
+    void client.refetchQueries({ queryKey: KEY, exact: true });
+    expect(gate.started).toBe(2);
+    invalidateLive(client, { queryKey: KEY, exact: true }, arrived);
+    gate.release();
+    await pastGap();
+    expect(gate.started).toBe(2);
+    invalidateLive(client, { queryKey: KEY, exact: true }, arrived);
+    await pastGap();
+    expect(gate.started).toBe(2);
+  });
+
+  it('reloads for an event that arrived after the last fetch started', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    liveOrder(client);
+    void client.invalidateQueries({ queryKey: KEY, exact: true });
+    const arrived = liveOrder(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true }, arrived);
+    expect(gate.started).toBe(3);
+  });
+
+  it('does not count a fetch that was cancelled before it answered', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    const arrived = liveOrder(client);
+    void client.refetchQueries({ queryKey: KEY, exact: true });
+    expect(gate.started).toBe(2);
+    await client.cancelQueries({ queryKey: KEY, exact: true });
+    invalidateLive(client, { queryKey: KEY, exact: true }, arrived);
+    expect(gate.started).toBe(3);
+  });
+
+  it('keeps the newest event of a held reload, so an older fetch does not stand in for it', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true });
+    gate.release();
+    await settle();
+    invalidateLive(client, { queryKey: KEY, exact: true }, liveOrder(client));
+    void client.refetchQueries({ queryKey: KEY, exact: true });
+    gate.release();
+    await settle();
+    expect(gate.started).toBe(3);
+    invalidateLive(client, { queryKey: KEY, exact: true }, liveOrder(client));
+    await pastGap();
+    expect(gate.started).toBe(4);
+  });
+
+  it('a reload asked for soon is dropped when a live event already fetched the data', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLiveSoon(client, { queryKey: KEY, exact: true });
+    expect(gate.started).toBe(1);
+    invalidateLive(client, { queryKey: KEY, exact: true }, liveOrder(client));
+    expect(gate.started).toBe(2);
+    gate.release();
+    await vi.advanceTimersByTimeAsync(LIVE_SETTLE_MS + LIVE_GAP_MS);
+    expect(gate.started).toBe(2);
+  });
+
+  it('a reload asked for soon runs by itself when no live event arrives', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    invalidateLiveSoon(client, { queryKey: KEY, exact: true });
+    await vi.advanceTimersByTimeAsync(LIVE_SETTLE_MS - 1);
+    expect(gate.started).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(gate.started).toBe(2);
   });
 });

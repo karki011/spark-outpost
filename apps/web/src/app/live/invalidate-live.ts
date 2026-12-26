@@ -6,11 +6,15 @@ export interface LiveInvalidation {
 }
 
 export const LIVE_GAP_MS = 400;
+export const LIVE_SETTLE_MS = 150;
 
 interface LiveState {
-  waiting: Set<string>;
+  waiting: Map<string, number>;
   cooling: Set<string>;
-  queued: Set<string>;
+  queued: Map<string, number>;
+  started: Map<string, number>;
+  loaded: Map<string, number>;
+  order: number;
 }
 
 const states = new WeakMap<QueryClient, LiveState>();
@@ -18,13 +22,48 @@ const states = new WeakMap<QueryClient, LiveState>();
 function stateOf(client: QueryClient): LiveState {
   const known = states.get(client);
   if (known) return known;
-  const created = {
-    waiting: new Set<string>(),
-    cooling: new Set<string>(),
-    queued: new Set<string>(),
+  const created: LiveState = {
+    waiting: new Map(),
+    cooling: new Set(),
+    queued: new Map(),
+    started: new Map(),
+    loaded: new Map(),
+    order: 0,
   };
   states.set(client, created);
+  client.getQueryCache().subscribe((event) => {
+    const hash = event.query.queryHash;
+    if (event.type === 'removed') {
+      created.started.delete(hash);
+      created.loaded.delete(hash);
+    }
+    if (event.type !== 'updated') return;
+    if (event.action.type === 'fetch') {
+      created.order += 1;
+      created.started.set(hash, created.order);
+    }
+    if (event.action.type === 'success' && !event.action.manual) {
+      created.loaded.set(hash, created.started.get(hash) ?? 0);
+    }
+  });
   return created;
+}
+
+export function liveOrder(client: QueryClient): number {
+  return stateOf(client).order;
+}
+
+function loadedSince(client: QueryClient, invalidation: LiveInvalidation, since: number): boolean {
+  const { started, loaded } = stateOf(client);
+  const queries = client.getQueryCache().findAll(invalidation);
+  return (
+    queries.length > 0 &&
+    queries.every((query) => {
+      const hash = query.queryHash;
+      if (query.state.fetchStatus === 'fetching') return (started.get(hash) ?? 0) > since;
+      return (loaded.get(hash) ?? 0) > since && !query.state.isInvalidated;
+    })
+  );
 }
 
 function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: string): void {
@@ -32,16 +71,31 @@ function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: strin
   cooling.add(id);
   setTimeout(() => {
     cooling.delete(id);
-    if (queued.delete(id)) invalidateLive(client, invalidation);
+    const since = queued.get(id);
+    if (since === undefined) return;
+    queued.delete(id);
+    invalidateLive(client, invalidation, since);
   }, LIVE_GAP_MS);
 }
 
-export function invalidateLive(client: QueryClient, invalidation: LiveInvalidation): void {
+function latest(known: number | undefined, since: number): number {
+  return known === undefined ? since : Math.max(known, since);
+}
+
+export function invalidateLive(
+  client: QueryClient,
+  invalidation: LiveInvalidation,
+  since: number = liveOrder(client),
+): void {
+  if (loadedSince(client, invalidation, since)) return;
   const { waiting, cooling, queued } = stateOf(client);
   const id = JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]);
-  if (waiting.has(id)) return;
+  if (waiting.has(id)) {
+    waiting.set(id, latest(waiting.get(id), since));
+    return;
+  }
   if (cooling.has(id)) {
-    queued.add(id);
+    queued.set(id, latest(queued.get(id), since));
     return;
   }
   const inFlight =
@@ -53,10 +107,16 @@ export function invalidateLive(client: QueryClient, invalidation: LiveInvalidati
   const settled = client.invalidateQueries(invalidation, { cancelRefetch: false });
   coolDown(client, invalidation, id);
   if (!inFlight) return;
-  waiting.add(id);
+  waiting.set(id, since);
   const again = () => {
+    const wanted = latest(waiting.get(id), since);
     waiting.delete(id);
-    invalidateLive(client, invalidation);
+    invalidateLive(client, invalidation, wanted);
   };
   void settled.then(again, again);
+}
+
+export function invalidateLiveSoon(client: QueryClient, invalidation: LiveInvalidation): void {
+  const since = liveOrder(client);
+  setTimeout(() => invalidateLive(client, invalidation, since), LIVE_SETTLE_MS);
 }
