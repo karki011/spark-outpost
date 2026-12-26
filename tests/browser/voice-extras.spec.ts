@@ -164,3 +164,13 @@ test('Local vision needs separate download and enable actions', async ({ page })
   await screen.click();
   await expect(vision).toHaveCount(0);
 });
+
+test('longer follow-ups require hands-free questions and start off', async ({ page }) => {
+  const voice = await openVoice(page);
+  const longer = voice.getByRole('switch', { name: 'Longer follow-ups' });
+  await expect(longer).toHaveCount(0);
+  await voice.getByRole('switch', { name: 'Hands-free questions' }).click();
+  await expect(longer).not.toBeChecked();
+  await longer.click();
+  await expect(longer).toBeChecked();
+});

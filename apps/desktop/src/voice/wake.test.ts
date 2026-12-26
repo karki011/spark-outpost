@@ -199,3 +199,30 @@ it('reloads the model and rearms wake after an unexpected helper exit', async ()
   await vi.waitFor(() => expect(published.at(-1)?.wakeState).toBe('ready'), { timeout: 3000 });
   voice.dispose();
 });
+
+it('limits conversational follow-ups to an opted-in listener and ends them on request', async () => {
+  const { voice, emit, island, helper } = await setup();
+  const send = vi.spyOn(helper, 'send');
+  await voice.turnOn();
+  await voice.update({ wakeWord: true, handsFree: true, conversation: true });
+  const id = send.mock.calls.find(([m]) => m.op === 'wake')?.[1];
+  voice.follow();
+  expect(send).toHaveBeenCalledWith({ op: 'follow', conversation: true });
+  emit({ event: 'wake_question', id, conversation: true, text: 'And tomorrow?' });
+  expect(island).toContainEqual({
+    kind: 'wake',
+    conversation: true,
+    handsFree: true,
+    text: 'And tomorrow?',
+  });
+  voice.follow(false);
+  expect(send).toHaveBeenCalledWith({ op: 'follow', conversation: false });
+  voice.follow();
+  emit({ event: 'wake_question', id, conversation: true, text: 'End conversation.' });
+  expect(island).toContainEqual({ kind: 'wakeStop' });
+  await voice.update({ handsFree: false });
+  expect((await voice.status()).settings.conversation).toBe(false);
+  emit({ event: 'wake_question', id, conversation: true, text: 'Ignored' });
+  expect(island.filter((e) => e.kind === 'wake')).toHaveLength(1);
+  voice.dispose();
+});

@@ -43,3 +43,9 @@ it('only accepts single explicit playback requests', () => {
   ])
     expect(pilotPosition(text)).toBeNull();
 });
+
+it('recognizes spoken corrections without treating unrelated speech as a replacement', () => {
+  expect(pilotCorrection('No, I meant open Dictionary')).toBe('open Dictionary');
+  expect(pilotCorrection('Change that to open Finder')).toBe('open Finder');
+  expect(pilotCorrection('I meant to mention that yesterday')).toBeNull();
+});

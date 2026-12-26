@@ -166,3 +166,18 @@ test('hands-free follows without speaking when Speak answers is disabled', async
   await expect.poll(ops).toContain('follow');
   expect(await ops()).not.toContain('speak');
 });
+
+test('unaddressed conversation turns stay in Ask and never start Pilot', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { speakAnswers: false });
+  await page.goto('/island');
+  await expect(page.getByRole('region', { name: 'Spark Island' })).toBeVisible();
+  for (const [index, text] of ['Pilot mode, open Finder', 'What is the volume?'].entries()) {
+    await emitVoice(page, { kind: 'wake', text, handsFree: true, conversation: true });
+    await expect
+      .poll(async () => (await voiceCalls(page)).filter((c) => c.op === 'follow').length)
+      .toBe(index + 1);
+    await expect(page.getByRole('button', { name: 'Start Pilot' })).toHaveCount(0);
+  }
+  expect((await voiceCalls(page)).some((c) => c.op === 'pilotSearch')).toBe(false);
+});

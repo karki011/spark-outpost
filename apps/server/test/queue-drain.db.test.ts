@@ -1,3 +1,5 @@
+import { assistantSetup, assistantRun } from './ask-spark-support.ts';
+import { startAssistantTopic } from '../src/companion/assistant-settings.ts';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addToQueue, listQueue, type NewQueued } from '../src/persistence/chat-queue.ts';
@@ -255,4 +257,24 @@ describe('the turn a queued message starts', () => {
     expect(await sendNow(t.db, conversationId, request, target)).toBe('sent');
     expect(await turnStartedBy(conversationId, fresh)).not.toHaveProperty('queuedPlanChange');
   });
+});
+
+it('resumes only fresh Ask Spark voice input after a deliberate topic reset', async () => {
+  const assistant = await assistantSetup(t);
+  const interrupted = await assistantRun(t, assistant, 'old question', 'voice');
+  await t.db.query("UPDATE runs SET status='outcome_unknown' WHERE id=$1", [interrupted]);
+  const old = { id: randomUUID(), origin: 'voice' as const, content: 'before reset' };
+  await addToQueue(t.db, assistant, old);
+  expect(await drainQueue(t.db, assistant, target)).toBe('paused');
+  await t.db.query('DELETE FROM chat_queue WHERE id=$1', [old.id]);
+  await startAssistantTopic(t.db, t.workspaceId);
+  await addToQueue(t.db, assistant, { ...old, id: randomUUID(), content: 'new question' });
+  expect(await waitingQueues(t.db)).toContain(assistant);
+  expect(await drainQueue(t.db, assistant, target)).toBe('sent');
+  await t.db.query("UPDATE runs SET status='failed' WHERE conversation_id=$1 AND id<>$2", [
+    assistant,
+    interrupted,
+  ]);
+  await addToQueue(t.db, assistant, { ...old, id: randomUUID(), content: 'after failure' });
+  expect(await drainQueue(t.db, assistant, target)).toBe('paused');
 });

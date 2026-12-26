@@ -11,7 +11,7 @@ About 2 minutes.
 ## Turn it on
 
 1. Enable **Settings → Voice**. Allow microphone access and download Parakeet (549 MB).
-2. Press **⌥⇧V** or **Dictate**, speak and press again. **Esc** cancels. **Enter** or **Send** finishes active dictation and sends. During startup it sends only your existing draft.
+2. Press **⌥⇧V** or **Dictate**, speak and press again. **Esc** cancels. **Enter** or **Send** finishes active dictation and sends. During startup only your existing draft sends.
 
 ## Use Fn
 
@@ -23,13 +23,15 @@ Open **+ → Spark Paper**. Type or dictate. **Clean up** previews local edits, 
 
 ## Outside chats
 
-Enable **Settings → Notifications → Show Spark Island**. Ask by shortcut. Click glowing Scout to review, then press **Enter**. Or press again and say “send”.
+Enable **Settings → Notifications → Show Spark Island**. Ask by shortcut. Click Scout to review and press **Enter**.
 
-Enable **Listen for Spark** in Voice. Say “Hey Spark, who needs me?” Local listening continues with the window closed. Hide Island, lock your Mac or disable listening to pause.
+Enable **Listen for Spark** in Voice. Say “Hey Spark, who needs me?” Listening continues with the window closed. Hide Island or lock your Mac to pause.
 
 Set **Spark assistant → Assistant name**, then enable **Voice → Use assistant name**. Say “Hey Nova” or “Hey Spark”.
 
-**Hands-free questions** lets anyone nearby automatically [ask Spark](companion-quick-chat.md#let-ask-spark-act) and follow up within eight seconds. Tab closing is immediate. **Ask during meetings** uses microphone transcript lines for silent answers, skipping busy, phone-only and Listen only sessions.
+**Hands-free questions** lets anyone nearby automatically [ask Spark](companion-quick-chat.md#let-ask-spark-act) and follow up within eight seconds. Enable **Longer follow-ups** for 20 seconds. Say “end conversation” to stop. Repeat the wake phrase for Mac commands.
+
+**Ask during meetings** uses microphone transcript lines for silent answers, skipping busy, phone-only and Listen only sessions.
 
 **Speak answers** reads sentences as they arrive using Mac speech. For **ElevenLabs**, enter your key and voice ID. **Save and enable** sends reply text to ElevenLabs and may incur charges. **Forget key** removes the encrypted key.
 

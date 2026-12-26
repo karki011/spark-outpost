@@ -23,11 +23,11 @@ export function createWake(
     settings().wakeWord &&
     effects.islandAvailable?.() !== false &&
     effects.micStatus() === 'granted';
-  function glow(active: boolean) {
+  function glow(active: boolean, duration = 8000) {
     clearTimeout(timer);
     timer = undefined;
     effects.sendIsland({ kind: 'glow', active });
-    if (active) timer = setTimeout(() => glow(false), 8000);
+    if (active) timer = setTimeout(() => glow(false), duration);
   }
   function quiet() {
     if (session) effects.helper.send({ op: 'quiet' });
@@ -75,10 +75,11 @@ export function createWake(
       session,
     );
   }
-  function follow() {
+  function follow(allowConversation = true) {
     if (session && allowed() && settings().handsFree) {
-      effects.helper.send({ op: 'follow' });
-      glow(true);
+      const conversation = allowConversation && settings().conversation === true;
+      effects.helper.send({ op: 'follow', conversation });
+      glow(true, conversation ? 20000 : 8000);
     }
   }
   function route(message: VoiceHelperMessage) {
@@ -133,11 +134,17 @@ export function createWake(
         break;
       case 'wake_question':
         glow(false);
-        if (/^(?:stop|cancel|wait)[.!?]*$/i.test(message.text)) {
+        if (message.conversation && (!settings().handsFree || !settings().conversation)) return;
+        if (
+          /^(?:stop|cancel|wait|never ?mind|that's all|that’s all|end conversation|stop listening|pause listening)[.!?]*$/i.test(
+            message.text.trim(),
+          )
+        ) {
           return interrupt();
         }
         effects.sendIsland({
           kind: 'wake',
+          ...(message.conversation && { conversation: true }),
           text: message.text,
           handsFree: settings().handsFree === true,
         });

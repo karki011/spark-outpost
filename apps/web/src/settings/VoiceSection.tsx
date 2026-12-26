@@ -3,7 +3,7 @@ import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef, useState } from 'react';
 import { useAssistantIdentity } from '../api/assistant-identity.ts';
 import { wakeNameSchema, VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
-import { VoiceExtras, VoiceSwitch } from './VoiceExtras.tsx';
+import { HandsFreeQuestions, VoiceExtras, VoiceSwitch } from './VoiceExtras.tsx';
 import { shortcutKeys } from '../desktop/shortcut-keys.ts';
 import { CheckIcon } from '../ui/icons.tsx';
 import { desktopSpeech, useSpeechStatusState } from '../voice/speech-bridge.ts';
@@ -56,6 +56,7 @@ const VOICE_ROWS = [
   'Screen awareness',
   'Local vision',
   'Hands-free questions',
+  'Longer follow-ups',
   'Ask during meetings',
   JEV_LABEL,
   'Speak answers',
@@ -294,7 +295,13 @@ export function VoiceSection({ jev }: { jev: boolean }) {
           standsFor={
             status.settings.wakeWord
               ? undefined
-              : ['Use assistant name', 'Voice ID', 'Hands-free questions', 'Ask during meetings']
+              : [
+                  'Use assistant name',
+                  'Voice ID',
+                  'Hands-free questions',
+                  'Longer follow-ups',
+                  'Ask during meetings',
+                ]
           }
           disabled={!island?.enabled && !status.settings.wakeWord}
           checked={!!status.settings.wakeWord}
@@ -347,20 +354,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
       <VoiceExtras status={status} take={take} />
       {on && status.settings.wakeWord && (
         <>
-          <VoiceSwitch
-            label="Hands-free questions"
-            checked={!!status.settings.handsFree}
-            hint={
-              status.settings.verifySpeaker
-                ? 'Voice ID filters questions. Similar voices or recordings could still match.'
-                : 'Anyone nearby can send questions to Ask Spark. Follow-ups stay open for 8 seconds.'
-            }
-            info={{
-              lead: 'Questions go to your configured AI provider. After an answer you have eight seconds to follow up without saying Spark.',
-              items: [{ label: 'Actions', text: 'Voice cannot approve a permission card.' }],
-            }}
-            onChange={(handsFree) => void speech.update({ handsFree }).then(take)}
-          />
+          <HandsFreeQuestions speech={speech} status={status} take={take} />
           <VoiceSwitch
             label="Ask during meetings"
             checked={!!status.settings.meetingWake}

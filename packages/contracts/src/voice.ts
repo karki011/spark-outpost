@@ -134,7 +134,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({ id, event: z.enum(['armed', 'waking', 'wake_stop']) }),
   z.object({ id, event: z.literal('voice_sample'), embedding: z.array(z.number()).length(256) }),
   z.object({ id, event: z.literal('voice_rejected') }),
-  z.object({ id, event: z.literal('wake_question'), text }),
+  z.object({ id, event: z.literal('wake_question'), conversation: z.boolean().optional(), text }),
   z.object({ id, event: z.literal('meeting_started') }),
   z.object({ id, event: z.literal('meeting_system'), on: z.boolean() }),
   z.object({
@@ -191,6 +191,7 @@ export const voiceSettingsSchema = z.object({
   localVision: z.boolean().optional(),
   wakeName: wakeNameSchema.nullable().optional(),
   wakeWord: z.boolean().optional(),
+  conversation: z.boolean().optional(),
   handsFree: z.boolean().optional(),
   meetingWake: z.boolean().optional(),
   jevRouting: z.boolean().optional(),
@@ -270,7 +271,7 @@ export type VoiceEvent =
   | { kind: 'speakerRejected' }
   | { kind: 'wakeStop' }
   | { kind: 'speechInterrupted' }
-  | { kind: 'wake'; text: string; handsFree: boolean; meetingId?: string }
+  | { kind: 'wake'; conversation?: boolean; text: string; handsFree: boolean; meetingId?: string }
   | { kind: 'glow'; active: boolean }
   | { kind: 'press'; file?: string; holdId?: string }
   | { kind: 'release' }

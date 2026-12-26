@@ -237,6 +237,7 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
         </button>
       </div>
       <AskLog
+        compact={!!compact}
         rows={rows}
         pages={pages?.length ?? 0}
         older={{

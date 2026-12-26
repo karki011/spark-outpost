@@ -18,6 +18,7 @@ export interface AskLinks {
 }
 
 interface AskLogProps {
+  compact: boolean;
   rows: readonly AskRow[];
   pages: number;
   older: { more: boolean; loading: boolean; load: () => void };
@@ -142,12 +143,12 @@ export function AskLog(props: AskLogProps) {
     const log = ref.current;
     const newRow = tail?.key !== lastTail.current;
     lastTail.current = tail?.key;
-    if (log && (newRow || following.current)) log.scrollTop = log.scrollHeight;
-  }, [shape, tail?.key]);
+    if (log && !props.compact && (newRow || following.current)) log.scrollTop = log.scrollHeight;
+  }, [shape, tail?.key, props.compact]);
 
   const loadOlder = () => {
     const log = ref.current;
-    if (!log || !older.more || older.loading) return;
+    if (props.compact || !log || !older.more || older.loading) return;
     fromBottom.current = log.scrollHeight - log.scrollTop;
     older.load();
   };

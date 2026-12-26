@@ -81,8 +81,8 @@ export function createVoice(effects: VoiceEffects) {
     meetingBlocker({ helper: effects.helperExists(), enabled: settings.enabled, model });
 
   const commit = (next: VoiceSettings) => {
-    settings = next;
-    effects.save(next);
+    settings = !next.handsFree && next.conversation ? { ...next, conversation: false } : next;
+    effects.save(settings);
   };
 
   const refreshHelperStatus = async () => {
@@ -356,6 +356,7 @@ export function createVoice(effects: VoiceEffects) {
     },
 
     async update(patch: SettingsPatch): Promise<VoiceStatus> {
+      if (patch.conversation === false || patch.handsFree === false) wake.quiet();
       if (patch.wakeName !== undefined && patch.wakeName !== settings.wakeName) wake.stop();
       if (patch.verifySpeaker !== undefined && patch.verifySpeaker !== settings.verifySpeaker)
         wake.stop();

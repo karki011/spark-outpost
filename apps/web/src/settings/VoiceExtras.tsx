@@ -309,3 +309,38 @@ export function VoiceExtras(props: Props) {
     </>
   );
 }
+
+export function HandsFreeQuestions({ status, take, speech }: Props & { speech: DesktopSpeech }) {
+  return (
+    <>
+      {' '}
+      <VoiceSwitch
+        label="Hands-free questions"
+        standsFor={status.settings.handsFree ? undefined : ['Longer follow-ups']}
+        checked={!!status.settings.handsFree}
+        hint={
+          status.settings.verifySpeaker
+            ? 'Voice ID filters questions. Similar voices or recordings could still match.'
+            : 'Anyone nearby can send questions to Ask Spark.'
+        }
+        info={{
+          lead: 'Questions go to your configured AI provider. By default you have eight seconds after an answer to follow up without saying Spark.',
+          items: [{ label: 'Actions', text: 'Voice cannot approve a permission card.' }],
+        }}
+        onChange={(handsFree) => void speech.update({ handsFree }).then(take)}
+      />
+      {status.settings.handsFree && (
+        <VoiceSwitch
+          label="Longer follow-ups"
+          checked={!!status.settings.conversation}
+          hint="Listen for 20 seconds after each answer"
+          info={{
+            lead: 'While Scout glows, nearby speech can go to your AI provider without a wake phrase. Say “end conversation” or press Esc to stop.',
+            items: [{ label: 'Mac commands', text: 'Say the wake phrase before a Mac command.' }],
+          }}
+          onChange={(conversation) => void speech.update({ conversation }).then(take)}
+        />
+      )}
+    </>
+  );
+}

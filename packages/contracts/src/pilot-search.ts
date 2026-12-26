@@ -73,7 +73,7 @@ export function pilotCorrection(text: string): string | null {
   const task = pilotInstruction(spoken);
   if (task !== null) return task || null;
   const change =
-    /^(?:actually|instead|change of plans|scratch that|i changed my mind|no[, ]+instead|stop[, ]+instead)[\s,.:!?—-]+(.+)$/i.exec(
+    /^(?:actually|instead|(?:no[, ]+)?i meant(?!\s+to\b)|change that to|change of plans|scratch that|i changed my mind|no[, ]+instead|stop[, ]+instead)[\s,.:!?—-]+(.+)$/i.exec(
       spoken,
     );
   if (!change) return null;
