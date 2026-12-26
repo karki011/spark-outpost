@@ -356,6 +356,7 @@ export function createVoice(effects: VoiceEffects) {
     },
 
     async update(patch: SettingsPatch): Promise<VoiceStatus> {
+      if (patch.wakeName !== undefined && patch.wakeName !== settings.wakeName) wake.stop();
       if (patch.verifySpeaker !== undefined && patch.verifySpeaker !== settings.verifySpeaker)
         wake.stop();
       if (patch.verifySpeaker === false || patch.wakeWord === false) speaker.releaseModel();

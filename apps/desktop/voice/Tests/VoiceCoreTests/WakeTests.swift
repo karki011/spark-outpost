@@ -8,6 +8,20 @@ import Testing
         scene.play(frames(seconds: 0.9, speech: false))
     }
 
+    @Test func assistantNameRequiresHeyAndOptIn() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake","wakeName":"Nova"}"#)
+        burst(scene, "Nova, open mail")
+        burst(scene, "Hey Novalee, open mail")
+        burst(scene, "They said hey Nova")
+        #expect(scene.events == [.armed])
+        burst(scene, "Hey, NOVA! Who needs me?")
+        burst(scene, "Spark, recap")
+        #expect(scene.events == [.armed, .wakeQuestion("Who needs me?"), .wakeQuestion("recap")])
+        #expect(WakePhrase.remainder("Hey Nova, recap") == nil)
+        #expect(WakePhrase.remainder("Hey Jo  Lee.", name: "Jo Lee") == "")
+    }
+
     @Test func onlyAddressedSpeechLeavesTheHelper() {
         let scene = Scene().loaded()
         scene.send(#"{"id":"w","op":"wake"}"#)

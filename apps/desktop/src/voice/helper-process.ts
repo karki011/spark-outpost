@@ -7,6 +7,7 @@ export type VoiceHelperRequest =
   | { op: 'status' }
   | {
       op: 'wake';
+      wakeName?: string;
       language: string;
       file?: string;
       speakerModel?: string;

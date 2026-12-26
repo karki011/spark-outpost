@@ -25,7 +25,7 @@ public struct SpeakerCredentials: Equatable, Sendable {
 
 public enum Request: Equatable, Sendable {
     case meetingStart(MeetingRequest)
-    case wake(String, String?, SpeakerCredentials? = nil)
+    case wake(String, String?, SpeakerCredentials? = nil, String? = nil)
     case voiceSample(String, String?)
     case voiceSampleCancel
     case releaseSpeaker
@@ -144,7 +144,7 @@ private func request(op: String, object: [String: Any]) -> Request? {
                   abs(profile.reduce(Double.zero) { $0 + $1 * $1 } - 1) < 0.001 else { return nil }
             credentials = SpeakerCredentials(model: path, profile: profile.map(Float.init))
         }
-        return .wake(string(object, "language") ?? "en", string(object, "file"), credentials)
+        return .wake(string(object, "language") ?? "en", string(object, "file"), credentials, string(object, "wakeName"))
     case "release_speaker": return .releaseSpeaker
     case "disarm": return .disarm
     case "follow": return .follow

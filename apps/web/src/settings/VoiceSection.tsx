@@ -1,7 +1,8 @@
 import { useCompanionStatus } from '../desktop/use-companion-status.ts';
 import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef, useState } from 'react';
-import { VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
+import { useAssistantIdentity } from '../api/assistant-identity.ts';
+import { wakeNameSchema, VOICE_DEFAULT_SHORTCUT, type VoiceStatus } from '@spark-outpost/contracts';
 import { VoiceExtras, VoiceSwitch } from './VoiceExtras.tsx';
 import { shortcutKeys } from '../desktop/shortcut-keys.ts';
 import { CheckIcon } from '../ui/icons.tsx';
@@ -50,6 +51,7 @@ const VOICE_ROWS = [
   SHORTCUT_LABEL,
   HOLD_LABEL,
   'Listen for Spark',
+  'Use assistant name',
   'Voice ID',
   'Screen awareness',
   'Local vision',
@@ -235,6 +237,8 @@ function Setup({ status }: { status: VoiceStatus }) {
 export function VoiceSection({ jev }: { jev: boolean }) {
   const island = useCompanionStatus();
   const [status, setStatus] = useSpeechStatusState();
+  const { name } = useAssistantIdentity(!!status?.settings.wakeWord);
+  const phrase = status?.settings.wakeName ?? wakeNameSchema.safeParse(name).data;
   const [busy, setBusy] = useState(false);
   const speech = desktopSpeech();
   if (!speech || !status) return null;
@@ -290,7 +294,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
           standsFor={
             status.settings.wakeWord
               ? undefined
-              : ['Voice ID', 'Hands-free questions', 'Ask during meetings']
+              : ['Use assistant name', 'Voice ID', 'Hands-free questions', 'Ask during meetings']
           }
           disabled={!island?.enabled && !status.settings.wakeWord}
           checked={!!status.settings.wakeWord}
@@ -316,6 +320,27 @@ export function VoiceSection({ jev }: { jev: boolean }) {
             void speech
               .update(wakeWord ? { wakeWord } : { wakeWord, handsFree: false, meetingWake: false })
               .then(take)
+          }
+        />
+      )}
+      {on && status.settings.wakeWord && (
+        <VoiceSwitch
+          label="Use assistant name"
+          checked={!!status.settings.wakeName}
+          disabled={!phrase}
+          hint={
+            phrase
+              ? `Say “Hey ${phrase}” or “Hey Spark”`
+              : name
+                ? 'Use letters and spaces, without Spark as the first word.'
+                : 'Set a name in Settings → Spark assistant.'
+          }
+          info={{
+            lead: 'Say Hey before the name. Spark still works. Nearby voices can trigger either phrase.',
+            items: [{ label: 'Meetings', text: 'Also works when Ask during meetings is on.' }],
+          }}
+          onChange={(on) =>
+            void speech.update({ wakeName: on && phrase ? phrase : null }).then(take)
           }
         />
       )}
@@ -346,7 +371,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
                 : 'Use the meeting transcript for silent answers'
             }
             info={{
-              lead: 'Sends questions starting with Spark from your microphone transcript to the live meeting assistant.',
+              lead: 'Sends addressed questions from your microphone transcript to the live meeting assistant.',
               items: [{ label: 'Paused', text: 'Off in Listen only and phone-only mode.' }],
             }}
             onChange={(meetingWake) => void speech.update({ meetingWake }).then(take)}

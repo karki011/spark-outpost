@@ -176,12 +176,20 @@ export type VoiceHelperMessage = z.infer<typeof voiceHelperMessageSchema>;
 export const voiceShortcutModeSchema = z.enum(['fn', 'keys']);
 export type VoiceShortcutMode = z.infer<typeof voiceShortcutModeSchema>;
 
+export const wakeNameSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .regex(/^[\p{L}][\p{L}\p{M}]*(?: [\p{L}][\p{L}\p{M}]*)*$/u)
+  .refine((name) => !/^spark(?: |$)/i.test(name));
+
 export const voiceSettingsSchema = z.object({
   enabled: z.boolean(),
   speakAnswers: z.boolean(),
   verifySpeaker: z.boolean().optional(),
   screenAware: z.boolean().optional(),
   localVision: z.boolean().optional(),
+  wakeName: wakeNameSchema.nullable().optional(),
   wakeWord: z.boolean().optional(),
   handsFree: z.boolean().optional(),
   meetingWake: z.boolean().optional(),

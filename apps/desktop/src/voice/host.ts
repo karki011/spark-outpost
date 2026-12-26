@@ -25,6 +25,7 @@ import {
   VOICE_MICROPHONE_SETTINGS_URL,
   VOICE_MODELS,
   VOICE_SILERO,
+  wakeNameSchema,
   voiceShortcutModeSchema,
   type VoiceEvent,
   type VoiceListenResult,
@@ -126,6 +127,8 @@ function patchFrom(value: unknown): SettingsPatch | null {
     patch.voiceId = record.voiceId;
   if (typeof record.speakAnswers === 'boolean') patch.speakAnswers = record.speakAnswers;
   if (typeof record.hold === 'boolean') patch.hold = record.hold;
+  const name = wakeNameSchema.nullable().safeParse(record.wakeName);
+  if (name.success) patch.wakeName = name.data;
   const mode = voiceShortcutModeSchema.safeParse(record.shortcutMode);
   if (mode.success) patch.shortcutMode = mode.data;
   return patch;

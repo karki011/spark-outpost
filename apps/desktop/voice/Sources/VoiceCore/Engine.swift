@@ -84,12 +84,12 @@ public final class Engine {
                 return
             }
             listen(id: id, request: ListenRequest(purpose: .command, language: "", hint: "", file: file), speaker: speaker)
-        case .wake(let language, let file, let credentials):
+        case .wake(let language, let file, let credentials, let name):
             guard let model, listening == nil, !recorder.isRecording, file != nil ? platform.fileInputAllowed : platform.sessionUnlocked else {
                 emit(id, .error(.busy, "Cannot arm wake detection"))
                 return
             }
-            wake.arm(id: id, model: model, language: language, file: file, credentials: credentials)
+            wake.arm(id: id, model: model, language: language, file: file, credentials: credentials, name: name)
         case .releaseSpeaker: wake.releaseSpeaker()
         case .disarm: wake.stop()
         case .quiet: wake.quiet()

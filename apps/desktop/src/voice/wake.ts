@@ -62,9 +62,16 @@ export function createWake(
       return;
     }
     const file = effects.allowFileInput && effects.wakeFile;
+    const name = settings().wakeName;
     session = randomUUID();
     effects.helper.send(
-      { op: 'wake', language: effects.language, ...profile, ...(file && { file }) },
+      {
+        op: 'wake',
+        language: effects.language,
+        ...(name && { wakeName: name }),
+        ...profile,
+        ...(file && { file }),
+      },
       session,
     );
   }
@@ -85,8 +92,17 @@ export function createWake(
       settings().meetingWake &&
       !settings().verifySpeaker
     ) {
-      const match = /^\s*(?:hey[\s,]+)?spark[\s,.:!?—-]+(.+)$/i.exec(message.text);
-      const text = match?.[1]?.trim();
+      const name = settings().wakeName;
+      const line = message.text.normalize();
+      const spark = /^\s*(?:hey[\s,]+)?spark[\s,.:!?—-]+/i.exec(line);
+      const custom =
+        name &&
+        new RegExp(
+          String.raw`^\s*hey[\s,]+${name.normalize().split(' ').join('\\s+')}[\s,.:!?—-]+`,
+          'iu',
+        ).exec(line);
+      const prefix = spark ?? custom;
+      const text = prefix && line.slice(prefix[0].length).trim();
       if (text) effects.sendIsland({ kind: 'wake', meetingId: message.id, text, handsFree: false });
       return;
     }

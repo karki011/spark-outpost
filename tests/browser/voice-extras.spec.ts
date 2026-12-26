@@ -4,8 +4,12 @@ import { resetTestDatabase } from './database.ts';
 import { installFakeVoice, voiceCalls } from './fake-voice.ts';
 import { clickSettings } from './command-menu.ts';
 
-async function openVoice(page: Page) {
+async function openVoice(page: Page, name?: string) {
   await resetTestDatabase({ onboarded: true });
+  if (name)
+    expect((await page.request.put('/api/spark-assistant/identity', { data: { name } })).ok()).toBe(
+      true,
+    );
   await installFakeVoice(page);
   await page.goto('/');
   await page.evaluate(() => {
@@ -45,6 +49,32 @@ async function openVoice(page: Page) {
   await page.getByRole('tab', { name: 'Voice' }).click();
   return page.getByRole('dialog', { name: 'Voice' });
 }
+
+test('the assistant name is an optional second wake phrase', async ({ page }) => {
+  const voice = await openVoice(page, 'Nova');
+  const toggle = voice.getByRole('switch', { name: 'Use assistant name' });
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(toggle).toHaveAccessibleDescription(/Hey Nova/);
+  await page.getByRole('tab', { name: /Spark assistant/ }).click();
+  const name = page.getByRole('textbox', { name: 'Assistant name' });
+  await name.fill('Luna');
+  await name.press('Enter');
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const win = window as unknown as { sparkDesktop: { speech: DesktopSpeech } };
+        return (await win.sparkDesktop.speech.status())?.settings.wakeName;
+      }),
+    )
+    .toBe('Luna');
+  await page.getByRole('tab', { name: 'Voice' }).click();
+  await expect(toggle).toHaveAccessibleDescription(/Hey Luna/);
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+});
 
 test('Voice ID requires three deliberate recordings, supports cancellation and can be forgotten with wake disabled', async ({
   page,

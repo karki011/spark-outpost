@@ -9,7 +9,17 @@ struct WakePhrase {
         }
     }
 
-    static func remainder(_ text: String) -> String? {
+    static func remainder(_ text: String, name: String? = nil) -> String? {
+        if let name, !name.isEmpty {
+            let words = name.precomposedStringWithCanonicalMapping.split(separator: " ").map {
+                NSRegularExpression.escapedPattern(for: String($0))
+            }.joined(separator: #"\s+"#)
+            let line = text.precomposedStringWithCanonicalMapping
+            if !words.isEmpty, let range = line.range(
+                of: #"(?i)^\s*hey[\s,]+\#(words)(?:[\s,.:!?—-]+|$)"#, options: .regularExpression) {
+                return String(line[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
         guard let range = text.range(
             of: #"(?i)^\s*(?:hey[\s,]+)?spark(?:[\s,.:!?—-]+|$)"#, options: .regularExpression)
         else { return nil }
@@ -49,6 +59,7 @@ final class Wake {
         let model: SpeechModel
         let language: String
         let stream: MeetingStream
+        var name: String?
         var speaker: SpeakerEmbedding?
         var profile = [Float]()
         var pending = 0
@@ -110,9 +121,10 @@ final class Wake {
         if on { quiet() } else { mutedUntil = clock() + 0.4 }
     }
 
-    func arm(id: String, model: SpeechModel, language: String, file: String?, credentials: SpeakerCredentials? = nil) {
+    func arm(id: String, model: SpeechModel, language: String, file: String?, credentials: SpeakerCredentials? = nil, name: String? = nil) {
         stop()
         let c = Capture(id, model, language)
+        c.name = name
         if let credentials {
             guard let speaker = speakerModel(credentials.model) else {
                 emit(id, .error(.badModel, "Voice ID model did not verify"))
@@ -162,7 +174,7 @@ final class Wake {
                 let index = c.index
                 c.model.transcribe(draft, language: c.language, hint: "", draft: true, token: c.token) { [weak self, weak c] text in
                     guard let self, let c, self.current === c, c.index == index, !c.interrupt else { return }
-                    guard WakePhrase.remainder(text) != nil else {
+                    guard WakePhrase.remainder(text, name: c.name) != nil else {
                         c.unrelated = c.language == "en" && WakePhrase.unrelated(text)
                         return
                     }
@@ -198,7 +210,7 @@ final class Wake {
             let addressed = follow || (c.addressedNext && self.clock() < self.followUntil)
             c.addressedNext = false
             let heard = cleanTranscript(text)
-            let command = WakePhrase.remainder(heard)
+            let command = WakePhrase.remainder(heard, name: c.name)
             if interrupt || self.playing {
                 if self.playing && ["stop", "wait", "cancel"].contains(
                     (command ?? heard).lowercased().trimmingCharacters(in: .punctuationCharacters)) {

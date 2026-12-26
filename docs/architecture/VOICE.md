@@ -4,7 +4,7 @@
 
 ## Optional wake detection on Mac
 
-Wake detection is off by default. The existing helper runs Silero on local microphone frames and Parakeet on speech segments. It sends an early glow signal, then requires a final anchored Spark or Hey Spark match. An isolated wake phrase opens an eight-second window. The separate hands-free switch sends questions through the existing voice queue and reopens that window after the answer. Nearby speech can trigger it. This does not identify a speaker. Escape cancels pending recognition. During playback only interruption words are accepted.
+Wake detection is off by default. The existing helper runs Silero on local microphone frames and Parakeet on speech segments. It sends an early glow signal, then requires a final anchored Spark or Hey Spark match. With Use assistant name enabled, the listener also accepts Hey followed by the saved assistant name (letters and spaces, first word other than Spark). The name alone does not wake Scout. Renaming re-arms the listener and clearing the name removes the alias. Opted-in meeting microphone questions use the same prefix. An isolated wake phrase opens an eight-second window. The separate hands-free switch sends questions through the existing voice queue and reopens that window after the answer. Nearby speech can trigger it. This does not identify a speaker. Escape cancels pending recognition. During playback only interruption words are accepted.
 
 Island closure, app lock, screen lock, sleep, explicit dictation and meetings suspend the listener. During meetings a separate opt-in uses final microphone lines in the existing recorder. Meeting questions use the matching live assistant and skip busy, phone-only and Listen only sessions.
 

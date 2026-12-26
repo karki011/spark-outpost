@@ -29,6 +29,21 @@ it('disarms across lock, dictation and opt-out and resumes after unlock', async 
   voice.dispose();
 });
 
+it('rearms the listener when an opted-in assistant name changes or clears', async () => {
+  const { voice, helper } = await setup();
+  const send = vi.spyOn(helper, 'send');
+  await voice.turnOn();
+  await voice.update({ wakeWord: true, wakeName: 'Nova' });
+  await voice.update({ wakeName: 'Luna' });
+  await voice.update({ wakeName: null });
+  expect(send.mock.calls.flatMap(([m]) => (m.op === 'wake' ? [m.wakeName] : []))).toEqual([
+    'Nova',
+    'Luna',
+    undefined,
+  ]);
+  voice.dispose();
+});
+
 it('keeps meeting questions separate and only uses explicitly opted-in microphone lines', async () => {
   const { voice, view, emit, island } = await setup();
   await voice.turnOn();
@@ -52,6 +67,18 @@ it('keeps meeting questions separate and only uses explicitly opted-in microphon
   expect(island.at(-1)).toEqual({
     kind: 'wake',
     text: 'recap?',
+    handsFree: false,
+    meetingId: 'meeting',
+  });
+  emit({ ...line, text: 'Hey Nova, recap?' });
+  await voice.update({ wakeName: 'Nova' });
+  emit({ ...line, text: 'Nova, recap?' });
+  emit({ ...line, text: 'Hey Novalee, recap?' });
+  expect(island.filter((e) => e.kind === 'wake')).toHaveLength(1);
+  emit({ ...line, text: 'Hey, Nova! Any actions?' });
+  expect(island.at(-1)).toEqual({
+    kind: 'wake',
+    text: 'Any actions?',
     handsFree: false,
     meetingId: 'meeting',
   });

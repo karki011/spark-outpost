@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AssistantIdentity, AssistantIdentityPatch } from '@spark-outpost/contracts';
+import { desktopSpeech } from '../../voice/speech-bridge.ts';
+import {
+  wakeNameSchema,
+  type AssistantIdentity,
+  type AssistantIdentityPatch,
+} from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../../api/assistant.ts';
 import { keepIdentityReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 
@@ -64,6 +69,14 @@ export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
       await queryClient.cancelQueries({ queryKey: assistantKeys.settings });
       const over = shownBy.current;
       const value = keepIdentityReply(queryClient, patch, view);
+      if (patch.name !== undefined) {
+        const speech = desktopSpeech();
+        if (speech && (await speech.status())?.settings.wakeName) {
+          await speech.update({
+            wakeName: wakeNameSchema.safeParse(view.identity.name).data ?? null,
+          });
+        }
+      }
       setSaves((now) => ({ waiting: without(now, patch), confirmed: { over, value } }));
       return true;
     } catch (failure) {

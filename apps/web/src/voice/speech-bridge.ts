@@ -37,6 +37,7 @@ export interface DesktopSpeech {
         | 'screenAware'
         | 'localVision'
         | 'wakeWord'
+        | 'wakeName'
         | 'handsFree'
         | 'meetingWake'
         | 'jevRouting'
