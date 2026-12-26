@@ -54,6 +54,11 @@ export async function setup(
   };
   const voice = createVoice({
     helper,
+    voiceStorage: {
+      isEncryptionAvailable: () => true,
+      encryptString: (s) => Buffer.from(s),
+      decryptString: (b) => b.toString(),
+    },
     islandAvailable: () => view.island,
     helperExists: () => true,
     settings: { ...VOICE_DEFAULT_SETTINGS, enabled: options.enabled ?? false },

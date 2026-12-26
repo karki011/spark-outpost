@@ -28,6 +28,7 @@ public enum Request: Equatable, Sendable {
     case wake(String, String?, SpeakerCredentials? = nil)
     case voiceSample(String, String?)
     case voiceSampleCancel
+    case releaseSpeaker
     case disarm
     case follow
     case quiet
@@ -144,6 +145,7 @@ private func request(op: String, object: [String: Any]) -> Request? {
             credentials = SpeakerCredentials(model: path, profile: profile.map(Float.init))
         }
         return .wake(string(object, "language") ?? "en", string(object, "file"), credentials)
+    case "release_speaker": return .releaseSpeaker
     case "disarm": return .disarm
     case "follow": return .follow
     case "quiet": return .quiet

@@ -176,6 +176,21 @@ describe('one local Pilot request', () => {
     expect((await mac.call('spark_mac_apps')).result.isError).toBe(true);
   });
 
+  it.each(['decline', 'timeout'])('releases the Pilot app claim on %s', async (outcome) => {
+    if (outcome === 'timeout') mac.recorded.hooks.timeoutMs = 100;
+    const runId = await running();
+    const read = mac.call('spark_mac_read', { app: 'Calculator' });
+    if (outcome === 'decline') await mac.answer('decline');
+    expect((await read).facts.outcome).toBe(
+      outcome === 'decline' ? 'declined' : 'waiting_for_user',
+    );
+    expect((await mac.call('spark_mac_read', { app: 'Notes' })).result.isError).toBe(true);
+    expect(await mac.cards()).toEqual(['mac_use_app']);
+    const { rows } = await mac.t.db.query('SELECT pilot_app FROM runs WHERE id=$1', [runId]);
+    expect(rows[0].pilot_app).toBeNull();
+    expect(await allowedApps(mac.t.db, chat, runId)).toEqual([]);
+  });
+
   it('requires each app once, shares the ten-action limit across apps, and expires after ten minutes', async () => {
     const runId = await running();
     await mac.allowFirstUse();

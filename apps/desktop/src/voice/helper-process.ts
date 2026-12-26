@@ -14,7 +14,7 @@ export type VoiceHelperRequest =
     }
   | { op: 'voice_sample'; speakerModel: string; file?: string }
   | { op: 'voice_sample_cancel' }
-  | { op: 'disarm' | 'follow' | 'quiet' }
+  | { op: 'release_speaker' | 'disarm' | 'follow' | 'quiet' }
   | { op: 'load'; path: string; sha256: string; vad: string }
   | { op: 'listen'; purpose: string; language: string; hint: string; file?: string }
   | { op: 'stop' | 'cancel'; id: string }

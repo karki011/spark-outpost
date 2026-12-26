@@ -84,4 +84,40 @@ import Testing
         scene.platform.model.deferred.forEach { $0() }
         #expect(!scene.events.contains(.wakeQuestion("cancel this")))
     }
+
+    @Test func longAmbientSpeechSkipsFinalButUncertainSpeechAndFollowUpsDoNot() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        let model = scene.platform.model
+        func longSpeech(_ prefix: String) {
+            model.draftText = prefix
+            scene.play(frames(seconds: 6, speech: true))
+            scene.play(frames(seconds: 0.9, speech: false))
+        }
+        longSpeech("We should check")
+        #expect(model.transcribed.isEmpty)
+        model.lines = ["Spark, check the tests", "Show me the log"]
+        longSpeech("Hey Mark")
+        #expect(scene.events.last == .wakeQuestion("check the tests"))
+        scene.send(#"{"id":"f","op":"follow"}"#)
+        longSpeech("Show me the log")
+        #expect(scene.events.last == .wakeQuestion("Show me the log"))
+    }
+
+    @Test func quietInvalidatesQueuedWorkWithoutBlockingFreshSpeech() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        let model = scene.platform.model
+        model.holdTranscripts = true
+        for _ in 0..<3 { burst(scene, "Spark, stale") }
+        scene.send(#"{"id":"q","op":"quiet"}"#)
+        #expect(model.tokens.count == 3)
+        #expect(model.tokens.allSatisfy { $0.isCancelled })
+        model.holdTranscripts = false
+        burst(scene, "Spark, new")
+        model.deferred.forEach { $0() }
+        #expect(scene.events == [.armed, .wakeQuestion("new")])
+        scene.send(#"{"id":"d","op":"disarm"}"#)
+        #expect(model.tokens.last?.isCancelled == true)
+    }
 }

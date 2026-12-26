@@ -3,7 +3,19 @@ import CryptoKit
 import Foundation
 
 final class WeSpeaker {
-    private let data: Data
+    private var data: Data
+    private var filtersByLayer: [(BNNSNDArrayDescriptor, BNNSNDArrayDescriptor)] = []
+    private lazy var projection = weights(8467, 256 * 5120)
+    private lazy var projectionBias = weights(5251376, 256)
+    private lazy var mean = weights(7405, 256)
+
+    deinit {
+        for (filter, bias) in filtersByLayer {
+            filter.deallocate()
+            bias.deallocate()
+        }
+    }
+
     private static let queue = DispatchQueue(label: "spark.speaker", qos: .userInitiated)
     private static let offsets: [(Int, Int)] = [
         (5252421, 5253588),
@@ -53,8 +65,9 @@ final class WeSpeaker {
         self.data = data
     }
 
-    func embed(_ audio: [Float], enrollment: Bool, reply: DispatchQueue, done: @escaping ([Float]?) -> Void) {
+    func embed(_ audio: [Float], enrollment: Bool, reply: DispatchQueue, token: DecodeToken? = nil, done: @escaping ([Float]?) -> Void) {
         Self.queue.async {
+            guard token?.isCancelled != true else { return }
             let vector = try? self.vector(audio, enrollment: enrollment)
             reply.async { done(vector) }
         }
@@ -85,13 +98,17 @@ final class WeSpeaker {
         let h = (tensor.height + stride - 1) / stride
         let t = (tensor.width + stride - 1) / stride
         let input = BNNSNDArrayDescriptor.allocate(initializingFrom: tensor.values, shape: .imageCHW(tensor.width, tensor.height, tensor.channels))
-        let filter = BNNSNDArrayDescriptor.allocate(initializingFrom: weights(w, channels * tensor.channels * kernel * kernel), shape: .convolutionWeightsOIHW(kernel, kernel, tensor.channels, channels))
-        let bias = BNNSNDArrayDescriptor.allocate(initializingFrom: weights(b, channels), shape: .vector(channels))
+        if filtersByLayer.count < index {
+            let filter = BNNSNDArrayDescriptor.allocate(
+                initializingFrom: weights(w, channels * tensor.channels * kernel * kernel),
+                shape: .convolutionWeightsOIHW(kernel, kernel, tensor.channels, channels))
+            let bias = BNNSNDArrayDescriptor.allocate(initializingFrom: weights(b, channels), shape: .vector(channels))
+            filtersByLayer.append((filter, bias))
+        }
+        let (filter, bias) = filtersByLayer[index - 1]
         let output = BNNSNDArrayDescriptor.allocateUninitialized(scalarType: Float.self, shape: .imageCHW(t, h, channels))
         defer {
             input.deallocate()
-            filter.deallocate()
-            bias.deallocate()
             output.deallocate()
         }
         let padding = kernel / 2
@@ -105,7 +122,7 @@ final class WeSpeaker {
         return Tensor(values: values, channels: channels, height: h, width: t)
     }
 
-    func vector(_ audio: [Float], enrollment: Bool) throws -> [Float]? {
+    private func vector(_ audio: [Float], enrollment: Bool) throws -> [Float]? {
         guard audio.count >= (enrollment ? 24000 : 16000), audio.count <= 340000, audio.allSatisfy(\.isFinite) else { return nil }
         let power = stride(from: 0, through: audio.count - 320, by: 320).map { i in
             vDSP.sumOfSquares(audio[i..<(i + 320)])
@@ -142,8 +159,9 @@ final class WeSpeaker {
             pooled[i + 2560] = sqrt(row.reduce(Float.zero) { $0 + ($1 - avg) * ($1 - avg) } / Float(x.width - 1) + 1e-8)
         }
         var result = [Float](repeating: 0, count: 256)
-        vDSP_mmul(weights(8467, 256 * 5120), 1, pooled, 1, &result, 1, 256, 1, 5120)
-        let centered = vDSP.subtract(vDSP.add(result, weights(5251376, 256)), weights(7405, 256))
+        vDSP_mmul(projection, 1, pooled, 1, &result, 1, 256, 1, 5120)
+        let centered = vDSP.subtract(vDSP.add(result, projectionBias), mean)
+        data = Data()
         let norm = sqrt(vDSP.sumOfSquares(centered))
         guard norm.isFinite, norm > 0 else { return nil }
         return centered.map { $0 / norm }

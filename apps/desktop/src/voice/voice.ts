@@ -350,6 +350,7 @@ export function createVoice(effects: VoiceEffects) {
     async update(patch: SettingsPatch): Promise<VoiceStatus> {
       if (patch.verifySpeaker !== undefined && patch.verifySpeaker !== settings.verifySpeaker)
         wake.stop();
+      if (patch.verifySpeaker === false || patch.wakeWord === false) speaker.releaseModel();
       commit(withVoiceIdSettings(settings, patch));
       wake.sync();
       if (patch.speakAnswers === false || patch.elevenLabs === false || patch.handsFree === false)
@@ -436,6 +437,7 @@ export function createVoice(effects: VoiceEffects) {
     },
 
     dropOwner(owner: number) {
+      speaker.dropOwner(owner);
       listens.cancelAll(owner);
       wake.sync();
       output.drop(owner);

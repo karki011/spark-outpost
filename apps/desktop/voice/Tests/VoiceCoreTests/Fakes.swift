@@ -26,6 +26,7 @@ final class FakeModel: SpeechModel {
 
     var transcribed: [Int] = []
     var drafted: [Int] = []
+    var tokens: [DecodeToken] = []
     var draftText: String?
     var deferred: [() -> Void] = []
     var holdTranscripts = false
@@ -37,9 +38,10 @@ final class FakeModel: SpeechModel {
     func probability(_ frame: [Float]) -> Float { (frame.first ?? 0) > 0.25 ? 0.9 : 0.05 }
 
     func transcribe(
-        _ samples: [Float], language: String, hint: String, draft: Bool,
+        _ samples: [Float], language: String, hint: String, draft: Bool, token: DecodeToken?,
         done: @escaping (String) -> Void
     ) {
+        if let token { tokens.append(token) }
         let text: String
         if draft {
             drafted.append(samples.count)

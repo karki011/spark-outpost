@@ -79,7 +79,7 @@ public final class Engine {
                 emit(id, .error(.busy, "Cannot enroll a voice now"))
                 return
             }
-            guard let speaker = WeSpeaker(path) else {
+            guard let speaker = wake.speakerModel(path) else {
                 emit(id, .error(.badModel, "Voice ID model did not verify"))
                 return
             }
@@ -90,6 +90,7 @@ public final class Engine {
                 return
             }
             wake.arm(id: id, model: model, language: language, file: file, credentials: credentials)
+        case .releaseSpeaker: wake.releaseSpeaker()
         case .disarm: wake.stop()
         case .quiet: wake.quiet()
         case .follow: wake.follow()
@@ -251,7 +252,7 @@ public final class Engine {
         guard let model else { return }
         current.pending += 1
         let request = current.request
-        model.transcribe(samples, language: request.language, hint: request.hint, draft: false) {
+        model.transcribe(samples, language: request.language, hint: request.hint, draft: false, token: nil) {
             [weak self] text in
             guard let self, current.generation == self.generation else { return }
             current.pending -= 1
@@ -270,7 +271,7 @@ public final class Engine {
         current.drafting = true
         let segment = current.closed
         let request = current.request
-        model.transcribe(samples, language: request.language, hint: request.hint, draft: true) {
+        model.transcribe(samples, language: request.language, hint: request.hint, draft: true, token: nil) {
             [weak self] text in
             guard let self, current.generation == self.generation else { return }
             current.drafting = false

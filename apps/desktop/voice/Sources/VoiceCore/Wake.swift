@@ -1,6 +1,14 @@
 import Foundation
 
 struct WakePhrase {
+    static func unrelated(_ draft: String) -> Bool {
+        let words = draft.lowercased().split { !$0.isLetter }
+        guard words.count >= 2, let first = words.first, first.count >= 2 else { return false }
+        return !words.prefix(2).contains { word in
+            word.hasPrefix("he") || word.hasPrefix("sp") || word.contains("ark")
+        }
+    }
+
     static func remainder(_ text: String) -> String? {
         guard let range = text.range(
             of: #"(?i)^\s*(?:hey[\s,]+)?spark(?:[\s,.:!?—-]+|$)"#, options: .regularExpression)
@@ -14,6 +22,16 @@ final class Wake {
     private let platform: Platform
     private let clock: () -> Double
     private let emit: Engine.Emit
+    private var cached: (path: String, model: WeSpeaker)?
+    func releaseSpeaker() { cached = nil }
+    func speakerModel(_ path: String) -> WeSpeaker? {
+        if let cached, cached.path == path { return cached.model }
+        cached = nil
+        guard let model = WeSpeaker(path) else { return nil }
+        cached = (path, model)
+        return model
+    }
+
     private var current: Capture?
     private var followUntil: Double = 0
     private var mutedUntil: Double = 0
@@ -29,6 +47,8 @@ final class Wake {
         var pending = 0
         var addressedNext = false
         var tail = [Float]()
+        var token = DecodeToken()
+        var unrelated = false
         var checked = false
         var detected = false
         var follow = false
@@ -59,6 +79,7 @@ final class Wake {
 
     func stop() {
         if current != nil { platform.stopInput() }
+        current?.token.cancel()
         current = nil
         followUntil = 0
     }
@@ -68,6 +89,9 @@ final class Wake {
         followUntil = 0
         guard let c = current else { return }
         c.addressedNext = false
+        c.token.cancel()
+        c.token = DecodeToken()
+        c.pending = 0
         c.revision += 1
         c.index += 1
         c.discarded = c.stream.openStartMs != nil
@@ -82,7 +106,7 @@ final class Wake {
         stop()
         let c = Capture(id, model, language)
         if let credentials {
-            guard let speaker = WeSpeaker(credentials.model) else {
+            guard let speaker = speakerModel(credentials.model) else {
                 emit(id, .error(.badModel, "Voice ID model did not verify"))
                 return
             }
@@ -128,9 +152,12 @@ final class Wake {
             } else if !c.discarded, !c.checked, c.pending == 0, !c.interrupt, !c.follow, let draft = c.stream.draft() {
                 c.checked = true
                 let index = c.index
-                c.model.transcribe(draft, language: c.language, hint: "", draft: true) { [weak self, weak c] text in
-                    guard let self, let c, self.current === c, c.index == index, !c.interrupt,
-                          WakePhrase.remainder(text) != nil else { return }
+                c.model.transcribe(draft, language: c.language, hint: "", draft: true, token: c.token) { [weak self, weak c] text in
+                    guard let self, let c, self.current === c, c.index == index, !c.interrupt else { return }
+                    guard WakePhrase.remainder(text) != nil else {
+                        c.unrelated = c.language == "en" && WakePhrase.unrelated(text)
+                        return
+                    }
                     c.detected = true
                     self.emit(c.id, .waking)
                 }
@@ -144,7 +171,10 @@ final class Wake {
         let follow = c.follow && followUntil > 0
         let detected = c.detected
         let revision = c.revision
-        let skip = c.discarded || c.pending >= 3
+        let ambient = c.unrelated && !interrupt && !follow && !c.addressedNext
+            && segment.samples.count >= 5 * ListenRules.sampleRate
+        let skip = ambient || c.discarded || c.pending >= 3
+        c.unrelated = false
         c.index += 1
         c.discarded = false
         c.checked = false
@@ -153,10 +183,10 @@ final class Wake {
         c.interrupt = false
         guard !skip else { return }
         c.pending += 1
-        c.model.transcribe(segment.samples, language: c.language, hint: "", draft: false) { [weak self, weak c] text in
+        c.model.transcribe(segment.samples, language: c.language, hint: "", draft: false, token: c.token) { [weak self, weak c] text in
             guard let self, let c, self.current === c else { return }
-            c.pending -= 1
             guard c.revision == revision else { return }
+            c.pending -= 1
             let addressed = follow || (c.addressedNext && self.clock() < self.followUntil)
             c.addressedNext = false
             let heard = cleanTranscript(text)
@@ -181,10 +211,11 @@ final class Wake {
                 let message = Message.wakeQuestion(String(question.prefix(2000)))
                 guard let speaker = c.speaker else { return self.emit(c.id, message) }
                 c.pending += 1
-                speaker.embed(segment.samples, enrollment: false, reply: self.reply) { [weak self, weak c] vector in
+                speaker.embed(segment.samples, enrollment: false, reply: self.reply, token: c.token) { [weak self, weak c] vector in
                     guard let self, let c, self.current === c else { return }
+                    guard c.revision == revision else { return }
                     c.pending -= 1
-                    guard c.revision == revision, !self.playing else { return }
+                    guard !self.playing else { return }
                     guard let vector, zip(vector, c.profile).reduce(Float.zero, { $0 + $1.0 * $1.1 }) >= 0.55 else {
                         return self.emit(c.id, .voiceRejected)
                     }

@@ -39,10 +39,16 @@ export function createVoiceId(
   const samples: number[][] = [];
   let pending: AbortController | null = null;
   let recording = false;
+  let owner: number | undefined;
+  function releaseModel() {
+    if (helper.running()) helper.send({ op: 'release_speaker' });
+  }
 
   function cancel() {
+    owner = undefined;
     samples.length = 0;
     pending?.abort();
+    releaseModel();
     if (recording && helper.running()) helper.send({ op: 'voice_sample_cancel' });
   }
 
@@ -57,9 +63,15 @@ export function createVoiceId(
     return null;
   }
 
-  async function enroll(step: number | 'prepare', load: () => Promise<boolean>, file?: string) {
+  async function enroll(
+    step: number | 'prepare',
+    load: () => Promise<boolean>,
+    file?: string,
+    sender?: number,
+  ) {
     if (
       pending ||
+      (owner !== undefined && owner !== sender) ||
       !vault?.isEncryptionAvailable() ||
       (file !== undefined && (!effects.allowFileInput || !file))
     )
@@ -68,6 +80,7 @@ export function createVoiceId(
     if (step !== 'prepare' && (step !== samples.length || step > 2)) return false;
     const controller = new AbortController();
     pending = controller;
+    owner = sender;
     const { signal } = controller;
     const allowed = () =>
       !signal.aborted &&
@@ -117,11 +130,16 @@ export function createVoiceId(
     } finally {
       recording = false;
       pending = null;
+      if (!samples.length) owner = undefined;
     }
   }
 
   return {
     cancel,
+    releaseModel,
+    dropOwner(id: number) {
+      if (owner === id) cancel();
+    },
     credentials,
     enroll,
     busy: () => !!pending || samples.length > 0,
@@ -164,7 +182,11 @@ export function enrollmentHandler({
   disposed(): boolean;
   listens: { active(): boolean };
 }) {
-  return async function enroll(step: number | 'prepare' | 'cancel' | 'forget', file?: string) {
+  return async function enroll(
+    step: number | 'prepare' | 'cancel' | 'forget',
+    sender?: number,
+    file?: string,
+  ) {
     if (step === 'cancel' || step === 'forget') {
       if (step === 'cancel') speaker.cancel();
       if (step === 'forget') {
@@ -192,7 +214,7 @@ export function enrollmentHandler({
       return false;
     wake.stop();
     hush();
-    const ok = await speaker.enroll(step, ensureLoaded, file);
+    const ok = await speaker.enroll(step, ensureLoaded, file, sender);
     if (ok && step === 2) commit({ ...settings(), verifySpeaker: true, meetingWake: false });
     wake.sync();
     publish();

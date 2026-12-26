@@ -148,7 +148,7 @@ final class MeetingRecorder {
     private func transcribe(_ segment: MeetingSegment, from source: MeetingSource, for current: Recording) {
         current.pending += 1
         if source == .others { current.pendingOthers += 1 }
-        current.model.transcribe(segment.samples, language: current.language, hint: "", draft: false) {
+        current.model.transcribe(segment.samples, language: current.language, hint: "", draft: false, token: nil) {
             [weak self] text in
             guard let self, current.generation == self.generation, self.recording === current else { return }
             current.pending -= 1
@@ -172,7 +172,7 @@ final class MeetingRecorder {
         let turn = lane.stream.turn
         let startMs = openStart + (lane.offsetMs ?? 0)
         let heardMs = startMs + samples.count * 1_000 / ListenRules.sampleRate
-        current.model.transcribe(samples, language: current.language, hint: "", draft: true) {
+        current.model.transcribe(samples, language: current.language, hint: "", draft: true, token: nil) {
             [weak self] text in
             lane.drafting = false
             guard let self, current.generation == self.generation, self.recording === current,

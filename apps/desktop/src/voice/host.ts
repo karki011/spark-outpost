@@ -246,10 +246,11 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const watch = (sender: Electron.WebContents) => {
     if (watched.has(sender)) return;
     watched.add(sender);
+    const owner = sender.id;
     const forget = () => {
       if (sender === options.island()) search.clear();
-      pressTargets.delete(sender.id);
-      voice.dropOwner(sender.id);
+      pressTargets.delete(owner);
+      voice.dropOwner(owner);
     };
     sender.on('did-navigate', forget);
     sender.on('render-process-gone', forget);
@@ -384,11 +385,14 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     IPC.voiceEnroll,
     guard(async (event, step) => {
       if (blocked() || event.sender.id === options.island()?.id) return false;
-      if (step === 'cancel' || step === 'forget' || step === 'prepare') return voice.enroll(step);
+      watch(event.sender);
+      if (step === 'cancel' || step === 'forget' || step === 'prepare')
+        return voice.enroll(step, event.sender.id);
       if (step !== 0 && step !== 1 && step !== 2) return false;
       const dir = allowFileInput && process.env.SPARK_ENROLL_DIR;
       if (wakeFile && !dir) return false;
-      return voice.enroll(step, dir ? path.join(dir, '0-' + step + '.wav') : undefined);
+      const file = dir ? path.join(dir, '0-' + step + '.wav') : undefined;
+      return voice.enroll(step, event.sender.id, file);
     }, Promise.resolve(false)),
   );
   ipcMain.handle(

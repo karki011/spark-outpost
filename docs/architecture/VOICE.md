@@ -20,6 +20,14 @@ For “Hey Spark, open Chrome, go to YouTube and search for best Nepali songs,�
 
 With Jev connected and Voice on, **Settings → Voice → Route Pilot requests with Jev** lets the user opt in on this Mac. The switch defaults off. The Island discloses the extra service on the draft. Only **Start Pilot** can submit the request with `jevRouting: true`, allowing Spark to send redacted request text to TypeSafe for classification. The microphone audio, screen contents and app output stay out of the routing call. A disconnected advisor uses local routing. App and action approvals still apply.
 
+### Wake work and Voice ID lifetime
+
+For English speech segments of at least five seconds including padding, the helper can skip a full decode when the interim transcript starts with two clearly unrelated words. Short, unknown, wake-like, follow-up and playback-interruption segments retain the final check. A mistaken interim prefix can still miss a long command. Quiet and disarm invalidate queued recognition and speaker checks. Work already running may finish, but its results are ignored.
+
+The helper reuses verified WeSpeaker weights across temporary disarms. It does not cache the speaker profile in the model. Turning off verification or wake detection releases the cached weights. If the enrolling window reloads or closes, Spark discards incomplete enrollment and rechecks listening availability.
+
+On 2026-12-25 the M4 helper replayed the same 48 clips below before and after the changes. Both runs accepted the same 14/20 positives and zero of 28 controls. Median final question delay was 856 and 852 ms respectively. Ten seconds of silence consumed 0.17 CPU seconds each. The mixed 34-second background clip fell from 1.52 to 0.87 CPU seconds. Two 37-second clips alternating the same two negative phrases in opposite orders went from 1.37 to 1.45 and from 1.11 to 0.58 CPU seconds. These single runs include a one-second drain and other local work overlapped. They are directional, not a general speed guarantee. Across 21 file-input Voice ID arms, median request-to-armed time fell from 10.64 to 0.80 ms. Retaining the model between arms costs about 25 MiB. Three repeated samples produced identical embeddings across builds. These are helper measurements with prerecorded audio.
+
 ### Wake detector comparison on Apple M4
 
 Use the existing Silero and Parakeet helper. The early check starts with 1.2 seconds of buffered audio. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.

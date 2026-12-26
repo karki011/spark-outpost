@@ -139,29 +139,44 @@ export async function clearMacApp(
         'refused',
         'Wait for the current app approval before asking for another app.',
       );
-    const current = await allowedApps(context.deps.db, conversationId, pilotId);
-    if (current.some((id) => sameId(id, bundleId))) {
-      await releaseApp(context.deps.db, pilotId, bundleId);
-      return { cleared: true, decision: 'allowed_earlier' };
-    }
   } else await onlyApp(context.deps.db, conversationId, app);
-  const result = await waitFor(
-    context,
-    {
-      action: 'mac_use_app',
-      app: app.name,
-      bundleId,
-      first: first.slice(0, 300),
-      ...(pilotId ? { pilot: true } : {}),
-      ...(pilotId && context.scope.pilotRoute && context.scope.pilotRoute.intent !== 'other'
-        ? { pilotIntent: context.scope.pilotRoute.intent }
-        : {}),
-    },
-    pilotId ? context.scope.actions!.timeoutMs : RESULT_WAIT_MS,
-    false,
-  );
-  if (pilotId && result.cleared) await releaseApp(context.deps.db, pilotId, bundleId);
-  return result;
+  try {
+    if (pilotId) {
+      const pending = await appsOfChat(
+        context.deps.db,
+        conversationId,
+        'mac_use_app',
+        ['pending'],
+        pilotId,
+      );
+      if (pending.length)
+        throw new MacToolError(
+          'refused',
+          'Wait for the current app approval before asking for another app.',
+        );
+      const current = await allowedApps(context.deps.db, conversationId, pilotId);
+      if (current.some((id) => sameId(id, bundleId))) {
+        return { cleared: true, decision: 'allowed_earlier' };
+      }
+    }
+    return await waitFor(
+      context,
+      {
+        action: 'mac_use_app',
+        app: app.name,
+        bundleId,
+        first: first.slice(0, 300),
+        ...(pilotId ? { pilot: true } : {}),
+        ...(pilotId && context.scope.pilotRoute && context.scope.pilotRoute.intent !== 'other'
+          ? { pilotIntent: context.scope.pilotRoute.intent }
+          : {}),
+      },
+      pilotId ? context.scope.actions!.timeoutMs : RESULT_WAIT_MS,
+      false,
+    );
+  } finally {
+    if (pilotId) await releaseApp(context.deps.db, pilotId, bundleId);
+  }
 }
 
 async function releaseApp(db: Queryable, pilotId: string, bundleId: string): Promise<void> {

@@ -75,6 +75,25 @@ it('ignores stale enrollment results and never accepts an unapproved recording s
   voice.dispose();
 });
 
+it('releases unfinished enrollment only when the recording window goes away', async () => {
+  const { voice, dir, helper } = await setup();
+  await voice.turnOn();
+  await voice.update({ wakeWord: true });
+  const model = path.join(dir, speakerModel.file);
+  await writeFile(model, '');
+  await truncate(model, speakerModel.size);
+  vi.spyOn(helper, 'ask').mockResolvedValue({ event: 'voice_sample', id: 'a', embedding: owner });
+  expect(await voice.enroll(0, 17)).toBe(true);
+  voice.dropOwner(18);
+  expect(await voice.enroll(1, 18)).toBe(false);
+  expect(await voice.prepareMeeting()).toContain('listening');
+  voice.dropOwner(17);
+  expect(await voice.enroll(1, 17)).toBe(false);
+  expect((await voice.status()).wakeState).toBe('ready');
+  expect(await voice.prepareMeeting()).toBeNull();
+  voice.dispose();
+});
+
 it('disarms unverified wake and meeting questions, and clears hands-free on removal', async () => {
   const { voice, helper, island, view, emit } = await setup();
   const send = vi.spyOn(helper, 'send');
