@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 
 const PANEL = 'main.main, .main[role="main"], main.page';
 const BELOW_HEADER_PX = 58;
@@ -19,40 +19,64 @@ function measure(panel: HTMLElement | null): CSSProperties | undefined {
   };
 }
 
-function useWatchedPanel(onChange: (panel: HTMLElement | null) => void, sizes: boolean): void {
-  useEffect(() => {
-    let watched: HTMLElement | null = null;
-    const update = () => onChange(watched);
-    const resize = new ResizeObserver(update);
-    const watch = () => {
-      const panel = findPanel();
-      if (panel === watched) return;
-      if (watched && sizes) resize.unobserve(watched);
-      watched = panel;
-      if (panel && sizes) resize.observe(panel);
-      update();
-    };
-    const swaps = new MutationObserver(watch);
+const listeners = new Set<() => void>();
+let current: HTMLElement | null = null;
+let swaps: MutationObserver | null = null;
+let frame: number | null = null;
+
+function check() {
+  frame = null;
+  const panel = findPanel();
+  if (panel === current) return;
+  current = panel;
+  for (const listener of listeners) listener();
+}
+
+function checkNextFrame() {
+  frame ??= requestAnimationFrame(check);
+}
+
+function stopWatching() {
+  swaps?.disconnect();
+  swaps = null;
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+}
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    current = findPanel();
+    swaps = new MutationObserver(checkNextFrame);
     swaps.observe(document.body, { childList: true, subtree: true });
-    if (sizes) window.addEventListener('resize', update);
-    watch();
-    return () => {
-      swaps.disconnect();
-      resize.disconnect();
-      if (sizes) window.removeEventListener('resize', update);
-    };
-  }, [onChange, sizes]);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) stopWatching();
+  };
+}
+
+function shownPanel(): HTMLElement | null {
+  return listeners.size === 0 ? findPanel() : current;
 }
 
 export function usePanelElement(): HTMLElement | null {
-  const [panel, setPanel] = useState<HTMLElement | null>(findPanel);
-  useWatchedPanel(setPanel, false);
-  return panel;
+  return useSyncExternalStore(subscribe, shownPanel);
 }
 
 export function usePanelAnchor(): CSSProperties | undefined {
-  const [style, setStyle] = useState<CSSProperties | undefined>(() => measure(findPanel()));
-  const [update] = useState(() => (panel: HTMLElement | null) => setStyle(measure(panel)));
-  useWatchedPanel(update, true);
+  const panel = usePanelElement();
+  const [style, setStyle] = useState<CSSProperties | undefined>(() => measure(panel));
+  useEffect(() => {
+    const update = () => setStyle(measure(panel));
+    const resize = new ResizeObserver(update);
+    if (panel) resize.observe(panel);
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      resize.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [panel]);
   return style;
 }
