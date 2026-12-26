@@ -80,6 +80,8 @@ public struct ScreenRead<Element> {
 private let navigation = [
     "back", "forward", "go back", "go forward", "show sidebar", "hide sidebar",
     "zoom in", "zoom out", "actual size", "previous page", "next page", "show all tabs",
+    "show thumbnails", "hide thumbnails", "go to previous page", "go to next page",
+    "previous day", "next day", "previous week", "next week", "previous month", "next month",
 ]
 
 private func normalize(_ label: String?) -> String {

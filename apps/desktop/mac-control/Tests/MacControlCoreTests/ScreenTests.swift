@@ -32,6 +32,18 @@ import Testing
         #expect(snapshot.button == nil)
     }
 
+    @Test func requiresExactPageAndCalendarButtons() throws {
+        for name in ["Next Month", "Previous Week", "Go to Next Page", "Show Thumbnails"] {
+            let scene = Scene()
+            scene.button(name + " and delete")
+            #expect(try read(scene, name).button == nil)
+            let button = scene.button(name)
+            #expect(try read(scene, name).button == button)
+            scene.button(name)
+            #expect(try read(scene, name).button == nil)
+        }
+    }
+
     @Test func exactUniqueEnabledNavigationalButtonsOnly() throws {
         let scene = Scene()
         let button = scene.button("Zoom In")

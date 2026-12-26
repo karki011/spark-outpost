@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { pilotRequestSchema } from '@spark-outpost/contracts';
 import { startPilot } from '../src/companion/pilot.ts';
+import { MacHostError } from '../src/mac-control/host-client.ts';
 import { macRunRefusal } from '../src/mac-control/offered.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { asDevice } from '../src/remote/run-mark.ts';
@@ -167,7 +168,15 @@ describe('one local Pilot request', () => {
     expect((await mac.answer('confirm')).payload.sparkAction).toMatchObject({
       action: 'mac_press',
     });
-    expect((await press).facts.outcome).toBe('done');
+    const result = await press;
+    expect(result.facts.outcome).toBe('done');
+    expect(result.texts.slice(1).join('')).toContain('42');
+    expect(mac.fake.requests.at(-1)).toMatchObject({
+      op: 'read',
+      chatId: runId,
+      runId,
+      expectedBundleId: 'com.apple.calculator',
+    });
     await mac.t.db.query("UPDATE runs SET status='succeeded' WHERE id=$1", [runId]);
     await running();
     const read = mac.call('spark_mac_read', { app: 'Calculator' });
@@ -210,7 +219,9 @@ describe('one local Pilot request', () => {
     await mac.t.db.query('UPDATE runs SET pilot_steps=9 WHERE id=$1', [runId]);
     const scroll = () =>
       mac.call('spark_mac_act', { action: 'scroll', app: 'Calculator', direction: 'down' });
-    expect((await scroll()).facts.outcome).toBe('done');
+    const scrolled = await scroll();
+    expect(scrolled.facts.outcome).toBe('done');
+    expect(scrolled.texts.slice(1).join('')).toContain('42');
     expect(
       (await mac.call('spark_mac_act', { action: 'scroll', app: 'Notes', direction: 'down' }))
         .result.isError,
@@ -247,6 +258,20 @@ describe('one local Pilot request', () => {
       expect(mac.fake.ops().filter((op) => op === 'act')).toHaveLength(1);
     },
   );
+
+  it('keeps a completed scroll when the window disappears before verification', async () => {
+    await running();
+    await mac.allowFirstUse();
+    mac.fake.readError = new MacHostError('timeout', 'The app stopped responding.');
+    const result = await mac.call('spark_mac_act', {
+      action: 'scroll',
+      app: 'Calculator',
+      direction: 'down',
+    });
+    expect(result.facts.outcome).toBe('done');
+    expect(result.facts.note).toContain('Do not repeat the action');
+    expect(mac.fake.ops().filter((op) => op === 'act')).toHaveLength(1);
+  });
 
   it('cancels an unanswered press when the user changes direction', async () => {
     const runId = await running();

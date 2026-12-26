@@ -47,6 +47,7 @@ export const macNodeSchema = macIdentitySchema.extend({
   value: text(400),
   enabled: z.boolean(),
   focused: z.boolean(),
+  selected: z.boolean().optional(),
   secure: z.boolean(),
   actions: z.array(z.string().max(60)).max(20),
 });

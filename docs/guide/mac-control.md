@@ -27,7 +27,7 @@ Spark blocks agent control of external browsers, System Settings, password manag
 
 With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Check Scout and choose **Start Pilot**.
 
-- Approve each app separately on Mac. Access includes reading, opening and scrolling. Clock tabs and Preview zoom are included. Other presses ask again.
+- Approve each app on Mac for reading, opening and scrolling. Try “Read the selected item in Finder.” Presses ask again except Clock tabs and Preview zoom.
 - Check the empty, named TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
 - Give a web address without query or fragment. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
 

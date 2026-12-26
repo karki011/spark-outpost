@@ -47,7 +47,12 @@ struct RealAXSource: AXSource {
     }
 
     func flag(_ attribute: FlagAttribute, of element: AXHandle) -> Bool? {
-        let name = attribute == .enabled ? kAXEnabledAttribute : kAXFocusedAttribute
+        let name: String
+        switch attribute {
+        case .enabled: name = kAXEnabledAttribute
+        case .focused: name = kAXFocusedAttribute
+        case .selected: name = kAXSelectedAttribute
+        }
         return copy(name, of: element) as? Bool
     }
 

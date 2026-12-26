@@ -2,6 +2,19 @@ import Testing
 @testable import MacControlCore
 
 @Suite struct ReadTests {
+    @Test func marksOnlySelectedRowsAndTabs() throws {
+        let scene = Scene()
+        let row = scene.window.add(FakeNode("AXRow"))
+        row.selected = true
+        row.value = "Downloads"
+        scene.window.add(FakeNode("AXRow")).selected = false
+        scene.window.add(FakeNode("AXRadioButton")).value = "1"
+        scene.window.add(FakeNode("AXTextField")).selected = true
+        let result = try scene.read()
+        #expect(result.nodes.compactMap(\.value) == ["Downloads", "1"])
+        #expect(result.nodes.map(\.selected) == [false, true, false, true, false])
+    }
+
     @Test func readsImageDimensionsWithoutPixels() throws {
         let scene = Scene()
         let picture = scene.window.add(FakeNode("AXImage"))

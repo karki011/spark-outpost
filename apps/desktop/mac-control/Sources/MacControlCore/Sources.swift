@@ -18,7 +18,7 @@ public enum TextAttribute: CaseIterable {
 }
 
 public enum FlagAttribute {
-    case enabled, focused
+    case enabled, focused, selected
 }
 
 public enum ElementAttribute {
@@ -54,6 +54,15 @@ public protocol AXSource {
     func perform(_ action: String, on element: Element) throws
     func insertText(_ value: String, of element: Element) throws
     func setNumberValue(_ value: Double, of element: Element) throws
+}
+
+public extension AXSource {
+    func isSelected(_ element: Element, identity: Identity, value: String?) -> Bool {
+        guard !identity.isSecure, ["AXRow", "AXTab", "AXRadioButton", "AXListItem"].contains(identity.role)
+        else { return false }
+        if let selected = flag(.selected, of: element) { return selected }
+        return identity.role == "AXRadioButton" && (value == "1" || value == "true")
+    }
 }
 
 public enum KeyCode: UInt16 {

@@ -80,6 +80,7 @@ extension Engine {
             value: value,
             enabled: source.flag(.enabled, of: visit.element) ?? true,
             focused: source.flag(.focused, of: visit.element) ?? false,
+            selected: source.isSelected(visit.element, identity: visit.identity, value: value),
             secure: secure,
             actions: clippedActions(source.actionNames(of: visit.element))
         )

@@ -10,6 +10,7 @@ final class FakeNode: Hashable {
     var number: Double?
     var enabled = true
     var focused = false
+    var selected: Bool?
     var actions: [String] = []
     var children: [FakeNode] = []
     var windows: [FakeNode] = []
@@ -71,7 +72,11 @@ final class FakeAX: AXSource {
     }
 
     func flag(_ attribute: FlagAttribute, of element: FakeNode) -> Bool? {
-        attribute == .enabled ? element.enabled : element.focused
+        switch attribute {
+        case .enabled: return element.enabled
+        case .focused: return element.focused
+        case .selected: return element.selected
+        }
     }
 
     func element(_ attribute: ElementAttribute, of element: FakeNode) -> FakeNode? {

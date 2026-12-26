@@ -11,21 +11,33 @@ export type PilotRoute =
   { intent: Intent; app: string; source: Source } | { intent: 'other'; source: Source };
 
 const bundles = new Map([
+  ['Activity Monitor', 'com.apple.ActivityMonitor'],
+  ['Books', 'com.apple.iBooksX'],
   ['Calculator', 'com.apple.calculator'],
   ['Calendar', 'com.apple.iCal'],
+  ['Chess', 'com.apple.Chess'],
   ['Clock', 'com.apple.clock'],
+  ['Dictionary', 'com.apple.Dictionary'],
   ['FaceTime', 'com.apple.FaceTime'],
   ['Finder', 'com.apple.finder'],
+  ['Font Book', 'com.apple.FontBook'],
+  ['Freeform', 'com.apple.freeform'],
   ['Mail', 'com.apple.mail'],
+  ['Maps', 'com.apple.Maps'],
   ['Messages', 'com.apple.MobileSMS'],
   ['Music', 'com.apple.Music'],
   ['Notes', 'com.apple.Notes'],
+  ['Photos', 'com.apple.Photos'],
+  ['Podcasts', 'com.apple.podcasts'],
   ['Preview', 'com.apple.Preview'],
   ['QuickTime Player', 'com.apple.QuickTimePlayerX'],
   ['Reminders', 'com.apple.reminders'],
   ['Slack', 'com.tinyspeck.slackmacgap'],
   ['Stickies', 'com.apple.Stickies'],
+  ['Stocks', 'com.apple.stocks'],
   ['TextEdit', 'com.apple.TextEdit'],
+  ['Voice Memos', 'com.apple.VoiceMemos'],
+  ['Weather', 'com.apple.weather'],
   ['Zoom', 'us.zoom.xos'],
 ]);
 
@@ -92,7 +104,7 @@ function candidate(text: string): Candidate | null {
   )
     return { app, request, intent: 'open_app', local: false };
   if (
-    /^read (?:ExampleApp|(?:the )?(?:current )?(?:result|expression and result|display|title|window title|selection|file name|duration|text|contents) (?:in|of|from) ExampleApp)(?:,? do not change anything)?$/.test(
+    /^read (?:ExampleApp|(?:the )?(?:current )?(?:result|expression and result|display|title|window title|selection|selected item|selected row|selected tab|file name|duration|text|contents) (?:in|of|from) ExampleApp)(?:,? do not change anything)?$/.test(
       phrase,
     ) ||
     /^in ExampleApp,? read the file name, elapsed time,? and duration(?:,? do not play it)?$/.test(

@@ -197,6 +197,16 @@ describe('Mac control in the shell', () => {
     expect(helper.calls.some((call) => call.op === 'read' || call.op === 'press')).toBe(false);
   });
 
+  it('marks selected rows without changing their values or exposing secure selections', () => {
+    const nodes = [
+      node('ax_1', 'AXRow', null, 1, { value: 'Downloads', selected: true }),
+      node('ax_2', 'AXRow', null, 1, { value: 'private', secure: true, selected: true }),
+    ];
+    const page = macOutlinePage(nodes, 'tree', 0, 12000);
+    expect(page.text).toContain('[ax_1] value="Downloads" selected');
+    expect(page.text).not.toContain('[masked] selected');
+  });
+
   it('includes document text in text mode while skipping secure text areas', () => {
     const nodes = [
       node('ax_1', 'AXTextArea', null, 1, { value: 'Unit tests failed.' }),

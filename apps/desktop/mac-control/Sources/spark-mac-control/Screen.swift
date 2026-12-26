@@ -15,7 +15,7 @@ private struct ScreenReply: Encodable {
     var bounds: ScreenBounds?
 }
 
-private func attribute(_ name: String, of handle: AXHandle) -> CFTypeRef? {
+func attribute(_ name: String, of handle: AXHandle) -> CFTypeRef? {
     var value: CFTypeRef?
     guard AXUIElementCopyAttributeValue(handle.element, name as CFString, &value) == .success else {
         return nil
@@ -23,7 +23,7 @@ private func attribute(_ name: String, of handle: AXHandle) -> CFTypeRef? {
     return value
 }
 
-private func frame(_ handle: AXHandle) -> CGRect? {
+func frame(_ handle: AXHandle) -> CGRect? {
     var origin = CGPoint.zero
     var size = CGSize.zero
     guard let point = attribute(kAXPositionAttribute, of: handle),
@@ -116,7 +116,8 @@ private struct ScreenContext {
         } else if ["AXStaticText", "AXTextField", "AXCheckBox", "AXRadioButton", "AXPopUpButton"].contains(identity.role) {
             content = source.valueText(of: element)
         }
-        let pieces = [name, content == name ? nil : content].compactMap { $0 }.filter { !$0.isEmpty }
+        let selected = source.isSelected(element, identity: identity, value: content) ? "[selected]" : nil
+        let pieces = [selected, name, content == name ? nil : content].compactMap { $0 }.filter { !$0.isEmpty }
         return pieces.isEmpty ? nil : identity.role + " " + pieces.joined(separator: " ")
     }
 

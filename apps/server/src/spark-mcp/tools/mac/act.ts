@@ -328,7 +328,11 @@ async function act(args: ActArgs, context: SparkToolContext) {
       ...(aimed.target?.state === 'refound' ? { refound: true } : {}),
     },
   });
-  if (context.scope.pilot && args.action === 'press' && decision === 'allowed_earlier')
+  if (
+    context.scope.pilot &&
+    (args.action === 'scroll' ||
+      (args.action === 'press' && aimed.press === 'plain' && !aimed.target?.secure))
+  )
     return afterNavigation(context, app, app.pid, did);
   return {
     outcome: 'done',

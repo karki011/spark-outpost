@@ -82,6 +82,7 @@ function lineOf(node: MacNode): string {
     parts.push(`value=${quoted(node.value, MAC_VALUE_MAX)}`);
   }
   if (!node.enabled) parts.push('enabled=false');
+  if (node.selected && !isSecure(node)) parts.push('selected');
   if (node.focused) parts.push('focused');
   const indent = '  '.repeat(Math.min(node.depth, DEPTH_INDENT_MAX));
   return redactText(`${indent}${parts.join(' ')}`);

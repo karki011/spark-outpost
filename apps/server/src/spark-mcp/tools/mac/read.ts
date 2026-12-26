@@ -260,7 +260,7 @@ export async function afterNavigation(
   } catch {
     return {
       ...result,
-      note: 'The press ran but the window could not be verified. Do not repeat the press.',
+      note: 'The action ran but the window could not be verified. Do not repeat the action.',
     };
   }
 }

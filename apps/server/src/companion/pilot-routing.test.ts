@@ -35,6 +35,27 @@ function fixture() {
 }
 
 describe('Pilot app routing before the turn', () => {
+  it.each([
+    ['Open Dictionary', 'open_app', 'Dictionary', 'com.apple.Dictionary'],
+    [
+      'Read the window title in Activity Monitor',
+      'read_app',
+      'Activity Monitor',
+      'com.apple.ActivityMonitor',
+    ],
+    ['Read the selected item in Finder', 'read_app', 'Finder', 'com.apple.finder'],
+    ['Open Font Book', 'open_app', 'Font Book', 'com.apple.FontBook'],
+    ['Read the selected tab in Maps', 'read_app', 'Maps', 'com.apple.Maps'],
+  ])('routes %s locally and binds it to the requested app', async (request, intent, app, id) => {
+    const { deps, fetch } = fixture();
+    const route = await routePilot(deps, request, signal);
+    expect(route).toEqual({ intent, app, source: 'local' });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(pilotBundleId(app)).toBe(id);
+    expect(validatedPilotRoute(request, route)).toEqual(route);
+    expect(validatedPilotRoute(request, { ...route, app: 'Music' })).toBeUndefined();
+  });
+
   it('only sends a constrained app-neutral request and keeps the actual target local', async () => {
     const { deps, query, fetch } = fixture();
     expect(await routePilot(null, natural, signal)).toEqual(other);
