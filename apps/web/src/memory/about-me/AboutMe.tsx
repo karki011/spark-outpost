@@ -14,6 +14,7 @@ import { useSettingFocus } from '../../settings/setting-focus.ts';
 import { ABOUT_ME_LABEL } from './about-me-words.ts';
 import { useKeptDraft } from '../use-kept-draft.ts';
 import { useAboutMeChange } from './use-about-me.ts';
+import { AboutMeSuggested } from '../suggested/AboutMeSuggested.tsx';
 
 const HINT =
   'Short lines about how you work, in your own words. Every chat, Spark and Ask Spark follows them.';
@@ -152,6 +153,7 @@ export function AboutMe({ view }: { view: AboutMeView }) {
           </button>
         </div>
       </div>
+      <AboutMeSuggested onDecided={() => editor.current?.focus()} />
       {error && (
         <p id={errorId} className="about-me-error" role="alert">
           {error}

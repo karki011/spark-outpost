@@ -38,6 +38,7 @@ function watchingObservations(
     crossed: async () => undefined,
     later: () => undefined,
     settled: async () => undefined,
+    recordsLost: () => false,
   };
 }
 

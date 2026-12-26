@@ -120,6 +120,7 @@ describe('what a Spark tools session can use', () => {
       crew_edit: false,
       crew_flows: false,
       github_review_post: false,
+      memory_suggest: false,
       howTo: {},
     });
   });

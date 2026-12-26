@@ -116,6 +116,7 @@ async function saveAboutMe(
     const { lineId } = command.replace;
     const outcome = await updateLine(db, workspaceId, lineId, memoryLineText(command.text));
     if (outcome === 'missing') return refused(target, 'invalid');
+    if (outcome === 'hidden') return refused(target, 'invalid', 'hidden');
     if (outcome !== 'updated') return refused(target, outcome);
     return { target, outcome, reason: null, lineId, lineRevision: null };
   }
@@ -126,6 +127,7 @@ async function saveAboutMe(
     conversationId,
     messageId: command.messageId ?? null,
   });
+  if (outcome === 'hidden') return refused(target, 'invalid', 'hidden');
   if (outcome !== 'added') return refused(target, outcome);
   return { target, outcome, reason: null, lineId, lineRevision: null };
 }

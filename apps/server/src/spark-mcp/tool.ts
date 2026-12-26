@@ -55,7 +55,8 @@ export type SparkToolNeed =
   | 'crew_read'
   | 'crew_edit'
   | 'crew_flows'
-  | 'github_review_post';
+  | 'github_review_post'
+  | 'memory_suggest';
 
 export interface SparkTool {
   name: string;

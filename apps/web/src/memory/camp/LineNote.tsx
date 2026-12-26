@@ -8,12 +8,20 @@ function Origin({ line }: { line: CampMemoryLine }) {
   const day = DAY.format(new Date(line.createdAt));
   if (line.source === 'project') return <p>From package.json, added {day}.</p>;
   if (line.source === 'user') return <p>You wrote this on {day}.</p>;
+  const said =
+    line.source === 'agent' ? 'An agent suggested this and you kept it' : 'You said this';
   const chatId = line.conversationId;
-  if (!chatId) return <p>You said this on {day}, in a chat that is gone.</p>;
+  if (!chatId) {
+    return (
+      <p>
+        {said} on {day}, in a chat that is gone.
+      </p>
+    );
+  }
   const title = line.conversationTitle || 'Untitled chat';
   return (
     <p>
-      You said this on {day} in{' '}
+      {said} on {day} in{' '}
       <button type="button" className="hlink" onClick={() => requestChat(chatId)}>
         {title}
       </button>

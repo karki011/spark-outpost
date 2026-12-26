@@ -1,5 +1,7 @@
 import type { Db } from '../persistence/db.ts';
 import {
+  OWN_CHAT_LABELS,
+  SPARK_TOOL_READ,
   recordObservation,
   turnObservations,
   type Observation,
@@ -33,25 +35,84 @@ export interface RunObservations {
   crossed(flag: NewRailFlag): Promise<void>;
   later(work: () => Promise<void>): void;
   settled(): Promise<void>;
+  recordsLost(): boolean;
 }
+
+type Write = () => Promise<void>;
+
+export interface LostRecords {
+  add(write: Write): void;
+  retry(): Promise<void>;
+  any(): boolean;
+}
+
+const LOST_MAX = 1000;
+const RETRY_GAP_MS = 5000;
+
+export interface LostRecordsOptions {
+  retryGapMs?: number;
+  now?: () => number;
+}
+
+export function createLostRecords(options: LostRecordsOptions = {}): LostRecords {
+  const gap = options.retryGapMs ?? RETRY_GAP_MS;
+  const now = options.now ?? Date.now;
+  let held: Write[] = [];
+  let overflowed = false;
+  let running: Promise<void> | null = null;
+  let notBefore = -Infinity;
+
+  const pass = async () => {
+    for (const write of [...held]) {
+      const saved = await write().then(
+        () => true,
+        () => false,
+      );
+      if (!saved) {
+        const at = held.indexOf(write);
+        held = [...held.slice(0, at), ...held.slice(at + 1), write];
+        notBefore = now() + gap;
+        return;
+      }
+      held = held.filter((entry) => entry !== write);
+    }
+  };
+
+  return {
+    add(write) {
+      if (held.length < LOST_MAX) held.push(write);
+      else overflowed = true;
+    },
+    retry() {
+      if (running) return running;
+      if (held.length === 0 || now() < notBefore) return Promise.resolve();
+      running = pass().finally(() => {
+        running = null;
+      });
+      return running;
+    },
+    any: () => overflowed || held.length > 0,
+  };
+}
+
+const processLostRecords = createLostRecords();
 
 export interface RunObservationsOptions {
   db: Db;
   runId: string;
   audit?: ProtocolObserver | undefined;
+  lost?: LostRecords | undefined;
 }
 
 const MAX_LABEL = 200;
-const CHAT_CONTEXT_TOOLS = [
-  ...['spark_task', 'spark_chat', 'spark_chat_history'],
-  ...['spark_run', 'spark_audit'],
-];
-const RETIRED_LABELS = new Set(CHAT_CONTEXT_TOOLS.map((tool) => `private work data (${tool})`));
+const RETIRED_LABELS = new Set(OWN_CHAT_LABELS);
 
 const keyOf = (observation: Observation) => `${observation.source}\u0000${observation.label}`;
 
 function labelsOf(observations: readonly Observation[]): string[] {
-  const counted = observations.filter((observation) => !RETIRED_LABELS.has(observation.label));
+  const counted = observations.filter(
+    ({ label }) => !RETIRED_LABELS.has(label) && !label.startsWith(SPARK_TOOL_READ),
+  );
   return [...new Set(counted.map((observation) => observation.label))];
 }
 
@@ -59,6 +120,7 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
   const seen = new Map<string, Observation>();
   const flagged = new Set<string>();
   let writes: Promise<void> = Promise.resolve();
+  const lost = options.lost ?? processLostRecords;
 
   const audit = (method: string, params: Record<string, unknown>) => {
     try {
@@ -88,7 +150,14 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
   };
 
   const save = (observation: Observation) => {
-    later(() => recordObservation(options.db, options.runId, observation));
+    const write = () => recordObservation(options.db, options.runId, observation);
+    later(async () => {
+      await lost.retry();
+      await write().catch((error: unknown) => {
+        lost.add(write);
+        throw error;
+      });
+    });
   };
 
   return {
@@ -98,7 +167,9 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
       const key = keyOf(kept);
       if (label === '' || seen.has(key)) return;
       seen.set(key, kept);
-      audit('spark/observed', { source: kept.source, label: kept.label });
+      if (!label.startsWith(SPARK_TOOL_READ)) {
+        audit('spark/observed', { source: kept.source, label: kept.label });
+      }
       save(kept);
     },
     async labels() {
@@ -144,6 +215,8 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
         awaited = writes;
         await awaited;
       }
+      await lost.retry();
     },
+    recordsLost: () => lost.any(),
   };
 }

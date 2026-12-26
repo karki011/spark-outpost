@@ -10,6 +10,7 @@ import type { Queryable } from '../../persistence/db.ts';
 import type { ReceiptRow } from '../receipts.ts';
 import { lockLines } from '../line-store.ts';
 import { sparkLines } from '../spark-lines.ts';
+import { retireSavedSuggested } from '../suggested/store.ts';
 import { suppressionHash } from './suppress.ts';
 import { lineToReplace, type SavedLine } from './wording.ts';
 
@@ -118,6 +119,7 @@ async function restoreAboutMeLine(db: Queryable, workspaceId: string, replaced: 
     'UPDATE about_me_lines SET text = $3, updated_at = now() WHERE workspace_id = $1 AND id = $2',
     [workspaceId, line.id, replaced.replaced_body],
   );
+  await retireSavedSuggested(db, workspaceId);
   return true;
 }
 

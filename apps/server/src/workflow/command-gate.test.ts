@@ -43,6 +43,7 @@ function watching(labels: string[] = []) {
     crossed: async () => undefined,
     later: () => undefined,
     settled: async () => undefined,
+    recordsLost: () => false,
   };
   return { observations, recorded, asked, sent };
 }

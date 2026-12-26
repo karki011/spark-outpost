@@ -34,6 +34,7 @@ const NOTHING: SparkAvailability = {
   crew_edit: false,
   crew_flows: false,
   github_review_post: false,
+  memory_suggest: false,
 };
 
 const GROUPS: [keyof SparkAvailability, string[]][] = [
@@ -68,6 +69,7 @@ const GROUPS: [keyof SparkAvailability, string[]][] = [
   ['threads', ['spark_threads']],
   ['thread_stop', ['spark_stop_chat']],
   ['thread_result', ['spark_thread_result']],
+  ['memory_suggest', ['spark_memory_suggest']],
   ['ticket_create', ['spark_create_ticket']],
   ['jira', ['spark_jira', 'spark_jira_edit']],
   ['servicenow', ['spark_servicenow', 'spark_servicenow_edit']],
@@ -84,6 +86,7 @@ const reviewNames = sparkToolsFor({ reviewRun: true }, EVERYTHING_AVAILABLE).map
 const WITHHELD_FROM_ASK_SPARK = [
   'spark_threads',
   'spark_thread_result',
+  'spark_memory_suggest',
   'spark_push',
   'spark_pull_request',
   'spark_pr_follow_up',

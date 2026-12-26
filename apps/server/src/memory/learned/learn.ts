@@ -231,7 +231,8 @@ class Pass implements Learning {
   private async withdrawSuggestions(row: LearnedRow): Promise<void> {
     const { rows } = await this.db.query<{ id: string; body: string; body_key: string }>(
       `SELECT id, body, body_key FROM memory_suggestions
-       WHERE workspace_id = $1 AND status = 'open' AND teammate_id IS NOT DISTINCT FROM $2`,
+       WHERE workspace_id = $1 AND origin = 'review' AND status = 'open'
+         AND teammate_id IS NOT DISTINCT FROM $2`,
       [this.workspaceId, row.sparkId],
     );
     for (const suggestion of rows) {

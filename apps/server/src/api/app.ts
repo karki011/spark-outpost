@@ -28,6 +28,7 @@ import { aboutMeRoutes } from './about-me-routes.ts';
 import { memoryHistoryRoutes } from './memory-history-routes.ts';
 import { memoryLearningRoutes } from './memory-learning-routes.ts';
 import { memorySuggestionRoutes } from './memory-suggestion-routes.ts';
+import { memorySuggestedRoutes } from './memory-suggested-routes.ts';
 import { memoryRoutes } from './memory-routes.ts';
 import { companionRoutes } from './companion-routes.ts';
 import { polishRoutes, type PolishRouteDeps } from '../composer-polish/polish-routes.ts';
@@ -316,6 +317,7 @@ export function createAppParts(options: AppOptions) {
   app.use('/api', memorySuggestionRoutes(options));
   app.use('/api', memoryLearningRoutes(options));
   app.use('/api', campMemoryRoutes(options));
+  app.use('/api', memorySuggestedRoutes(options));
   app.use('/api', polishRoutes(options));
   app.use('/api', phraseRoutes(options));
   app.use('/api', outcomeRoutes(options));

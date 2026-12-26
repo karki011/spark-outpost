@@ -14,7 +14,7 @@ Save a preference once. About 2 minutes.
 ## Save a line from a chat
 
 1. In any chat, send one line that starts with **remember**, **keep in mind**, **I prefer**, **from now on** or **call me**.
-2. After the reply, the chat shows **Remembered** with the line.
+2. The chat then shows **Remembered** with the line.
 3. Select **Undo** to take it back.
 
 Spark saves only what you typed yourself.
@@ -27,11 +27,13 @@ Not saved: a question, several lines, a task ("remember to …") or anything tha
 
 1. Open **Search & commands** → **Memory**.
 2. Type in the **About me** box, one line per row.
-3. Select **Save**, or press **⌘S**. **Revert** drops your changes.
+3. Select **Save**, or press **⌘S**. **Revert** drops changes.
 
-Deleting a row stops Spark from learning it again. Type it back to undo that.
+A deleted row is not learned again until you type it back.
 
 **Save** keeps a line Spark learns while you edit.
+
+Under the box, **Keep** or **Dismiss** a line an agent [suggested](camp-briefing.md#keep-what-an-agent-suggests).
 
 ## Format the list
 
@@ -48,7 +50,7 @@ Deleting a row stops Spark from learning it again. Type it back to undo that.
 | One row   | 200 characters   |
 | All of it | 1,500 characters |
 
-A save that breaks a limit, repeats a row or looks like a password names the row and saves nothing.
+A row over a limit, repeated or like a password is named, and nothing is saved.
 
 ## Preview past chats
 
@@ -58,6 +60,6 @@ A save that breaks a limit, repeats a row or looks like a password names the row
 
 Examples show what you typed. Nothing is saved; [Memory suggestions](chat-suggestions.md#memory-suggestions) can be accepted.
 
-> **Note:** A new line reaches an open chat on its next message, which restarts its agent session and keeps its history.
+> **Note:** A new line reaches an open chat on its next message; its agent session restarts and keeps its history.
 
 **Next:** [Manage a long chat](compaction.md)

@@ -309,6 +309,7 @@ describe('marking Spark tool results as private work data', () => {
       crossed: async () => undefined,
       later: () => undefined,
       settled: async () => undefined,
+      recordsLost: () => false,
     };
     tools = await startSparkTools(t, {
       conversationId: chat.conversationId,
@@ -321,10 +322,14 @@ describe('marking Spark tool results as private work data', () => {
     }
     expect((await tools.call('spark_models')).isError).toBe(false);
 
-    expect(recorded.map((observation) => observation.label)).toEqual([
+    const labels = recorded.map((observation) => observation.label);
+    expect(labels.filter((label) => label.startsWith('private work data'))).toEqual([
       'private work data (spark_attention)',
       'private work data (spark_spend)',
       'private work data (spark_terminals)',
+    ]);
+    expect(labels.filter((label) => label.startsWith('Spark tool result'))).toEqual([
+      'Spark tool result (spark_models)',
     ]);
     expect(recorded.every((observation) => observation.source === 'private_data')).toBe(true);
   });
