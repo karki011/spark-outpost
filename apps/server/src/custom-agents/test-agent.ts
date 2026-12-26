@@ -99,9 +99,8 @@ function choices(list: readonly { id: string; label: string }[]) {
 function probeOf(
   report: ProviderCapabilityReport,
   init: acp.InitializeResponse | null,
-  session: acp.NewSessionResponse | null,
+  options: readonly acp.SessionConfigOption[],
 ): CustomAgentProbe {
-  const options = session?.configOptions ?? [];
   return {
     models: choices(report.models),
     modes: choices(report.modes ?? []),
@@ -133,7 +132,7 @@ export async function testCustomAgent(
     return failure('cannot_run', `${launch.command} isn’t marked as a program Spark can run.`);
   }
   let init: acp.InitializeResponse | null = null;
-  let session: acp.NewSessionResponse | null = null;
+  let offered: acp.SessionConfigOption[] = [];
   try {
     const report = await probeCapabilities(
       { ...customAgentDefinition, name },
@@ -145,15 +144,16 @@ export async function testCustomAgent(
         ...(deps.authenticate !== undefined ? { authenticate: deps.authenticate } : {}),
         ...(deps.signal ? { signal: deps.signal } : {}),
         initialized: (value) => (init = value),
-        opened: (value) => (session = value),
+        offered: (value) => (offered = value),
+        opensSession: true,
       },
     );
-    return { problem: null, message: `${name} is ready.`, probe: probeOf(report, init, session) };
+    return { problem: null, message: `${name} is ready.`, probe: probeOf(report, init, offered) };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (init === null) return failure('not_acp', NOT_ACP);
     if (message === signedOutError(name).message) {
-      const probe = probeOf({ models: [], efforts: [], defaultModel: null }, init, null);
+      const probe = probeOf({ models: [], efforts: [], defaultModel: null }, init, []);
       return { problem: 'needs_sign_in', message: `Sign in to ${name} to use it.`, probe };
     }
     return failure('failed', message);

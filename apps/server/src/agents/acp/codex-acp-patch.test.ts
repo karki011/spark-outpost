@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { agentEnvironment } from './agent-env.ts';
+import { agentDefinitions } from './agents.ts';
 import { CODEX_DO_MODE, codexPermissionProfiles } from './codex-permissions.ts';
+import { inheritedEnvironment } from './inherited-env.ts';
 
 describe('the codex-acp patch', () => {
   const require = createRequire(import.meta.url);
@@ -79,7 +82,7 @@ describe('the codex-acp patch', () => {
         ${source.slice(from, to)}
         return runFollowUpTurn;`,
       ).call(server, activePrompt, {
-        sendPrompt: (...args: unknown[]) => sendPrompt(args[7] as Started),
+        sendPrompt: (...args: unknown[]) => sendPrompt(args[6] as Started),
       }) as (offer: object) => Promise<object | null | undefined>;
       return {
         activePrompt,
@@ -158,15 +161,28 @@ describe('the codex-acp patch', () => {
     expect(modeList()).toMatch(/_AgentMode\.ReadOnly,\s+_AgentMode\.AskEveryAction,/);
   });
 
-  it('gives every Codex mode a permission profile, so no turn falls back to a bare sandbox', () => {
+  it('gives every Codex mode a permission profile, so no turn falls back to a bare sandbox', async () => {
     const modes = modeList();
     const profiles = codexPermissionProfiles();
     const ids = [...source.matchAll(/static (\w+) = new _AgentMode\(\s*"([^"]+)"/g)].map(
       (match) => match[2]!,
     );
-    expect(ids).toHaveLength(5);
-    for (const id of ids) expect(profiles).toHaveProperty(id);
+    const offered = ids.filter((id) => id !== 'external-sandbox');
+    expect(offered).toHaveLength(5);
+    for (const id of offered) expect(profiles).toHaveProperty(id);
     expect(modes).toContain('_AgentMode.AgentFullAccess');
+    expect(modes).toContain(
+      'if (process.env["CODEX_ACP_EXTERNAL_SANDBOX"] === "true" && _AgentMode.ExternalSandbox.isAllowedBy(',
+    );
+    const launch = await agentEnvironment(
+      {
+        definition: agentDefinitions.codex,
+        env: { PATH: '/bin', CODEX_HOME: '/nonexistent', CODEX_ACP_EXTERNAL_SANDBOX: 'true' },
+      },
+      '/nonexistent',
+    );
+    expect(launch).not.toHaveProperty('CODEX_ACP_EXTERNAL_SANDBOX');
+    expect(inheritedEnvironment({ CODEX_ACP_EXTERNAL_SANDBOX: 'true' })).toEqual({});
   });
 
   it("offers no mode for a Codex permission profile, which would skip Spark's own profile", () => {
@@ -181,24 +197,42 @@ describe('the codex-acp patch', () => {
       source.indexOf('  turnSandbox(agentMode) {'),
       source.indexOf('  async setCollaborationMode('),
     );
-    const marker = 'function isJsonObject4(';
-    const helper = source.slice(
-      source.indexOf(marker),
-      source.indexOf('\n}\n', source.indexOf(marker)) + 3,
-    );
+    const functionSource = (marker: string) =>
+      source.slice(source.indexOf(marker), source.indexOf('\n}\n', source.indexOf(marker)) + 3);
+    const helpers = [
+      functionSource('function isJsonObject4('),
+      functionSource('function sessionPermissionSettings('),
+    ].join('\n');
     const Client = new Function(
-      `${helper}\nreturn class { constructor(config) { this.config = config; }\n${method}\n};`,
+      `${helpers}\nreturn class { constructor(config) { this.config = config; }\n${method}\n};`,
     )() as new (config: object) => {
       turnSandbox: (mode: object) => Record<string, unknown>;
+      modePermissionSettings: (mode: object | null, cwd: string) => Record<string, unknown>;
     };
-    const mode = { id: 'agent-full-access', sandboxPolicy: { type: 'dangerFullAccess' } };
+    const sandboxPolicy = { type: 'dangerFullAccess' };
+    const asked = { approvalPolicy: 'untrusted', approvalsReviewer: 'user' };
+    const mode = {
+      id: 'agent-full-access',
+      sandboxPolicy,
+      permissionSettings: { ...asked, sandboxPolicy },
+    };
     const configured = new Client({ permissions: codexPermissionProfiles() });
     expect(configured.turnSandbox(mode)).toEqual({ permissions: 'agent-full-access' });
-    expect(new Client({}).turnSandbox(mode)).toEqual({
-      sandboxPolicy: { type: 'dangerFullAccess' },
+    expect(new Client({}).turnSandbox(mode)).toEqual({ sandboxPolicy });
+    expect(configured.modePermissionSettings(mode, '/camp')).toEqual({
+      ...asked,
+      permissions: 'agent-full-access',
     });
-    expect(source).toContain('runtimeWorkspaceRoots: [cwd, ...additionalDirectories],');
-    expect(source).toContain('...agentMode?.sandboxPolicy && this.turnSandbox(agentMode),');
+    expect(new Client({}).modePermissionSettings(mode, '/camp')).toEqual({
+      ...asked,
+      sandboxPolicy,
+    });
+    expect(configured.modePermissionSettings(null, '/camp')).toBeUndefined();
+    expect(source).toContain('...this.modePermissionSettings(agentMode, cwd, resolvedCwd),');
+    expect(source).toContain(
+      'threadSettingsUpdate({ threadId: sessionId, ...this.modePermissionSettings(mode, cwd, resolvedCwd) })',
+    );
+    expect(source.split('...sessionPermissionSettings(')).toHaveLength(1);
   });
 
   it('marks session roots untrusted so a repo’s .codex/config.toml is never loaded', () => {
@@ -215,34 +249,44 @@ describe('the codex-acp patch', () => {
       source.indexOf('async createSessionConfig('),
       source.indexOf('async getConfigMcpServerNames('),
     );
-    expect(config).toContain('...isJsonObject4(localServers) ? localServers : {},');
+    expect(config).toContain(
+      'const serverConfigs = new Map(isJsonObject4(localServers) ? Object.entries(localServers) : []);',
+    );
+    expect(config).toContain('mcp_servers: Object.fromEntries(serverConfigs)');
   });
 
   it('reports the whole turn’s tokens, not only the last model request', () => {
     expect(source).not.toContain('buildPromptUsage(sessionState.lastTokenUsage)');
-    const from = source.indexOf('var TOKEN_COUNT_FIELDS');
+    const from = source.indexOf('var ZERO_TOKEN_COUNT');
     const classAt = source.indexOf('var PromptTokenUsage = class {');
     expect(from).toBeGreaterThan(-1);
     expect(classAt).toBeGreaterThan(from);
-    const PromptTokenUsage = new Function(
-      `${source.slice(from, source.indexOf('\n};', classAt) + 3)}\nreturn PromptTokenUsage;`,
-    )() as new (start: object | null) => {
-      observeModelOutput(): void;
-      observe(total: object, last: object): void;
+    interface PromptUsage {
       usage(): Record<string, number> | null;
+    }
+    const classes = new Function(
+      `${source.slice(from, source.indexOf('\n};', classAt) + 3)}\nreturn { ThreadTokenUsage, PromptTokenUsage };`,
+    )() as {
+      ThreadTokenUsage: new (start: object | null) => {
+        observeModelOutput(): void;
+        observe(total: object, last: object, prompt: PromptUsage): boolean;
+      };
+      PromptTokenUsage: new () => PromptUsage;
     };
     const usage = (input: number, cached: number, output: number) => ({
       totalTokens: input + output,
       inputTokens: input,
       cachedInputTokens: cached,
+      cacheWriteInputTokens: 0,
       outputTokens: output,
       reasoningOutputTokens: 0,
     });
-    const turn = new PromptTokenUsage(usage(400, 320, 40));
-    turn.observeModelOutput();
-    turn.observe(usage(500, 400, 50), usage(100, 80, 10));
-    turn.observe(usage(620, 500, 55), usage(120, 100, 5));
-    turn.observe(usage(620, 500, 55), usage(120, 100, 5));
+    const thread = new classes.ThreadTokenUsage(usage(400, 320, 40));
+    const turn = new classes.PromptTokenUsage();
+    thread.observeModelOutput();
+    thread.observe(usage(500, 400, 50), usage(100, 80, 10), turn);
+    thread.observe(usage(620, 500, 55), usage(120, 100, 5), turn);
+    thread.observe(usage(620, 500, 55), usage(120, 100, 5), turn);
     expect(turn.usage()).toMatchObject({
       inputTokens: 220,
       cachedInputTokens: 180,

@@ -15,6 +15,7 @@ import { sparkTurn } from './fake-acp-spark.ts';
 import { blocksTurn } from './fake-acp-attachments.ts';
 import { rememberConfig, restoreConfig } from './fake-acp-support.ts';
 import { FAKE_AGENT_INFO, fakeExtraCapabilities } from './fake-acp-init.ts';
+import { fakeSessionOptions } from './fake-acp-options.ts';
 import { compactionTurn, eventsTurn, leakSecrets } from './fake-acp-events.ts';
 import {
   orphanedCommandTurn,
@@ -427,6 +428,7 @@ withShellTaskStop(acp.agent({ name: 'fake-acp-agent' }))
       ? legacySession(config)
       : { sessionId, configOptions: configOptions() };
   })
+  .onRequest(acp.methods.agent.session.options, () => fakeSessionOptions(configOptions(), config))
   .onRequest(acp.methods.agent.session.list, (ctx) => listFakeSessions(ctx.params.cwd ?? null))
   .onRequest(acp.methods.agent.session.resume, (ctx) => {
     recordMethod('session/resume');

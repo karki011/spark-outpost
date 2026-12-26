@@ -33,6 +33,18 @@ const textOf = (params: Record<string, unknown>) =>
 let turns = 0;
 let open: string | null = null;
 
+function refusesSettings(params: Record<string, unknown>): boolean {
+  const refuses = process.env.FAKE_CODEX_SETTINGS_FAIL;
+  if (!refuses) return false;
+  if (refuses === 'always') return true;
+  return refuses === '1' ? open !== null : JSON.stringify(params).includes(refuses);
+}
+
+function userConfig() {
+  const roots = process.env.FAKE_CODEX_WRITABLE_ROOTS;
+  return roots ? { sandbox_workspace_write: { writable_roots: roots.split(':') } } : {};
+}
+
 function turn(id: string, status: string) {
   return {
     id,
@@ -105,11 +117,11 @@ function startTurn(params: Record<string, unknown>) {
 function answer(method: string, params: Record<string, unknown>): object {
   switch (method) {
     case 'initialize':
-      return { userAgent: 'codex/0.178.0', codexHome: process.env.CODEX_HOME, platformOs: 'macos' };
+      return { userAgent: 'codex/0.180.0', codexHome: process.env.CODEX_HOME, platformOs: 'macos' };
     case 'account/read':
       return { account: { type: 'apiKey' }, requiresOpenaiAuth: false };
     case 'config/read':
-      return { config: {}, origins: {}, layers: null };
+      return { config: userConfig(), origins: {}, layers: null };
     case 'configRequirements/read':
       return { requirements: null };
     case 'model/list':
@@ -159,8 +171,11 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     send({ id, error: { code: -32600, message: 'no active turn to steer' } });
     return;
   }
-  if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL) {
-    send({ id, error: { code: -32600, message: 'refused' } });
+  if (method === 'thread/settings/update') {
+    const reply = refusesSettings(params)
+      ? { id, error: { code: -32600, message: 'refused' } }
+      : { id, result: answer(method, params) };
+    setTimeout(() => send(reply), Number(process.env.FAKE_CODEX_SETTINGS_DELAY_MS ?? 0));
     return;
   }
   if (method === 'turn/interrupt' && process.env.FAKE_CODEX_INTERRUPT_FAIL) {

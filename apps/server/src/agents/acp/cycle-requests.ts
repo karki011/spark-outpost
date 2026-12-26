@@ -1,4 +1,4 @@
-import type { Usage } from '@agentclientprotocol/sdk/unstable';
+import type { PromptUsage } from './prompt-usage.ts';
 import type { RequestUsage } from '../../providers/provider.ts';
 
 type PromptSize = Pick<RequestUsage, 'input' | 'cachedRead' | 'cachedWrite'>;
@@ -8,11 +8,11 @@ const promptSize = ({ input, cachedRead, cachedWrite }: PromptSize) =>
 
 export function requestsBeforePrompt(
   requests: readonly RequestUsage[],
-  answered: Usage | null | undefined,
+  answered: PromptUsage | null,
 ): RequestUsage[] {
   let left = answered
     ? promptSize({
-        input: answered.inputTokens,
+        input: answered.inputTokens ?? 0,
         cachedRead: answered.cachedReadTokens ?? 0,
         cachedWrite: answered.cachedWriteTokens ?? 0,
       })

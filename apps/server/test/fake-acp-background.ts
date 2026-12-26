@@ -106,7 +106,7 @@ export async function foldedIntoCycle(
   client: acp.AgentContext,
   text: string,
   signal: AbortSignal,
-): Promise<acp.PromptResponse | null> {
+): Promise<(acp.PromptResponse & { usage: acp.Usage }) | null> {
   const running = cycle;
   if (!running) return null;
   if (running.folds) running.prompts.push(text);

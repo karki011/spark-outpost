@@ -1,4 +1,4 @@
-import type { NewSessionResponse, SessionConfigOption } from '@agentclientprotocol/sdk/unstable';
+import type { SessionConfigOption } from '@agentclientprotocol/sdk/unstable';
 import type { AgentModeOption, ConfigOptionInfo, ConfigValues } from '@spark-outpost/contracts';
 import type {
   CapabilityChoice,
@@ -7,7 +7,7 @@ import type {
   ReportedModelAccess,
 } from '../../providers/provider.ts';
 import type { AgentDefinition, AgentOffers } from './agents.ts';
-import { sessionOptions } from './legacy-options.ts';
+import { sessionOptions, type OfferedSession } from './legacy-options.ts';
 import { CODEX_FAST_OPTION } from './fast-option.ts';
 import { choices, currentValue, findOption } from './session-config.ts';
 
@@ -165,7 +165,7 @@ export function reportedAccess(
 }
 
 export function sessionCapabilities(
-  response: NewSessionResponse,
+  response: OfferedSession,
   fastOption?: string,
 ): ProviderCapabilityReport {
   const options = sessionOptions(response);

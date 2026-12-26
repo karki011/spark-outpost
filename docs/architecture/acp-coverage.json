@@ -464,5 +464,15 @@
   "client-capability:plan": {
     "status": "missing",
     "note": "The v1 client does not advertise this stable capability, and the v2 bridge does not send it at `initialize` either."
+  },
+  "agent-method:session/options": {
+    "status": "partial",
+    "where": "apps/server/src/agents/acp/session-options.ts, apps/server/src/agents/acp/probe.ts",
+    "note": "Sent only by the capabilities probe, and only to an agent that advertises `sessionCapabilities.options`: with the probe's folder and the same `_meta` as its `session/new`, and no session id. The response is validated at the boundary. An error, no answer within 15 s, an unreadable response, no models or no effort levels sends the probe back to `session/new`. The test of a custom agent skips it and creates a session. Chats never send it."
+  },
+  "agent-capability:sessionCapabilities.options": {
+    "status": "supported",
+    "where": "apps/server/src/agents/acp/session-options.ts",
+    "note": "Read from initialize; session/options is only sent when it is advertised."
   }
 }

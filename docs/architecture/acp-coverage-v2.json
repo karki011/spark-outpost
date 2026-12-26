@@ -104,9 +104,9 @@
     "note": "Never sent by Spark's client. The bridge has the parameter and result rewrites for it."
   },
   "agent-method:session/options": {
-    "status": "missing",
-    "where": "apps/server/src/agents/acp/v2/setup.ts",
-    "note": "Never sent by Spark's client. The bridge has the parameter and result rewrites for it."
+    "status": "translated",
+    "where": "apps/server/src/agents/acp/v2/setup.ts, apps/server/src/agents/acp/session-options.ts",
+    "note": "Sent by the capabilities probe when the agent advertises `session.options`, which the bridge copies into the v1 capabilities. The result's config options are renamed to the v1 shape; its `availableCommands` are not read."
   },
   "agent-method:session/rewind": {
     "status": "missing",
@@ -420,5 +420,10 @@
     "status": "missing",
     "where": "apps/server/src/agents/acp/v2/updates.ts",
     "note": "An item of any other type is skipped, so unknown background work is neither counted nor shown. A `null` list is read as an empty one, which marks every listed item completed; an omitted list changes nothing."
+  },
+  "session-update:token_usage": {
+    "status": "dropped",
+    "where": "apps/server/src/agents/acp/v2/updates.ts",
+    "note": "Not read. Spark does not advertise the `tokenUsage` client capability, so the pinned adapters do not send it."
   }
 }

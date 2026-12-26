@@ -28,6 +28,8 @@ const MODELS: LegacyShape = {
   idKey: 'modelId',
 };
 
+export type OfferedSession = Pick<NewSessionResponse, 'configOptions'>;
+
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 function legacyOption(state: unknown, shape: LegacyShape): SessionConfigOption | null {
@@ -52,7 +54,7 @@ function legacyOption(state: unknown, shape: LegacyShape): SessionConfigOption |
   };
 }
 
-export function legacyOptions(response: NewSessionResponse): SessionConfigOption[] {
+export function legacyOptions(response: OfferedSession): SessionConfigOption[] {
   const fields = objectFields(response);
   return [legacyOption(fields.modes, MODES), legacyOption(fields.models, MODELS)].filter(
     (option) => option !== null,
@@ -67,6 +69,6 @@ export function withLegacy(
   return [...configOptions, ...legacy.filter((option) => !offered.has(option.category))];
 }
 
-export function sessionOptions(response: NewSessionResponse): SessionConfigOption[] {
+export function sessionOptions(response: OfferedSession): SessionConfigOption[] {
   return withLegacy(response.configOptions ?? [], legacyOptions(response));
 }
