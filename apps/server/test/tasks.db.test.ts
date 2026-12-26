@@ -122,7 +122,17 @@ describe('tasks', () => {
     const activities = rows
       .map((row) => row.payload.activityType)
       .filter((type) => type !== 'orchestration');
-    expect(activities).toEqual(['todo', 'task', 'plan', 'todo', 'plan', 'todo', 'plan', 'link']);
+    expect(activities).toEqual([
+      'prompt_sent',
+      'todo',
+      'task',
+      'plan',
+      'todo',
+      'plan',
+      'todo',
+      'plan',
+      'link',
+    ]);
 
     const detail = await getConversationDetail(t.db, conversationId);
     expect(detail?.tasks).toHaveLength(1);
