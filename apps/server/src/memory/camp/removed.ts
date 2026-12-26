@@ -3,11 +3,17 @@ import type { Queryable } from '../../persistence/db.ts';
 import { lockMemoryReview } from '../../persistence/memory-review.ts';
 import { lockLines, storedLines, usedChars, type StoredLine } from '../line-store.ts';
 import { ProjectNotFoundError } from '../../projects/projects.ts';
-import { moveSuggested } from '../suggested/store.ts';
+import {
+  moveSuggested,
+  parkSuggested,
+  retireSavedSuggested,
+  returnSuggested,
+} from '../suggested/store.ts';
 import { campLines, heldCampName } from './lines.ts';
 
 export async function parkCampLines(db: Queryable, campId: string): Promise<void> {
   await db.query('UPDATE camp_memory_lines SET removed_at = now() WHERE project_id = $1', [campId]);
+  await parkSuggested(db, campId);
 }
 
 function linesThatFit(own: readonly StoredLine[], parked: readonly StoredLine[]): StoredLine[] {
@@ -53,7 +59,8 @@ async function moveLines(
      WHERE workspace_id = $1 AND target_kind = 'camp' AND line_id = ANY($3::uuid[])`,
     [workspaceId, campId, moved],
   );
-  await moveSuggested(db, workspaceId, removedId, campId);
+  await moveSuggested(db, workspaceId, removedId, campId, new Date());
+  await retireSavedSuggested(db, workspaceId);
 }
 
 export async function returnCampLines(
@@ -67,6 +74,7 @@ export async function returnCampLines(
     'UPDATE camp_memory_lines SET removed_at = NULL WHERE workspace_id = $1 AND project_id = $2',
     [workspaceId, campId],
   );
+  await returnSuggested(db, campId);
 }
 
 export async function sweepRemovedCampLines(db: Queryable): Promise<void> {

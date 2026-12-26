@@ -4,7 +4,7 @@ export const ABOUT_ME_LINE_MAX_LENGTH = 200;
 export const ABOUT_ME_MAX_CHARS = 1500;
 export const ABOUT_ME_ACTIVITY = 'about_me';
 
-export const aboutMeSourceSchema = z.enum(['chat', 'you']);
+export const aboutMeSourceSchema = z.enum(['chat', 'you', 'agent']);
 export type AboutMeSource = z.infer<typeof aboutMeSourceSchema>;
 
 export const ABOUT_ME_TEXT_MAX_LENGTH = 4000;
@@ -25,13 +25,45 @@ export function aboutMeHeadingLevel(row: string): number {
 
 export function memoryLineText(text: string): string {
   return text
+    .normalize('NFC')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/[.!?]+$/, '');
+    .replace(/[\s.!?]+$/, '');
 }
 
 export function memoryLineKey(text: string): string {
   return memoryLineText(text).toLowerCase();
+}
+
+const UNSEEN_KINDS = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}]/u;
+const SELECTOR_ALONE = /(?<![\p{Extended_Pictographic}0-9#*])\uFE0F/u;
+const UNSEEN_RANGES: readonly (readonly [number, number])[] = [
+  [0x034f, 0x034f],
+  [0x115f, 0x1160],
+  [0x17b4, 0x17b5],
+  [0x180b, 0x180f],
+  [0x2800, 0x2800],
+  [0x3164, 0x3164],
+  [0xfe00, 0xfe0e],
+  [0xffa0, 0xffa0],
+  [0xe0100, 0xe01ef],
+];
+
+function unseenPoint(char: string): boolean {
+  const point = char.codePointAt(0) ?? 0;
+  return UNSEEN_RANGES.some(([from, to]) => point >= from && point <= to);
+}
+
+export function hasHiddenText(text: string): boolean {
+  return UNSEEN_KINDS.test(text) || SELECTOR_ALONE.test(text) || [...text].some(unseenPoint);
+}
+
+export function memorySameWordsKey(text: string): string {
+  return memoryLineText(text)
+    .normalize('NFKC')
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
 export const NOT_A_PREFERENCE = '(?!(?:to|this|it|when|how|why|where)\\b)';
@@ -68,7 +100,7 @@ export const aboutMeLineSchema = z.object({
   id: z.uuid(),
   text: z.string(),
   kind: z.enum(['line', 'heading']),
-  source: aboutMeSourceSchema,
+  source: aboutMeSourceSchema.catch('you'),
   conversationId: z.uuid().nullable(),
   conversationTitle: z.string().nullable(),
   createdAt: z.string(),
@@ -90,7 +122,7 @@ export const saveAboutMeRequestSchema = z.object({
   base: z.string().max(ABOUT_ME_TEXT_MAX_LENGTH).optional(),
 });
 
-export type AboutMeRefusalReason = 'too_long' | 'secret' | 'duplicate' | 'full';
+export type AboutMeRefusalReason = 'too_long' | 'hidden' | 'secret' | 'duplicate' | 'full';
 
 export const removeAboutMeLineQuerySchema = z.object({
   forget: z.enum(['true', 'false']).default('true'),

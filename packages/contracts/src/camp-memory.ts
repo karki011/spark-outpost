@@ -37,7 +37,7 @@ export type CampMemoryList = z.infer<typeof campMemoryListSchema>;
 
 export const campMemoryLineSchema = campSentenceSchema.extend({
   id: z.uuid(),
-  source: z.enum(['chat', 'user', 'project', 'agent']),
+  source: z.enum(['chat', 'user', 'project', 'agent']).catch('user'),
   conversationId: z.uuid().nullable(),
   conversationTitle: z.string().nullable(),
   revision: z.number().int().min(1),

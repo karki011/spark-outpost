@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MemoryCommandResult } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../../api/about-me.ts';
 import { campBriefingKey, campListKey } from '../../api/camp-memory.ts';
+import { ApiError } from '../../api/client.ts';
 import { aboutMeSuggestedKey, memorySuggestedApi } from '../../api/memory-suggested.ts';
 
 export function useAboutMeSuggested() {
@@ -17,6 +18,7 @@ interface Decided {
   onKept: (result: MemoryCommandResult) => void;
   onDismissed: () => void;
   onFailed: (error: Error) => void;
+  onGone: (words: string) => void;
 }
 
 export function useDecideSuggested(campId: string | null, decided: Decided) {
@@ -28,31 +30,31 @@ export function useDecideSuggested(campId: string | null, decided: Decided) {
         (queryKey) => queryClient.invalidateQueries({ queryKey }),
       ),
     );
+  const failed = async (error: Error) => {
+    const gone = error instanceof ApiError && error.status === 404;
+    if (gone) decided.onGone(error.message);
+    await refresh();
+    if (!gone) decided.onFailed(error);
+  };
   const keep = useMutation({
     mutationFn: (id: string): Promise<MemoryCommandResult> => {
       if (attempt.current?.id !== id) attempt.current = { id, operationId: crypto.randomUUID() };
-      return memorySuggestedApi.keep(id, attempt.current.operationId);
+      return memorySuggestedApi.keep(id, campId, attempt.current.operationId);
     },
     onSuccess: async (result) => {
       attempt.current = null;
       await refresh();
       decided.onKept(result);
     },
-    onError: async (error) => {
-      await refresh();
-      decided.onFailed(error);
-    },
+    onError: failed,
   });
   const dismiss = useMutation({
-    mutationFn: memorySuggestedApi.dismiss,
+    mutationFn: (id: string) => memorySuggestedApi.dismiss(id, campId),
     onSuccess: async () => {
       await refresh();
       decided.onDismissed();
     },
-    onError: async (error) => {
-      await refresh();
-      decided.onFailed(error);
-    },
+    onError: failed,
   });
   return { keep, dismiss };
 }

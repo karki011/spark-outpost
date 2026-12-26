@@ -98,10 +98,12 @@ function Document({ view }: { view: CampBriefingView }) {
     setSelected(null);
     setSaid(words);
   };
-  const dismissed = (lineId: string) => {
+  const [gone, setGone] = useState<string | null>(null);
+  const leave = (lineId: string, words: string) => {
     const index = suggestedInOrder.findIndex((line) => line.id === lineId);
     const next = suggestedInOrder[index + 1] ?? suggestedInOrder[index - 1];
-    decided('Dismissed', next ? suggestedId(next.id) : addId);
+    setGone(null);
+    decided(words, next ? suggestedId(next.id) : addId);
   };
 
   const remove = useBriefingChange(
@@ -140,9 +142,14 @@ function Document({ view }: { view: CampBriefingView }) {
           suggested={part.suggested}
           onKept={(result) => {
             setReceipts((shown) => [result, ...shown]);
+            setGone(null);
             decided('', result.lineId ? sentenceId(result.lineId) : addId);
           }}
-          onDismissed={dismissed}
+          onDismissed={(lineId) => leave(lineId, 'Dismissed')}
+          onGone={(lineId, words) => {
+            leave(lineId, '');
+            setGone(words);
+          }}
           maxLength={view.lineMaxLength}
           selected={selected}
           removing={remove.isPending}
@@ -153,6 +160,11 @@ function Document({ view }: { view: CampBriefingView }) {
       {receipts.map((receipt) => (
         <MemoryReceipt key={receipt.operationId} receipt={receipt} conversationId={null} />
       ))}
+      {gone && (
+        <p className="cb-problem" role="alert">
+          {gone}
+        </p>
+      )}
       {remove.error && (
         <p className="cb-problem" role="alert">
           {remove.error.message}

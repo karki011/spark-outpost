@@ -148,6 +148,7 @@ interface BriefingPartProps {
   suggested: readonly SuggestedLine[];
   onKept: (result: MemoryCommandResult) => void;
   onDismissed: (lineId: string) => void;
+  onGone: (lineId: string, words: string) => void;
   maxLength: number;
   selected: string | null;
   removing: boolean;
@@ -157,7 +158,7 @@ interface BriefingPartProps {
 
 export function BriefingPart(props: BriefingPartProps) {
   const { campId, section, lines, suggested, maxLength, selected, removing } = props;
-  const { onSelect, onRemove, onKept, onDismissed } = props;
+  const { onSelect, onRemove, onKept, onDismissed, onGone } = props;
   const { opening, sentences } = partText(section, [...lines, ...suggested]);
   return (
     <div className="cb-part">
@@ -185,6 +186,7 @@ export function BriefingPart(props: BriefingPartProps) {
           onSelect={(on) => onSelect(on ? line.id : null)}
           onKept={onKept}
           onDismissed={() => onDismissed(line.id)}
+          onGone={(words) => onGone(line.id, words)}
         />
       ))}
     </div>

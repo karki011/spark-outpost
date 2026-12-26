@@ -60,7 +60,7 @@ export async function impactSummary(
  'kept',(SELECT count(*) FROM camp_memory_lines l JOIN projects p ON p.id=l.project_id WHERE p.workspace_id=$1),
  'accepted',count(*) FILTER (WHERE status='accepted'),
  'dismissed',count(*) FILTER (WHERE status='dismissed'))
- FROM memory_suggestions WHERE workspace_id=$1
+ FROM memory_suggestions WHERE workspace_id=$1 AND origin='review'
  AND decided_at >= $2::date::timestamp AT TIME ZONE $4
  AND decided_at < ($3::date+1)::timestamp AT TIME ZONE $4) AS library`,
     params(workspaceId, window, filters),

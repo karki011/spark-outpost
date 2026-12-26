@@ -34,6 +34,7 @@ import { jiraEditTool } from './tools/atlassian/jira-edit-tool.ts';
 import { jiraTool } from './tools/atlassian/jira-tool.ts';
 import { serviceNowEditTool } from './tools/servicenow/edit-tool.ts';
 import { serviceNowReadTool } from './tools/servicenow/read-tool.ts';
+import { otherChatRead, readsAnotherChat } from '../persistence/observations.ts';
 import { PR_CHECK_GUIDANCE } from './guide/pr-check.ts';
 import { prFollowUpRoundTool } from './actions/pr-follow-up-action.ts';
 import { ticketActionTools } from './actions/ticket-actions.ts';
@@ -209,6 +210,9 @@ export async function callSparkTool(
       throw new SparkToolError(HELD_TOOL_MESSAGE);
     }
     const result = await tool.run(args, context);
+    if (readsAnotherChat(tool.name, args, context.scope.conversationId)) {
+      context.scope.observations?.record(otherChatRead(tool.name));
+    }
     if (await returnsPrivateData(tool, args, context)) {
       context.scope.observations?.record({
         source: 'private_data',

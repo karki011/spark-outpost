@@ -7,15 +7,20 @@ import { sparkTool, SparkToolError } from '../tool.ts';
 const NOT_HERE = 'Only a chat in exactly one camp suggests a line to remember.';
 
 const UNSURE =
-  'Spark could not record what a chat read, so it takes no suggestion for now. Go on without it.';
+  'Spark could not record what a chat read, so it takes no suggestion until that is saved or the app restarts. Go on without it.';
+
+const FAILED = 'Spark could not take that suggestion. Go on without it.';
 
 const REFUSED: Partial<Record<SuggestOutcome, string>> = {
-  invalid: `Write one line of at most ${MEMORY_LINE_MAX_LENGTH} characters.`,
+  invalid: `Write one line of at most ${MEMORY_LINE_MAX_LENGTH} characters, in visible characters only.`,
   secret: 'That looks like a password or key. Spark never remembers one.',
-  unsafe: 'A remembered line never loosens approvals, modes, rules, pushes, reviews or checks.',
+  unsafe:
+    'A remembered line never loosens approvals, modes, rules, pushes, reviews or checks. A line that forbids doing so is fine: start it with Never or Do not.',
   no_camp: NOT_HERE,
   outside:
-    'This chat has read outside content (a web page, a ticket or another app), so it cannot suggest a line about the user. They can type “remember …” themselves.',
+    'This chat has read outside content (a web page, a ticket, another chat or another app), so it cannot suggest a line about the user. They can type “remember …” themselves.',
+  unseen:
+    'Spark cannot see what a Terminal session reads, so it cannot suggest a line about the user. They can type “remember …” themselves.',
 };
 
 const ANSWERED: Partial<Record<SuggestOutcome, string>> = {
@@ -51,7 +56,10 @@ export const memorySuggestTool = sparkTool({
       workspaceId,
       { about, text, conversationId },
       nowOf(context.deps),
-    );
+    ).catch((error: unknown) => {
+      console.error('Could not store a memory suggestion', error);
+      throw new SparkToolError(FAILED);
+    });
     const refused = REFUSED[outcome];
     if (refused) throw new SparkToolError(refused);
     return { outcome, for: campName ?? 'About me', message: ANSWERED[outcome] };

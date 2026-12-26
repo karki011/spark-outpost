@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { memoryLineKey } from '@spark-outpost/contracts';
+import { memoryLineKey, memorySameWordsKey } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 
 export type SuppressReason = 'dismissed' | 'edited' | 'removed' | 'undone';
@@ -128,8 +128,11 @@ export async function suppressUndoneSuggestion(
     teammate_id: string | null;
     project_id: string | null;
     saved_key_hash: string | null;
+    origin: 'review' | 'agent';
+    body: string;
   }>(
-    `SELECT s.teammate_id, o.project_id, s.saved_key_hash FROM memory_suggestions s
+    `SELECT s.teammate_id, o.project_id, s.saved_key_hash, s.origin, s.body
+     FROM memory_suggestions s
      LEFT JOIN memory_operations o
        ON o.workspace_id = s.workspace_id AND o.operation_id = s.operation_id
      WHERE s.workspace_id = $1 AND s.operation_id = $2 AND s.status = 'accepted'`,
@@ -139,8 +142,11 @@ export async function suppressUndoneSuggestion(
     if (!row.saved_key_hash) continue;
     if (row.project_id) {
       await suppressForCamp(db, workspaceId, row.project_id, row.saved_key_hash, 'undone');
-    } else {
-      await suppress(db, workspaceId, row.teammate_id, row.saved_key_hash, 'undone');
+      continue;
     }
+    await suppress(db, workspaceId, row.teammate_id, row.saved_key_hash, 'undone');
+    if (row.origin !== 'agent') continue;
+    const words = suppressionHash(workspaceId, null, `words:${memorySameWordsKey(row.body)}`);
+    await suppress(db, workspaceId, null, words, 'undone');
   }
 }

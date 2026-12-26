@@ -1,5 +1,8 @@
 import { Router } from 'express';
-import { keepSuggestedRequestSchema } from '@spark-outpost/contracts';
+import {
+  dismissSuggestedRequestSchema,
+  keepSuggestedRequestSchema,
+} from '@spark-outpost/contracts';
 import { MemoryOperationExpiredError, MemoryOperationReusedError } from '../memory/command.ts';
 import { dismissSuggested, keepSuggested } from '../memory/suggested/decide.ts';
 import { aboutMeSuggested } from '../memory/suggested/store.ts';
@@ -16,9 +19,10 @@ export function memorySuggestedRoutes({ db, workspaceId }: { db: Db; workspaceId
   });
 
   router.post('/memory/suggested/:id/keep', async (req, res) => {
-    const { operationId } = parseBody(keepSuggestedRequestSchema, req);
+    const { operationId, campId } = parseBody(keepSuggestedRequestSchema, req);
     try {
-      const result = await keepSuggested(db, workspaceId, paramId(req), operationId, new Date());
+      const seen = { id: paramId(req), campId };
+      const result = await keepSuggested(db, workspaceId, seen, operationId, new Date());
       if (result) res.json({ result });
       else res.status(404).json({ error: GONE });
     } catch (error) {
@@ -30,7 +34,8 @@ export function memorySuggestedRoutes({ db, workspaceId }: { db: Db; workspaceId
   });
 
   router.post('/memory/suggested/:id/dismiss', async (req, res) => {
-    if (await dismissSuggested(db, workspaceId, paramId(req), new Date()))
+    const { campId } = parseBody(dismissSuggestedRequestSchema, req);
+    if (await dismissSuggested(db, workspaceId, { id: paramId(req), campId }, new Date()))
       res.json({ dismissed: true });
     else res.status(404).json({ error: GONE });
   });

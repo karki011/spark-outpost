@@ -46,13 +46,48 @@ export const OWN_CHAT_LABELS: readonly string[] = OWN_CHAT_READS.map(
   (tool) => `private work data (${tool})`,
 );
 
-export async function chatReadOutside(db: Queryable, conversationId: string): Promise<boolean> {
-  const { rows } = await db.query(
-    `SELECT 1 FROM run_observations
-     WHERE conversation_id = $1 AND label <> ALL($2::text[])
-       AND source IN ('web_page', 'private_data', 'mac_app', 'calendar')
-     LIMIT 1`,
-    [conversationId, OWN_CHAT_LABELS],
+const OWN_STATUS_READS = [
+  'spark_chats',
+  'spark_activity',
+  'spark_attention',
+  'spark_spend',
+  'spark_sparks',
+  'spark_terminals',
+];
+
+const NOT_OUTSIDE_LABELS: readonly string[] = OWN_STATUS_READS.map(
+  (tool) => `private work data (${tool})`,
+);
+
+export function readsAnotherChat(
+  tool: string,
+  args: unknown,
+  ownConversationId: string | null,
+): boolean {
+  if (!OWN_CHAT_READS.includes(tool) || typeof args !== 'object' || args === null) return false;
+  const named = args as { chat?: unknown; run?: unknown };
+  if (named.run !== undefined) return true;
+  return named.chat !== undefined && named.chat !== ownConversationId;
+}
+
+export function otherChatRead(tool: string): Observation {
+  return { source: 'private_data', label: `private work data (${tool})` };
+}
+
+export type ChatReads = 'outside' | 'unseen' | 'none';
+
+export async function chatReads(db: Queryable, conversationId: string): Promise<ChatReads> {
+  const { rows } = await db.query<{ outside: boolean; unseen: boolean }>(
+    `SELECT
+       EXISTS (SELECT 1 FROM run_observations
+         WHERE conversation_id = $1 AND label <> ALL($2::text[])
+           AND source IN ('web_page', 'private_data', 'mac_app', 'calendar'))
+       OR EXISTS (SELECT 1 FROM chat_asks
+         WHERE to_conversation_id = $1 AND delivered_as IS NOT NULL) AS outside,
+       EXISTS (SELECT 1 FROM conversations
+         WHERE id = $1 AND session_type = 'terminal') AS unseen`,
+    [conversationId, NOT_OUTSIDE_LABELS],
   );
-  return rows.length > 0;
+  if (rows[0]?.outside) return 'outside';
+  return rows[0]?.unseen ? 'unseen' : 'none';
 }

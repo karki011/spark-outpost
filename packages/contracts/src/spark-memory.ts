@@ -3,6 +3,7 @@ import {
   ABOUT_ME_LINE_MAX_LENGTH,
   ABOUT_ME_MAX_CHARS,
   aboutMeHeadingLevel,
+  hasHiddenText,
   memoryLineText,
 } from './about-me.ts';
 import { campSectionSchema } from './camp-section.ts';
@@ -15,13 +16,20 @@ export const SPARK_MEMORY_MAX_LINES = 20;
 export const MEMORY_COMMAND_TEXT_MAX_LENGTH = 4000;
 export const MEMORY_UNDO_DAYS = 30;
 
-export const memoryLineProblemSchema = z.enum(['empty', 'too_long', 'multiline', 'heading']);
+export const memoryLineProblemSchema = z.enum([
+  'empty',
+  'too_long',
+  'multiline',
+  'heading',
+  'hidden',
+]);
 export type MemoryLineProblem = z.infer<typeof memoryLineProblemSchema>;
 
 export function memoryLineProblem(raw: string): MemoryLineProblem | null {
   if (/[\r\n]/.test(raw.trim())) return 'multiline';
   const text = memoryLineText(raw);
   if (text === '') return 'empty';
+  if (hasHiddenText(text)) return 'hidden';
   if (aboutMeHeadingLevel(text) > 0) return 'heading';
   return text.length > MEMORY_LINE_MAX_LENGTH ? 'too_long' : null;
 }

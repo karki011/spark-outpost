@@ -45,3 +45,14 @@ CREATE UNIQUE INDEX memory_suppressions_about_me_idx
   WHERE teammate_id IS NULL AND project_id IS NULL;
 CREATE UNIQUE INDEX memory_suppressions_camp_idx
   ON memory_suppressions (project_id, key_hash) WHERE project_id IS NOT NULL;
+
+ALTER TABLE memory_suggestions ADD COLUMN removed_at timestamptz;
+ALTER TABLE memory_suppressions ADD COLUMN removed_at timestamptz;
+CREATE INDEX memory_suggestions_removed_idx
+  ON memory_suggestions (removed_at) WHERE removed_at IS NOT NULL;
+CREATE INDEX memory_suppressions_removed_idx
+  ON memory_suppressions (removed_at) WHERE removed_at IS NOT NULL;
+
+ALTER TABLE about_me_lines
+  DROP CONSTRAINT about_me_lines_source_check,
+  ADD CONSTRAINT about_me_lines_source_check CHECK (source IN ('chat', 'you', 'agent'));

@@ -2,23 +2,22 @@ import {
   MEMORY_SUGGESTED_WAITING_MAX,
   campSectionFor,
   memoryLineKey,
-  memoryLineProblem,
   memoryLineText,
+  memorySameWordsKey,
 } from '@spark-outpost/contracts';
-import { withTransaction, type Db, type Queryable } from '../../persistence/db.ts';
+import { withTransaction, type Db } from '../../persistence/db.ts';
 import { newId } from '../../persistence/ids.ts';
 import { lockMemoryReview } from '../../persistence/memory-review.ts';
-import { chatReadOutside } from '../../persistence/observations.ts';
-import { loosensSafety } from '../../suggestions/loosens.ts';
+import { chatReads } from '../../persistence/observations.ts';
 import { onlyCampOf } from '../camp/lines.ts';
-import { looksSecret } from '../line-text.ts';
 import {
-  declinedIn,
   retireOldSuggested,
   retireSavedSuggested,
+  standingOf,
   waitingSuggested,
   type SuggestedScope,
 } from './store.ts';
+import { wordingProblem } from './wording.ts';
 
 export type SuggestOutcome =
   | 'suggested'
@@ -30,7 +29,8 @@ export type SuggestOutcome =
   | 'secret'
   | 'unsafe'
   | 'no_camp'
-  | 'outside';
+  | 'outside'
+  | 'unseen';
 
 export interface SuggestInput {
   about: 'camp' | 'me';
@@ -41,32 +41,6 @@ export interface SuggestInput {
 export interface Suggested {
   outcome: SuggestOutcome;
   campName: string | null;
-}
-
-function wordingProblem(text: string): SuggestOutcome | null {
-  if (memoryLineProblem(text)) return 'invalid';
-  if (looksSecret(text) || looksSecret(memoryLineText(text))) return 'secret';
-  return loosensSafety(text) ? 'unsafe' : null;
-}
-
-async function savedAlready(
-  db: Queryable,
-  workspaceId: string,
-  scope: SuggestedScope,
-  key: string,
-): Promise<boolean> {
-  if (scope.kind === 'camp') {
-    const { rows } = await db.query(
-      'SELECT 1 FROM camp_memory_lines WHERE project_id = $1 AND body_key = $2',
-      [scope.campId, key],
-    );
-    return rows.length > 0;
-  }
-  const { rows } = await db.query<{ text: string }>(
-    'SELECT text FROM about_me_lines WHERE workspace_id = $1',
-    [workspaceId],
-  );
-  return rows.some((row) => memoryLineKey(row.text) === key);
 }
 
 export function suggestLine(
@@ -83,21 +57,21 @@ export function suggestLine(
     if (!camp) return { outcome: 'no_camp', campName: null };
     const forCamp = input.about === 'camp';
     const answer = (outcome: SuggestOutcome) => ({ outcome, campName: forCamp ? camp.name : null });
-    const readOutside = await chatReadOutside(client, input.conversationId);
-    if (!forCamp && readOutside) return answer('outside');
+    const reads = await chatReads(client, input.conversationId);
+    if (!forCamp && reads !== 'none') return answer(reads);
+    const readOutside = reads === 'outside';
     const scope: SuggestedScope = forCamp
       ? { kind: 'camp', campId: camp.id }
       : { kind: 'about_me' };
     const body = memoryLineText(input.text);
-    const key = memoryLineKey(body);
-    if (await savedAlready(client, workspaceId, scope, key)) return answer('saved');
-    if (await declinedIn(client, workspaceId, scope, key, now)) return answer('declined');
+    const standing = await standingOf(client, workspaceId, scope, body, now);
+    if (standing.saved) return answer('saved');
+    if (standing.declined) return answer('declined');
     await retireOldSuggested(client, workspaceId, now);
     await retireSavedSuggested(client, workspaceId);
-    const waiting = (await waitingSuggested(client, workspaceId, now, scope)).map(
-      (row) => row.body_key,
-    );
-    if (waiting.includes(key)) return answer('waiting');
+    const waiting = await waitingSuggested(client, workspaceId, now, scope);
+    const words = memorySameWordsKey(body);
+    if (waiting.some((row) => memorySameWordsKey(row.body) === words)) return answer('waiting');
     if (waiting.length >= MEMORY_SUGGESTED_WAITING_MAX) return answer('full');
     await client.query(
       `INSERT INTO memory_suggestions (id, workspace_id, target_kind, origin, project_id, section,
@@ -112,7 +86,7 @@ export function suggestLine(
         input.conversationId,
         readOutside,
         body,
-        key,
+        memoryLineKey(body),
         now,
       ],
     );

@@ -28,7 +28,7 @@ describe('reading a turn’s observations', () => {
         return Promise.resolve({ rows: [] });
       },
     } as unknown as Db;
-    const lost = createLostRecords();
+    const lost = createLostRecords({ retryGapMs: 0 });
     const first = createRunObservations({ db, runId: 'run-1', lost });
     expect(first.recordsLost()).toBe(false);
     first.record({ source: 'web_page', label: 'web page (example.com)' });
@@ -50,7 +50,7 @@ describe('reading a turn’s observations', () => {
 
 describe('records that could not be saved', () => {
   it('keeps reporting a loss after an overflowing backlog is saved', async () => {
-    const lost = createLostRecords();
+    const lost = createLostRecords({ retryGapMs: 0 });
     let down = true;
     const write = () => (down ? Promise.reject(new Error('down')) : Promise.resolve());
     for (let count = 0; count < 1001; count += 1) lost.add(write);
@@ -58,5 +58,35 @@ describe('records that could not be saved', () => {
     down = false;
     await lost.retry();
     expect(lost.any()).toBe(true);
+  });
+
+  it('stops a pass at the first failure and waits before the next one', async () => {
+    let clock = 0;
+    let tries = 0;
+    let down = true;
+    const lost = createLostRecords({ retryGapMs: 5000, now: () => clock });
+    const write = () => {
+      tries += 1;
+      return down ? Promise.reject(new Error('down')) : Promise.resolve();
+    };
+    for (let count = 0; count < 200; count += 1) {
+      await lost.retry();
+      lost.add(write);
+    }
+    expect(tries).toBe(1);
+
+    clock = 4999;
+    await lost.retry();
+    expect(tries).toBe(1);
+
+    clock = 5000;
+    await Promise.all([lost.retry(), lost.retry(), lost.retry()]);
+    expect(tries).toBe(2);
+
+    down = false;
+    clock = 10_000;
+    await lost.retry();
+    expect(tries).toBe(202);
+    expect(lost.any()).toBe(false);
   });
 });

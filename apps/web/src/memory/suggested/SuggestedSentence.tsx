@@ -34,10 +34,11 @@ interface SuggestedSentenceProps {
   onSelect: (selected: boolean) => void;
   onKept: (result: MemoryCommandResult) => void;
   onDismissed: () => void;
+  onGone: (words: string) => void;
 }
 
 export function SuggestedSentence(props: SuggestedSentenceProps) {
-  const { campId, line, text, selected, onSelect, onKept, onDismissed } = props;
+  const { campId, line, text, selected, onSelect, onKept, onDismissed, onGone } = props;
   const [top, setTop] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const sentence = useRef<HTMLSpanElement>(null);
@@ -49,6 +50,7 @@ export function SuggestedSentence(props: SuggestedSentenceProps) {
     },
     onDismissed,
     onFailed: (error) => setProblem(error.message),
+    onGone,
   });
   const busy = keep.isPending || dismiss.isPending;
   const noteId = `${suggestedId(line.id)}-note`;

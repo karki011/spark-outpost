@@ -19,6 +19,7 @@ const PROBLEMS: Record<MemoryLineProblem, string> = {
   too_long: `That is over ${MEMORY_LINE_MAX_LENGTH} characters. Shorten it and save again.`,
   multiline: 'Keep it to one line.',
   heading: 'A line can’t start with #.',
+  hidden: 'That line has characters that can’t be seen. Type it again and save.',
 };
 
 export function lineProblemWords(reason: MemoryReason | null): string {

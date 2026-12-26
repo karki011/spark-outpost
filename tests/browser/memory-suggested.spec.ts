@@ -130,6 +130,7 @@ test('a suggested sentence waits in the camp’s briefing until it is kept or di
   await expect(page.getByText('5 of 20 lines')).toBeVisible();
   await expect(page.getByText('Remembered for storefront')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Undo remembering for storefront' })).toBeVisible();
+  await shoot(page, 'kept-receipt');
   await kept.press('Enter');
   await expect(page.getByRole('complementary', { name: 'About this sentence' })).toContainText(
     'An agent suggested this and you kept it',
@@ -138,6 +139,9 @@ test('a suggested sentence waits in the camp’s briefing until it is kept or di
   const deploys = suggested(page, /release/);
   await deploys.click();
   await expect(note(page)).toContainText('Check it first.');
+  await expect(note(page)).toContainText(
+    'such as a web page, a ticket, another chat or another app',
+  );
   await shoot(page, 'read-outside');
   await note(page)
     .getByRole('button', { name: /^Dismiss:/ })
@@ -219,6 +223,38 @@ test('Dismiss moves to the next sentence as shown, and Undo takes a kept one bac
   await expect(page.getByText('Not remembered')).toBeVisible();
   await expect(page.locator('.cb-sentence').filter({ hasText: /Emails/ })).toHaveCount(0);
   await expect(page.locator('.ms-sentence')).toHaveCount(1);
+});
+
+test('a suggestion that has already left says so and hands focus to the next one', async ({
+  page,
+}) => {
+  await seed(
+    ['storefront'],
+    [
+      { section: 'know', text: 'Deploys go out from the `release` branch' },
+      { section: 'know', text: 'Emails are sent by the worker' },
+    ],
+  );
+  await openChats(page);
+  await openDestination(page, 'Memory');
+  await page.getByRole('button', { name: 'storefront, 4 lines, 2 suggestions waiting' }).click();
+  await suggested(page, /release/).click();
+  const db = openTestDb();
+  try {
+    await db.query(
+      `UPDATE memory_suggestions SET status = 'withdrawn', decided_at = now()
+       WHERE origin = 'agent' AND body LIKE 'Deploys%'`,
+    );
+  } finally {
+    await db.end();
+  }
+  await note(page)
+    .getByRole('button', { name: /^Keep:/ })
+    .click();
+  await expect(page.locator('.ms-sentence')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveText('That suggestion is no longer waiting.');
+  await expect(suggested(page, /Emails/)).toBeFocused();
+  await expect(page.locator('.cb-sentence').filter({ hasText: /release/ })).toHaveCount(0);
 });
 
 test('camps with suggestions come first among fifty', async ({ page }) => {

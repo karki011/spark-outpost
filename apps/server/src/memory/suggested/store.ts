@@ -1,4 +1,9 @@
-import type { SuggestedLine } from '@spark-outpost/contracts';
+import {
+  MEMORY_SUGGESTED_WAITING_MAX,
+  memoryLineKey,
+  memorySameWordsKey,
+  type SuggestedLine,
+} from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import {
   suppress,
@@ -7,25 +12,24 @@ import {
   type SuppressReason,
 } from '../review/suppress.ts';
 import { suggestionCutoff } from '../review/sweep.ts';
+import { wordingProblem } from './wording.ts';
 
 export type SuggestedScope = { kind: 'camp'; campId: string } | { kind: 'about_me' };
 
-export function scopeHash(workspaceId: string, scope: SuggestedScope, key: string): string {
-  return suppressionHash(workspaceId, scope.kind === 'camp' ? 'camp' : null, key);
+const campIdOf = (scope: SuggestedScope) => (scope.kind === 'camp' ? scope.campId : null);
+
+export function scopeHashes(workspaceId: string, scope: SuggestedScope, text: string): string[] {
+  const words = `words:${memorySameWordsKey(text)}`;
+  if (scope.kind === 'camp') return [suppressionHash(workspaceId, 'camp', words)];
+  return [
+    suppressionHash(workspaceId, null, memoryLineKey(text)),
+    suppressionHash(workspaceId, null, words),
+  ];
 }
 
-const ABOUT_ME_KEY = `lower(regexp_replace(
-  btrim(regexp_replace(l.text, '\\s+', ' ', 'g')), '[.!?]+$', ''))`;
-
-const SAVED = `CASE WHEN s.project_id IS NULL
-  THEN EXISTS (SELECT 1 FROM about_me_lines l
-    WHERE l.workspace_id = s.workspace_id AND ${ABOUT_ME_KEY} = s.body_key)
-  ELSE EXISTS (SELECT 1 FROM camp_memory_lines l
-    WHERE l.project_id = s.project_id AND l.body_key = s.body_key)
-END`;
-
-const FORGOTTEN = `(s.project_id IS NULL AND EXISTS (SELECT 1 FROM about_me_forgotten f
-  WHERE f.workspace_id = s.workspace_id AND f.text_key = s.body_key))`;
+export function savedHash(workspaceId: string, scope: SuggestedScope, text: string): string {
+  return scopeHashes(workspaceId, scope, text)[0]!;
+}
 
 const OPEN = `s.workspace_id = $1 AND s.origin = 'agent' AND s.status = 'open'`;
 
@@ -45,41 +49,82 @@ export function scopeOf(row: Pick<WaitingRow, 'project_id'>): SuggestedScope {
   return row.project_id ? { kind: 'camp', campId: row.project_id } : { kind: 'about_me' };
 }
 
-const sameScope = (row: WaitingRow, scope: SuggestedScope) =>
-  row.project_id === (scope.kind === 'camp' ? scope.campId : null);
-
-async function suppressedIn(db: Queryable, workspaceId: string, now: Date): Promise<Set<string>> {
-  const { rows } = await db.query<{ project_id: string | null; key_hash: string }>(
-    `SELECT project_id, key_hash FROM memory_suppressions
-     WHERE workspace_id = $1 AND teammate_id IS NULL AND (until IS NULL OR until >= $2)`,
-    [workspaceId, now],
-  );
-  return new Set(rows.map((row) => `${row.project_id ?? ''}:${row.key_hash}`));
+interface Known {
+  saved: Set<string>;
+  suppressed: Set<string>;
+  forgotten: Set<string>;
 }
 
-export async function declinedIn(
+const placed = (campId: string | null, value: string) => `${campId ?? ''}:${value}`;
+
+async function knownWords(db: Queryable, workspaceId: string, now: Date): Promise<Known> {
+  const [camp, aboutMe, suppressed, forgotten] = await Promise.all([
+    db.query<{ project_id: string; body: string }>(
+      'SELECT project_id, body FROM camp_memory_lines WHERE workspace_id = $1',
+      [workspaceId],
+    ),
+    db.query<{ text: string }>('SELECT text FROM about_me_lines WHERE workspace_id = $1', [
+      workspaceId,
+    ]),
+    db.query<{ project_id: string | null; key_hash: string }>(
+      `SELECT project_id, key_hash FROM memory_suppressions
+       WHERE workspace_id = $1 AND teammate_id IS NULL AND (until IS NULL OR until >= $2)`,
+      [workspaceId, now],
+    ),
+    db.query<{ text_key: string }>(
+      'SELECT text_key FROM about_me_forgotten WHERE workspace_id = $1',
+      [workspaceId],
+    ),
+  ]);
+  return {
+    saved: new Set([
+      ...camp.rows.map((row) => placed(row.project_id, memorySameWordsKey(row.body))),
+      ...aboutMe.rows.map((row) => placed(null, memorySameWordsKey(row.text))),
+    ]),
+    suppressed: new Set(suppressed.rows.map((row) => placed(row.project_id, row.key_hash))),
+    forgotten: new Set(forgotten.rows.map((row) => memorySameWordsKey(row.text_key))),
+  };
+}
+
+function savedIn(known: Known, scope: SuggestedScope, text: string): boolean {
+  return known.saved.has(placed(campIdOf(scope), memorySameWordsKey(text)));
+}
+
+function declinedBy(known: Known, workspaceId: string, scope: SuggestedScope, text: string) {
+  if (scope.kind === 'about_me' && known.forgotten.has(memorySameWordsKey(text))) return true;
+  return scopeHashes(workspaceId, scope, text).some((hash) =>
+    known.suppressed.has(placed(campIdOf(scope), hash)),
+  );
+}
+
+export interface Standing {
+  saved: boolean;
+  declined: boolean;
+}
+
+export async function standingOf(
   db: Queryable,
   workspaceId: string,
   scope: SuggestedScope,
-  key: string,
+  text: string,
   now: Date,
-): Promise<boolean> {
-  const { rows } = await db.query(
-    `SELECT 1 FROM memory_suppressions
-     WHERE workspace_id = $1 AND teammate_id IS NULL AND project_id IS NOT DISTINCT FROM $2
-       AND key_hash = $3 AND (until IS NULL OR until >= $4)
-     UNION ALL
-     SELECT 1 FROM about_me_forgotten
-     WHERE $2::uuid IS NULL AND workspace_id = $1 AND text_key = $5`,
-    [
-      workspaceId,
-      scope.kind === 'camp' ? scope.campId : null,
-      scopeHash(workspaceId, scope, key),
-      now,
-      key,
-    ],
+): Promise<Standing> {
+  const known = await knownWords(db, workspaceId, now);
+  return {
+    saved: savedIn(known, scope, text),
+    declined: declinedBy(known, workspaceId, scope, text),
+  };
+}
+
+async function openRows(db: Queryable, workspaceId: string): Promise<WaitingRow[]> {
+  const { rows } = await db.query<WaitingRow>(
+    `SELECT s.id, s.body, s.body_key, s.project_id, s.section, s.conversation_id,
+       c.title AS conversation_title, s.read_outside, s.created_at
+     FROM memory_suggestions s LEFT JOIN conversations c ON c.id = s.conversation_id
+     WHERE ${OPEN} ORDER BY s.created_at, s.id`,
+    [workspaceId],
   );
-  return rows.length > 0;
+  return rows;
 }
 
 export async function waitingSuggested(
@@ -88,21 +133,19 @@ export async function waitingSuggested(
   now: Date,
   scope?: SuggestedScope,
 ): Promise<WaitingRow[]> {
-  const { rows } = await db.query<WaitingRow>(
-    `SELECT s.id, s.body, s.body_key, s.project_id, s.section, s.conversation_id,
-       c.title AS conversation_title, s.read_outside, s.created_at
-     FROM memory_suggestions s LEFT JOIN conversations c ON c.id = s.conversation_id
-     WHERE ${OPEN} AND s.created_at > $2 AND NOT ${SAVED} AND NOT ${FORGOTTEN}
-     ORDER BY s.created_at, s.id`,
-    [workspaceId, suggestionCutoff(now)],
+  const cutoff = suggestionCutoff(now);
+  const wanted = scope ? campIdOf(scope) : undefined;
+  const rows = (await openRows(db, workspaceId)).filter(
+    (row) => row.created_at > cutoff && (wanted === undefined || row.project_id === wanted),
   );
-  const inScope = scope ? rows.filter((row) => sameScope(row, scope)) : rows;
-  if (inScope.length === 0) return inScope;
-  const suppressed = await suppressedIn(db, workspaceId, now);
-  return inScope.filter((row) => {
-    const hash = scopeHash(workspaceId, scopeOf(row), row.body_key);
-    return !suppressed.has(`${row.project_id ?? ''}:${hash}`);
-  });
+  if (rows.length === 0) return rows;
+  const known = await knownWords(db, workspaceId, now);
+  return rows.filter(
+    (row) =>
+      wordingProblem(row.body) === null &&
+      !savedIn(known, scopeOf(row), row.body) &&
+      !declinedBy(known, workspaceId, scopeOf(row), row.body),
+  );
 }
 
 export function lineOf(row: WaitingRow): SuggestedLine {
@@ -147,12 +190,23 @@ export async function campSuggestedCounts(
   return counts;
 }
 
-export async function retireSavedSuggested(db: Queryable, workspaceId: string): Promise<void> {
+async function withdraw(db: Queryable, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
   await db.query(
     `UPDATE memory_suggestions SET status = 'withdrawn', decided_at = now()
-     WHERE id IN (SELECT s.id FROM memory_suggestions s WHERE ${OPEN} AND ${SAVED}
-       FOR UPDATE OF s SKIP LOCKED)`,
-    [workspaceId],
+     WHERE id IN (SELECT s.id FROM memory_suggestions s
+       WHERE s.id = ANY($1::uuid[]) AND s.status = 'open' FOR UPDATE OF s SKIP LOCKED)`,
+    [ids],
+  );
+}
+
+export async function retireSavedSuggested(db: Queryable, workspaceId: string): Promise<void> {
+  const rows = await openRows(db, workspaceId);
+  if (rows.length === 0) return;
+  const known = await knownWords(db, workspaceId, new Date());
+  await withdraw(
+    db,
+    rows.filter((row) => savedIn(known, scopeOf(row), row.body)).map((row) => row.id),
   );
 }
 
@@ -160,14 +214,16 @@ export async function retireSuggestedWords(
   db: Queryable,
   workspaceId: string,
   scope: SuggestedScope,
-  key: string,
+  text: string,
 ): Promise<void> {
-  await db.query(
-    `UPDATE memory_suggestions SET status = 'withdrawn', decided_at = now()
-     WHERE id IN (SELECT s.id FROM memory_suggestions s
-       WHERE ${OPEN} AND s.project_id IS NOT DISTINCT FROM $2 AND s.body_key = $3
-       FOR UPDATE OF s SKIP LOCKED)`,
-    [workspaceId, scope.kind === 'camp' ? scope.campId : null, key],
+  const words = memorySameWordsKey(text);
+  const rows = await openRows(db, workspaceId);
+  await withdraw(
+    db,
+    rows
+      .filter((row) => row.project_id === campIdOf(scope))
+      .filter((row) => memorySameWordsKey(row.body) === words)
+      .map((row) => row.id),
   );
 }
 
@@ -175,13 +231,28 @@ export async function suppressIn(
   db: Queryable,
   workspaceId: string,
   scope: SuggestedScope,
-  key: string,
+  text: string,
   reason: SuppressReason,
 ): Promise<void> {
-  const hash = scopeHash(workspaceId, scope, key);
-  if (scope.kind === 'camp') await suppressForCamp(db, workspaceId, scope.campId, hash, reason);
-  else await suppress(db, workspaceId, null, hash, reason);
-  await retireSuggestedWords(db, workspaceId, scope, key);
+  for (const hash of scopeHashes(workspaceId, scope, text)) {
+    if (scope.kind === 'camp') await suppressForCamp(db, workspaceId, scope.campId, hash, reason);
+    else await suppress(db, workspaceId, null, hash, reason);
+  }
+  await retireSuggestedWords(db, workspaceId, scope, text);
+}
+
+async function moveSuppressions(db: Queryable, workspaceId: string, from: string, to: string) {
+  await db.query(
+    `UPDATE memory_suppressions s SET project_id = $3, removed_at = NULL
+     WHERE s.workspace_id = $1 AND s.project_id = $2 AND NOT EXISTS (
+       SELECT 1 FROM memory_suppressions held
+       WHERE held.project_id = $3 AND held.key_hash = s.key_hash)`,
+    [workspaceId, from, to],
+  );
+  await db.query('DELETE FROM memory_suppressions WHERE workspace_id = $1 AND project_id = $2', [
+    workspaceId,
+    from,
+  ]);
 }
 
 export async function moveSuggested(
@@ -189,32 +260,51 @@ export async function moveSuggested(
   workspaceId: string,
   fromCampId: string,
   toCampId: string,
+  now: Date,
 ): Promise<void> {
-  await db.query(
-    `UPDATE memory_suppressions s SET project_id = $3
-     WHERE s.workspace_id = $1 AND s.project_id = $2 AND NOT EXISTS (
-       SELECT 1 FROM memory_suppressions held
-       WHERE held.project_id = $3 AND held.key_hash = s.key_hash)`,
-    [workspaceId, fromCampId, toCampId],
+  await moveSuppressions(db, workspaceId, fromCampId, toCampId);
+  const from: SuggestedScope = { kind: 'camp', campId: fromCampId };
+  const to: SuggestedScope = { kind: 'camp', campId: toCampId };
+  const waiting = await waitingSuggested(db, workspaceId, now, to);
+  const taken = new Set(waiting.map((row) => memorySameWordsKey(row.body)));
+  const moving = (await waitingSuggested(db, workspaceId, now, from))
+    .filter((row) => !taken.has(memorySameWordsKey(row.body)))
+    .slice(0, Math.max(0, MEMORY_SUGGESTED_WAITING_MAX - waiting.length));
+  const shown = new Set(waiting.map((row) => row.id));
+  const movingKeys = new Set(moving.map((row) => row.body_key));
+  const blocking = (await openRows(db, workspaceId)).filter(
+    (row) => row.project_id === toCampId && !shown.has(row.id) && movingKeys.has(row.body_key),
   );
-  await db.query('DELETE FROM memory_suppressions WHERE workspace_id = $1 AND project_id = $2', [
-    workspaceId,
-    fromCampId,
-  ]);
+  await withdraw(
+    db,
+    blocking.map((row) => row.id),
+  );
   await db.query(
-    `UPDATE memory_suggestions s SET project_id = $3
-     WHERE ${OPEN} AND s.project_id = $2 AND NOT EXISTS (
-       SELECT 1 FROM memory_suggestions held
-       WHERE held.workspace_id = s.workspace_id AND held.origin = 'agent'
-         AND held.status = 'open' AND held.project_id = $3 AND held.body_key = s.body_key)`,
-    [workspaceId, fromCampId, toCampId],
+    `UPDATE memory_suggestions SET project_id = $2, removed_at = NULL
+     WHERE id = ANY($1::uuid[]) AND status = 'open'`,
+    [moving.map((row) => row.id), toCampId],
   );
   await db.query(
     `UPDATE memory_suggestions s SET status = 'withdrawn', decided_at = now()
      WHERE ${OPEN} AND s.project_id = $2`,
     [workspaceId, fromCampId],
   );
-  await retireSavedSuggested(db, workspaceId);
+}
+
+export async function parkSuggested(db: Queryable, campId: string): Promise<void> {
+  await db.query('UPDATE memory_suggestions SET removed_at = now() WHERE project_id = $1', [
+    campId,
+  ]);
+  await db.query('UPDATE memory_suppressions SET removed_at = now() WHERE project_id = $1', [
+    campId,
+  ]);
+}
+
+export async function returnSuggested(db: Queryable, campId: string): Promise<void> {
+  await db.query('UPDATE memory_suggestions SET removed_at = NULL WHERE project_id = $1', [campId]);
+  await db.query('UPDATE memory_suppressions SET removed_at = NULL WHERE project_id = $1', [
+    campId,
+  ]);
 }
 
 export async function retireOldSuggested(
@@ -227,10 +317,17 @@ export async function retireOldSuggested(
      WHERE ${OPEN} AND s.created_at <= $3`,
     [workspaceId, now, suggestionCutoff(now)],
   );
+}
+
+export async function sweepSuggested(db: Queryable, now: Date): Promise<void> {
   await db.query(
-    `DELETE FROM memory_suggestions s
-     WHERE s.workspace_id = $1 AND s.origin = 'agent' AND s.status <> 'open'
-       AND s.decided_at < $2`,
-    [workspaceId, suggestionCutoff(now)],
+    `UPDATE memory_suggestions SET status = 'expired', decided_at = $1
+     WHERE origin = 'agent' AND status = 'open' AND created_at <= $2`,
+    [now, suggestionCutoff(now)],
   );
+  for (const table of ['memory_suggestions', 'memory_suppressions']) {
+    await db.query(`DELETE FROM ${table} WHERE removed_at < $1::timestamptz - interval '1 day'`, [
+      now,
+    ]);
+  }
 }

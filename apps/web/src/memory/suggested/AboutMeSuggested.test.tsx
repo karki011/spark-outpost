@@ -56,4 +56,37 @@ describe('what agents suggested about you', () => {
     await vi.waitFor(() => expect(screen.queryByText('Suggested by agents:')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('says a suggestion is no longer waiting after it has left, and moves to the next one', async () => {
+    const other = {
+      ...LINE,
+      id: '0b6f0b0e-4a53-4d0e-8c56-6a1b7f1f2c11',
+      text: 'Works in Kathmandu',
+    };
+    const sent: { url: string; body: unknown }[] = [];
+    let waiting = [LINE, other];
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (status: number, body: unknown) =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      if (init?.method !== 'POST') return json(200, { suggested: waiting });
+      sent.push({ url: String(url), body: JSON.parse(String(init.body)) });
+      waiting = [other];
+      return json(404, { error: 'That suggestion is no longer waiting.' });
+    });
+    show();
+    fireEvent.click(await screen.findByText('Prefers pnpm over yarn.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep: Prefers pnpm over yarn' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('That suggestion is no longer waiting.');
+    await vi.waitFor(() => expect(screen.queryByText('Prefers pnpm over yarn.')).toBeNull());
+    expect(screen.getByRole('alert').textContent).toBe('That suggestion is no longer waiting.');
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toContain('Works in Kathmandu.'),
+    );
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.body).toMatchObject({ campId: null });
+  });
 });

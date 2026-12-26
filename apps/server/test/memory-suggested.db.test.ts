@@ -59,10 +59,11 @@ const suggest = (text: string, about?: 'camp' | 'me') =>
   tools.call('spark_memory_suggest', { text, ...(about ? { about } : {}) });
 const outcomeOf = async (text: string, about?: 'camp' | 'me') =>
   (await suggest(text, about)).json<{ outcome: string }>().outcome;
-const keep = (line: SuggestedLine, operationId = randomUUID()) =>
-  api.send('post', `/api/memory/suggested/${line.id}/keep`, { operationId });
-const dismiss = (line: SuggestedLine) =>
-  api.send('post', `/api/memory/suggested/${line.id}/dismiss`);
+const shownIn = (line: SuggestedLine) => (line.section ? camp : null);
+const keep = (line: SuggestedLine, operationId = randomUUID(), campId = shownIn(line)) =>
+  api.send('post', `/api/memory/suggested/${line.id}/keep`, { operationId, campId });
+const dismiss = (line: SuggestedLine, campId = shownIn(line)) =>
+  api.send('post', `/api/memory/suggested/${line.id}/dismiss`, { campId });
 
 beforeEach(async () => {
   t = await createTestDb();
@@ -344,7 +345,7 @@ describe('words the user saves or removes another way', () => {
       'Prices are stored in cents',
     ]);
     expect(await outcomeOf('Emails are sent by the worker')).toBe('declined');
-    const kept = await keep((await briefing(again)).suggested[0]!);
+    const kept = await keep((await briefing(again)).suggested[0]!, randomUUID(), again);
     expect(kept.body.result).toMatchObject({ outcome: 'added', target: { campId: again } });
   });
 });

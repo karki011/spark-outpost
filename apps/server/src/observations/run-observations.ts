@@ -46,23 +46,47 @@ export interface LostRecords {
 }
 
 const LOST_MAX = 1000;
+const RETRY_GAP_MS = 5000;
 
-export function createLostRecords(): LostRecords {
+export interface LostRecordsOptions {
+  retryGapMs?: number;
+  now?: () => number;
+}
+
+export function createLostRecords(options: LostRecordsOptions = {}): LostRecords {
+  const gap = options.retryGapMs ?? RETRY_GAP_MS;
+  const now = options.now ?? Date.now;
   let held: Write[] = [];
   let overflowed = false;
+  let running: Promise<void> | null = null;
+  let notBefore = -Infinity;
+
+  const pass = async () => {
+    for (const write of [...held]) {
+      const saved = await write().then(
+        () => true,
+        () => false,
+      );
+      if (!saved) {
+        notBefore = now() + gap;
+        return;
+      }
+      held = held.filter((entry) => entry !== write);
+    }
+  };
+
   return {
     add(write) {
       if (held.length < LOST_MAX) held.push(write);
       else overflowed = true;
     },
-    async retry() {
-      for (const write of [...held]) {
-        const saved = await write().then(
-          () => true,
-          () => false,
-        );
-        if (saved) held = held.filter((entry) => entry !== write);
-      }
+    retry() {
+      if (running) return running;
+      if (held.length === 0 || now() < notBefore) return Promise.resolve();
+      running = pass().finally(() => {
+        running = null;
+      });
+      return running;
     },
     any: () => overflowed || held.length > 0,
   };

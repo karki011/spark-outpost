@@ -13,6 +13,7 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const [receipts, setReceipts] = useState<ReceiptFacts[]>([]);
+  const [gone, setGone] = useState<string | null>(null);
   const query = useAboutMeSuggested();
   const suggested = query.data ?? [];
   const decided = (words: string, lineId: string) => {
@@ -20,6 +21,7 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
     const next = suggested[index + 1] ?? suggested[index - 1];
     setSelected(null);
     setSaid(words);
+    setGone(null);
     if (!next) onDecided();
     else requestAnimationFrame(() => document.getElementById(suggestedId(next.id))?.focus());
   };
@@ -44,6 +46,10 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
                 decided('', line.id);
               }}
               onDismissed={() => decided('Dismissed', line.id)}
+              onGone={(words) => {
+                decided('', line.id);
+                setGone(words);
+              }}
             />
           ))}
         </div>
@@ -51,6 +57,11 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
       {receipts.map((receipt) => (
         <MemoryReceipt key={receipt.operationId} receipt={receipt} conversationId={null} />
       ))}
+      {gone && (
+        <p className="cb-problem" role="alert">
+          {gone}
+        </p>
+      )}
       {said && (
         <p className="sr-only" role="status">
           {said}
