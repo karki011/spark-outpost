@@ -6,6 +6,7 @@ export interface SignInRow {
   label: string;
   origin: string;
   sites: string[];
+  purpose: string;
   refused_site: string | null;
   keychain_ref: string;
   created_at: Date;
@@ -18,11 +19,12 @@ export interface NewSignInRow {
   label: string;
   origin: string;
   sites: readonly string[];
+  purpose: string;
   keychainRef: string;
 }
 
 const COLUMNS =
-  'id, project_id, label, origin, sites, refused_site, keychain_ref, created_at, updated_at';
+  'id, project_id, label, origin, sites, purpose, refused_site, keychain_ref, created_at, updated_at';
 const UNIQUE_VIOLATION = '23505';
 
 export class SignInLabelTakenError extends Error {
@@ -63,9 +65,9 @@ export async function getSignInRow(
 export async function insertSignInRow(db: Queryable, row: NewSignInRow): Promise<SignInRow> {
   const { rows } = await labelChecked(
     db.query<SignInRow>(
-      `INSERT INTO browser_sign_ins (id, project_id, label, origin, sites, keychain_ref)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
-      [row.id, row.projectId, row.label, row.origin, [...row.sites], row.keychainRef],
+      `INSERT INTO browser_sign_ins (id, project_id, label, origin, sites, keychain_ref, purpose)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${COLUMNS}`,
+      [row.id, row.projectId, row.label, row.origin, [...row.sites], row.keychainRef, row.purpose],
     ),
   );
   return rows[0]!;
@@ -75,17 +77,17 @@ export async function updateSignInRow(
   db: Queryable,
   projectId: string,
   id: string,
-  change: { label: string; origin: string; sites: readonly string[] },
+  change: { label: string; origin: string; sites: readonly string[]; purpose: string },
 ): Promise<SignInRow | null> {
   const { rows } = await labelChecked(
     db.query<SignInRow>(
       `UPDATE browser_sign_ins
-       SET label = $3, origin = $4, sites = $5,
+       SET label = $3, origin = $4, sites = $5, purpose = $6,
            refused_site = CASE WHEN refused_site = ANY($5::text[]) OR refused_site = $4
                                THEN NULL ELSE refused_site END,
            updated_at = now()
        WHERE project_id = $1 AND id = $2 RETURNING ${COLUMNS}`,
-      [projectId, id, change.label, change.origin, [...change.sites]],
+      [projectId, id, change.label, change.origin, [...change.sites], change.purpose],
     ),
   );
   return rows[0] ?? null;

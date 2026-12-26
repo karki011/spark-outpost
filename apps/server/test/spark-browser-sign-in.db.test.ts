@@ -120,11 +120,20 @@ function signInAudits() {
 }
 
 describe('spark_browser_signins', () => {
-  it('lists the label and the site, and no username', async () => {
+  it('lists the label, the site and what it is for, and no username', async () => {
     const chat = await projectChat();
     const saved = await save();
     const listed = await chat.call('spark_browser_signins');
     expect(listed.signIns).toEqual([{ id: saved.id, label: 'Staging admin', sites: [ORIGIN] }]);
+    await t.db.query(`UPDATE browser_sign_ins SET purpose = 'checking the admin pages'`);
+    expect((await chat.call('spark_browser_signins')).signIns).toEqual([
+      {
+        id: saved.id,
+        label: 'Staging admin',
+        sites: [ORIGIN],
+        purpose: 'checking the admin pages',
+      },
+    ]);
     expect(plantedIn(chat.results.join('\n'))).toEqual([]);
     expect(chat.results.join('\n')).not.toContain('v•••');
   });

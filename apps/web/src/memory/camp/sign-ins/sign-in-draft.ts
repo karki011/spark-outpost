@@ -2,6 +2,7 @@ import {
   SIGN_IN_LABEL_MAX,
   SIGN_IN_PASSWORD_MAX,
   SIGN_IN_PASSWORD_MIN,
+  SIGN_IN_PURPOSE_MAX,
   SIGN_IN_SITES_MAX,
   SIGN_IN_USERNAME_MAX,
   SIGN_IN_USERNAME_MIN,
@@ -10,12 +11,13 @@ import {
   type UpdateSignInRequest,
 } from '@spark-outpost/contracts';
 
-export type SignInField = 'label' | 'origin' | 'sites' | 'username' | 'password';
+export type SignInField = 'label' | 'origin' | 'sites' | 'purpose' | 'username' | 'password';
 
 export interface SignInDraft {
   label: string;
   origin: string;
   sites: string;
+  purpose: string;
   username: string;
   password: string;
 }
@@ -27,9 +29,20 @@ export function draftOf(saved: SavedSignIn | null): SignInDraft {
     label: saved?.label ?? '',
     origin: saved?.origin ?? '',
     sites: (saved?.sites ?? []).join(', '),
+    purpose: saved?.purpose ?? '',
     username: '',
     password: '',
   };
+}
+
+const LOST = 'not in the keychain, so edit it to save it again';
+
+export function signInSentence(saved: SavedSignIn): string {
+  const more = saved.sites.length > 0 ? ` +${saved.sites.length}` : '';
+  const who = saved.username === null ? LOST : `as ${saved.username}`;
+  const purpose = saved.purpose.trim().replace(/[.\s]+$/, '');
+  const use = purpose === '' ? '' : `, for ${purpose}`;
+  return `${saved.label} on ${saved.origin}${more}, ${who}${use}.`;
 }
 
 export function withSite(saved: SavedSignIn, site: string): UpdateSignInRequest {
@@ -75,6 +88,10 @@ export function checkedSignIn(
   else if (sites.length > SIGN_IN_SITES_MAX) {
     errors.sites = `A sign-in can have ${SIGN_IN_SITES_MAX} more sites at most.`;
   }
+  const purpose = draft.purpose.trim();
+  if (purpose.length > SIGN_IN_PURPOSE_MAX) {
+    errors.purpose = `Use ${SIGN_IN_PURPOSE_MAX} characters or fewer.`;
+  }
   const username = secretError(
     draft.username,
     'username',
@@ -97,6 +114,7 @@ export function checkedSignIn(
       label,
       origin: draft.origin.trim(),
       sites,
+      purpose,
       ...(draft.username === '' ? {} : { username: draft.username }),
       ...(draft.password === '' ? {} : { password: draft.password }),
     },

@@ -5,7 +5,7 @@ import { chatRepo, type ChatRepo, linkedChat, resetWithAgents, send } from './pr
 import { openTestDb } from './database.ts';
 import { withDesktopBrowser } from './desktop-browser.ts';
 import { SIGN_IN_FIXTURE } from './stub-config.ts';
-import { clickSettings } from './command-menu.ts';
+import { openDestination } from './command-menu.ts';
 
 const FAKE_HOST = process.env.SPARK_FAKE_BROWSER === '1';
 const { username: USERNAME, password: PASSWORD } = SIGN_IN_FIXTURE;
@@ -34,13 +34,9 @@ async function link(page: Page): Promise<string> {
 
 async function openSignIns(page: Page) {
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
-  await page
-    .getByRole('list', { name: 'Linked folders' })
-    .getByRole('button', { name: new RegExp(`^${name}\\b`) })
-    .click();
-  return page.getByRole('group', { name: `Saved sign-ins in ${name}` });
+  await openDestination(page, 'Memory');
+  await page.getByRole('button', { name: new RegExp(`^${name}, `) }).click();
+  return page.getByRole('region', { name: `Sign-ins in ${name}` });
 }
 
 async function query(sql: string, values: unknown[]) {
@@ -58,7 +54,7 @@ test('a sign-in keeps its other sites, and Add this site adds the one an agent w
   await withDesktopBrowser(page);
   await link(page);
   const block = await openSignIns(page);
-  await block.getByRole('button', { name: `Add a sign-in to ${name}` }).click();
+  await block.getByRole('button', { name: 'Add a sign-in' }).click();
   const form = page.getByRole('form', { name: `New sign-in for ${name}` });
   await form.getByLabel('Label', { exact: true }).fill('Cost app');
   await form.getByLabel('Site', { exact: true }).fill('https://app.costs.example');
@@ -70,7 +66,7 @@ test('a sign-in keeps its other sites, and Add this site adds the one an agent w
   await form.getByLabel('Other sign-in sites').fill('auth.costs.example/u/login');
   await form.getByRole('button', { name: 'Add sign-in' }).click();
 
-  const item = block.getByRole('listitem').filter({ hasText: 'Cost app' });
+  const item = block.getByRole('button', { name: /^Cost app on / });
   await expect(item).toContainText('https://app.costs.example +1');
   const { rows } = await query(
     `UPDATE browser_sign_ins SET refused_site = 'https://costs.okta.example' RETURNING sites`,
@@ -78,22 +74,20 @@ test('a sign-in keeps its other sites, and Add this site adds the one an agent w
   );
   expect(rows[0]).toEqual({ sites: ['https://auth.costs.example'] });
   await openSignIns(page);
-  const refused = item.getByRole('status');
+  const refused = block.getByRole('status');
   await expect(refused).toContainText('An agent’s tab ended on https://costs.okta.example');
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .include('.set-project')
+    .include('.cb')
     .analyze();
   expect(axe.violations).toEqual([]);
   await refused
     .getByRole('button', { name: 'Add this site, https://costs.okta.example, to Cost app' })
     .click();
   await expect(item).toContainText('https://app.costs.example +2');
-  await expect(item.getByRole('status')).toContainText(
-    'Return to your chat and ask the agent to retry',
-  );
-  await expect(item.getByRole('status')).not.toContainText('An agent’s tab ended on');
-  await item.getByRole('button', { name: 'Edit sign-in Cost app' }).click();
+  await expect(refused).toContainText('Return to your chat and ask the agent to retry');
+  await expect(refused).not.toContainText('An agent’s tab ended on');
+  await item.click();
   await expect(page.getByLabel('Other sign-in sites')).toHaveValue(
     'https://auth.costs.example, https://costs.okta.example',
   );

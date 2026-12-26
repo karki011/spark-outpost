@@ -306,8 +306,7 @@ export function SignInPanel({ signedIn, onSignIn }: { signedIn: boolean; onSignI
             <dd>https://auth-dev.acme.example</dd>
           </dl>
           <p className="preview-muted">
-            Credentials stay in Keychain. Manage approved sites in Settings → Camps → Saved
-            sign-ins.
+            Credentials stay in Keychain. Manage approved sites in Memory, in the camp’s briefing.
           </p>
           <button
             className="preview-primary"

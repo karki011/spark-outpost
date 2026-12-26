@@ -1,4 +1,5 @@
 import {
+  SIGN_IN_PASSWORD_MIN,
   SIGN_INS_PER_PROJECT_MAX,
   maskUsername,
   signInOriginOf,
@@ -16,6 +17,7 @@ import {
   updateSignInRow,
   type SignInRow,
 } from '../persistence/browser-sign-ins.ts';
+import { looksSecret } from '../memory/line-text.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import type { SecretStore } from '../setup/secrets.ts';
@@ -34,9 +36,11 @@ export class SignInProblem extends Error {}
 
 export const SIGN_IN_ORIGIN_HELP =
   'Type the site as https://… or a local address such as http://localhost:3000. Plain http works only for localhost, 127.0.0.1, *.localhost and *.test.';
+export const SIGN_IN_PURPOSE_SECRET =
+  'What it’s for looks like a password or key, and agents are told it. Leave it out.';
 export const SIGN_IN_NOT_FOUND = 'That sign-in is no longer saved.';
 export const SIGN_IN_MISSING_SECRET =
-  'This sign-in is missing from the keychain. Save its username and password again in Settings.';
+  'This sign-in is missing from the keychain. Save its username and password again in the camp’s briefing.';
 
 const keychainRef = (id: string) => `signin:${id}` as const;
 
@@ -77,11 +81,29 @@ function saved(row: SignInRow, secret: SignInSecret | null): SavedSignIn {
     label: row.label,
     origin: row.origin,
     sites: row.sites,
+    purpose: row.purpose,
     refusedSite: row.refused_site,
     username: secret ? maskUsername(secret.username) : null,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
+}
+
+const onOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+function holdsPassword(typed: string, purpose: string, password: string): boolean {
+  const collapsed = onOneLine(password);
+  if (typed.includes(password)) return true;
+  return collapsed.length >= SIGN_IN_PASSWORD_MIN && purpose.includes(collapsed);
+}
+
+function purposeOf(typed: string, passwords: readonly string[]): string {
+  const purpose = onOneLine(typed);
+  const secret = looksSecret(typed) || looksSecret(purpose);
+  if (secret || passwords.some((password) => holdsPassword(typed, purpose, password))) {
+    throw new SignInProblem(SIGN_IN_PURPOSE_SECRET);
+  }
+  return purpose;
 }
 
 function originOf(typed: string): string {
@@ -113,12 +135,14 @@ export async function createSignIn(
   }
   const id = newId();
   const secret = { username: request.username, password: request.password };
+  const purpose = purposeOf(request.purpose ?? '', [secret.password]);
   const row = await insertSignInRow(deps.db, {
     id,
     projectId,
     label: request.label,
     origin,
     sites: sitesOf(origin, request.sites),
+    purpose,
     keychainRef: keychainRef(id),
   });
   try {
@@ -147,10 +171,15 @@ export async function updateSignIn(
   }
   const secret = { username, password };
   const sites = request.sites === undefined ? before.sites : request.sites;
+  const purpose = purposeOf(request.purpose ?? before.purpose, [
+    password,
+    ...(kept ? [kept.password] : []),
+  ]);
   const row = await updateSignInRow(deps.db, projectId, id, {
     label: request.label,
     origin,
     sites: sitesOf(origin, sites),
+    purpose,
   });
   if (!row) throw new SignInProblem(SIGN_IN_NOT_FOUND);
   if (request.username !== undefined || request.password !== undefined) {
