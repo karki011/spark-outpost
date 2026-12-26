@@ -221,6 +221,20 @@ describe('app event invalidation', () => {
     expect(stepKeys).not.toContain('attention');
   });
 
+  it('progress inside a turn refreshes the chat list but leaves the inbox alone', () => {
+    for (const kind of ['subagent', 'task', 'threads_changed', 'teammate', 'step'] as const) {
+      const keys = mergeInvalidations([event(kind)]).map((each) => each.queryKey.join('/'));
+      expect([kind, keys.includes('conversations')]).toEqual([kind, true]);
+      expect([kind, keys.includes('attention')]).toEqual([kind, false]);
+      expect([kind, keys.includes('conversations/health')]).toEqual([kind, true]);
+    }
+  });
+
+  it('a pull request change refreshes the inbox with the chat list', () => {
+    const keys = mergeInvalidations([event('pull_request')]).map((each) => each.queryKey.join('/'));
+    expect(keys).toContain('attention');
+  });
+
   it('a thread change, a turn and a card refresh the threads of every open Threads tab', () => {
     for (const kind of ['threads_changed', 'run', 'approval', 'conversation'] as const) {
       const keys = mergeInvalidations([event(kind)]).map((each) => each.queryKey.join('/'));

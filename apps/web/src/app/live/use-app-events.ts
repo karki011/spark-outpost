@@ -10,7 +10,7 @@ import {
   usageChats,
 } from './app-event-keys.ts';
 import { refreshChatRuns } from './runs-patch.ts';
-import { invalidateLive } from './invalidate-live.ts';
+import { invalidateLive, liveOrder } from './invalidate-live.ts';
 import { patchRunStep } from './step-patch.ts';
 import { useStableCallback } from '../../ui/use-stable-callback.ts';
 
@@ -52,6 +52,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
     let attempts = 0;
     let pending: AppEvent[] = [];
     let steps: AppEvent[] = [];
+    let receivedAt = 0;
     let flushTimer: Timer | undefined;
     let stepTimer: Timer | undefined;
     let retryTimer: Timer | undefined;
@@ -64,6 +65,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
       flushTimer = undefined;
       stepTimer = undefined;
       const events = [...pending, ...steps];
+      const since = receivedAt;
       pending = [];
       steps = [];
       const stream = runStreamClient(queryClient);
@@ -71,7 +73,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
       const streamed = (runId: string, conversationId: string) =>
         stream.watching(runId) || covered(conversationId);
       const invalidations = mergeInvalidations(events, streamed);
-      for (const invalidation of invalidations) invalidateLive(queryClient, invalidation);
+      for (const invalidation of invalidations) invalidateLive(queryClient, invalidation, since);
       for (const id of usageChats(events, invalidations)) refreshChatRuns(queryClient, id);
     };
 
@@ -100,6 +102,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
       next.onmessage = (message: MessageEvent<string>) => {
         const event = parseAppEvent(message.data);
         if (!event) return;
+        receivedAt = liveOrder(queryClient);
         if (isStepEvent(event)) {
           steps.push(event);
           stepTimer ??= setTimeout(flush, STEP_COALESCE_MS);

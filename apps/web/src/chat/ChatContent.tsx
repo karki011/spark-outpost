@@ -16,6 +16,7 @@ import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, queryKeys } from '../api/client.ts';
+import { invalidateLiveSoon } from '../app/live/invalidate-live.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { DiffChip } from '../diff/DiffChip.tsx';
 import { DiffDrawerHost, useDiffDrawer } from '../diff/DiffDrawerHost.tsx';
@@ -110,12 +111,13 @@ export function ChatContent({
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const sparkPaused = useSparkPause().paused;
   const connected = setup.data?.providers.filter((provider) => provider.connection) ?? [];
-  const refresh = () =>
-    Promise.all([
+  const refresh = () => {
+    invalidateLiveSoon(queryClient, { queryKey: queryKeys.conversations, exact: true });
+    return Promise.all([
       invalidateChatDetail(queryClient, conversationId),
       queryClient.invalidateQueries({ queryKey: queryKeys.annotations(conversationId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.conversations, exact: true }),
     ]);
+  };
 
   const savedIds = useMemo(() => (detail.data ? acceptedIds(detail.data) : NO_IDS), [detail.data]);
   const sends = useChatSend(conversationId, savedIds, refresh);

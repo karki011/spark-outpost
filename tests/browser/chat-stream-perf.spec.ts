@@ -24,6 +24,7 @@ const HEAP_GROWTH_MB = 25;
 const NODE_GROWTH = 6_000;
 const LISTENER_GROWTH = 400;
 const IDLE_BUSY_LIMIT = PRODUCTION ? (BUSY_MACHINE ? 12 : 6) : 30;
+const LIST_FETCHES_PER_TURN = 4;
 
 interface CommitWindow {
   reactCommits: number;
@@ -51,6 +52,38 @@ async function countCommits(page: Page) {
       checkDCE: () => undefined,
     };
   });
+}
+
+interface SidebarFetches {
+  list: number;
+  attention: number;
+  afterRead: { list: number; attention: number };
+}
+
+function countSidebarFetches(page: Page): SidebarFetches {
+  const counts: SidebarFetches = { list: 0, attention: 0, afterRead: { list: 0, attention: 0 } };
+  let read = false;
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === 'POST') {
+      if (/^\/api\/conversations\/[0-9a-f-]{36}\/messages$/.test(pathname)) {
+        read = false;
+        counts.afterRead = { list: 0, attention: 0 };
+      }
+      if (/^\/api\/attention\/chats\/[0-9a-f-]{36}\/read$/.test(pathname)) read = true;
+      return;
+    }
+    const name =
+      pathname === '/api/conversations'
+        ? 'list'
+        : pathname === '/api/attention'
+          ? 'attention'
+          : null;
+    if (!name) return;
+    counts[name]++;
+    if (read) counts.afterRead[name]++;
+  });
+  return counts;
 }
 
 const commits = (page: Page) =>
@@ -89,6 +122,7 @@ async function streamHeavyChat(page: Page, { report, viewport, rail }: StreamCas
   await page.setViewportSize(viewport);
   await countCommits(page);
   let detailFetches = 0;
+  const sidebarFetches = countSidebarFetches(page);
   page.on('request', (request) => {
     if (/\/api\/conversations\/[0-9a-f-]{36}$/.test(request.url())) detailFetches++;
   });
@@ -100,6 +134,7 @@ async function streamHeavyChat(page: Page, { report, viewport, rail }: StreamCas
   await startProbe(page);
   const startCommits = await commits(page);
   const startFetches = detailFetches;
+  const startListFetches = sidebarFetches.list;
   const started = Date.now();
   const sendKeyMs = await sendAndStream(page, 0);
   const streamMs = Date.now() - started;
@@ -115,6 +150,7 @@ async function streamHeavyChat(page: Page, { report, viewport, rail }: StreamCas
   }
   const soak = SOAK_MS > 0 ? await takeProbe(page) : null;
   await page.waitForTimeout(1_000);
+  const sidebar = { ...sidebarFetches, list: sidebarFetches.list - startListFetches };
   const after = await settledMetrics(page);
   const idleBusy = await restingBusyPercent(page);
   const leaks = growth(before, after);
@@ -128,6 +164,7 @@ async function streamHeavyChat(page: Page, { report, viewport, rail }: StreamCas
     stream,
     reactCommitsPerSecond: Math.round(streamCommits / (streamMs / 1000)),
     detailFetches: streamFetches,
+    sidebarFetches: sidebar,
     soakMs: SOAK_MS,
     rounds,
     soak,
@@ -143,6 +180,8 @@ async function streamHeavyChat(page: Page, { report, viewport, rail }: StreamCas
   expect(stream.maxTaskMs).toBeLessThan(TASK_LIMIT_MS);
   expect(summary.reactCommitsPerSecond).toBeLessThan(70);
   expect(streamFetches).toBeLessThan(Math.max(12, streamMs / 500));
+  expect(sidebar.list).toBeLessThanOrEqual(LIST_FETCHES_PER_TURN * rounds);
+  expect(sidebar.afterRead).toEqual({ list: 1, attention: 1 });
   expect(leaks.heapMb).toBeLessThan(HEAP_GROWTH_MB);
   expect(leaks.nodes).toBeLessThan(NODE_GROWTH);
   expect(leaks.listeners).toBeLessThan(LISTENER_GROWTH);

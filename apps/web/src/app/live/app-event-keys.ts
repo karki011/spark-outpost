@@ -240,10 +240,21 @@ function invalidationsFor(event: AppEvent, streamed: RunStreamed): Invalidation[
   }
 }
 
-function withListFollowers(invalidations: Invalidation[]): Invalidation[] {
-  return invalidations.includes(list)
-    ? [...invalidations, attention, healthChats, threads, sparkRun]
-    : invalidations;
+const ATTENTION_KINDS: ReadonlySet<AppEvent['kind']> = new Set([
+  'conversation',
+  'seen',
+  'run',
+  'approval',
+  'pull_request',
+  'attention',
+]);
+
+function withListFollowers(event: AppEvent, invalidations: Invalidation[]): Invalidation[] {
+  if (!invalidations.includes(list)) return invalidations;
+  const followers = [healthChats, threads, sparkRun];
+  return ATTENTION_KINDS.has(event.kind)
+    ? [...invalidations, attention, ...followers]
+    : [...invalidations, ...followers];
 }
 
 export function isStepEvent(event: AppEvent): boolean {
@@ -263,7 +274,7 @@ export function mergeInvalidations(
 ): Invalidation[] {
   const unique = new Map<string, Invalidation>();
   const invalidations = events.flatMap((event) =>
-    withListFollowers(invalidationsFor(event, streamed)),
+    withListFollowers(event, invalidationsFor(event, streamed)),
   );
   for (const invalidation of invalidations) {
     unique.set(JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]), invalidation);

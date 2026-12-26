@@ -105,7 +105,7 @@ export async function listConversations(
   const text = search.trim();
   if (text !== '') return searchConversations(db, workspaceId, text);
   const { rows } = await db.query<ConversationSummaryRow>(
-    `${summaryQuery} WHERE c.id IN (${chatListPage('')}) ${CHAT_LIST_ORDER}`,
+    `${summaryQuery} WHERE c.id = ANY(ARRAY(${chatListPage('')})) ${CHAT_LIST_ORDER}`,
     [workspaceId],
   );
   return withChatBranches(db, await withNativeTerminals(db, rows.map(toConversationSummary)));
@@ -117,11 +117,11 @@ export async function listConversationsAfter(
   afterId: string,
 ): Promise<ConversationSummary[]> {
   const { rows } = await db.query<ConversationSummaryRow>(
-    `${summaryQuery} WHERE c.id IN (${chatListPage(`
+    `${summaryQuery} WHERE c.id = ANY(ARRAY(${chatListPage(`
        AND (COALESCE(c.pinned_at, '-infinity'), c.updated_at, c.id) < (
          SELECT COALESCE(a.pinned_at, '-infinity'), a.updated_at, a.id
          FROM conversations a WHERE a.id = $2
-       )`)})
+       )`)}))
      ${CHAT_LIST_ORDER}`,
     [workspaceId, afterId],
   );
