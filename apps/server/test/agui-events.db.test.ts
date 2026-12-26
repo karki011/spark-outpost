@@ -2,7 +2,13 @@ import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { EventType, stepMark, type RunEvent } from '@spark-outpost/contracts';
+import {
+  EventType,
+  PROMPT_SENT_ACTIVITY,
+  promptSentSchema,
+  stepMark,
+  type RunEvent,
+} from '@spark-outpost/contracts';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { createConversation, sendUserMessage } from '../src/persistence/conversations.ts';
@@ -72,6 +78,25 @@ const ofType = <Type extends EventType>(events: readonly RunEvent[], type: Type)
 const SECRET = 'sk-proj-abcdefghijklmnopqrstuvwx';
 
 describe('AG-UI events from an ACP agent', { timeout: 40_000 }, () => {
+  it('stores the prompt-sent moment once, with its time, before the first agent output', async () => {
+    const { runId } = await send('#twins');
+    expect((await settled(runId)).status).toBe('succeeded');
+    const events = await storedEvents(t.db, runId);
+    await expectConformantRun(t.db, runId);
+
+    const sent = ofType(events, EventType.ACTIVITY_SNAPSHOT).filter(
+      (event) => event.activityType === PROMPT_SENT_ACTIVITY,
+    );
+    expect(sent).toHaveLength(1);
+    expect(promptSentSchema.parse(sent[0]!.content)).toEqual({ agent: 'Fake' });
+    expect(sent[0]!.timestamp).toBeGreaterThan(Date.now() - 60_000);
+    const types = events.map((event) => event.type);
+    const at = events.indexOf(sent[0]!);
+    expect(at).toBeGreaterThan(types.indexOf(EventType.RUN_STARTED));
+    expect(at).toBeLessThan(types.indexOf(EventType.REASONING_START));
+    expect(at).toBeLessThan(types.indexOf(EventType.TEXT_MESSAGE_CONTENT));
+  });
+
   it('stores thinking as one reasoning span inside the Thinking step, with secrets redacted', async () => {
     const { conversationId, runId } = await send('#twins');
     expect((await settled(runId)).status).toBe('succeeded');

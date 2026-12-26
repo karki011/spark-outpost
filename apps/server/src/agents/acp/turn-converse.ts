@@ -52,6 +52,7 @@ import type { Workspace } from './turn-launch.ts';
 import { nameSession, type SessionName } from './session-name.ts';
 import { assertSignedIn } from './auth-status.ts';
 import { createOpenAsks } from './open-asks.ts';
+import { createPromptSent } from './prompt-sent.ts';
 import { createRequestLog, runPrompts } from './turn-loop.ts';
 import { stopTasksOnRequest } from './task-stop.ts';
 import type { TurnStop } from './turn-stop.ts';
@@ -185,6 +186,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
   const requests = createRequestLog();
   const asks = createOpenAsks();
   const folder = createAttachmentFolder(policy !== null);
+  const prompted = createPromptSent(definition.name, turn.clock);
   const handlers = turnHandlers({
     definition,
     policy,
@@ -193,7 +195,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     mapper,
     requests,
     push,
-    audit: workspace.replay.observer,
+    audit: prompted.watching(workspace.replay.observer),
     attachedFiles: () => folder.files(),
   });
   const unbind = connection.bind(asks.watch(handlers));
@@ -307,7 +309,11 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
     turn.clock?.mark('prompt built');
     const stopReason = await runPrompts({
       session: {
-        prompt: (sent) => session.prompt(sent),
+        prompt: (sent) => {
+          const answered = session.prompt(sent);
+          push(prompted.sent());
+          return answered;
+        },
         nextUpdate: () => connection.updates.next(),
       },
       blocks,
@@ -319,19 +325,21 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
       tokens: createTurnTokens(definition.cli === 'claude'),
       requests,
       push,
-      see: updateSink({
-        agentName: definition.name,
-        live,
-        mapper,
-        ranModel,
-        commands: createCommandTracker(definition.streamsCommandOutput === true),
-        subagentCommands: createSubagentCommandTracker(definition.streamsCommandOutput === true),
-        rails: gates.rails,
-        flagsRails: gates.doing !== null,
-        webReads: createWebReadWatch(),
-        backgroundPulls: connection.backgroundPulls,
-        push: (outputs) => push(markToldCompactions(outputs, toldIds)),
-      }),
+      see: prompted.seeing(
+        updateSink({
+          agentName: definition.name,
+          live,
+          mapper,
+          ranModel,
+          commands: createCommandTracker(definition.streamsCommandOutput === true),
+          subagentCommands: createSubagentCommandTracker(definition.streamsCommandOutput === true),
+          rails: gates.rails,
+          flagsRails: gates.doing !== null,
+          webReads: createWebReadWatch(),
+          backgroundPulls: connection.backgroundPulls,
+          push: (outputs) => push(markToldCompactions(outputs, toldIds)),
+        }),
+      ),
       background: connection.background,
       steers: steeringSupported(init),
       readsWhileWorking: () => definition.id === 'claude' && !asks.any(),

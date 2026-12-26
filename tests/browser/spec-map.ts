@@ -68,6 +68,7 @@ export const SPEC_GROUPS = {
     'titles',
     'turn-fold',
     'turn-timeline',
+    'waiting-for-agent',
     'work-panel',
   ],
   approvals: [

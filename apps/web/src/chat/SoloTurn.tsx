@@ -49,6 +49,7 @@ import { ErrorLine, ModelSwitchNote } from './ModelSwitchNote.tsx';
 import { retryableMessage } from './retry-turn.ts';
 import { providerName, runAgentName } from './provider-name.ts';
 import { LimitSwitch } from './LimitSwitch.tsx';
+import { awaitsReply } from './prompt-wait.ts';
 import { useLiveReport, useOutputAt } from './status/status-context.ts';
 import { TurnActivity } from './turn/TurnActivity.tsx';
 import { shownTasks } from './background/task-view.ts';
@@ -64,7 +65,7 @@ import { SubagentsLine } from './subagents/SubagentsLine.tsx';
 import { useShowAgents } from './subagents/agent-board.ts';
 import { shownSubagents } from './subagents/subagent-view.ts';
 import { runSeconds, soloChild } from './turns.ts';
-import { capitalized, clockText, hideSecrets } from './status/status-text.ts';
+import { capitalized, clockText, hideSecrets, uncapitalized } from './status/status-text.ts';
 import { modelOf } from '../crew/chat-agent.ts';
 import { useEndedRunRefresh } from './ended-run-refresh.ts';
 import { useRunStream } from './use-run-stream.ts';
@@ -76,7 +77,7 @@ import { canFold } from './rows/turn-fold.ts';
 import { useTurnChanges } from './rows/use-turn-changes.ts';
 import { AgentMark, TurnMeta, agentChanged } from './turn/TurnParts.tsx';
 import { TurnChangesLine } from './turn/TurnChangesLine.tsx';
-import { STARTING, turnMood } from './turn/turn-mood.ts';
+import { turnMood } from './turn/turn-mood.ts';
 import { SteerGroup } from './steer/SteeredMessage.tsx';
 import {
   askMarks,
@@ -205,6 +206,12 @@ export function SoloTurn({
     outputAt: stream.lastAt ?? seenAt,
     writing: stream.writing,
     repeating: stream.repeating,
+    prompt: stream.prompt,
+    starting: awaitsReply(stream, {
+      steps: steps.length,
+      text,
+      todo: (child?.todo ?? run.todo) != null,
+    }),
   });
   const stops = useLineStops(detail, run);
   const cardFocus = useWorkflowCardFocus();
@@ -215,13 +222,14 @@ export function SoloTurn({
   const label = waitingText ? capitalized(waitingText) : hideSecrets(lead.label);
   useReportLeadStep(run.id, working && !waiting ? { ...lead, label } : null);
   const unstarted = steps.length === 0 && text === '';
+  const before = lead.before ? uncapitalized(label) : null;
   useLiveReport(
     {
       id: run.id,
       name: agentName,
       provider,
       kind: 'agent',
-      ...(waitingText ? { doing: waitingText } : unstarted ? { doing: STARTING } : {}),
+      ...(waitingText ? { doing: waitingText } : before ? { doing: before } : {}),
       ...(doingTodo ? { todo: doingTodo } : {}),
       ended,
     },
@@ -327,7 +335,7 @@ export function SoloTurn({
     live: stream.status,
     waiting,
     waitingText,
-    started: !unstarted,
+    before,
   });
   const fold = foldable
     ? { open: foldOpen, seconds: runSeconds(run), onToggle: () => setFoldOpen(!foldOpen) }

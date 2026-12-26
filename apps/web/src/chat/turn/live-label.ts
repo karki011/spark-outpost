@@ -2,6 +2,7 @@ import { friendlyStep, type BackgroundTask, type SubagentRow } from '@spark-outp
 import { countLabel } from '../../ui/count-label.ts';
 import type { CommandView } from '../commands/command-model.ts';
 import { commandLine } from '../commands/command-title.ts';
+import type { PromptWait } from '../prompt-wait.ts';
 import type { RunStep } from '../run-projection.ts';
 import { stepKind } from '../status/step-activity.ts';
 
@@ -13,6 +14,14 @@ export interface LeadStep {
   repeatsRow?: true;
   onSparks?: true;
   repeating?: string;
+  before?: 'prompt' | 'reply';
+}
+
+export const STARTING_LABEL = 'Starting';
+export const STARTING_HOLD_MS = 400;
+
+export function agentWaitLabel(agent: string): string {
+  return `Waiting for ${agent}`;
 }
 
 export interface LeadInput {
@@ -24,6 +33,8 @@ export interface LeadInput {
   outputAt?: number | null;
   writing?: boolean;
   repeating?: string | null;
+  prompt?: PromptWait | null;
+  starting?: boolean;
 }
 
 function liveThought(step: Pick<RunStep, 'name' | 'thought'>): { thought?: string } {
@@ -67,6 +78,8 @@ function currentStep({
   sparks = [],
   outputAt,
   writing = false,
+  prompt = null,
+  starting = false,
 }: LeadInput): LeadStep {
   const agents = subagents.filter((row) => row.state === 'working').length;
   if (agents > 0) {
@@ -99,6 +112,17 @@ function currentStep({
   }
   if (sparks.length > 0) return { label: waitingOn(sparks), since: null, onSparks: true };
   if (publishing) return { label: 'Publishing', since: publishing.since };
+  if (prompt) {
+    return {
+      label: agentWaitLabel(prompt.agent),
+      since: prompt.since,
+      before: 'reply',
+      ...quietFrom(outputAt),
+    };
+  }
+  if (starting) {
+    return { label: STARTING_LABEL, since: null, before: 'prompt', ...quietFrom(outputAt) };
+  }
   return { label: 'Thinking', since: null, ...quietFrom(outputAt) };
 }
 

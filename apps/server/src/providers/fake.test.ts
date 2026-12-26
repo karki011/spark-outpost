@@ -44,6 +44,21 @@ describe('fake provider', () => {
     expect(fakeProviderPlan('Hi').some((output) => output.kind === 'plan')).toBe(false);
   });
 
+  it('says the prompt was sent, by its display name, before any other output', async () => {
+    const provider = createFakeProvider({ stepMs: 0, wordMs: 0 });
+    const outputs = [];
+    for await (const output of provider.run({
+      prompt: 'x',
+      history: [],
+      settings: { method: null, model: null, modelLabel: null, effort: null },
+      signal: new AbortController().signal,
+    })) {
+      outputs.push(output);
+    }
+    expect(outputs[0]).toEqual({ kind: 'prompt_sent', agent: 'Fake provider' });
+    expect(outputs.filter((output) => output.kind === 'prompt_sent')).toHaveLength(1);
+  });
+
   it('stops when the signal aborts', async () => {
     const provider = createFakeProvider({ stepMs: 5, wordMs: 5 });
     const controller = new AbortController();
@@ -59,6 +74,6 @@ describe('fake provider', () => {
         controller.abort();
       }
     }).rejects.toThrow();
-    expect(seen).toEqual(['step_started']);
+    expect(seen).toEqual(['prompt_sent']);
   });
 });

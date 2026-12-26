@@ -2,7 +2,11 @@ import { pgRunStore } from '../src/run-store/pg-run-store.ts';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MODEL_SWITCH_ACTIVITY, type ProviderCapabilities } from '@spark-outpost/contracts';
+import {
+  MODEL_SWITCH_ACTIVITY,
+  PROMPT_SENT_ACTIVITY,
+  type ProviderCapabilities,
+} from '@spark-outpost/contracts';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { loadAccess, recordAccount } from '../src/model-access/store.ts';
@@ -155,7 +159,9 @@ describe('a model the sign-in cannot use', { timeout: 60_000 }, () => {
       `SELECT payload FROM run_events WHERE run_id = $1 AND type = 'ACTIVITY_SNAPSHOT'`,
       [run.id],
     );
-    expect(rows.map((row) => row.payload.activityType)).toContain(MODEL_SWITCH_ACTIVITY);
+    const activities = rows.map((row) => row.payload.activityType);
+    expect(activities).toContain(MODEL_SWITCH_ACTIVITY);
+    expect(activities.filter((type) => type === PROMPT_SENT_ACTIVITY)).toHaveLength(1);
     expect(detail?.activity[run.id]?.map((step) => step.name)).toContain(
       "GPT-6.1 Sol isn't usable with your ChatGPT sign-in; using 6 Sol",
     );

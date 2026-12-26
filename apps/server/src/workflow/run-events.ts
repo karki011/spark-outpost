@@ -4,6 +4,8 @@ import {
   APPROVAL_REQUESTED,
   EventType,
   FILE_FOCUS_ACTIVITY,
+  PROMPT_AGENT_CHARS,
+  PROMPT_SENT_ACTIVITY,
   SPARK_METADATA,
   type AgentTerminalStarted,
   type Approval,
@@ -64,6 +66,14 @@ export const runEvents = {
     activityType: FILE_FOCUS_ACTIVITY,
     content: { path, line, limit, action },
     replace: true,
+  }),
+  promptSent: (agent: string, at: number): RunEvent => ({
+    type: EventType.ACTIVITY_SNAPSHOT,
+    messageId: PROMPT_SENT_ACTIVITY,
+    activityType: PROMPT_SENT_ACTIVITY,
+    content: { agent: agent.trim().slice(0, PROMPT_AGENT_CHARS) },
+    replace: true,
+    timestamp: at,
   }),
   textStart: (messageId: string): RunEvent => ({
     type: EventType.TEXT_MESSAGE_START,

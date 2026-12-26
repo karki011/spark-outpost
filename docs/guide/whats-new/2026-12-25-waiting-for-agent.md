@@ -1,0 +1,1 @@
+change: The working line says **Starting** while Spark sets up the agent, then **Waiting for Claude** (or your agent's name) with its own clock until the first output, instead of **Thinking** throughout.

@@ -1,6 +1,12 @@
 import type { SessionUpdate } from '@agentclientprotocol/sdk/unstable';
 import { describe, expect, it } from 'vitest';
-import { EventType, stepMark, type RunEvent } from '@spark-outpost/contracts';
+import {
+  EventType,
+  PROMPT_SENT_ACTIVITY,
+  promptSentSchema,
+  stepMark,
+  type RunEvent,
+} from '@spark-outpost/contracts';
 import { createTurnMapper } from '../agents/acp/subagent-updates.ts';
 import type { ProviderOutput } from '../providers/provider.ts';
 import { createTurnEvents } from './turn-events.ts';
@@ -26,6 +32,30 @@ const step = (kind: 'step_started' | 'step_finished', name: string): ProviderOut
 });
 
 describe('turn events', () => {
+  it('stores the prompt-sent moment as one timed activity that names the agent', async () => {
+    const written: RunEvent[] = [];
+    const events = createTurnEvents({
+      append: async (event) => void written.push(event),
+      secretValues: [],
+      now: () => 1_234,
+    });
+    await events.observe({ kind: 'prompt_sent', agent: `  ${'Claude '.repeat(30)}` });
+    await events.observe({ kind: 'prompt_sent', agent: 'Claude' });
+    await events.close();
+    expect(written).toHaveLength(1);
+    const [event] = written;
+    expect(event).toMatchObject({
+      type: EventType.ACTIVITY_SNAPSHOT,
+      messageId: PROMPT_SENT_ACTIVITY,
+      activityType: PROMPT_SENT_ACTIVITY,
+      replace: true,
+      timestamp: 1_234,
+    });
+    const content = event!.type === EventType.ACTIVITY_SNAPSHOT ? event!.content : null;
+    expect(promptSentSchema.parse(content).agent).toMatch(/^Claude Claude/);
+    expect(promptSentSchema.parse(content).agent.length).toBeLessThanOrEqual(80);
+  });
+
   it('opens one step for two calls with the same name and closes it after the last', async () => {
     const events = await eventsFor([
       { kind: 'tool_started', id: 'a', name: 'Search' },
