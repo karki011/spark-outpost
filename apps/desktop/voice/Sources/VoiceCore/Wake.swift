@@ -59,7 +59,7 @@ final class Wake {
         let model: SpeechModel
         let language: String
         let stream: MeetingStream
-        var name: String?
+        let name: String?
         var speaker: SpeakerEmbedding?
         var profile = [Float]()
         var pending = 0
@@ -75,12 +75,13 @@ final class Wake {
         var revision = 0
         var discarded = false
 
-        init(_ id: String, _ model: SpeechModel, _ language: String) {
+        init(_ id: String, _ model: SpeechModel, _ language: String, name: String?) {
             self.id = id
             self.model = model
             self.language = language
+            self.name = name
             var limits = ListenRules()
-            limits.interimMinimum = 1.2
+            limits.interimMinimum = name == nil ? 0.96 : 1.2
             limits.dictationPause = 0.75
             limits.meetingSoftLimit = 19
             limits.meetingSegmentLimit = 20
@@ -123,8 +124,7 @@ final class Wake {
 
     func arm(id: String, model: SpeechModel, language: String, file: String?, credentials: SpeakerCredentials? = nil, name: String? = nil) {
         stop()
-        let c = Capture(id, model, language)
-        c.name = name
+        let c = Capture(id, model, language, name: name)
         if let credentials {
             guard let speaker = speakerModel(credentials.model) else {
                 emit(id, .error(.badModel, "Voice ID model did not verify"))

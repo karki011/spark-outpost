@@ -65,10 +65,21 @@ import Testing
         scene.send(#"{"id":"w","op":"wake"}"#)
         scene.platform.model.draftText = "Hey Spark"
         scene.platform.model.lines = ["Hey Mark"]
-        scene.play(frames(seconds: 1.3, speech: true))
+        scene.play(frames(seconds: 1.0, speech: true))
         #expect(scene.events == [.armed, .waking])
         scene.play(frames(seconds: 0.9, speech: false))
         #expect(scene.events == [.armed, .waking, .armed])
+    }
+
+    @Test func customNameKeepsItsLongerFirstCheck() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake","wakeName":"Juniper"}"#)
+        scene.platform.model.draftText = "Hey Juniper"
+        scene.play(frames(seconds: 1, speech: true))
+        #expect(scene.platform.model.drafted.isEmpty)
+        scene.play(frames(seconds: 0.4, speech: true))
+        #expect(scene.events == [.armed, .waking])
+        #expect(scene.platform.model.drafted.count == 1)
     }
 
     @Test func queuedWakeAndQuestionSurviveSlowRecognition() {

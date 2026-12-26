@@ -24,15 +24,27 @@ With Jev connected and Voice on, **Settings → Voice → Route Pilot requests w
 
 ### Wake work and Voice ID lifetime
 
-For English speech segments of at least five seconds including padding, the helper can skip a full decode when the interim transcript starts with two clearly unrelated words. Short, unknown, wake-like, follow-up and playback-interruption segments retain the final check. A mistaken interim prefix can still miss a long command. Quiet and disarm invalidate queued recognition and speaker checks. Work already running may finish, but its results are ignored.
+For English speech segments of at least five seconds including padding with no custom wake name, the helper can skip a full decode when the interim transcript starts with two clearly unrelated words. Short, unknown, wake-like, follow-up and playback-interruption segments retain the final check. A mistaken interim prefix can still miss a long command. Quiet and disarm invalidate queued recognition and speaker checks. Work already running may finish, but its results are ignored.
 
 The helper reuses verified WeSpeaker weights across temporary disarms. It does not cache the speaker profile in the model. Turning off verification or wake detection releases the cached weights. If the enrolling window reloads or closes, Spark discards incomplete enrollment and rechecks listening availability.
 
 On 2026-12-25 the M4 helper replayed the same 48 clips below before and after the changes. Both runs accepted the same 14/20 positives and zero of 28 controls. Median final question delay was 856 and 852 ms respectively. Ten seconds of silence consumed 0.17 CPU seconds each. The mixed 34-second background clip fell from 1.52 to 0.87 CPU seconds. Two 37-second clips alternating the same two negative phrases in opposite orders went from 1.37 to 1.45 and from 1.11 to 0.58 CPU seconds. These single runs include a one-second drain and other local work overlapped. They are directional, not a general speed guarantee. Across 21 file-input Voice ID arms, median request-to-armed time fell from 10.64 to 0.80 ms. Retaining the model between arms costs about 25 MiB. Three repeated samples produced identical embeddings across builds. These are helper measurements with prerecorded audio.
 
+### First cue timing on Apple M4
+
+On 2026-12-26 we replayed the 48 clips below with three first-check delays. Each run accepted the same 14 of 20 positives and produced no cues on 28 controls. Only one of the five noisy positives worked. These were overlapping helper runs with 100 ms file chunks. Times are approximate.
+
+| Buffered audio | Median first cue from speech onset | Median question delay after speech | Questions with an early cue |
+| -------------- | ---------------------------------- | ---------------------------------- | --------------------------- |
+| 1.20 s         | 1.00 s                             | 859 ms                             | 10/12                       |
+| 0.96 s         | 0.77 s                             | 855 ms                             | 9/12                        |
+| 0.80 s         | 0.68 s                             | 877 ms                             | 6/12                        |
+
+We chose 0.96 s to limit late feedback. With the shortest window, six questions had to wait for the final transcript for their first cue. Two additional standalone wakes count toward the median first cue only. In a separate 16-clip replay both Juniper samples lost early feedback at 0.80 s. With a custom name enabled, keep the longer window for both phrases. Both timings missed both Jo Lee questions. An isolated desktop development build showed Scout glowing and received the expected drafts for prerecorded “Spark, who needs me?” and “Hey Nova, what meetings do I have today?” with hands-free submission off.
+
 ### Wake detector comparison on Apple M4
 
-Use the existing Silero and Parakeet helper. The early check starts with 1.2 seconds of buffered audio. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.
+Use the existing Silero and Parakeet helper. The early check starts with 0.96 seconds of buffered audio, or 1.2 seconds when a custom wake name is enabled. Only the final transcript can authorize a wake. Up to three final segments can wait for serial decoding, so a short question can follow “Spark” while recognition is busy. An occupied Ask field keeps the current draft and tells the user to ask again.
 
 On 2026-12-24 we replayed the same 48 prerecorded English clips on a 16 GB Mac mini. macOS generated four voices at 180, 160, 190 and 175 words per minute (Samantha, Daniel, Rishi, Karen). Each read four commands, one standalone “Spark” and seven controls including “Hey Mark”, “The spark was bright” and “Sparkling water”. Only Karen had added white noise (about 15 dB SNR), so voice and noise effects cannot be separated. Each mono 16 kHz clip had 300 ms of leading and 1.4 s of trailing silence. We rearmed between clips.
 
