@@ -125,4 +125,40 @@ describe('what agents suggested about you', () => {
     expect(sent[1]!.operationId).toBe(sent[0]!.operationId);
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('keeps the sentence and its operation when the replay fails too, so the next Keep shows the receipt', async () => {
+    const sent: { operationId: string }[] = [];
+    const result = {
+      operationId: '5d0c1f6e-8a47-4c1b-9a51-3f1f0e7b2c12',
+      outcome: 'added',
+      reason: null,
+      target: { kind: 'about_me' },
+      lineId: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+      undoUntil: '2099-01-01T00:00:00.000Z',
+      undone: false,
+    };
+    let lists = 0;
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+      const json = (body: unknown) =>
+        new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+      if (init?.method !== 'POST') {
+        lists += 1;
+        return json({ suggested: lists > 1 ? [] : [LINE] });
+      }
+      sent.push(JSON.parse(String(init.body)) as { operationId: string });
+      if (sent.length < 3) throw new TypeError('Failed to fetch');
+      return json({ result });
+    });
+    show();
+    fireEvent.click(await screen.findByText('Prefers pnpm over yarn.'));
+    const keepButton = () => screen.getByRole('button', { name: 'Keep: Prefers pnpm over yarn' });
+    fireEvent.click(keepButton());
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    await vi.waitFor(() => expect(keepButton().hasAttribute('disabled')).toBe(false));
+    expect(lists).toBe(1);
+    fireEvent.click(keepButton());
+    expect(await screen.findByText(`receipt added ${result.operationId}`)).toBeTruthy();
+    expect(new Set(sent.map((request) => request.operationId)).size).toBe(1);
+    expect(sent).toHaveLength(3);
+  });
 });

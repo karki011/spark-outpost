@@ -21,6 +21,10 @@ interface Decided {
   onGone: (words: string) => void;
 }
 
+function refusedByServer(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
+
 export function useDecideSuggested(campId: string | null, decided: Decided) {
   const queryClient = useQueryClient();
   const attempt = useRef<{ id: string; operationId: string } | null>(null);
@@ -36,13 +40,16 @@ export function useDecideSuggested(campId: string | null, decided: Decided) {
     await refresh();
     if (!gone) decided.onFailed(error);
   };
+  const keepFailed = (error: Error) => {
+    if (refusedByServer(error)) return failed(error);
+    decided.onFailed(error);
+  };
   const keep = useMutation({
     mutationFn: (id: string): Promise<MemoryCommandResult> => {
       if (attempt.current?.id !== id) attempt.current = { id, operationId: crypto.randomUUID() };
       const { operationId } = attempt.current;
       return memorySuggestedApi.keep(id, campId, operationId).catch((error: unknown) => {
-        const refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
-        if (refused) throw error;
+        if (refusedByServer(error)) throw error;
         return memorySuggestedApi.keep(id, campId, operationId);
       });
     },
@@ -51,7 +58,7 @@ export function useDecideSuggested(campId: string | null, decided: Decided) {
       await refresh();
       decided.onKept(result);
     },
-    onError: failed,
+    onError: keepFailed,
   });
   const dismiss = useMutation({
     mutationFn: (id: string) => memorySuggestedApi.dismiss(id, campId),
