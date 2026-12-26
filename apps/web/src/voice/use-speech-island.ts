@@ -1,3 +1,4 @@
+import { isScreenRequest } from './screen-intent.ts';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
@@ -46,6 +47,7 @@ export interface SpeechIslandOptions {
   replyTo(chat: ConversationSummary): void;
   openChat(id: string): void;
   compact(): void;
+  pilotBusy(): void;
 }
 
 export type ScreenChoice = { label: string; detail: string | null };
@@ -213,9 +215,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     if (
       latest.current.status?.settings.screenAware &&
-      /\b(?:my screen|this window|the screen|on screen|this chart|this error|this fail(?:ed)?|longest bar)\b|^(?:please )?(?:click|tap|press) /i.test(
-        result.transcript,
-      )
+      isScreenRequest(command, result.transcript)
     ) {
       hand({ kind: 'ask', screen: true, id: result.id, question: result.transcript, answer: null });
       openPanel('ask', 'screen');
@@ -406,7 +406,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         let transcript = wakeTranscript(event.text);
         if (pilot.active || pilot.draft) {
           const content = pilotCorrection(event.text);
-          if (content === null) return;
+          if (content === null) return latest.current.options.pilotBusy();
           if (pilot.active) pilot.stop();
           if (!content) {
             dispatch({ type: 'close' });

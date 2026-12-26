@@ -424,7 +424,7 @@ function CloudVoice({ status, take }: { status: VoiceStatus; take: (next: VoiceS
         }}
       >
         <input
-          className="input"
+          className="inp"
           aria-label="ElevenLabs API key"
           type="password"
           autoComplete="off"
@@ -434,7 +434,7 @@ function CloudVoice({ status, take }: { status: VoiceStatus; take: (next: VoiceS
           onChange={(e) => setKey(e.target.value)}
         />
         <input
-          className="input"
+          className="inp"
           title="ElevenLabs voice ID"
           aria-label="ElevenLabs voice ID"
           required

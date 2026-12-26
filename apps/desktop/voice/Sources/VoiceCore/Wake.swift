@@ -17,17 +17,24 @@ struct WakePhrase {
     }
 }
 
+protocol SpeakerEmbedding: AnyObject {
+    func embed(_ audio: [Float], enrollment: Bool, reply: DispatchQueue, token: DecodeToken?, done: @escaping ([Float]?) -> Void)
+}
+
+extension WeSpeaker: SpeakerEmbedding {}
+
 final class Wake {
+    private let makeSpeaker: (String) -> SpeakerEmbedding?
     private let reply: DispatchQueue
     private let platform: Platform
     private let clock: () -> Double
     private let emit: Engine.Emit
-    private var cached: (path: String, model: WeSpeaker)?
+    private var cached: (path: String, model: SpeakerEmbedding)?
     func releaseSpeaker() { cached = nil }
-    func speakerModel(_ path: String) -> WeSpeaker? {
+    func speakerModel(_ path: String) -> SpeakerEmbedding? {
         if let cached, cached.path == path { return cached.model }
         cached = nil
-        guard let model = WeSpeaker(path) else { return nil }
+        guard let model = makeSpeaker(path) else { return nil }
         cached = (path, model)
         return model
     }
@@ -42,7 +49,7 @@ final class Wake {
         let model: SpeechModel
         let language: String
         let stream: MeetingStream
-        var speaker: WeSpeaker?
+        var speaker: SpeakerEmbedding?
         var profile = [Float]()
         var pending = 0
         var addressedNext = false
@@ -70,7 +77,8 @@ final class Wake {
         }
     }
 
-    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit, reply: DispatchQueue = .main) {
+    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit, reply: DispatchQueue = .main, makeSpeaker: @escaping (String) -> SpeakerEmbedding? = { WeSpeaker($0) }) {
+        self.makeSpeaker = makeSpeaker
         self.reply = reply
         self.platform = platform
         self.clock = clock
@@ -216,7 +224,7 @@ final class Wake {
                     guard c.revision == revision else { return }
                     c.pending -= 1
                     guard !self.playing else { return }
-                    guard let vector, zip(vector, c.profile).reduce(Float.zero, { $0 + $1.0 * $1.1 }) >= 0.55 else {
+                    guard let vector, !vector.isEmpty, vector.count == c.profile.count, zip(vector, c.profile).reduce(Float.zero, { $0 + $1.0 * $1.1 }) >= 0.55 else {
                         return self.emit(c.id, .voiceRejected)
                     }
                     self.emit(c.id, message)

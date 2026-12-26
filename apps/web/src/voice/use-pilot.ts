@@ -78,7 +78,7 @@ export function usePilot(
   const conversationId = run ? id : start.data?.conversationId;
   const active = start.isPending || !!live || (!!runId && !run);
   const draft = !!request && !active && !run;
-  const closing = draft ? pilotCloseTab(request.content) : null;
+  const closing = request ? pilotCloseTab(request.content) : null;
   const submit = search.mutate;
   useEffect(() => {
     if (!closing || !request || submitted.current === request.id) return;

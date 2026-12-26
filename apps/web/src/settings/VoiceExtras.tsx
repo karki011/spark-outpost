@@ -249,7 +249,7 @@ function Vision({ status, take }: Props) {
                     : 'Download Qwen3-VL 2B in Ollama, then turn on local vision.'
         }
         info={{
-          lead: 'For visual questions, Spark can send a focused screen image to Ollama on this Mac. Answers may take a few seconds.',
+          lead: 'Ask locally sends a window image to the service at 127.0.0.1:11434. Spark checks the reported model but cannot verify the service is Ollama.',
           items: [{ label: 'Memory', text: 'The model unloads after one minute of inactivity.' }],
         }}
         onChange={(localVision) => void speech.update({ localVision }).then(take)}

@@ -85,7 +85,7 @@ export function createPilotSearch(
     }
     const ordinal = content ? pilotPosition(content) : null;
     clear(!!ordinal);
-    closing = event.kind === 'wake' && content && inspect ? pilotCloseTab(content) : null;
+    closing = content && inspect ? pilotCloseTab(content) : null;
     if (closing) {
       timer = setTimeout(clear, 5000);
       return;
@@ -103,6 +103,7 @@ export function createPilotSearch(
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
     if (closing && inspect && typeof content === 'string' && pilotCloseTab(content) === closing) {
+      clearTimeout(timer);
       const browser = closing;
       closing = null;
       controller = new AbortController();

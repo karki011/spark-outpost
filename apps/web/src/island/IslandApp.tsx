@@ -345,6 +345,7 @@ export function IslandApp() {
   };
   const askSession = useAskSession();
   const speechIsland = useSpeechIsland({
+    pilotBusy: () => setNote({ title: 'Pilot is busy', sub: 'Finish or dismiss Pilot first.' }),
     compact: () => setOpener('voice'),
     chatsLoaded: data.loaded,
     chats: data.chats,

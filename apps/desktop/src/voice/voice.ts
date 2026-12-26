@@ -257,7 +257,15 @@ export function createVoice(effects: VoiceEffects) {
   };
 
   helper.onMessage(route);
+  let recovery: ReturnType<typeof setTimeout> | undefined;
   helper.onExit(() => {
+    const recover = modelReady && settings.enabled && settings.wakeWord && !disposed;
+    if (recover) {
+      clearTimeout(recovery);
+      recovery = setTimeout(() => {
+        if (!disposed && settings.enabled && settings.wakeWord) void ensureLoaded();
+      }, 500);
+    }
     if (held) crashedHold = held.token;
     modelReady = false;
     wake.exit();
@@ -399,7 +407,7 @@ export function createVoice(effects: VoiceEffects) {
       hush();
       const id = randomUUID();
       if (held && holdId === held.token) held.listen = id;
-      listens.add(id, owner);
+      listens.add(id, owner, parsed.data === 'command');
       helper.send(
         {
           op: 'listen',
@@ -456,7 +464,7 @@ export function createVoice(effects: VoiceEffects) {
         return 'Voice is listening. Start the meeting when it is done.';
       hush();
       const reasonAfterLoad = meetingReason(await ensureLoaded());
-      wake.stop();
+      if (!reasonAfterLoad) wake.stop();
       return reasonAfterLoad;
     },
 
@@ -476,6 +484,7 @@ export function createVoice(effects: VoiceEffects) {
     dispose() {
       speaker.cancel();
       disposed = true;
+      clearTimeout(recovery);
       wake.dispose();
       output.exit();
       held = null;

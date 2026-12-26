@@ -192,9 +192,9 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     },
     unregister: (accelerator) => globalShortcut.unregister(accelerator),
     takenBy: options.takenBy,
-    sendTo: (owner, event: VoiceEvent) => {
+    sendTo: (owner, event: VoiceEvent, command) => {
       const target = webContents.fromId(owner);
-      if (target && target === options.island()) search.observe(event);
+      if (target && target === options.island() && command) search.observe(event);
       if (target && !target.isDestroyed()) target.send(IPC.voiceEvent, event);
     },
     sendIsland: (event) => {
@@ -290,7 +290,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
         voice.hush();
       }
       const parsed = patchFrom(patch);
-      if (parsed?.screenAware === false || parsed?.localVision === false) reset();
+      if (parsed?.screenAware === false || parsed?.localVision === false) reset(true);
       return parsed ? voice.update(parsed) : voice.status();
     }, null),
   );
@@ -367,14 +367,14 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     options,
     () => new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)]),
   );
-  function closeScreen() {
-    search.clear();
+  function closeScreen(keepSearch = false) {
+    if (!keepSearch) search.clear();
     screen.clear();
     options.island()?.send(IPC.voiceEvent, { kind: 'screenClosed' });
   }
-  const reset = () => {
+  const reset = (keepSearch = false) => {
     download?.abort();
-    closeScreen();
+    closeScreen(keepSearch);
   };
   const blocked = () => screenLocked || asleep || appLockGate.locked();
   ipcMain.handle(

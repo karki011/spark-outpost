@@ -162,3 +162,13 @@ it('cancels queued speech between sentences when a shortcut dictates into a chat
   expect(island).toEqual([{ kind: 'speechInterrupted' }]);
   voice.dispose();
 });
+
+it('reloads the model and rearms wake after an unexpected helper exit', async () => {
+  const { voice, helper, published } = await setup();
+  await voice.turnOn();
+  await voice.update({ wakeWord: true });
+  published.length = 0;
+  helper.kill();
+  await vi.waitFor(() => expect(published.at(-1)?.wakeState).toBe('ready'), { timeout: 3000 });
+  voice.dispose();
+});

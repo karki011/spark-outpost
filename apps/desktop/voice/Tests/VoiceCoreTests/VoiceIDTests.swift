@@ -27,3 +27,29 @@ import Testing
         #expect(scene.platform.onFrames == nil)
     }
 }
+
+private final class TestSpeaker: SpeakerEmbedding {
+    var result: [Float]?
+    func embed(_ audio: [Float], enrollment: Bool, reply: DispatchQueue, token: DecodeToken?, done: @escaping ([Float]?) -> Void) {
+        done(result)
+    }
+}
+
+extension VoiceIDTests {
+    @Test func wakeAndFollowUpRequireMatchingAudio() {
+        for follow in [false, true] {
+            for vector: [Float]? in [nil, [1], [0, 1], [0.54, 0.84], [1, 0]] {
+                let scene = Scene().loaded()
+                let speaker = TestSpeaker()
+                speaker.result = vector
+                let wake = Wake(scene.platform, { 1 }, { scene.sent.append(($0, $1)) }, makeSpeaker: { _ in speaker })
+                wake.arm(id: "w", model: scene.platform.model, language: "en", file: nil,
+                         credentials: SpeakerCredentials(model: "fixture", profile: [1, 0]))
+                if follow { wake.follow() }
+                WakeTests().burst(scene, follow ? "Which chat?" : "Hey Spark, Which chat?")
+                let expected: Message = vector == [1, 0] ? .wakeQuestion("Which chat?") : .voiceRejected
+                #expect(scene.events == [.armed, expected])
+            }
+        }
+    }
+}

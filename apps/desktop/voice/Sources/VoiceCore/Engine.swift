@@ -21,7 +21,7 @@ public final class Engine {
         let request: ListenRequest
         let session: ListenSession
         let generation: Int
-        var speaker: WeSpeaker?
+        var speaker: SpeakerEmbedding?
         var pending = 0
         var closed = 0
         var drafting = false
@@ -156,7 +156,7 @@ public final class Engine {
         recorder.start(id: id, request: request, model: model)
     }
 
-    private func listen(id: String, request: ListenRequest, speaker: WeSpeaker? = nil) {
+    private func listen(id: String, request: ListenRequest, speaker: SpeakerEmbedding? = nil) {
         guard !recorder.isRecording else {
             emit(id, .error(.busy, "recording a meeting"))
             return
@@ -231,7 +231,7 @@ public final class Engine {
                     current.session.cancel()
                     platform.stopInput()
                     current.pending += 1
-                    speaker.embed(samples, enrollment: true, reply: reply) { [weak self, weak current] vector in
+                    speaker.embed(samples, enrollment: true, reply: reply, token: nil) { [weak self, weak current] vector in
                         guard let self, let current, self.listening === current else { return }
                         self.listening = nil
                         self.emit(current.id, vector.map(Message.voiceSample) ?? .voiceRejected)

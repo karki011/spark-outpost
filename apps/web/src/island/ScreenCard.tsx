@@ -104,7 +104,11 @@ export function ScreenCard({
           )}
           {result.text && <pre>{result.text}</pre>}
           {result.text === '' && !result.image && <span>No readable text found.</span>}
-          <small>Only this window. Stays on this Mac unless you send the text.</small>
+          <small>
+            {result.image && status?.settings.localVision
+              ? 'Ask locally sends this image to 127.0.0.1:11434. Only continue if you trust the service running there.'
+              : 'Only this window. Stays on this Mac unless you send the text.'}
+          </small>
         </>
       )}
       <div className="isl-screen-actions">

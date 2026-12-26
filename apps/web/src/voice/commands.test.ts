@@ -1,3 +1,4 @@
+import { isScreenRequest } from './screen-intent.ts';
 import { describe, expect, it } from 'vitest';
 import {
   matchCommand,
@@ -209,4 +210,17 @@ describe('fuzzy matching', () => {
     expect(speechHint(lists)).toContain('CP');
     expect(speechHint(lists).length).toBeLessThanOrEqual(600);
   });
+});
+
+it('preserves explicit commands mentioning the screen', () => {
+  for (const text of [
+    'Start a chat in outpost to fix this error in the login test',
+    'Reply to dashboards: this window is too small',
+  ]) {
+    const command = matchCommand(text, lists);
+    expect(command.intent).not.toBe('none');
+    expect(isScreenRequest(command, text)).toBe(false);
+  }
+  const text = 'What is this error?';
+  expect(isScreenRequest(matchCommand(text, lists), text)).toBe(true);
 });

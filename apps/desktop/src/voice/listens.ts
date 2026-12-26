@@ -3,10 +3,12 @@ import type { VoiceEffects } from './voice-effects.ts';
 
 export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 'sendTo'>) {
   const owners = new Map<string, number>();
+  const commands = new Set<string>();
   const stopping = new Set<string>();
   const starting = new Set<{ owner: number }>();
 
   const end = (id: string) => {
+    commands.delete(id);
     owners.delete(id);
     stopping.delete(id);
   };
@@ -25,7 +27,8 @@ export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 
       const id = message.id;
       const owner = owners.get(id);
       if (owner === undefined) return;
-      const send = (event: VoiceEvent) => sendTo(owner, event);
+      const command = commands.has(id);
+      const send = (event: VoiceEvent) => sendTo(owner, event, command);
       const finish = (event: VoiceEvent) => {
         end(id);
         send(event);
@@ -53,7 +56,10 @@ export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 
       starting.add(start);
       return () => starting.delete(start);
     },
-    add: (id: string, owner: number) => void owners.set(id, owner),
+    add(id: string, owner: number, command: boolean) {
+      owners.set(id, owner);
+      if (command) commands.add(id);
+    },
     owner: (id: string) => owners.get(id),
     active: () => owners.size > 0,
     latest: () => [...owners.keys()].at(-1),
@@ -72,6 +78,7 @@ export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 
     },
     failAll() {
       const failed = [...owners];
+      commands.clear();
       owners.clear();
       stopping.clear();
       for (const [id, owner] of failed) sendTo(owner, { kind: 'error', id, error: 'failed' });

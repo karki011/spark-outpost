@@ -23,11 +23,11 @@ Open **+ → Spark Paper**. Type or dictate. **Clean up** previews local edits, 
 
 ## Outside chats
 
-Enable **Settings → Notifications → Show Spark Island**. Ask by shortcut. Scout glows without opening the Island. Click Scout to see live words, review a request or press **Enter**. You can also press the shortcut again and say “send”.
+Enable **Settings → Notifications → Show Spark Island**. Ask by shortcut. Scout glows without opening the Island. Click Scout to see live words, review a request or press **Enter**. Or press again and say “send”.
 
 Enable **Listen for Spark** in Voice. Say “Hey Spark, who needs me?” or say “Spark” and ask while Scout glows. Local listening continues with the window closed. Hide Island, lock your Mac or disable listening to pause.
 
-**Hands-free questions** lets anyone nearby automatically [ask Spark](companion-quick-chat.md#let-ask-spark-act) and follow up within eight seconds. Commands require confirmation. **Ask during meetings** uses microphone transcript lines for silent answers, skipping busy, phone-only and Listen only sessions.
+**Hands-free questions** lets anyone nearby automatically [ask Spark](companion-quick-chat.md#let-ask-spark-act) and follow up within eight seconds. Tab closing is immediate. **Ask during meetings** uses microphone transcript lines for silent answers, skipping busy, phone-only and Listen only sessions.
 
 **Speak answers** reads sentences as they arrive using Mac speech. For **ElevenLabs**, enter your key and voice ID. **Save and enable** sends reply text to ElevenLabs and may incur charges. **Forget key** removes the encrypted key.
 

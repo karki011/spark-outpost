@@ -81,3 +81,30 @@ it.each([
     vi.useRealTimers();
   }
 });
+
+it('accepts an explicit push-to-talk Pilot close and keeps ordinary dictation inert', async () => {
+  const { pilot, close } = fixture();
+  const final = (text: string) =>
+    pilot.observe({ kind: 'final', text, id: 'a', reason: 'stopped' });
+  final(content);
+  expect((await pilot.run(content, ready)).ok).toBe(false);
+  final('Pilot mode, ' + content);
+  expect((await pilot.run(content, ready)).ok).toBe(true);
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('expires unclaimed commands only, not the verification of a claimed close', async () => {
+  vi.useFakeTimers();
+  try {
+    const { pilot, wake, allowed } = fixture();
+    wake(content);
+    vi.advanceTimersByTime(4900);
+    allowed.mockImplementationOnce(async () => {
+      vi.advanceTimersByTime(2000);
+      return true;
+    });
+    expect((await pilot.run(content, ready)).ok).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});

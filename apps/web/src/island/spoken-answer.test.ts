@@ -112,3 +112,10 @@ it('waits for both closing stars before reading a two-sentence answer', async ()
   stream.spoken('1', false);
   expect(finish.mock.calls).toEqual([['played']]);
 });
+
+it('streams identifiers without mistaking their underscores for emphasis', async () => {
+  const { stream, speak } = fixture();
+  stream.update('Check snake_case and file_name.ts. More');
+  await Promise.resolve();
+  expect(speak).toHaveBeenCalledWith('Check snake_case and file_name.ts.');
+});

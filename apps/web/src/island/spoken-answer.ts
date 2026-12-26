@@ -11,6 +11,12 @@ function stableInline(prose: string) {
   const open = new Map<string, number>();
   for (const match of line.matchAll(/\*+|_+|~~|\x60+/g)) {
     const marker = match[0];
+    if (
+      marker.startsWith('_') &&
+      /[\p{L}\p{N}]$/u.test(line.slice(0, match.index)) &&
+      /^[\p{L}\p{N}]/u.test(line.slice(match.index + marker.length))
+    )
+      continue;
     if (listMarker && match.index < listMarker[0].length) continue;
     if (open.has(marker)) open.delete(marker);
     else open.set(marker, match.index);
