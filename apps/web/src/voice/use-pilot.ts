@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   isTerminalRunStatus,
   parsePilotSearch,
+  pilotPosition,
   pilotCorrection,
   type PilotRequest,
 } from '@spark-outpost/contracts';
@@ -17,7 +18,9 @@ export { pilotCorrection, pilotInstruction } from '@spark-outpost/contracts';
 
 export function wakeTranscript(text: string) {
   const request = pilotCorrection(text);
-  return request && parsePilotSearch(request) ? `Pilot mode, ${request}` : text;
+  return request && (parsePilotSearch(request) || pilotPosition(request))
+    ? `Pilot mode, ${request}`
+    : text;
 }
 
 export type PilotModel = ReturnType<typeof usePilot>;
@@ -74,6 +77,17 @@ export function usePilot(
   const conversationId = run ? id : start.data?.conversationId;
   const active = start.isPending || !!live || (!!runId && !run);
   const draft = !!request && !active && !run;
+  const position = draft ? pilotPosition(request.content) : null;
+  const preview = useQuery({
+    queryKey: ['youtube-choice', request?.id],
+    enabled: !!position,
+    queryFn: async () => (await desktopSpeech()?.pilotPreview?.(request!.content)) ?? null,
+    networkMode: 'always',
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
   const target = draft ? parsePilotSearch(request.content) : null;
   const searched = request && search.variables?.id === request.id;
   const replacing = active && !!request && !mine && run?.userMessageId !== request.id;
@@ -94,8 +108,11 @@ export function usePilot(
     conversationId,
     draft: draft && !searched,
     search: request &&
-      target && {
-        ...target,
+      (target || position) && {
+        browser: target?.browser ?? preview.data?.browser,
+        query: target?.query ?? preview.data?.query,
+        position,
+        loading: preview.isFetching,
         id: request.id,
         pending: searched && search.isPending,
         result: searched ? search.data : undefined,
@@ -132,7 +149,7 @@ export function usePilot(
         : undefined,
     jevEnabled,
     start: (jevRouting: boolean) => {
-      if (!draft || !request || target || pending.current) return;
+      if (!draft || !request || target || position || pending.current) return;
       pending.current = request.id;
       start.mutate({
         id: request.id,

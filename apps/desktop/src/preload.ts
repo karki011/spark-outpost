@@ -45,6 +45,7 @@ const macOnly = {
   },
   speech: {
     screen: (request: unknown) => ipcRenderer.invoke(IPC.voiceScreen, request),
+    pilotPreview: (preview: string) => ipcRenderer.invoke(IPC.voicePilotSearch, { preview }),
     pilotSearch: (content: string | null) => ipcRenderer.invoke(IPC.voicePilotSearch, content),
     vision: (action: unknown) => ipcRenderer.invoke(IPC.voiceVision, action),
     enroll: (step: unknown) => ipcRenderer.invoke(IPC.voiceEnroll, step),

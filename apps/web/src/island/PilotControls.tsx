@@ -35,17 +35,25 @@ export function PilotControls({
   if (concealed || compact) return null;
   const { content, conversationId, runId, waiting, draft, stopping, search } = pilot;
   if (search) {
-    const { browser, query, pending, result, failed } = search;
-    const warning = pastedSecretKinds(content ?? '').length
-      ? 'Try again without any secrets.'
-      : !setup.data?.profile.macControl
-        ? 'Turn on Mac control in Settings to use Pilot.'
-        : null;
+    const { browser, query, position, loading, pending, result, failed } = search;
+    const warning = !browser
+      ? loading
+        ? 'Checking your last search…'
+        : 'Search YouTube with Scout first, then ask which video to play.'
+      : pastedSecretKinds(content ?? '').length
+        ? 'Try again without any secrets.'
+        : !setup.data?.profile.macControl
+          ? 'Turn on Mac control in Settings to use Pilot.'
+          : null;
     return (
       <section key={search.id} className="isl-screen" aria-label="Pilot">
         <strong role="status">
           {draft
-            ? `Search YouTube in ${browser}?`
+            ? position
+              ? browser
+                ? `Play video ${position} in ${browser}?`
+                : 'Play a YouTube result'
+              : `Search YouTube in ${browser}?`
             : pending
               ? `Opening ${browser}…`
               : 'Pilot report'}
@@ -59,8 +67,9 @@ export function PilotControls({
             </span>
             {draft && (
               <span>
-                YouTube will receive this search in your usual browser profile. Spark won’t read the
-                results or play a video.
+                {position
+                  ? 'Scout will check the selected results page and open the requested video. Only standard video results count.'
+                  : 'YouTube receives your search in your browser profile. Then say “Play the second one” to choose a video.'}
               </span>
             )}
             {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
@@ -70,7 +79,7 @@ export function PilotControls({
         <div className="isl-screen-actions">
           {draft && !warning && (
             <button type="button" className="isl-btn primary" onClick={search.approve}>
-              Search YouTube
+              {position ? 'Play video' : 'Search YouTube'}
             </button>
           )}
           <button

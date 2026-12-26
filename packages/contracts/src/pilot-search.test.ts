@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { parsePilotSearch, pilotCorrection, pilotInstruction } from './pilot-search.ts';
+import {
+  pilotPosition,
+  parsePilotSearch,
+  pilotCorrection,
+  pilotInstruction,
+} from './pilot-search.ts';
 
 it.each([
   ['Open Chrome, go to YouTube, and search for best Nepali songs.', 'Chrome', 'best Nepali songs'],
@@ -25,3 +30,16 @@ it.each([
   'In Safari search YouTube for ',
   'In Safari search YouTube for ' + 'a'.repeat(141),
 ])('does not specialize %s', (text) => expect(parsePilotSearch(text)).toBeNull());
+
+it('only accepts single explicit playback requests', () => {
+  expect(pilotPosition('Play the second one.')).toBe(2);
+  expect(pilotPosition('play video 3')).toBe(3);
+  for (const text of [
+    'Play the sixth one',
+    'Play the second one then send it',
+    'Do not play video 1',
+    'Play 2nd one and subscribe',
+    'play 3th one',
+  ])
+    expect(pilotPosition(text)).toBeNull();
+});

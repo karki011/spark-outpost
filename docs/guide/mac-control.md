@@ -21,23 +21,25 @@ Your provider receives approved content. Paired devices cannot start Mac control
 
 First use, sends, deletes, submissions, publishing and Return or Enter always ask. Other presses follow [agent mode](agent-mode.md). Answer on Mac or by passkey on an [allowed device](answer-remotely.md).
 
-Spark blocks agent control of external browsers, System Settings, password managers and Spark itself. It refuses purchases, transfers and account creation. Use the [Browser pane](use-the-browser.md) for websites.
+Spark blocks agent control of external browsers, System Settings, password managers and Spark itself. It refuses purchases, transfers and account creation.
 
 ## Use Pilot
 
-With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Click Scout, check the task and choose **Start Pilot**. Results stay onscreen.
+With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Check Scout and choose **Start Pilot**.
 
 - Approve each app separately on Mac. Access includes reading, opening and scrolling. Clock tabs and Preview zoom are included. Other presses ask again.
 - For an empty, named TextEdit or Stickies document, check the destination and exact text before **Type draft**. The editor may autosave.
 - Give a web address without query or fragment. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
 
-Say “Hey Spark, actually, check Clock instead.” Review the replacement and choose **Start Pilot** again. Grants expire. **Stop Pilot** or “Hey Spark, never mind” cancels without undoing completed actions.
+Say “Hey Spark, actually, check Clock instead.” Approve the replacement separately. **Stop Pilot** or “Hey Spark, never mind” cancels without undoing completed actions.
 
 ## Search YouTube by voice
 
-Say “Hey Spark, open Chrome, go to YouTube and search for best Nepali songs.” Safari works too.
+Say “Hey Spark, in Chrome search YouTube for calculus lectures.” Safari works too.
 
-Click Scout. Verify the browser and query. Choose **Search YouTube** within 90 seconds or **Dismiss**. Your browser may save the search. Spark won’t play videos.
+Check Scout’s **Search YouTube** prompt. Your browser may save searches.
+
+With hands-free on, say “Play the second one” within eight seconds. Otherwise say “Hey Spark, play the second one” within 90 seconds. Confirm **Play video**.
 
 ## Take over
 

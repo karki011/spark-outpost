@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import {
   parsePilotSearch,
   pilotCorrection,
+  pilotPosition,
   pilotInstruction,
   type PilotSearch,
   type VoiceEvent,
@@ -35,11 +36,16 @@ export function createPilotSearch(
   allowed: (signal: AbortSignal) => Promise<boolean>,
   verifyBrowser = verify,
   open = launch,
+  select?: (search: PilotSearch, position: number, signal: AbortSignal) => Promise<string | null>,
 ) {
   let pending: PilotSearch | null = null;
+  let recent: { search: PilotSearch; until: number } | null = null;
+  let position: number | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let controller: AbortController | undefined;
-  function clear() {
+  function clear(keep = false) {
+    if (!keep) recent = null;
+    position = null;
     clearTimeout(timer);
     pending = null;
     controller?.abort();
@@ -52,17 +58,35 @@ export function createPilotSearch(
     if (event.kind === 'wake' && event.meetingId) return clear();
     const content =
       event.kind === 'wake' ? pilotCorrection(event.text) : pilotInstruction(event.text);
-    if (event.kind === 'wake' && content === null) return;
-    clear();
-    pending = content ? parsePilotSearch(content) : null;
+    if (event.kind === 'wake' && content === null) {
+      if (!pending) clear();
+      return;
+    }
+    const ordinal = content ? pilotPosition(content) : null;
+    clear(!!ordinal);
+    position = ordinal;
+    pending = ordinal
+      ? recent && Date.now() < recent.until
+        ? recent.search
+        : null
+      : content
+        ? parsePilotSearch(content)
+        : null;
     if (pending) timer = setTimeout(clear, 90000);
   }
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
-    const search = typeof content === 'string' ? parsePilotSearch(content) : null;
+    const ordinal = typeof content === 'string' ? pilotPosition(content) : null;
+    const search = ordinal
+      ? pending
+      : typeof content === 'string'
+        ? parsePilotSearch(content)
+        : null;
     const expired = { ok: false, message: 'Ask again to start a new search.' };
     if (
       !search ||
+      ordinal !== position ||
+      (ordinal && (!recent || Date.now() >= recent.until)) ||
       !pending ||
       search.browser !== pending.browser ||
       search.query !== pending.query ||
@@ -70,6 +94,7 @@ export function createPilotSearch(
     )
       return expired;
     pending = null;
+    recent = null;
     controller = new AbortController();
     const { signal } = controller;
     try {
@@ -78,9 +103,21 @@ export function createPilotSearch(
       if (!(await allowed(signal)))
         return { ok: false, message: 'Turn on Mac control in Settings to search.' };
       if (signal.aborted || !ready()) return expired;
+      if (ordinal) {
+        const id = await select?.(search, ordinal, signal);
+        if (signal.aborted || !ready()) return expired;
+        if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id))
+          return {
+            ok: false,
+            message: 'Keep the original YouTube results tab selected and try a new search.',
+          };
+        await open(browsers[search.browser].path, 'https://www.youtube.com/watch?v=' + id);
+        return { ok: true, message: 'Opened video ' + ordinal + ' in ' + search.browser + '.' };
+      }
       const url = new URL('https://www.youtube.com/results');
       url.searchParams.set('search_query', search.query);
       await open(browsers[search.browser].path, url.href);
+      if (!signal.aborted && ready()) recent = { search, until: Date.now() + 90000 };
       return { ok: true, message: `Opened a YouTube search in ${search.browser}.` };
     } catch {
       return signal.aborted
@@ -90,8 +127,19 @@ export function createPilotSearch(
             message: `Couldn’t open the search. Check that ${search.browser} is installed in Applications.`,
           };
     } finally {
-      if (!signal.aborted) clear();
+      if (!signal.aborted) {
+        clear(true);
+        if (recent) timer = setTimeout(clear, 90000);
+      }
     }
   }
-  return { clear, observe, run };
+  return {
+    clear,
+    observe,
+    run,
+    context: (text: string) =>
+      position && position === pilotPosition(text) && recent && Date.now() < recent.until
+        ? pending
+        : null,
+  };
 }

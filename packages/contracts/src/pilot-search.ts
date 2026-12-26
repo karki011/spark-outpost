@@ -41,7 +41,7 @@ export function pilotCorrection(text: string): string | null {
   const spoken = text.trim().replace(/^(?:hey\s+)?spark[,.:!]?\s+/i, '');
   if (/^(?:never\s*mind|cancel that|stop pilot|forget it|stop|cancel|wait)[.!?]*$/i.test(spoken))
     return '';
-  if (parsePilotSearch(spoken)) return spoken;
+  if (parsePilotSearch(spoken) || pilotPosition(spoken)) return spoken;
   const task = pilotInstruction(spoken);
   if (task !== null) return task || null;
   const change =
@@ -52,4 +52,17 @@ export function pilotCorrection(text: string): string | null {
   const next = change[1]!.trim();
   if (/^(?:never\s*mind|stop|cancel|cancel that|forget it)[.!?]*$/i.test(next)) return '';
   return pilotInstruction(next) ?? next;
+}
+
+const ordinals = ['first', 'second', 'third', 'fourth', 'fifth'];
+
+export function pilotPosition(text: string): number | null {
+  const match =
+    /^play (?:the )?(?:(first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th) (?:one|result|video)|(?:video |result )?(?:number )?([1-5]|one|two|three|four|five))[.!?]?$/i.exec(
+      text.trim().toLowerCase(),
+    );
+  if (!match) return null;
+  const word = match[1] ?? match[2]!;
+  if (/^\d/.test(word)) return Number(word[0]);
+  return (match[1] ? ordinals : ['one', 'two', 'three', 'four', 'five']).indexOf(word) + 1;
 }

@@ -321,3 +321,29 @@ test('Dismissing a local YouTube request clears the pending browser action', asy
     (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch' || c.op === 'dismissSearch'),
   ).toEqual([{ op: 'dismissSearch', args: [] }]);
 });
+
+test('a spoken result number needs a new local playback approval', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true });
+  const db = openTestDb();
+  try {
+    await db.query('UPDATE profiles SET mac_control = true');
+  } finally {
+    await db.end();
+  }
+  await installFakeVoice(page);
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  const wake = (text: string) => emitVoice(page, { kind: 'wake', text, handsFree: true });
+  await wake('open Chrome and search YouTube for ocean waves');
+  await island.getByRole('button', { name: 'Show Pilot request' }).click();
+  await island.getByRole('button', { name: 'Search YouTube' }).click();
+  await expect(island.getByText('Opened a YouTube search.')).toBeVisible();
+  await wake('play the second one');
+  await expect(island.getByText('Play video 2 in Chrome?')).toBeVisible();
+  await expect(island.getByText('ocean waves', { exact: true })).toBeVisible();
+  const calls = async () => (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch');
+  expect(await calls()).toHaveLength(1);
+  await island.getByRole('button', { name: 'Play video' }).click();
+  await expect.poll(calls).toHaveLength(2);
+});

@@ -85,3 +85,68 @@ it('forgets dismissed, expired and stopped requests and ignores meetings', async
     vi.useRealTimers();
   }
 });
+
+it.each([chrome, safari])(
+  'uses only the last approved search for one spoken selection in %s',
+  async (text) => {
+    const select = vi.fn(async () => 'abcd1234_-Z');
+    const open = vi.fn(async () => {});
+    const pilot = createPilotSearch(
+      async () => true,
+      async () => {},
+      open,
+      select,
+    );
+    const wake = (text: string) => pilot.observe({ kind: 'wake', text, handsFree: true });
+    const play = 'play the second one.';
+    wake(play);
+    expect((await pilot.run(play, ready)).ok).toBe(false);
+    wake(text);
+    await pilot.run(text, ready);
+    wake(play);
+    expect(select).not.toHaveBeenCalled();
+    expect(pilot.context(play)).toEqual({
+      browser: text === chrome ? 'Chrome' : 'Safari',
+      query: 'R&B',
+    });
+    expect((await pilot.run('play the first one', ready)).ok).toBe(false);
+    expect((await pilot.run(play, ready)).ok).toBe(true);
+    expect(select).toHaveBeenCalledWith(
+      { browser: text === chrome ? 'Chrome' : 'Safari', query: 'R&B' },
+      2,
+      expect.any(AbortSignal),
+    );
+    expect(open).toHaveBeenLastCalledWith(
+      text === chrome ? '/Applications/Google Chrome.app' : '/Applications/Safari.app',
+      'https://www.youtube.com/watch?v=abcd1234_-Z',
+    );
+    wake(play);
+    expect((await pilot.run(play, ready)).ok).toBe(false);
+  },
+);
+
+it('refuses stale context and invalid result IDs', async () => {
+  vi.useFakeTimers();
+  try {
+    const select = vi.fn(async () => 'x&other=foo');
+    const open = vi.fn(async () => {});
+    const pilot = createPilotSearch(
+      async () => true,
+      async () => {},
+      open,
+      select,
+    );
+    const wake = (text: string) => pilot.observe({ kind: 'wake', text, handsFree: true });
+    for (const expire of [true, false]) {
+      wake(chrome);
+      await pilot.run(chrome, ready);
+      wake('play the second one');
+      if (expire) vi.advanceTimersByTime(90001);
+      expect((await pilot.run('play the second one', ready)).ok).toBe(false);
+    }
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(select).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});

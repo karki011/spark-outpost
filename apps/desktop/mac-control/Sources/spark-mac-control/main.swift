@@ -4,6 +4,11 @@ import MacControlCore
 
 AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), RealAXSource.messagingTimeout)
 
+if CommandLine.arguments.dropFirst().first == "--youtube" {
+    runYouTube()
+    exit(0)
+}
+
 if CommandLine.arguments.dropFirst().first == "--screen" {
     runScreen()
     exit(0)

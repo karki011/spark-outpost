@@ -1,3 +1,4 @@
+import { selectVideo } from './youtube.ts';
 import { createPilotSearch } from './pilot-search.ts';
 import { createScreen, macControlEnabled } from './screen.ts';
 import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
@@ -18,6 +19,7 @@ import {
   type IpcMainInvokeEvent,
 } from 'electron';
 import {
+  parsePilotSearch,
   VOICE_ACCESSIBILITY_SETTINGS_URL,
   VOICE_INPUT_MONITORING_SETTINGS_URL,
   VOICE_KEYBOARD_SETTINGS_URL,
@@ -158,7 +160,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const provider = createElevenLabs(options.userData, safeStorage, fetch);
   await provider.load();
   const wakeFile = allowFileInput ? process.env.SPARK_WAKE_FILE : undefined;
-  const search = createPilotSearch((signal) => macControlEnabled(options, signal));
+  const search = createPilotSearch(
+    (signal) => macControlEnabled(options, signal),
+    undefined,
+    undefined,
+    (query, index, signal) => selectVideo(options.macPath, query, index, signal),
+  );
   const voice = createVoice({
     voiceStorage: safeStorage,
     ...(wakeFile ? { wakeFile } : {}),
@@ -411,7 +418,13 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       !meetings.recording() &&
       voice.currentSettings().enabled;
     if (!ready()) return { ok: false, message: 'Search is unavailable.' };
-    return search.run(content, ready);
+    if (content && typeof content === 'object' && 'preview' in content)
+      return typeof content.preview === 'string' ? search.context(content.preview) : null;
+    return search.run(content, ready).then((result) => {
+      if (result.ok && typeof content === 'string' && parsePilotSearch(content) && ready())
+        voice.follow();
+      return result;
+    });
   });
   ipcMain.handle(
     IPC.voiceScreen,
