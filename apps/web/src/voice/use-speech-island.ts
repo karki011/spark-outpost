@@ -31,7 +31,7 @@ import {
   type SpeechResult,
   type SpeechState,
 } from './speech-machine.ts';
-import { pilotCorrection, pilotInstruction, usePilot } from './use-pilot.ts';
+import { pilotCorrection, pilotInstruction, usePilot, wakeTranscript } from './use-pilot.ts';
 import type { SpeechSeed, SpeechSeeds } from './speech-seed.tsx';
 
 const CHAT_LIMIT = 200;
@@ -403,7 +403,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
       case 'wake': {
         const { state: now, lists: current } = latest.current;
         if (event.meetingId || now.listen || !event.text.trim()) return;
-        let transcript = event.text;
+        let transcript = wakeTranscript(event.text);
         if (pilot.active || pilot.draft) {
           const content = pilotCorrection(event.text);
           if (content === null) return;

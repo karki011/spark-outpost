@@ -37,7 +37,7 @@ function readNative(path: string, request: object, signal: AbortSignal) {
     child.stdin?.end(JSON.stringify(request) + '\n');
   });
 }
-async function enabled(options: Options, signal: AbortSignal) {
+export async function macControlEnabled(options: Options, signal: AbortSignal) {
   const response = await fetch(options.origin + '/api/setup', {
     headers: { [API_TOKEN_HEADER]: options.apiToken },
     redirect: 'error',
@@ -61,7 +61,7 @@ export function createScreen(
   options: Options,
   pids: () => Set<number>,
   native = readNative,
-  allowed = enabled,
+  allowed = macControlEnabled,
 ) {
   let state: RequestState | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;

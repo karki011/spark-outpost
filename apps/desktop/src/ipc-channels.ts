@@ -133,6 +133,7 @@ export const IPC = {
   macControlIndicator: 'mac-control:indicator',
   macControlIndicatorChanged: 'mac-control:indicator-changed',
   voiceScreen: 'voice:screen',
+  voicePilotSearch: 'voice:pilot-search',
   voiceEnroll: 'voice:enroll',
   voiceVision: 'voice:vision',
   voiceStatus: 'voice:status',

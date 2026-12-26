@@ -53,7 +53,8 @@ function useCheer(thinking: boolean, latest: string | null): string | null {
 
 export function AskSpark({ compact, voice, focusDelay, session, links }: AskSparkProps) {
   const queryClient = useQueryClient();
-  const assistant = useAssistant();
+  const { focusAsk, speakAnswers, pilot } = useSpeechSeeds();
+  const assistant = useAssistant(!pilot?.search);
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
@@ -107,7 +108,6 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
     },
   });
 
-  const { focusAsk, speakAnswers } = useSpeechSeeds();
   const [request, setRequest] = useState<SpokenRequest | null>(null);
   const submit = () => {
     const question = text.trim();

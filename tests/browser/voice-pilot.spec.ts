@@ -252,3 +252,72 @@ for (const { jev, jevRouting } of [
       ]);
   });
 }
+
+for (const browser of ['Chrome', 'Safari']) {
+  test(`Pilot confirms the exact YouTube search in ${browser} on this Mac only`, async ({
+    page,
+  }) => {
+    await resetTestDatabase({ onboarded: true });
+    const db = openTestDb();
+    try {
+      await db.query('UPDATE profiles SET mac_control = true');
+    } finally {
+      await db.end();
+    }
+    const searchFailure = browser === 'Safari';
+    await installFakeVoice(page, { searchFailure, jevRouting: true });
+    const writes: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && /spark-assistant|messages|queue/.test(r.url()))
+        writes.push(r.url());
+    });
+    await page.goto('/island');
+    const island = page.getByRole('region', { name: 'Spark Island' });
+    await expect(island).toBeVisible();
+    const content = `open ${browser}, go to YouTube, and search for best Nepali songs.`;
+    const wake = () =>
+      emitVoice(page, {
+        kind: 'wake',
+        text: browser === 'Chrome' ? content : `Pilot mode, ${content}`,
+        handsFree: true,
+      });
+    const calls = async () => (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch');
+    await wake();
+    await island.getByRole('button', { name: 'Show Pilot request' }).click();
+    await expect(island.getByText(`Search YouTube in ${browser}?`)).toBeVisible();
+    await expect(island.getByText('best Nepali songs', { exact: true })).toBeVisible();
+    await emitVoice(page, { kind: 'wake', text: 'yes', handsFree: true });
+    const button = island.getByRole('button', { name: 'Search YouTube' });
+    await expect(button).toBeVisible();
+    await expect(island.getByRole('button', { name: 'Start Pilot' })).toHaveCount(0);
+    expect(await calls()).toEqual([]);
+    await button.click();
+    await expect(
+      island.getByText(
+        searchFailure ? 'Check Safari before trying again.' : 'Opened a YouTube search.',
+      ),
+    ).toBeVisible();
+    await expect(button).toHaveCount(0);
+    expect(await calls()).toEqual([{ op: 'pilotSearch', args: [content] }]);
+    expect(writes).toEqual([]);
+  });
+}
+
+test('Dismissing a local YouTube request clears the pending browser action', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page);
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  await emitVoice(page, {
+    kind: 'wake',
+    text: 'Open Chrome, search YouTube for best Nepali songs.',
+    handsFree: true,
+  });
+  await island.getByRole('button', { name: 'Show Pilot request' }).click();
+  await island.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(island.getByRole('button', { name: 'Dismiss' })).toHaveCount(0);
+  expect(
+    (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch' || c.op === 'dismissSearch'),
+  ).toEqual([{ op: 'dismissSearch', args: [] }]);
+});

@@ -126,8 +126,8 @@ export function createMacControl(options: MacControlOptions): MacControl {
     refused: macAppRefusal(app, options.sparkPids()),
   });
 
-  const listApps = async (signal: AbortSignal) =>
-    (await helper.call({ op: 'apps' }, signal)).apps.map(toApp);
+  const listApps = async (signal: AbortSignal, lookup?: { pid: number } | { matching: string }) =>
+    (await helper.call({ op: 'apps', ...lookup }, signal)).apps.map(toApp);
 
   const tookOver = (status: MacStatus): boolean => {
     if (!controlled || lastActionAt === null) return false;
@@ -186,7 +186,7 @@ export function createMacControl(options: MacControlOptions): MacControl {
   };
 
   const allowedApp = async (pid: number, signal: AbortSignal): Promise<MacApp> => {
-    const app = (await listApps(signal)).find((candidate) => candidate.pid === pid);
+    const app = (await listApps(signal, { pid })).find((candidate) => candidate.pid === pid);
     if (!app) throw opError('no_app', 'That app is no longer running. Call spark_mac_apps again.');
     if (app.refused) throw opError('refused', macRefusalLine(app.refused, app.name));
     return app;
@@ -205,7 +205,9 @@ export function createMacControl(options: MacControlOptions): MacControl {
     request: Extract<MacHostRequest, { op: 'resolve' }>,
     signal: AbortSignal,
   ) => {
-    const found = (await listApps(signal)).find((app) => sameApp(app, request.app));
+    const found = (await listApps(signal, { matching: request.app.trim() })).find((app) =>
+      sameApp(app, request.app),
+    );
     if (found) return { app: found };
     const named = refusedAppName(request.app);
     if (named) return { app: { ...closedApp(request.app), bundleId: null, refused: named } };

@@ -114,7 +114,9 @@ final class FakeSystem: SystemSource {
     func status() -> SessionStatus {
         SessionStatus(trusted: trusted, locked: false, secureInput: false, idleSeconds: 3, frontmostPid: nil)
     }
-    func runningApps() -> [RunningApp] { apps }
+    func runningApps(matching lookup: AppLookup?) -> [RunningApp] {
+        apps.filter { lookup?.matches(pid: $0.pid, name: $0.name, bundleId: $0.bundleId) ?? true }
+    }
     func isRunning(pid: Int32) -> Bool { running.contains(pid) }
     func open(bundleId: String) -> Int32? { openedPid }
     func postKey(_ key: KeyCode, toPid pid: Int32) { postedKeys.append((key, pid)) }

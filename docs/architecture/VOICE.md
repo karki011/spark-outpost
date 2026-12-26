@@ -16,6 +16,8 @@ For a spoken Ask request the Island matches the message ID to a top-level run an
 
 [Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
 
+For “Hey Spark, open Chrome, go to YouTube and search for best Nepali songs,” the [local YouTube search](BROWSER.md#voice-pilot) card takes the place of Start Pilot. It also accepts Safari and an explicit “Pilot mode” prefix. This path skips the provider, Jev and the worker queue. Only a local click sends the search to the browser.
+
 With Jev connected and Voice on, **Settings → Voice → Route Pilot requests with Jev** lets the user opt in on this Mac. The switch defaults off. The Island discloses the extra service on the draft. Only **Start Pilot** can submit the request with `jevRouting: true`, allowing Spark to send redacted request text to TypeSafe for classification. The microphone audio, screen contents and app output stay out of the routing call. A disconnected advisor uses local routing. App and action approvals still apply.
 
 ### Wake detector comparison on Apple M4

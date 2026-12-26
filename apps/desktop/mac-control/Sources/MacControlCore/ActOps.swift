@@ -4,7 +4,7 @@ extension Engine {
         let status = system.status()
         guard !status.locked, !status.secureInput, !text.isEmpty, text.utf16.count <= 2000,
               ["com.apple.TextEdit", "com.apple.Stickies"].contains(bundleId),
-              let app = system.runningApps().first(where: { $0.pid == pid }),
+              let app = system.runningApps(matching: .pid(pid)).first(where: { $0.pid == pid }),
               app.bundleId == bundleId, app.signature.valid, app.signature.apple,
               expect.role == "AXTextArea", !expect.isSecure,
               let window = record.placement.window, !windowTitle.isEmpty,

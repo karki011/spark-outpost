@@ -84,7 +84,12 @@ export const macDraftSchema = z.object({
 export const macHelperRequestSchema = z.discriminatedUnion('op', [
   z.object({ id: z.string(), op: z.literal('status') }),
   z.object({ id: z.string(), op: z.literal('prompt') }),
-  z.object({ id: z.string(), op: z.literal('apps') }),
+  z.object({
+    id: z.string(),
+    op: z.literal('apps'),
+    pid: pid.optional(),
+    matching: z.string().min(1).max(200).optional(),
+  }),
   z.object({
     id: z.string(),
     op: z.literal('read'),

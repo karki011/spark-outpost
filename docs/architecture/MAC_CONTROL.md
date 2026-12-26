@@ -152,6 +152,7 @@ A `spark/mac` entry per call: tool, run, app and bundle id, window title (redact
 
 How Phase 1 settles what the design left open:
 
+- **App lookup.** Resolving an app by name or bundle ID and checking a PID use the helper’s filtered `apps` request. It checks signatures only for matches and skips Accessibility window enumeration. Each call looks up the app again. A full app listing still includes windows when Accessibility is granted.
 - **Cards.** `mac_use_app` (**Let the agent use <App> in this chat?**, every mode, remembered per chat by bundle id; reading counts), `mac_act` (the mode's card when the mode asks, remembered per chat and app), `mac_press` (**Press <what> in <App>?**, every mode, every time, never remembered; it waits the full approval timeout). A session with no turn to show a card on refuses instead.
 - **One app per chat.** An app another `mac_use_app` card in the chat allowed, or still waits on, makes a second app a plain refusal.
 - **Keys.** `key` takes only `space`, `return` and `enter`, on the focused element: Spark reads it first and classifies it like a press (a focused Buy is refused, a focused Send asks); Return and Enter always ask; Space on a secure field is refused. The helper presses with AXPress where it can; Return and Enter otherwise post the key to the app's process.

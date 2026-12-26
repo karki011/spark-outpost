@@ -185,6 +185,13 @@ import Testing
         guard case .apps(let trustedApps) = try scene.engine.handle(.apps) else { throw OpError(.invalid, "apps") }
         #expect(trustedApps.first?.windows == [WindowInfo(index: 0, title: "Inbox")])
         #expect(trustedApps.first?.app.name == "com.apple.Notes")
+        for lookup in [AppLookup.pid(Scene.pid), .named("com.apple.notes")] {
+            guard case .apps(let matches) = try scene.engine.handle(.lookup(lookup)) else { throw OpError(.invalid, "lookup") }
+            #expect(matches.map(\.app) == scene.system.apps)
+            #expect(matches.first?.windows == [])
+        }
+        guard case .apps(let missing) = try scene.engine.handle(.lookup(.pid(Scene.pid + 1))) else { throw OpError(.invalid, "lookup") }
+        #expect(missing.isEmpty)
         scene.system.trusted = false
         guard case .apps(let untrustedApps) = try scene.engine.handle(.apps) else { throw OpError(.invalid, "apps") }
         #expect(untrustedApps.first?.windows == [])

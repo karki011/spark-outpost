@@ -241,6 +241,10 @@ describe('Mac control in the shell', () => {
     expect((await failure(control.run(read(701), signal))).code).toBe('refused');
     expect((await failure(control.run(read(702), signal))).message).toContain('code signature');
     expect(helper.calls.some((call) => call.op === 'read')).toBe(false);
+    expect(helper.calls.filter(({ op }) => op === 'apps')).toEqual([
+      { op: 'apps', pid: 701 },
+      { op: 'apps', pid: 702 },
+    ]);
   });
 
   it('refuses to open a refused app before launching it', async () => {
@@ -311,7 +315,7 @@ describe('Mac control in the shell', () => {
   });
 
   it('resolves an app by name or bundle id, and a bundle id that is not running', async () => {
-    const { control } = setup();
+    const { control, helper } = setup();
     const byName = (await control.run(
       { op: 'resolve', chatId: CHAT, runId: RUN, app: 'calculator' },
       signal,
@@ -319,6 +323,7 @@ describe('Mac control in the shell', () => {
       app: { pid: number };
     };
     expect(byName.app.pid).toBe(700);
+    expect(helper.calls).toEqual([{ op: 'apps', matching: 'calculator' }]);
     const closed = (await control.run(
       { op: 'resolve', chatId: CHAT, runId: RUN, app: 'com.apple.Preview' },
       signal,

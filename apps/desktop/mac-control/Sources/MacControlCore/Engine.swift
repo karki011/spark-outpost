@@ -22,6 +22,8 @@ public final class Engine<System: SystemSource, Source: AXSource> {
             return .trusted(system.promptForTrust())
         case .apps:
             return .apps(listApps())
+        case .lookup(let lookup):
+            return .apps(listApps(matching: lookup))
         case .open(let bundleId):
             return .pid(try open(bundleId: bundleId))
         default:
@@ -54,18 +56,18 @@ public final class Engine<System: SystemSource, Source: AXSource> {
         case .scroll(let pid, let ref, let direction):
             try scroll(pid: pid, ref: ref, direction: direction)
             return .done
-        case .status, .prompt, .apps, .open:
+        case .status, .prompt, .apps, .lookup, .open:
             throw OpError(.invalid, "unexpected op")
         }
     }
 
-    private func listApps() -> [AppEntry] {
-        let trusted = system.isTrusted()
-        return system.runningApps()
+    private func listApps(matching lookup: AppLookup? = nil) -> [AppEntry] {
+        let includeWindows = lookup == nil && system.isTrusted()
+        return system.runningApps(matching: lookup)
             .filter { $0.pid > 0 }
             .prefix(Limits.apps)
             .map { app in
-                AppEntry(app: app, windows: trusted ? windowList(pid: app.pid) : [])
+                AppEntry(app: app, windows: includeWindows ? windowList(pid: app.pid) : [])
             }
     }
 

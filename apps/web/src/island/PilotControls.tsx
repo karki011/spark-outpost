@@ -33,7 +33,60 @@ export function PilotControls({
   const provider = assistant.data?.runsOn?.provider;
   const jevRouting = pilot.jevEnabled && jevConnected(setup.data);
   if (concealed || compact) return null;
-  const { content, conversationId, runId, waiting, draft, stopping } = pilot;
+  const { content, conversationId, runId, waiting, draft, stopping, search } = pilot;
+  if (search) {
+    const { browser, query, pending, result, failed } = search;
+    const warning = pastedSecretKinds(content ?? '').length
+      ? 'Try again without any secrets.'
+      : !setup.data?.profile.macControl
+        ? 'Turn on Mac control in Settings to use Pilot.'
+        : null;
+    return (
+      <section key={search.id} className="isl-screen" aria-label="Pilot">
+        <strong role="status">
+          {draft
+            ? `Search YouTube in ${browser}?`
+            : pending
+              ? `Opening ${browser}…`
+              : 'Pilot report'}
+        </strong>
+        {draft && warning ? (
+          <span>{warning}</span>
+        ) : (
+          <>
+            <span>
+              <bdi>{query}</bdi>
+            </span>
+            {draft && (
+              <span>
+                YouTube will receive this search in your usual browser profile. Spark won’t read the
+                results or play a video.
+              </span>
+            )}
+            {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
+            {failed && <span role="alert">Check {browser} before trying again.</span>}
+          </>
+        )}
+        <div className="isl-screen-actions">
+          {draft && !warning && (
+            <button type="button" className="isl-btn primary" onClick={search.approve}>
+              Search YouTube
+            </button>
+          )}
+          <button
+            type="button"
+            className="isl-btn"
+            onClick={() => {
+              if (draft || pending) search.dismiss();
+              close();
+            }}
+          >
+            {draft ? 'Dismiss' : pending ? 'Cancel' : 'Back to Ask'}
+          </button>
+        </div>
+      </section>
+    );
+  }
   const reason = !content
     ? 'Say “Pilot mode” followed by the task.'
     : content.length > 4000

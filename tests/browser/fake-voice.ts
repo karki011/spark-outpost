@@ -5,6 +5,7 @@ export interface FakeVoiceOptions {
   speakAnswers?: boolean;
   jevRouting?: boolean;
   mic?: 'granted' | 'denied' | 'not_determined';
+  searchFailure?: boolean;
   listenError?: string;
   listenDelayMs?: number;
   language?: string;
@@ -122,6 +123,12 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
           setRestSize: () => undefined,
         },
         speech: {
+          pilotSearch: async (content: string | null) => {
+            if (content === null) return record('dismissSearch');
+            record('pilotSearch', content);
+            if (settings.searchFailure) throw new Error('Desktop disconnected');
+            return { ok: true, message: 'Opened a YouTube search.' };
+          },
           status: async () => status(),
           turnOn: async () => {
             record('turnOn');

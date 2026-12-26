@@ -6,7 +6,7 @@ order: 970
 summary: Let an agent read another Mac app and press its buttons and menus, and see what it never does.
 ---
 
-Let an agent read and use one Mac app per chat. About 2 minutes.
+Control Mac apps with approval. About 2 minutes.
 
 ## Turn it on
 
@@ -21,7 +21,7 @@ Your provider receives approved content. Paired devices cannot start Mac control
 
 First use, sends, deletes, submissions, publishing and Return or Enter always ask. Other presses follow [agent mode](agent-mode.md). Answer on Mac or by passkey on an [allowed device](answer-remotely.md).
 
-Spark refuses purchases, transfers, account creation, System Settings, password managers, external browsers and Spark itself. Use the [Browser pane](use-the-browser.md) for websites.
+Spark blocks agent control of external browsers, System Settings, password managers and Spark itself. It refuses purchases, transfers and account creation. Use the [Browser pane](use-the-browser.md) for websites.
 
 ## Use Pilot
 
@@ -32,6 +32,12 @@ With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Click 
 - Give a web address without query or fragment. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
 
 Say “Hey Spark, actually, check Clock instead.” Review the replacement and choose **Start Pilot** again. Grants expire. **Stop Pilot** or “Hey Spark, never mind” cancels without undoing completed actions.
+
+## Search YouTube by voice
+
+Say “Hey Spark, open Chrome, go to YouTube and search for best Nepali songs.” Safari works too.
+
+Click Scout. Verify the browser and query. Choose **Search YouTube** within 90 seconds or **Dismiss**. Your browser may save the search. Spark won’t play videos.
 
 ## Take over
 

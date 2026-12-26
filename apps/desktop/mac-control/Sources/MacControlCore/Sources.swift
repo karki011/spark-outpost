@@ -65,7 +65,7 @@ public protocol SystemSource {
     func isTrusted() -> Bool
     func promptForTrust() -> Bool
     func status() -> SessionStatus
-    func runningApps() -> [RunningApp]
+    func runningApps(matching: AppLookup?) -> [RunningApp]
     func isRunning(pid: Int32) -> Bool
     func open(bundleId: String) -> Int32?
     func postKey(_ key: KeyCode, toPid pid: Int32)

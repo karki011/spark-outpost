@@ -1,34 +1,23 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isTerminalRunStatus, type PilotRequest } from '@spark-outpost/contracts';
+import {
+  isTerminalRunStatus,
+  parsePilotSearch,
+  pilotCorrection,
+  type PilotRequest,
+} from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { api } from '../api/client.ts';
 import { useAssistantChat } from '../ask/use-ask.ts';
 import { islandKeys } from '../island/island-api.ts';
+import { desktopSpeech } from './speech-bridge.ts';
 
-export function pilotInstruction(text: string): string | null {
-  const match =
-    /^(?:(?:hey\s+)?spark[,.:!]?\s+)?(?:please\s+)?pilot\s+mode(?=$|[\s,.:!?-])[\s,.:!?-]*/i.exec(
-      text.trim(),
-    );
-  return match ? text.trim().slice(match[0].length) : null;
-}
+export { pilotCorrection, pilotInstruction } from '@spark-outpost/contracts';
 
-export function pilotCorrection(text: string): string | null {
-  const spoken = text.trim().replace(/^(?:hey\s+)?spark[,.:!]?\s+/i, '');
-  if (/^(?:never\s*mind|cancel that|stop pilot|forget it|stop|cancel|wait)[.!?]*$/i.test(spoken))
-    return '';
-  const task = pilotInstruction(spoken);
-  if (task !== null) return task || null;
-  const change =
-    /^(?:actually|instead|change of plans|scratch that|i changed my mind|no[, ]+instead|stop[, ]+instead)[\s,.:!?—-]+(.+)$/i.exec(
-      spoken,
-    );
-  if (!change) return null;
-  const next = change[1]!.trim();
-  if (/^(?:never\s*mind|stop|cancel|cancel that|forget it)[.!?]*$/i.test(next)) return '';
-  return pilotInstruction(next) ?? next;
+export function wakeTranscript(text: string) {
+  const request = pilotCorrection(text);
+  return request && parsePilotSearch(request) ? `Pilot mode, ${request}` : text;
 }
 
 export type PilotModel = ReturnType<typeof usePilot>;
@@ -40,6 +29,16 @@ export function usePilot(
 ) {
   const client = useQueryClient();
   const { id, detail } = useAssistantChat();
+  const submitted = useRef<string | null>(null);
+  const search = useMutation({
+    mutationFn: async (task: Pick<PilotRequest, 'id' | 'content'>) => {
+      const result = await desktopSpeech()?.pilotSearch?.(task.content);
+      if (!result) throw new Error('Search unavailable');
+      return result;
+    },
+    retry: false,
+    networkMode: 'always',
+  });
   const pending = useRef<string | null>(null);
   const [deferredStop, setDeferredStop] = useState(false);
   const stopRequest = useRef<string | null>(null);
@@ -75,6 +74,8 @@ export function usePilot(
   const conversationId = run ? id : start.data?.conversationId;
   const active = start.isPending || !!live || (!!runId && !run);
   const draft = !!request && !active && !run;
+  const target = draft ? parsePilotSearch(request.content) : null;
+  const searched = request && search.variables?.id === request.id;
   const replacing = active && !!request && !mine && run?.userMessageId !== request.id;
   const approvalId =
     live && detail?.approvals.find((a) => a.runId === live.id && a.status === 'pending')?.id;
@@ -91,7 +92,25 @@ export function usePilot(
   return {
     runId,
     conversationId,
-    draft,
+    draft: draft && !searched,
+    search: request &&
+      target && {
+        ...target,
+        id: request.id,
+        pending: searched && search.isPending,
+        result: searched ? search.data : undefined,
+        failed: searched && search.isError,
+        dismiss: () => {
+          void desktopSpeech()
+            ?.pilotSearch?.(null)
+            .catch(() => undefined);
+        },
+        approve: () => {
+          if (submitted.current === request.id || search.isPending) return;
+          submitted.current = request.id;
+          search.mutate(request);
+        },
+      },
     replacing,
     active,
     waiting,
@@ -113,7 +132,7 @@ export function usePilot(
         : undefined,
     jevEnabled,
     start: (jevRouting: boolean) => {
-      if (!draft || !request || pending.current) return;
+      if (!draft || !request || target || pending.current) return;
       pending.current = request.id;
       start.mutate({
         id: request.id,

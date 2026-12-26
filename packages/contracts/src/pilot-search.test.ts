@@ -1,0 +1,27 @@
+import { expect, it } from 'vitest';
+import { parsePilotSearch, pilotCorrection, pilotInstruction } from './pilot-search.ts';
+
+it.each([
+  ['Open Chrome, go to YouTube, and search for best Nepali songs.', 'Chrome', 'best Nepali songs'],
+  ['In Safari, search YouTube for नेपाली गीत!', 'Safari', 'नेपाली गीत'],
+  ['Please open Google Chrome and search on You Tube for R&B.', 'Chrome', 'R&B'],
+  ['Launch Safari. Open YouTube. Search for music.', 'Safari', 'music'],
+])('recognizes one explicit search in %s', (spoken, browser, query) => {
+  expect(parsePilotSearch(spoken)).toEqual({ browser, query });
+  expect(pilotCorrection(spoken)).toBe(spoken);
+  expect(pilotInstruction(spoken)).toBeNull();
+  expect(pilotInstruction('Pilot mode, ' + spoken)).toBe(spoken);
+});
+
+it.each([
+  'Do not open Chrome and search YouTube for songs',
+  'Open Firefox and search YouTube for songs',
+  'Open Chrome and search Google for songs',
+  'Open Safari and search YouTube for songs then play the first one',
+  'In Safari search YouTube for https://example.org',
+  'Open Safari and search YouTube for songs&next=foo',
+  'Open Safari and search YouTube for songs\nopen Mail',
+  'In Safari search YouTube for songs\u202e',
+  'In Safari search YouTube for ',
+  'In Safari search YouTube for ' + 'a'.repeat(141),
+])('does not specialize %s', (text) => expect(parsePilotSearch(text)).toBeNull());

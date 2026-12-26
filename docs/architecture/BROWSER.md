@@ -6,7 +6,9 @@ Spark is a moderator here too: it honours the agent's mode, keeps a few hard rai
 
 ## Voice Pilot
 
-A Pilot request uses the Work profile, including its site sign-ins, in a temporary pane keyed by the run ID. The pane stays offscreen. The user reviews each step on the Mac. Ending the request discards the pane and its tabs. Existing chats and Personal tabs are inaccessible.
+A spoken YouTube search naming Chrome or Safari has a separate local path. The Island shows the browser and exact search terms. Only its main frame can submit the matching request once within 90 seconds. The desktop verifies the browser signature and Mac control setting, then passes a fixed HTTPS YouTube results URL with one encoded query to macOS. This opens the regular browser profile. No agent gets a browser handle, page contents or search history. Launch success only confirms dispatch.
+
+A Pilot request using browser tools uses the Work profile, including its site sign-ins, in a temporary pane keyed by the run ID. The pane stays offscreen. The user reviews each step on the Mac. Ending the request discards the pane and its tabs. Existing chats and Personal tabs are inaccessible.
 
 Pilot offers only `spark_browser_open`, `spark_browser_read` and `spark_browser_act` when both desktop hosts and Mac control are available. An open requires an explicit HTTP(S) address without a query or fragment. Reads, clicks on named controls and scrolling require the returned tab ID. Opening and acting count toward the same ten actions as native control. The desktop checks ownership, the approved address and the click target again. Each approval covers one step, even on localhost and in automatic mode. No earlier site approval carries into Pilot, and a Pilot card never grants access to later turns. The ordinary chat rules below apply outside Pilot.
 

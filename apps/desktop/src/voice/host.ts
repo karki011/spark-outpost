@@ -1,4 +1,5 @@
-import { createScreen } from './screen.ts';
+import { createPilotSearch } from './pilot-search.ts';
+import { createScreen, macControlEnabled } from './screen.ts';
 import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
 import { createElevenLabs } from './eleven.ts';
 import { existsSync } from 'node:fs';
@@ -63,6 +64,7 @@ export interface VoiceHost {
 }
 
 const INVOKE = [
+  IPC.voicePilotSearch,
   IPC.voiceScreen,
   IPC.voiceEnroll,
   IPC.voiceVision,
@@ -156,6 +158,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const provider = createElevenLabs(options.userData, safeStorage, fetch);
   await provider.load();
   const wakeFile = allowFileInput ? process.env.SPARK_WAKE_FILE : undefined;
+  const search = createPilotSearch((signal) => macControlEnabled(options, signal));
   const voice = createVoice({
     voiceStorage: safeStorage,
     ...(wakeFile ? { wakeFile } : {}),
@@ -188,9 +191,16 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     takenBy: options.takenBy,
     sendTo: (owner, event: VoiceEvent) => {
       const target = webContents.fromId(owner);
+      if (target && target === options.island()) search.observe(event);
       if (target && !target.isDestroyed()) target.send(IPC.voiceEvent, event);
     },
-    sendIsland: (event) => options.island()?.send(IPC.voiceEvent, event),
+    sendIsland: (event) => {
+      const island = options.island();
+      if (!island || island.isDestroyed()) return;
+      if (event.kind === 'wake') watch(island);
+      search.observe(event);
+      island.send(IPC.voiceEvent, event);
+    },
     sendFocused: (event) => {
       const id = pressWindow(options.windows(), options.appActive(), (each) =>
         pressTargets.has(each),
@@ -230,6 +240,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     if (watched.has(sender)) return;
     watched.add(sender);
     const forget = () => {
+      if (sender === options.island()) search.clear();
       pressTargets.delete(sender.id);
       voice.dropOwner(sender.id);
     };
@@ -353,6 +364,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     () => new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)]),
   );
   function closeScreen() {
+    search.clear();
     screen.clear();
     options.island()?.send(IPC.voiceEvent, { kind: 'screenClosed' });
   }
@@ -388,6 +400,19 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       return localVisionStatus();
     }, Promise.resolve('unavailable')),
   );
+  ipcMain.handle(IPC.voicePilotSearch, (event, content: unknown) => {
+    const ready = () =>
+      process.platform === 'darwin' &&
+      event.sender === options.island() &&
+      !event.sender.isDestroyed() &&
+      event.senderFrame === event.sender.mainFrame &&
+      options.trusted(event) &&
+      !blocked() &&
+      !meetings.recording() &&
+      voice.currentSettings().enabled;
+    if (!ready()) return { ok: false, message: 'Search is unavailable.' };
+    return search.run(content, ready);
+  });
   ipcMain.handle(
     IPC.voiceScreen,
     guard(
@@ -437,7 +462,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   return {
     meetings,
     syncIsland: () => {
-      if (!options.island()) screen.clear();
+      if (!options.island()) {
+        screen.clear();
+        search.clear();
+      }
       voice.syncIsland();
     },
     shortcut: () => voice.shortcut(),

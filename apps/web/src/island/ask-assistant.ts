@@ -11,12 +11,12 @@ export const assistantQuery = queryOptions({
   staleTime: Infinity,
 });
 
-export function useAssistant() {
-  const id = useQuery(assistantQuery);
+export function useAssistant(enabled = true) {
+  const id = useQuery({ ...assistantQuery, enabled });
   const detail = useQuery({
     queryKey: queryKeys.conversation(id.data ?? 'none'),
     queryFn: () => api.getConversation(id.data!),
-    enabled: id.data !== undefined,
+    enabled: enabled && id.data !== undefined,
   });
   return { id: id.data ?? null, error: id.error, detail: detail.data };
 }
