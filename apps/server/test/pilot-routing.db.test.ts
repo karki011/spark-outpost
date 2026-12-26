@@ -304,3 +304,15 @@ it('revokes the approved window on the server through End Pilot', async () => {
   expect(refused.status).toBe(409);
   expect(refused.body.error).toContain('follow-ups ended');
 });
+
+it('keeps a late start revoked after repeated End requests and accepts a fresh ID', async () => {
+  const api = localClient(
+    createApp({ ...testAppOptions(mac.t, { fixedRunProvider: null }), pilotMac: true }),
+  );
+  const path = '/api/spark-assistant/pilot';
+  const id = randomUUID();
+  for (let i = 0; i < 2; i++) expect((await api.send('delete', path + '/' + id)).status).toBe(200);
+  const request = { id, content: 'Open Calculator', followUp: 'ready' };
+  expect((await api.send('post', path, request)).status).toBe(409);
+  expect((await api.send('post', path, { ...request, id: randomUUID() })).status).toBe(200);
+});

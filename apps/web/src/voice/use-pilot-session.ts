@@ -10,11 +10,11 @@ import {
 
 import { assistantApi } from '../api/assistant.ts';
 
-function revoke(id: string) {
-  void assistantApi
-    .endPilot(id)
-    .catch(() => assistantApi.endPilot(id))
-    .catch(() => undefined);
+function revoke(id: string, delay = 500) {
+  void assistantApi.endPilot(id).catch(() => {
+    if (delay <= 16000) setTimeout(() => revoke(id, delay * 2), delay);
+    else console.warn('Could not confirm End Pilot. The original deadline still applies.');
+  });
 }
 
 interface Session {

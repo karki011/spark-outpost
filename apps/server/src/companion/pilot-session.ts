@@ -38,8 +38,15 @@ export async function pilotSession(
         ? 'Choose a supported single-app request to keep Pilot ready.'
         : 'Pilot follow-ups ended. Review the request and start Pilot again.',
     );
-  if (request.followUp === 'ready')
+  if (request.followUp === 'ready') {
+    const stopped = await db.query(
+      `SELECT 1 FROM pilot_early_ends e JOIN conversations c ON e.workspace_id=c.workspace_id
+       WHERE c.id=$1 AND e.session_id=$2 AND e.expires_at>now()`,
+      [conversationId, request.id],
+    );
+    if (stopped.rowCount) return ended();
     return { pilotReadyUntil: Date.now() + PILOT_READY_MS, pilotSessionId: request.id };
+  }
   if (route.intent !== 'read_app' || pilotReadApp(request.content) !== app) return ended();
   const { rows } = await db.query<{ until_ms: unknown; session_id: string | null }>(
     `SELECT r.route->'pilotReadyUntil' AS until_ms, r.route->>'pilotSessionId' AS session_id
@@ -68,12 +75,22 @@ export async function endPilotSession(db: Db, workspaceId: string, sessionId: st
   if (deviceOfRequest()) throw new AssistantUnavailableError('End Pilot on the Mac running Spark.');
   return withTransaction(db, async (client) => {
     await client.query('SELECT 1 FROM profiles WHERE workspace_id=$1 FOR UPDATE', [workspaceId]);
-    await client.query(
+    await client.query('DELETE FROM pilot_early_ends WHERE workspace_id=$1 AND expires_at<=now()', [
+      workspaceId,
+    ]);
+    const cleared = await client.query(
       `UPDATE runs r SET route=r.route - 'pilotReadyUntil' - 'pilotSessionId'
       FROM conversations c WHERE c.id=r.conversation_id AND c.workspace_id=$1
       AND r.voice_pilot AND r.route->>'pilotSessionId'=$2`,
       [workspaceId, sessionId],
     );
+    if (!cleared.rowCount)
+      await client.query(
+        `INSERT INTO pilot_early_ends(workspace_id,session_id)
+       SELECT $1::uuid,$2::uuid WHERE NOT EXISTS (SELECT 1 FROM messages WHERE id=$2)
+       ON CONFLICT DO NOTHING`,
+        [workspaceId, sessionId],
+      );
     return { ok: true };
   });
 }

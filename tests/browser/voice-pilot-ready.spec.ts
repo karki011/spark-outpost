@@ -86,7 +86,17 @@ for (const scenario of ['read', 'end', 'expiry', 'other app', 'decline']) {
         return;
       }
       await expect(ready).toBeVisible();
+      const requireStart = async () => {
+        await wake('Pilot mode, Read the display in Calculator');
+        await expect(island.getByRole('button', { name: 'Start Pilot' })).toBeVisible();
+        expect(requests).toHaveLength(1);
+      };
       if (scenario === 'end') {
+        let attempts = 0;
+        await page.route('**/api/spark-assistant/pilot/*', async (route) => {
+          if (++attempts <= 2) await route.abort();
+          else await route.continue();
+        });
         await island.getByRole('button', { name: 'End Pilot' }).click();
         await expect
           .poll(
@@ -99,11 +109,13 @@ for (const scenario of ['read', 'end', 'expiry', 'other app', 'decline']) {
           )
           .toBeNull();
         await expect(ready).toHaveCount(0);
+        await requireStart();
         return;
       }
       if (scenario === 'expiry') {
         await page.clock.fastForward(91000);
         await expect(ready).toHaveCount(0);
+        await requireStart();
         return;
       }
       if (scenario === 'other app') {
