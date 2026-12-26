@@ -230,8 +230,9 @@ export async function applySessionSettings(
     );
   }
 
+  const model = settings.model ?? (resumed ? null : offeredDefault(live.options()));
   const wishes: ConfigWish[] = [
-    { category: 'model', value: settings.model, label: settings.modelLabel },
+    { category: 'model', value: model, label: settings.modelLabel },
     { category: 'thought_level', value: settings.effort },
   ];
   for (const wish of wishes) {
@@ -347,6 +348,13 @@ async function resolvedByAgent(
   } catch {
     return false;
   }
+}
+
+function offeredDefault(options: readonly acp.SessionConfigOption[]): string | null {
+  const option = findOption(options, 'model');
+  if (!option || option.id === LEGACY_MODEL_OPTION) return null;
+  const offered = choices(option).some((choice) => choice.value === AGENT_DEFAULT_MODEL);
+  return offered ? AGENT_DEFAULT_MODEL : null;
 }
 
 function reasserted(options: readonly acp.SessionConfigOption[], wish: ConfigWish): boolean {

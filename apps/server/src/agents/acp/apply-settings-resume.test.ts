@@ -99,4 +99,35 @@ describe('the model a resumed session runs on', () => {
     );
     expect(sets).toEqual([{ configId: 'model', value: 'default' }]);
   });
+
+  it('is set to Default on a new session when the chat has no model yet', async () => {
+    const { ctx, session, sets } = claudeSession({ model: 'default', effort: 'medium' });
+    const applied = await applySessionSettings(
+      ctx,
+      session,
+      definition,
+      { ...sonnet, model: null, modelLabel: null },
+      { wanted: 'default' },
+    );
+    expect(sets).toEqual([{ configId: 'model', value: 'default' }]);
+    expect(applied.current.model).toBe('default');
+  });
+
+  it('keeps the starting model on a new session when the agent offers no Default', async () => {
+    const { ctx, session, sets } = claudeSession({ model: 'sonnet', effort: 'medium' });
+    session.newSessionResponse.configOptions = session.newSessionResponse.configOptions.map(
+      (option) =>
+        option.id === 'model' && option.type === 'select'
+          ? { ...option, options: [{ value: 'sonnet', name: 'sonnet' }] }
+          : option,
+    );
+    await applySessionSettings(
+      ctx,
+      session,
+      definition,
+      { ...sonnet, model: null, modelLabel: null },
+      { wanted: 'default' },
+    );
+    expect(sets).toEqual([]);
+  });
 });
