@@ -1,3 +1,5 @@
+import { quickCommand } from './quick-command.ts';
+export { quickCommand } from './quick-command.ts';
 import { pastedSecretKinds } from './secrets.ts';
 
 export interface PilotSearch {
@@ -61,7 +63,13 @@ export function pilotCorrection(text: string): string | null {
   const spoken = text.trim().replace(/^(?:hey\s+)?spark[,.:!]?\s+/i, '');
   if (/^(?:never\s*mind|cancel that|stop pilot|forget it|stop|cancel|wait)[.!?]*$/i.test(spoken))
     return '';
-  if (pilotCloseTab(spoken) || parsePilotSearch(spoken) || pilotPosition(spoken)) return spoken;
+  if (
+    quickCommand(spoken) ||
+    pilotCloseTab(spoken) ||
+    parsePilotSearch(spoken) ||
+    pilotPosition(spoken)
+  )
+    return spoken;
   const task = pilotInstruction(spoken);
   if (task !== null) return task || null;
   const change =

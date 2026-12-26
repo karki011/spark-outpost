@@ -1,0 +1,170 @@
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
+import { expect, it, vi } from 'vitest';
+import { pilotCorrection, quickCommand } from '@spark-outpost/contracts';
+import { runQuickCommand } from './quick-command.ts';
+import { createPilotSearch } from './pilot-search.ts';
+
+it.each([
+  ['What’s my volume?', 'volume:read'],
+  ['set volume to 0%', 'volume:0'],
+  ['set volume to thirty percent', 'volume:30'],
+  ['set volume to forty-five percent', 'volume:45'],
+  ['Please set the volume to 100 percent.', 'volume:100'],
+  ['Turn up the volume', 'volume:up'],
+  ['lower my volume', 'volume:down'],
+  ['mute my Mac', 'volume:mute'],
+  ['unmute speakers', 'volume:unmute'],
+  ['pause music', 'music:pause'],
+  ['resume Apple Music', 'music:resume'],
+  ['next song', 'music:next'],
+  ['play the previous track', 'music:previous'],
+  ['minimize this window', 'window:minimize'],
+  ['move this window to the left', 'window:left'],
+  ['move the current window right', 'window:right'],
+  ['move my window to the other screen', 'window:next'],
+  ['center this window', 'window:center'],
+])('maps an exact voice request %s to a fixed action', (text, action) => {
+  expect(pilotCorrection('Spark, ' + text)).toBe(text);
+  expect(quickCommand(text)).toBe(action);
+});
+
+it.each([
+  'mute',
+  'unmute my mic',
+  'volume 101%',
+  'set volume to -1',
+  'volume 3.5%',
+  'pause music\nplay music',
+  'mute my Mac and open Finder',
+  'close this window',
+  'move all windows left',
+  'tell me how to minimize this window',
+  'play the second one',
+])('rejects %s', (text) => {
+  expect(quickCommand(text)).toBeNull();
+});
+
+const text = 'volume up';
+const wake = { kind: 'wake', text, handsFree: true } as const;
+const ready = () => true;
+
+function fixture() {
+  const allowed = vi.fn(async () => true);
+  const action = vi.fn();
+  const pilot = createPilotSearch(
+    allowed,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    async (command, _signal, confirm) => {
+      if (!(await confirm())) return null;
+      action(command);
+      return 'Verified';
+    },
+  );
+  return { pilot, allowed, action };
+}
+
+it('consumes one exact observed wake or explicit Island Pilot request once', async () => {
+  const { pilot, action } = fixture();
+  const final = { kind: 'final', id: 'island', reason: 'silence', text } as const;
+  pilot.observe(final);
+  expect((await pilot.run(text, ready)).ok).toBe(false);
+  for (const event of [wake, { ...final, text: 'Pilot mode, ' + text }]) {
+    pilot.observe(event);
+    expect((await pilot.run('volume down', ready)).ok).toBe(false);
+    const attempt = pilot.run(text, ready);
+    expect((await pilot.run(text, ready)).ok).toBe(false);
+    expect(await attempt).toEqual({ ok: true, message: 'Verified' });
+  }
+  expect(action.mock.calls).toEqual([['volume:up'], ['volume:up']]);
+});
+
+it.each([
+  'cancel',
+  'timeout',
+  'conversation',
+  'meeting',
+  'revoked',
+  'locked',
+  'disabled',
+  'changed',
+])('does not operate after %s', async (reason) => {
+  vi.useFakeTimers();
+  const { pilot, allowed, action } = fixture();
+  try {
+    pilot.observe(wake);
+    if (reason === 'cancel') pilot.observe({ ...wake, text: 'stop' });
+    if (reason === 'timeout') vi.advanceTimersByTime(5100);
+    if (reason === 'conversation') pilot.observe({ ...wake, conversation: true });
+    if (reason === 'meeting') pilot.observe({ ...wake, meetingId: 'meeting' });
+    if (reason === 'revoked') allowed.mockResolvedValueOnce(true).mockResolvedValue(false);
+    if (reason === 'disabled') allowed.mockResolvedValue(false);
+    if (reason === 'changed')
+      allowed.mockImplementationOnce(async () => {
+        pilot.observe({ ...wake, text: 'volume down' });
+        return true;
+      });
+    expect((await pilot.run(text, () => reason !== 'locked')).ok).toBe(false);
+    expect(action).not.toHaveBeenCalled();
+  } finally {
+    pilot.clear();
+    vi.useRealTimers();
+  }
+});
+
+const spawn = vi.hoisted(() => vi.fn());
+vi.mock('node:child_process', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  spawn,
+}));
+const app = {
+  pid: 1,
+  bundleId: 'com.apple.TextEdit',
+  name: 'TextEdit',
+  signature: { valid: true, apple: true },
+};
+
+it.each([
+  ['window:left', app, true, true],
+  ['window:left', app, false, false],
+  ['window:left', { ...app, pid: 3 }, true, false],
+  ['window:left', { ...app, signature: { valid: false } }, true, false],
+  ['window:left', { ...app, bundleId: 'com.apple.systempreferences' }, true, false],
+  ['music:pause', app, true, false],
+  ['music:pause', { ...app, bundleId: 'com.apple.Music' }, true, true],
+  ['volume:up', 'volume', true, true],
+  ['volume:up', app, true, false],
+])(
+  'only confirms %s with an eligible target and fresh permission',
+  async (command, target, allowed, success) => {
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const written: string[] = [];
+    const kill = vi.fn();
+    spawn.mockReturnValueOnce(Object.assign(new EventEmitter(), { stdin, stdout, kill }));
+    stdin.on('data', (data: Buffer) => {
+      const line = data.toString().trim();
+      written.push(line);
+      stdout.write(
+        (line === 'confirm'
+          ? 'Done'
+          : typeof target === 'string'
+            ? target
+            : JSON.stringify(target)) + '\n',
+      );
+    });
+    const result = await runQuickCommand(
+      '/helper',
+      () => new Set([3]),
+      command,
+      new AbortController().signal,
+      async () => allowed,
+    );
+    expect(written).toEqual(success ? [command, 'confirm'] : [command]);
+    expect(result).toBe(success ? 'Done' : null);
+    expect(kill).toHaveBeenCalledOnce();
+  },
+);

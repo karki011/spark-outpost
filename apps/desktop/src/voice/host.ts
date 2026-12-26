@@ -117,6 +117,7 @@ function patchFrom(value: unknown): SettingsPatch | null {
     'localVision',
     'wakeWord',
     'handsFree',
+    'conversation',
     'meetingWake',
     'jevRouting',
     'elevenLabs',
@@ -162,8 +163,11 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const provider = createElevenLabs(options.userData, safeStorage, fetch);
   await provider.load();
   const wakeFile = allowFileInput ? process.env.SPARK_WAKE_FILE : undefined;
-  const search = createLocalPilotSearch(options.macPath, (signal) =>
-    macControlEnabled(options, signal),
+  const pids = () => new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)]);
+  const search = createLocalPilotSearch(
+    options.macPath,
+    (signal) => macControlEnabled(options, signal),
+    pids,
   );
   const voice = createVoice({
     voiceStorage: safeStorage,
@@ -366,10 +370,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   );
 
   let download: AbortController | undefined;
-  const screen = createScreen(
-    options,
-    () => new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)]),
-  );
+  const screen = createScreen(options, pids);
   function closeScreen(keepSearch = false) {
     if (!keepSearch) search.clear();
     screen.clear();
@@ -420,12 +421,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       !blocked() &&
       !meetings.recording() &&
       voice.currentSettings().enabled;
-    if (!ready()) return { ok: false, message: 'Browser action is unavailable.' };
+    if (!ready()) return { ok: false, message: 'Local action is unavailable.' };
     if (content && typeof content === 'object' && 'preview' in content)
       return typeof content.preview === 'string' ? search.context(content.preview) : null;
     return search.run(content, ready).then((result) => {
       if (result.ok && typeof content === 'string' && parsePilotSearch(content) && ready())
-        voice.follow();
+        voice.follow(false);
       return result;
     });
   });

@@ -4,6 +4,11 @@ import MacControlCore
 
 AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), RealAXSource.messagingTimeout)
 
+if CommandLine.arguments.dropFirst().first == "--quick-command" {
+    runQuickCommand()
+    exit(0)
+}
+
 if CommandLine.arguments.dropFirst().first == "--close-tab" {
     runCloseTab()
     exit(0)

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
   parsePilotSearch,
+  quickCommand,
   pilotCloseTab,
   pilotCorrection,
   pilotPosition,
@@ -10,12 +11,14 @@ import {
   type VoiceEvent,
 } from '@spark-outpost/contracts';
 
+import { runQuickCommand } from './quick-command.ts';
 import { inspectTab } from './close-tab.ts';
 import { selectVideo } from './youtube.ts';
 
 export function createLocalPilotSearch(
   path: string,
   allowed: (signal: AbortSignal) => Promise<boolean>,
+  pids: () => Set<number>,
 ) {
   return createPilotSearch(
     allowed,
@@ -23,6 +26,7 @@ export function createLocalPilotSearch(
     launch,
     (query, index, signal) => selectVideo(path, query, index, signal),
     (browser, signal) => inspectTab(path, browser, signal),
+    (command, signal, confirm) => runQuickCommand(path, pids, command, signal, confirm),
   );
 }
 
@@ -55,7 +59,13 @@ export function createPilotSearch(
   open = launch,
   select?: (search: PilotSearch, position: number, signal: AbortSignal) => Promise<string | null>,
   inspect?: (browser: string, signal: AbortSignal) => ReturnType<typeof inspectTab>,
+  executeQuick?: (
+    command: string,
+    signal: AbortSignal,
+    confirm: () => Promise<boolean>,
+  ) => Promise<string | null>,
 ) {
+  let quick: string | null = null;
   let closing: string | null = null;
   let pending: PilotSearch | null = null;
   let recent: { search: PilotSearch; until: number } | null = null;
@@ -66,6 +76,7 @@ export function createPilotSearch(
     if (!keep) recent = null;
 
     closing = null;
+    quick = null;
     position = null;
     clearTimeout(timer);
     pending = null;
@@ -76,7 +87,7 @@ export function createPilotSearch(
     if (event.kind === 'wakeStop' || event.kind === 'press' || event.kind === 'speakerRejected')
       clear();
     if (event.kind !== 'wake' && event.kind !== 'final') return;
-    if (event.kind === 'wake' && event.meetingId) return clear();
+    if (event.kind === 'wake' && (event.meetingId || event.conversation)) return clear();
     const content =
       event.kind === 'wake' ? pilotCorrection(event.text) : pilotInstruction(event.text);
     if (event.kind === 'wake' && content === null) {
@@ -86,7 +97,8 @@ export function createPilotSearch(
     const ordinal = content ? pilotPosition(content) : null;
     clear(!!ordinal);
     closing = content && inspect ? pilotCloseTab(content) : null;
-    if (closing) {
+    quick = content && executeQuick ? quickCommand(content) : null;
+    if (closing || quick) {
       timer = setTimeout(clear, 5000);
       return;
     }
@@ -102,6 +114,31 @@ export function createPilotSearch(
   }
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
+    if (quick && executeQuick && typeof content === 'string' && quickCommand(content) === quick) {
+      const command = quick;
+      quick = null;
+      controller = new AbortController();
+      const { signal } = controller;
+      const confirm = async () =>
+        !signal.aborted && ready() && (await allowed(signal)) && !signal.aborted && ready();
+      const failed = {
+        ok: false,
+        message: command.startsWith('music:')
+          ? 'Check Mac control and open Music with English controls.'
+          : command.startsWith('window:')
+            ? 'Check Mac control and focus a supported window.'
+            : 'Check Mac control and your audio output.',
+      };
+      try {
+        if (!(await confirm())) return failed;
+        const message = await executeQuick(command, signal, confirm);
+        return message && !signal.aborted ? { ok: true, message } : failed;
+      } catch {
+        return failed;
+      } finally {
+        if (!signal.aborted) clear();
+      }
+    }
     if (closing && inspect && typeof content === 'string' && pilotCloseTab(content) === closing) {
       clearTimeout(timer);
       const browser = closing;
@@ -143,7 +180,7 @@ export function createPilotSearch(
       : typeof content === 'string'
         ? parsePilotSearch(content)
         : null;
-    const expired = { ok: false, message: 'Ask again to start a new browser action.' };
+    const expired = { ok: false, message: 'Ask again to start a new local action.' };
     if (
       !search ||
       ordinal !== position ||
