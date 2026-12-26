@@ -138,11 +138,13 @@ describe('the wait before the first agent output', () => {
 
   it('does not call a turn that already replied Starting while its events are still loading', () => {
     const loading = initialRunProjection;
-    expect(awaitsReply(loading, { steps: 0, text: '' })).toBe(true);
-    expect(awaitsReply(loading, { steps: 2, text: '' })).toBe(false);
-    expect(awaitsReply(loading, { steps: 0, text: 'Hello.' })).toBe(false);
-    expect(awaitsReply(replay([started]), { steps: 2, text: '' })).toBe(true);
-    expect(awaitsReply(replay([started, text]), { steps: 0, text: '' })).toBe(false);
+    const none = { steps: 0, text: '', todo: false };
+    expect(awaitsReply(loading, none)).toBe(true);
+    expect(awaitsReply(loading, { ...none, steps: 2 })).toBe(false);
+    expect(awaitsReply(loading, { ...none, text: 'Hello.' })).toBe(false);
+    expect(awaitsReply(loading, { ...none, todo: true })).toBe(false);
+    expect(awaitsReply(replay([started]), { ...none, steps: 2 })).toBe(true);
+    expect(awaitsReply(replay([started, text]), none)).toBe(false);
   });
 
   it('ends the wait when the first agent output is a plan or a to-do list', () => {
@@ -163,6 +165,9 @@ describe('the wait before the first agent output', () => {
     }
     expect(replay([...waiting, activity('todo', { subagentRunId: 's' })]).replied).toBe(false);
     expect(replay([...waiting, activity('orchestration')]).replied).toBe(false);
+    const early = replay([started, activity('todo'), promptSent('Claude', 5)]);
+    expect(early).toMatchObject({ prompt: { agent: 'Claude' }, replied: false });
+    expect(label(early)).toBe('Waiting for Claude');
   });
 
   it('ignores a malformed event and one from a sub-agent', () => {

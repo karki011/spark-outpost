@@ -48,7 +48,7 @@ function startsReply(event: RunEvent, prompted: boolean): boolean {
     case EventType.STEP_STARTED:
       return !event.subagentRunId && (prompted || stepKind(event.stepName) === 'think');
     case EventType.ACTIVITY_SNAPSHOT:
-      return !event.subagentRunId && REPLY_ACTIVITIES.has(event.activityType);
+      return prompted && !event.subagentRunId && REPLY_ACTIVITIES.has(event.activityType);
     case EventType.CUSTOM:
       return event.name === COMMAND_STARTED;
     default:
@@ -65,8 +65,8 @@ export function replyStartAfter(state: ReplyStart, event: RunEvent): ReplyStart 
 
 export function awaitsReply(
   stream: ReplyStart & { lastSeq: number },
-  shown: { steps: number; text: string },
+  shown: { steps: number; text: string; todo: boolean },
 ): boolean {
   if (stream.replied) return false;
-  return stream.lastSeq > 0 || (shown.steps === 0 && shown.text === '');
+  return stream.lastSeq > 0 || (shown.steps === 0 && shown.text === '' && !shown.todo);
 }

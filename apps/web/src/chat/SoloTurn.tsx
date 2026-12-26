@@ -207,7 +207,11 @@ export function SoloTurn({
     writing: stream.writing,
     repeating: stream.repeating,
     prompt: stream.prompt,
-    starting: awaitsReply(stream, { steps: steps.length, text }),
+    starting: awaitsReply(stream, {
+      steps: steps.length,
+      text,
+      todo: todo.length > 0,
+    }),
   });
   const stops = useLineStops(detail, run);
   const cardFocus = useWorkflowCardFocus();
