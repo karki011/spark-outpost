@@ -40,6 +40,8 @@ export interface ProbeOptions {
   signal?: AbortSignal;
   initialized?: (init: acp.InitializeResponse) => void;
   offered?: (options: acp.SessionConfigOption[]) => void;
+  opensSession?: boolean;
+  optionsWaitMs?: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
@@ -171,11 +173,13 @@ export async function probeCapabilities(
         const [report, facts] = await Promise.all([reading, catalog]);
         return facts ? { ...report, facts } : report;
       };
-      const unopened = reportWithoutSession(
-        await readSessionOptions(ctx, init, request),
-        fastOption,
-        shown,
-      );
+      const unopened = options.opensSession
+        ? null
+        : reportWithoutSession(
+            await readSessionOptions(ctx, init, request, options.optionsWaitMs),
+            fastOption,
+            shown,
+          );
       if (unopened) {
         options.offered?.(unopened.initial);
         return withFacts(withAccess(unopened.report, unopened.initial));

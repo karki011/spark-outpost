@@ -1,9 +1,20 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { agentEnvironment } from '../src/agents/acp/agent-env.ts';
+import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { SUBAGENT_SESSIONS_CAPABILITY } from '../src/agents/acp/subagent-stream.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
 
@@ -25,8 +36,16 @@ interface AskedQuestion {
   answer(result: object): void;
 }
 
+export interface CodexAdapterOptions {
+  sparkLaunch?: boolean;
+  throughLink?: boolean;
+}
+
 export interface CodexAdapter {
   sessionId: string;
+  folder: string;
+  linkedFolder: string | null;
+  modes: string[];
   updates: Record<string, unknown>[];
   asked: AskedQuestion[];
   request(method: string, params: object): Promise<Record<string, unknown>>;
@@ -39,7 +58,25 @@ const adapterDir = dirname(
   createRequire(import.meta.url).resolve('@agentclientprotocol/codex-acp/package.json'),
 );
 
-export async function startCodexAdapter(env: Record<string, string> = {}): Promise<CodexAdapter> {
+async function launchEnvironment(
+  own: Record<string, string>,
+  home: string,
+  sparkLaunch: boolean,
+): Promise<Record<string, string>> {
+  if (!sparkLaunch) return own;
+  return agentEnvironment({ definition: agentDefinitions.codex, env: own }, home);
+}
+
+function modeIds(session: Record<string, unknown>): string[] {
+  const modes = (session.modes as { availableModes?: { id: string }[] } | undefined)
+    ?.availableModes;
+  return (modes ?? []).map((mode) => mode.id);
+}
+
+export async function startCodexAdapter(
+  env: Record<string, string> = {},
+  options: CodexAdapterOptions = {},
+): Promise<CodexAdapter> {
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'spark-codex-adapter-')));
   const codex = join(dir, 'codex');
   const log = join(dir, 'calls.jsonl');
@@ -47,17 +84,25 @@ export async function startCodexAdapter(env: Record<string, string> = {}): Promi
   await writeFile(log, '');
   await writeFile(codex, `#!/bin/sh\nexec '${process.execPath}' '${fake}' "$@"\n`);
   await chmod(codex, 0o755);
+  const folder = join(dir, 'camp');
+  await mkdir(folder);
+  const linkedFolder = options.throughLink ? join(dir, 'link') : null;
+  if (linkedFolder) await symlink(folder, linkedFolder);
   const child: ChildProcessWithoutNullStreams = spawn(
     process.execPath,
     [join(adapterDir, 'dist/index.js')],
     {
-      env: {
-        ...childEnvironment(process.env),
-        CODEX_HOME: dir,
-        CODEX_PATH: codex,
-        FAKE_CODEX_LOG: log,
-        ...env,
-      },
+      env: await launchEnvironment(
+        {
+          ...childEnvironment(process.env),
+          CODEX_HOME: dir,
+          CODEX_PATH: codex,
+          FAKE_CODEX_LOG: log,
+          ...env,
+        },
+        dir,
+        options.sparkLaunch === true,
+      ),
     },
   );
   child.stderr.resume();
@@ -94,9 +139,12 @@ export async function startCodexAdapter(env: Record<string, string> = {}): Promi
       _meta: { jetbrains: { air: { version: 1, capabilities: [SUBAGENT_SESSIONS_CAPABILITY] } } },
     },
   });
-  const session = await request('session/new', { cwd: dir, mcpServers: [] });
+  const session = await request('session/new', { cwd: linkedFolder ?? folder, mcpServers: [] });
   return {
     sessionId: String(session.sessionId),
+    folder,
+    linkedFolder,
+    modes: modeIds(session),
     updates,
     asked,
     request,

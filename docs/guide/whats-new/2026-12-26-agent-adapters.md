@@ -1,1 +1,1 @@
-change: Claude's thinking shows word by word again instead of when each part is finished, **Stop** also stops a command or sub-agents a Codex turn is running, and the **Models** tab suggests `codex update` when your Codex is older than 0.180.0 (before, 0.178.0).
+change: Claude's thinking shows word by word again once a part has run for a quarter of a second, **Stop** also stops the sub-agents a Codex turn is running, and the **Models** tab suggests `codex update` when your Codex is older than 0.180.0 (before, 0.178.0).

@@ -1,24 +1,13 @@
-import type { Usage } from '@agentclientprotocol/sdk/unstable';
-import { z } from 'zod';
 import type { ProviderOutput } from '../../providers/provider.ts';
 import { objectFields } from './object-fields.ts';
 
-const tokenCount = z
-  .number()
-  .nullish()
-  .transform((value) => value ?? null);
-const promptUsageSchema = z.object({
-  totalTokens: z.number(),
-  inputTokens: tokenCount,
-  outputTokens: tokenCount,
-  thoughtTokens: tokenCount,
-  cachedReadTokens: tokenCount,
-  cachedWriteTokens: tokenCount,
-});
-
-export function promptResponseUsage(response: unknown): Usage | null {
-  const parsed = promptUsageSchema.safeParse(objectFields(response).usage);
-  return parsed.success ? parsed.data : null;
+export interface PromptUsage {
+  inputTokens: number | null;
+  outputTokens: number | null;
+  totalTokens: number | null;
+  cachedReadTokens: number | null;
+  cachedWriteTokens: number | null;
+  thoughtTokens: number | null;
 }
 
 function count(value: unknown): number | null {
@@ -27,10 +16,23 @@ function count(value: unknown): number | null {
     : null;
 }
 
-export function promptTokens(usage: Usage | null | undefined): ProviderOutput[] {
+export function promptResponseUsage(response: unknown): PromptUsage | null {
+  const usage = objectFields(response).usage;
+  if (usage === null || typeof usage !== 'object') return null;
+  const fields = objectFields(usage);
+  return {
+    inputTokens: count(fields.inputTokens),
+    outputTokens: count(fields.outputTokens),
+    totalTokens: count(fields.totalTokens),
+    cachedReadTokens: count(fields.cachedReadTokens),
+    cachedWriteTokens: count(fields.cachedWriteTokens),
+    thoughtTokens: count(fields.thoughtTokens),
+  };
+}
+
+export function promptTokens(usage: PromptUsage | null): ProviderOutput[] {
   if (!usage) return [];
-  const input = count(usage.inputTokens);
-  const output = count(usage.outputTokens);
+  const { inputTokens: input, outputTokens: output } = usage;
   if (input === null || output === null) return [];
   return [
     {
@@ -38,10 +40,10 @@ export function promptTokens(usage: Usage | null | undefined): ProviderOutput[] 
       tokens: {
         input,
         output,
-        total: count(usage.totalTokens) ?? input + output,
-        cachedRead: count(usage.cachedReadTokens),
-        cachedWrite: count(usage.cachedWriteTokens),
-        thought: count(usage.thoughtTokens),
+        total: usage.totalTokens ?? input + output,
+        cachedRead: usage.cachedReadTokens,
+        cachedWrite: usage.cachedWriteTokens,
+        thought: usage.thoughtTokens,
       },
     },
   ];

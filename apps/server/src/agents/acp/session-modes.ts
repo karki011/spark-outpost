@@ -1,4 +1,4 @@
-import { isReadOnlyPosture, modePosture } from '@spark-outpost/contracts';
+import { isReadOnlyPosture, modePosture, providerModeIds } from '@spark-outpost/contracts';
 import type { ProviderOutput, ProviderTurn } from '../../providers/provider.ts';
 import type { AgentDefinition } from './agents.ts';
 import { modeName, offersMode, type ModeWish, type SettingsSession } from './apply-settings.ts';
@@ -34,12 +34,12 @@ export function modeAllowed(
   if (!inProject) return (mode) => mode === definition.conversationMode;
   if (!changing && definition.id === 'acp') return () => false;
   if (!changing) {
-    return (mode) => {
-      const posture = modePosture(definition.id, mode);
-      return mode === definition.askMode || isReadOnlyPosture(posture) || posture === 'unknown';
-    };
+    return (mode) =>
+      mode === definition.askMode || isReadOnlyPosture(modePosture(definition.id, mode));
   }
-  return () => true;
+  if (providerModeIds(definition.id).length === 0) return () => true;
+  const own = [definition.conversationMode, definition.askMode, definition.doMode];
+  return (mode) => own.includes(mode) || modePosture(definition.id, mode) !== 'unknown';
 }
 
 export async function switchMode(

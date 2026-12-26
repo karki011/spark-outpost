@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { promptTokens } from './prompt-usage.ts';
+import { promptResponseUsage, promptTokens as tokensOf } from './prompt-usage.ts';
+
+const promptTokens = (usage: unknown) => tokensOf(promptResponseUsage({ usage }));
 
 describe('promptTokens', () => {
   it('maps every reported token count from the prompt response', () => {
@@ -46,6 +48,42 @@ describe('promptTokens', () => {
   it('ignores missing or malformed usage', () => {
     expect(promptTokens(undefined)).toEqual([]);
     expect(promptTokens(null)).toEqual([]);
+    expect(promptTokens('x')).toEqual([]);
+    expect(tokensOf(promptResponseUsage(null))).toEqual([]);
+    expect(tokensOf(promptResponseUsage('end_turn'))).toEqual([]);
     expect(promptTokens({ inputTokens: -1, outputTokens: 5, totalTokens: 4 })).toEqual([]);
+  });
+});
+
+describe('the usage of a prompt response', () => {
+  it('is read once, with the same rules for every count', () => {
+    expect(
+      promptResponseUsage({ usage: { inputTokens: 7.4, outputTokens: 3, extra: 'x' } }),
+    ).toEqual({
+      inputTokens: 7,
+      outputTokens: 3,
+      totalTokens: null,
+      cachedReadTokens: null,
+      cachedWriteTokens: null,
+      thoughtTokens: null,
+    });
+    expect(
+      promptResponseUsage({
+        usage: { totalTokens: -5, inputTokens: -7, outputTokens: Infinity, cachedReadTokens: '9' },
+      }),
+    ).toEqual({
+      inputTokens: null,
+      outputTokens: null,
+      totalTokens: null,
+      cachedReadTokens: null,
+      cachedWriteTokens: null,
+      thoughtTokens: null,
+    });
+  });
+
+  it('is nothing when the response carries none', () => {
+    expect(promptResponseUsage({ stopReason: 'end_turn' })).toBeNull();
+    expect(promptResponseUsage({ usage: null })).toBeNull();
+    expect(promptResponseUsage({ usage: 'x' })).toBeNull();
   });
 });

@@ -1,9 +1,8 @@
-import type { Usage } from '@agentclientprotocol/sdk/unstable';
 import type { TokenUsage } from '@spark-outpost/contracts';
 import { z } from 'zod';
 import type { ProviderOutput, RequestUsage } from '../../providers/provider.ts';
 import { objectFields } from './object-fields.ts';
-import { promptTokens } from './prompt-usage.ts';
+import { promptResponseUsage, promptTokens } from './prompt-usage.ts';
 
 const modelRowSchema = z.object({
   token_count: z.object({
@@ -15,13 +14,8 @@ const modelRowSchema = z.object({
   }),
 });
 
-interface PromptResponse {
-  usage?: Usage | null | undefined;
-  _meta?: unknown;
-}
-
 export interface TurnTokens {
-  add(response: PromptResponse, subagentTokens: number): ProviderOutput[];
+  add(response: unknown, subagentTokens: number): ProviderOutput[];
   addCycle(requests: readonly RequestUsage[], subagentTokens: number): ProviderOutput[];
 }
 
@@ -98,10 +92,10 @@ export function createTurnTokens(countsSubagentsApart: boolean): TurnTokens {
       return [{ kind: 'tokens', tokens: earlier }];
     },
     add(response, subagentTokens) {
-      const own = promptTokens(response.usage)[0];
+      const own = promptTokens(promptResponseUsage(response))[0];
       if (!own || own.kind !== 'tokens') return [];
       const prompt = countsSubagentsApart
-        ? withSubagents(own.tokens, perModelTally(response._meta), subagentTokens)
+        ? withSubagents(own.tokens, perModelTally(objectFields(response)._meta), subagentTokens)
         : own.tokens;
       earlier = added(earlier, prompt);
       return [{ kind: 'tokens', tokens: earlier }];

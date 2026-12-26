@@ -90,4 +90,17 @@ describe('reading session/options', () => {
     const garbled = vi.fn(async () => ({ configOptions: 'none' }));
     expect(await readSessionOptions({ request: garbled } as never, options, session)).toBeNull();
   });
+
+  it('stops waiting for an agent that never answers', async () => {
+    const silent = vi.fn(() => new Promise(() => undefined));
+    const started = Date.now();
+    const offered = await readSessionOptions(
+      { request: silent } as never,
+      init({ options: {} }),
+      session,
+      50,
+    );
+    expect(offered).toBeNull();
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
 });

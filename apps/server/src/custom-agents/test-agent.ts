@@ -145,6 +145,7 @@ export async function testCustomAgent(
         ...(deps.signal ? { signal: deps.signal } : {}),
         initialized: (value) => (init = value),
         offered: (value) => (offered = value),
+        opensSession: true,
       },
     );
     return { problem: null, message: `${name} is ready.`, probe: probeOf(report, init, offered) };

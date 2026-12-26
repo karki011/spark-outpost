@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { agentEnvironment } from './agent-env.ts';
+import { agentDefinitions } from './agents.ts';
 import { CODEX_DO_MODE, codexPermissionProfiles } from './codex-permissions.ts';
 import { inheritedEnvironment } from './inherited-env.ts';
 
@@ -159,7 +161,7 @@ describe('the codex-acp patch', () => {
     expect(modeList()).toMatch(/_AgentMode\.ReadOnly,\s+_AgentMode\.AskEveryAction,/);
   });
 
-  it('gives every Codex mode a permission profile, so no turn falls back to a bare sandbox', () => {
+  it('gives every Codex mode a permission profile, so no turn falls back to a bare sandbox', async () => {
     const modes = modeList();
     const profiles = codexPermissionProfiles();
     const ids = [...source.matchAll(/static (\w+) = new _AgentMode\(\s*"([^"]+)"/g)].map(
@@ -172,6 +174,14 @@ describe('the codex-acp patch', () => {
     expect(modes).toContain(
       'if (process.env["CODEX_ACP_EXTERNAL_SANDBOX"] === "true" && _AgentMode.ExternalSandbox.isAllowedBy(',
     );
+    const launch = await agentEnvironment(
+      {
+        definition: agentDefinitions.codex,
+        env: { PATH: '/bin', CODEX_HOME: '/nonexistent', CODEX_ACP_EXTERNAL_SANDBOX: 'true' },
+      },
+      '/nonexistent',
+    );
+    expect(launch).not.toHaveProperty('CODEX_ACP_EXTERNAL_SANDBOX');
     expect(inheritedEnvironment({ CODEX_ACP_EXTERNAL_SANDBOX: 'true' })).toEqual({});
   });
 

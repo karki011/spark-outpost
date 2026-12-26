@@ -114,6 +114,7 @@ async function baseEnvironment(
   }
   const kept = { ...base };
   delete kept.APP_SERVER_LOGS;
+  delete kept.CODEX_ACP_EXTERNAL_SANDBOX;
   const env = {
     ...kept,
     ...definition.conversationEnv?.(

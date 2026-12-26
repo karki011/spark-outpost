@@ -51,16 +51,22 @@ describe('the modes a running session may switch to', () => {
     const allowed = modeAllowed(codex, true, false);
     expect(allowed('read-only')).toBe(true);
     expect(allowed('agent')).toBe(false);
-    expect(allowed('something-new')).toBe(true);
+    expect(allowed('something-new')).toBe(false);
+    expect(allowed('external-sandbox')).toBe(false);
   });
 
-  it('lets Do switch to any mode, Bypass and Full access included', () => {
+  it('lets Do switch to any mode Spark knows, Bypass and Full access included', () => {
     const allowed = modeAllowed(claude, true, true);
     for (const mode of ['plan', 'acceptEdits', 'auto', 'bypassPermissions']) {
       expect(allowed(mode)).toBe(true);
     }
     expect(modeAllowed(codex, true, true)('agent-full-access')).toBe(true);
-    expect(modeAllowed(claude, true, true)('futureMode')).toBe(true);
+  });
+
+  it('refuses a mode Spark does not know for Claude and Codex, in Do as well', () => {
+    expect(modeAllowed(claude, true, true)('futureMode')).toBe(false);
+    expect(modeAllowed(codex, true, true)('external-sandbox')).toBe(false);
+    expect(modeAllowed(agentDefinitions.acp, true, true)('its-own-mode')).toBe(true);
   });
 });
 

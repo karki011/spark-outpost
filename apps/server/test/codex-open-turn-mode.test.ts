@@ -17,6 +17,9 @@ describe.skipIf(process.platform === 'win32')(
         configId: 'mode',
         value,
       });
+    const modeOf = (options: unknown) =>
+      (options as { id: string; currentValue: unknown }[]).find((option) => option.id === 'mode')
+        ?.currentValue;
     const steer = (value: string) =>
       codex.request('_session/steering', {
         sessionId: codex.sessionId,
@@ -152,11 +155,48 @@ describe.skipIf(process.platform === 'win32')(
       expect(await codex.calls('turn/start')).toHaveLength(1);
     });
 
-    it('reports a change Codex refuses for later turns, and still ends the open turn', async () => {
+    const lastUpdateMode = () =>
+      codex.updates
+        .filter((update) => update.sessionUpdate === 'config_option_update')
+        .map((update) => modeOf(update.configOptions))
+        .at(-1);
+    const nextTurn = async () => {
+      await codex.request('session/prompt', { sessionId: codex.sessionId, prompt: text('hello') });
+      return (await codex.calls('turn/start')).at(-1)!.params;
+    };
+
+    it('makes a stricter change Codex refuses to save, ends the open turn and reports the new mode', async () => {
       const { ended } = await openTurn('agent-full-access', { FAKE_CODEX_SETTINGS_FAIL: '1' });
-      await expect(setMode('ask-every-action')).rejects.toThrow();
+      expect(modeOf((await setMode('ask-every-action')).configOptions)).toBe('ask-every-action');
       expect(await ended).toMatchObject({ stopReason: 'end_turn' });
       expect((await codex.calls('turn/start'))[1]!.params.approvalPolicy).toBe('untrusted');
+      expect(lastUpdateMode()).toBe('ask-every-action');
+      expect(await nextTurn()).toMatchObject({
+        approvalPolicy: 'untrusted',
+        sandboxPolicy: { type: 'workspaceWrite' },
+      });
+    });
+
+    it('keeps the earlier mode when Codex refuses a looser one during a turn', async () => {
+      const { ended } = await openTurn('read-only', { FAKE_CODEX_SETTINGS_FAIL: '1' });
+      await expect(setMode('agent-full-access')).rejects.toThrow();
+      expect(await codex.calls('turn/interrupt')).toHaveLength(0);
+      expect(lastUpdateMode()).not.toBe('agent-full-access');
+      codex.notify('session/cancel', { sessionId: codex.sessionId });
+      await ended;
+      expect(await nextTurn()).toMatchObject({
+        approvalPolicy: 'on-request',
+        sandboxPolicy: { type: 'readOnly' },
+      });
+      expect(modeOf((await setMode('read-only')).configOptions)).toBe('read-only');
+    });
+
+    it('keeps the earlier mode when Codex refuses a change with no turn open', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_FAIL: 'always' });
+      const before = (await nextTurn()).sandboxPolicy;
+      await expect(setMode('agent-full-access')).rejects.toThrow();
+      await expect(setMode('read-only')).rejects.toThrow();
+      expect((await nextTurn()).sandboxPolicy).toEqual(before);
     });
   },
 );

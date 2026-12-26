@@ -33,6 +33,16 @@ const textOf = (params: Record<string, unknown>) =>
 let turns = 0;
 let open: string | null = null;
 
+function refusesSettings(): boolean {
+  const refuses = process.env.FAKE_CODEX_SETTINGS_FAIL;
+  return refuses === 'always' || (Boolean(refuses) && open !== null);
+}
+
+function userConfig() {
+  const roots = process.env.FAKE_CODEX_WRITABLE_ROOTS;
+  return roots ? { sandbox_workspace_write: { writable_roots: roots.split(':') } } : {};
+}
+
 function turn(id: string, status: string) {
   return {
     id,
@@ -109,7 +119,7 @@ function answer(method: string, params: Record<string, unknown>): object {
     case 'account/read':
       return { account: { type: 'apiKey' }, requiresOpenaiAuth: false };
     case 'config/read':
-      return { config: {}, origins: {}, layers: null };
+      return { config: userConfig(), origins: {}, layers: null };
     case 'configRequirements/read':
       return { requirements: null };
     case 'model/list':
@@ -159,7 +169,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     send({ id, error: { code: -32600, message: 'no active turn to steer' } });
     return;
   }
-  if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL && open) {
+  if (method === 'thread/settings/update' && refusesSettings()) {
     send({ id, error: { code: -32600, message: 'refused' } });
     return;
   }
