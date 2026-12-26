@@ -6,6 +6,9 @@ import { sparkTool, SparkToolError } from '../tool.ts';
 
 const NOT_HERE = 'Only a chat in exactly one camp suggests a line to remember.';
 
+const UNSURE =
+  'Spark could not record what this chat read, so it takes no suggestion from this turn. Go on without it.';
+
 const REFUSED: Partial<Record<SuggestOutcome, string>> = {
   invalid: `Write one line of at most ${MEMORY_LINE_MAX_LENGTH} characters.`,
   secret: 'That looks like a password or key. Spark never remembers one.',
@@ -42,6 +45,7 @@ export const memorySuggestTool = sparkTool({
     const { conversationId, workspaceId, observations } = context.scope;
     if (!conversationId) throw new SparkToolError(NOT_HERE);
     await observations?.settled();
+    if (observations?.recordsLost()) throw new SparkToolError(UNSURE);
     const { outcome, campName } = await suggestLine(
       context.deps.db,
       workspaceId,

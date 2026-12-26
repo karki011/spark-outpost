@@ -33,3 +33,15 @@ ALTER TABLE camp_memory_lines
   DROP CONSTRAINT camp_memory_lines_source_check,
   ADD CONSTRAINT camp_memory_lines_source_check
     CHECK (source IN ('chat', 'user', 'project', 'agent'));
+
+ALTER TABLE memory_suppressions
+  ADD COLUMN project_id uuid,
+  ADD CONSTRAINT memory_suppressions_owner_check
+    CHECK (project_id IS NULL OR teammate_id IS NULL);
+
+DROP INDEX memory_suppressions_about_me_idx;
+CREATE UNIQUE INDEX memory_suppressions_about_me_idx
+  ON memory_suppressions (workspace_id, key_hash)
+  WHERE teammate_id IS NULL AND project_id IS NULL;
+CREATE UNIQUE INDEX memory_suppressions_camp_idx
+  ON memory_suppressions (project_id, key_hash) WHERE project_id IS NOT NULL;

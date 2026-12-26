@@ -9,6 +9,7 @@ import { recordAssistantEvent } from '../companion/assistant-events.ts';
 import type { Queryable } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { looksSecret } from '../memory/line-text.ts';
+import { retireSavedSuggested, retireSuggestedWords } from '../memory/suggested/store.ts';
 import { documentRefusal, fits, type DocumentRefusal } from './lines.ts';
 
 export type AddOutcome = 'added' | 'duplicate' | 'full' | 'forgotten' | 'secret';
@@ -93,6 +94,7 @@ async function forget(db: Queryable, workspaceId: string, key: string): Promise<
      ON CONFLICT (workspace_id, text_key) DO NOTHING`,
     [workspaceId, key],
   );
+  await retireSuggestedWords(db, workspaceId, { kind: 'about_me' }, key);
 }
 
 async function remember(db: Queryable, workspaceId: string, key: string): Promise<void> {
@@ -121,6 +123,7 @@ export async function addLine(
        (SELECT COALESCE(MAX(position), -1) + 1 FROM about_me_lines WHERE workspace_id = $2))`,
     [line.id ?? newId(), workspaceId, line.text, line.conversationId, line.messageId],
   );
+  await retireSavedSuggested(db, workspaceId);
   return 'added';
 }
 
@@ -145,6 +148,7 @@ export async function updateLine(
     'UPDATE about_me_lines SET text = $3, updated_at = now() WHERE workspace_id = $1 AND id = $2',
     [workspaceId, id, text],
   );
+  await retireSavedSuggested(db, workspaceId);
   return 'updated';
 }
 
@@ -233,6 +237,7 @@ export async function replaceLines(
     await insertOwnRow(db, workspaceId, text, position);
     if (!isHeading(text)) await remember(db, workspaceId, key);
   }
+  await retireSavedSuggested(db, workspaceId);
   return 'saved';
 }
 

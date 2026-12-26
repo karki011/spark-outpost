@@ -1,4 +1,6 @@
 import { useId, useState } from 'react';
+import { QueryWait } from '../../ui/loading/QueryWait.tsx';
+import { MemoryReceipt, type ReceiptFacts } from '../MemoryReceipt.tsx';
 import { SuggestedSentence, suggestedId } from './SuggestedSentence.tsx';
 import { useAboutMeSuggested } from './use-suggested.ts';
 
@@ -10,7 +12,9 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
   const labelId = useId();
   const [selected, setSelected] = useState<string | null>(null);
   const [said, setSaid] = useState('');
-  const suggested = useAboutMeSuggested().data ?? [];
+  const [receipts, setReceipts] = useState<ReceiptFacts[]>([]);
+  const query = useAboutMeSuggested();
+  const suggested = query.data ?? [];
   const decided = (words: string, lineId: string) => {
     const index = suggested.findIndex((line) => line.id === lineId);
     const next = suggested[index + 1] ?? suggested[index - 1];
@@ -21,6 +25,9 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
   };
   return (
     <>
+      <QueryWait query={query} what="what agents suggested">
+        {null}
+      </QueryWait>
       {suggested.length > 0 && (
         <div className="ms-about" role="group" aria-labelledby={labelId}>
           <b id={labelId}>Suggested by agents:</b>{' '}
@@ -32,12 +39,18 @@ export function AboutMeSuggested({ onDecided }: { onDecided: () => void }) {
               text={ended(line.text)}
               selected={selected === line.id}
               onSelect={(on) => setSelected(on ? line.id : null)}
-              onKept={() => decided('Kept', line.id)}
+              onKept={(result) => {
+                setReceipts((shown) => [result, ...shown]);
+                decided('', line.id);
+              }}
               onDismissed={() => decided('Dismissed', line.id)}
             />
           ))}
         </div>
       )}
+      {receipts.map((receipt) => (
+        <MemoryReceipt key={receipt.operationId} receipt={receipt} conversationId={null} />
+      ))}
       {said && (
         <p className="sr-only" role="status">
           {said}

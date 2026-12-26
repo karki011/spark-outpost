@@ -11,6 +11,7 @@ import { countLabel } from '../../ui/count-label.ts';
 import { AskIcon, BackIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
+import { MemoryReceipt, type ReceiptFacts } from '../MemoryReceipt.tsx';
 import { showCampBriefing } from '../memory-route.ts';
 import { suggestedId } from '../suggested/SuggestedSentence.tsx';
 import { waitingWords } from '../suggested/suggested-words.ts';
@@ -83,6 +84,8 @@ function Document({ view }: { view: CampBriefingView }) {
     suggested: suggested.filter((line) => (line.section ?? 'know') === section),
   })).filter((part) => part.lines.length + part.suggested.length > 0);
   const inOrder = shown.flatMap((part) => part.lines);
+  const suggestedInOrder = shown.flatMap((part) => part.suggested);
+  const [receipts, setReceipts] = useState<ReceiptFacts[]>([]);
   const focusNext = useRef<string | null>(null);
   useEffect(() => {
     const next = focusNext.current && document.getElementById(focusNext.current);
@@ -96,8 +99,8 @@ function Document({ view }: { view: CampBriefingView }) {
     setSaid(words);
   };
   const dismissed = (lineId: string) => {
-    const index = suggested.findIndex((line) => line.id === lineId);
-    const next = suggested[index + 1] ?? suggested[index - 1];
+    const index = suggestedInOrder.findIndex((line) => line.id === lineId);
+    const next = suggestedInOrder[index + 1] ?? suggestedInOrder[index - 1];
     decided('Dismissed', next ? suggestedId(next.id) : addId);
   };
 
@@ -135,7 +138,10 @@ function Document({ view }: { view: CampBriefingView }) {
           section={part.section}
           lines={part.lines}
           suggested={part.suggested}
-          onKept={({ lineId }) => decided('Kept', lineId ? sentenceId(lineId) : addId)}
+          onKept={(result) => {
+            setReceipts((shown) => [result, ...shown]);
+            decided('', result.lineId ? sentenceId(result.lineId) : addId);
+          }}
           onDismissed={dismissed}
           maxLength={view.lineMaxLength}
           selected={selected}
@@ -143,6 +149,9 @@ function Document({ view }: { view: CampBriefingView }) {
           onSelect={setSelected}
           onRemove={(lineId) => remove.mutate(lineId)}
         />
+      ))}
+      {receipts.map((receipt) => (
+        <MemoryReceipt key={receipt.operationId} receipt={receipt} conversationId={null} />
       ))}
       {remove.error && (
         <p className="cb-problem" role="alert">

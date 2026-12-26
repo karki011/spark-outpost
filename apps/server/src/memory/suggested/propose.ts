@@ -12,8 +12,13 @@ import { chatReadOutside } from '../../persistence/observations.ts';
 import { loosensSafety } from '../../suggestions/loosens.ts';
 import { onlyCampOf } from '../camp/lines.ts';
 import { looksSecret } from '../line-text.ts';
-import { suggestionCutoff } from '../review/sweep.ts';
-import { retireOldSuggested, scopeHash, WAITING, type SuggestedScope } from './store.ts';
+import {
+  declinedIn,
+  retireOldSuggested,
+  retireSavedSuggested,
+  waitingSuggested,
+  type SuggestedScope,
+} from './store.ts';
 
 export type SuggestOutcome =
   | 'suggested'
@@ -64,38 +69,6 @@ async function savedAlready(
   return rows.some((row) => memoryLineKey(row.text) === key);
 }
 
-async function declinedBefore(
-  db: Queryable,
-  workspaceId: string,
-  scope: SuggestedScope,
-  key: string,
-  now: Date,
-): Promise<boolean> {
-  const { rows } = await db.query(
-    `SELECT 1 FROM memory_suppressions
-     WHERE workspace_id = $1 AND teammate_id IS NULL AND key_hash = $2
-       AND (until IS NULL OR until >= $3)
-     UNION ALL
-     SELECT 1 FROM about_me_forgotten WHERE $4::boolean AND workspace_id = $1 AND text_key = $5`,
-    [workspaceId, scopeHash(workspaceId, scope, key), now, scope.kind === 'about_me', key],
-  );
-  return rows.length > 0;
-}
-
-async function waitingIn(
-  db: Queryable,
-  workspaceId: string,
-  scope: SuggestedScope,
-  now: Date,
-): Promise<string[]> {
-  const { rows } = await db.query<{ body_key: string }>(
-    `SELECT s.body_key FROM memory_suggestions s
-     WHERE ${WAITING} AND s.project_id IS NOT DISTINCT FROM $3`,
-    [workspaceId, suggestionCutoff(now), scope.kind === 'camp' ? scope.campId : null],
-  );
-  return rows.map((row) => row.body_key);
-}
-
 export function suggestLine(
   db: Db,
   workspaceId: string,
@@ -118,9 +91,12 @@ export function suggestLine(
     const body = memoryLineText(input.text);
     const key = memoryLineKey(body);
     if (await savedAlready(client, workspaceId, scope, key)) return answer('saved');
-    if (await declinedBefore(client, workspaceId, scope, key, now)) return answer('declined');
+    if (await declinedIn(client, workspaceId, scope, key, now)) return answer('declined');
     await retireOldSuggested(client, workspaceId, now);
-    const waiting = await waitingIn(client, workspaceId, scope, now);
+    await retireSavedSuggested(client, workspaceId);
+    const waiting = (await waitingSuggested(client, workspaceId, now, scope)).map(
+      (row) => row.body_key,
+    );
     if (waiting.includes(key)) return answer('waiting');
     if (waiting.length >= MEMORY_SUGGESTED_WAITING_MAX) return answer('full');
     await client.query(

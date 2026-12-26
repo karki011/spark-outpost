@@ -34,6 +34,7 @@ export interface RunObservations {
   crossed(flag: NewRailFlag): Promise<void>;
   later(work: () => Promise<void>): void;
   settled(): Promise<void>;
+  recordsLost(): boolean;
 }
 
 export interface RunObservationsOptions {
@@ -56,6 +57,7 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
   const seen = new Map<string, Observation>();
   const flagged = new Set<string>();
   let writes: Promise<void> = Promise.resolve();
+  let lost = false;
 
   const audit = (method: string, params: Record<string, unknown>) => {
     try {
@@ -85,7 +87,12 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
   };
 
   const save = (observation: Observation) => {
-    later(() => recordObservation(options.db, options.runId, observation));
+    later(() =>
+      recordObservation(options.db, options.runId, observation).catch((error: unknown) => {
+        lost = true;
+        throw error;
+      }),
+    );
   };
 
   return {
@@ -142,5 +149,6 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
         await awaited;
       }
     },
+    recordsLost: () => lost,
   };
 }

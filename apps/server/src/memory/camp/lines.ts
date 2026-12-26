@@ -1,8 +1,7 @@
 import type { CampLesson, CampSection, MemoryDestination } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
 import type { Applied } from '../command.ts';
-import { suppress } from '../review/suppress.ts';
-import { scopeHash } from '../suggested/store.ts';
+import { retireSavedSuggested, suppressIn } from '../suggested/store.ts';
 import {
   addLineTo,
   editLineOf,
@@ -115,6 +114,7 @@ export async function saveForCamp(
   const added = await addLineTo(db, campLines(workspaceId, campId), line);
   if (added.outcome === 'added') {
     await describeLine(db, added.lineId, section, null);
+    await retireSavedSuggested(db, workspaceId);
     return { ...none, target, outcome: 'added', lineId: added.lineId, lineRevision: 1 };
   }
   if (added.outcome === 'duplicate') {
@@ -145,6 +145,7 @@ export async function addLesson(
   });
   if (added.outcome === 'added') {
     await describeLine(db, added.lineId, 'setup', lesson);
+    await retireSavedSuggested(db, workspaceId);
     await db.query('DELETE FROM camp_lessons WHERE project_id = $1 AND kind = $2', [
       campId,
       lesson.kind,
@@ -175,7 +176,10 @@ export async function editCampLine(
   const edited = await editLineOf(db, campLines(workspaceId, campId), edit);
   if (edited.outcome !== 'saved') return edited;
   const reworded = edited.revision !== edit.revision;
-  if (reworded) await dismissLessonOf(db, campId, edit.lineId);
+  if (reworded) {
+    await dismissLessonOf(db, campId, edit.lineId);
+    await retireSavedSuggested(db, workspaceId);
+  }
   const { rows } = await db.query<{ revision: number }>(
     `UPDATE camp_memory_lines
      SET section = $2, revision = $3 + 1, updated_at = now(),
@@ -199,7 +203,6 @@ export async function removeCampLine(
   await dismissLessonOf(db, campId, lineId);
   const removed = await removeLineOf(db, owner, lineId);
   if (!removed) return false;
-  const hash = scopeHash(workspaceId, { kind: 'camp', campId }, removed.key);
-  await suppress(db, workspaceId, null, hash, 'removed');
+  await suppressIn(db, workspaceId, { kind: 'camp', campId }, removed.key, 'removed');
   return true;
 }

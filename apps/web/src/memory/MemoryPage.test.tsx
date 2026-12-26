@@ -102,6 +102,7 @@ function fakeServer(start: string, facts: Partial<AboutMeView> = {}) {
     if (String(url).includes('/memory/camps')) return answer(200, { camps: [] });
     if (String(url).includes('/memory/history')) return answer(200, HISTORY_OFF);
     if (String(url).includes('/memory/suggestions')) return answer(200, SUGGESTIONS_OFF);
+    if (String(url).includes('/memory/suggested')) return answer(200, { suggested: [] });
     if (String(url).includes('/memory/learning')) return answer(200, LEARNING_OFF);
     if (method === 'GET') return answer(200, viewOf(saved, facts));
     const body = JSON.parse(String(init.body)) as { text: string };

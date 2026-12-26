@@ -5,9 +5,10 @@ import {
   type MemoryCommandResult,
   type SuggestedLine,
 } from '@spark-outpost/contracts';
+import { aboutMeKey } from './about-me.ts';
 import { request } from './client.ts';
 
-export const aboutMeSuggestedKey = ['memory-suggested', 'about-me'] as const;
+export const aboutMeSuggestedKey = [...aboutMeKey, 'suggested'] as const;
 
 const dismissed = z.object({ dismissed: z.boolean() });
 

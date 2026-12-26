@@ -309,6 +309,7 @@ describe('marking Spark tool results as private work data', () => {
       crossed: async () => undefined,
       later: () => undefined,
       settled: async () => undefined,
+      recordsLost: () => false,
     };
     tools = await startSparkTools(t, {
       conversationId: chat.conversationId,

@@ -2,6 +2,7 @@ import { SPARK_MEMORY_MAX_CHARS, SPARK_MEMORY_MAX_LINES } from '@spark-outpost/c
 import type { Queryable } from '../../persistence/db.ts';
 import { lockLines, storedLines, usedChars, type StoredLine } from '../line-store.ts';
 import { ProjectNotFoundError } from '../../projects/projects.ts';
+import { moveSuggested } from '../suggested/store.ts';
 import { campLines, heldCampName } from './lines.ts';
 
 export async function parkCampLines(db: Queryable, campId: string): Promise<void> {
@@ -50,6 +51,7 @@ async function moveLines(
      WHERE workspace_id = $1 AND target_kind = 'camp' AND line_id = ANY($3::uuid[])`,
     [workspaceId, campId, moved],
   );
+  await moveSuggested(db, workspaceId, removedId, campId);
 }
 
 export async function returnCampLines(

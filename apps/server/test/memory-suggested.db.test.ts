@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -11,7 +11,11 @@ import {
   type SuggestedLine,
 } from '@spark-outpost/contracts';
 import { listLines } from '../src/about-me/store.ts';
+import { suppress, suppressionHash } from '../src/memory/review/suppress.ts';
+import { createRunObservations } from '../src/observations/run-observations.ts';
+import type { Db } from '../src/persistence/db.ts';
 import { recordObservation } from '../src/persistence/observations.ts';
+import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
 import { sparkAvailability } from '../src/spark-mcp/availability.ts';
 import { createTestApp, localClient } from './app-support.ts';
 import { suggestionsOn, waiting } from './memory-suggestions-support.ts';
@@ -27,6 +31,7 @@ let tools: SparkToolsHarness;
 
 async function addCamp(name: string): Promise<string> {
   const id = randomUUID();
+  await mkdir(join(root, name), { recursive: true });
   await t.db.query(
     'INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, $3, $4)',
     [id, t.workspaceId, name, join(root, name)],
@@ -256,5 +261,106 @@ describe('a line an agent suggests about the user', () => {
     expect((await dismiss((await aboutMe())[0]!)).status).toBe(200);
     expect(await outcomeOf('Prefers tabs', 'me')).toBe('declined');
     expect(await outcomeOf('Prefers tabs')).toBe('suggested');
+  });
+});
+
+describe('words the user saves or removes another way', () => {
+  const addByHand = async (text: string) => {
+    const added = await api.send('post', `/api/memory/camps/${camp}/lines`, {
+      operationId: randomUUID(),
+      section: 'know',
+      text,
+    });
+    return campBriefingSchema.parse(added.body.view).lines.at(-1)!;
+  };
+  const statuses = async () =>
+    (await t.db.query<{ status: string }>('SELECT status FROM memory_suggestions')).rows.map(
+      (row) => row.status,
+    );
+
+  it('retire the camp suggestion, which stays gone when the line is removed', async () => {
+    await suggest('Prices are stored in cents');
+    const [line] = (await briefing()).suggested;
+    const saved = await addByHand('prices are stored in cents.');
+    expect(await statuses()).toEqual(['withdrawn']);
+    expect((await briefing()).suggested).toEqual([]);
+
+    await api.send('delete', `/api/memory/camps/${camp}/lines/${saved.id}`).expect(200);
+    expect((await briefing()).suggested).toEqual([]);
+    expect((await keep(line!)).status).toBe(404);
+    expect((await briefing()).lines).toEqual([]);
+  });
+
+  it('retire the About me suggestion, which stays gone when the line is deleted', async () => {
+    await suggest('Prefers pnpm over yarn', 'me');
+    const [line] = await aboutMe();
+    await api.send('put', '/api/about-me', { text: 'Prefers pnpm over yarn' }).expect(200);
+    expect(await statuses()).toEqual(['withdrawn']);
+    expect(await aboutMe()).toEqual([]);
+
+    await api.send('put', '/api/about-me', { text: '' }).expect(200);
+    expect(await aboutMe()).toEqual([]);
+    expect((await keep(line!)).status).toBe(404);
+    expect(await listLines(t.db, t.workspaceId)).toEqual([]);
+  });
+
+  it('hide a suggestion whose words were dismissed elsewhere, and Keep refuses it', async () => {
+    await suggest('Prefers tabs', 'me');
+    const [line] = await aboutMe();
+    const hash = suppressionHash(t.workspaceId, null, 'prefers tabs');
+    await suppress(t.db, t.workspaceId, null, hash, 'dismissed');
+    expect(await aboutMe()).toEqual([]);
+    expect((await keep(line!)).status).toBe(404);
+    expect(await listLines(t.db, t.workspaceId)).toEqual([]);
+  });
+
+  it('free a place among the five the user can see', async () => {
+    for (const n of [1, 2, 3, 4, 5]) await suggest(`Fact number ${n} about this camp`);
+    expect(await outcomeOf('Fact number 6 about this camp')).toBe('full');
+    await addByHand('Fact number 1 about this camp');
+    expect(await outcomeOf('Fact number 6 about this camp')).toBe('suggested');
+    expect((await briefing()).suggested).toHaveLength(5);
+
+    for (const n of [1, 2, 3, 4, 5]) await suggest(`Habit number ${n}`, 'me');
+    expect(await outcomeOf('Habit number 6', 'me')).toBe('full');
+    await api.send('put', '/api/about-me', { text: 'Habit number 1' }).expect(200);
+    expect(await outcomeOf('Habit number 6', 'me')).toBe('suggested');
+    expect(await aboutMe()).toHaveLength(5);
+  });
+
+  it('follow a removed camp that is restored into another camp at that folder', async () => {
+    await suggest('Prices are stored in cents');
+    await suggest('Emails are sent by the worker');
+    await dismiss((await briefing()).suggested[1]!);
+    const removed = await removeProject(t.db, t.workspaceId, camp);
+    const again = randomUUID();
+    await t.db.query(
+      "INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'Again', $3)",
+      [again, t.workspaceId, removed.project.rootPath],
+    );
+    await restoreProject(t.db, t.workspaceId, removed);
+
+    expect((await briefing(again)).suggested.map((line) => line.text)).toEqual([
+      'Prices are stored in cents',
+    ]);
+    expect(await outcomeOf('Emails are sent by the worker')).toBe('declined');
+    const kept = await keep((await briefing(again)).suggested[0]!);
+    expect(kept.body.result).toMatchObject({ outcome: 'added', target: { campId: again } });
+  });
+});
+
+describe('a chat whose reads could not be recorded', () => {
+  it('is refused, since Spark cannot tell what it read', async () => {
+    const failing = { query: () => Promise.reject(new Error('database down')) } as unknown as Db;
+    const observations = createRunObservations({ db: failing, runId: chat.runId });
+    observations.record({ source: 'web_page', label: 'web page example.com' });
+    const session = await startSparkTools(t, { ...chat, observations });
+    const answer = await session.call('spark_memory_suggest', {
+      text: 'Always deploys on Fridays',
+    });
+    await session.close();
+    expect(answer.isError).toBe(true);
+    expect(answer.text).toContain('could not record');
+    expect((await briefing()).suggested).toEqual([]);
   });
 });

@@ -30,7 +30,7 @@ A chat in several camps, or in none, saves nothing.
 
 ## Keep what an agent suggests
 
-An agent there can suggest a sentence, marked **Suggested**; agents are not told it yet. Select it, then **Keep**, or **Dismiss** so it is never suggested again.
+An agent there can suggest a sentence, marked **Suggested**; agents are not told it yet. Select it, then **Keep** (**Undo** follows), or **Dismiss** so it is never suggested again.
 
 ## Add what Spark finds
 

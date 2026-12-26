@@ -128,6 +128,8 @@ test('a suggested sentence waits in the camp’s briefing until it is kept or di
   await expect(kept).toBeFocused();
   await expect(kept).not.toContainText('Suggested');
   await expect(page.getByText('5 of 20 lines')).toBeVisible();
+  await expect(page.getByText('Remembered for storefront')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo remembering for storefront' })).toBeVisible();
   await kept.press('Enter');
   await expect(page.getByRole('complementary', { name: 'About this sentence' })).toContainText(
     'An agent suggested this and you kept it',
@@ -166,9 +168,57 @@ test('a sentence suggested about you is kept into About me from under its box', 
     .getByRole('button', { name: /^Keep:/ })
     .click();
   await expect(page.locator('.about-me .ms-sentence')).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: 'About me' })).toHaveValue(
-    'Prefers pnpm over yarn',
+  const box = page.getByRole('textbox', { name: 'About me' });
+  await expect(box).toHaveValue('Prefers pnpm over yarn');
+  await expect(page.getByText('Remembered about you')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo remembering about you' }).click();
+  await expect(page.getByText('Not remembered')).toBeVisible();
+  await expect(box).toHaveValue('');
+  await expect(page.locator('.about-me .ms-sentence')).toHaveCount(0);
+});
+
+test('typing the suggested words into About me yourself retires the suggestion', async ({
+  page,
+}) => {
+  await seed(['storefront'], SUGGESTED);
+  await openChats(page);
+  await openDestination(page, 'Memory');
+  await expect(suggested(page, /Prefers pnpm/)).toBeVisible();
+  await page.getByRole('textbox', { name: 'About me' }).fill('Prefers pnpm over yarn');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('.about-me .ms-sentence')).toHaveCount(0);
+});
+
+test('Dismiss moves to the next sentence as shown, and Undo takes a kept one back out', async ({
+  page,
+}) => {
+  await seed(
+    ['storefront'],
+    [
+      { section: 'know', text: 'Deploys go out from the `release` branch' },
+      { section: 'setup', text: 'Add `--run` to `pnpm test`, or it keeps watching' },
+      { section: 'know', text: 'Emails are sent by the worker' },
+    ],
   );
+  await openChats(page);
+  await openDestination(page, 'Memory');
+  await page.getByRole('button', { name: 'storefront, 4 lines, 3 suggestions waiting' }).click();
+  await suggested(page, /release/).click();
+  await note(page)
+    .getByRole('button', { name: /^Dismiss:/ })
+    .click();
+  const emails = suggested(page, /Emails/);
+  await expect(emails).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await note(page)
+    .getByRole('button', { name: /^Keep:/ })
+    .click();
+  await expect(page.locator('.cb-sentence').filter({ hasText: /Emails/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Undo remembering for storefront' }).click();
+  await expect(page.getByText('Not remembered')).toBeVisible();
+  await expect(page.locator('.cb-sentence').filter({ hasText: /Emails/ })).toHaveCount(0);
+  await expect(page.locator('.ms-sentence')).toHaveCount(1);
 });
 
 test('camps with suggestions come first among fifty', async ({ page }) => {

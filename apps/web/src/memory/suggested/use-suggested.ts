@@ -24,10 +24,9 @@ export function useDecideSuggested(campId: string | null, decided: Decided) {
   const attempt = useRef<{ id: string; operationId: string } | null>(null);
   const refresh = () =>
     Promise.all(
-      (campId
-        ? [campBriefingKey(campId), campListKey]
-        : [aboutMeKey, aboutMeSuggestedKey, campListKey]
-      ).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      (campId ? [campBriefingKey(campId), campListKey] : [aboutMeKey, campListKey]).map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
     );
   const keep = useMutation({
     mutationFn: (id: string): Promise<MemoryCommandResult> => {

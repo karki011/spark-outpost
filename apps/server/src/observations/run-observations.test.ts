@@ -13,4 +13,12 @@ describe('reading a turn’s observations', () => {
     expect(await observations.labels()).toEqual(['web page (example.com)']);
     expect(await observations.completeLabels()).toBeNull();
   });
+
+  it('says so when a read could not be saved', async () => {
+    const observations = createRunObservations({ db: failingDb, runId: 'run' });
+    expect(observations.recordsLost()).toBe(false);
+    observations.record({ source: 'web_page', label: 'web page (example.com)' });
+    await observations.settled();
+    expect(observations.recordsLost()).toBe(true);
+  });
 });
