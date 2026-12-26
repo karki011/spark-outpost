@@ -191,19 +191,27 @@ describe.skipIf(process.platform === 'win32')(
       expect(modeOf((await setMode('read-only')).configOptions)).toBe('read-only');
     });
 
-    it('starts a turn in the earlier mode while a looser one waits for Codex, which then refuses it', async () => {
+    const saves = (count: number) =>
+      vi.waitFor(async () =>
+        expect(await codex.calls('thread/settings/update')).toHaveLength(count),
+      );
+    async function turnDuringSave(started: number) {
+      const turn = nextTurn();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(await codex.calls('turn/start')).toHaveLength(started);
+      return turn;
+    }
+
+    it('holds a turn until Codex answers a looser change, and starts it in the earlier mode after a refusal', async () => {
       codex = await startCodexAdapter({
-        FAKE_CODEX_SETTINGS_FAIL: 'full-access',
+        FAKE_CODEX_SETTINGS_FAIL: 'dangerFullAccess',
         FAKE_CODEX_SETTINGS_DELAY_MS: '500',
       });
       await setMode('read-only');
       const change = setMode('agent-full-access');
       change.catch(() => undefined);
-      await vi.waitFor(async () =>
-        expect(await codex.calls('thread/settings/update')).toHaveLength(2),
-      );
-      const during = await nextTurn();
-      expect(during).toMatchObject({
+      await saves(2);
+      expect(await turnDuringSave(0)).toMatchObject({
         approvalPolicy: 'on-request',
         sandboxPolicy: { type: 'readOnly' },
       });
@@ -211,27 +219,77 @@ describe.skipIf(process.platform === 'win32')(
       expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'readOnly' });
     });
 
-    it('starts a turn in a looser mode only once Codex has saved it', async () => {
+    it('does not widen the sandbox for a refused change between modes that both ask', async () => {
+      codex = await startCodexAdapter({
+        FAKE_CODEX_SETTINGS_FAIL: 'untrusted',
+        FAKE_CODEX_SETTINGS_DELAY_MS: '500',
+      });
+      await setMode('read-only');
+      const change = setMode('ask-every-action');
+      change.catch(() => undefined);
+      await saves(2);
+      expect((await turnDuringSave(0)).sandboxPolicy).toMatchObject({ type: 'readOnly' });
+      await expect(change).rejects.toThrow();
+    });
+
+    it('starts the held turn in a looser mode once Codex has saved it', async () => {
       codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '500' });
       await setMode('read-only');
       const change = setMode('workspace-write');
-      await vi.waitFor(async () =>
-        expect(await codex.calls('thread/settings/update')).toHaveLength(2),
-      );
-      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'readOnly' });
+      await saves(2);
+      expect((await turnDuringSave(0)).sandboxPolicy).toMatchObject({ type: 'workspaceWrite' });
       await change;
-      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'workspaceWrite' });
     });
 
-    it('starts a turn in a stricter mode at once, before Codex has saved it', async () => {
+    it('starts the held turn in a stricter mode once Codex has saved it', async () => {
       codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '500' });
       await setMode('agent-full-access');
       const change = setMode('read-only');
-      await vi.waitFor(async () =>
-        expect(await codex.calls('thread/settings/update')).toHaveLength(2),
-      );
-      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'readOnly' });
+      await saves(2);
+      expect((await turnDuringSave(0)).sandboxPolicy).toMatchObject({ type: 'readOnly' });
       await change;
+    });
+
+    it('holds the first turn of a session whose mode Codex still has to save', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '500' });
+      const change = setMode('read-only');
+      await saves(1);
+      expect(await turnDuringSave(0)).toMatchObject({
+        approvalPolicy: 'on-request',
+        sandboxPolicy: { type: 'readOnly' },
+      });
+      await change;
+    });
+
+    it('starts the held turn in the last of two changes', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '400' });
+      await setMode('read-only');
+      const changes = [setMode('workspace-write'), setMode('agent')];
+      await saves(2);
+      const started = await turnDuringSave(0);
+      expect(started).toMatchObject({
+        approvalsReviewer: 'auto_review',
+        sandboxPolicy: { type: 'workspaceWrite' },
+      });
+      expect(await codex.calls('thread/settings/update')).toHaveLength(3);
+      await Promise.all(changes);
+    });
+
+    it('ends a held prompt as cancelled on Stop, without starting a turn', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '1500' });
+      await setMode('read-only');
+      const change = setMode('agent-full-access');
+      await saves(2);
+      const ended = codex.request('session/prompt', {
+        sessionId: codex.sessionId,
+        prompt: text('hello'),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      codex.notify('session/cancel', { sessionId: codex.sessionId });
+      expect(await ended).toMatchObject({ stopReason: 'cancelled' });
+      await change;
+      expect(await codex.calls('turn/start')).toHaveLength(0);
+      expect((await nextTurn()).sandboxPolicy).toMatchObject({ type: 'dangerFullAccess' });
     });
 
     it('keeps the earlier mode when Codex refuses a change with no turn open', async () => {

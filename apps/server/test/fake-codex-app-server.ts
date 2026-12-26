@@ -35,8 +35,9 @@ let open: string | null = null;
 
 function refusesSettings(params: Record<string, unknown>): boolean {
   const refuses = process.env.FAKE_CODEX_SETTINGS_FAIL;
-  if (refuses === 'full-access') return JSON.stringify(params).includes('dangerFullAccess');
-  return refuses === 'always' || (Boolean(refuses) && open !== null);
+  if (!refuses) return false;
+  if (refuses === 'always') return true;
+  return refuses === '1' ? open !== null : JSON.stringify(params).includes(refuses);
 }
 
 function userConfig() {
