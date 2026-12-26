@@ -1,0 +1,1 @@
+change: A chat's first message now runs on the agent's Default model even when it is sent before Spark has stored the agent's model list, so the model no longer changes between the first and second turn.
