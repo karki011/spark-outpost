@@ -189,6 +189,7 @@ export * from './mac-control-bridge.ts';
 export * from './mac-control-helper.ts';
 export * from './voice.ts';
 export * from './pilot-search.ts';
+export * from './pilot-apps.ts';
 export * from './sign-ins.ts';
 export * from './preview.ts';
 export * from './ui-touch.ts';

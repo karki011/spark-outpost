@@ -318,7 +318,8 @@ function offeredTo(tool: SparkTool, scope: Partial<SparkScope>): boolean {
   if (scope.pilot) {
     if (!scope.assistant || !scope.readOnly) return false;
     if (scope.pilotRoute?.intent === 'open_app') return false;
-    if (scope.pilotRoute?.intent === 'read_app') return tool.name === 'spark_mac_read';
+    if (scope.pilotRoute?.intent === 'read_app')
+      return !scope.pilotRoute.titles && tool.name === 'spark_mac_read';
     return pilotTool(tool);
   }
   if (tool.name === 'spark_execute') return codeModeOffered(scope);

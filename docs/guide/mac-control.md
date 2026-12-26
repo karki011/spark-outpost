@@ -27,11 +27,11 @@ Spark blocks agent control of external browsers, System Settings, password manag
 
 With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Check Scout and choose **Start Pilot**.
 
-- Approve each app on Mac for reading, opening and scrolling. Try “Read the selected item in Finder.” Presses ask again except Clock tabs and Preview zoom.
+- Approve each app on Mac. “Read window titles in Finder and Notes” reports each in turn. Presses ask again except Clock tabs and Preview zoom.
 - Check the empty, named TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
-- Give a web address without query or fragment. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
+- Omit URL queries and fragments. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
 
-Say “Hey Spark, actually, check Clock instead.” Approve the replacement separately. **Stop Pilot** or “Hey Spark, never mind” cancels without undoing completed actions.
+Within 90 seconds of naming one app, ask “Hey Spark, what’s selected there?” Approve again. **Stop Pilot** cancels without undoing actions.
 
 ## Search YouTube by voice
 
@@ -43,7 +43,7 @@ Say “Hey Spark, play the second one” within 90 seconds. Hands-free skips “
 
 ## Close tabs
 
-“Hey Spark, close this tab” closes immediately. Name a browser or use the frontmost one. Last tabs stay open.
+“Hey Spark, close this tab” closes immediately. Optionally name the browser. Last tabs stay open.
 
 ## Take over
 

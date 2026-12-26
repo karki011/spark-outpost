@@ -4,7 +4,21 @@ import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
 import type { PilotModel } from '../voice/use-pilot.ts';
+import { useRunStream } from '../chat/use-run-stream.ts';
 import './screen-card.css';
+
+function PilotProgress({ runId, conversationId }: { runId: string; conversationId: string }) {
+  const stream = useRunStream(runId, conversationId);
+  const active = stream.steps.findLast(
+    (step) => !step.done && (step.toolCallId || step.toolName || step.toolKind),
+  );
+  return (
+    <>
+      {active && <span>{active.name}</span>}
+      {stream.text && <pre>{stream.text}</pre>}
+    </>
+  );
+}
 
 const labels: Record<RunStatus, string> = {
   queued: 'Starting Pilot…',
@@ -158,6 +172,14 @@ export function PilotControls({
           )}
         </span>
       )}
+      {pilot.active &&
+        conversationId &&
+        runId &&
+        !pilot.replacing &&
+        !stopping &&
+        !pilot.answer && (
+          <PilotProgress key={runId} runId={runId} conversationId={conversationId} />
+        )}
       {pilot.answer && <pre>{pilot.answer}</pre>}
       {pilot.error && <span role="alert">{pilot.error}</span>}
       <div className="isl-screen-actions">

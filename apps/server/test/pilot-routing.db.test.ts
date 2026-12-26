@@ -127,6 +127,29 @@ it('keeps a local single-app read bound to the requested app and exposes no acti
   expect((await read).texts.join(' ')).toContain('42');
 });
 
+it('streams each approved title before requesting the next app and stops on denial', async () => {
+  const { scope, deps } = await prepare(
+    'Read window titles in Calculator and Notes then Clock',
+    true,
+  );
+  expect(advise).not.toHaveBeenCalled();
+  const host = await startSparkMcpHost(deps);
+  try {
+    const titles = host.pilotTitles!(scope, scope.actions.signal);
+    const first = titles.next();
+    await mac.answer('confirm');
+    expect((await first).value).toContain('Calculator — Calculator');
+    expect(mac.fake.ops()).toEqual(['resolve', 'read']);
+    const second = titles.next();
+    await mac.answer('decline');
+    expect((await second).value).toContain('Stopped');
+    expect((await titles.next()).done).toBe(true);
+    expect(mac.fake.ops()).toEqual(['resolve', 'read', 'resolve', 'end_run']);
+  } finally {
+    await host.close();
+  }
+});
+
 it('leaves compound instructions intact without contacting Jev', async () => {
   const { input } = await prepare('Open Slack and message Kevin', true);
   expect(advise).not.toHaveBeenCalled();

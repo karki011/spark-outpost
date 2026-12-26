@@ -88,14 +88,29 @@ private func normalize(_ label: String?) -> String {
     label?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
 }
 
+public struct ScreenLabel {
+    public let text: String
+    public let rect: CGRect
+
+    public let confidence: Float
+
+    public init(text: String, rect: CGRect, confidence: Float = 1) {
+        self.confidence = confidence
+        self.text = text
+        self.rect = rect
+    }
+}
+
 public func readScreen<Source: AXSource>(
     _ source: Source, window: Source.Element, target: String?,
+    labels: [ScreenLabel] = [], frame: (Source.Element) -> CGRect? = { _ in nil },
     visibleText: (Source.Element, Identity) -> String?
 ) throws -> ScreenRead<Source.Element> {
     var text = ""
     var blocked: ScreenError?
     var matches = [Visit<Source.Element>]()
     let name = normalize(target)
+    let candidates = labels.filter { normalize($0.text) == name }
     let walker = Walker(source: source)
     let truncated = walker.walk(from: window, lineage: .top) { visit in
         let identity = visit.identity
@@ -108,9 +123,15 @@ public func readScreen<Source: AXSource>(
             blocked = .unavailable
             return false
         }
-        if identity.role == "AXButton", navigation.contains(name),
-           [identity.title, identity.description].map(normalize).contains(name) {
-            matches.append(visit)
+        if identity.role == "AXButton", navigation.contains(name) {
+            let names = [identity.title, identity.description].map(normalize)
+            if names.contains(name) {
+                matches.append(visit)
+            } else if names.allSatisfy({ $0.isEmpty }), candidates.count == 1, candidates[0].confidence >= 0.9,
+                      let rect = frame(visit.element), rect.contains(candidates[0].rect),
+                      labels.filter({ rect.intersects($0.rect) }).count == 1 {
+                matches.append(visit)
+            }
         }
         if text.utf16.count < 12000, let line = visibleText(visit.element, identity) {
             text += clip(line, 12000 - text.utf16.count) + "\n"

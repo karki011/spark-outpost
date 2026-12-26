@@ -42,10 +42,15 @@ test('Pilot requires a click, collapses on start and stops only the requested ru
   const start = island.getByRole('button', { name: 'Start Pilot' });
   await expect(start).toBeVisible();
   expect(requests).toEqual([]);
+  await emitVoice(page, { kind: 'wake', text: 'What’s its window title?', handsFree: true });
+  await expect(
+    island.getByText('Read the window title in Calculator', { exact: true }),
+  ).toBeVisible();
+  expect(requests).toEqual([]);
   await start.click();
   await expect
     .poll(() => requests)
-    .toEqual([{ id: expect.any(String), content: 'open Calculator.' }]);
+    .toEqual([{ id: expect.any(String), content: 'Read the window title in Calculator' }]);
   await expect(island).toHaveAttribute('data-view', 'peek');
   await island.getByRole('button', { name: 'Show Pilot progress' }).click();
   await expect(island.getByRole('button', { name: 'Stop Pilot' })).toBeVisible();

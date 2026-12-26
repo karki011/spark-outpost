@@ -138,6 +138,7 @@ export function ScreenCard({
                 onClick={() => void act('press')}
               >
                 Press {result.target} in {front.name}
+                {result.image ? ' after a fresh capture' : ''}
               </button>
             )}
             {available && result.image && status?.settings.localVision && (

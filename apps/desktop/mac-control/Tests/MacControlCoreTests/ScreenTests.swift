@@ -5,9 +5,29 @@ import Testing
 
 @Suite struct ScreenTests {
     private func read(_ scene: Scene, _ target: String? = nil) throws -> ScreenRead<FakeNode> {
-        try readScreen(scene.ax, window: scene.window, target: target) { node, _ in
+        try readScreen(scene.ax, window: scene.window, target: target, visibleText: { node, _ in
             scene.ax.valueText(of: node)
+        })
+    }
+
+    @Test func visualLabelsRequireOneUnnamedNavigationButtonAndOneLabel() throws {
+        let scene = Scene()
+        let button = scene.button("")
+        let box = CGRect(x: 20, y: 10, width: 36, height: 12)
+        let label = ScreenLabel(text: "Back", rect: box)
+        func find(_ target: String, _ labels: [ScreenLabel]) throws -> FakeNode? {
+            try readScreen(scene.ax, window: scene.window, target: target, labels: labels,
+                           frame: { _ in box.insetBy(dx: -4, dy: -4) }, visibleText: { _, _ in nil }).button
         }
+        #expect(try find("Back", [label]) == button)
+        let weak = ScreenLabel(text: "Back", rect: box, confidence: 0.5)
+        #expect(try find("Back", [weak]) == nil)
+        #expect(try find("Back", [weak, label]) == nil)
+        #expect(try find("Back", [label, label]) == nil)
+        #expect(try find("Send", [ScreenLabel(text: "Send", rect: box)]) == nil)
+        #expect(try find("Back", [ScreenLabel(text: "Back", rect: box.offsetBy(dx: 60, dy: 0))]) == nil)
+        button.description = "Delete"
+        #expect(try find("Back", [label]) == nil)
     }
 
     @Test func secureWindowsFailBeforeReadingSensitiveValues() {

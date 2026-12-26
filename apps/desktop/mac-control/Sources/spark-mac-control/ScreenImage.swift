@@ -34,7 +34,7 @@ private final class WindowCapture {
 @available(macOS 14, *)
 func screenImage(
     pid: Int32, number: CGWindowID, bounds: CGRect, crop: ScreenBounds?
-) throws -> (jpeg: String, text: String) {
+) throws -> (jpeg: String, text: String, labels: [ScreenLabel]) {
     guard CGPreflightScreenCaptureAccess() else { throw ScreenError.recording }
     let area = try crop?.region(in: bounds) ?? CGRect(origin: .zero, size: bounds.size)
     let capture = WindowCapture()
@@ -45,7 +45,7 @@ func screenImage(
     return try recognizeScreen(image, area: area, bounds: bounds)
 }
 
-func recognizeScreen(_ image: CGImage, area: CGRect, bounds: CGRect) throws -> (jpeg: String, text: String) {
+func recognizeScreen(_ image: CGImage, area: CGRect, bounds: CGRect) throws -> (jpeg: String, text: String, labels: [ScreenLabel]) {
     let xRatio = CGFloat(image.width) / bounds.width
     let yRatio = CGFloat(image.height) / bounds.height
     let left = ceil(area.minX * xRatio)
@@ -63,6 +63,16 @@ func recognizeScreen(_ image: CGImage, area: CGRect, bounds: CGRect) throws -> (
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = false
     try VNImageRequestHandler(cgImage: pixels).perform([request])
-    let text = request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-    return (jpeg.base64EncodedString(), text ?? "")
+    let labels = (request.results ?? []).compactMap { observation -> ScreenLabel? in
+        guard let best = observation.topCandidates(1).first else { return nil }
+        let box = observation.boundingBox
+        let region = CGRect(
+            x: bounds.minX + (left + box.minX * rect.width) / xRatio,
+            y: bounds.minY + (top + (1 - box.maxY) * rect.height) / yRatio,
+            width: box.width * rect.width / xRatio, height: box.height * rect.height / yRatio
+        )
+        return ScreenLabel(text: best.string, rect: region, confidence: best.confidence)
+    }
+    let text = labels.map { $0.text }.joined(separator: "\n")
+    return (jpeg.base64EncodedString(), text, labels)
 }

@@ -1,3 +1,4 @@
+import { useRecentPilot } from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -108,6 +109,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const pilotRequest = seed?.kind === 'pilot' ? seed.request : null;
   const jev = status?.settings.enabled && status.settings.jevRouting;
   const pilot = usePilot(pilotRequest, options.compact, !!jev);
+  const recentPilot = useRecentPilot(pilot);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
   const [selected, setSelected] = useState(0);
@@ -123,9 +125,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const starts = useRef(0);
   const escapedStart = useRef(0);
   const freshProjects = useRef<Promise<SpeechLists['projects'] | null>>(Promise.resolve(null));
-  const latest = useRef({ state, options, lists, seed, handed, selected, status });
+  const snapshot = { state, options, lists, seed, handed, selected, status, draft: pilot.draft };
+  const latest = useRef(snapshot);
   useEffect(() => {
-    latest.current = { state, options, lists, seed, handed, selected, status };
+    latest.current = snapshot;
   });
 
   const speak = (text: string) => {
@@ -169,8 +172,9 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
-    const content = pilotInstruction(result.transcript);
-    if (content !== null) {
+    const request = pilotInstruction(result.transcript);
+    if (request !== null) {
+      const content = recentPilot.prepare(request);
       hand({ kind: 'pilot', id: result.id, request: { id: crypto.randomUUID(), content } });
       openPanel('ask');
       return;
@@ -243,6 +247,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const result = now.result;
     if (!result) return;
     if (answer.answer === 'no') {
+      recentPilot.clear();
       dispatch({ type: 'close' });
       setSeed(null);
       return;
@@ -288,14 +293,15 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     const { state: now, lists } = latest.current;
     if (now.listen?.id !== event.id) return;
+    const transcript = text && recentPilot.transcript(text, text, latest.current.draft);
     const names = projects ? { ...lists, projects } : lists;
-    const command = text ? matchCommand(text, names) : null;
-    dispatch({ type: 'heard', id: event.id, text, command });
+    const command = transcript ? matchCommand(transcript, names) : null;
+    dispatch({ type: 'heard', id: event.id, text: transcript, command });
     if (!command) {
       speak('Didn’t catch that.');
       return;
     }
-    const result = { id: now.results + 1, transcript: text, command };
+    const result = { id: now.results + 1, transcript, command };
     setSelected(pickedIndex(command));
     void act(result, null);
   };
@@ -356,6 +362,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         document.documentElement.toggleAttribute('data-wake', event.active);
         return;
       case 'wakeStop':
+        recentPilot.clear();
         if (pilot.active) pilot.stop();
         if ((!pilot.active || pilot.replacing) && latest.current.seed?.kind === 'pilot') {
           dispatch({ type: 'close' });
@@ -367,6 +374,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         if (event.meetingId || now.listen || !event.text.trim()) return;
         if (event.conversation) {
           if (pilot.active || pilot.draft) return latest.current.options.pilotBusy();
+          recentPilot.clear();
           const transcript = event.text.trim();
           const id = now.results + 1;
           dispatch({
@@ -377,11 +385,13 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
           return latest.current.options.openPanel('ask');
         }
         let transcript = wakeTranscript(event.text);
+        if (!pilot.active) transcript = recentPilot.transcript(event.text, transcript, pilot.draft);
         if (pilot.active || pilot.draft) {
-          const content = pilotCorrection(event.text);
+          const content = pilotCorrection(transcript);
           if (content === null) return latest.current.options.pilotBusy();
           if (pilot.active) pilot.stop();
           if (!content) {
+            recentPilot.clear();
             dispatch({ type: 'close' });
             setSeed(null);
             return;
