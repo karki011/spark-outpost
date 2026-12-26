@@ -20,10 +20,10 @@ it('restates a follow-up as a fresh read and never repeats an action', () => {
 
 it('turns a short addressed follow-up into a new draft and drops context on a topic change', () => {
   const recent = { current: rememberPilot('Open Finder', Date.now()) };
-  expect(followUpTranscript('What’s selected there?', 'What’s selected there?', recent)).toBe(
-    'Pilot mode, Read the selected item in Finder',
-  );
-  expect(followUpTranscript('What time is it?', 'What time is it?', recent)).toBe(
+  expect(
+    followUpTranscript('What’s selected there?', 'What’s selected there?', recent, false),
+  ).toBe('Pilot mode, Read the selected item in Finder');
+  expect(followUpTranscript('What time is it?', 'What time is it?', recent, false)).toBe(
     'What time is it?',
   );
   expect(recent.current).toBeNull();

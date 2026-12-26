@@ -130,9 +130,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const starts = useRef(0);
   const escapedStart = useRef(0);
   const freshProjects = useRef<Promise<SpeechLists['projects'] | null>>(Promise.resolve(null));
-  const latest = useRef({ state, options, lists, seed, handed, selected, status });
+  const snapshot = { state, options, lists, seed, handed, selected, status, draft: pilot.draft };
+  const latest = useRef(snapshot);
   useEffect(() => {
-    latest.current = { state, options, lists, seed, handed, selected, status };
+    latest.current = snapshot;
   });
 
   const speak = (text: string) => {
@@ -300,7 +301,9 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const { state: now, lists } = latest.current;
     if (now.listen?.id !== event.id) return;
     const transcript =
-      text && recentPilot.current ? followUpTranscript(text, text, recentPilot) : text;
+      text && recentPilot.current
+        ? followUpTranscript(text, text, recentPilot, latest.current.draft)
+        : text;
     const names = projects ? { ...lists, projects } : lists;
     const command = transcript ? matchCommand(transcript, names) : null;
     dispatch({ type: 'heard', id: event.id, text: transcript, command });

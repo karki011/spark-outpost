@@ -26,7 +26,7 @@ export function followUpTranscript(
   text: string,
   transcript: string,
   recent: { current: LastApp | null },
-  draft = false,
+  draft: boolean,
 ) {
   const next = pilotCorrection(text) ?? text;
   const resolved = continuePilot(next, recent.current, Date.now());
