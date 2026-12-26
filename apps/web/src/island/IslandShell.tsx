@@ -82,7 +82,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const { pilot, seed } = useSpeechSeeds();
   const pilotShown = compactVoice
     ? seed?.kind === 'pilot' || pilot?.active
-    : (props.view.kind === 'peek' || props.view.kind === 'now') && pilot?.active;
+    : (props.view.kind === 'peek' || props.view.kind === 'now') && (pilot?.active || pilot?.ready);
   const waiting = pilotShown && pilot?.waiting;
   const mood = waiting ? 'alert' : pilotShown && pilot?.active ? 'working' : props.mood;
   const onScout = () => {
@@ -94,9 +94,11 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const voiceLabel = pilotShown
     ? waiting
       ? 'Pilot needs you. Review in Spark'
-      : pilot?.draft
-        ? 'Show Pilot request'
-        : 'Show Pilot progress'
+      : pilot?.ready
+        ? 'Show Pilot follow-ups'
+        : pilot?.draft
+          ? 'Show Pilot request'
+          : 'Show Pilot progress'
     : compactVoice
       ? props.speech?.state.listen
         ? 'Listening. Show voice controls'

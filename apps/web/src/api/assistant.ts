@@ -16,6 +16,7 @@ import {
   type HomeHandoffResult,
   type UsageSummary,
 } from '@spark-outpost/contracts';
+import { z } from 'zod';
 import { request } from './client.ts';
 
 export const assistantKeys = {
@@ -26,6 +27,11 @@ export const assistantKeys = {
 };
 
 export const assistantApi = {
+  endPilot: (id: string) =>
+    request(z.object({ ok: z.literal(true) }), `/spark-assistant/pilot/${id}`, {
+      method: 'DELETE',
+      signal: AbortSignal.timeout(3000),
+    }),
   pilot: (input: PilotRequest): Promise<PilotResponse> =>
     request(pilotResponseSchema, '/spark-assistant/pilot', {
       method: 'POST',

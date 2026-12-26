@@ -5,6 +5,7 @@ import {
   type PilotResponse,
 } from '@spark-outpost/contracts';
 import type { IntakeDeps } from '../advisor/jev-types.ts';
+import { pilotSession } from './pilot-session.ts';
 import { routePilot } from './pilot-routing.ts';
 import { resolveRunTarget, type RunTargetDeps } from '../api/run-target.ts';
 import { sendInTransaction } from '../persistence/conversations.ts';
@@ -26,6 +27,8 @@ export async function startPilot(
     throw new AssistantUnavailableError('Start Pilot on the Mac running Spark.');
   if (pastedSecretKinds(request.content).length)
     throw new AssistantUnavailableError('Try again without any secrets.');
+  if (request.followUp && request.jevRouting)
+    throw new AssistantUnavailableError('Start Pilot again without Jev for this request.');
   const conversationId = await ensureAssistantChat(deps.db, deps.workspaceId);
   const target = await resolveRunTarget(deps, conversationId);
   if (!isGatedProvider(target.provider)) throw new AssistantUnavailableError(ASK_SPARK_NEEDS_GATED);
@@ -37,6 +40,7 @@ export async function startPilot(
   return withTransaction(deps.db, async (client) => {
     await checkStart(client, deps.workspaceId, conversationId, request, true);
     signal.throwIfAborted();
+    const ready = await pilotSession(client, conversationId, request, route, target.provider);
     const { run } = await sendInTransaction(
       client,
       conversationId,
@@ -54,10 +58,10 @@ export async function startPilot(
     if (!run.pilot) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
     await client.query(
       "UPDATE runs SET route = COALESCE(route, '{}'::jsonb) || $2::jsonb WHERE id = $1 AND voice_pilot",
-      [run.id, JSON.stringify({ pilotRoute: route })],
+      [run.id, JSON.stringify({ pilotRoute: route, ...ready })],
     );
     signal.throwIfAborted();
-    return { conversationId, runId: run.id };
+    return { conversationId, runId: run.id, ...(ready && { readyUntil: ready.pilotReadyUntil }) };
   });
 }
 

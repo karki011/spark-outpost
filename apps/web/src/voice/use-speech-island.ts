@@ -1,6 +1,6 @@
 import { useRecentPilot } from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
   ConversationSummary,
@@ -8,11 +8,11 @@ import type {
   TicketSourceId,
   VoiceEvent,
 } from '@spark-outpost/contracts';
-import { ticketsFlowFrom } from '@spark-outpost/contracts';
+import { projectRefs, useLists } from './use-speech-lists.ts';
 import { projectKeys, projectsApi } from '../api/projects.ts';
 import type { Panel } from '../island/island-model.ts';
 import { ticketKeys, ticketsApi } from '../tickets/tickets-api.ts';
-import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
+
 import { lookedUpAnswer, ticketStatusAnswer, type InstantAnswer } from './answers.ts';
 import {
   matchCommand,
@@ -35,7 +35,6 @@ import {
 import { pilotCorrection, pilotInstruction, usePilot, wakeTranscript } from './use-pilot.ts';
 import type { SpeechSeed, SpeechSeeds } from './speech-seed.tsx';
 
-const CHAT_LIMIT = 200;
 const PROJECTS_WAIT_MS = 500;
 
 export interface SpeechIslandOptions {
@@ -64,40 +63,6 @@ export interface SpeechScreenModel {
   keepsPanel: boolean;
 }
 
-function projectRefs(projects: readonly Project[]): SpeechLists['projects'] {
-  return projects.map((project) => ({
-    id: project.id,
-    name: project.name,
-    folder: project.rootPath,
-  }));
-}
-
-function useLists(
-  chats: readonly ConversationSummary[],
-  projects: readonly Project[],
-): SpeechLists & { sourcesPending: boolean } {
-  const { connected, connections, inbox } = useTicketInbox();
-  const tickets = connected ? inbox.data?.tickets : undefined;
-  const sources = connections.data?.connections;
-  return useMemo(
-    () => ({
-      sourcesPending: connections.isPending,
-      projects: projectRefs(projects),
-      chats: chats
-        .filter((chat) => !chat.archivedAt)
-        .slice(0, CHAT_LIMIT)
-        .map((chat) => ({ id: chat.id, title: chat.title })),
-      tickets: (tickets ?? []).map((ticket) => ({
-        source: ticket.source,
-        key: ticket.key,
-        title: ticket.title,
-      })),
-      sources: (sources ?? []).filter(ticketsFlowFrom).map((entry) => entry.source),
-    }),
-    [chats, projects, tickets, sources, connections.isPending],
-  );
-}
-
 export function useSpeechIsland(options: SpeechIslandOptions) {
   const speech = desktopSpeech();
   const status = useSpeechStatus();
@@ -108,7 +73,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const [seed, setSeed] = useState<SpeechSeed | null>(null);
   const pilotRequest = seed?.kind === 'pilot' ? seed.request : null;
   const jev = status?.settings.enabled && status.settings.jevRouting;
-  const pilot = usePilot(pilotRequest, options.compact, !!jev);
+  const pilot = usePilot(pilotRequest, options.compact, !!jev, !!status?.settings.wakeWord);
   const recentPilot = useRecentPilot(pilot);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
@@ -175,10 +140,14 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const request = pilotInstruction(result.transcript);
     if (request !== null) {
       const content = recentPilot.prepare(request);
-      hand({ kind: 'pilot', id: result.id, request: { id: crypto.randomUUID(), content } });
+      const task = { id: crypto.randomUUID(), content };
+      if (handsFree !== undefined && !pilot.active && !pilot.draft) pilot.follow(task);
+      else pilot.endSession();
+      hand({ kind: 'pilot', id: result.id, request: task });
       openPanel('ask');
       return;
     }
+    pilot.endSession();
     if (
       latest.current.status?.settings.screenAware &&
       isScreenRequest(command, result.transcript)
@@ -247,6 +216,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const result = now.result;
     if (!result) return;
     if (answer.answer === 'no') {
+      pilot.endSession();
       recentPilot.clear();
       dispatch({ type: 'close' });
       setSeed(null);
@@ -323,6 +293,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const begin = async (file?: string, holdId?: string) => {
     const { state: now, lists: names, options: opts } = latest.current;
     if (!speech || now.listen || pilot.active) return;
+    pilot.endSession();
     const purpose = nextPurpose(now);
     starts.current += 1;
     const start = starts.current;
@@ -361,7 +332,13 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
       case 'glow':
         document.documentElement.toggleAttribute('data-wake', event.active);
         return;
+      case 'screenClosed':
+      case 'speakerRejected':
+        pilot.endSession();
+        recentPilot.clear();
+        return;
       case 'wakeStop':
+        pilot.endSession();
         recentPilot.clear();
         if (pilot.active) pilot.stop();
         if ((!pilot.active || pilot.replacing) && latest.current.seed?.kind === 'pilot') {
@@ -374,6 +351,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         if (event.meetingId || now.listen || !event.text.trim()) return;
         if (event.conversation) {
           if (pilot.active || pilot.draft) return latest.current.options.pilotBusy();
+          pilot.endSession();
           recentPilot.clear();
           const transcript = event.text.trim();
           const id = now.results + 1;
@@ -465,6 +443,8 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     pilot,
     confirmed,
     focusAsk: () => {
+      recentPilot.clear();
+      pilot.endSession();
       dispatch({ type: 'close' });
       setSeed(null);
       latest.current.options.openPanel('ask');
