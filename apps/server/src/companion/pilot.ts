@@ -61,7 +61,7 @@ export async function startPilot(
       [run.id, JSON.stringify({ pilotRoute: route, ...ready })],
     );
     signal.throwIfAborted();
-    return { conversationId, runId: run.id };
+    return { conversationId, runId: run.id, ...(ready && { readyUntil: ready.pilotReadyUntil }) };
   });
 }
 

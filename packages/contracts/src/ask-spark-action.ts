@@ -133,6 +133,7 @@ export const pilotRequestSchema = z.strictObject({
 export type PilotRequest = z.infer<typeof pilotRequestSchema>;
 
 export const pilotResponseSchema = z.strictObject({
+  readyUntil: z.number().int().positive().optional(),
   conversationId: z.uuid(),
   runId: z.uuid(),
 });

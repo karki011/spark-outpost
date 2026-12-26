@@ -315,6 +315,7 @@ it('keeps the requested task but revokes follow-ups when End arrives before Star
   const request = { id, content: 'Open Calculator', followUp: 'ready' };
   const started = await api.send('post', path, request);
   expect(started.status).toBe(200);
+  expect(started.body.readyUntil).toBeUndefined();
   const { rows } = await mac.t.db.query(
     "UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1 RETURNING route",
     [started.body.runId],
@@ -323,6 +324,7 @@ it('keeps the requested task but revokes follow-ups when End arrives before Star
   expect(rows[0].route.pilotReadyUntil).toBeUndefined();
   const fresh = await api.send('post', path, { ...request, id: randomUUID() });
   expect(fresh.status).toBe(200);
+  expect(fresh.body.readyUntil).toBeGreaterThan(Date.now());
   const next = await mac.t.db.query('SELECT route FROM runs WHERE id=$1', [fresh.body.runId]);
   expect(next.rows[0].route.pilotReadyUntil).toBeGreaterThan(Date.now());
 });

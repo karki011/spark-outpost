@@ -18,6 +18,7 @@ function revoke(id: string, delay = 500) {
 }
 
 interface Session {
+  confirmed: boolean;
   sessionId: string;
   app: string;
   until: number;
@@ -78,20 +79,33 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
     );
     return () => clearTimeout(timer);
   }, [session, enabled]);
-  const approved = enabled && session && readyRun(session, detail);
+  const approved = enabled && session?.confirmed && readyRun(session, detail);
   return {
     end,
     app: session?.app,
     ready: !!approved,
-    submitted(input: PilotRequest) {
-      if (input.followUp === 'ready' && current.current?.sessionId !== input.id) revoke(input.id);
+    submitted(input: PilotRequest, readyUntil: number | undefined) {
+      if (!input.followUp) return;
+      const prior = current.current;
+      if (prior?.requestId !== input.id) {
+        if (input.followUp === 'ready' && readyUntil) revoke(input.id);
+        return;
+      }
+      if (!readyUntil || readyUntil <= Date.now()) return end();
+      save({ ...prior, confirmed: true, until: Math.min(prior.until, readyUntil) });
     },
     begin(input: PilotRequest) {
       end();
       const app = pilotTaskApp(input.content);
       save(
         app
-          ? { sessionId: input.id, app, until: Date.now() + PILOT_READY_MS, requestId: input.id }
+          ? {
+              confirmed: false,
+              sessionId: input.id,
+              app,
+              until: Date.now() + PILOT_READY_MS,
+              requestId: input.id,
+            }
           : null,
       );
     },
@@ -100,7 +114,7 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
       const now = Date.now();
       const runId =
         enabled &&
-        prior &&
+        prior?.confirmed &&
         now < prior.until &&
         now >= prior.until - PILOT_READY_MS &&
         readyRun(prior, detail);
@@ -108,7 +122,7 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
         end();
         return;
       }
-      save({ ...prior, requestId: input.id });
+      save({ ...prior, confirmed: false, requestId: input.id });
       return runId;
     },
   };

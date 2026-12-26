@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { emitVoice, installFakeVoice } from './fake-voice.ts';
 
-for (const scenario of ['read', 'end', 'expiry', 'other app', 'decline']) {
+for (const scenario of ['read', 'end', 'expiry', 'other app', 'decline', 'revoked']) {
   test(`Keep Pilot ready · ${scenario}`, async ({ page }) => {
     await resetTestDatabase({ onboarded: true });
     const response = await page.request.post('/api/spark-assistant', { data: {} });
@@ -61,7 +61,11 @@ for (const scenario of ['read', 'end', 'expiry', 'other app', 'decline']) {
             await db.query("UPDATE approvals SET status='denied' WHERE run_id=$1", [runId]);
         }
         await route.fulfill({
-          json: { conversationId, runId: requests.length === 1 ? runId : crypto.randomUUID() },
+          json: {
+            conversationId,
+            ...(scenario !== 'revoked' && { readyUntil: Date.now() + 90000 }),
+            runId: requests.length === 1 ? runId : crypto.randomUUID(),
+          },
         });
       });
       if (scenario === 'expiry') await page.clock.install();
@@ -77,7 +81,7 @@ for (const scenario of ['read', 'end', 'expiry', 'other app', 'decline']) {
       await island.getByRole('button', { name: 'Start Pilot' }).click();
       await island.getByRole('button', { name: /Show Pilot (progress|follow-ups)/ }).click();
       const ready = island.getByText('Ready for another question about Calculator');
-      if (scenario === 'decline') {
+      if (scenario === 'decline' || scenario === 'revoked') {
         await expect(island.getByText('Pilot report')).toBeVisible();
         await expect(ready).toHaveCount(0);
         await wake('What’s its window title?');
