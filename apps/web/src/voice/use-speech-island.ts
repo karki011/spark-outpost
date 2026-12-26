@@ -1,9 +1,4 @@
-import {
-  useRecentPilot,
-  continuePilot,
-  rememberPilot,
-  followUpTranscript,
-} from './pilot-context.ts';
+import { useRecentPilot } from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -178,10 +173,8 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
     const request = pilotInstruction(result.transcript);
-    const content =
-      request === null ? null : continuePilot(request, recentPilot.current, Date.now());
-    if (content !== null) {
-      recentPilot.current = rememberPilot(content, Date.now());
+    if (request !== null) {
+      const content = recentPilot.prepare(request);
       hand({ kind: 'pilot', id: result.id, request: { id: crypto.randomUUID(), content } });
       openPanel('ask');
       return;
@@ -254,7 +247,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const result = now.result;
     if (!result) return;
     if (answer.answer === 'no') {
-      recentPilot.current = null;
+      recentPilot.clear();
       dispatch({ type: 'close' });
       setSeed(null);
       return;
@@ -300,10 +293,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     const { state: now, lists } = latest.current;
     if (now.listen?.id !== event.id) return;
-    const transcript =
-      text && recentPilot.current
-        ? followUpTranscript(text, text, recentPilot, latest.current.draft)
-        : text;
+    const transcript = text && recentPilot.transcript(text, text, latest.current.draft);
     const names = projects ? { ...lists, projects } : lists;
     const command = transcript ? matchCommand(transcript, names) : null;
     dispatch({ type: 'heard', id: event.id, text: transcript, command });
@@ -372,7 +362,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         document.documentElement.toggleAttribute('data-wake', event.active);
         return;
       case 'wakeStop':
-        recentPilot.current = null;
+        recentPilot.clear();
         if (pilot.active) pilot.stop();
         if ((!pilot.active || pilot.replacing) && latest.current.seed?.kind === 'pilot') {
           dispatch({ type: 'close' });
@@ -384,7 +374,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         if (event.meetingId || now.listen || !event.text.trim()) return;
         if (event.conversation) {
           if (pilot.active || pilot.draft) return latest.current.options.pilotBusy();
-          recentPilot.current = null;
+          recentPilot.clear();
           const transcript = event.text.trim();
           const id = now.results + 1;
           dispatch({
@@ -395,14 +385,13 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
           return latest.current.options.openPanel('ask');
         }
         let transcript = wakeTranscript(event.text);
-        if (!pilot.active && recentPilot.current)
-          transcript = followUpTranscript(event.text, transcript, recentPilot, pilot.draft);
+        if (!pilot.active) transcript = recentPilot.transcript(event.text, transcript, pilot.draft);
         if (pilot.active || pilot.draft) {
           const content = pilotCorrection(transcript);
           if (content === null) return latest.current.options.pilotBusy();
           if (pilot.active) pilot.stop();
           if (!content) {
-            recentPilot.current = null;
+            recentPilot.clear();
             dispatch({ type: 'close' });
             setSeed(null);
             return;

@@ -62,5 +62,17 @@ export function useRecentPilot(pilot: PilotModel) {
     )
       recentPilot.current = null;
   }, [pilot.replacing, pilot.draft, pilot.stopping, pilot.status]);
-  return recentPilot;
+  return {
+    clear: () => {
+      recentPilot.current = null;
+    },
+    prepare: (request: string) => {
+      const now = Date.now();
+      const content = continuePilot(request, recentPilot.current, now);
+      recentPilot.current = rememberPilot(content, now);
+      return content;
+    },
+    transcript: (text: string, original: string, draft: boolean) =>
+      recentPilot.current ? followUpTranscript(text, original, recentPilot, draft) : original,
+  };
 }
