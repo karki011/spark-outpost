@@ -99,6 +99,16 @@ import Testing
         #expect(!scene.events.contains(.wakeQuestion("cancel this")))
     }
 
+    @Test func customWakeChecksLongSpeechEvenAfterAnUnrelatedDraft() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake","wakeName":"Nova"}"#)
+        scene.platform.model.draftText = "They know"
+        scene.platform.model.lines = ["Hey Nova, check the tests"]
+        scene.play(frames(seconds: 6, speech: true))
+        scene.play(frames(seconds: 0.9, speech: false))
+        #expect(scene.events.last == .wakeQuestion("check the tests"))
+    }
+
     @Test func longAmbientSpeechSkipsFinalButUncertainSpeechAndFollowUpsDoNot() {
         let scene = Scene().loaded()
         scene.send(#"{"id":"w","op":"wake"}"#)

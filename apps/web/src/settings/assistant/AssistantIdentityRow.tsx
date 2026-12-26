@@ -71,8 +71,11 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
       <SettingRow
         label={IDENTITY_NAME_LABEL}
         controlId={nameId}
-        inline={Boolean(nameError)}
-        hint={nameError ?? NAME_HINT}
+        inline={Boolean(nameError) || saves.wakeWarning}
+        hint={
+          nameError ??
+          (saves.wakeWarning ? 'Name saved. Check the wake phrase in Voice settings.' : NAME_HINT)
+        }
         hintId={nameHintId}
       >
         <form className="assistant-identity" onSubmit={saveName}>

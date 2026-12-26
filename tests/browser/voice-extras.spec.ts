@@ -76,6 +76,26 @@ test('the assistant name is an optional second wake phrase', async ({ page }) =>
   await expect(toggle).not.toBeChecked();
 });
 
+test('a failed wake sync does not undo a saved name', async ({ page }) => {
+  await openVoice(page, 'Nova');
+  await page.getByRole('switch', { name: 'Use assistant name' }).click();
+  await page.getByRole('tab', { name: /Spark assistant/ }).click();
+  await page.evaluate(() => {
+    const win = window as unknown as { sparkDesktop: { speech: DesktopSpeech } };
+    win.sparkDesktop.speech.update = async () => {
+      throw new Error('offline');
+    };
+  });
+  const name = page.getByRole('textbox', { name: 'Assistant name' });
+  await name.fill('Luna');
+  await name.press('Enter');
+  await expect(
+    page.getByText('Name saved. Check the wake phrase in Voice settings.'),
+  ).toBeVisible();
+  await expect(name).toHaveValue('Luna');
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+});
+
 test('Voice ID requires three deliberate recordings, supports cancellation and can be forgotten with wake disabled', async ({
   page,
 }) => {

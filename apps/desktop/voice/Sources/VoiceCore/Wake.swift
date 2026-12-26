@@ -175,7 +175,7 @@ final class Wake {
                 c.model.transcribe(draft, language: c.language, hint: "", draft: true, token: c.token) { [weak self, weak c] text in
                     guard let self, let c, self.current === c, c.index == index, !c.interrupt else { return }
                     guard WakePhrase.remainder(text, name: c.name) != nil else {
-                        c.unrelated = c.language == "en" && WakePhrase.unrelated(text)
+                        c.unrelated = c.name == nil && c.language == "en" && WakePhrase.unrelated(text)
                         return
                     }
                     c.detected = true
