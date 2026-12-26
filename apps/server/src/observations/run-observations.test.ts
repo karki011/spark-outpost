@@ -47,3 +47,16 @@ describe('reading a turn’s observations', () => {
     ]);
   });
 });
+
+describe('records that could not be saved', () => {
+  it('keeps reporting a loss after an overflowing backlog is saved', async () => {
+    const lost = createLostRecords();
+    let down = true;
+    const write = () => (down ? Promise.reject(new Error('down')) : Promise.resolve());
+    for (let count = 0; count < 1001; count += 1) lost.add(write);
+    await lost.retry();
+    down = false;
+    await lost.retry();
+    expect(lost.any()).toBe(true);
+  });
+});
