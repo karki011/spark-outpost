@@ -12,6 +12,7 @@ interface LiveState {
   waiting: Map<string, number>;
   cooling: Set<string>;
   queued: Map<string, number>;
+  relying: Map<string, number>;
   started: Map<string, number>;
   loaded: Map<string, number>;
   order: number;
@@ -26,6 +27,7 @@ function stateOf(client: QueryClient): LiveState {
     waiting: new Map(),
     cooling: new Set(),
     queued: new Map(),
+    relying: new Map(),
     started: new Map(),
     loaded: new Map(),
     order: 0,
@@ -66,6 +68,36 @@ function loadedSince(client: QueryClient, invalidation: LiveInvalidation, since:
   );
 }
 
+function latest(known: number | undefined, since: number): number {
+  return known === undefined ? since : Math.max(known, since);
+}
+
+function fetching(client: QueryClient, invalidation: LiveInvalidation): boolean {
+  return client
+    .getQueryCache()
+    .findAll(invalidation)
+    .some((query) => query.state.fetchStatus === 'fetching');
+}
+
+function checkWhenSettled(
+  client: QueryClient,
+  invalidation: LiveInvalidation,
+  id: string,
+  since: number,
+): void {
+  const { relying } = stateOf(client);
+  const known = relying.get(id);
+  relying.set(id, latest(known, since));
+  if (known !== undefined) return;
+  const stop = client.getQueryCache().subscribe(() => {
+    if (fetching(client, invalidation)) return;
+    stop();
+    const wanted = relying.get(id) ?? since;
+    relying.delete(id);
+    queueMicrotask(() => invalidateLive(client, invalidation, wanted));
+  });
+}
+
 function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: string): void {
   const { cooling, queued } = stateOf(client);
   cooling.add(id);
@@ -78,18 +110,17 @@ function coolDown(client: QueryClient, invalidation: LiveInvalidation, id: strin
   }, LIVE_GAP_MS);
 }
 
-function latest(known: number | undefined, since: number): number {
-  return known === undefined ? since : Math.max(known, since);
-}
-
 export function invalidateLive(
   client: QueryClient,
   invalidation: LiveInvalidation,
   since: number = liveOrder(client),
 ): void {
-  if (loadedSince(client, invalidation, since)) return;
-  const { waiting, cooling, queued } = stateOf(client);
   const id = JSON.stringify([invalidation.queryKey, invalidation.exact ?? false]);
+  if (loadedSince(client, invalidation, since)) {
+    if (fetching(client, invalidation)) checkWhenSettled(client, invalidation, id, since);
+    return;
+  }
+  const { waiting, cooling, queued } = stateOf(client);
   if (waiting.has(id)) {
     waiting.set(id, latest(waiting.get(id), since));
     return;

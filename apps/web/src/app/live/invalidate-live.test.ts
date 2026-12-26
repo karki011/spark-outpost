@@ -196,6 +196,53 @@ describe('invalidateLive', () => {
     expect(gate.started).toBe(3);
   });
 
+  it('reloads when the running fetch it relied on is cancelled', async () => {
+    const client = new QueryClient();
+    const gate = gatedList(client);
+    gate.release();
+    await settle();
+    const arrived = liveOrder(client);
+    void client.refetchQueries({ queryKey: KEY, exact: true });
+    invalidateLive(client, { queryKey: KEY, exact: true }, arrived);
+    expect(gate.started).toBe(2);
+    await client.cancelQueries({ queryKey: KEY, exact: true });
+    await settle();
+    expect(gate.started).toBe(3);
+    gate.release();
+    gate.release();
+    await pastGap();
+    expect(gate.started).toBe(3);
+  });
+
+  it('reloads when the running fetch it relied on fails', async () => {
+    const client = new QueryClient();
+    let calls = 0;
+    let fail = () => {};
+    const observer = new QueryObserver(client, {
+      queryKey: KEY,
+      staleTime: Infinity,
+      retry: false,
+      queryFn: () => {
+        calls += 1;
+        if (calls !== 2) return Promise.resolve(calls);
+        return new Promise<number>((_resolve, reject) => {
+          fail = () => reject(new Error('offline'));
+        });
+      },
+    });
+    observer.subscribe(() => undefined);
+    await settle();
+    const arrived = liveOrder(client);
+    void client.refetchQueries({ queryKey: KEY, exact: true });
+    invalidateLive(client, { queryKey: KEY, exact: true }, arrived);
+    expect(calls).toBe(2);
+    fail();
+    await settle();
+    expect(calls).toBe(3);
+    await pastGap();
+    expect(calls).toBe(3);
+  });
+
   it('keeps the newest event of a held reload, so an older fetch does not stand in for it', async () => {
     const client = new QueryClient();
     const gate = gatedList(client);
