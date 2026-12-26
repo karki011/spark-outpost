@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Project, TeammateView } from '@spark-outpost/contracts';
-import { CommentIcon, PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
+import { openCampBriefing } from '../memory/memory-route.ts';
+import { BookIcon, CommentIcon, PenIcon, PlusIcon, TrashIcon } from '../ui/icons.tsx';
 import {
   CAMP_LEADER_LABEL,
   CampLeaderItem,
@@ -54,6 +55,13 @@ export function ProjectMenu({
         onSelect={run(onOpenCamp)}
       />
       <MenuItem icon={<PlusIcon />} label="New chat" onSelect={run(onNewThread)} />
+      {!remote && (
+        <MenuItem
+          icon={<BookIcon />}
+          label="Briefing"
+          onSelect={run(() => openCampBriefing(project.id))}
+        />
+      )}
       <CampLeaderItem
         leaderId={leaderId}
         leader={leader}

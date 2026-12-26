@@ -211,7 +211,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     },
     [setSettings, setView],
   );
-  useViewOpeners(showView);
+  useViewOpeners(view, showView);
   usePresence(remote);
   const openChatAndFocusCard = useStableCallback((chatId: string, cardId: string | null) => {
     setSettings(null);

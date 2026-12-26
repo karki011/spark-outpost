@@ -24,13 +24,9 @@ import {
 } from './receipts.ts';
 import { restoreReplaced } from './review/replace.ts';
 import { liftSuppression, suppressUndoneSuggestion, suppressionHash } from './review/suppress.ts';
-import {
-  addSparkLine,
-  lockSparkMemory,
-  removeSparkLine,
-  replaceSparkLine,
-  type SparkLineEdit,
-} from './spark-lines.ts';
+import { campLines, saveForCamp, type CampTarget } from './camp/lines.ts';
+import { sparkLines } from './spark-lines.ts';
+import { addLineTo, lockLines, removeLineOf, replaceLineOf, type LineEdit } from './line-store.ts';
 
 export class MemoryOperationReusedError extends Error {
   constructor() {
@@ -45,7 +41,9 @@ export class MemoryOperationExpiredError extends Error {
 }
 
 export type CommandTarget =
-  { kind: 'spark'; sparkId: string; expectedName: string | null } | { kind: 'about_me' };
+  | { kind: 'spark'; sparkId: string; expectedName: string | null }
+  | { kind: 'about_me' }
+  | CampTarget;
 
 export interface AppliedCommand {
   operationId: string;
@@ -57,7 +55,7 @@ export interface AppliedCommand {
   replace?: { lineId: string };
 }
 
-interface Applied {
+export interface Applied {
   target: MemoryDestination;
   outcome: MemoryOutcome;
   reason: MemoryReason | null;
@@ -65,17 +63,19 @@ interface Applied {
   lineRevision: number | null;
 }
 
+function namedIn(target: CommandTarget): (string | null)[] {
+  if (target.kind === 'about_me') return [];
+  if (target.kind === 'camp') return [target.campId, target.expectedName, target.section];
+  return [target.sparkId, target.expectedName === null ? null : sparkNameKey(target.expectedName)];
+}
+
 function inputHash(command: AppliedCommand): string {
   const { target } = command;
-  const named =
-    target.kind === 'spark'
-      ? [target.sparkId, target.expectedName === null ? null : sparkNameKey(target.expectedName)]
-      : [];
   return createHash('sha256')
     .update(
       JSON.stringify([
         target.kind,
-        named,
+        namedIn(target),
         command.text,
         command.origin.conversationId,
         ...(command.replace ? [command.replace.lineId] : []),
@@ -130,7 +130,7 @@ async function saveAboutMe(
   return { target, outcome, reason: null, lineId, lineRevision: null };
 }
 
-const EDIT_OUTCOMES: Record<SparkLineEdit['outcome'], MemoryOutcome> = {
+const EDIT_OUTCOMES: Record<LineEdit['outcome'], MemoryOutcome> = {
   saved: 'updated',
   conflict: 'invalid',
   missing: 'invalid',
@@ -147,7 +147,10 @@ async function replaceForSpark(
   lineId: string,
   text: string,
 ): Promise<Applied> {
-  const edited = await replaceSparkLine(db, workspaceId, target.sparkId, { lineId, text });
+  const edited = await replaceLineOf(db, sparkLines(workspaceId, target.sparkId), {
+    lineId,
+    text,
+  });
   const outcome = EDIT_OUTCOMES[edited.outcome];
   if (outcome !== 'updated') return refused(target, outcome, edited.reason);
   return { target, outcome, reason: null, lineId, lineRevision: edited.revision };
@@ -160,7 +163,7 @@ async function saveForSpark(
   conversationId: string | null,
 ): Promise<Applied> {
   const { sparkId, expectedName } = command.target;
-  await lockSparkMemory(db, workspaceId, sparkId);
+  await lockLines(db, sparkLines(workspaceId, sparkId));
   const { rows } = await db.query<{ name: string }>(
     'SELECT name FROM teammates WHERE id = $1 AND workspace_id = $2 FOR SHARE',
     [sparkId, workspaceId],
@@ -174,7 +177,7 @@ async function saveForSpark(
   }
   if (command.replace)
     return replaceForSpark(db, workspaceId, target, command.replace.lineId, command.text);
-  const added = await addSparkLine(db, workspaceId, sparkId, {
+  const added = await addLineTo(db, sparkLines(workspaceId, sparkId), {
     text: command.text,
     source: conversationId ? 'chat' : 'user',
     conversationId,
@@ -188,7 +191,27 @@ async function saveForSpark(
   return refused(target, added.outcome, added.outcome === 'invalid' ? added.reason : null);
 }
 
+function save(
+  db: Queryable,
+  workspaceId: string,
+  command: AppliedCommand,
+  conversationId: string | null,
+): Promise<Applied> {
+  const { target } = command;
+  if (target.kind === 'about_me') return saveAboutMe(db, workspaceId, command, conversationId);
+  if (target.kind === 'spark') {
+    return saveForSpark(db, workspaceId, { ...command, target }, conversationId);
+  }
+  return saveForCamp(db, workspaceId, target, {
+    text: command.text,
+    source: conversationId ? 'chat' : 'user',
+    conversationId,
+    messageId: command.messageId ?? null,
+  });
+}
+
 async function liftFor(db: Queryable, workspaceId: string, command: AppliedCommand) {
+  if (command.target.kind === 'camp') return;
   const sparkId = command.target.kind === 'spark' ? command.target.sparkId : null;
   const hash = suppressionHash(workspaceId, sparkId, memoryLineText(command.text));
   await liftSuppression(db, workspaceId, sparkId, hash);
@@ -210,15 +233,7 @@ export async function applyMemoryCommandIn(
   const earlier = await findReceipt(client, workspaceId, command.operationId);
   if (earlier) return replayed(earlier, hash);
   const conversationId = await ownConversation(client, workspaceId, command.origin.conversationId);
-  const applied =
-    command.target.kind === 'spark'
-      ? await saveForSpark(
-          client,
-          workspaceId,
-          { ...command, target: command.target },
-          conversationId,
-        )
-      : await saveAboutMe(client, workspaceId, command, conversationId);
+  const applied = await save(client, workspaceId, command, conversationId);
   await insertReceipt(client, workspaceId, {
     operationId: command.operationId,
     inputHash: hash,
@@ -250,15 +265,13 @@ async function removeCreated(
   if (receipt.target_kind === 'about_me') {
     return removeLine(db, workspaceId, receipt.line_id, { forget: false, asSaved: true });
   }
-  if (!receipt.teammate_id || receipt.line_revision === null) return false;
-  const removed = await removeSparkLine(
-    db,
-    workspaceId,
-    receipt.teammate_id,
-    receipt.line_id,
-    receipt.line_revision,
-  );
-  return removed !== null;
+  const ownerId = receipt.target_kind === 'camp' ? receipt.project_id : receipt.teammate_id;
+  if (!ownerId || receipt.line_revision === null) return false;
+  const owner =
+    receipt.target_kind === 'camp'
+      ? campLines(workspaceId, ownerId)
+      : sparkLines(workspaceId, ownerId);
+  return (await removeLineOf(db, owner, receipt.line_id, receipt.line_revision)) !== null;
 }
 
 export function undoMemoryCommand(

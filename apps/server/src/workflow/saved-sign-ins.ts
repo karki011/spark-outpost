@@ -16,5 +16,10 @@ export async function savedSignIns(
   const { projectId } = await chatHome(db, input.identity.threadId);
   if (!projectId) return [];
   const rows = await listSignInRows(db, projectId);
-  return rows.map((row) => ({ id: row.id, label: row.label, sites: signInSites(row) }));
+  return rows.map((row) => ({
+    id: row.id,
+    label: row.label,
+    sites: signInSites(row),
+    purpose: row.purpose,
+  }));
 }

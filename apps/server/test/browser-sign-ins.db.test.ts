@@ -68,6 +68,7 @@ describe('saved sign-ins of a project', () => {
       'updated_at',
       'sites',
       'refused_site',
+      'purpose',
     ]);
     expect(plantedIn(await everyStoredValue(t))).toEqual([]);
     expect(JSON.parse((await secrets.get(`signin:${saved.id}`))!)).toEqual(PLANTED);
@@ -89,6 +90,7 @@ describe('saved sign-ins of a project', () => {
     });
     expect(edited.status).toBe(200);
     expect(edited.body).toMatchObject({ label: 'Staging owner', username: 'o•••@example.test' });
+    expect(edited.body.purpose).toBe('');
     expect(JSON.parse((await secrets.get(`signin:${saved.id}`))!)).toEqual({
       username: 'owner@example.test',
       password: PLANTED.password,
@@ -164,6 +166,82 @@ describe('saved sign-ins of a project', () => {
     });
     expect(edited.status).toBe(400);
     expect(edited.body.error).toContain('missing from the keychain');
+  });
+
+  it('keeps what a sign-in is for until an edit changes it, and refuses a long or secret one', async () => {
+    const created = await client.send('post', url(), {
+      ...STAGING,
+      purpose: ' checking admin pages ',
+    });
+    expect(created.body.purpose).toBe('checking admin pages');
+    const id = savedSignInSchema.parse(created.body).id;
+    const renamed = await client.send('put', url(id), { label: 'Owner', origin: STAGING.origin });
+    expect(renamed.body.purpose).toBe('checking admin pages');
+    const cleared = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: '',
+    });
+    expect(cleared.body.purpose).toBe('');
+    const long = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: 'x'.repeat(201),
+    });
+    expect(long.status).toBe(400);
+    for (const purpose of [
+      `use ${PLANTED.password}`,
+      'token ghp_abcdefghijklmnopqrstuvwxyz0123456789',
+    ]) {
+      const secret = await client.send('put', url(id), {
+        label: 'Owner',
+        origin: STAGING.origin,
+        purpose,
+      });
+      expect(secret.status).toBe(400);
+      expect(secret.body.error).toContain('looks like a password or key');
+    }
+    const swapped = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: `old one was ${PLANTED.password}`,
+      password: 'another-Passw0rd',
+    });
+    expect(swapped.status).toBe(400);
+    const gapped = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      password: 'two  wide\tgaps',
+    });
+    expect(gapped.status).toBe(200);
+    for (const purpose of [
+      'it is two  wide\tgaps',
+      'it is two wide gaps',
+      'notes\nPASSWORD=hunter2hunter2',
+    ]) {
+      const refused = await client.send('put', url(id), {
+        label: 'Owner',
+        origin: STAGING.origin,
+        purpose,
+      });
+      expect(refused.status).toBe(400);
+    }
+    const mostlySpaces = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      password: 'a      ',
+      purpose: 'checking a page',
+    });
+    expect(mostlySpaces.status).toBe(200);
+    const spaced = await client.send('put', url(id), {
+      label: 'Owner',
+      origin: STAGING.origin,
+      purpose: 'admin\n  pages',
+    });
+    expect(spaced.body.purpose).toBe('admin pages');
+    await client.send('put', url(id), { label: 'Owner', origin: STAGING.origin, purpose: '' });
+    expect((await listed())[0]).toMatchObject({ purpose: '' });
+    expect(plantedIn(await everyStoredValue(t))).toEqual([]);
   });
 
   it('keeps other sign-in sites as origins and clears a refused site once it is added', async () => {

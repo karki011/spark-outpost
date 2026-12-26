@@ -1,0 +1,41 @@
+.cb-signins {
+  margin-top: var(--space-8);
+}
+
+.signin-quiet {
+  color: var(--muted);
+}
+
+.signin-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.signin-form {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--r);
+  background: var(--raise);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.signin-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.signin-refused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 19px;
+}

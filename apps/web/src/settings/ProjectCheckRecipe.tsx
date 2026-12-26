@@ -7,7 +7,7 @@ import './project-check-recipe.css';
 
 export const CHECK_RECIPE_LABEL = 'How to check work';
 const HINT =
-  'Sent to the agent on every turn in this camp: how to start the app, the checks to run and what proof to show. Never put a password here; use Saved sign-ins.';
+  'Sent to the agent on every turn in this camp: how to start the app, the checks to run and what proof to show. Never put a password here; add a sign-in in this camp’s briefing (Memory).';
 
 export function ProjectCheckRecipe({ project }: { project: Project }) {
   const fieldId = useId();

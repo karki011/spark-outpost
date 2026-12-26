@@ -56,9 +56,3 @@ summary: The optional parts of Insights and Memory where a model reads your chat
 | Sends   | Up to 3 learned lines to a chat. Off sends none; **Remove all learned lines** clears   |
 
 Chat text can contain instructions written by someone else. The model is told to treat it as data, but read a draft before you send it.
-
-## Camp lessons
-
-In **Memory**, open one camp (**⌘F** finds one of many) and turn on **Use lessons in this camp**. Spark checks the package manager and scripts in the root `package.json` locally without running them. No history access is needed.
-
-**Keep** allows a verified fact in relevant single-camp chats. **Dismiss** hides it until **Restore**. **Remove** clears your decision. **Check again** refreshes the review. Changed facts pause automatically. Turning off stops future delivery without erasing previous messages.

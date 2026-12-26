@@ -145,7 +145,6 @@ export function Composer({
     notify: attachments.notify,
   });
   const canStartFresh = onStartFresh !== undefined;
-  const hasSettings = settings !== null;
   const efforts = chatAgent.capabilities?.efforts;
   const agentConfig = useAgentConfig(repos[0]?.id ?? null);
   const skills = agentConfig.data?.settings.skills ? agentConfig.data.skills : NO_SKILLS;
@@ -156,7 +155,7 @@ export function Composer({
     pluginCommands,
     efforts,
     canStartFresh,
-    hasSettings,
+    hasSettings: settings !== null,
     noPlan: chatAgent.custom,
   });
   const runCommand = (command: ClientCommandName, args = '') =>
@@ -227,6 +226,7 @@ export function Composer({
   const memory = useMemoryCommand({
     conversationId,
     draft,
+    camps: crewChat ? [] : repos,
     onSaved: (submitted) => setDraft((current) => (current === submitted ? '' : current)),
   });
   const send = async (choice: BusyEnterAction, draftText: string, plain = false) => {

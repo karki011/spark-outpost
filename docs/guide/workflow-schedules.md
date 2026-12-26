@@ -4,7 +4,7 @@ nav: Run on a schedule
 section: Sparks and workflows
 type: how-to
 order: 570
-summary: Have a workflow start by itself every N minutes, hours, days or weeks, and see what ran, what was skipped and what was held.
+summary: Have a workflow start by itself every N minutes, hours, days or weeks, and see what ran or was skipped.
 ---
 
 A scheduled workflow starts by itself while Spark is open on your Mac. About 2 minutes.

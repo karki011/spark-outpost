@@ -212,11 +212,17 @@ describe('chatPrompt', () => {
       project: worktree,
       followUpRound: false,
       taskTurn: false,
-      signIns: [{ id: 'id-1', label: 'Staging\nadmin', sites }],
+      signIns: [
+        { id: 'id-1', label: 'Staging\nadmin', sites, purpose: '' },
+        { id: 'id-2', label: 'Viewer', sites: ['https://a.test'], purpose: 'read-only\npages' },
+      ],
     });
     expect(note).toContain(text.TURN_NOTE_INTRO);
     expect(note).toContain(
       '“Staging admin” (id id-1; https://app.example.com, https://auth.example.com)',
+    );
+    expect(note).toContain(
+      '“Viewer” (id id-2; https://a.test; the user says it is for: read-only pages)',
     );
     expect(note).toContain('with signIn set to its id');
     expect(note).toContain('handOver true so the user signs in');
@@ -224,6 +230,7 @@ describe('chatPrompt', () => {
       id: `id-${index}`,
       label: `s${index}`,
       sites: ['https://a.test'],
+      purpose: '',
     }));
     expect(text.signInNote(many)).toContain('“s5”');
     expect(text.signInNote(many)).not.toContain('“s6”');

@@ -14,21 +14,28 @@ export interface MemoryAddressee {
 export interface MemoryNames {
   sparks: readonly MemoryAddressee[];
   assistantName: string | null;
+  camp?: MemoryAddressee | null;
 }
 
-export type MemoryCommandRejection = 'unknown_name' | 'several_names' | 'mixed' | 'multiline';
+export type MemoryCommandRejection =
+  'unknown_name' | 'several_names' | 'mixed' | 'multiline' | 'no_camp';
 
 export type ParsedMemoryCommand =
   | { kind: 'spark'; spark: MemoryAddressee; text: string }
   | { kind: 'about_me'; text: string }
+  | { kind: 'camp'; camp: MemoryAddressee; text: string }
   | { kind: 'rejected'; reason: MemoryCommandRejection };
 
-type Addressee = { kind: 'spark'; spark: MemoryAddressee } | { kind: 'about_me' };
-type Address = Addressee | { kind: 'several' } | { kind: 'unknown' } | { kind: 'none' };
+type Addressee =
+  | { kind: 'spark'; spark: MemoryAddressee }
+  | { kind: 'about_me' }
+  | { kind: 'camp'; camp: MemoryAddressee };
+type Address = Addressee | { kind: 'several' | 'unknown' | 'no_camp' | 'none' };
 
 const CUE = /(?<![\p{L}\p{N}_])(?:please\s+)?remember(?![\p{L}\p{N}_])/giu;
 const BODY = new RegExp(`^(?:\\s+that)?\\s+${NOT_A_PREFERENCE}(.+)$`, 'isu');
 const BETWEEN_NAMES = /\s*(?:,|&|\band\b)\s*|\s+(?=@)/iu;
+const THIS_CAMP = /^(?:for|in|about)\s+this\s+(?:camp|project)$/iu;
 const UNKNOWN_NAME_MAX_WORDS = 3;
 const SECOND_SENTENCE = /[.!?;]\s+\S/u;
 const ALSO_DO =
@@ -102,6 +109,9 @@ function addressOf(prefix: string, names: MemoryNames): Address {
   const typed = prefix.trim();
   if (typed === '') return { kind: 'none' };
   const named = typed.replace(/[,:]$/u, '').trim();
+  if (THIS_CAMP.test(named)) {
+    return names.camp ? { kind: 'camp', camp: names.camp } : { kind: 'no_camp' };
+  }
   const one = addressee(addressKey(named), names);
   if (one) return one;
   const parts = named.split(BETWEEN_NAMES).filter((part) => part.trim() !== '');
@@ -120,9 +130,7 @@ function commandFor(to: Addressee, message: string, body: string): ParsedMemoryC
   if (mixed(body)) return { kind: 'rejected', reason: 'mixed' };
   const text = memoryLineText(body);
   if (text === '' || aboutMeHeadingLevel(text) > 0) return null;
-  return to.kind === 'spark'
-    ? { kind: 'spark', spark: to.spark, text }
-    : { kind: 'about_me', text };
+  return { ...to, text };
 }
 
 export function memoryCommandTo(
@@ -148,11 +156,12 @@ export function parseMemoryCommand(raw: string, names: MemoryNames): ParsedMemor
     if (body === undefined) continue;
     const address = addressOf(message.slice(0, cue.index), names);
     first ??= address;
-    if (address.kind === 'spark' || address.kind === 'about_me') {
+    if (address.kind === 'spark' || address.kind === 'about_me' || address.kind === 'camp') {
       return commandFor(address, message, body);
     }
   }
   if (first === null || first.kind === 'none' || message.endsWith('?')) return null;
+  if (first.kind === 'no_camp') return { kind: 'rejected', reason: 'no_camp' };
   if (first.kind === 'several') return { kind: 'rejected', reason: 'several_names' };
   return aboutMeLineFrom(message) === null ? { kind: 'rejected', reason: 'unknown_name' } : null;
 }

@@ -1,4 +1,5 @@
 import { sparkBrief } from '../crew/spark-brief.ts';
+import { campMemoryFor } from '../memory/camp/prompt.ts';
 import { sparkMemoryFor } from '../memory/prompt.ts';
 import { recordActingSpark } from '../memory/acting-spark.ts';
 import { campLeaderBrief } from '../persistence/camp-leader.ts';
@@ -48,12 +49,14 @@ export async function sparkSession(db: Db, input: RunInput, known?: SparkPrefere
   const aboutMe = input.assistant ? [] : (prefs.aboutMe ?? []);
   const spark = await sessionSpark(db, input);
   if (spark && !input.parentRunId) await recordActingSpark(db, input.identity.runId, spark.id);
-  const [teammate, sparkMemory] = spark
-    ? await Promise.all([sparkBrief(spark), sparkMemoryFor(db, input.workspaceId, spark)])
-    : [null, null];
+  const [teammate, sparkMemory, campMemory] = await Promise.all([
+    spark ? sparkBrief(spark) : null,
+    spark ? sparkMemoryFor(db, input.workspaceId, spark) : null,
+    campMemoryFor(db, input),
+  ]);
   const claudeAiConnectors =
     prefs.claudeAiConnectors === true && !input.assistant && !input.reviewRun;
-  return { ...prefs, claudeAiConnectors, aboutMe, teammate, sparkMemory };
+  return { ...prefs, claudeAiConnectors, aboutMe, teammate, sparkMemory, campMemory };
 }
 
 export function liveTurn(input: RunInput, session: TurnSession | null): { live?: LiveTurn } {

@@ -12,17 +12,21 @@ import type { Queryable } from '../persistence/db.ts';
 const UNDO_MS = MEMORY_UNDO_DAYS * 24 * 60 * 60 * 1000;
 
 const RECEIPTS = `SELECT o.operation_id, o.input_hash, o.target_kind, o.teammate_id,
-    COALESCE(t.name, o.teammate_name) AS teammate_name, o.outcome, o.reason, o.line_id,
+    COALESCE(t.name, o.teammate_name) AS teammate_name, p.id AS project_id,
+    COALESCE(p.name, o.project_name) AS project_name, o.outcome, o.reason, o.line_id,
     o.line_revision, o.run_id, o.created_at, o.undone_at,
     o.created_at < now() - make_interval(days => ${MEMORY_UNDO_DAYS}) AS expired
-  FROM memory_operations o LEFT JOIN teammates t ON t.id = o.teammate_id`;
+  FROM memory_operations o LEFT JOIN teammates t ON t.id = o.teammate_id
+    LEFT JOIN projects p ON p.id = o.project_id`;
 
 export interface ReceiptRow {
   operation_id: string;
   input_hash: string;
-  target_kind: 'spark' | 'about_me';
+  target_kind: 'spark' | 'about_me' | 'camp';
   teammate_id: string | null;
   teammate_name: string | null;
+  project_id: string | null;
+  project_name: string | null;
   outcome: MemoryOutcome;
   reason: MemoryReason | null;
   line_id: string | null;
@@ -76,8 +80,8 @@ export async function insertReceipt(
   await db.query(
     `INSERT INTO memory_operations
        (workspace_id, operation_id, input_hash, target_kind, teammate_id, teammate_name, outcome,
-        reason, line_id, line_revision, conversation_id, run_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        reason, line_id, line_revision, conversation_id, run_id, project_id, project_name)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
     [
       workspaceId,
       receipt.operationId,
@@ -91,6 +95,8 @@ export async function insertReceipt(
       receipt.lineRevision,
       receipt.conversationId,
       receipt.runId,
+      target.kind === 'camp' ? target.campId : null,
+      target.kind === 'camp' ? target.name : null,
     ],
   );
 }
@@ -108,6 +114,9 @@ export async function markUndone(
 
 function destinationOf(row: ReceiptRow): MemoryDestination {
   if (row.target_kind === 'about_me') return { kind: 'about_me' };
+  if (row.target_kind === 'camp') {
+    return { kind: 'camp', campId: row.project_id, name: row.project_name };
+  }
   return { kind: 'spark', sparkId: row.teammate_id, name: row.teammate_name };
 }
 

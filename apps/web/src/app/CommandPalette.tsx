@@ -159,7 +159,7 @@ function useCommands(text: string) {
             : id === 'threads'
               ? 'home'
               : id === 'memory'
-                ? 'about me preferences camp lessons'
+                ? 'about me preferences camp briefings'
                 : '';
     if (!match(label + ' ' + alias)) continue;
     const index = nav.shortcuts.indexOf(id) + 1;

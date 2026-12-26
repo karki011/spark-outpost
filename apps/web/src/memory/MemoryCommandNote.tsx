@@ -47,7 +47,7 @@ export function MemoryCommandNote(props: MemoryCommandNoteProps) {
         <span>
           {notice.kind === 'failed'
             ? notice.words
-            : `That Spark is now called ${notice.name}. Nothing was saved.`}
+            : `That ${notice.attempt.target.kind === 'camp' ? 'camp' : 'Spark'} is now called ${notice.name}. Nothing was saved.`}
         </span>
         <button type="button" className="btn line xs" disabled={memory.busy} onClick={memory.again}>
           {notice.kind === 'failed' ? 'Try again' : `Save to ${notice.name}`}

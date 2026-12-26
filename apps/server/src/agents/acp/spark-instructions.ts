@@ -8,6 +8,7 @@ import {
 import { aboutMeForSettings } from '../../about-me/lines.ts';
 import { guardedCrewFolders } from '../../approvals/crew-folders.ts';
 import { PR_CHECK_GUIDANCE } from '../../spark-mcp/guide/pr-check.ts';
+import { campMemoryBlock } from '../../memory/camp/prompt.ts';
 import { sparkMemoryBlock } from '../../memory/prompt.ts';
 import type { ProtocolObserver } from '../../providers/provider.ts';
 import { NO_CLAUDE_REPO, type ClaudeRepoOptions, type CodexRepoOptions } from './repo-session.ts';
@@ -74,6 +75,7 @@ export function sparkInstructions(
     chat ? '' : aboutMeForSettings(custom, prefs.aboutMe).text,
     prefs.teammate ? teammateBriefText(prefs.teammate) : '',
     sparkMemoryBlock(prefs.sparkMemory),
+    campMemoryBlock(prefs.campMemory),
   ]
     .filter(Boolean)
     .join('\n\n');

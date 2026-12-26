@@ -1,4 +1,5 @@
 import {
+  campSectionFor,
   parseMemoryCommand,
   type MemoryCommandResult,
   type MemoryNames,
@@ -6,6 +7,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { Db, Queryable } from '../persistence/db.ts';
 import { userWroteTurn } from '../spark-mcp/actions/action-policy.ts';
+import { chatCamp } from './camp/lines.ts';
 import { applyMemoryCommand, type CommandTarget } from './command.ts';
 
 export const SAID_BY_THE_USER: ReadonlySet<string | null> = new Set([
@@ -49,8 +51,12 @@ async function saidOnThisComputer(
   return (await userWroteTurn(db, runId)) ? said : null;
 }
 
-async function memoryNames(db: Queryable, workspaceId: string): Promise<MemoryNames> {
-  const [sparks, profile] = await Promise.all([
+async function memoryNames(
+  db: Queryable,
+  workspaceId: string,
+  conversationId: string,
+): Promise<MemoryNames> {
+  const [sparks, profile, camp] = await Promise.all([
     db.query<{ id: string; name: string }>(
       'SELECT id, name FROM teammates WHERE workspace_id = $1 ORDER BY created_at, id',
       [workspaceId],
@@ -59,8 +65,9 @@ async function memoryNames(db: Queryable, workspaceId: string): Promise<MemoryNa
       'SELECT assistant_name AS name FROM profiles WHERE workspace_id = $1',
       [workspaceId],
     ),
+    chatCamp(db, workspaceId, conversationId),
   ]);
-  return { sparks: sparks.rows, assistantName: profile.rows[0]?.name ?? null };
+  return { sparks: sparks.rows, assistantName: profile.rows[0]?.name ?? null, camp };
 }
 
 async function turnCommand(
@@ -70,7 +77,8 @@ async function turnCommand(
 ): Promise<TurnCommand | null> {
   const said = await saidOnThisComputer(db, workspaceId, runId);
   if (!said) return null;
-  const parsed = parseMemoryCommand(said.content, await memoryNames(db, workspaceId));
+  const names = await memoryNames(db, workspaceId, said.conversation_id);
+  const parsed = parseMemoryCommand(said.content, names);
   return parsed ? { said, parsed } : null;
 }
 
@@ -85,6 +93,15 @@ export async function consumesMemoryCommand(
 
 function targetOf(parsed: Exclude<ParsedMemoryCommand, { kind: 'rejected' }>): CommandTarget {
   if (parsed.kind === 'about_me') return { kind: 'about_me' };
+  if (parsed.kind === 'camp') {
+    const { id, name } = parsed.camp;
+    return {
+      kind: 'camp',
+      campId: id,
+      expectedName: name,
+      section: campSectionFor(parsed.text),
+    };
+  }
   return { kind: 'spark', sparkId: parsed.spark.id, expectedName: parsed.spark.name };
 }
 

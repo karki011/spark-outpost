@@ -5,6 +5,7 @@ import {
   type Project,
   type RemovedProject,
 } from '@spark-outpost/contracts';
+import { parkCampLines, returnCampLines } from '../memory/camp/removed.ts';
 import { withTransaction, type Db, type DbClient } from '../persistence/db.ts';
 import {
   PROJECT_COLUMNS,
@@ -54,6 +55,7 @@ export async function removeProject(
        WHERE project_id = $1 ORDER BY conversation_id`,
       [id],
     );
+    await parkCampLines(client, id);
     await client.query('DELETE FROM projects WHERE id = $1', [id]);
     await client.query(
       `DELETE FROM code_index_projects WHERE root_path = $1
@@ -113,6 +115,7 @@ export async function restoreProject(
   const { links } = removed;
   return withTransaction(db, async (client) => {
     const row = await insertProject(client, workspaceId, removed.project, root);
+    await returnCampLines(client, workspaceId, removed.project.id, row.id);
     await client.query(RESTORE_LINKS, [
       row.id,
       links.map((link) => link.conversationId),

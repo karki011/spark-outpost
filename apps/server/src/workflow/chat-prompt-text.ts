@@ -101,15 +101,17 @@ export interface SavedSignIn {
   id: string;
   label: string;
   sites: readonly string[];
+  purpose: string;
+}
+
+function signInWords({ id, label, sites, purpose }: SavedSignIn): string {
+  const use = oneLine(purpose);
+  const what = use === '' ? '' : `; the user says it is for: ${use}`;
+  return `“${oneLine(label)}” (id ${id}; ${sites.map(oneLine).join(', ')}${what})`;
 }
 
 export function signInNote(signIns: readonly SavedSignIn[]): string {
-  const listed = signIns
-    .slice(0, SIGN_IN_NOTE_MAX)
-    .map(
-      ({ id, label, sites }) => `“${oneLine(label)}” (id ${id}; ${sites.map(oneLine).join(', ')})`,
-    )
-    .join('; ');
+  const listed = signIns.slice(0, SIGN_IN_NOTE_MAX).map(signInWords).join('; ');
   const more = signIns.length - SIGN_IN_NOTE_MAX;
   const rest = more > 0 ? ` and ${more} more, listed by spark_browser_signins` : '';
   return `Saved sign-ins for this camp: ${listed}${rest}. When a page asks you to sign in on one of these sites, call spark_browser_sign_in with signIn set to its id: Spark types it and you never see the values. Check a page behind a sign-in in the Browser pane (spark_browser_open or spark_browser_preview), because Spark cannot sign in to a browser you start yourself. If the sign-in page comes back after a saved sign-in, do not try the saved sign-in again: call spark_browser_sign_in with handOver true so the user signs in, and follow what it returns while they do.`;

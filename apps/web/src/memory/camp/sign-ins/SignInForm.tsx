@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Project, SavedSignIn } from '@spark-outpost/contracts';
-import { signInKeys, signInsApi } from '../api/sign-ins.ts';
-import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
+import type { SavedSignIn } from '@spark-outpost/contracts';
+import { signInKeys, signInsApi } from '../../../api/sign-ins.ts';
+import { HoldToConfirm } from '../../../ui/HoldToConfirm.tsx';
 import { checkedSignIn, draftOf, type SignInField } from './sign-in-draft.ts';
 
 interface FieldSpec {
@@ -24,6 +24,12 @@ function fieldsFor(saved: SavedSignIn | null): readonly FieldSpec[] {
       type: 'text',
     },
     {
+      field: 'purpose',
+      label: 'What it’s for',
+      placeholder: 'checking the admin pages',
+      type: 'text',
+    },
+    {
       field: 'username',
       label: 'Username',
       placeholder: kept ? `Leave empty to keep ${saved.username}` : 'test@example.com',
@@ -38,13 +44,18 @@ function fieldsFor(saved: SavedSignIn | null): readonly FieldSpec[] {
   ];
 }
 
+export interface SignInCamp {
+  id: string;
+  name: string;
+}
+
 interface SignInFormProps {
-  project: Project;
+  camp: SignInCamp;
   saved: SavedSignIn | null;
   onDone: () => void;
 }
 
-export function SignInForm({ project, saved, onDone }: SignInFormProps) {
+export function SignInForm({ camp, saved, onDone }: SignInFormProps) {
   const ids = useId();
   const queryClient = useQueryClient();
   const first = useRef<HTMLInputElement>(null);
@@ -52,20 +63,20 @@ export function SignInForm({ project, saved, onDone }: SignInFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const { request, errors } = checkedSignIn(draft, saved);
   const finish = () => {
-    void queryClient.invalidateQueries({ queryKey: signInKeys.project(project.id) });
+    void queryClient.invalidateQueries({ queryKey: signInKeys.project(camp.id) });
     onDone();
   };
   const save = useMutation({
     mutationFn: async () => {
       if (!request) return null;
-      if (saved) return signInsApi.update(project.id, saved.id, request);
+      if (saved) return signInsApi.update(camp.id, saved.id, request);
       const { username = '', password = '' } = request;
-      return signInsApi.create(project.id, { ...request, username, password });
+      return signInsApi.create(camp.id, { ...request, username, password });
     },
     onSuccess: finish,
   });
   const remove = useMutation({
-    mutationFn: () => signInsApi.remove(project.id, saved!.id),
+    mutationFn: () => signInsApi.remove(camp.id, saved!.id),
     onSuccess: finish,
   });
   const busy = save.isPending || remove.isPending;
@@ -84,9 +95,7 @@ export function SignInForm({ project, saved, onDone }: SignInFormProps) {
   return (
     <form
       className="pv-form signin-form"
-      aria-label={
-        saved ? `Sign-in ${saved.label} of ${project.name}` : `New sign-in for ${project.name}`
-      }
+      aria-label={saved ? `Sign-in ${saved.label} of ${camp.name}` : `New sign-in for ${camp.name}`}
       noValidate
       onSubmit={submit}
     >
@@ -98,11 +107,11 @@ export function SignInForm({ project, saved, onDone }: SignInFormProps) {
             <input
               ref={index === 0 ? first : undefined}
               id={`${ids}-${field}`}
-              className={type === 'password' ? 'inp' : 'inp mono'}
+              className={type === 'password' || field === 'purpose' ? 'inp' : 'inp mono'}
               type={type}
               value={draft[field]}
               placeholder={placeholder}
-              spellCheck={false}
+              spellCheck={field === 'purpose'}
               autoCapitalize="off"
               autoCorrect="off"
               autoComplete={type === 'password' ? 'new-password' : 'off'}
@@ -118,13 +127,14 @@ export function SignInForm({ project, saved, onDone }: SignInFormProps) {
           </div>
         );
       })}
-      <p className="set-hint" id={`${ids}-note`}>
+      <p className="signin-hint" id={`${ids}-note`}>
         Use test accounts only. The username and password are stored in the Mac keychain, and agents
         never see them: Spark types them only into these sites when you allow it. Add a site when
-        the app sends you to another one to sign in.
+        the app sends you to another one to sign in. Agents do see the label, the sites and what
+        it’s for, so never put a password there.
       </p>
       {failure && (
-        <p className="set-hint" role="alert">
+        <p className="signin-hint" role="alert">
           {failure.message}
         </p>
       )}
