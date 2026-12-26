@@ -210,7 +210,7 @@ export function SoloTurn({
     starting: awaitsReply(stream, {
       steps: steps.length,
       text,
-      todo: todo.length > 0,
+      todo: (child?.todo ?? run.todo) != null,
     }),
   });
   const stops = useLineStops(detail, run);
