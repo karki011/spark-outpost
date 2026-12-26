@@ -96,6 +96,21 @@ test('a failed wake sync does not undo a saved name', async ({ page }) => {
   await expect(name).not.toHaveAttribute('aria-invalid', 'true');
 });
 
+test('no wake warning when voice is unavailable', async ({ page }) => {
+  await openVoice(page, 'Nova');
+  await page.getByRole('tab', { name: /Spark assistant/ }).click();
+  await page.evaluate(() => {
+    const win = window as unknown as { sparkDesktop: { speech: DesktopSpeech } };
+    win.sparkDesktop.speech.status = async () => null;
+  });
+  const name = page.getByRole('textbox', { name: 'Assistant name' });
+  await name.fill('Luna');
+  await name.press('Enter');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await expect(name).toHaveValue('Luna');
+  await expect(page.getByText(/Check the wake phrase/)).toHaveCount(0);
+});
+
 test('Voice ID requires three deliberate recordings, supports cancellation and can be forgotten with wake disabled', async ({
   page,
 }) => {

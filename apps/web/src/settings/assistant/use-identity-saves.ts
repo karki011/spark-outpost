@@ -73,20 +73,14 @@ export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
       const value = keepIdentityReply(queryClient, patch, view);
       setSaves((now) => ({ waiting: without(now, patch), confirmed: { over, value } }));
       if (patch.name !== undefined) {
-        try {
-          const speech = desktopSpeech();
-          if (speech) {
-            const status = await speech.status();
-            const name = wakeNameSchema.safeParse(view.identity.name).data ?? null;
-            const next = status?.settings.wakeName
-              ? await speech.update({ wakeName: name })
-              : status;
-            setWakeWarning(
-              !next || (!!status?.settings.wakeName && next.settings.wakeName !== name),
-            );
-          }
-        } catch {
-          setWakeWarning(true);
+        const speech = desktopSpeech();
+        const status = await speech?.status().catch(() => null);
+        if (speech && status?.settings.wakeName) {
+          const name = wakeNameSchema.safeParse(view.identity.name).data ?? null;
+          const next = await speech.update({ wakeName: name }).catch(() => null);
+          setWakeWarning(!next || next.settings.wakeName !== name);
+        } else {
+          setWakeWarning(false);
         }
       }
       return true;
