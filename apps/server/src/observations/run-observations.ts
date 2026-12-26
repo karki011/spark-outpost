@@ -63,6 +63,7 @@ export function createLostRecords(): LostRecords {
         );
         if (saved) held = held.filter((entry) => entry !== write);
       }
+      if (held.length === 0) overflowed = false;
     },
     any: () => overflowed || held.length > 0,
   };
