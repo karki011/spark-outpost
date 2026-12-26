@@ -51,3 +51,11 @@ export function replyStartAfter(state: ReplyStart, event: RunEvent): ReplyStart 
   const prompt = promptSent(event);
   return prompt ? { prompt, replied: false } : state;
 }
+
+export function awaitsReply(
+  stream: ReplyStart & { lastSeq: number },
+  shown: { steps: number; text: string },
+): boolean {
+  if (stream.replied) return false;
+  return stream.lastSeq > 0 || (shown.steps === 0 && shown.text === '');
+}

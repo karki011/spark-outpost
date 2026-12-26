@@ -49,6 +49,7 @@ import { ErrorLine, ModelSwitchNote } from './ModelSwitchNote.tsx';
 import { retryableMessage } from './retry-turn.ts';
 import { providerName, runAgentName } from './provider-name.ts';
 import { LimitSwitch } from './LimitSwitch.tsx';
+import { awaitsReply } from './prompt-wait.ts';
 import { useLiveReport, useOutputAt } from './status/status-context.ts';
 import { TurnActivity } from './turn/TurnActivity.tsx';
 import { shownTasks } from './background/task-view.ts';
@@ -206,7 +207,7 @@ export function SoloTurn({
     writing: stream.writing,
     repeating: stream.repeating,
     prompt: stream.prompt,
-    starting: !stream.replied,
+    starting: awaitsReply(stream, { steps: steps.length, text }),
   });
   const stops = useLineStops(detail, run);
   const cardFocus = useWorkflowCardFocus();

@@ -6,6 +6,7 @@ import {
   type RunEvent,
 } from '@spark-outpost/contracts';
 import { applyRunEvent, initialRunProjection, type RunProjection } from './run-projection.ts';
+import { awaitsReply } from './prompt-wait.ts';
 import { leadStep } from './turn/live-label.ts';
 
 const started: RunEvent = { type: EventType.RUN_STARTED, runId: 'r', threadId: 't' };
@@ -133,6 +134,15 @@ describe('the wait before the first agent output', () => {
       label(replay(events.slice(0, index + 1))),
     );
     expect(labels).toEqual(['Starting', 'Waiting for Claude']);
+  });
+
+  it('does not call a turn that already replied Starting while its events are still loading', () => {
+    const loading = initialRunProjection;
+    expect(awaitsReply(loading, { steps: 0, text: '' })).toBe(true);
+    expect(awaitsReply(loading, { steps: 2, text: '' })).toBe(false);
+    expect(awaitsReply(loading, { steps: 0, text: 'Hello.' })).toBe(false);
+    expect(awaitsReply(replay([started]), { steps: 2, text: '' })).toBe(true);
+    expect(awaitsReply(replay([started, text]), { steps: 0, text: '' })).toBe(false);
   });
 
   it('ignores a malformed event and one from a sub-agent', () => {
