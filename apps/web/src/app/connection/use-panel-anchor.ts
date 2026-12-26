@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 
 const PANEL = 'main.main, .main[role="main"], main.page';
 const BELOW_HEADER_PX = 58;
@@ -67,7 +67,7 @@ export function usePanelElement(): HTMLElement | null {
 export function usePanelAnchor(): CSSProperties | undefined {
   const panel = usePanelElement();
   const [style, setStyle] = useState<CSSProperties | undefined>(() => measure(panel));
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => setStyle(measure(panel));
     const resize = new ResizeObserver(update);
     if (panel) resize.observe(panel);
