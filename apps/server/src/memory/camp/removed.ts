@@ -1,5 +1,6 @@
 import { SPARK_MEMORY_MAX_CHARS, SPARK_MEMORY_MAX_LINES } from '@spark-outpost/contracts';
 import type { Queryable } from '../../persistence/db.ts';
+import { lockMemoryReview } from '../../persistence/memory-review.ts';
 import { lockLines, storedLines, usedChars, type StoredLine } from '../line-store.ts';
 import { ProjectNotFoundError } from '../../projects/projects.ts';
 import { moveSuggested } from '../suggested/store.ts';
@@ -27,6 +28,7 @@ async function moveLines(
   removedId: string,
   campId: string,
 ): Promise<void> {
+  await lockMemoryReview(db, workspaceId);
   await lockLines(db, campLines(workspaceId, campId));
   if ((await heldCampName(db, workspaceId, campId)) === null) throw new ProjectNotFoundError();
   const own = await storedLines(db, campLines(workspaceId, campId));

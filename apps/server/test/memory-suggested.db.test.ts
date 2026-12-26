@@ -12,7 +12,7 @@ import {
 } from '@spark-outpost/contracts';
 import { listLines } from '../src/about-me/store.ts';
 import { suppress, suppressionHash } from '../src/memory/review/suppress.ts';
-import { createRunObservations } from '../src/observations/run-observations.ts';
+import { createLostRecords, createRunObservations } from '../src/observations/run-observations.ts';
 import type { Db } from '../src/persistence/db.ts';
 import { recordObservation } from '../src/persistence/observations.ts';
 import { removeProject, restoreProject } from '../src/projects/project-removal.ts';
@@ -349,10 +349,41 @@ describe('words the user saves or removes another way', () => {
   });
 });
 
+describe('a removed camp restored into a camp that already waits on the same words', () => {
+  it('keeps one suggestion and withdraws the other', async () => {
+    await suggest('Prices are stored in cents');
+    const removed = await removeProject(t.db, t.workspaceId, camp);
+    const again = randomUUID();
+    await t.db.query(
+      "INSERT INTO projects (id, workspace_id, name, root_path) VALUES ($1, $2, 'Again', $3)",
+      [again, t.workspaceId, removed.project.rootPath],
+    );
+    await t.db.query(
+      'INSERT INTO conversation_projects (conversation_id, project_id, position) VALUES ($1, $2, 0)',
+      [chat.conversationId, again],
+    );
+    expect(await outcomeOf('prices are stored in cents.')).toBe('suggested');
+    await restoreProject(t.db, t.workspaceId, removed);
+
+    expect((await briefing(again)).suggested).toHaveLength(1);
+    const { rows } = await t.db.query<{ status: string; project_id: string }>(
+      'SELECT status, project_id FROM memory_suggestions ORDER BY status',
+    );
+    expect(rows).toEqual([
+      { status: 'open', project_id: again },
+      { status: 'withdrawn', project_id: camp },
+    ]);
+  });
+});
+
 describe('a chat whose reads could not be recorded', () => {
   it('is refused, since Spark cannot tell what it read', async () => {
     const failing = { query: () => Promise.reject(new Error('database down')) } as unknown as Db;
-    const observations = createRunObservations({ db: failing, runId: chat.runId });
+    const observations = createRunObservations({
+      db: failing,
+      runId: chat.runId,
+      lost: createLostRecords(),
+    });
     observations.record({ source: 'web_page', label: 'web page example.com' });
     const session = await startSparkTools(t, { ...chat, observations });
     const answer = await session.call('spark_memory_suggest', {

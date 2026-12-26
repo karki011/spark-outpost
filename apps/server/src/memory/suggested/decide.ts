@@ -46,8 +46,8 @@ async function decide(
   const { rowCount } = await db.query(
     `UPDATE memory_suggestions SET status = $2, decided_at = $3, operation_id = $4,
        saved_key_hash = $5
-     WHERE id = $1 AND status = 'open'`,
-    [row.id, status, now, saved?.operationId ?? null, saved?.keyHash ?? null],
+     WHERE id = $1 AND status = 'open' AND project_id IS NOT DISTINCT FROM $6`,
+    [row.id, status, now, saved?.operationId ?? null, saved?.keyHash ?? null, row.project_id],
   );
   return rowCount === 1;
 }

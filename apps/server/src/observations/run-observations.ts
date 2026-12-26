@@ -37,10 +37,44 @@ export interface RunObservations {
   recordsLost(): boolean;
 }
 
+type Write = () => Promise<void>;
+
+export interface LostRecords {
+  add(write: Write): void;
+  retry(): Promise<void>;
+  any(): boolean;
+}
+
+const LOST_MAX = 1000;
+
+export function createLostRecords(): LostRecords {
+  let held: Write[] = [];
+  let overflowed = false;
+  return {
+    add(write) {
+      if (held.length < LOST_MAX) held.push(write);
+      else overflowed = true;
+    },
+    async retry() {
+      for (const write of [...held]) {
+        const saved = await write().then(
+          () => true,
+          () => false,
+        );
+        if (saved) held = held.filter((entry) => entry !== write);
+      }
+    },
+    any: () => overflowed || held.length > 0,
+  };
+}
+
+const processLostRecords = createLostRecords();
+
 export interface RunObservationsOptions {
   db: Db;
   runId: string;
   audit?: ProtocolObserver | undefined;
+  lost?: LostRecords | undefined;
 }
 
 const MAX_LABEL = 200;
@@ -57,7 +91,7 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
   const seen = new Map<string, Observation>();
   const flagged = new Set<string>();
   let writes: Promise<void> = Promise.resolve();
-  let lost = false;
+  const lost = options.lost ?? processLostRecords;
 
   const audit = (method: string, params: Record<string, unknown>) => {
     try {
@@ -87,12 +121,14 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
   };
 
   const save = (observation: Observation) => {
-    later(() =>
-      recordObservation(options.db, options.runId, observation).catch((error: unknown) => {
-        lost = true;
+    const write = () => recordObservation(options.db, options.runId, observation);
+    later(async () => {
+      await lost.retry();
+      await write().catch((error: unknown) => {
+        lost.add(write);
         throw error;
-      }),
-    );
+      });
+    });
   };
 
   return {
@@ -148,7 +184,8 @@ export function createRunObservations(options: RunObservationsOptions): RunObser
         awaited = writes;
         await awaited;
       }
+      await lost.retry();
     },
-    recordsLost: () => lost,
+    recordsLost: () => lost.any(),
   };
 }
