@@ -11,7 +11,7 @@ About 2 minutes.
 
 ## See what's happening
 
-1. Watch for **Writing**, **No output for 2m**, [**Repeating**](trouble-runs.md#a-run-seems-stuck).
+1. Watch for **Starting**, **Waiting for Claude**, **Writing**, **No output for 2m**, [**Repeating**](trouble-runs.md#a-run-seems-stuck).
 2. Waiting cards appear last.
 3. Summaries: commands **passed** or **blocked**, tools **done**.
 4. Browser, web and Mac steps show.

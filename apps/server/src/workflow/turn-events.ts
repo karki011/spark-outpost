@@ -218,6 +218,7 @@ export function createTurnEvents({
         );
       }
       if (output.kind === 'file_focus') await append(runEvents.fileFocus(output));
+      if (output.kind === 'prompt_sent') await append(runEvents.promptSent(output.agent, now()));
       if (output.kind === 'thought_delta') await think(output);
       if (output.kind === 'tool_started') {
         await startCall(output.id, output.name, output.subagent);

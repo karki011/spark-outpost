@@ -29,6 +29,7 @@ import {
 import { applyApprovalEvent, requestedApprovalId } from './approvals/approval-events.ts';
 import { applyAgentTerminalEvent } from './commands/agent-terminal-model.ts';
 import { applyCommandEvent, type LiveCommand } from './commands/command-model.ts';
+import { initialReplyStart, replyStartAfter, type ReplyStart } from './prompt-wait.ts';
 import {
   initialReplyStream,
   withTextDelta,
@@ -215,7 +216,7 @@ export function viewSteps(steps: readonly RunStep[]): StepView[] {
   return views;
 }
 
-export interface RunProjection extends ReplyStream {
+export interface RunProjection extends ReplyStream, ReplyStart {
   status: LiveRunStatus;
   steps: RunStep[];
   error: string | null;
@@ -236,6 +237,7 @@ export interface RunProjection extends ReplyStream {
 
 export const initialRunProjection: RunProjection = {
   ...initialReplyStream,
+  ...initialReplyStart,
   status: 'connecting',
   steps: [],
   error: null,
@@ -286,7 +288,15 @@ export function applyRunEvent(state: RunProjection, seq: number, event: RunEvent
   const backgroundTasks = applyBackgroundTaskEvent(state.backgroundTasks, event);
   const lastAt = typeof event.timestamp === 'number' ? event.timestamp : null;
   const writing = writingAfter(state.writing, event);
-  const next = { ...state, lastSeq: seq, lastAt, writing, subagents, backgroundTasks };
+  const next = {
+    ...state,
+    ...replyStartAfter(state, event),
+    lastSeq: seq,
+    lastAt,
+    writing,
+    subagents,
+    backgroundTasks,
+  };
   switch (event.type) {
     case EventType.RUN_STARTED:
       return { ...next, status: 'running' };

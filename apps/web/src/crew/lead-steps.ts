@@ -36,13 +36,21 @@ export function useReportLeadStep(runId: string, step: LeadStep | null): void {
   const label = step?.label ?? null;
   const since = step?.since ?? null;
   const quietSince = step?.quietSince;
+  const before = step?.before;
   useEffect(() => {
     setLeadStep(
       runId,
-      label === null ? null : { label, since, ...(quietSince === undefined ? {} : { quietSince }) },
+      label === null
+        ? null
+        : {
+            label,
+            since,
+            ...(quietSince === undefined ? {} : { quietSince }),
+            ...(before === undefined ? {} : { before }),
+          },
     );
     return () => setLeadStep(runId, null);
-  }, [runId, label, since, quietSince]);
+  }, [runId, label, since, quietSince, before]);
 }
 
 export function useLeadSteps(): LeadSteps {

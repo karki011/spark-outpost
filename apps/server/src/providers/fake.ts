@@ -21,6 +21,7 @@ import { fakeAgentShellTurn, wantsAgentShell } from './fake-agent-shell.ts';
 import { fakeCalloutTurn, wantsCallouts } from './fake-callouts.ts';
 import { commandPlan, fakeCommandTurn } from './fake-commands.ts';
 import { asFinalMessage, fakeCommentary } from './fake-phases.ts';
+import { afterPromptSent } from './fake-prompt.ts';
 import { ZAI_EFFORTS, ZAI_MODELS } from '../agents/acp/zai.ts';
 import {
   fakeCompactOutputs,
@@ -308,7 +309,7 @@ export function createFakeProvider(timing: FakeProviderTiming = defaultTiming): 
     name: FAKE_PROVIDER_NAME,
     async *run(turn: ProviderTurn) {
       turn.steering?.cannotSteer?.();
-      for await (const output of fakeTurn(turn, timing)) {
+      for await (const output of afterPromptSent(turn, fakeTurn(turn, timing))) {
         turn.observe?.(output);
         yield output;
       }

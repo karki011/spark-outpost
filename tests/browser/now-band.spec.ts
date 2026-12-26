@@ -150,7 +150,7 @@ test('with a turn, a round and a workflow at once, each Stop names its target', 
   await openChats(page);
   await expect(page.locator('.thread .turn-working').last()).toBeInViewport();
   await expect(band(page).getByRole('button', { expanded: false })).toHaveAccessibleName(
-    'PR #7 · round 1 · Thinking , 2 running',
+    'PR #7 · round 1 · Starting , 2 running',
   );
   await expect(band(page).getByRole('button', { name: 'Stop turn' })).toHaveCount(0);
 

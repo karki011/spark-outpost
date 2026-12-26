@@ -24,14 +24,14 @@ interface MoodFacts {
   live: LiveRunStatus;
   waiting: boolean;
   waitingText: string | null;
-  started: boolean;
+  before: string | null;
 }
 
-export function turnMood({ run, live, waiting, waitingText, started }: MoodFacts): string {
+export function turnMood({ run, live, waiting, waitingText, before }: MoodFacts): string {
   if (timedOut(run.error)) return WAITED_LABEL;
   if (isTerminalRunStatus(run.status)) return FINISHED_MOODS[run.status];
   if (waiting) return 'waiting for you';
   if (waitingText) return waitingText;
   const mood = LIVE_MOODS[live];
-  return mood === 'working' && !started ? STARTING : mood;
+  return mood === 'working' && before ? before : mood;
 }

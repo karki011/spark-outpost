@@ -50,6 +50,10 @@
   min-height: inherit;
 }
 
+.turn-working-main[data-held] {
+  visibility: hidden;
+}
+
 .turn-working-actions {
   display: flex;
   flex-wrap: wrap;

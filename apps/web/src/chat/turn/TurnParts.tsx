@@ -10,10 +10,10 @@ import { useLiveHead } from '../status/status-context.ts';
 import { QuietNote } from '../status/QuietNote.tsx';
 import { clockText } from '../status/status-text.ts';
 import { thoughtText } from '../thought-text.ts';
-import { useNow } from '../status/use-status-line.ts';
+import { useElapsed, useNow } from '../status/use-status-line.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 import { usageWaitLine } from '../wait-label.ts';
-import type { LeadStep } from './live-label.ts';
+import { STARTING_HOLD_MS, type LeadStep } from './live-label.ts';
 import type { LineStops } from './use-line-stops.ts';
 
 export function agentChanged(run: Run, previous: Run | null): boolean {
@@ -135,10 +135,12 @@ export function WorkingLine({
   const hint = sparkStop ? 'stops the turn' : 'to stop';
   const usageWait =
     run.status === 'queued' && run.usageWaitUntil ? usageWaitLine(run.usageWaitUntil) : null;
+  const settled = useElapsed(STARTING_HOLD_MS);
+  const held = step.before === 'prompt' && !usageWait && !settled;
   return (
     <>
       <div className="turn-working" ref={setLine} tabIndex={-1} {...track}>
-        <span className="turn-working-main">
+        <span className="turn-working-main" data-held={held || undefined}>
           {!crew && <ActivityScout action={scoutAction(step)} />}
           {usageWait ? (
             <span className="turn-working-now">{usageWait}</span>

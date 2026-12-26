@@ -62,6 +62,15 @@ export function useNow(ticking: boolean): number {
   return now;
 }
 
+export function useElapsed(ms: number): boolean {
+  const [elapsed, setElapsed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setElapsed(true), ms);
+    return () => clearTimeout(timer);
+  }, [ms]);
+  return elapsed;
+}
+
 export function useThrottled(value: string, gapMs: number, state = ''): string {
   const [shown, setShown] = useState({ value: '', state: '' });
   const [lastAt, setLastAt] = useState(0);

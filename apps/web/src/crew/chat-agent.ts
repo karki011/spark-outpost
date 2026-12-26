@@ -35,7 +35,7 @@ function agentState(
   const state = runState(run.status);
   if (state !== 'working') return state;
   if (asking) return 'waiting';
-  if (live) return live.label === 'Thinking' ? 'thinking' : 'working';
+  if (live) return live.label === 'Thinking' || live.before ? 'thinking' : 'working';
   return steps.length > 0 || current ? 'working' : 'thinking';
 }
 

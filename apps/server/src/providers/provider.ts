@@ -345,6 +345,7 @@ export type ProviderOutput =
       messageId?: string;
     }
   | { kind: 'message_ended' }
+  | { kind: 'prompt_sent'; agent: string }
   | { kind: 'thought_delta'; delta: string; messageId?: string; replace?: boolean }
   | { kind: 'tool_started'; id: string; name: string; subagent?: string }
   | {

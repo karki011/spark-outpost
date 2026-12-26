@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { backgroundStep, leadStep, type LeadInput } from './live-label.ts';
+import { STARTING } from './turn-mood.ts';
+import {
+  agentWaitLabel,
+  backgroundStep,
+  leadStep,
+  STARTING_LABEL,
+  type LeadInput,
+} from './live-label.ts';
 
 const command = (status: 'running' | 'completed', description: string | null = null) => ({
   status,
@@ -62,6 +69,33 @@ describe('leadStep', () => {
       label: 'Thinking',
       since: null,
     });
+  });
+
+  it('says Starting until the prompt is sent, then waits for the agent with its own clock', () => {
+    expect(leadStep({ ...none, starting: true, outputAt: 4 })).toEqual({
+      label: 'Starting',
+      since: null,
+      before: 'prompt',
+      quietSince: 4,
+    });
+    const prompt = { agent: 'My agent', since: 7_000 };
+    expect(leadStep({ ...none, starting: true, prompt, outputAt: 7_000 })).toEqual({
+      label: 'Waiting for My agent',
+      since: 7_000,
+      before: 'reply',
+      quietSince: 7_000,
+    });
+    expect(STARTING_LABEL.toLowerCase()).toBe(STARTING);
+    expect(agentWaitLabel('Codex')).toBe('Waiting for Codex');
+  });
+
+  it('shows an open step, a running command or the reply over the wait', () => {
+    const waiting = { ...none, starting: true, prompt: { agent: 'Claude', since: 1 } };
+    const open = [{ name: 'Recalled 2 earlier messages', done: false, startedAt: 3 }];
+    expect(leadStep({ ...waiting, steps: open }).label).toBe('Recalled 2 earlier messages');
+    expect(leadStep({ ...waiting, commands: [command('running')] }).before).toBeUndefined();
+    expect(leadStep({ ...waiting, writing: true })).toEqual({ label: 'Writing', since: null });
+    expect(leadStep({ ...waiting, prompt: null, starting: false }).label).toBe('Thinking');
   });
 
   it('marks a quiet Thinking line from the last output, never a step that is doing something', () => {
