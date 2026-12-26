@@ -25,6 +25,7 @@ import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 
 interface AskSparkProps {
   compact?: boolean;
+  voiceAnswer?: boolean;
   voice: Voice;
   focusDelay: number;
   session: AskSession;
@@ -51,7 +52,14 @@ function useCheer(thinking: boolean, latest: string | null): string | null {
   return cheer;
 }
 
-export function AskSpark({ compact, voice, focusDelay, session, links }: AskSparkProps) {
+export function AskSpark({
+  voiceAnswer,
+  compact,
+  voice,
+  focusDelay,
+  session,
+  links,
+}: AskSparkProps) {
   const queryClient = useQueryClient();
   const { focusAsk, speakAnswers, pilot } = useSpeechSeeds();
   const assistant = useAssistant(!pilot?.search);
@@ -81,10 +89,10 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
   const thinking = run?.status === 'queued' || run?.status === 'running';
 
   useEffect(() => {
-    if (compact) return;
+    if (compact || voiceAnswer) return;
     const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), focusDelay);
     return () => clearTimeout(timer);
-  }, [compact, focusDelay]);
+  }, [compact, focusDelay, voiceAnswer]);
 
   useEffect(() => {
     const conversation = detail?.conversation;
@@ -182,6 +190,17 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
   const speaker = assistantSpeaker(identity);
   const rows = askRows(pages ?? [], session.answers, asks, now);
   const latest = lastExchange(rows);
+  const answerOnly = !!(
+    (voiceAnswer || compact) &&
+    request &&
+    request?.seedId === seed?.id &&
+    seed?.handsFree &&
+    !blockedWake &&
+    !text
+  );
+  const visibleRows = answerOnly
+    ? rows.filter((row) => row.kind === 'exchange' && row.key === request.key)
+    : rows;
   useSpokenAnswer(request, detail, rows);
   const cheer = useCheer(thinking, latest?.answer ? latest.key : null);
   const step = run?.step ? plainLine(run.step) : null;
@@ -210,38 +229,41 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
     );
   return (
     <div className="isl-panel">
-      <div className="isl-ask-head">
-        {(identity.name ?? identity.face) && (
-          <span className="isl-ask-who">
-            {identity.face && <TeammateFace face={identity.face} size={20} />}
-            <b>{speaker}</b>
-          </span>
-        )}
-        <span className="isl-sp" />
-        <button
-          type="button"
-          className="isl-btn"
-          disabled={busy || newTopic.isPending}
-          title={busy ? `Wait for ${speaker} to finish answering first` : undefined}
-          onClick={() => newTopic.mutate()}
-        >
-          New topic
-        </button>
-        <button
-          type="button"
-          className="isl-btn"
-          disabled={!assistant.id}
-          onClick={() => assistant.id && links.onOpenChat(assistant.id)}
-        >
-          Open in Spark <ExternalLinkIcon />
-        </button>
-      </div>
+      {!answerOnly && (
+        <div className="isl-ask-head">
+          {(identity.name ?? identity.face) && (
+            <span className="isl-ask-who">
+              {identity.face && <TeammateFace face={identity.face} size={20} />}
+              <b>{speaker}</b>
+            </span>
+          )}
+          <span className="isl-sp" />
+          <button
+            type="button"
+            className="isl-btn"
+            disabled={busy || newTopic.isPending}
+            title={busy ? `Wait for ${speaker} to finish answering first` : undefined}
+            onClick={() => newTopic.mutate()}
+          >
+            New topic
+          </button>
+          <button
+            type="button"
+            className="isl-btn"
+            disabled={!assistant.id}
+            onClick={() => assistant.id && links.onOpenChat(assistant.id)}
+          >
+            Open in Spark <ExternalLinkIcon />
+          </button>
+        </div>
+      )}
       <AskLog
+        answerOnly={answerOnly}
         compact={!!compact}
-        rows={rows}
+        rows={visibleRows}
         pages={pages?.length ?? 0}
         older={{
-          more: history.hasNextPage,
+          more: !answerOnly && history.hasNextPage,
           loading: history.isFetchingNextPage,
           load: () => void history.fetchNextPage(),
         }}
@@ -251,69 +273,78 @@ export function AskSpark({ compact, voice, focusDelay, session, links }: AskSpar
         links={links}
         cards={{ conversationId: assistant.id, byRun: cards }}
       />
-      <div className="isl-ask-chips" role="group" aria-label="Suggested questions">
-        {ASKED_CHIPS.map((chip) => (
-          <button
-            key={chip}
-            type="button"
-            className="isl-chip"
-            onClick={() => {
-              setRequest(null);
-              send(chip);
-            }}
-          >
-            {chip}
-          </button>
-        ))}
-      </div>
-      <div className="isl-qc">
-        <SecretWarning guard={secrets} input={inputRef} onText={setText} onSendAnyway={submit} />
-        <label className="sr-only" htmlFor="isl-ask-text">
-          {identity.name ? `Ask ${identity.name}` : speaker}
-        </label>
-        <textarea
-          id="isl-ask-text"
-          ref={inputRef}
-          rows={1}
-          placeholder="Ask about your chats, tickets, spend, calendar…"
-          value={voiceDraft.value}
-          onChange={(event) => {
-            if (!event.target.value.trim()) setReviewing(false);
-            voiceDraft.change(event.target.value);
-            heard.current = null;
-          }}
-          onKeyDown={onKeyDown}
-        />
-        <div className="isl-qc-bar">
-          <span className="isl-qc-hint" role="status">
-            {reviewing
-              ? 'Review before sharing. Sending saves this text in Ask Spark.'
-              : blockedWake
-                ? 'Kept your draft. Ask again when it’s clear.'
-                : seed && !seed.answer && text.trim() === seed.question
-                  ? 'Enter to ask, or press the Voice shortcut and say “send”'
-                  : 'Answers use the Spark assistant model'}
-          </span>
-          <span className="isl-sp" />
-          <MicButton className="isl-chip" dictation={voiceDraft.dictation} />
-          <button
-            type="button"
-            className="isl-send"
-            aria-label="Ask"
-            disabled={voiceDraft.dictation.active || !text.trim()}
-            onClick={submit}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path
-                d="M8 13V3M3.5 7.5 8 3l4.5 4.5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-              />
-            </svg>
-          </button>
-        </div>
-      </div>
+      {!answerOnly && (
+        <>
+          <div className="isl-ask-chips" role="group" aria-label="Suggested questions">
+            {ASKED_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="isl-chip"
+                onClick={() => {
+                  setRequest(null);
+                  send(chip);
+                }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+          <div className="isl-qc">
+            <SecretWarning
+              guard={secrets}
+              input={inputRef}
+              onText={setText}
+              onSendAnyway={submit}
+            />
+            <label className="sr-only" htmlFor="isl-ask-text">
+              {identity.name ? `Ask ${identity.name}` : speaker}
+            </label>
+            <textarea
+              id="isl-ask-text"
+              ref={inputRef}
+              rows={1}
+              placeholder="Ask about your chats, tickets, spend, calendar…"
+              value={voiceDraft.value}
+              onChange={(event) => {
+                if (!event.target.value.trim()) setReviewing(false);
+                voiceDraft.change(event.target.value);
+                heard.current = null;
+              }}
+              onKeyDown={onKeyDown}
+            />
+            <div className="isl-qc-bar">
+              <span className="isl-qc-hint" role="status">
+                {reviewing
+                  ? 'Review before sharing. Sending saves this text in Ask Spark.'
+                  : blockedWake
+                    ? 'Kept your draft. Ask again when it’s clear.'
+                    : seed && !seed.answer && text.trim() === seed.question
+                      ? 'Enter to ask, or press the Voice shortcut and say “send”'
+                      : 'Answers use the Spark assistant model'}
+              </span>
+              <span className="isl-sp" />
+              <MicButton className="isl-chip" dictation={voiceDraft.dictation} />
+              <button
+                type="button"
+                className="isl-send"
+                aria-label="Ask"
+                disabled={voiceDraft.dictation.active || !text.trim()}
+                onClick={submit}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M8 13V3M3.5 7.5 8 3l4.5 4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
       {error && (
         <p className="isl-err" role="alert">
           {error.message}

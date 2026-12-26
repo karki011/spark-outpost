@@ -34,7 +34,6 @@ import { useMeetingHop } from '../calendar/use-meeting-hop.ts';
 import { useVoice } from '../spark/use-voice.ts';
 import { useReducedMotion } from '../ui/motion.ts';
 import type { Decided } from './use-decide.ts';
-import { islandKeys, islandApi } from './island-api.ts';
 import {
   hoverOpensHome,
   islandView,
@@ -66,7 +65,7 @@ import { useIslandAttention } from './use-island-attention.ts';
 import { islandViewedChat, useIslandViewing } from './use-island-viewing.ts';
 import { PANEL_ANNOUNCEMENTS } from './panel-announcements.ts';
 import { useGreeting, useMoments } from './use-island-moments.ts';
-import { useAssistantInbox } from './ask-assistant.ts';
+import { assistantQuery, useAssistantInbox } from './ask-assistant.ts';
 import { SpeechSeedContext } from '../voice/speech-seed.tsx';
 import { useSpeechIsland } from '../voice/use-speech-island.ts';
 
@@ -84,12 +83,7 @@ export function IslandApp() {
   const reduced = useReducedMotion();
   const voice = useVoice();
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
-  const assistant = useQuery({
-    queryKey: islandKeys.assistant,
-    queryFn: islandApi.assistant,
-    enabled: false,
-    staleTime: Infinity,
-  });
+  const assistant = useQuery({ ...assistantQuery, enabled: false });
   const hidden = useMemo(() => new Set(assistant.data ? [assistant.data] : []), [assistant.data]);
   const data = useIslandData(hidden, NO_IDS);
   useChatListAttentionReport();
@@ -351,7 +345,11 @@ export function IslandApp() {
     chats: data.chats,
     projects: data.projects,
     panel,
-    openPanel: (next, by) => openPanel(next, !panel || compact ? 'voice' : by),
+    openPanel: (next, by) =>
+      openPanel(
+        next,
+        !panel || compact || opener === 'hover' || opener === 'answer' ? 'voice' : by,
+      ),
     replyTo: (chat) => replyTo(chat, !panel || compact ? 'voice' : 'user'),
     openChat,
   });
@@ -423,6 +421,7 @@ export function IslandApp() {
         <IslandShell
           islandRef={islandRef}
           compactVoice={compact}
+          voiceAnswer={opener === 'answer'}
           speech={speechIsland.screen}
           compose={{ attachments, adder, added, note: dropNote }}
           drop={{ grab, note: dropNote, replyingTo: followUp?.title ?? null, sceneRef }}
@@ -458,6 +457,7 @@ export function IslandApp() {
             sound,
             onSettings: settingsReady ? () => openSettings('island') : null,
             onOpenSpark: () => openChat(null),
+            onHistory: askInbox.conversationId ? () => openChat(askInbox.conversationId) : null,
           }}
           counts={{
             waiting: fresh.length,
@@ -481,7 +481,7 @@ export function IslandApp() {
           onReview={(card) => reviewCard(card.chat.id)}
           onReviewChat={reviewCard}
           onScout={() => {
-            if (compact) setOpener(speechIsland.screenRequest ? 'screen' : 'user');
+            if (compact) setOpener(speechIsland.voiceOpener);
             else if (panel) closePanel();
             else openPanel('home');
           }}

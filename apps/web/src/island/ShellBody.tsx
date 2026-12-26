@@ -54,6 +54,7 @@ export interface IslandShellProps {
   calendarLine: CalendarLine | null;
   voice: Voice;
   compactVoice?: boolean;
+  voiceAnswer?: boolean;
   speech: SpeechScreenModel | null;
   now: number;
   note: IslandNote | null;
@@ -129,6 +130,7 @@ function PanelPane({ panel, props }: { panel: Panel; props: IslandShellProps }) 
           )}
           <div hidden={showPilot} className="isl-pilot-host">
             <AskSpark
+              voiceAnswer={!!props.voiceAnswer}
               voice={props.voice}
               focusDelay={focusDelay}
               compact={!!props.compactVoice || !!showPilot}

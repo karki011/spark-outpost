@@ -28,14 +28,11 @@ You'll start, check and ask about chats from any app. About 2 minutes.
 
 ## Ask Spark
 
-1. Select **Ask Spark**, or press **⌘3**.
-2. Type a question, or pick a suggestion such as **Who needs me?**, and press **Enter**.
-3. Scroll up for earlier questions; **New topic** starts fresh.
-4. **Open in Spark** shows the whole conversation.
+Select **Ask Spark** (⌘3), type a question and press **Enter**. Hands-free questions share the same [assistant](settings.md#spark-assistant) conversation. Click Scout to read just the latest voice answer.
 
-Every question, typed or spoken, goes to the [Spark assistant model](settings.md#spark-assistant).
+Choose **Assistant history** in the island or **Search & commands**. Press **⌘F** or **Ctrl+F** to find earlier answers. **New topic** starts fresh and keeps the log.
 
-Answers link to named chats; **Review** opens a waiting card in place. It never sleeps until a wakeup.
+After 30 idle minutes, automatic compaction can summarize conversations of 40,000 tokens or more without deleting messages.
 
 ## Let Ask Spark act
 

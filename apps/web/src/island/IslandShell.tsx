@@ -126,9 +126,12 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const room = Math.max(PANEL_MIN_WIDTH, viewport - PANEL_SIDE_GAP);
   const width = bare
     ? rest.blob
-    : Math.min(props.assistantId ? 460 : viewWidth(view, notchSpan, screenWidth), room);
+    : Math.min(
+        props.assistantId || props.voiceAnswer ? 460 : viewWidth(view, notchSpan, screenWidth),
+        room,
+      );
   const quickKeys = useQuickKeys();
-  const hint = !props.assistantId && keyHint(view, quickKeys);
+  const hint = !props.assistantId && !props.voiceAnswer && keyHint(view, quickKeys);
   const scout = scoutSpot(view, width, top, rest, docked, out, height);
   const setTarget = useIslandShape(
     islandRef,

@@ -66,7 +66,7 @@ const configSchema = z.object({
     .number()
     .int()
     .min(1)
-    .default(15 * 60),
+    .default(30 * 60),
   ASSISTANT_IDLE_COMPACT_TOKENS: z.coerce.number().int().min(0).default(40_000),
   AUDIT_RETENTION_DAYS: z.coerce.number().int().min(1).default(14),
   OUTCOME_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.2),

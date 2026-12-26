@@ -22,7 +22,7 @@ export interface IdleLimits {
   minTokens: number;
 }
 
-export const ASSISTANT_IDLE_LIMITS: IdleLimits = { idleMs: 15 * 60_000, minTokens: 40_000 };
+export const ASSISTANT_IDLE_LIMITS: IdleLimits = { idleMs: 30 * 60_000, minTokens: 40_000 };
 
 export interface IdleFacts {
   lastAnsweredAt: Date | null;
@@ -58,6 +58,7 @@ async function idleAssistants(db: Db): Promise<IdleRow[]> {
   const { rows } = await db.query<IdleRow>(
     `SELECT p.workspace_id, p.assistant_conversation_id AS conversation_id,
        last.id AS run_id, last.provider, last.finished_at,
+       EXISTS (SELECT 1 FROM chat_queue q WHERE q.conversation_id = p.assistant_conversation_id) OR
        EXISTS (SELECT 1 FROM runs a WHERE a.conversation_id = p.assistant_conversation_id
          AND a.status IN ('queued', 'running', 'awaiting_approval')) AS busy,
        EXISTS (SELECT 1 FROM assistant_events e WHERE e.workspace_id = p.workspace_id

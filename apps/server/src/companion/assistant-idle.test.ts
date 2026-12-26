@@ -12,9 +12,9 @@ const FACTS: IdleFacts = {
 const after = (minutes: number) => new Date(ANSWERED.getTime() + minutes * 60_000);
 
 describe('idle compaction of the Ask Spark session', () => {
-  it('runs once 15 minutes pass after the last answer', () => {
-    expect(idleCompactDue(FACTS, after(14), ASSISTANT_IDLE_LIMITS)).toBe(false);
-    expect(idleCompactDue(FACTS, after(15), ASSISTANT_IDLE_LIMITS)).toBe(true);
+  it('runs once 30 minutes pass after the last answer', () => {
+    expect(idleCompactDue(FACTS, after(29), ASSISTANT_IDLE_LIMITS)).toBe(false);
+    expect(idleCompactDue(FACTS, after(30), ASSISTANT_IDLE_LIMITS)).toBe(true);
   });
 
   it('waits for 40k tokens of context, a quiet chat, automatic compaction and a new answer', () => {

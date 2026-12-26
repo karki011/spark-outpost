@@ -181,3 +181,22 @@ test('unaddressed conversation turns stay in Ask and never start Pilot', async (
   }
   expect((await voiceCalls(page)).some((c) => c.op === 'pilotSearch')).toBe(false);
 });
+
+test('opening a hands-free answer shows the result alone and keeps history one click away', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { speakAnswers: false });
+  await page.goto('/island');
+  const island = page.getByRole('region', { name: 'Spark Island' });
+  await expect(island).toBeVisible();
+  await emitVoice(page, { kind: 'wake', handsFree: true, text: 'Who needs me?' });
+  await expect.poll(async () => (await voiceCalls(page)).some((c) => c.op === 'follow')).toBe(true);
+  await island.getByRole('button', { name: 'Show voice request' }).click();
+  await expect(island.getByText('You wrote: "Who needs me"')).toBeVisible();
+  await expect(island.getByRole('textbox')).toHaveCount(0);
+  await expect(island.locator('.isl-ask-q, .isl-khint')).toHaveCount(0);
+  await expect(island.getByRole('button', { name: 'Assistant history' })).toBeVisible();
+  await island.getByRole('button', { name: 'Ask Spark', exact: true }).click();
+  await expect(island.getByRole('textbox', { name: 'Ask Spark' })).toBeVisible();
+});

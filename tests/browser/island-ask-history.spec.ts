@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestDb, resetTestDatabase } from './database.ts';
 import { seedChats } from './sidebar-seed.ts';
-import { clickSettings } from './command-menu.ts';
+import { clickSettings, openCommands } from './command-menu.ts';
 
 const SHOTS = process.env.ISLAND_SHOTS ?? '';
 const island = (page: Page) => page.getByRole('region', { name: 'Spark Island' });
@@ -202,4 +202,19 @@ test('the full conversation shows a New topic divider before any question', asyn
   await expect(
     page.locator('.thread').getByRole('separator', { name: 'New topic · today' }),
   ).toBeVisible();
+});
+
+test('Assistant history opens the existing read-only conversation with Find', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true, connected: ['claude'], catalog: true });
+  await seedAsked(await assistantId(page), ['Remember indigo'], new Date());
+  await page.goto('/');
+  const commands = await openCommands(page);
+  await commands.locator('input').first().fill('assistant history');
+  await commands.getByRole('button', { name: /Assistant history/i }).click();
+  await expect(page.getByRole('region', { name: 'Ask Spark activity' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+f');
+  await page.getByRole('searchbox', { name: 'Find in chat' }).fill('indigo');
+  await expect(
+    page.getByRole('search', { name: 'Find in chat' }).getByRole('status'),
+  ).toContainText('of');
 });

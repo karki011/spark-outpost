@@ -19,6 +19,7 @@ export interface AskLinks {
 
 interface AskLogProps {
   compact: boolean;
+  answerOnly?: boolean;
   rows: readonly AskRow[];
   pages: number;
   older: { more: boolean; loading: boolean; load: () => void };
@@ -96,7 +97,7 @@ function Exchange({ row, last, props }: { row: ExchangeRow; last: boolean; props
   const chatId = props.cards.conversationId;
   return (
     <div className="isl-ask-pair">
-      <p className="isl-ask-q">{row.question}</p>
+      {!props.answerOnly && <p className="isl-ask-q">{row.question}</p>}
       {row.status === 'answered' && (
         <Answer row={row} cheer={props.cheer === row.key} links={props.links} />
       )}
@@ -143,8 +144,10 @@ export function AskLog(props: AskLogProps) {
     const log = ref.current;
     const newRow = tail?.key !== lastTail.current;
     lastTail.current = tail?.key;
-    if (log && !props.compact && (newRow || following.current)) log.scrollTop = log.scrollHeight;
-  }, [shape, tail?.key, props.compact]);
+    if (log && props.answerOnly) log.scrollTop = 0;
+    else if (log && !props.compact && (newRow || following.current))
+      log.scrollTop = log.scrollHeight;
+  }, [shape, tail?.key, props.compact, props.answerOnly]);
 
   const loadOlder = () => {
     const log = ref.current;
@@ -175,7 +178,7 @@ export function AskLog(props: AskLogProps) {
           Earlier questions
         </button>
       )}
-      {rows.length === 0 && (
+      {rows.length === 0 && !props.answerOnly && (
         <p className="isl-hint">
           Ask about your chats: who needs you, what’s running, what you spent today.
         </p>

@@ -468,6 +468,11 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     pilot,
     seeds,
     active: screenNeeded || (seed !== null && finished !== seed.id),
-    screenRequest: seed?.kind === 'ask' && seed.screen,
+    voiceOpener:
+      seed?.kind === 'ask' && seed.screen
+        ? ('screen' as const)
+        : seed?.kind === 'ask' && seed.handsFree
+          ? ('answer' as const)
+          : ('user' as const),
   };
 }
