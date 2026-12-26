@@ -105,7 +105,7 @@ function startTurn(params: Record<string, unknown>) {
 function answer(method: string, params: Record<string, unknown>): object {
   switch (method) {
     case 'initialize':
-      return { userAgent: 'codex/0.178.0', codexHome: process.env.CODEX_HOME, platformOs: 'macos' };
+      return { userAgent: 'codex/0.180.0', codexHome: process.env.CODEX_HOME, platformOs: 'macos' };
     case 'account/read':
       return { account: { type: 'apiKey' }, requiresOpenaiAuth: false };
     case 'config/read':
@@ -159,7 +159,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     send({ id, error: { code: -32600, message: 'no active turn to steer' } });
     return;
   }
-  if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL) {
+  if (method === 'thread/settings/update' && process.env.FAKE_CODEX_SETTINGS_FAIL && open) {
     send({ id, error: { code: -32600, message: 'refused' } });
     return;
   }

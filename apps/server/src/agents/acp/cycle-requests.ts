@@ -12,7 +12,7 @@ export function requestsBeforePrompt(
 ): RequestUsage[] {
   let left = answered
     ? promptSize({
-        input: answered.inputTokens,
+        input: answered.inputTokens ?? 0,
         cachedRead: answered.cachedReadTokens ?? 0,
         cachedWrite: answered.cachedWriteTokens ?? 0,
       })

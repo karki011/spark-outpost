@@ -1,5 +1,25 @@
 import type { Usage } from '@agentclientprotocol/sdk/unstable';
+import { z } from 'zod';
 import type { ProviderOutput } from '../../providers/provider.ts';
+import { objectFields } from './object-fields.ts';
+
+const tokenCount = z
+  .number()
+  .nullish()
+  .transform((value) => value ?? null);
+const promptUsageSchema = z.object({
+  totalTokens: z.number(),
+  inputTokens: tokenCount,
+  outputTokens: tokenCount,
+  thoughtTokens: tokenCount,
+  cachedReadTokens: tokenCount,
+  cachedWriteTokens: tokenCount,
+});
+
+export function promptResponseUsage(response: unknown): Usage | null {
+  const parsed = promptUsageSchema.safeParse(objectFields(response).usage);
+  return parsed.success ? parsed.data : null;
+}
 
 function count(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0

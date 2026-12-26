@@ -39,7 +39,8 @@ function kindOf(
   rawInput: Record<string, unknown>,
 ): ApprovalKind {
   if (toolName === 'NotebookEdit') return 'edit';
-  if (toolKind === 'execute' || monitorCommand(toolName, rawInput)) return 'execute';
+  if (toolName === 'Monitor') return monitorCommand(toolName, rawInput) ? 'execute' : 'other';
+  if (toolKind === 'execute') return 'execute';
   if (toolKind && EDIT_KINDS.has(toolKind)) return 'edit';
   return 'other';
 }

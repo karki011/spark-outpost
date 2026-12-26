@@ -26,6 +26,7 @@ import { assertProtocolVersion, toProviderError } from './errors.ts';
 import { claudeCliDelivery } from './cli-version.ts';
 import { deleteQuietly } from './session-open.ts';
 import { withCliDelivery } from './session-request-meta.ts';
+import { readSessionOptions, type OfferedOptions } from './session-options.ts';
 import { shareWithAgent } from '../../hosted/agent-user.ts';
 
 export interface ProbeOptions {
@@ -38,7 +39,7 @@ export interface ProbeOptions {
   authenticate?: string;
   signal?: AbortSignal;
   initialized?: (init: acp.InitializeResponse) => void;
-  opened?: (session: acp.NewSessionResponse) => void;
+  offered?: (options: acp.SessionConfigOption[]) => void;
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
@@ -88,6 +89,17 @@ async function readReport(
   }
   const seen = fast.length > 0 ? { fast } : {};
   return withAccess({ ...report, efforts: [...efforts.values()], ...seen }, initial);
+}
+
+function reportWithoutSession(
+  offered: OfferedOptions | null,
+  fastOption: string | undefined,
+  shown: (options: acp.SessionConfigOption[]) => acp.SessionConfigOption[],
+): { report: ProviderCapabilityReport; initial: acp.SessionConfigOption[] } | null {
+  if (!offered) return null;
+  const initial = shown(offered.configOptions ?? []);
+  const report = sessionCapabilities({ ...offered, configOptions: initial }, fastOption);
+  return report.models.length > 0 && report.efforts.length > 0 ? { report, initial } : null;
 }
 
 export async function probeCapabilities(
@@ -144,27 +156,35 @@ export async function probeCapabilities(
         await ctx.request(acp.methods.agent.authenticate, { methodId: options.authenticate });
       }
       if (definition.signsInThroughAcp) await assertSignedIn(ctx, init, definition.name);
-      const session = await ctx.request(
-        acp.methods.agent.session.new,
-        withCliDelivery(
-          {
-            cwd: workdir,
-            mcpServers: [],
-            _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
-          },
-          delivery,
-        ),
+      const request = withCliDelivery(
+        {
+          cwd: workdir,
+          mcpServers: [],
+          _meta: definition.probeSessionMeta ?? definition.conversationSessionMeta?.() ?? null,
+        },
+        delivery,
       );
       const shown = (offered: acp.SessionConfigOption[]) =>
         definition.optionsByCategoryOnly ? categorizedOnly(offered) : offered;
-      const seen = { ...session, configOptions: shown(session.configOptions ?? []) };
-      options.opened?.(seen);
-      try {
-        const [report, facts] = await Promise.all([
-          readReport(ctx, seen, withAccess, fastOptionOf(definition.id) ?? undefined, shown),
-          catalog,
-        ]);
+      const fastOption = fastOptionOf(definition.id) ?? undefined;
+      const withFacts = async (reading: Promise<ProviderCapabilityReport>) => {
+        const [report, facts] = await Promise.all([reading, catalog]);
         return facts ? { ...report, facts } : report;
+      };
+      const unopened = reportWithoutSession(
+        await readSessionOptions(ctx, init, request),
+        fastOption,
+        shown,
+      );
+      if (unopened) {
+        options.offered?.(unopened.initial);
+        return withFacts(withAccess(unopened.report, unopened.initial));
+      }
+      const session = await ctx.request(acp.methods.agent.session.new, request);
+      const seen = { ...session, configOptions: shown(session.configOptions ?? []) };
+      options.offered?.(seen.configOptions);
+      try {
+        return await withFacts(readReport(ctx, seen, withAccess, fastOption, shown));
       } finally {
         await deleteQuietly(ctx, init, session.sessionId);
       }

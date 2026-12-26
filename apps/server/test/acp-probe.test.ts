@@ -66,3 +66,70 @@ describe('capability probe against a fake agent', { timeout: 20_000 }, () => {
     ]);
   });
 });
+
+describe('capability probe of an agent that offers session/options', { timeout: 30_000 }, () => {
+  const offers = { FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify({ options: {}, delete: {} }) };
+  async function probed(env: Record<string, string>) {
+    const log = join(mkdtempSync(join(tmpdir(), 'acp-probe-')), 'methods.log');
+    const report = await probe({ FAKE_ACP_METHOD_LOG: log, ...env });
+    const methods = readFileSync(log, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.slice(line.indexOf(' ') + 1));
+    return { report, methods };
+  }
+  const withSession = () =>
+    probed({ FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify({ delete: {} }) });
+
+  it('reads the options without creating a session', async () => {
+    const { report, methods } = await probed(offers);
+    expect(methods).toEqual(['initialize', 'session/options']);
+    expect(report).toEqual((await withSession()).report);
+    expect(report.models.map((model) => model.id)).toEqual(['fast-1', 'smart-2']);
+    expect(report.efforts.map((effort) => effort.id)).toEqual(['low', 'medium', 'high']);
+    expect(report.modes?.length).toBeGreaterThan(0);
+  });
+
+  it('creates and deletes a session as before for an agent that does not offer it', async () => {
+    const { methods } = await withSession();
+    expect(methods).toEqual(['initialize', 'session/new', 'session/delete fake-session']);
+  });
+
+  it.each([
+    ['refuses the request', 'fail'],
+    ['answers with options Spark cannot read', 'malformed'],
+    ['reports no effort levels, which a session has to visit', 'no-efforts'],
+  ])('falls back to a session when the agent %s', async (_name, behaviour) => {
+    const { report, methods } = await probed({ ...offers, FAKE_ACP_OPTIONS: behaviour });
+    expect(methods).toEqual([
+      'initialize',
+      'session/options',
+      'session/new',
+      'session/delete fake-session',
+    ]);
+    expect(report).toEqual((await withSession()).report);
+  });
+
+  it('falls back to a session for an agent whose models are in the legacy fields', async () => {
+    const legacy = { ...offers, FAKE_ACP_LEGACY: '1' };
+    const { report, methods } = await probed(legacy);
+    expect(methods.slice(0, 3)).toEqual(['initialize', 'session/options', 'session/new']);
+    expect(report.models.map((model) => model.id)).toEqual(['fast-1', 'smart-2']);
+  });
+
+  it('reports the fast option the same way with and without a session', async () => {
+    const claudeLike: AgentDefinition = { ...definition, id: 'claude' };
+    const read = (capabilities: object) =>
+      probeCapabilities(claudeLike, {
+        launch,
+        env: {
+          ...childEnvironment(process.env),
+          FAKE_ACP_FAST: '1',
+          FAKE_ACP_SESSION_CAPABILITIES: JSON.stringify(capabilities),
+        },
+      });
+    const unopened = await read({ options: {} });
+    expect(unopened.fast).toEqual([{ model: unopened.defaultModel, offered: true }]);
+    expect(unopened).toEqual(await read({}));
+  });
+});

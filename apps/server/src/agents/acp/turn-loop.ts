@@ -16,6 +16,7 @@ import {
 } from './background-work.ts';
 import { startsAgentCycle } from './agent-cycle.ts';
 import { requestsBeforePrompt } from './cycle-requests.ts';
+import { promptResponseUsage } from './prompt-usage.ts';
 import { subagentMark } from './subagent-stream.ts';
 import { createMainAgent, type MainAgent } from './main-agent.ts';
 import { createThreadMainAgent } from './thread-status.ts';
@@ -256,7 +257,12 @@ async function converse(
     if (message.kind === 'stop') {
       const requests = loop.requests.take();
       if (promptedInCycle)
-        push(loop.tokens.addCycle(requestsBeforePrompt(requests, message.response.usage), 0));
+        push(
+          loop.tokens.addCycle(
+            requestsBeforePrompt(requests, promptResponseUsage(message.response)),
+            0,
+          ),
+        );
       promptedInCycle = false;
       push(loop.tokens.add(message.response, mapper.takeSubagentTokens()));
       mapper.stopped(message.response._meta);

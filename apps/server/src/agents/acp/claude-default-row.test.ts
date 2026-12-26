@@ -38,9 +38,10 @@ function listed(models: typeof CLAUDE_354) {
 }
 
 describe("the pinned claude-agent-acp adapter and Claude's default row", () => {
-  it('names only the family, which Spark reads as the listed model of that alias', () => {
+  it('names the version of the model it runs, which Spark reads as that listed model', () => {
     const rows = listed(CLAUDE_354);
-    expect(rows[0]).toMatchObject({ id: 'default', description: 'Opus' });
+    const version = CLAUDE_354[1]!.description.split(' · ')[0];
+    expect(rows[0]).toMatchObject({ id: 'default', description: version });
     const named = namedModel('claude', rows, 'default');
     expect(named).toEqual({ id: 'default', label: 'Opus 5.6' });
     expect(cardFor(named, 'claude')?.id).toBe('claude-opus-5-6');
