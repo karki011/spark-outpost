@@ -196,10 +196,13 @@ describe('plugin reviews wait for a starting chat turn', () => {
       pollMs: 20,
       cancelPollMs: 20,
     });
-    await eventually(async () => order.includes('chat agent started'));
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(order).toEqual(['chat agent started']);
-    reply();
+    try {
+      await eventually(async () => order.includes('chat agent started'));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(order).toEqual(['chat agent started']);
+    } finally {
+      reply();
+    }
     const status = async (runId: string) =>
       (await t.db.query<{ status: string }>('SELECT status FROM runs WHERE id = $1', [runId]))
         .rows[0]!.status;
