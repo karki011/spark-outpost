@@ -207,7 +207,7 @@ final class Wake {
         c.interrupt = false
         guard !skip else { return }
         c.pending += 1
-        c.model.transcribe(segment.samples, language: c.language, hint: "", draft: false, token: c.token) { [weak self, weak c] text in
+        let accept: (String) -> Void = { [weak self, weak c] text in
             guard let self, let c, self.current === c else { return }
             guard c.revision == revision else { return }
             c.pending -= 1
@@ -247,6 +247,14 @@ final class Wake {
                     self.emit(c.id, message)
                 }
             }
+        }
+        c.model.transcribe(segment.samples, language: c.language, hint: "", draft: false, token: c.token) { [weak self, weak c] text in
+            guard let self, let c, self.current === c, c.revision == revision else { return }
+            guard !interrupt, !follow, !self.playing, !c.addressedNext, c.pending == 1,
+                  WakePhrase.remainder(cleanTranscript(text), name: c.name) == nil,
+                  let reduced = WakeNoise.reduce(segment.samples)
+            else { return accept(text) }
+            c.model.transcribe(reduced, language: c.language, hint: "", draft: false, token: c.token, done: accept)
         }
     }
 }
