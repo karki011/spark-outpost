@@ -29,6 +29,26 @@ export function parsePilotSearch(text: string): PilotSearch | null {
   return { browser: match[1]!.toLowerCase() === 'safari' ? 'Safari' : 'Chrome', query };
 }
 
+export function pilotCloseTab(text: string): string | null {
+  if (typeof text !== 'string' || text.length > 120 || /[\p{C}]/u.test(text)) return null;
+  const match =
+    /^(?:please )?close (?:the |my |this )?(?:(?:current|active|selected) )?(?:(.+) tab|tab(?: in (.+))?)[.!?]?$/i.exec(
+      text
+        .trim()
+        .replace(/ +/g, ' ')
+        .replace(/[.!?]$/, '')
+        .replace(/^(close (?:the )?(?:current |active |selected )?tab) and brave$/i, '$1 in Brave'),
+    );
+  if (!match) return null;
+  const name = match[1] ?? match[2] ?? 'browser';
+  if (
+    !/^[\p{L}\p{N}][\p{L}\p{N} .+-]{0,63}$/u.test(name) ||
+    /\b(?:all|other|and|then|except|every|last|next|previous|first|second|third)\b/i.test(name)
+  )
+    return null;
+  return /^google chrome$/i.test(name) ? 'Chrome' : name;
+}
+
 export function pilotInstruction(text: string): string | null {
   const match =
     /^(?:(?:hey\s+)?spark[,.:!]?\s+)?(?:please\s+)?pilot\s+mode(?=$|[\s,.:!?-])[\s,.:!?-]*/i.exec(
@@ -41,7 +61,7 @@ export function pilotCorrection(text: string): string | null {
   const spoken = text.trim().replace(/^(?:hey\s+)?spark[,.:!]?\s+/i, '');
   if (/^(?:never\s*mind|cancel that|stop pilot|forget it|stop|cancel|wait)[.!?]*$/i.test(spoken))
     return '';
-  if (parsePilotSearch(spoken) || pilotPosition(spoken)) return spoken;
+  if (pilotCloseTab(spoken) || parsePilotSearch(spoken) || pilotPosition(spoken)) return spoken;
   const task = pilotInstruction(spoken);
   if (task !== null) return task || null;
   const change =

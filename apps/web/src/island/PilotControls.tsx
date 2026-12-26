@@ -36,6 +36,26 @@ export function PilotControls({
   const { content, conversationId, runId, waiting, draft, stopping, search } = pilot;
   if (search) {
     const { browser, query, position, loading, pending, result, failed } = search;
+    if (search.closing)
+      return (
+        <section key={search.id} className="isl-screen" aria-label="Pilot">
+          <strong role="status">{result || failed ? 'Pilot report' : 'Checking tab…'}</strong>
+          {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
+          {failed && <span role="alert">Check the browser before trying again.</span>}
+          <div className="isl-screen-actions">
+            <button
+              type="button"
+              className="isl-btn"
+              onClick={() => {
+                if (pending) search.dismiss();
+                close();
+              }}
+            >
+              {pending ? 'Cancel' : 'Back to Ask'}
+            </button>
+          </div>
+        </section>
+      );
     const warning = !browser
       ? loading
         ? 'Checking your last search…'

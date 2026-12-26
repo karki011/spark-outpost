@@ -44,12 +44,12 @@ private func result(_ page: AXUIElement, _ position: Int) -> String? {
     return nil
 }
 
-private func selectedVideo(_ request: Selection) -> String? {
+func browserRoot(_ browser: String) -> AXUIElement? {
     let status = sessionStatus()
-    let safari = request.browser == "Safari"
+    let safari = browser == "Safari"
     let bundle = safari ? "com.apple.Safari" : "com.google.Chrome"
     let path = safari ? "/Applications/Safari.app" : "/Applications/Google Chrome.app"
-    guard (1...5).contains(request.position), safari || request.browser == "Chrome",
+    guard safari || browser == "Chrome",
           status.trusted, !status.locked, !status.secureInput,
           let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first,
           app.bundleURL?.resolvingSymlinksInPath().path == URL(fileURLWithPath: path).resolvingSymlinksInPath().path else { return nil }
@@ -57,6 +57,11 @@ private func selectedVideo(_ request: Selection) -> String? {
     guard signature.valid, safari ? signature.apple : signature.teamId == "EQHXZ8M8AV" else { return nil }
     let root = AXUIElementCreateApplication(app.processIdentifier)
     if !safari { AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
+    return root
+}
+
+private func selectedVideo(_ request: Selection) -> String? {
+    guard (1...5).contains(request.position), let root = browserRoot(request.browser) else { return nil }
     guard let focused = attribute(root, "AXFocusedWindow"), CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
     let window = focused as! AXUIElement
     var pending = [window]

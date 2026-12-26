@@ -1,5 +1,4 @@
-import { selectVideo } from './youtube.ts';
-import { createPilotSearch } from './pilot-search.ts';
+import { createLocalPilotSearch } from './pilot-search.ts';
 import { createScreen, macControlEnabled } from './screen.ts';
 import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
 import { createElevenLabs } from './eleven.ts';
@@ -160,11 +159,8 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   const provider = createElevenLabs(options.userData, safeStorage, fetch);
   await provider.load();
   const wakeFile = allowFileInput ? process.env.SPARK_WAKE_FILE : undefined;
-  const search = createPilotSearch(
-    (signal) => macControlEnabled(options, signal),
-    undefined,
-    undefined,
-    (query, index, signal) => selectVideo(options.macPath, query, index, signal),
+  const search = createLocalPilotSearch(options.macPath, (signal) =>
+    macControlEnabled(options, signal),
   );
   const voice = createVoice({
     voiceStorage: safeStorage,
@@ -421,7 +417,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       !blocked() &&
       !meetings.recording() &&
       voice.currentSettings().enabled;
-    if (!ready()) return { ok: false, message: 'Search is unavailable.' };
+    if (!ready()) return { ok: false, message: 'Browser action is unavailable.' };
     if (content && typeof content === 'object' && 'preview' in content)
       return typeof content.preview === 'string' ? search.context(content.preview) : null;
     return search.run(content, ready).then((result) => {

@@ -2,12 +2,29 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
   parsePilotSearch,
+  pilotCloseTab,
   pilotCorrection,
   pilotPosition,
   pilotInstruction,
   type PilotSearch,
   type VoiceEvent,
 } from '@spark-outpost/contracts';
+
+import { inspectTab } from './close-tab.ts';
+import { selectVideo } from './youtube.ts';
+
+export function createLocalPilotSearch(
+  path: string,
+  allowed: (signal: AbortSignal) => Promise<boolean>,
+) {
+  return createPilotSearch(
+    allowed,
+    verify,
+    launch,
+    (query, index, signal) => selectVideo(path, query, index, signal),
+    (browser, signal) => inspectTab(path, browser, signal),
+  );
+}
 
 const execute = promisify(execFile);
 
@@ -37,7 +54,9 @@ export function createPilotSearch(
   verifyBrowser = verify,
   open = launch,
   select?: (search: PilotSearch, position: number, signal: AbortSignal) => Promise<string | null>,
+  inspect?: (browser: string, signal: AbortSignal) => ReturnType<typeof inspectTab>,
 ) {
+  let closing: string | null = null;
   let pending: PilotSearch | null = null;
   let recent: { search: PilotSearch; until: number } | null = null;
   let position: number | null = null;
@@ -45,6 +64,8 @@ export function createPilotSearch(
   let controller: AbortController | undefined;
   function clear(keep = false) {
     if (!keep) recent = null;
+
+    closing = null;
     position = null;
     clearTimeout(timer);
     pending = null;
@@ -64,6 +85,11 @@ export function createPilotSearch(
     }
     const ordinal = content ? pilotPosition(content) : null;
     clear(!!ordinal);
+    closing = event.kind === 'wake' && content && inspect ? pilotCloseTab(content) : null;
+    if (closing) {
+      timer = setTimeout(clear, 5000);
+      return;
+    }
     position = ordinal;
     pending = ordinal
       ? recent && Date.now() < recent.until
@@ -76,13 +102,47 @@ export function createPilotSearch(
   }
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
+    if (closing && inspect && typeof content === 'string' && pilotCloseTab(content) === closing) {
+      const browser = closing;
+      closing = null;
+      controller = new AbortController();
+      const { signal } = controller;
+      const unavailable = {
+        ok: false,
+        message:
+          'Couldn’t verify the selected tab. Check Mac control and keep at least two tabs open.',
+      };
+      try {
+        if (!ready() || !(await allowed(signal)) || signal.aborted || !ready()) return unavailable;
+        const tab = await inspect(browser, signal);
+        if (
+          !tab ||
+          signal.aborted ||
+          !ready() ||
+          !(await allowed(signal)) ||
+          signal.aborted ||
+          !ready()
+        )
+          return unavailable;
+        if (await tab.close())
+          return { ok: true, message: 'Verified the tab closed in ' + tab.name + '.' };
+        return {
+          ok: false,
+          message: 'Could not verify closure. Check ' + tab.name + ' before trying again.',
+        };
+      } catch {
+        return { ok: false, message: 'Check the browser before trying again.' };
+      } finally {
+        if (!signal.aborted) clear();
+      }
+    }
     const ordinal = typeof content === 'string' ? pilotPosition(content) : null;
     const search = ordinal
       ? pending
       : typeof content === 'string'
         ? parsePilotSearch(content)
         : null;
-    const expired = { ok: false, message: 'Ask again to start a new search.' };
+    const expired = { ok: false, message: 'Ask again to start a new browser action.' };
     if (
       !search ||
       ordinal !== position ||

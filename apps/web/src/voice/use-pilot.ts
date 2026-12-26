@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   isTerminalRunStatus,
+  pilotCloseTab,
   parsePilotSearch,
   pilotPosition,
   pilotCorrection,
@@ -18,7 +19,7 @@ export { pilotCorrection, pilotInstruction } from '@spark-outpost/contracts';
 
 export function wakeTranscript(text: string) {
   const request = pilotCorrection(text);
-  return request && (parsePilotSearch(request) || pilotPosition(request))
+  return request && (pilotCloseTab(request) || parsePilotSearch(request) || pilotPosition(request))
     ? `Pilot mode, ${request}`
     : text;
 }
@@ -77,6 +78,13 @@ export function usePilot(
   const conversationId = run ? id : start.data?.conversationId;
   const active = start.isPending || !!live || (!!runId && !run);
   const draft = !!request && !active && !run;
+  const closing = draft ? pilotCloseTab(request.content) : null;
+  const submit = search.mutate;
+  useEffect(() => {
+    if (!closing || !request || submitted.current === request.id) return;
+    submitted.current = request.id;
+    submit(request);
+  }, [closing, request, submit]);
   const position = draft ? pilotPosition(request.content) : null;
   const preview = useQuery({
     queryKey: ['youtube-choice', request?.id],
@@ -106,9 +114,10 @@ export function usePilot(
   return {
     runId,
     conversationId,
-    draft: draft && !searched,
+    draft: draft && !searched && !closing,
     search: request &&
-      (target || position) && {
+      (target || position || closing) && {
+        closing,
         browser: target?.browser ?? preview.data?.browser,
         query: target?.query ?? preview.data?.query,
         position,
@@ -123,7 +132,7 @@ export function usePilot(
             .catch(() => undefined);
         },
         approve: () => {
-          if (submitted.current === request.id || search.isPending) return;
+          if (closing || submitted.current === request.id || search.isPending) return;
           submitted.current = request.id;
           search.mutate(request);
         },
@@ -149,7 +158,7 @@ export function usePilot(
         : undefined,
     jevEnabled,
     start: (jevRouting: boolean) => {
-      if (!draft || !request || target || position || pending.current) return;
+      if (!draft || !request || target || position || closing || pending.current) return;
       pending.current = request.id;
       start.mutate({
         id: request.id,

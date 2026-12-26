@@ -6,14 +6,14 @@ order: 970
 summary: Let an agent read another Mac app and press its buttons and menus, and see what it never does.
 ---
 
-Control Mac apps with approval. About 2 minutes.
+About 2 minutes.
 
 ## Turn it on
 
 1. Open **Settings → Mac control**.
 2. Enable **Let agents control other Mac apps**.
 3. Choose **Ask macOS** or **Open Accessibility settings**. Enable **Spark Outpost**.
-4. Check for **Allowed** in Spark.
+4. Check for **Allowed**.
 
 Your provider receives approved content. Paired devices cannot start Mac control.
 
@@ -28,7 +28,7 @@ Spark blocks agent control of external browsers, System Settings, password manag
 With [Voice](voice.md) on, say “Pilot mode, zoom in once in Preview.” Check Scout and choose **Start Pilot**.
 
 - Approve each app separately on Mac. Access includes reading, opening and scrolling. Clock tabs and Preview zoom are included. Other presses ask again.
-- For an empty, named TextEdit or Stickies document, check the destination and exact text before **Type draft**. The editor may autosave.
+- Check the empty, named TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
 - Give a web address without query or fragment. Each open, read, click or scroll asks. The temporary tab shares Work sign-ins.
 
 Say “Hey Spark, actually, check Clock instead.” Approve the replacement separately. **Stop Pilot** or “Hey Spark, never mind” cancels without undoing completed actions.
@@ -37,9 +37,13 @@ Say “Hey Spark, actually, check Clock instead.” Approve the replacement sepa
 
 Say “Hey Spark, in Chrome search YouTube for calculus lectures.” Safari works too.
 
-Check Scout’s **Search YouTube** prompt. Your browser may save searches.
+Confirm **Search YouTube**. Browsers may save searches.
 
-With hands-free on, say “Play the second one” within eight seconds. Otherwise say “Hey Spark, play the second one” within 90 seconds. Confirm **Play video**.
+Say “Hey Spark, play the second one” within 90 seconds. Hands-free skips “Hey Spark” for eight seconds. Confirm **Play video**.
+
+## Close tabs
+
+“Hey Spark, close this tab” closes immediately. Name a browser or use the frontmost one. Last tabs stay open.
 
 ## Take over
 
