@@ -275,6 +275,56 @@ describe.skipIf(process.platform === 'win32')(
       await Promise.all(changes);
     });
 
+    it.each([
+      ['a change between modes that both ask', 'read-only', 'ask-every-action', 'untrusted'],
+      ['a stricter change', null, 'read-only', 'readOnly'],
+    ])(
+      'keeps a held turn out of %s that Codex refuses after the first one',
+      async (_name, before, refused, refusing) => {
+        codex = await startCodexAdapter({
+          FAKE_CODEX_SETTINGS_FAIL: refusing,
+          FAKE_CODEX_SETTINGS_DELAY_MS: '400',
+        });
+        if (before) await setMode(before);
+        const earlier = (await codex.calls('thread/settings/update')).length;
+        const first = setMode('workspace-write');
+        await saves(earlier + 1);
+        const held = nextTurn();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const second = setMode(refused);
+        second.catch(() => undefined);
+        await saves(earlier + 2);
+        expect(await codex.calls('turn/start')).toHaveLength(0);
+        expect(await held).toMatchObject({
+          approvalPolicy: 'on-request',
+          sandboxPolicy: { type: 'workspaceWrite' },
+        });
+        await first;
+        await expect(second).rejects.toThrow();
+        expect(await codex.calls('turn/start')).toHaveLength(1);
+        expect(await codex.calls('turn/interrupt')).toHaveLength(0);
+        expect(modeOf((await setMode('workspace-write')).configOptions)).toBe('workspace-write');
+      },
+    );
+
+    it('ends a prompt held behind two changes as cancelled on Stop', async () => {
+      codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '800' });
+      await setMode('read-only');
+      const changes = [setMode('workspace-write'), setMode('agent')];
+      await saves(2);
+      const ended = codex.request('session/prompt', {
+        sessionId: codex.sessionId,
+        prompt: text('hello'),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      codex.notify('session/cancel', { sessionId: codex.sessionId });
+      expect(await ended).toMatchObject({ stopReason: 'cancelled' });
+      await Promise.all(changes);
+      expect(await codex.calls('turn/start')).toHaveLength(0);
+      expect(await codex.calls('turn/interrupt')).toHaveLength(0);
+      expect((await nextTurn()).approvalsReviewer).toBe('auto_review');
+    });
+
     it('ends a held prompt as cancelled on Stop, without starting a turn', async () => {
       codex = await startCodexAdapter({ FAKE_CODEX_SETTINGS_DELAY_MS: '1500' });
       await setMode('read-only');

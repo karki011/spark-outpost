@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index 632a29c..f2a1a30 100755
+index 632a29c..6028783 100755
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -36590,6 +36590,10 @@ var ModelId = class _ModelId {
@@ -425,12 +425,13 @@ index 632a29c..f2a1a30 100755
        if (state.pendingMode === pending) delete state.pendingMode;
      }
    }
-@@ -58405,6 +58477,78 @@ You have been logged out. Please try again.`);
+@@ -58405,6 +58477,79 @@ You have been logged out. Please try again.`);
      }
      this.changeLocalConfigOption(sessionState, params);
    }
 +  async turnModeAfterSave(sessionState, activePrompt) {
 +    const { interactionSignal } = activePrompt;
++    activePrompt.turnMode = null;
 +    const stopped = new Promise((resolve) => interactionSignal.addEventListener("abort", resolve, { once: true }));
 +    let waited = null;
 +    while (sessionState.pendingMode && sessionState.pendingMode !== waited && !interactionSignal.aborted) {
@@ -504,7 +505,7 @@ index 632a29c..f2a1a30 100755
    async saveMode(state, mode) {
      if (this.recovery !== null && !this.recovery.sessionIsLive(state)) return;
      await this.runWithProcessCheck(() => this.codexAcpClient.setPermissionMode(state, mode));
-@@ -58678,6 +58822,7 @@ You have been logged out. Please try again.`);
+@@ -58678,6 +58823,7 @@ You have been logged out. Please try again.`);
      logger.log("Steering session requested", { sessionId: params.sessionId, prompt: params.prompt });
      const sessionState = this.getSessionState(params.sessionId);
      this.assertSteerInputSupported(params, sessionState);
@@ -512,7 +513,7 @@ index 632a29c..f2a1a30 100755
      const activePrompt = this.activePrompts.get(params.sessionId);
      const mustWait = activePrompt !== void 0 && (activePrompt.cancelRequested || activePrompt.inputKind.kind === "codexTurnCommand" && (activePrompt.inputKind.name === "compact" || activePrompt.inputKind.name === "review"));
      const turnId = mustWait ? null : await this.getSteerableTurnId(sessionState);
-@@ -58689,8 +58834,17 @@ You have been logged out. Please try again.`);
+@@ -58689,8 +58835,17 @@ You have been logged out. Please try again.`);
          return { outcome: "injected" };
        }
      }
@@ -530,7 +531,7 @@ index 632a29c..f2a1a30 100755
    /**
     * Rejects a steering prompt whose content the active model cannot accept
     * (currently: image blocks on a text-only model).
-@@ -59820,6 +59974,9 @@ You have been logged out. Please try again.`);
+@@ -59820,6 +59975,9 @@ You have been logged out. Please try again.`);
        interactionSignal: interactionAbortController.signal,
        cancelRequested: false,
        currentTurn: null,
@@ -540,7 +541,7 @@ index 632a29c..f2a1a30 100755
        requestCancel: () => {
          interactionAbortController.abort();
          abortController.abort();
-@@ -59833,6 +59990,7 @@ You have been logged out. Please try again.`);
+@@ -59833,6 +59991,7 @@ You have been logged out. Please try again.`);
          if (this.activePrompts.get(sessionId) === activePrompt) {
            this.activePrompts.delete(sessionId);
          }
@@ -548,7 +549,7 @@ index 632a29c..f2a1a30 100755
          resolveCompletion();
        },
        clientCancelSignal,
-@@ -60017,6 +60175,7 @@ You have been logged out. Please try again.`);
+@@ -60017,6 +60176,7 @@ You have been logged out. Please try again.`);
          return;
        }
        if (this.activePrompts.get(sessionId) !== activePrompt) return;
@@ -556,18 +557,18 @@ index 632a29c..f2a1a30 100755
      }
      logger.log(`${requestName} session requested`, { sessionId, currentTurnId: turnId });
      const turn = { threadId: sessionId, turnId };
-@@ -60286,6 +60445,10 @@ You have been logged out. Please try again.`);
+@@ -60286,6 +60446,10 @@ You have been logged out. Please try again.`);
      sessionState.promptTokenUsage = null;
      sessionState.interruptTurnId = null;
      const activePrompt = this.trackActivePrompt(params.sessionId, this.availableCommands.classifyPrompt(params.prompt));
-+    this.turnModeOf(sessionState, activePrompt);
++    activePrompt.turnMode = null;
 +    const applyLateModeChange = () => {
 +      this.applyModeToOpenTurn(sessionState).catch((error62) => logger.error("A mode change did not reach the turn that was starting", error62));
 +    };
      let pendingTurnStart = null;
      const onTurnStartPending = () => {
        sessionState.lastTokenUsage = null;
-@@ -60454,6 +60617,7 @@ You have been logged out. Please try again.`);
+@@ -60454,6 +60618,7 @@ You have been logged out. Please try again.`);
            sessionState.currentTurnId = turnId;
            pendingTurnStart?.resolve(turnId);
            onTurnStarted?.();
@@ -575,12 +576,11 @@ index 632a29c..f2a1a30 100755
          },
          ...insertion === void 0 ? {} : {
            onCommandAccepted: () => {
-@@ -60524,7 +60688,7 @@ You have been logged out. Please try again.`);
+@@ -60524,7 +60689,6 @@ You have been logged out. Please try again.`);
        if (!sessionState.supportedInputModalities.includes("image") && params.prompt.some((b) => b.type === "image")) {
          throw RequestError.invalidRequest("The current model does not support image input");
        }
 -      const agentMode = AgentMode.selected(sessionState);
-+      const agentMode = this.turnModeOf(sessionState, activePrompt);
        const serviceTier = resolveServiceTier(sessionState.speedTier, sessionState.currentModelSpeedTiers);
        onTurnStartPending();
        const priorRunningTurnId = sessionState.codexReportedRunningTurnId;
