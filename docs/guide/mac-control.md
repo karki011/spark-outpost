@@ -22,7 +22,7 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
-“Hey Spark, open Zoom” launches directly. With Voice ID, pause after “Hey Spark” and speak within eight seconds while Scout pulses. Otherwise nearby voices can launch apps.
+“Hey Spark, open Zoom” launches directly. Pause after “Hey Spark” and speak within eight seconds while Scout pulses. Without optional Voice ID, nearby voices can launch apps.
 
 Other [Pilot](pilot.md) shortcuts require [push-to-talk](voice.md) or addressed Voice ID.
 

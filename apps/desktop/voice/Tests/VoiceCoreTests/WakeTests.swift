@@ -36,7 +36,7 @@ import Testing
         #expect(scene.events.last == .waking)
         scene.now = 7
         burst(scene, "Which chat?")
-        #expect(scene.events.last == .wakeQuestion("Which chat?"))
+        #expect(scene.events.last == .wakeQuestion("Which chat?", afterWake: true))
         scene.send(#"{"id":"f","op":"follow"}"#)
         scene.now = 16
         burst(scene, "An unrelated conversation.")
@@ -106,7 +106,7 @@ import Testing
         burst(scene, "Spark.")
         burst(scene, "Which chat?")
         scene.platform.model.deferred.forEach { $0() }
-        #expect(scene.events == [.armed, .waking, .wakeQuestion("Which chat?")])
+        #expect(scene.events == [.armed, .waking, .wakeQuestion("Which chat?", afterWake: true)])
     }
 
     @Test func queuedSpeechCannotReuseFollowOrSurviveQuiet() {

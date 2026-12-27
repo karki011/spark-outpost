@@ -145,7 +145,7 @@ export function createWake(
         }
         effects.sendIsland({
           kind: 'wake',
-          ...(((message.addressed && !settings().verifySpeaker) ||
+          ...((((message.addressed || message.afterWake) && !settings().verifySpeaker) ||
             (message.afterWake && settings().verifySpeaker && !effects.allowFileInput)) &&
             !message.conversation &&
             !effects.meetingRecording() &&

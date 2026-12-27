@@ -108,7 +108,7 @@ function Enrollment({
             : step === null
               ? busy
                 ? 'Preparing the voice model…'
-                : 'Download a 26 MB model and record three short phrases. Your voice profile stays on this Mac.'
+                : 'Optional. Without Voice ID, nearby voices can open supported apps. Setup uses a 26 MB model and three phrases on this Mac.'
               : `Phrase ${step + 1} of 3 · Say “${phrases[step]}”`
       }
     >
@@ -163,7 +163,9 @@ function Speaker({ status, take }: Props) {
         checked={!!status.settings.verifySpeaker}
         hint={
           wake
-            ? 'Filter hands-free requests by voice.'
+            ? status.settings.verifySpeaker
+              ? 'Checking your voice for wake requests.'
+              : 'Off. Your profile is saved. Nearby voices can open supported apps.'
             : 'Turn on Listen for Spark to use your saved voice.'
         }
         info={{
