@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse as parseToml } from 'smol-toml';
 import { nativeModeArgs, prepareNativeLaunch } from './native-launch.ts';
+import { CODEX_MULTI_AGENT } from '../agents/acp/codex-delegation.ts';
 import { delegationPolicy } from '../agents/delegation-policy.ts';
 
 const exec = promisify(execFile);
@@ -211,6 +212,23 @@ describe('native terminal launch', () => {
       }
     },
   );
+
+  it('tells a Codex that reads the setting that Spark’s delegation rules are a standing request', async () => {
+    const request = { ...(await input('codex')), instructions: delegationPolicy(), prompt: '' };
+    const setting = (args: readonly string[]) =>
+      args.find((arg) => arg.startsWith('features.multi_agent_v2='));
+    const current = await prepareNativeLaunch({ ...request, version: 'codex-cli 0.174.0' });
+    expect(parseToml(setting(current.args)!)).toEqual({
+      features: { multi_agent_v2: CODEX_MULTI_AGENT },
+    });
+    const older = await prepareNativeLaunch({ ...request, version: 'codex-cli 0.153.4' });
+    expect(setting(older.args)).toBeUndefined();
+    const plain = await prepareNativeLaunch({
+      ...(await input('codex')),
+      version: 'codex-cli 0.174.0',
+    });
+    expect(setting(plain.args)).toBeUndefined();
+  });
 
   it('refuses to claim refreshed resume instructions when Claude lacks the required option', async () => {
     const request = await input();

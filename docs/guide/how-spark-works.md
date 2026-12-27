@@ -38,4 +38,4 @@ Assignments carry scope, interfaces, dependencies and done criteria. Workers ret
 
 Questions, planning and assigned slices need no recursive delegation. For a job too big for one chat, ask the agent to [split it](split-into-threads.md).
 
-Codex keeps your delegation settings. Without available workers, the agent explains and asks. Reports name workers, checks, skipped work and risks.
+Codex follows the same rules. Without available workers, the agent explains and asks. Reports name workers, checks, skipped work and risks.

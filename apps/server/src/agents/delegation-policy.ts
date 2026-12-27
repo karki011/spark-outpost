@@ -13,7 +13,7 @@ export const ASSIGNED_WORK_LINE =
   '- You are assigned a bounded work slice. Execute that assignment and return evidence to the chat that assigned it; do not delegate it again just to satisfy this policy. Ask that chat when its scope needs to change. When your check fails, try up to three times, each with a different approach; then stop and report blocked with what you tried. Never change the check or the done criteria to pass.';
 
 const DELEGATE_WORK_LINE =
-  '- For implementation work that splits into slices, act as the lead and delegate the edits to available provider sub-agents. Make a single small change yourself. Choose the number of agents and slices yourself; a builder may own one slice or several related slices. You own scoping, coordination, integration and the final result.';
+  '- For implementation work, act as the lead and delegate the edits to available provider sub-agents, in slices when it divides. Make a single small change yourself. Choose the number of agents and slices yourself; a builder may own one slice or several related slices. You own scoping, coordination, integration and the final result.';
 
 export const REDIRECT_WORK_LINE =
   "- When the user changes or cancels work a worker has already started, don't wait for it to finish. Stop that worker with the session's stop tool for sub-agents or background tasks, then hand a new worker the updated brief, naming the files the stopped one already changed. If this session can't stop a running worker, say so and correct its result as soon as it returns.";
