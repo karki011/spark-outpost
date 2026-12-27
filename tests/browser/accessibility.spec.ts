@@ -15,7 +15,7 @@ import { animationsSettled } from './settle.ts';
 import { seedFlowChats } from './ticket-flow-seed.ts';
 import { connectTickets, openTickets, resetTicketFakes, STUB_URL } from './ticket-seed.ts';
 import { JIRA_EMAIL } from '../../apps/server/test/fake-jira.ts';
-import { openDestination, clickSettings } from './command-menu.ts';
+import { openDestination, clickSettings, openIntegration } from './command-menu.ts';
 
 const THEMES = [
   'light',
@@ -218,8 +218,7 @@ test('Settings → Connectors has no serious colour-contrast or ARIA issues', as
   await resetTicketFakes();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   const jira = connectorCard(page, 'atlassian');
   await connectorHead(jira).click();
   const form = jira.getByRole('form', { name: 'Connect Atlassian' });
@@ -236,8 +235,7 @@ test('Settings → Connectors has no serious colour-contrast or ARIA issues', as
 
   await connectTickets(page, ['jira']);
   await page.reload();
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   await connectorHead(jira).click();
   await expect(
     jira.getByRole('switch', { name: 'Move tickets to Done when the PR merges' }),

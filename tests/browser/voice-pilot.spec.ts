@@ -266,14 +266,14 @@ test('Jev routing requires a connection and explicit opt-in in Voice settings', 
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page);
   await page.goto('/');
-  await openSettingsTab(page, 'Voice');
+  await openSettingsTab(page, 'Assistant');
   const toggle = page.getByRole('switch', { name: 'Route Pilot requests with Jev' });
   await expect(page.getByRole('switch', { name: 'Speak answers' })).toBeVisible();
   await expect(toggle).toHaveCount(0);
   await page.goto('about:blank');
   await resetTestDatabase({ onboarded: true, jev: true });
   await page.goto('/');
-  await openSettingsTab(page, 'Voice');
+  await openSettingsTab(page, 'Assistant');
   await expect(toggle).not.toBeChecked();
   await toggle.press('Space');
   await expect(toggle).toBeChecked();

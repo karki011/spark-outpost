@@ -141,7 +141,7 @@ async function main() {
   if (!ready) {
     if (attempt) process.stderr.write(attempt.diagnostic);
     console.error(
-      'Slack identity could not be verified. Check your connection or sign in again in Settings → Connectors → Slack.',
+      'Slack identity could not be verified. Check your connection or sign in again in Settings → Integrations → Connectors → Slack.',
     );
     return 1;
   }

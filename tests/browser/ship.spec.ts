@@ -9,7 +9,7 @@ import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { FAKE_GH_STATE, STUB_PORT } from './stub-config.ts';
 import { turnDone } from './project-chat-kit.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 
 const GITHUB_DESCRIPTION =
   'Ship commits and pushes with your own Git. Opening a pull request needs GitHub.';
@@ -223,8 +223,7 @@ test('Full auto runs to a PR: the reply and the result line show the PR link', a
 
 test('Settings shows the GitHub connection and saves, then removes, a token', async ({ page }) => {
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   const card = connectorCard(page, 'github');
   const status = connectorStatus(card);
   await expect(status).toHaveText(GITHUB_DESCRIPTION);

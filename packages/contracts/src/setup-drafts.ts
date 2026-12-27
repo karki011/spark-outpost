@@ -28,7 +28,7 @@ interface SetupTargetFacts {
   finish: string;
 }
 
-const CONNECTORS = { place: 'Settings → Connectors', route: '#/settings/tools' };
+const CONNECTORS = { place: 'Settings → Integrations → Connectors', route: '#/settings/tools' };
 const provider = (id: string) => ({
   place: 'Settings → AI providers',
   route: `#/settings/providers/${id}`,
@@ -90,7 +90,7 @@ export const setupTargets: Record<SetupTarget, SetupTargetFacts> = {
   mcp_sign_in: {
     name: 'MCP server sign-in',
     fields: ['server'],
-    place: 'Settings → Connectors → MCP servers',
+    place: 'Settings → Integrations → MCP servers',
     route: '#/settings/tools',
     finish: 'Choose Sign in on the server.',
   },

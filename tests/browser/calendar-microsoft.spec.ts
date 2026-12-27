@@ -6,7 +6,7 @@ import {
 } from '../../packages/contracts/src/index.ts';
 import { calendarCard } from './calendar-card.ts';
 import { resetTestDatabase } from './database.ts';
-import { openSettingsTab } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 
 const card = calendarCard;
 const ACCOUNT = '2f0b8c1e-6a4d-4e7b-9c3f-5a1d2e3f4b6c';
@@ -110,7 +110,7 @@ async function fakeCalendar(page: Page, status: CalendarStatus): Promise<Fake> {
 
 async function openCard(page: Page) {
   await page.goto('/');
-  await openSettingsTab(page, 'Connectors');
+  await openIntegration(page, 'Connectors');
   const head = card(page).locator('button.pc-head');
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
   await expect(card(page).locator('.cal-body')).toBeVisible();

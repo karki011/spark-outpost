@@ -288,7 +288,7 @@ export function ShareConnectSheet({ what = 'artifacts', onCancel, onConnect }: C
       <h2 id={`${ids}title`}>Connect Cloudflare to share {what}</h2>
       <p id={`${ids}text`} className="ashare-lede">
         Shared pages are stored in your own Cloudflare account and served from your address. Set it
-        up in Settings → Connectors.
+        up in Settings → Integrations → Connectors.
       </p>
     </ModalFrame>
   );

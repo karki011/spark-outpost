@@ -95,7 +95,7 @@ function openDialog(el: HTMLDialogElement | null) {
   return () => el.close();
 }
 export function UpdateBlob() {
-  const status = useUpdateStatus();
+  const status = useUpdateStatus() ?? null;
   const [opened, setOpened] = useState<string | null>(null);
   const concealed = useConcealed();
   const reduced = useReducedMotion();

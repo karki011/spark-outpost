@@ -193,7 +193,7 @@ export async function pushOwnBranch(
   } catch (error) {
     if (!isAuthFailure(error)) throw error;
     throw new ShipGitError(
-      `${error.message} Run \`${pushCommand(root, remote.name, branch)}\` in a terminal to see what git needs, or connect GitHub in Settings → Connectors.`,
+      `${error.message} Run \`${pushCommand(root, remote.name, branch)}\` in a terminal to see what git needs, or connect GitHub in Settings → Integrations → Connectors.`,
       error.output,
     );
   }

@@ -44,7 +44,8 @@ const PROBLEMS: Partial<Record<VoiceErrorCode, string>> = {
   mic_denied:
     'Allow the microphone for Spark Outpost in System Settings → Privacy & Security → Microphone.',
   no_input_device: 'No microphone is connected.',
-  model_missing: 'Voice is still getting its speech model. Settings → Voice shows its download.',
+  model_missing:
+    'Voice is still getting its speech model. Settings → Assistant → Voice shows its download.',
   busy: 'Voice is listening. Start the meeting when it is done.',
 };
 

@@ -181,7 +181,7 @@ test('hiding the companion and bringing it back from Settings', async ({ page })
   await expect(companion(page)).toHaveCount(0);
   await expect(
     page.locator('[aria-live="polite"]').filter({
-      hasText: 'companion hidden. Turn it back on in Settings, Notifications.',
+      hasText: 'companion hidden. Turn it back on in Settings → General → Notifications.',
     }),
   ).toHaveCount(1);
 
@@ -190,11 +190,7 @@ test('hiding the companion and bringing it back from Settings', async ({ page })
   await expect(companion(page)).toHaveCount(0);
 
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Notifications' })
-    .click();
-  const settings = page.getByRole('dialog', { name: 'Notifications' });
+  const settings = page.getByRole('dialog', { name: 'General' });
   await settings
     .getByRole('radiogroup', { name: 'Status companion' })
     .getByRole('radio', { name: 'Show' })

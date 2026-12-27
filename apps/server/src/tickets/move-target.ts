@@ -137,7 +137,7 @@ export function groupProblemText(
   unresolved: { problem: 'none' | 'ambiguous' | 'never'; names: readonly string[] },
   context: MoveContext,
 ): string {
-  const settings = `Settings → Connectors → ${context.sourceName}`;
+  const settings = `Settings → Integrations → Connectors → ${context.sourceName}`;
   if (unresolved.problem === 'none') return noStateMessage(target, context.project);
   const names = unresolved.names.join(', ');
   if (unresolved.problem === 'never') {

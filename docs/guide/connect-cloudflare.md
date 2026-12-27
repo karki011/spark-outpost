@@ -11,7 +11,7 @@ Keep shared artifacts in your own Cloudflare account. About 2 minutes.
 
 You need a free Cloudflare account with R2 storage, which may ask for a payment method.
 
-1. Open **Settings → Connectors → Cloudflare**.
+1. Open **Settings → Integrations → Connectors → Cloudflare**.
 2. Under **Set it up for me**, read what Spark asks for, then select **Allow on Cloudflare**.
 3. In your browser, sign in to Cloudflare and allow Spark Outpost.
 4. In Spark, wait for the four steps to read **Done**.

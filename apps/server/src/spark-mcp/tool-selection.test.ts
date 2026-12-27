@@ -247,8 +247,12 @@ describe('which Spark tools a session is offered', () => {
 describe('what a session is told about tools it was not offered', () => {
   it('says how to get each missing group and when it arrives', () => {
     const note = unavailableNote(NOTHING);
-    expect(note).toContain('connect Atlassian, Linear or ServiceNow in Settings → Connectors');
-    expect(note).toContain('GitHub repo tools (connect GitHub in Settings → Connectors');
+    expect(note).toContain(
+      'connect Atlassian, Linear or ServiceNow in Settings → Integrations → Connectors',
+    );
+    expect(note).toContain(
+      'GitHub repo tools (connect GitHub in Settings → Integrations → Connectors',
+    );
     expect(note).toContain('spark_map and spark_find (link a camp to the chat)');
     expect(note).toContain('next message');
     expect(sparkInstructionsFor(NOTHING)).toContain(note);
@@ -279,7 +283,7 @@ describe('what a session is told about tools it was not offered', () => {
       howTo: { calendar_read: CALENDAR_HOW_TO.read },
     });
     expect(note).toContain(
-      'turn on Let agents read my calendar on the Calendar card in Settings → Connectors → Calendar',
+      'turn on Let agents read my calendar on the Calendar card in Settings → Integrations → Connectors → Calendar',
     );
     expect(note).toContain('never a guess');
     expect(unavailableNote({ ...EVERYTHING_AVAILABLE, calendar_read: false })).toBe('');
@@ -293,7 +297,7 @@ describe('what a session is told about tools it was not offered', () => {
     ).toContain('spark_mac_* (Mac control is on, but it needs the Spark Outpost Mac app');
     expect(macHowTo(false, 'off')).toBeUndefined();
     expect(macHowTo(true, null)).toBeUndefined();
-    expect(macHowTo(true, 'off')).toContain('Settings → Mac control');
+    expect(macHowTo(true, 'off')).toContain('Settings → Assistant → Mac control');
   });
 
   it('mentions the Browser pane only when its tools are offered', () => {

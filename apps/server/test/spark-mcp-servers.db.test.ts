@@ -149,10 +149,12 @@ describe('spark_add_mcp_server', () => {
       turnOn: 'off',
     });
     expect(card.payload.sparkResult).toMatchObject({
-      message: expect.stringContaining('Fill GITHUB_TOKEN in Settings → Connectors'),
+      message: expect.stringContaining(
+        'Fill GITHUB_TOKEN in Settings → Integrations → MCP servers',
+      ),
       output: {
         needsValues: ['GITHUB_TOKEN'],
-        fillValuesIn: 'Settings → Connectors',
+        fillValuesIn: 'Settings → Integrations → MCP servers',
         turnedOn: 'off',
       },
     });

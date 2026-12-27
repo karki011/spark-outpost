@@ -22,7 +22,7 @@ const RESULT_LINES: Readonly<Record<InvolvementLevel, string>> = {
   'full-auto': 'opens its own pull request',
 };
 
-const RESULT_FROM_SETTINGS = 'Whether it opens a pull request follows Settings → Chats & autonomy.';
+const RESULT_FROM_SETTINGS = 'Whether it opens a pull request follows Settings → Chats.';
 
 function resultSentence(level: InvolvementLevel | null): string {
   return level ? `It ${RESULT_LINES[level]}.` : RESULT_FROM_SETTINGS;

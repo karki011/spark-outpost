@@ -10,7 +10,7 @@ About 5 minutes. Agents then read and write Slack as you through slackcli, an un
 
 ## Connect
 
-1. Open **Settings → Connectors → Slack** and select **Install slackcli**.
+1. Open **Settings → Integrations → Connectors → Slack** and select **Install slackcli**.
 2. Select **Sign in to Slack** and sign in in the browser window slackcli opens.
 3. Ask a chat what you missed in Slack.
 
@@ -32,7 +32,7 @@ Spark never repeats a send during recovery. If delivery is unclear, check the co
 | Send, edit, delete, react or change anything else | Asks on a card unless your Spark rules say otherwise. |
 | Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks.   |
 
-Change these under **Settings → Spark rules → Slack commands** ([rows](protected-paths.md)).
+Change these under **Settings → Privacy & security → Spark rules → Slack commands** ([rows](protected-paths.md)).
 
 ## What leaves your computer
 

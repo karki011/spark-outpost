@@ -48,7 +48,7 @@ const BUNDLE_ID = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 const MESSAGES: Partial<Record<MacHostErrorCode, string>> = {
   not_trusted:
-    'Spark Outpost does not have the Accessibility permission. Ask the user to allow it in Settings → Mac control.',
+    'Spark Outpost does not have the Accessibility permission. Ask the user to allow it in Settings → Assistant → Mac control.',
   screen_locked:
     'The screen is locked, asleep or showing the screen saver, so Spark does not read or act. Try again when the user is back.',
   paused_by_user:

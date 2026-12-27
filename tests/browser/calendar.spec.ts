@@ -338,7 +338,7 @@ test('lists the calendar rows in Notifications and in Settings search', async ({
     }),
   ).toContainText('General · Notifications');
   await search.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  const dialog = page.getByRole('dialog', { name: 'General' });
   await expect(dialog.getByRole('radiogroup', { name: 'Hold chimes during' })).toBeVisible();
   for (const name of ['Join opens', 'Wrap-up reminder']) {
     await expect(dialog.getByRole('radiogroup', { name })).toBeVisible();

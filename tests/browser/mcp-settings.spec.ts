@@ -34,11 +34,11 @@ async function openMcpSettings(page: Page) {
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Connectors' })
+    .getByRole('tab', { name: 'Integrations' })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Connectors' });
+  const dialog = page.getByRole('dialog', { name: 'Integrations' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('radio', { name: 'MCP servers' }).click();
+  await dialog.locator('summary').filter({ hasText: 'MCP servers' }).click();
   return dialog;
 }
 
@@ -77,6 +77,7 @@ test('Settings lists a server switched off, turns it on for all chats and tests 
   await expect(card).toContainText('echo, shout');
   await expect(head).toContainText('Works');
 
+  await dialog.locator('.mcp-section').scrollIntoViewIfNeeded();
   const results = await new AxeBuilder({ page }).include('.set-panel').analyze();
   expect(results.violations).toEqual([]);
 });
@@ -215,7 +216,9 @@ test('/mcp lists the chat’s servers, switches one for this chat and links to S
     .getByRole('dialog', { name: 'Tools in this chat' })
     .getByRole('button', { name: 'Manage in Settings' })
     .click();
-  await expect(page.getByRole('dialog', { name: 'Connectors' })).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Integrations' }).getByRole('region', { name: 'MCP servers' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Add files and context' }).click();

@@ -104,7 +104,7 @@ export function failure(
   if (answer.status === 401) {
     return new TicketApiError(
       401,
-      `${sourceName} rejected the saved credentials while ${action} (401). Reconnect it in Settings → Connectors.`,
+      `${sourceName} rejected the saved credentials while ${action} (401). Reconnect it in Settings → Integrations → Connectors.`,
     );
   }
   if (answer.status === 403 || answer.status === 404) {

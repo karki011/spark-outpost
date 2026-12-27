@@ -139,7 +139,7 @@ function routeNote(plan: RoutePlan): string | null {
   if (route === 'commit') return 'This repository has no remote, so Ship can only commit.';
   if (route === 'link') {
     return plan.hostRepo?.host === 'github.com'
-      ? 'No GitHub connection, so Ship pushes the branch and gives you a Create PR link. Connect GitHub in Settings → Connectors to open it directly.'
+      ? 'No GitHub connection, so Ship pushes the branch and gives you a Create PR link. Connect GitHub in Settings → Integrations → Connectors to open it directly.'
       : `Ship pushes the branch and links the page to open the request on ${plan.hostRepo?.host}.`;
   }
   if (route === 'push') {

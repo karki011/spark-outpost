@@ -10,7 +10,7 @@ About 2 minutes.
 
 ## Turn it on
 
-1. In **Settings → Mac control**, enable **Let agents control other Mac apps**.
+1. In **Settings → Assistant → Mac control**, enable **Let agents control other Mac apps**.
 2. For **Accessibility**, choose **Ask macOS** or **Open Settings**.
 3. Enable Spark Outpost in **Privacy & Security → Accessibility**. Return to check for **Allowed**. [Other permissions](mac-privacy.md) are optional.
 

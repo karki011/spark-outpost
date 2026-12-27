@@ -8,7 +8,7 @@ summary: Connect Mac, Google or Microsoft 365 calendars to see Today, join meeti
 
 About 2 minutes.
 
-1. Open **Settings → Connectors → Calendar**.
+1. Open **Settings → Integrations → Connectors → Calendar**.
 2. Select **Connect**, **Sign in with Google** or **Sign in with Microsoft**.
 3. Set **Nudge** per calendar; hide some with **··· → Choose calendars**.
 
@@ -24,7 +24,7 @@ Google sign-ins expire weekly until verified: **Sign in again**. Microsoft needs
 - **Take notes** records: [Meeting notes (alpha)](meetings.md).
 - **Refresh now** syncs.
 
-Settings → Notifications: **Wrap-up reminder**; **Join opens** shows the meeting with **Join** and hops Scout; **Alert at** lowers the card; **Anything to capture?** opens notes Spark took.
+Settings → General → Notifications: **Wrap-up reminder**; **Join opens** shows the meeting with **Join** and hops Scout; **Alert at** lowers the card; **Anything to capture?** opens notes Spark took.
 
 Scout lowers a card: **Join at start** until 2 min before, then **Join**; **Snooze until start**; **Join now**; **Open in Today**; **Dismiss** for good. ✕ or Esc closes it until the start. **⌘J** joins.
 

@@ -322,8 +322,8 @@ export async function requireSource(deps: TicketDeps, source: TicketSourceId): P
   if (!open) {
     throw new TicketNotConnectedError(
       source === 'jira'
-        ? "Jira isn't on. Connect Atlassian in Settings → Connectors and turn on Jira."
-        : `${ticketSourceNames[source]} isn't connected. Connect it in Settings → Connectors.`,
+        ? "Jira isn't on. Connect Atlassian in Settings → Integrations → Connectors and turn on Jira."
+        : `${ticketSourceNames[source]} isn't connected. Connect it in Settings → Integrations → Connectors.`,
     );
   }
   return open;

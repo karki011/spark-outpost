@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 import { openChats } from './navigation.ts';
-import { openDestination, clickSettings } from './command-menu.ts';
+import { openDestination, openIntegration } from './command-menu.ts';
 
 const SITE = 'https://example.com/';
 
@@ -24,10 +24,9 @@ async function handLink(page: Page, url: string) {
 }
 
 async function chooseLinksIn(page: Page, choice: string) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Browser pane' }).click();
+  await openIntegration(page, 'Browser pane');
   const setting = page
-    .getByRole('dialog', { name: 'Browser pane' })
+    .getByRole('dialog', { name: 'Integrations' })
     .getByRole('group', { name: 'Open links in' });
   const picker = setting.getByRole('button', { name: 'Open links in' });
   await expect(picker).toHaveText('Spark');

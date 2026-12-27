@@ -50,7 +50,7 @@ test('a settings link opens the sheet on that section and closing it leaves the 
   page,
 }) => {
   await page.goto('/#/settings/notifications');
-  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  const dialog = page.getByRole('dialog', { name: 'General' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Close settings' }).click();
   await expect(dialog).toHaveCount(0);
@@ -59,7 +59,7 @@ test('a settings link opens the sheet on that section and closing it leaves the 
   await page.evaluate(() => {
     window.location.hash = '#/settings/chats';
   });
-  await expect(page.getByRole('dialog', { name: 'Chats & autonomy' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chats' })).toBeVisible();
 });
 
 test('clicking the backdrop dismisses Settings and leaves Spark open', async ({ page }) => {

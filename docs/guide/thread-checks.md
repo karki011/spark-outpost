@@ -21,4 +21,4 @@ The reviewer works in a read-only copy, so it can change nothing.
 
 After findings, the problems are reported open: unfixed if the fix had not started, unconfirmed if the second look had not finished.
 
-Turn it off, or choose the reviewer, in **Settings → Chats & autonomy → Thread checks**. **Automatic** picks a strong model from another provider, or else another model of the same provider; it never picks the thread's own model.
+Turn it off, or choose the reviewer, in **Settings → Chats → Thread checks**. **Automatic** picks a strong model from another provider, or else another model of the same provider; it never picks the thread's own model.

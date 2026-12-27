@@ -428,6 +428,7 @@ function ChatShell({ entering }: { entering: boolean }) {
           {settings && (
             <Suspense key="settings" fallback={null}>
               <SettingsDialog
+                onDevices={() => showView('phone')}
                 section={settings}
                 onSection={setSettings}
                 onClose={() => setSettings(null)}

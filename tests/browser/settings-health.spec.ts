@@ -22,8 +22,9 @@ function writeBrokenRules() {
 
 async function openHealth(page: Page) {
   await page.goto('/');
-  await openSettingsTab(page, 'Health');
-  return page.getByRole('dialog', { name: 'Health' });
+  await openSettingsTab(page, 'About');
+  await page.locator('summary').filter({ hasText: 'Health' }).click();
+  return page.getByRole('region', { name: 'Health', exact: true });
 }
 
 test.beforeEach(async () => {
@@ -48,6 +49,6 @@ test('a broken rules file shows as Broken and its fix opens Spark rules', async 
   const scan = await new AxeBuilder({ page }).include('.health-source').analyze();
   expect(scan.violations.map((violation) => violation.id)).toEqual([]);
   await row.getByRole('button', { name: 'Open Spark rules' }).click();
-  const rulesPage = page.getByRole('dialog', { name: 'Spark rules' });
+  const rulesPage = page.getByRole('dialog', { name: 'Privacy & security' });
   await expect(rulesPage.getByRole('alert')).toContainText("settings.json can't be used.");
 });

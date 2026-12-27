@@ -174,7 +174,7 @@ describe('a model the sign-in cannot use', { timeout: 60_000 }, () => {
     expect(run.status).toBe('failed');
     expect(await prompts(run.id)).toBe(2);
     expect(run.error).toBe(
-      "Your ChatGPT sign-in can't use 6 Sol. Pick another model in Settings > Models, then send the message again.",
+      "Your ChatGPT sign-in can't use 6 Sol. Pick another model in Settings > AI providers > Models, then send the message again.",
     );
     expect(run.error).not.toContain('{');
     expect(run.errorDetails).toBe(rejectionBody('gpt-6-sol'));
@@ -189,7 +189,7 @@ describe('a model the sign-in cannot use', { timeout: 60_000 }, () => {
     expect(run.status).toBe('failed');
     expect(await prompts(run.id)).toBe(1);
     expect(run.error).toBe(
-      "Your ChatGPT sign-in can't use GPT-6.1 Sol. This turn had already started work, so Spark did not run it again on another model. Pick another model in Settings > Models, then send the message again.",
+      "Your ChatGPT sign-in can't use GPT-6.1 Sol. This turn had already started work, so Spark did not run it again on another model. Pick another model in Settings > AI providers > Models, then send the message again.",
     );
     expect(run.errorDetails).toBe(rejectionBody(SOL_61));
     expect(run.modelSwitch).toMatchObject({ from: { id: SOL_61 }, to: null });

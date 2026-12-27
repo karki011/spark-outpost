@@ -75,7 +75,7 @@ describe('when Ask Spark is offered Mac control', () => {
     await switchMacControl(false);
     const got = await offered(await ask('Press 7 in Calculator'));
     expect(got).toMatchObject({ tools: [], refusal: 'off' });
-    expect(got.howTo).toContain('Settings → Mac control');
+    expect(got.howTo).toContain('Settings → Assistant → Mac control');
   });
 
   it('withholds it for a spoken question, even in Act', async () => {

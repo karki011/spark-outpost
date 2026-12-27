@@ -49,7 +49,7 @@ export function TodayStatePage({ state }: { state: Exclude<TodayState, 'ready'> 
   if (state === 'none') {
     return (
       <StatePage title="No calendars included">
-        <p>Pick the calendars Spark should show in Connections → Connectors → Calendar.</p>
+        <p>Pick the calendars Spark should show in Integrations → Connectors → Calendar.</p>
         <button type="button" className="btn primary" onClick={openCalendarCard}>
           Choose calendars
         </button>

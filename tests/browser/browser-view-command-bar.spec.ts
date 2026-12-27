@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openBrowserView, pushView, viewCommands } from './browser-view-support.ts';
 import { resetTestDatabase } from './database.ts';
 import { animationsSettled } from './settle.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -157,10 +157,9 @@ test('the command bar passes an accessibility check', async ({ page }) => {
 
 test('Settings clears history by range and profile', async ({ page }) => {
   await openWithPages(page);
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Browser pane' }).click();
+  await openIntegration(page, 'Browser pane');
   const history = page
-    .getByRole('dialog', { name: 'Browser pane' })
+    .getByRole('dialog', { name: 'Integrations' })
     .getByRole('group', { name: 'Clear browser history' });
   await history.getByRole('button', { name: 'Profile' }).click();
   await page.getByRole('menuitemradio', { name: 'Work', exact: true }).click();
@@ -197,10 +196,9 @@ test('a typed search goes to DuckDuckGo only from its row, and Settings changes 
       command: { command: 'new_tab', url: 'https://duckduckgo.com/?q=rust%20lifetimes' },
     });
 
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Browser pane' }).click();
+  await openIntegration(page, 'Browser pane');
   const engine = page
-    .getByRole('dialog', { name: 'Browser pane' })
+    .getByRole('dialog', { name: 'Integrations' })
     .getByRole('group', { name: 'Search engine' });
   await engine.getByRole('button', { name: 'Search engine' }).click();
   await page.getByRole('menuitemradio', { name: 'Google' }).click();

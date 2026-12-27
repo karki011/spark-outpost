@@ -48,7 +48,10 @@ test('Mac control is not offered without the Mac app', async ({ page }) => {
   await page.goto('/');
   await clickSettings(page);
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Mac control' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Assistant' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Assistant' }).getByText('Mac control', { exact: true }),
+  ).toHaveCount(0);
 });
 
 test('Mac control starts off, saves the switch and asks macOS for Accessibility', async ({
@@ -58,8 +61,8 @@ test('Mac control starts off, saves the switch and asks macOS for Accessibility'
   await fakeDesktop(page);
   await page.goto('/');
   await clickSettings(page);
-  await page.getByRole('tab', { name: 'Mac control' }).click();
-  const settings = page.getByRole('dialog', { name: 'Mac control' });
+  await page.getByRole('tab', { name: 'Assistant' }).click();
+  const settings = page.getByRole('dialog', { name: 'Assistant' });
   const toggle = settings.getByRole('switch', { name: 'Let agents control other Mac apps' });
   await expect(toggle).not.toBeChecked();
   await expect(settings.getByText('Off. Agents can’t see or use other apps.')).toBeVisible();

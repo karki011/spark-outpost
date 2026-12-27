@@ -7,8 +7,8 @@ test('with 🌐 in use, Fn twice asks for Accessibility to take the key', async 
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page, { enabled: true });
   await page.goto('/');
-  await openSettingsTab(page, 'Voice');
-  const settings = page.getByRole('dialog', { name: 'Voice' });
+  await openSettingsTab(page, 'Assistant');
+  const settings = page.getByRole('dialog', { name: 'Assistant' });
   await expect(settings.getByText(/Allow Accessibility for Spark Outpost/)).toBeVisible();
   await settings.getByRole('button', { name: 'Open Accessibility settings' }).click();
   const opened = (await voiceCalls(page)).filter((call) => call.op === 'openSettings');
@@ -19,8 +19,8 @@ test('with Accessibility, Fn twice says Spark takes 🌐 while Voice uses it', a
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page, { enabled: true, accessibility: true, islandOff: true });
   await page.goto('/');
-  await openSettingsTab(page, 'Voice');
-  const settings = page.getByRole('dialog', { name: 'Voice' });
+  await openSettingsTab(page, 'Assistant');
+  const settings = page.getByRole('dialog', { name: 'Assistant' });
   await expect(settings.getByText(/Picking Fn twice lets Spark take 🌐/)).toBeVisible();
   await settings.getByRole('radio', { name: 'Use Fn twice' }).check();
   await expect(settings.getByText('Fn active')).toBeVisible();
@@ -36,8 +36,8 @@ test('when Spark cannot take 🌐, Fn twice says it is off and names the key sho
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page, { enabled: true, accessibility: true, tapFails: true });
   await page.goto('/');
-  await openSettingsTab(page, 'Voice');
-  const settings = page.getByRole('dialog', { name: 'Voice' });
+  await openSettingsTab(page, 'Assistant');
+  const settings = page.getByRole('dialog', { name: 'Assistant' });
   await settings.getByRole('radio', { name: 'Use Fn twice' }).check();
   await expect(settings.getByText('Fn inactive')).toBeVisible();
   await settings.getByRole('button', { name: 'Reconnect Fn' }).click();

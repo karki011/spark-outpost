@@ -33,8 +33,7 @@ test('Spark screenshots', async ({ page }) => {
     spark: 'Spark',
     'morning-brief': 'Morning brief',
   };
-  await spark.getByRole('tab', { name: 'Notifications' }).click();
-  const notifications = page.getByRole('dialog', { name: 'Notifications' });
+  const notifications = spark.getByRole('region', { name: 'Notifications' });
   for (const [file, name] of Object.entries(blobs)) {
     const toggle = notifications.getByRole('switch', { name, exact: true });
     const row = notifications

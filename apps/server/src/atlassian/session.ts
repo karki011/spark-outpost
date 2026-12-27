@@ -27,9 +27,9 @@ export interface AtlassianSession {
 }
 
 const OFF: Record<AtlassianProduct, string> = {
-  jira: "Jira isn't on. Connect Atlassian in Settings → Connectors and turn on Jira.",
+  jira: "Jira isn't on. Connect Atlassian in Settings → Integrations → Connectors and turn on Jira.",
   confluence:
-    "Confluence isn't on. Connect Atlassian in Settings → Connectors and turn on Confluence.",
+    "Confluence isn't on. Connect Atlassian in Settings → Integrations → Connectors and turn on Confluence.",
 };
 
 export async function productLive(deps: TicketDeps, product: AtlassianProduct): Promise<boolean> {

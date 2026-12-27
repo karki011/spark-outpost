@@ -101,7 +101,9 @@ async function tickets(context: SparkToolContext, args: TicketsArgs) {
   return {
     connected: inbox.sources,
     ...(inbox.sources.length === 0
-      ? { note: 'No ticket source is connected. Connect Jira or Linear in Settings → Connectors.' }
+      ? {
+          note: 'No ticket source is connected. Connect Jira or Linear in Settings → Integrations → Connectors.',
+        }
       : {}),
     problems: inbox.errors,
     syncedAt: inbox.syncedAt,

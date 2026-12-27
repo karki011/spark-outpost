@@ -1,0 +1,289 @@
+.set-panel:has(.eight-nav) {
+  position: relative;
+  max-width: 1070px;
+}
+.eight-nav {
+  width: 246px;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+}
+.eight-nav h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+.eight-nav h2 button {
+  width: auto;
+}
+.eight-nav .set-find {
+  background: var(--raise);
+  margin-bottom: var(--space-5);
+}
+.eight-nav [role='tablist'] {
+  display: grid;
+  gap: var(--space-1);
+}
+.eight-nav [role='tab'] {
+  justify-content: flex-start;
+}
+.eight-nav [aria-selected='true'] {
+  font-weight: 600;
+}
+.eight-nav .set-nav-highlight {
+  background: var(--accent-soft);
+}
+.eight-footer {
+  margin-top: auto;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) 0;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.eight-main {
+  --set-inset: clamp(20px, 6vw - 16px, 68px);
+}
+.eight-main .set-head {
+  padding-block: var(--space-8) var(--space-2);
+  border: 0;
+}
+.eight-main .set-head .icon-btn + .icon-btn {
+  margin-left: var(--space-1);
+}
+.eight-main #set-title {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.eight-main .set-body :is(.spark-group h4, .set-part-title h4) {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0;
+}
+.eight-main .set-part:has(> details) + .set-part:has(> details) {
+  margin-top: 0;
+}
+.eight-main .set-part-tabs .seg {
+  max-width: 100%;
+}
+.eight-main .set-part-tabs .seg button {
+  padding-inline: var(--space-2);
+}
+.eight-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  background: var(--raise);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.eight-hero > svg.landscape {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: -1;
+  width: min(55%, 250px);
+  color: var(--accent-text);
+}
+.eight-hero strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.eight-hero small {
+  display: block;
+  font-size: 12px;
+  margin-top: var(--space-1);
+  color: var(--muted);
+}
+.eight-hero .btn {
+  margin-left: auto;
+  background: var(--panel);
+}
+@media (max-width: 899px) {
+  .eight-nav {
+    width: 202px;
+    padding-inline: var(--space-2);
+  }
+  .eight-main {
+    --set-inset: var(--space-4);
+  }
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .eight-nav:not([data-sheet]),
+  .eight-footer {
+    display: none;
+  }
+  .settings-shade {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 4;
+  }
+  .eight-nav[data-sheet] {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 95%;
+    z-index: 5;
+    padding: var(--space-4);
+    border-radius: var(--r) var(--r) 0 0;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .eight-nav [role='tablist'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eight-nav h2 {
+    margin: 0 0 var(--space-2);
+  }
+  .eight-nav kbd {
+    display: none;
+  }
+  .eight-nav .set-find {
+    margin-bottom: var(--space-2);
+  }
+  .eight-main .set-head {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .eight-main .set-head .btn {
+    color: var(--accent-text);
+    padding-inline: var(--space-2);
+  }
+  .eight-main #set-title {
+    margin: var(--space-3) 0 var(--space-5);
+  }
+  .eight-hero {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+}
+.settings-content .identity-editor {
+  border: 0;
+}
+.settings-content .identity-editor > summary {
+  display: block;
+}
+.identity-editor[open] > summary {
+  margin-bottom: var(--space-2);
+}
+.eight-hero .btn {
+  color: var(--text);
+}
+.eight-main .set-head .icon-btn:first-of-type {
+  margin-left: auto;
+}
+.eight-nav kbd {
+  font-size: 12px;
+}
+.eight-nav .set-find:focus-within kbd {
+  display: none;
+}
+.eight-main .set-row:has(.eight-hero) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.eight-main .set-row-control > .eight-hero {
+  width: 100%;
+  margin: var(--space-2) 0;
+}
+@container (max-width: 540px) {
+  .eight-main
+    .set-row:has(
+      .repos-folders,
+      .choice-picker,
+      .assistant-identity,
+      .assistant-session,
+      .set-wait
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eight-main
+    .set-row:has(.repos-folders, .choice-picker, .assistant-identity, .assistant-session, .set-wait)
+    .set-row-control {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: var(--space-2);
+    min-width: 0;
+  }
+  .eight-main .set-row-control .choice-picker {
+    max-width: 100%;
+  }
+}
+.pr-modes {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pr-modes legend {
+  font-weight: 500;
+  font-size: 14px;
+  padding: 0;
+  margin-bottom: var(--space-3);
+}
+.pr-modes > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(164px, 100%), 1fr));
+  gap: var(--space-2);
+}
+.pr-modes button {
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-inline: var(--space-3);
+  font-size: 14px;
+}
+.pr-modes strong {
+  margin-block: var(--space-3) var(--space-1);
+}
+.pr-modes small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: var(--space-3);
+}
+.pr-modes button:hover {
+  background: var(--raise);
+}
+.pr-modes [aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-text);
+}
+.pr-modes [aria-pressed='true'] strong::after {
+  content: ' ✓';
+  color: var(--accent-text);
+}
+@container (max-width:550px) {
+  .pr-modes > div {
+    grid-template-columns: 1fr;
+  }
+}
+.access-links {
+  margin-bottom: var(--space-4);
+}
+.eight-main .settings-jump {
+  width: 100%;
+  justify-content: space-between;
+  padding-inline: 0;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.eight-main .settings-jump:hover {
+  color: var(--accent-text);
+}
+.mcp-section > .set-hint {
+  background: var(--panel);
+}

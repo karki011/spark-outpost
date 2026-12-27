@@ -10,9 +10,10 @@ async function openSection(page: Page) {
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: /Spark assistant/ })
+    .getByRole('tab', { name: 'Assistant' })
     .click();
-  return page.getByRole('dialog', { name: 'Spark assistant' });
+  await page.locator('summary').filter({ hasText: 'Edit' }).click();
+  return page.getByRole('dialog', { name: 'Assistant' });
 }
 
 function identitySaved(page: Page) {

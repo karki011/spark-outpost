@@ -42,6 +42,6 @@ Spark can't see inside another agent's own permission checks, so its chats are m
 
 ## ACP v2 preview
 
-In **Settings → Chats & autonomy → Agent sessions**, enable **ACP v2 preview** for all providers. Spark tries v2 on the next agent connection, falling back to v1 as needed. Running chats continue uninterrupted.
+In **Settings → Chats → Agent sessions**, enable **ACP v2 preview** for all providers. Spark tries v2 on the next agent connection, falling back to v1 as needed. Running chats continue uninterrupted.
 
 **Next:** [Start a chat and link a camp](start-a-chat.md)

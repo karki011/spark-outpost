@@ -14,7 +14,8 @@ import { forgetGuard, guarded } from './guard.ts';
 import { tokenRequest } from './transports.ts';
 
 const REFRESH_MARGIN_MS = 5 * 60_000;
-export const SIGN_IN_AGAIN = 'Your GitHub sign-in ended. Sign in again in Settings → Connectors.';
+export const SIGN_IN_AGAIN =
+  'Your GitHub sign-in ended. Sign in again in Settings → Integrations → Connectors.';
 
 export interface AppTokenDeps {
   db: Db;

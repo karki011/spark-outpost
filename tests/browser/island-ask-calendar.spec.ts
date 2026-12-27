@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const SWITCH_STEP =
-  'turn on Let agents read my calendar on the Calendar card in Settings → Connectors → Calendar';
+  'turn on Let agents read my calendar on the Calendar card in Settings → Integrations → Connectors → Calendar';
 const fakeNow = () => Date.now() + readCalendarClock(FAKE_CALENDAR_STATE);
 const island = (page: Page) => page.getByRole('region', { name: 'Spark Island' });
 const log = (page: Page) => island(page).locator('.isl-ask-log');

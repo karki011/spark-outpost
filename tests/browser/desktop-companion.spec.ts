@@ -121,10 +121,7 @@ async function fakeDesktop(page: Page) {
 
 async function openNotifications(page: Page) {
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Notifications' })
-    .click();
+  await page.getByRole('region', { name: 'Notifications', exact: true }).scrollIntoViewIfNeeded();
 }
 
 const desktopCalls = (page: Page) =>
@@ -201,7 +198,7 @@ test('the desktop companion shows its shortcuts only while it is on', async ({ p
   await fakeDesktop(page);
   await page.goto('/');
   await openNotifications(page);
-  const spark = page.getByRole('dialog', { name: 'Notifications' });
+  const spark = page.getByRole('dialog', { name: 'General' });
   const toggle = spark.getByRole('switch', { name: 'Show Spark Island' });
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(spark.getByRole('button', { name: 'Change Quick chat shortcut' })).toHaveCount(0);
@@ -261,7 +258,7 @@ test('the browser build hides the desktop companion settings', async ({ page }) 
   await resetTestDatabase({ onboarded: true });
   await page.goto('/');
   await openNotifications(page);
-  const spark = page.getByRole('dialog', { name: 'Notifications' });
+  const spark = page.getByRole('dialog', { name: 'General' });
   await expect(spark.getByRole('radiogroup', { name: 'Status companion' })).toBeVisible();
   await expect(spark.getByRole('switch', { name: 'Show Spark Island' })).toHaveCount(0);
   await expect(spark.getByRole('switch', { name: 'Dock badge and notifications' })).toHaveCount(0);
@@ -279,7 +276,7 @@ test('the menu bar item stays off until switched on, with or without the island'
   await search.fill('menu bar');
   await expect(page.getByRole('option')).toHaveText([/^Show in menu bar/]);
   await search.press('Enter');
-  const spark = page.getByRole('dialog', { name: 'Notifications' });
+  const spark = page.getByRole('dialog', { name: 'General' });
   const menuBar = spark.getByRole('switch', { name: 'Show in menu bar' });
   await expect(menuBar).toBeFocused();
   await expect(menuBar).toHaveAttribute('aria-checked', 'false');
@@ -313,7 +310,7 @@ test('searching an island row while the island is off focuses Show Spark Island'
   await search.fill('island chimes');
   await expect(page.getByRole('option')).toHaveText([/^Island chimes/]);
   await search.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  const dialog = page.getByRole('dialog', { name: 'General' });
   const show = dialog.getByRole('switch', { name: 'Show Spark Island' });
   await expect(show).toBeFocused();
   await expect(dialog.locator('.set-row[data-found]')).toContainText('Show Spark Island');
@@ -335,7 +332,7 @@ test('the Dock badge and notifications switch works with the island off', async 
     )
     .toEqual([{ count: 0, requests: [] }]);
   await openNotifications(page);
-  const spark = page.getByRole('dialog', { name: 'Notifications' });
+  const spark = page.getByRole('dialog', { name: 'General' });
   await expect(spark.getByRole('switch', { name: 'Show Spark Island' })).toHaveAttribute(
     'aria-checked',
     'false',
@@ -372,7 +369,7 @@ test('the island opens these settings, and its chimes stay off until switched on
       target,
     );
   await fromIsland('island');
-  const spark = page.getByRole('dialog', { name: 'Notifications' });
+  const spark = page.getByRole('dialog', { name: 'General' });
   const show = spark.getByRole('switch', { name: 'Show Spark Island' });
   await expect(show).toBeFocused();
   await expect(spark.getByRole('switch', { name: 'Island chimes' })).toHaveCount(0);

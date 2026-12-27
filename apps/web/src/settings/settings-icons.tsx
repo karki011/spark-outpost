@@ -5,34 +5,21 @@ export const PROFILE_ICON = (
   </>
 );
 
-export const ASSISTANT_ICON = (
-  <>
-    <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" />
-    <path d="M9 11h.01M12 11h.01M15 11h.01" />
-  </>
-);
-
 export const PROVIDERS_ICON = (
   <path d="M12 3 13.6 10.4 21 12l-7.4 1.6L12 21l-1.6-7.4L3 12l7.4-1.6Z" />
 );
 
-export const USAGE_ICON = <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />;
-
-export const PROJECTS_ICON = (
-  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+export const PROJECTS_ICON = <path d="M12 4 3 20h18zM9 20l3-6 3 6" />;
+export const GENERAL_ICON = (
+  <>
+    <path d="M2 7h4m6 0h10M2 17h10m6 0h4" />
+    <circle cx="9" cy="7" r="3" />
+    <circle cx="15" cy="17" r="3" />
+  </>
 );
 
 export const CHATS_ICON = (
   <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5Z" />
-);
-
-export const PULL_REQUESTS_ICON = (
-  <>
-    <circle cx="6" cy="6" r="2.5" />
-    <circle cx="6" cy="18" r="2.5" />
-    <circle cx="18" cy="18" r="2.5" />
-    <path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-4M13 4l-2 2 2 2" />
-  </>
 );
 
 export const SPARK_RULES_ICON = (
@@ -41,37 +28,9 @@ export const SPARK_RULES_ICON = (
 
 export const CONNECTORS_ICON = <path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5" />;
 
-export const MAC_CONTROL_ICON = (
-  <>
-    <rect x="3" y="4" width="18" height="12" rx="2" />
-    <path d="M8 20h8M12 16v4M10.5 8.5l4 2-4 2z" />
-  </>
-);
-
-export const VOICE_ICON = (
-  <path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Zm-6 9a6 6 0 0 0 12 0M12 18v3" />
-);
-
-export const NOTIFICATIONS_ICON = (
-  <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2.2 2.2 0 0 0 4 0" />
-);
-
 export const HELP_ICON = (
   <>
     <circle cx="12" cy="12" r="9" />
     <path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 16.8h.01" />
   </>
-);
-
-export const BROWSER_ICON = (
-  <>
-    <rect x="3" y="4" width="18" height="16" rx="2" />
-    <path d="M3 9h18M6.5 6.5h.01M9 6.5h.01" />
-  </>
-);
-
-export const HEALTH_ICON = <path d="M3 12h4l2-5 4 10 2-5h6" />;
-
-export const HOSTED_SPARK_ICON = (
-  <path d="M7 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1 0 9.5Z" />
 );

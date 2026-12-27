@@ -25,3 +25,40 @@ describe('settings section ids', () => {
     expect(partOf('chats')).toBeNull();
   });
 });
+
+it('keeps all pre-redesign destinations and routes every nested section to its owner', () => {
+  const legacy = [
+    'spark',
+    'assistant',
+    'voice',
+    'notifications',
+    'ai',
+    'usage',
+    'projects',
+    'chats',
+    'pulls',
+    'rules',
+    'tools',
+    'hosted',
+    'browser',
+    'mac',
+    'health',
+    'about',
+    'look',
+    'lock',
+    'models',
+    'mcp',
+    'updates',
+    'help',
+    'reset',
+  ];
+  const routes = new Set<string>(SETTINGS_PAGE_IDS);
+  for (const page of SETTINGS_SECTIONS) {
+    if (!('parts' in page)) continue;
+    for (const part of page.parts) {
+      expect(pageOf(part.id)).toBe(page.id);
+      routes.add(part.id);
+    }
+  }
+  for (const id of legacy) expect(routes.has(id), id).toBe(true);
+});

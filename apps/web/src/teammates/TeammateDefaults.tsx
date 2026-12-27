@@ -28,7 +28,7 @@ interface TeammateDefaultsProps {
 }
 
 const LEVEL_CHOICES: PickerChoice[] = [
-  { id: DEFAULT, label: 'Spark default', description: 'Follows Settings → Chats & autonomy.' },
+  { id: DEFAULT, label: 'Spark default', description: 'Follows Settings → Chats → Autonomy.' },
   ...AUTONOMY_LEVELS.map((level) => ({
     id: level.id,
     label: level.label,
@@ -129,7 +129,7 @@ export function TeammateDefaults({ draft, providers, onChange }: TeammateDefault
           Spark autonomy{' '}
           <InfoTip
             topic="Spark autonomy"
-            text="What happens to the result of this Spark's chats. Spark default follows Settings → Chats & autonomy."
+            text="What happens to the result of this Spark's chats. Spark default follows Settings → Chats → Autonomy."
           />
         </span>
         <ChoicePicker

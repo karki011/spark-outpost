@@ -1,0 +1,58 @@
+.reply-voice {
+  max-width: 460px;
+  gap: var(--space-3);
+  font-size: 14px;
+}
+.reply-voice :is(h3, p) {
+  margin: 0;
+}
+.reply-voice p,
+.reply-voice small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.reply-voice .modal-failure {
+  color: var(--danger);
+}
+.reply-voice-line,
+.reply-voice-actions,
+.reply-voice-line span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.reply-voice-line {
+  justify-content: space-between;
+}
+.reply-voice-line + .reply-voice-line {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+.reply-voice form,
+.reply-voice label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.reply-voice label {
+  gap: var(--space-1);
+}
+.reply-voice-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.reply-voice-actions .ghost {
+  margin-right: auto;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .modal-scrim:has(.reply-voice) {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-panel.reply-voice {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+}

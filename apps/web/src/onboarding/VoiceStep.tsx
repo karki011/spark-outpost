@@ -61,8 +61,9 @@ export function VoiceStep({ choice, onChoose }: VoiceStepProps) {
     <>
       <h2 id="onbTitle">Talk to Spark</h2>
       <p className="lede">
-        Press <kbd>⌥⇧V</kbd> (or your own shortcut, set in Settings → Voice), speak, and Spark turns
-        it into text on this Mac. Download the speech model, or skip and turn Voice on later.
+        Press <kbd>⌥⇧V</kbd> (or your own shortcut, set in Settings → Assistant → Voice), speak, and
+        Spark turns it into text on this Mac. Download the speech model, or skip and turn Voice on
+        later.
       </p>
       <div className="voice-opts" role="radiogroup" aria-labelledby="onbTitle">
         <Option
@@ -79,7 +80,7 @@ export function VoiceStep({ choice, onChoose }: VoiceStepProps) {
           checked={choice === 'none'}
           onChoose={onChoose}
           name="Not now"
-          summary="Nothing downloads and the mic stays off. Settings → Voice turns it on."
+          summary="Nothing downloads and the mic stays off. Settings → Assistant → Voice turns it on."
         />
       </div>
       <ul className="voice-facts">

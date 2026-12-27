@@ -12,7 +12,8 @@ export const DICTATION_PROBLEMS: Partial<Record<VoiceErrorCode | 'missed', strin
   missed: 'Didn’t catch that.',
   mic_denied:
     'Spark can’t use the microphone. Allow it in System Settings → Privacy & Security → Microphone.',
-  model_missing: 'Voice doesn’t have its speech model yet. Settings → Voice shows its download.',
+  model_missing:
+    'Voice doesn’t have its speech model yet. Settings → Assistant → Voice shows its download.',
   busy: 'Spark is already listening.',
   meeting: 'Voice is off while a meeting is recording.',
   no_input_device: 'No microphone is connected.',

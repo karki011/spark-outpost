@@ -19,6 +19,7 @@ async function openVoice(page: Page, name?: string) {
     };
     const speech = win.sparkDesktop.speech;
     const get = speech.status;
+    const update = speech.update;
     let speakerEnrolled = false;
     const settings = { wakeWord: true, verifySpeaker: false };
     speech.status = async () => {
@@ -37,6 +38,7 @@ async function openVoice(page: Page, name?: string) {
     };
     speech.update = async (patch) => {
       Object.assign(settings, patch);
+      await update(settings);
       return speech.status();
     };
     speech.vision = async (action) => {
@@ -46,8 +48,8 @@ async function openVoice(page: Page, name?: string) {
     speech.screen = async () => ({ error: 'unavailable' });
   });
   await clickSettings(page);
-  await page.getByRole('tab', { name: 'Voice' }).click();
-  return page.getByRole('dialog', { name: 'Voice' });
+  await page.getByRole('tab', { name: 'Assistant' }).click();
+  return page.getByRole('dialog', { name: 'Assistant' });
 }
 
 test('the assistant name is an optional second wake phrase', async ({ page }) => {
@@ -58,7 +60,7 @@ test('the assistant name is an optional second wake phrase', async ({ page }) =>
   await toggle.click();
   await expect(toggle).toBeChecked();
   await expect(toggle).toHaveAccessibleDescription(/Hey Nova/);
-  await page.getByRole('tab', { name: /Spark assistant/ }).click();
+  await page.locator('summary').filter({ hasText: 'Edit' }).click();
   const name = page.getByRole('textbox', { name: 'Assistant name' });
   await name.fill('Luna');
   await name.press('Enter');
@@ -70,7 +72,6 @@ test('the assistant name is an optional second wake phrase', async ({ page }) =>
       }),
     )
     .toBe('Luna');
-  await page.getByRole('tab', { name: 'Voice' }).click();
   await expect(toggle).toHaveAccessibleDescription(/Hey Luna/);
   await toggle.click();
   await expect(toggle).not.toBeChecked();
@@ -79,7 +80,7 @@ test('the assistant name is an optional second wake phrase', async ({ page }) =>
 test('a failed wake sync does not undo a saved name', async ({ page }) => {
   await openVoice(page, 'Nova');
   await page.getByRole('switch', { name: 'Use assistant name' }).click();
-  await page.getByRole('tab', { name: /Spark assistant/ }).click();
+  await page.locator('summary').filter({ hasText: 'Edit' }).click();
   await page.evaluate(() => {
     const win = window as unknown as { sparkDesktop: { speech: DesktopSpeech } };
     win.sparkDesktop.speech.update = async () => {
@@ -98,7 +99,7 @@ test('a failed wake sync does not undo a saved name', async ({ page }) => {
 
 test('no wake warning when voice is unavailable', async ({ page }) => {
   await openVoice(page, 'Nova');
-  await page.getByRole('tab', { name: /Spark assistant/ }).click();
+  await page.locator('summary').filter({ hasText: 'Edit' }).click();
   await page.evaluate(() => {
     const win = window as unknown as { sparkDesktop: { speech: DesktopSpeech } };
     win.sparkDesktop.speech.status = async () => null;

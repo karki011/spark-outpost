@@ -24,7 +24,10 @@ function scene(prepare: () => Promise<string | null> = async () => null) {
     state: () =>
       available
         ? { available: true, reason: null }
-        : { available: false, reason: 'Turn on Voice in Settings → Voice to record meetings.' },
+        : {
+            available: false,
+            reason: 'Turn on Voice in Settings → Assistant → Voice to record meetings.',
+          },
     prepare,
     language: 'en',
     log: () => undefined,
@@ -92,7 +95,9 @@ describe('meeting capture', () => {
   });
 
   it('refuses to start with the reason when Voice is not ready, without waking the helper', async () => {
-    const test = scene(async () => 'Turn on Voice in Settings → Voice to record meetings.');
+    const test = scene(
+      async () => 'Turn on Voice in Settings → Assistant → Voice to record meetings.',
+    );
     await expect(test.capture.start(ID, sink().sink)).rejects.toThrow('Turn on Voice');
     expect(test.sent).toEqual([]);
   });
@@ -155,7 +160,7 @@ describe('the meeting hub', () => {
     expect(posted.at(-1)).toEqual({
       kind: 'meeting:state',
       available: false,
-      reason: 'Turn on Voice in Settings → Voice to record meetings.',
+      reason: 'Turn on Voice in Settings → Assistant → Voice to record meetings.',
     });
   });
 
@@ -193,7 +198,9 @@ describe('the meeting hub', () => {
   });
 
   it('reports a start the Mac refuses with its reason', async () => {
-    const test = scene(async () => 'Turn on Voice in Settings → Voice to record meetings.');
+    const test = scene(
+      async () => 'Turn on Voice in Settings → Assistant → Voice to record meetings.',
+    );
     const { bridge, posted } = connected(test);
     bridge.receive({ kind: 'meeting:start', meetingId: ID });
     await vi.waitFor(() =>
@@ -201,7 +208,7 @@ describe('the meeting hub', () => {
         kind: 'meeting:ended',
         meetingId: ID,
         reason: 'failed',
-        detail: 'Turn on Voice in Settings → Voice to record meetings.',
+        detail: 'Turn on Voice in Settings → Assistant → Voice to record meetings.',
       }),
     );
   });

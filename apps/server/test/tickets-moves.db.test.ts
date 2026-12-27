@@ -144,7 +144,7 @@ describe('the merged pull request move', () => {
       action: 'transition',
       outcome: 'failed',
       message:
-        'WEB-418 was not moved: Spark never picks Rejected on its own. Choose a status in Settings → Connectors → Jira.',
+        'WEB-418 was not moved: Spark never picks Rejected on its own. Choose a status in Settings → Integrations → Connectors → Jira.',
     });
     expect(flagged.flags.map((flag) => flag.rule)).toContain('sync-failed');
     expect(await moves('WEB-418')).toEqual([
@@ -195,7 +195,7 @@ describe('the review and start-work moves', () => {
     expect(started.transition).toEqual({
       outcome: 'failed',
       message:
-        'WEB-418 was not moved: this project has several in-progress statuses (Blocked, Building, Testing). Choose one in Settings → Connectors → Jira.',
+        'WEB-418 was not moved: this project has several in-progress statuses (Blocked, Building, Testing). Choose one in Settings → Integrations → Connectors → Jira.',
     });
     expect(jiraStatus('WEB-418')).toBe('To Do');
 

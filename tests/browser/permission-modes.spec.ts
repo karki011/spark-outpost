@@ -305,8 +305,8 @@ test('Settings sets the default mode and autonomy that new chats start with', as
   await page.getByRole('menuitemradio', { name: /^Accept edits/ }).click();
   await expect(mode).toHaveText('Accept edits');
   await expect(claude.getByRole('button', { name: 'Claude harness autonomy' })).toHaveCount(0);
-  await providers.getByRole('tab', { name: 'Chats & autonomy' }).click();
-  const spark = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await providers.getByRole('tab', { name: 'Chats' }).click();
+  const spark = page.getByRole('dialog', { name: 'Chats' });
   const autonomy = spark.getByRole('radiogroup', { name: 'How much Spark does alone' });
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/api/profile') && response.ok(),

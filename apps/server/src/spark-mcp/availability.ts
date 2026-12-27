@@ -78,7 +78,7 @@ async function anyProject(deps: SparkToolDeps, scope: SparkScope): Promise<boole
 }
 
 const MAC_HOW_TO: Partial<Record<MacRefusedRun, string>> = {
-  off: 'spark_mac_* (turn on Let agents control other Mac apps in Settings → Mac control and allow Accessibility)',
+  off: 'spark_mac_* (turn on Let agents control other Mac apps in Settings → Assistant → Mac control and allow Accessibility)',
   voice: 'spark_mac_* (never for a spoken question; type it instead)',
   remote: 'spark_mac_* (not in a turn started from a paired device; ask from the Mac)',
 };
@@ -106,10 +106,11 @@ const PLUGINS_HOW_TO: Partial<Record<RulesRefusedRun, string>> = {
 const NO_PROJECT_PULL_REQUESTS = 'pull request tools (link a camp to the chat)';
 
 const ASK_SPARK_HOW_TO: Partial<Record<SparkToolNeed, string>> = {
-  github: 'spark_github_repos and spark_clone_repo (connect GitHub in Settings → Connectors)',
+  github:
+    'spark_github_repos and spark_clone_repo (connect GitHub in Settings → Integrations → Connectors)',
   project: 'spark_map and spark_find (add a camp in Spark first)',
   pull_requests:
-    'pull request tools (connect GitHub in Settings → Connectors and add a camp with a GitHub remote)',
+    'pull request tools (connect GitHub in Settings → Integrations → Connectors and add a camp with a GitHub remote)',
 };
 
 async function gitHubReach(deps: SparkToolDeps, scope: SparkScope) {
@@ -238,11 +239,12 @@ const HOW_TO_GET: Record<
   >,
   string
 > = {
-  tickets: 'ticket tools (connect Atlassian, Linear or ServiceNow in Settings → Connectors)',
+  tickets:
+    'ticket tools (connect Atlassian, Linear or ServiceNow in Settings → Integrations → Connectors)',
   confluence:
-    'spark_confluence and spark_confluence_edit (connect Atlassian in Settings → Connectors and turn on its Confluence switch)',
+    'spark_confluence and spark_confluence_edit (connect Atlassian in Settings → Integrations → Connectors and turn on its Confluence switch)',
   pull_requests:
-    'pull request and GitHub repo tools (connect GitHub in Settings → Connectors; PRs also need a camp)',
+    'pull request and GitHub repo tools (connect GitHub in Settings → Integrations → Connectors; PRs also need a camp)',
   project: 'spark_map and spark_find (link a camp to the chat)',
 };
 

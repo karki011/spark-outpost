@@ -3,7 +3,7 @@ import { resetTestDatabase } from './database.ts';
 import { calls, withDesktopBrowser } from './desktop-browser.ts';
 import { toggleHeaderPane } from './header-menu.ts';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { clickSettings, openIntegration } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true, connected: ['claude'] });
@@ -125,9 +125,8 @@ test('Settings signs out of one site or of everything in the one Browser pane pr
 }) => {
   await withDesktopBrowser(page);
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Browser pane' }).click();
-  const settings = page.getByRole('dialog', { name: 'Browser pane' });
+  await openIntegration(page, 'Browser pane');
+  const settings = page.getByRole('dialog', { name: 'Integrations' });
   const sites = settings.getByRole('group', { name: 'Signed-in sites' });
   await expect(sites.getByText('http://localhost')).toBeVisible();
   await sites.getByRole('button', { name: 'Sign out of http://localhost' }).click();
@@ -143,5 +142,8 @@ test('Settings has no Browser pane section without the Mac app', async ({ page }
   await page.goto('/');
   await clickSettings(page);
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Browser pane' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Integrations' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Integrations' }).getByText('Browser pane', { exact: true }),
+  ).toHaveCount(0);
 });

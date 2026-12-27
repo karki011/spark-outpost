@@ -53,5 +53,5 @@ export function shouldMove(current: TicketStatus, target: TicketStatus): MoveDec
 
 export function noStateMessage(target: TicketStatus, project: string | null): string {
   const where = project ? ` in ${project}` : '';
-  return `No status maps to ${ticketStatusLabels[target]}${where}. Choose one in Settings → Connectors.`;
+  return `No status maps to ${ticketStatusLabels[target]}${where}. Choose one in Settings → Integrations → Connectors.`;
 }

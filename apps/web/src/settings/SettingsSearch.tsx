@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { shortcutText } from '../ui/shortcuts.ts';
 import { SearchIcon, XIcon } from '../ui/icons.tsx';
 import { searchSettings, type SearchableSection, type SettingsMatch } from './settings-search.ts';
 import type { SearchTarget } from './settings-pages.ts';
@@ -84,6 +85,7 @@ export function SettingsSearch({ sections, query, onQuery, onChoose }: SettingsS
           }}
           onKeyDown={onKeyDown}
         />
+        {!query && <kbd>{shortcutText(['mod', 'F'])}</kbd>}
         {query && (
           <button
             type="button"
@@ -118,7 +120,9 @@ export function SettingsSearch({ sections, query, onQuery, onChoose }: SettingsS
                 >
                   <span className="set-result-label">{match.row ?? match.sectionLabel}</span>{' '}
                   <span className="set-result-where">
-                    {match.row ? `${match.groupLabel} · ${match.sectionLabel}` : match.groupLabel}
+                    {match.row && match.sectionLabel !== match.groupLabel
+                      ? `${match.groupLabel} · ${match.sectionLabel}`
+                      : match.groupLabel}
                   </span>
                 </li>
               ))}

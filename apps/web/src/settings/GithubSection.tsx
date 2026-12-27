@@ -1,3 +1,4 @@
+import { AUTOMATION_LABEL, PullRequestMode } from './PullRequestMode.tsx';
 import '../spark/spark.css';
 import type { Profile } from '@spark-outpost/contracts';
 import { REVIEW_SETTING_ROWS, ReviewSettings } from '../reviews/ReviewSettings.tsx';
@@ -8,7 +9,7 @@ import type { SettingsClient } from './settings-sections.tsx';
 import { hostWords } from '../desktop/host-words.ts';
 
 export function githubRows({ remote }: SettingsClient): readonly string[] {
-  return remote ? PULL_REQUEST_ROWS : [...REVIEW_SETTING_ROWS, ...PULL_REQUEST_ROWS];
+  return [AUTOMATION_LABEL, ...(remote ? [] : REVIEW_SETTING_ROWS), ...PULL_REQUEST_ROWS];
 }
 
 interface GithubSettingsBodyProps {
@@ -41,6 +42,7 @@ export function GithubSection({ profile }: { profile: Profile }) {
   const openSparks = () => openSparksPage();
   return (
     <>
+      <PullRequestMode profile={profile} />
       <GithubSettingsBody profile={profile} onOpenSparks={openSparks} />
     </>
   );

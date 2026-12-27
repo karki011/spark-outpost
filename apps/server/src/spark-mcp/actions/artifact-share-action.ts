@@ -21,7 +21,7 @@ import { SparkToolError, type SparkToolContext } from '../tool.ts';
 import type { Performed } from './performed.ts';
 
 export const SHARING_NOT_SET_UP =
-  'Sharing is not set up: this build has no share service and no Cloudflare account is connected. The user connects one in Settings → Connectors → Cloudflare.';
+  'Sharing is not set up: this build has no share service and no Cloudflare account is connected. The user connects one in Settings → Integrations → Connectors → Cloudflare.';
 export const SHARED_WITHOUT_PASSCODE =
   'This version is already shared with a link that has no passcode, so nothing changed and no passcode protects it. The user stops sharing it in the artifact pane; then share again for a passcode.';
 const TARGET_CHANGED =

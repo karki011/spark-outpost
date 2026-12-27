@@ -46,7 +46,7 @@ In **Act**, it answers a card only when you ask and name its chat. Hold-to-confi
 
 ## Change a shortcut
 
-1. In **Settings → Notifications**, find **Spark Island**.
+1. In **Settings → General → Notifications**, find **Spark Island**.
 2. Select **Change** next to **Quick chat shortcut** or **Inbox shortcut**.
 3. Press the new keys, with a modifier. **Reset** restores the default.
 

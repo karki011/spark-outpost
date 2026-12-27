@@ -29,7 +29,7 @@ Check progress, **Your decisions**, open questions, branch and PR.
 
 ## Change when Spark compacts
 
-1. Open **Settings → Chats & autonomy** and find **Context compaction**.
+1. Open **Settings → Chats** and find **Context compaction**.
 2. Set **Warn at** (30–90%), also the natural break threshold.
 3. Set **Compact automatically at** (40–95%) or disable it.
 4. Optionally disable **Compact at a natural break**.

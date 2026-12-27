@@ -187,7 +187,7 @@ async function ensureBaseline(files: SparkRulesFiles): Promise<void> {
 export class StaleRulesError extends RulesFileError {}
 
 export const OUTSIDE_CHANGE_REFUSAL =
-  'settings.json changed outside Spark. Review the change in Settings → Spark rules first.';
+  'settings.json changed outside Spark. Review the change in Settings → Privacy & security → Spark rules first.';
 
 let writing: Promise<unknown> = Promise.resolve();
 

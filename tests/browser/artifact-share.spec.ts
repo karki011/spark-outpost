@@ -179,7 +179,7 @@ test('Share… asks to connect Cloudflare when nothing can share, and is off for
   await expect(quiet).toBeFocused();
   await quiet.click();
   await prompt.getByRole('button', { name: 'Connect Cloudflare' }).click();
-  await expect(page.getByRole('tab', { name: 'Connectors' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Integrations' })).toHaveAttribute(
     'aria-selected',
     'true',
   );

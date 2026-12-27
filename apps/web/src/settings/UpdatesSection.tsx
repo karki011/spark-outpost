@@ -1,15 +1,17 @@
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import { WAITING_FOR_RUNS, type UpdateChannel, type UpdateStatus } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
 import { BetaBadge } from '../desktop/BetaBadge.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { installMessage, useInstallUpdate } from '../desktop/use-install-update.ts';
-import { useUpdateStatus } from '../desktop/use-update-status.ts';
+import { AboutUpdateStatus } from '../desktop/use-update-status.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { SettingRow } from './SettingRow.tsx';
 import '../desktop/updates.css';
 
+import { SettingsHero } from './SettingsHero.tsx';
+import { BlobScout } from '../brand/BlobScout.tsx';
 const CHANNELS = [
   { id: 'stable', label: 'Stable' },
   { id: 'beta', label: 'Beta' },
@@ -24,7 +26,7 @@ const AUTO_DOWNLOAD = 'Download updates automatically';
 const CHANNEL = 'Channel';
 const CHECK = 'Check for updates';
 
-export const UPDATE_ROWS = [CHANNEL, AUTO_DOWNLOAD, CHECK];
+export const UPDATE_ROWS = ['Version', CHANNEL, AUTO_DOWNLOAD, CHECK];
 
 function phaseText(status: UpdateStatus): string {
   const version = status.availableVersion;
@@ -143,6 +145,11 @@ function UpdateRows({ status }: { status: UpdateStatus }) {
 
   return (
     <>
+      <SettingsHero
+        icon={<BlobScout size={36} />}
+        title="Spark Outpost"
+        subtitle="Software updates"
+      />
       <SettingRow label="Version" inline hint={phaseText(status)} hintId={versionHint}>
         <span className="upd-version">
           Spark Outpost {status.currentVersion}
@@ -211,7 +218,8 @@ function UpdateRows({ status }: { status: UpdateStatus }) {
 }
 
 export function UpdatesSection() {
-  const status = useUpdateStatus();
+  const status = useContext(AboutUpdateStatus);
+  if (status === null) return <p className="set-hint">Update status unavailable.</p>;
   return (
     <>
       {status ? (

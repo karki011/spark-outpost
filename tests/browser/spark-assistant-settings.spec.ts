@@ -7,9 +7,10 @@ async function openSection(page: Page) {
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: /Spark assistant/ })
+    .getByRole('tab', { name: 'Assistant' })
     .click();
-  return page.getByRole('dialog', { name: 'Spark assistant' });
+  await page.locator('summary').filter({ hasText: 'Advanced assistant settings' }).click();
+  return page.getByRole('dialog', { name: 'Assistant' });
 }
 
 async function pick(page: Page, picker: string, choice: RegExp) {

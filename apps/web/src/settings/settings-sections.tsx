@@ -1,3 +1,4 @@
+import { VoiceService } from './ReplyVoice.tsx';
 import { jevConnected } from '../api/setup.ts';
 import type { ReactNode } from 'react';
 import type { RemoteSwitch, SetupState } from '@spark-outpost/contracts';
@@ -69,16 +70,6 @@ import { sectionAvailable, type SettingsPage, type SettingsSection } from './sec
 import { PreparedSetups } from '../setup-drafts/PreparedSetups.tsx';
 import { CONNECTOR_SETUPS, PROVIDER_SETUPS } from '../setup-drafts/setup-groups.ts';
 
-export const SETTINGS_GROUPS = [
-  { id: 'general', title: 'General' },
-  { id: 'agents', title: 'Agents' },
-  { id: 'work', title: 'Work' },
-  { id: 'connections', title: 'Connections' },
-  { id: 'app', title: 'App' },
-] as const;
-
-type SettingsGroup = (typeof SETTINGS_GROUPS)[number]['id'];
-
 interface SectionBodyProps {
   setup: SetupState | undefined;
   off: boolean;
@@ -94,6 +85,7 @@ export interface SettingsClient {
 export interface SettingsPartEntry {
   id: SettingsSection;
   title: string;
+  disclosure?: boolean;
   help?: string;
   remoteSwitch?: RemoteSwitch | undefined;
   rows?: ((client: SettingsClient) => readonly string[]) | undefined;
@@ -103,7 +95,7 @@ export interface SettingsPartEntry {
 export interface SettingsSectionEntry {
   id: SettingsPage;
   help?: string;
-  group: SettingsGroup;
+
   label: string;
   icon: ReactNode;
   remoteSwitch?: RemoteSwitch;
@@ -142,9 +134,8 @@ const CONNECTORS_LEDE =
 export const SETTINGS_SECTIONS = [
   {
     id: 'spark',
-    group: 'general',
     label: 'General',
-    icon: icons.PROFILE_ICON,
+    icon: icons.GENERAL_ICON,
     parts: [
       {
         id: 'spark',
@@ -160,97 +151,52 @@ export const SETTINGS_SECTIONS = [
         render: () => <AppearanceSettings compact />,
       },
       {
-        id: 'lock',
-        title: 'Privacy screen',
-        rows: ({ remote }) => (remote ? [] : privacyScreenRows()),
-        render: () => <PrivacyScreenSection />,
+        id: 'notifications',
+        title: 'Notifications',
+        remoteSwitch: 'settings',
+        rows: ({ calendar, remote }) => [
+          MORNING_BRIEF_LABEL,
+          ...(calendar ? [CALENDAR_BRIEF_LABEL] : []),
+          COMPANION_LABEL,
+          ...(calendar ? CALENDAR_NOTIFY_ROWS : []),
+          ...(remote ? [] : MEETING_MODEL_ROWS),
+          ...islandRows(),
+        ],
+        render: ({ setup }) => setup && <NotificationsSection profile={setup.profile} />,
       },
     ],
   },
   {
     id: 'assistant',
-    group: 'general',
-    label: 'Spark assistant',
-    help: 'Ask Spark answers questions about your chats from the island and, when you ask, acts on them.',
-    icon: icons.ASSISTANT_ICON,
-    remoteSwitch: 'settings',
-    rows: () => ASSISTANT_ROWS,
-    render: ({ setup, onOpenChat }) =>
-      setup && <SparkAssistantSection setup={setup} onOpenChat={onOpenChat} />,
-  },
-  {
-    id: 'voice',
-    group: 'general',
-    label: 'Voice',
-    icon: icons.VOICE_ICON,
-    rows: ({ jev }) => voiceRows(!!jev),
-    render: ({ setup }) => <VoiceSection jev={jevConnected(setup)} />,
-  },
-  {
-    id: 'notifications',
-    group: 'general',
-    label: 'Notifications',
-    icon: icons.NOTIFICATIONS_ICON,
-    remoteSwitch: 'settings',
-    rows: ({ calendar, remote }) => [
-      MORNING_BRIEF_LABEL,
-      ...(calendar ? [CALENDAR_BRIEF_LABEL] : []),
-      COMPANION_LABEL,
-      ...(calendar ? CALENDAR_NOTIFY_ROWS : []),
-      ...(remote ? [] : MEETING_MODEL_ROWS),
-      ...islandRows(),
-    ],
-    render: ({ setup }) => setup && <NotificationsSection profile={setup.profile} />,
-  },
-  {
-    id: 'ai',
-    group: 'agents',
-    label: 'AI providers',
-    icon: icons.PROVIDERS_ICON,
-    tabs: true,
+    label: 'Assistant',
+    icon: icons.PROFILE_ICON,
     parts: [
       {
-        id: 'ai',
-        title: 'Providers',
-        remoteSwitch: 'connections',
+        id: 'assistant',
+        title: 'Spark assistant',
+        help: 'Ask Spark answers questions about your chats from the island and, when you ask, acts on them.',
+        remoteSwitch: 'settings',
+        rows: () => ASSISTANT_ROWS,
         render: ({ setup, onOpenChat }) =>
-          setup && (
-            <>
-              <PreparedSetups targets={PROVIDER_SETUPS} />
-              <ProvidersBody setup={setup} onOpenChat={onOpenChat} />
-            </>
-          ),
+          setup && <SparkAssistantSection setup={setup} onOpenChat={onOpenChat} />,
       },
       {
-        id: 'models',
-        title: 'Models',
-        remoteSwitch: 'settings',
-        render: () => <ModelsSection />,
+        id: 'voice',
+        title: 'Voice',
+        rows: ({ jev }) => voiceRows(!!jev),
+        render: ({ setup }) => <VoiceSection jev={jevConnected(setup)} />,
+      },
+      {
+        id: 'mac',
+        title: 'Mac control',
+        rows: () => [MAC_CONTROL_LABEL],
+        render: ({ setup }) => setup && <MacControlSection profile={setup.profile} />,
       },
     ],
-  },
-  {
-    id: 'usage',
-    group: 'agents',
-    label: 'Usage',
-    help: "Tokens and cost for every reply, by provider. Claude reports its cost. Codex reports tokens only, so its cost is estimated from OpenAI's list prices and marked with ~.",
-    icon: icons.USAGE_ICON,
-    render: () => <UsageSection />,
-  },
-  {
-    id: 'projects',
-    group: 'work',
-    label: 'Camps',
-    help: 'Manage linked folders and work locations. To trust a folder, open Agent setup in one of its chats.',
-    icon: icons.PROJECTS_ICON,
-    remoteSwitch: 'settings',
-    rows: () => [REPOS_FOLDERS_LABEL],
-    render: () => <ProjectsSection />,
   },
   {
     id: 'chats',
-    group: 'work',
-    label: 'Chats & autonomy',
+    label: 'Chats',
     icon: icons.CHATS_ICON,
     remoteSwitch: 'settings',
     rows: () => [
@@ -280,35 +226,66 @@ export const SETTINGS_SECTIONS = [
       setup && <ChatsSection profile={setup.profile} providers={setup.providers} />,
   },
   {
-    id: 'pulls',
-    group: 'work',
-    label: 'GitHub',
-    help: 'Choose who reviews incoming requests and how Spark follows up on your pull requests.',
-    icon: icons.PULL_REQUESTS_ICON,
-    remoteSwitch: 'settings',
-    rows: githubRows,
-    render: ({ setup }) => setup && <GithubSection profile={setup.profile} />,
-  },
-  {
-    id: 'rules',
-    group: 'work',
-    label: 'Spark rules',
-    help: "Nothing set means the agent's mode decides, like any other tool. Set a rule to allow, ask or refuse it in every mode.",
-    icon: icons.SPARK_RULES_ICON,
-    rows: () => SPARK_RULES_ROWS,
-    render: () => <SparkRulesSection />,
-  },
-  {
-    id: 'tools',
-    group: 'connections',
-    label: 'Connectors',
-    help: CONNECTORS_LEDE,
-    icon: icons.CONNECTORS_ICON,
+    id: 'ai',
+    label: 'AI providers',
+    icon: icons.PROVIDERS_ICON,
     tabs: true,
     parts: [
       {
+        id: 'ai',
+        title: 'Providers',
+        rows: ({ remote }) => (!remote && sectionAvailable('voice') ? ['ElevenLabs'] : []),
+        remoteSwitch: 'connections',
+        render: ({ setup, onOpenChat }) =>
+          setup && (
+            <>
+              <PreparedSetups targets={PROVIDER_SETUPS} />
+              <ProvidersBody setup={setup} onOpenChat={onOpenChat} />
+              <VoiceService />
+            </>
+          ),
+      },
+      {
+        id: 'models',
+        title: 'Models',
+        remoteSwitch: 'settings',
+        render: () => <ModelsSection />,
+      },
+      {
+        id: 'usage',
+        title: 'Usage',
+        help: "Tokens and cost for every reply, by provider. Claude reports its cost. Codex reports tokens only, so its cost is estimated from OpenAI's list prices and marked with ~.",
+        render: () => <UsageSection />,
+      },
+    ],
+  },
+  {
+    id: 'projects',
+    label: 'Camps',
+    help: 'Manage linked folders and work locations. To trust a folder, open Agent setup in one of its chats.',
+    icon: icons.PROJECTS_ICON,
+    remoteSwitch: 'settings',
+    rows: () => [REPOS_FOLDERS_LABEL],
+    render: () => <ProjectsSection />,
+  },
+  {
+    id: 'integrations',
+    label: 'Integrations',
+    icon: icons.CONNECTORS_ICON,
+    parts: [
+      {
+        id: 'pulls',
+        title: 'GitHub',
+        help: 'Choose who reviews incoming requests and how Spark follows up on your pull requests.',
+        remoteSwitch: 'settings',
+        rows: githubRows,
+        render: ({ setup }) => setup && <GithubSection profile={setup.profile} />,
+      },
+      {
+        disclosure: true,
         id: 'tools',
         title: 'Connectors',
+        help: CONNECTORS_LEDE,
         remoteSwitch: 'connections',
         render: () => (
           <>
@@ -318,56 +295,58 @@ export const SETTINGS_SECTIONS = [
         ),
       },
       {
+        disclosure: true,
         id: 'mcp',
         title: 'MCP servers',
         remoteSwitch: 'connections',
         render: ({ off }) => !off && <McpSection />,
       },
+      {
+        disclosure: true,
+        id: 'hosted',
+        title: 'Hosted Spark',
+        help: 'A Spark your team runs on a server. Chats you run there work on a fresh clone of the repository and keep going when this Mac sleeps.',
+        rows: () => HOSTED_SPARK_ROWS,
+        render: () => <HostedSparkSection />,
+      },
+      {
+        disclosure: true,
+        id: 'browser',
+        title: 'Browser pane',
+        rows: () => [
+          LINKS_IN_LABEL,
+          SIGNED_IN_SITES_LABEL,
+          SIGN_OUT_ALL_LABEL,
+          SEARCH_ENGINE_LABEL,
+          ARCHIVE_LABEL,
+          CLEAR_HISTORY_LABEL,
+        ],
+        render: () => <BrowserSection />,
+      },
     ],
   },
   {
-    id: 'hosted',
-    group: 'connections',
-    label: 'Hosted Spark',
-    help: 'A Spark your team runs on a server. Chats you run there work on a fresh clone of the repository and keep going when this Mac sleeps.',
-    icon: icons.HOSTED_SPARK_ICON,
-    rows: () => HOSTED_SPARK_ROWS,
-    render: () => <HostedSparkSection />,
-  },
-  {
-    id: 'browser',
-    group: 'connections',
-    label: 'Browser pane',
-    icon: icons.BROWSER_ICON,
-    rows: () => [
-      LINKS_IN_LABEL,
-      SIGNED_IN_SITES_LABEL,
-      SIGN_OUT_ALL_LABEL,
-      SEARCH_ENGINE_LABEL,
-      ARCHIVE_LABEL,
-      CLEAR_HISTORY_LABEL,
+    id: 'privacy',
+    label: 'Privacy & security',
+    icon: icons.SPARK_RULES_ICON,
+    parts: [
+      {
+        id: 'lock',
+        title: 'Privacy screen',
+        rows: ({ remote }) => (remote ? [] : privacyScreenRows()),
+        render: () => <PrivacyScreenSection />,
+      },
+      {
+        id: 'rules',
+        title: 'Spark rules',
+        help: "Nothing set means the agent's mode decides, like any other tool. Set a rule to allow, ask or refuse it in every mode.",
+        rows: () => SPARK_RULES_ROWS,
+        render: () => <SparkRulesSection />,
+      },
     ],
-    render: () => <BrowserSection />,
-  },
-  {
-    id: 'mac',
-    group: 'connections',
-    label: 'Mac control',
-    icon: icons.MAC_CONTROL_ICON,
-    rows: () => [MAC_CONTROL_LABEL],
-    render: ({ setup }) => setup && <MacControlSection profile={setup.profile} />,
-  },
-  {
-    id: 'health',
-    group: 'app',
-    label: 'Health',
-    help: 'Problems Spark found, and where to fix each one.',
-    icon: icons.HEALTH_ICON,
-    render: ({ onOpenChat }) => <HealthSection onOpenChat={onOpenChat} />,
   },
   {
     id: 'about',
-    group: 'app',
     label: 'About',
     icon: icons.HELP_ICON,
     parts: [
@@ -383,6 +362,13 @@ export const SETTINGS_SECTIONS = [
         title: 'Help',
         rows: helpRows,
         render: () => <HelpSection />,
+      },
+      {
+        disclosure: true,
+        id: 'health',
+        title: 'Health',
+        help: 'Problems Spark found, and where to fix each one.',
+        render: ({ onOpenChat }) => <HealthSection onOpenChat={onOpenChat} />,
       },
       {
         id: 'reset',
@@ -414,8 +400,4 @@ export function partsOf(entry: SettingsSectionEntry): SettingsPartEntry[] {
 
 export function availableSections(): SettingsSectionEntry[] {
   return ALL_SECTIONS.filter((entry) => sectionAvailable(entry.id));
-}
-
-export function groupTitle(group: SettingsGroup): string {
-  return SETTINGS_GROUPS.find((entry) => entry.id === group)!.title;
 }

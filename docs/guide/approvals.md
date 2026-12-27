@@ -48,4 +48,4 @@ Sending a secret file's value [always asks](protected-paths.md#what-always-asks)
 
 Approval cards are declined after 30 minutes.
 
-**This chat is almost full** follows **Wait before going on without your answer** in **Settings → Chats & autonomy**: **30s**, **60s** (default), **2 min**, **5 min**, **Never** or **Custom**. Then Spark keeps going.
+**This chat is almost full** follows **Wait before going on without your answer** in **Settings → Chats**: **30s**, **60s** (default), **2 min**, **5 min**, **Never** or **Custom**. Then Spark keeps going.

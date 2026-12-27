@@ -360,7 +360,8 @@ test('at 375px the list and the slots fit the screen and nothing scrolls sideway
 }) => {
   const page = await openTouch(browser, { width: 375, height: 812 }, 'chats', checkedToday);
   const settings = await openSettings(page, true);
-  await settings.getByRole('tab', { name: 'AI providers' }).click();
+  await settings.getByRole('button', { name: 'Settings sections' }).tap();
+  await page.getByRole('tab', { name: 'AI providers' }).click();
   await page.getByRole('radio', { name: 'Models' }).click();
   const dialog = page.getByRole('dialog', { name: 'AI providers' });
   const claude = dialog.getByRole('region', { name: 'Claude' });

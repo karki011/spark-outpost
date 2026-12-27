@@ -48,7 +48,10 @@ test('Voice is not offered without the Mac app', async ({ page }) => {
   await page.goto('/');
   await clickSettings(page);
   await expect(page.getByRole('dialog', { name: 'General' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Voice' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Assistant' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Assistant' }).getByText('Voice', { exact: true }),
+  ).toHaveCount(0);
 });
 
 test('Settings: Voice starts off, Speak answers starts off, turning on asks the Mac', async ({
@@ -57,8 +60,8 @@ test('Settings: Voice starts off, Speak answers starts off, turning on asks the 
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page, { enabled: false });
   await page.goto('/');
-  await openSettingsTab(page, 'Voice');
-  const settings = page.getByRole('dialog', { name: 'Voice' });
+  await openSettingsTab(page, 'Assistant');
+  const settings = page.getByRole('dialog', { name: 'Assistant' });
   const voice = settings.getByRole('switch', { name: 'Voice', exact: true });
   await expect(voice).not.toBeChecked();
   await settings.getByRole('button', { name: 'More about Voice', exact: true }).click();
@@ -82,19 +85,12 @@ test('Settings: Voice starts off, Speak answers starts off, turning on asks the 
   expect(ops).toEqual(['turnOn', 'update', 'openSettings', 'update']);
 });
 
-test('Settings search finds the Voice rows under General', async ({ page }) => {
+test('Settings search finds the Voice rows under Assistant', async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
   await installFakeVoice(page);
   await page.goto('/');
   await clickSettings(page);
-  const search = page.getByRole('combobox', { name: 'Search settings' });
-  await search.fill('Speak answers');
-  const option = page
-    .getByRole('listbox', { name: 'Matching settings' })
-    .getByRole('option', { name: /^Speak answers/ });
-  await expect(option).toContainText('General · Voice');
-  await search.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Voice' });
+  const dialog = await searchVoice(page, 'Speak answers');
   await expect(dialog.getByRole('switch', { name: 'Speak answers' })).toBeFocused();
 });
 
@@ -104,9 +100,9 @@ async function searchVoice(page: Page, label: string) {
   const option = page
     .getByRole('listbox', { name: 'Matching settings' })
     .getByRole('option', { name: new RegExp(`^${label}`) });
-  await expect(option).toContainText('General · Voice');
+  await expect(option).toContainText('Assistant · Voice');
   await search.press('Enter');
-  return page.getByRole('dialog', { name: 'Voice' });
+  return page.getByRole('dialog', { name: 'Assistant' });
 }
 
 for (const enabled of [false, true]) {

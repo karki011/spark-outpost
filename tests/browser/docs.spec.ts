@@ -180,11 +180,8 @@ test('Search finds a task, shows the page type and opens the matching section', 
 test('a Settings info link opens the guide at the page for that setting', async ({ page }) => {
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
-  const settings = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
+  const settings = page.getByRole('dialog', { name: 'Chats' });
   const more = settings.getByRole('button', { name: 'More about How much Spark does alone' });
   const link = settings.getByRole('link', { name: 'Read about How much Spark does alone in Docs' });
   await expect(link).toBeHidden();

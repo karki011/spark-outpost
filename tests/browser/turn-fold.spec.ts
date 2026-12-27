@@ -98,12 +98,9 @@ test('turning Collapse finished turns off shows every step again', async ({ page
   await expect(fold(page)).toBeVisible();
 
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
   const toggle = page
-    .getByRole('dialog', { name: 'Chats & autonomy' })
+    .getByRole('dialog', { name: 'Chats' })
     .getByRole('switch', { name: 'Collapse finished turns', exact: true });
   await expect(toggle).toBeChecked();
   await toggle.click();

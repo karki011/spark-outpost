@@ -207,11 +207,8 @@ test('fresh chat suggestions accept a custom cost or switch off', async ({ page 
   await startAt();
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
-  const spark = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
+  const spark = page.getByRole('dialog', { name: 'Chats' });
   await spark.locator('summary').filter({ hasText: 'Context compaction' }).click();
   const saved = () =>
     page.waitForResponse((response) => response.url().endsWith('/api/profile') && response.ok());

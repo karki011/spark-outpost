@@ -7,24 +7,24 @@ order: 1310
 summary: Fix startup problems, export diagnostics and reset Spark.
 ---
 
-Providers: [Providers and keys](trouble-providers.md). Runs: [Runs and pull requests](trouble-runs.md).
+[Providers and keys](trouble-providers.md) · [Runs and pull requests](trouble-runs.md)
 
 ## The app
 
 | You see                                     | Why                                                                      | Fix                                                                                                                |
 | ------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Taking a quick nap** or **Reconnecting…** | The server stopped answering.                                            | Wait for **Back online!**, or **Try now**.                                                                         |
+| **Taking a quick nap** or **Reconnecting…** | The server stopped answering.                                            | Wait for **Back online!** or select **Try now**.                                                                   |
 | **Can't reach your Mac** on a phone         | The Mac is asleep, shut down, or off Tailscale or its Cloudflare tunnel. | Wake the Mac, check Tailscale on both. It reconnects.                                                              |
 | "Spark Outpost could not continue"          | Database or server didn't start, or an update failed.                    | Quit and reopen. After an update: [**Open previous version instructions**](updates.md#your-data-during-an-update). |
 | "Git is not installed"                      | The Mac app needs Git.                                                   | Mac: `xcode-select --install`. Windows: `winget install --id Git.Git -e`.                                          |
-| "Another app is using this shortcut"        | Another app has those keys.                                              | **Settings → Notifications**: **Change** or **Reset**.                                                             |
+| "Another app is using this shortcut"        | Shortcut conflict.                                                       | **Settings → General → Notifications**: **Change** or **Reset**.                                                   |
 | "You have 12 terminals open"                | The limit across chats.                                                  | Close a tab, or reload to end them all.                                                                            |
 
 > **Important:** Don't delete `~/Library/Application Support/Spark Outpost` to fix start-up: it holds chats and backups.
 
 ## Check Health
 
-**Settings → Health** lists what's **Broken**, **Failed**, **Ignored**, **Quiet** or **Retiring**, with fixes: rules problems, skipped repo settings, unloadable plugins and Terminal mods, failed and quiet turns, provider checks, Cloudflare problems, missing helpers and agents, retiring models.
+**Settings → About → Health** lists what's **Broken**, **Failed**, **Ignored**, **Quiet** or **Retiring**, with fixes: rules problems, skipped repo settings, unloadable plugins and Terminal mods, failed and quiet turns, provider checks, Cloudflare problems, missing helpers and agents, retiring models.
 
 ## Run setup again
 

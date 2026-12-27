@@ -276,7 +276,7 @@ export function agentsHealth(agents: readonly InstalledAgent[]): HealthItem[] {
 
 const OPEN_CONNECTORS: HealthFix = {
   kind: 'note',
-  text: 'Open Connections → Connectors → Cloudflare and select Check again, or set it up again.',
+  text: 'Open Integrations → Connectors → Cloudflare and select Check again, or set it up again.',
 };
 const OPEN_REMOTE_CONTROL: HealthFix = {
   kind: 'note',
