@@ -177,7 +177,7 @@ test('Delegated work has a slot for light, medium and heavy work, and a choice i
   const claude = dialog.getByRole('region', { name: 'Claude' });
   const panel = claude.getByRole('group', { name: 'Delegated work' });
   await expect(panel).toContainText(
-    'When a chat’s agent hands part of a job to a sub-agent, it picks one of these by how hard the part is.',
+    'Spark threads can compare connected Claude and Codex models by task, past results and reported usage.',
   );
   await expect(panel.locator('.mc-slot-name')).toHaveText(['Light', 'Medium', 'Heavy']);
   await expect(panel.locator('.mc-slot-use')).toHaveText([
