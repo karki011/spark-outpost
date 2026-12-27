@@ -3,10 +3,14 @@ title: Mac privacy settings
 section: Mac app
 type: how-to
 order: 980
-summary: Turn the anonymous heartbeat off, decide on Full Disk Access, and answer the macOS keychain prompt.
+summary: Manage heartbeat, file access and keychain prompts.
 ---
 
-You'll set the three privacy choices only the Mac app has. About 2 minutes.
+Review permissions on your Mac. About 2 minutes.
+
+## Mac access
+
+During setup or in **Settings → Mac control**, allow Accessibility for [Guide me](guide-me.md). **See window** also needs Screen Recording. Spark checks access when you return from System Settings. Updates reuse existing grants while macOS recognizes the app.
 
 ## Anonymous heartbeat
 
@@ -39,7 +43,7 @@ It doesn't replace Spark's [approvals](approvals.md).
 
 The first time Spark reads a key, macOS may ask whether Spark Outpost may use its keychain item.
 
-1. Select **Always Allow**. Updates keep that permission.
+Select **Always Allow** to remember your choice.
 
 Spark keeps working meanwhile; after 10 seconds it stops waiting, and a test message says it's waiting for the keychain.
 

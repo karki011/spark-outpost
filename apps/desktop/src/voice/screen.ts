@@ -1,6 +1,9 @@
+import { createInterface } from 'node:readline';
 import { execFile } from 'node:child_process';
 import {
   API_TOKEN_HEADER,
+  guideTarget,
+  guideInk,
   macAppRefusal,
   type MacAppFacts,
   type ScreenAction,
@@ -16,14 +19,16 @@ interface Options {
 interface Reply extends MacAppFacts, Omit<ScreenResult, 'name'> {
   ok: boolean;
   token: string;
+  guideKey?: string;
   bounds?: unknown;
 }
-function readNative(path: string, request: object, signal: AbortSignal) {
+function readNative(path: string, request: object, signal: AbortSignal, onClick?: () => void) {
   return new Promise<Reply>((resolve, reject) => {
+    const guide = 'op' in request && request.op === 'guide';
     const child = execFile(
       path,
       ['--screen'],
-      { timeout: 9000, maxBuffer: 4 * 1024 * 1024, signal },
+      { timeout: guide ? 35000 : 9000, maxBuffer: 4 * 1024 * 1024, signal },
       (error, out) => {
         if (error) return reject(error);
         try {
@@ -33,6 +38,24 @@ function readNative(path: string, request: object, signal: AbortSignal) {
         }
       },
     );
+    if (guide && child.stdout) {
+      const lines = createInterface({ input: child.stdout });
+      let started = false;
+      lines.on('line', (line) => {
+        if (started) {
+          if (line === 'clicked' && !signal.aborted) onClick?.();
+          lines.close();
+          return;
+        }
+        try {
+          resolve(JSON.parse(line) as Reply);
+          started = true;
+        } catch {
+          reject(new Error('Invalid guide'));
+          child.kill();
+        }
+      });
+    }
     child.stdin?.on('error', reject);
     child.stdin?.end(JSON.stringify(request) + '\n');
   });
@@ -53,6 +76,7 @@ interface RequestState {
   question: string;
   controller: AbortController;
   busy: boolean;
+  guide?: AbortController;
   front?: Reply;
   shot?: Reply | undefined;
   target?: string | undefined;
@@ -74,7 +98,11 @@ export function createScreen(
     drop();
     void unloadLocalVision();
   }
-  async function run(value: unknown, local: boolean): Promise<ScreenResult> {
+  async function run(
+    value: unknown,
+    local: boolean,
+    clicked?: (id: string) => void,
+  ): Promise<ScreenResult> {
     const invalid = { error: 'changed' };
     if (!value || typeof value !== 'object') return invalid;
     const { op, id, question } = value as ScreenAction;
@@ -110,6 +138,46 @@ export function createScreen(
       }
       if (!item.front) return invalid;
       const { pid, bundleId, token } = item.front;
+      item.guide?.abort();
+      const label = guideTarget(item.question);
+      if (op === 'guide' && label) {
+        item.shot = undefined;
+        const ink = guideInk(value);
+        if (ink === null) return invalid;
+        const guide = new AbortController();
+        item.guide = guide;
+        let consumed = false;
+        const result = await native(
+          options.macPath,
+          { op, pid, bundleId, token, target: label, ...ink },
+          AbortSignal.any([signal, guide.signal]),
+          () => {
+            if (!consumed && item === state && !guide.signal.aborted && ink.style) {
+              consumed = true;
+              item.shot = undefined;
+              clicked?.(id);
+            }
+          },
+        );
+        if (
+          signal.aborted ||
+          !result.ok ||
+          !result.bounds ||
+          result.pid !== pid ||
+          result.bundleId !== bundleId ||
+          result.token !== token
+        )
+          return { error: result.error ?? 'not_found' };
+        if (consumed) return {};
+        clearTimeout(timer);
+        timer = setTimeout(drop, 90000);
+        if (result.guideKey) {
+          item.shot = result;
+          item.target = label;
+          return { pointed: true, target: label };
+        }
+        return { pointed: true };
+      }
       if (op === 'ask' && local && item.shot?.image) {
         const image = item.shot.image;
         item.shot = undefined;
@@ -118,10 +186,10 @@ export function createScreen(
       }
       if (op === 'press' && item.target && item.shot?.bounds) {
         const request = {
-          op,
+          op: item.shot.guideKey ? 'guidePress' : op,
           pid,
           bundleId,
-          token: item.shot.token,
+          token: item.shot.guideKey ?? item.shot.token,
           ...(item.shot.image && { visual: true }),
           target: item.target,
           approved: true,
@@ -134,9 +202,11 @@ export function createScreen(
       }
       if (op !== 'read' && op !== 'visual') return invalid;
       item.shot = undefined;
-      const target = /^(?:please )?(?:click|press|tap) (?:the )?(.+?)(?: button)?[.!?]*$/i.exec(
-        item.question.trim(),
-      )?.[1];
+      const target =
+        label ??
+        /^(?:please )?(?:click|press|tap) (?:the )?(.+?)(?: button)?[.!?]*$/i.exec(
+          item.question.trim(),
+        )?.[1];
       const shot = await native(
         options.macPath,
         { op: 'read', pid, bundleId, token, visual: op === 'visual', target },

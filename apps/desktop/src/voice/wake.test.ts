@@ -1,10 +1,24 @@
 import { VOICE_DEFAULT_SETTINGS } from '@spark-outpost/contracts';
+import { createWake } from './wake.ts';
 import { createOutput } from './output.ts';
 import { expect, it, vi } from 'vitest';
 import { setup } from './voice-test-fixture.ts';
 import { createElevenLabs } from './eleven.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+it('resumes opted-in wake detection after a late microphone grant with the model loaded', async () => {
+  const { voice, helper } = await setup({ enabled: true, mic: 'not_determined' });
+  const send = vi.spyOn(helper, 'send');
+  await voice.start();
+  await voice.update({ wakeWord: true });
+  await vi.waitFor(async () => expect((await voice.status()).model).toBe('ready'));
+  expect((await voice.status()).wakeState).toBe('off');
+  await voice.turnOn();
+  await vi.waitFor(async () => expect((await voice.status()).wakeState).toBe('ready'));
+  expect(send.mock.calls.filter(([msg]) => msg.op === 'wake')).toHaveLength(1);
+  voice.dispose();
+});
 
 it('disarms across lock, dictation and opt-out and resumes after unlock', async () => {
   const { voice, helper } = await setup();
@@ -116,6 +130,49 @@ it('keeps the key encrypted and only calls ElevenLabs with reply text while conf
   voice.dispose();
 });
 
+it.each([false, true])(
+  'forwards verification only on addressed live audio (file input %s)',
+  async (allowFileInput) => {
+    const { voice, effects, helper, island } = await setup();
+    const send = vi.spyOn(helper, 'send').mockReturnValue('test');
+    const profile = { speakerModel: 'model', speakerProfile: [1, 0] };
+    const wake = createWake(
+      { ...effects, allowFileInput, wakeFile: 'test.wav' },
+      () => ({
+        ...VOICE_DEFAULT_SETTINGS,
+        enabled: true,
+        wakeWord: true,
+        verifySpeaker: true,
+        handsFree: true,
+        conversation: true,
+      }),
+      () => true,
+      vi.fn(),
+      vi.fn(),
+      () => profile,
+    );
+    wake.sync();
+    const id = send.mock.calls[0]?.[1];
+    if (!id) throw new Error('Missing wake session');
+    expect(send.mock.calls[0]?.[0]).toMatchObject(profile);
+    const question = {
+      event: 'wake_question',
+      id,
+      text: 'Open Calendar',
+      verifiedAddressed: true,
+    } as const;
+    wake.route(question);
+    wake.route({ ...question, conversation: true });
+    const event = { kind: 'wake', text: question.text, handsFree: true };
+    expect(island.filter((e) => e.kind === 'wake')).toEqual([
+      allowFileInput ? event : { ...event, verifiedAddressed: true },
+      { ...event, conversation: true },
+    ]);
+    wake.dispose();
+    voice.dispose();
+  },
+);
+
 it('drops stale questions after Island goes away and starts a fresh listener on return', async () => {
   const { voice, view, emit, island, helper } = await setup();
   const send = vi.spyOn(helper, 'send');
@@ -130,7 +187,7 @@ it('drops stale questions after Island goes away and starts a fresh listener on 
   voice.syncIsland();
   expect(session()).not.toBe(first);
   emit({ event: 'wake_question', id: first, text: 'stale' });
-  emit({ event: 'wake_question', id: session(), text: 'new' });
+  emit({ event: 'wake_question', id: session(), verifiedAddressed: true, text: 'new' });
   expect(island.filter((e) => e.kind === 'wake')).toEqual([
     { kind: 'wake', handsFree: true, text: 'new' },
   ]);

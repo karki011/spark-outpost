@@ -47,7 +47,7 @@ extension VoiceIDTests {
                          credentials: SpeakerCredentials(model: "fixture", profile: [1, 0]))
                 if follow { wake.follow() }
                 WakeTests().burst(scene, follow ? "Which chat?" : "Hey Spark, Which chat?")
-                let expected: Message = vector == [1, 0] ? .wakeQuestion("Which chat?") : .voiceRejected
+                let expected: Message = vector == [1, 0] ? .wakeQuestion("Which chat?", verifiedAddressed: !follow) : .voiceRejected
                 #expect(scene.events == [.armed, expected])
             }
         }

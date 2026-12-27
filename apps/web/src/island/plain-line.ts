@@ -1,3 +1,17 @@
+import { markdownLines } from '@spark-outpost/contracts';
+
+export function withoutGuideInk(text: string) {
+  if (!text.includes('<!--ink:')) return text;
+  return markdownLines(text)
+    .map(({ line, code }) => {
+      if (code) return line;
+      return line.replace(/(`+)[^`]*?\1|<!--ink:.*?(?:-->|$)/g, (part) =>
+        part.startsWith('<!--ink:') ? '' : part,
+      );
+    })
+    .join('\n');
+}
+
 export function plainLine(markdown: string): string {
   return markdown
     .replace(/```[\s\S]*?```/g, ' ')

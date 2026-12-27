@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstSentence, plainLine } from './plain-line.ts';
+import { firstSentence, plainLine, withoutGuideInk } from './plain-line.ts';
 
 describe('plain one-line text from Markdown', () => {
   it('drops list markers, emphasis, code ticks, headings and link targets', () => {
@@ -21,4 +21,12 @@ describe('plain one-line text from Markdown', () => {
     expect(firstSentence('```\ncode only\n```')).toBe('');
     expect(firstSentence('All done\n\nAI review by Hawk: unclear.')).toBe('All done');
   });
+});
+
+it('keeps literal guide metadata in fenced and inline code while hiding streamed ink', () => {
+  const ink = '<!--ink:[[[0,0],[1,1]]]-->';
+  const example = ['~~~html', ink, '~~~', '`' + ink + '`'].join('\n');
+  expect(withoutGuideInk(example + '\nStep ' + ink + '\nNext <!--ink:[[')).toBe(
+    example + '\nStep \nNext ',
+  );
 });

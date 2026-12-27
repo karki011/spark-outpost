@@ -3,52 +3,46 @@ title: Let agents use Mac apps
 section: Mac app
 type: how-to
 order: 970
-summary: Let an agent read another Mac app and press its buttons and menus, and see what it never does.
+summary: Control Mac apps and follow on-screen guides.
 ---
 
 About 2 minutes.
 
 ## Turn it on
 
-1. Open **Settings → Mac control**.
-2. Enable **Let agents control other Mac apps**.
-3. Choose **Ask macOS** or **Open Accessibility settings**. Enable **Spark Outpost**.
-4. Check for **Allowed**.
-
-Your provider receives approved content. Paired devices cannot start Mac control.
+1. In **Settings → Mac control**, enable **Let agents control other Mac apps**.
+2. For **Accessibility**, choose **Ask macOS** or **Open Settings**.
+3. Enable Spark Outpost in **Privacy & Security → Accessibility**. Return to check for **Allowed**. [Other permissions](mac-privacy.md) are optional.
 
 ## Approve chat actions
 
-First use, sends, deletes, submissions, publishing and Return or Enter always ask. Other presses follow [agent mode](agent-mode.md). Answer on Mac or by passkey on an [allowed device](answer-remotely.md).
+First use, sends, deletes, submissions, publishing and Enter ask. Other presses follow [agent mode](agent-mode.md). Answer locally or by passkey on an [allowed device](answer-remotely.md). Providers receive approved content.
 
-Spark blocks agent control of external browsers, System Settings, password managers and Spark itself. It refuses purchases, transfers and account creation.
+Using your Mac pauses control until **Resume** or your next message. Locking blocks control. Stop with **⌃⌥⌘.**
 
 ## Use Pilot
 
-Enable [Voice](voice.md). Say “Pilot mode, open Calculator.” Check Scout. With wake enabled, supported single-app requests offer **Keep Pilot ready for 90 seconds from Start**. Select it before **Start Pilot**.
+Direct commands act immediately via [push-to-talk](voice.md) or addressed Voice ID.
 
-- Approve each app locally. “Read window titles in Finder and Notes” reports each in turn. Presses ask again except Clock tabs and Preview zoom.
-- Check the empty TextEdit or Stickies document and exact text before **Type draft**. The editor may autosave.
-- Omit URL queries and fragments. Approve opens, reads, clicks and scrolling. The temporary tab shares Work sign-ins.
+- “Open Calculator.”
+- “Export demo color equals blue” starts Terminal with `DEMO_COLOR=blue`. Use non-secret values.
+- “Center this window.”
+- “Close this window” closes all its tabs. “Close this tab” preserves the last tab. Handle save prompts yourself.
 
-Ask “Hey Spark, read the display” to skip Start. Approve each read on Mac. **End Pilot** ends follow-ups.
+Say “Read my TextEdit window.” Choose **Start Pilot**. Approve each app. Presses ask again except supported Clock tabs and Preview zoom. Check the empty editor before **Type draft**. Drafts may autosave.
 
-**Stop Pilot** cancels without undoing actions.
+With wake enabled, **Keep Pilot ready** skips Start for same-app reads for 90 seconds from Start. Each read still asks. **End Pilot** ends follow-ups. **Stop Pilot** cannot undo actions.
 
-## Search YouTube by voice
+For eligible opens and reads, choose **Use Voice ID**. Say the displayed wake phrase, action and code within 20 seconds. Recordings can fool Voice ID.
 
-“Hey Spark, in Chrome search YouTube for calculus.” Safari works too.
+## Guide me
 
-Confirm **Search YouTube**. Browsers may save searches.
+[Guide me](guide-me.md) annotates controls. Enable **Voice → Screen awareness**. Choose **Read text** or **See window**. **Review text** prepares a draft for your provider. Check it before sending.
 
-Say “Hey Spark, play the second one” within 90 seconds. Hands-free skips “Hey Spark” for eight seconds. Confirm **Play video**.
+## Browse
 
-## Close tabs
+Approve opens, reads, clicks and scrolling. Temporary tabs share Work sign-ins.
 
-“Hey Spark, close this tab” closes immediately. Optionally name the browser. Last tabs stay open.
-
-## Take over
-
-Using your Mac pauses control until **Resume** or your next message. Locking blocks control. Choose **Stop** or press **⌃⌥⌘.** to stop.
+Confirm YouTube searches in Chrome or Safari. With **Hands-free questions**, say “play the second one” within eight seconds. Otherwise address Spark within 90 seconds. Confirm **Play video**.
 
 **Next:** [Answer an approval card](answer-approvals.md)

@@ -1,3 +1,5 @@
+import { suggestedGuide } from '../voice/guide-plan.ts';
+import { useSpeechStatus } from '../voice/speech-bridge.ts';
 import { ScreenCard } from './ScreenCard.tsx';
 import { useSpokenAnswer, type SpokenRequest } from './use-spoken-answer.ts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -24,6 +26,7 @@ import { useSeed, useSpeechSeeds } from '../voice/speech-seed.tsx';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 
 interface AskSparkProps {
+  closeScreen?: (() => void) | undefined;
   compact?: boolean;
   voiceAnswer?: boolean;
   voice: Voice;
@@ -53,6 +56,7 @@ function useCheer(thinking: boolean, latest: string | null): string | null {
 }
 
 export function AskSpark({
+  closeScreen,
   voiceAnswer,
   compact,
   voice,
@@ -61,12 +65,16 @@ export function AskSpark({
   links,
 }: AskSparkProps) {
   const queryClient = useQueryClient();
-  const { focusAsk, speakAnswers, pilot } = useSpeechSeeds();
-  const assistant = useAssistant(!pilot?.search);
+  const speechStatus = useSpeechStatus();
+  const { startGuide, focusAsk, speakAnswers, pilot, seed: currentSeed } = useSpeechSeeds();
+  const [ignoredScreen, setIgnoredScreen] = useState<number | null>(null);
+  const screenOnly =
+    currentSeed?.kind === 'ask' && currentSeed.screen && currentSeed.id !== ignoredScreen;
+  const assistant = useAssistant(!pilot?.search && !screenOnly);
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
-  const [screen, setScreen] = useState<{ id: number; question: string } | null>(null);
+
   const [reviewing, setReviewing] = useState(false);
   const [blockedWake, setBlockedWake] = useState(false);
   const heard = useRef<string | null>(null);
@@ -96,9 +104,9 @@ export function AskSpark({
 
   useEffect(() => {
     const conversation = detail?.conversation;
-    if (!compact && conversation?.unread && !thinking)
+    if (!screenOnly && !compact && conversation?.unread && !thinking)
       void api.markConversationSeen(conversation.id).catch(() => null);
-  }, [compact, detail, thinking]);
+  }, [compact, detail, thinking, screenOnly]);
 
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
@@ -140,17 +148,17 @@ export function AskSpark({
     (next) => {
       if (consumed.has(next)) return;
       setBlockedWake(false);
-      setScreen(null);
+
+      if (next.screen && (text.trim() || voiceDraft.dictation.active)) {
+        setIgnoredScreen(next.id);
+        setBlockedWake(true);
+        return;
+      }
       if (reviewing && text.trim()) {
         setBlockedWake(true);
         return;
       }
-      if (next.screen) {
-        consumed.add(next);
-        if (text.trim() || voiceDraft.dictation.active) setBlockedWake(true);
-        else setScreen(next);
-        return;
-      }
+      if (next.screen) return;
       if (next.handsFree !== undefined) {
         consumed.add(next);
         if (text.trim() || voiceDraft.dictation.active) {
@@ -207,22 +215,24 @@ export function AskSpark({
   const cards = assistantCards(detail);
   const busy = thinking || sending || latest?.status === 'waiting';
   const error = askError ?? newTopic.error ?? assistant.error ?? history.error;
+  const steps =
+    latest?.status === 'answered' &&
+    latest.answer &&
+    speechStatus?.settings.screenAware &&
+    suggestedGuide(latest.question, latest.answer);
+  const screen = screenOnly && !text.trim() && !voiceDraft.dictation.active ? currentSeed : null;
   if (screen)
     return (
       <div className="isl-panel">
         <ScreenCard
           key={screen.id}
           question={screen.question}
-          close={() => {
-            setScreen(null);
-            focusAsk?.();
-          }}
+          close={() => (closeScreen ?? focusAsk)?.()}
           draft={(value) => {
             setReviewing(true);
             focusAsk?.();
             heard.current = value;
             setText(value);
-            setScreen(null);
           }}
         />
       </div>
@@ -273,6 +283,11 @@ export function AskSpark({
         links={links}
         cards={{ conversationId: assistant.id, byRun: cards }}
       />
+      {steps && startGuide && !busy && !text && (
+        <button className="isl-btn primary" type="button" onClick={() => startGuide(steps)}>
+          Guide me · {steps.length} {steps.length === 1 ? 'step' : 'steps'}
+        </button>
+      )}
       {!answerOnly && (
         <>
           <div className="isl-ask-chips" role="group" aria-label="Suggested questions">

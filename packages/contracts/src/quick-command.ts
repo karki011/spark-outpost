@@ -53,13 +53,27 @@ export function quickCommand(text: string): string | null {
       spoken,
     );
   if (track) return 'music:' + track[1];
+  const action =
+    /^(?:(?:could|can|would) you (?:please )?)?(close|zoom) (?:the |this |my )?(?:active |current |focused )?window$/.exec(
+      spoken,
+    );
+  if (action) return 'window:' + action[1]!;
+  if (/^hide (?:the |this |my )?(?:active |current )?app(?:lication)?$/.test(spoken))
+    return 'window:hide';
+  if (
+    /^(?:enter|go|go into) full[ -]?screen(?: mode)?$|^make (?:this|the) window full[ -]?screen$/.test(
+      spoken,
+    )
+  )
+    return 'window:fullscreen';
+  if (/^(?:leave|exit) full[ -]?screen(?: mode)?$/.test(spoken)) return 'window:exit-fullscreen';
   const window =
     /^(minimize|minimise|center|centre) (?:the |this |my )?(?:active |current )?window$/.exec(
       spoken,
     );
   if (window) return window[1]!.startsWith('min') ? 'window:minimize' : 'window:center';
   const move =
-    /^move (?:the |this |my )?(?:active |current )?window (?:to (?:the )?)?(left|right|center|(?:next|other) (?:screen|display|monitor))$/.exec(
+    /^move (?:the |this |my )?(?:active |current )?window (?:to (?:the )?)?(left|right|top|bottom|center|(?:next|other) (?:screen|display|monitor))$/.exec(
       spoken,
     );
   return move ? 'window:' + (move[1]!.includes(' ') ? 'next' : move[1]) : null;

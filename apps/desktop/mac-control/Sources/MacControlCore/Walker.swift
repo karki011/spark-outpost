@@ -1,5 +1,5 @@
 extension AXSource {
-    func identity(of element: Element) -> Identity {
+    public func identity(of element: Element) -> Identity {
         Identity(
             role: text(.role, of: element) ?? AXName.unknownRole,
             subrole: text(.subrole, of: element),

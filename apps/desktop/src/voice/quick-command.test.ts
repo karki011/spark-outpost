@@ -19,6 +19,14 @@ it.each([
   ['resume Apple Music', 'music:resume'],
   ['next song', 'music:next'],
   ['play the previous track', 'music:previous'],
+  ['close this window', 'window:close'],
+  ['Could you please close the focused window?', 'window:close'],
+  ['hide this app', 'window:hide'],
+  ['zoom the current window', 'window:zoom'],
+  ['enter full screen', 'window:fullscreen'],
+  ['exit full-screen', 'window:exit-fullscreen'],
+  ['move this window to the top', 'window:top'],
+  ['move this window to the bottom', 'window:bottom'],
   ['minimize this window', 'window:minimize'],
   ['move this window to the left', 'window:left'],
   ['move the current window right', 'window:right'],
@@ -37,7 +45,12 @@ it.each([
   'volume 3.5%',
   'pause music\nplay music',
   'mute my Mac and open Finder',
-  'close this window',
+  'close all windows',
+  'do not close this window',
+  'close this window and quit',
+  'close this window or that tab',
+  'close the other window',
+  'close this window and discard changes',
   'move all windows left',
   'tell me how to minimize this window',
   'play the second one',
@@ -49,7 +62,7 @@ const text = 'volume up';
 const wake = { kind: 'wake', text, handsFree: true } as const;
 const ready = () => true;
 
-function fixture() {
+function fixture(receipt = 'Verified') {
   const allowed = vi.fn(async () => true);
   const action = vi.fn();
   const pilot = createPilotSearch(
@@ -61,7 +74,7 @@ function fixture() {
     async (command, _signal, confirm) => {
       if (!(await confirm())) return null;
       action(command);
-      return 'Verified';
+      return receipt;
     },
   );
   return { pilot, allowed, action };
@@ -128,6 +141,23 @@ const app = {
 };
 
 it.each([
+  ['window:close', app, true, true],
+  ['window:close', app, false, false],
+  ['window:close', { ...app, pid: 3 }, true, false],
+  ['window:close', { ...app, bundleId: 'com.apple.Passwords' }, true, false],
+  ['window:close', { ...app, bundleId: 'com.apple.installer' }, true, false],
+  ['window:close', { ...app, bundleId: 'com.apple.Safari' }, true, true],
+  ['window:close', { ...app, bundleId: 'com.apple.systempreferences' }, true, true],
+  [
+    'window:close',
+    {
+      ...app,
+      bundleId: 'com.apple.Safari',
+      signature: { apple: false, valid: true, teamId: 'fake' },
+    },
+    true,
+    false,
+  ],
   ['window:left', app, true, true],
   ['window:left', app, false, false],
   ['window:left', { ...app, pid: 3 }, true, false],
@@ -168,3 +198,138 @@ it.each([
     expect(kill).toHaveBeenCalledOnce();
   },
 );
+
+it('allows a replacement command during confirmation and preserves it through a yes', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Export demo color equals blue';
+  const event = { kind: 'final', text, id: 'confirm', reason: 'silence' } as const;
+  pilot.observe(event, true);
+  pilot.observe({ ...event, text: 'yes' }, true);
+  await pilot.run(text, ready);
+  expect(action.mock.calls).toEqual([['export:DEMO_COLOR=blue']]);
+});
+
+it('binds a direct launch to one exact utterance and rechecks access at dispatch', async () => {
+  const { pilot, allowed, action } = fixture();
+  const text = 'Open Calculator';
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  await pilot.run('Open Terminal', ready);
+  await pilot.run(text, ready);
+  await pilot.run(text, ready);
+  expect(action.mock.calls).toEqual([['open:com.apple.calculator']]);
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  allowed.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await pilot.run(text, ready);
+  expect(action).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a slow Terminal launch unconfirmed without replaying the export', async () => {
+  const { pilot, action } = fixture('export:pending');
+  const text = 'Export demo color equals blue';
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  expect(await pilot.run(text, ready)).toMatchObject({
+    ok: false,
+    message: expect.stringContaining('still be starting'),
+  });
+  await pilot.run(text, ready);
+  expect(action).toHaveBeenCalledOnce();
+});
+
+it('restricts simple exports to addressed Voice ID or deliberate dictation', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Open Terminal and export demo color equals blue.';
+  for (const event of [
+    { ...wake, text },
+    { ...wake, text, verifiedAddressed: true, conversation: true },
+    { ...wake, text, verifiedAddressed: true, meetingId: 'meeting' },
+  ] as const) {
+    pilot.observe(event);
+    await pilot.run(text, ready);
+  }
+  expect(action).not.toHaveBeenCalled();
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  await pilot.run(text, ready);
+  expect(action.mock.calls).toEqual([['export:DEMO_COLOR=blue']]);
+});
+
+it('closes once per spoken command and never from a meeting or conversation', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Close this window.';
+  for (const event of [
+    { ...wake, text, meetingId: 'm' },
+    { ...wake, text, conversation: true },
+  ] as const) {
+    pilot.observe(event);
+    await pilot.run(text, ready);
+  }
+  expect(action).not.toHaveBeenCalled();
+  for (const event of [
+    { ...wake, text, verifiedAddressed: true },
+    { kind: 'final', id: 'island', reason: 'silence', text },
+  ] as const) {
+    pilot.observe(event);
+    await pilot.run('close this tab', ready);
+    await pilot.run(text, ready);
+    await pilot.run(text, ready);
+  }
+  expect(action.mock.calls).toEqual([['window:close'], ['window:close']]);
+});
+
+it('does not report success or retry if closing leaves a native prompt', async () => {
+  const execute = vi.fn(async () => 'window:unconfirmed');
+  const pilot = createPilotSearch(
+    async () => true,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    execute,
+  );
+  const text = 'close this window';
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  expect(await pilot.run(text, ready)).toMatchObject({
+    ok: false,
+    message: expect.stringContaining('prompt'),
+  });
+  await pilot.run(text, ready);
+  expect(execute).toHaveBeenCalledOnce();
+  pilot.clear();
+});
+it.each(['Open Calculator', 'Close this window'])(
+  'ignores unverified wake for %s',
+  async (text) => {
+    const { pilot, action } = fixture();
+    pilot.observe({ ...wake, text });
+    await pilot.run(text, ready);
+    expect(action).not.toHaveBeenCalled();
+  },
+);
+
+it('starts the Terminal verification deadline after confirmation and reports timeout as pending', async () => {
+  vi.useFakeTimers();
+  try {
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const kill = vi.fn();
+    spawn.mockReturnValueOnce(Object.assign(new EventEmitter(), { stdin, stdout, kill }));
+    const command = 'export:DEMO_COLOR=blue';
+    stdin.once('data', () => stdout.write(command + '\n'));
+    const result = runQuickCommand(
+      '/helper',
+      () => new Set(),
+      command,
+      new AbortController().signal,
+      async () => {
+        await new Promise((resolve) => setTimeout(resolve, 12000));
+        return true;
+      },
+    );
+    await vi.advanceTimersByTimeAsync(40000);
+    expect(kill).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await result).toBe('export:pending');
+    expect(kill).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});

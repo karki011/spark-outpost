@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
+  directAppCommand,
+  directExport,
   parsePilotSearch,
   quickCommand,
   pilotCloseTab,
@@ -19,6 +21,7 @@ export function createLocalPilotSearch(
   path: string,
   allowed: (signal: AbortSignal) => Promise<boolean>,
   pids: () => Set<number>,
+  log: (line: string) => void,
 ) {
   return createPilotSearch(
     allowed,
@@ -26,7 +29,19 @@ export function createLocalPilotSearch(
     launch,
     (query, index, signal) => selectVideo(path, query, index, signal),
     (browser, signal) => inspectTab(path, browser, signal),
-    (command, signal, confirm) => runQuickCommand(path, pids, command, signal, confirm),
+    async (command, signal, confirm) => {
+      const action = command.startsWith('window:') ? command : command.split(':')[0];
+      const tag = 'pilot ' + crypto.randomUUID() + ' ' + action;
+      log(tag + ' requested');
+      let status = 'failed';
+      try {
+        const result = await runQuickCommand(path, pids, command, signal, confirm);
+        if (result) status = /:(pending|unconfirmed)$/.test(result) ? 'unconfirmed' : 'completed';
+        return result;
+      } finally {
+        log(tag + ' ' + (signal.aborted ? 'cancelled' : status));
+      }
+    },
   );
 }
 
@@ -83,13 +98,31 @@ export function createPilotSearch(
     controller?.abort();
     controller = undefined;
   }
-  function observe(event: VoiceEvent) {
-    if (event.kind === 'wakeStop' || event.kind === 'press' || event.kind === 'speakerRejected')
-      clear();
+  function observe(event: VoiceEvent, confirming = false) {
+    if (event.kind === 'wakeStop' || event.kind === 'speakerRejected') clear();
     if (event.kind !== 'wake' && event.kind !== 'final') return;
     if (event.kind === 'wake' && (event.meetingId || event.conversation)) return clear();
+    const authorized = event.kind === 'final' || event.verifiedAddressed;
+    const direct = authorized
+      ? (directAppCommand(event.text) ?? directExport(pilotInstruction(event.text) ?? event.text))
+      : null;
+    if (direct && executeQuick) {
+      clear();
+      quick = direct;
+      timer = setTimeout(clear, 5000);
+      return;
+    }
     const content =
-      event.kind === 'wake' ? pilotCorrection(event.text) : pilotInstruction(event.text);
+      event.kind === 'wake'
+        ? pilotCorrection(event.text)
+        : quickCommand(event.text)?.startsWith('window:')
+          ? event.text
+          : pilotInstruction(event.text);
+    if (confirming && content === null) {
+      if (/^(?:no|nope)[.!?]*$/i.test(event.text.trim()) || pilotCorrection(event.text) === '')
+        clear();
+      return;
+    }
     if (event.kind === 'wake' && content === null) {
       if (!pending) clear();
       return;
@@ -98,6 +131,7 @@ export function createPilotSearch(
     clear(!!ordinal);
     closing = content && inspect ? pilotCloseTab(content) : null;
     quick = content && executeQuick ? quickCommand(content) : null;
+    if (!authorized && quick === 'window:close') return clear();
     if (closing || quick) {
       timer = setTimeout(clear, 5000);
       return;
@@ -114,7 +148,18 @@ export function createPilotSearch(
   }
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
-    if (quick && executeQuick && typeof content === 'string' && quickCommand(content) === quick) {
+    if (!quick && typeof content === 'string' && quickCommand(content) === 'window:close')
+      return {
+        ok: false,
+        message: 'Use push-to-talk or say the wake name with Voice ID to close this window.',
+      };
+    if (
+      quick &&
+      executeQuick &&
+      typeof content === 'string' &&
+      (directAppCommand(content) ?? directExport(content) ?? quickCommand(content)) === quick
+    ) {
+      clearTimeout(timer);
       const command = quick;
       quick = null;
       controller = new AbortController();
@@ -123,16 +168,34 @@ export function createPilotSearch(
         !signal.aborted && ready() && (await allowed(signal)) && !signal.aborted && ready();
       const failed = {
         ok: false,
-        message: command.startsWith('music:')
-          ? 'Check Mac control and open Music with English controls.'
-          : command.startsWith('window:')
-            ? 'Check Mac control and focus a supported window.'
-            : 'Check Mac control and your audio output.',
+        message: command.startsWith('export:')
+          ? 'Couldn’t verify a new Terminal session. Use push-to-talk or an addressed Voice ID command.'
+          : command.startsWith('open:')
+            ? 'Couldn’t verify the app opened. Check that it’s installed and Mac control is allowed.'
+            : command.startsWith('music:')
+              ? 'Check Mac control and open Music with English controls.'
+              : command.startsWith('window:')
+                ? 'Check Mac control and focus a supported window.'
+                : 'Check Mac control and your audio output.',
       };
       try {
         if (!(await confirm())) return failed;
         const message = await executeQuick(command, signal, confirm);
-        return message && !signal.aborted ? { ok: true, message } : failed;
+        if (!message || signal.aborted) return failed;
+        if (message === 'open:pending' || message === 'export:pending')
+          return {
+            ok: false,
+            message:
+              message === 'open:pending'
+                ? 'Launch requested. Check the app before trying again.'
+                : 'Terminal may still be starting. Check the variable there before trying again.',
+          };
+        if (command === 'window:close' && message === 'window:unconfirmed')
+          return {
+            ok: false,
+            message: 'I couldn’t verify the window closed. Check the app for a prompt.',
+          };
+        return { ok: true, message };
       } catch {
         return failed;
       } finally {

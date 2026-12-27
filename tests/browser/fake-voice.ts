@@ -5,6 +5,8 @@ export interface FakeVoiceOptions {
   speakAnswers?: boolean;
   jevRouting?: boolean;
   wakeWord?: boolean;
+  screenAware?: boolean;
+  verifySpeaker?: boolean;
   mic?: 'granted' | 'denied' | 'not_determined';
   searchFailure?: boolean;
   listenError?: string;
@@ -48,10 +50,14 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
     let downloading: { timer: number } | null = null;
     const status = () => ({
       supported: true,
+      speakerEnrolled: settings.verifySpeaker,
+      wakeState: settings.verifySpeaker ? 'ready' : 'off',
       helper: 'ready',
       settings: {
         enabled: state.enabled,
+        verifySpeaker: settings.verifySpeaker,
         wakeWord: settings.wakeWord ?? false,
+        screenAware: settings.screenAware ?? false,
         speakAnswers: state.speakAnswers,
         jevRouting: state.jevRouting,
         shortcutMode: state.shortcutMode,
@@ -126,6 +132,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
         },
         speech: {
           pilotPreview: async () => ({ browser: 'Chrome', query: 'ocean waves' }),
+          pilotChallenge: async () => true,
           pilotSearch: async (content: string | null) => {
             if (content === null) return record('dismissSearch');
             record('pilotSearch', content);

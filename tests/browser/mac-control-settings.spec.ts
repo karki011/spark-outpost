@@ -76,7 +76,9 @@ test('Mac control starts off, saves the switch and asks macOS for Accessibility'
   const card = settings.getByRole('region', { name: 'Accessibility' });
   await expect(card.getByText('Not yet')).toBeVisible();
   await card.getByRole('button', { name: 'Open Accessibility settings' }).click();
+  await expect(card.getByRole('status')).toContainText('Turn on Spark Outpost');
   await card.getByRole('button', { name: 'Ask macOS' }).click();
+  await expect(card.getByRole('status')).toHaveCount(0);
   await expect(card.getByText('Allowed')).toBeVisible();
   expect(await calls(page)).toEqual(['openSettings', 'prompt']);
 });

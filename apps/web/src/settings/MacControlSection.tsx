@@ -1,13 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
-import type { MacControlStatus, Profile } from '@spark-outpost/contracts';
-import { desktopMacControl } from '../desktop/desktop-bridge.ts';
-import { DocLink } from '../ui/DocLink.tsx';
-import { CheckIcon } from '../ui/icons.tsx';
-import {
-  MAC_CONTROL_STATUS_KEY,
-  macControlHelperMissing,
-  useMacControlStatus,
-} from './mac-control-status.ts';
+import type { Profile } from '@spark-outpost/contracts';
+import { MacPermissions } from './MacPermissions.tsx';
+import { useSpeechStatus } from '../voice/speech-bridge.ts';
 import { ProfileSwitchSetting } from './ProfileSwitchSetting.tsx';
 import '../providers/providers.css';
 import './full-disk-access.css';
@@ -33,90 +26,8 @@ const SWITCH_INFO = {
   ],
 };
 
-function Permission({ status }: { status: MacControlStatus | undefined }) {
-  if (!status) return null;
-  if (status.trusted) {
-    return (
-      <span className="pill-ok">
-        <CheckIcon />
-        Allowed
-      </span>
-    );
-  }
-  return <span className="fda-pill">Not yet</span>;
-}
-
-function AccessibilityCard() {
-  const mac = desktopMacControl();
-  const queryClient = useQueryClient();
-  const status = useMacControlStatus();
-  const current = status.data ?? undefined;
-  const ask = async () => {
-    const next = await mac?.prompt();
-    if (next) queryClient.setQueryData(MAC_CONTROL_STATUS_KEY, next);
-  };
-  const missing = macControlHelperMissing(current);
-  return (
-    <section className="pcard fda-card" aria-label="Accessibility">
-      <div className="pc-head">
-        <span className="nm">
-          <b>Accessibility</b>
-          <small>macOS permission for Spark Outpost</small>
-        </span>
-        <DocLink topic="Mac control" doc={{ page: 'mac-control', heading: 'turn-it-on' }} />
-        {!missing && <Permission status={current} />}
-      </div>
-      <div className="pc-body">
-        {missing ? (
-          <p className="fda-note">
-            This build has no Mac control helper. From source, run{' '}
-            <code>pnpm desktop:mac-control</code>.
-          </p>
-        ) : current?.trusted ? (
-          <p>Agents can read and press in other apps while the switch above is on.</p>
-        ) : (
-          <>
-            <ol className="fda-steps">
-              <li>
-                Select <b>Ask macOS</b>, or open <b>Privacy &amp; Security → Accessibility</b>.
-              </li>
-              <li>
-                Switch on <b>Spark Outpost</b>.
-              </li>
-              <li>Come back here. Spark checks again on its own.</li>
-            </ol>
-            <div className="mac-actions">
-              <button type="button" className="btn primary sm" onClick={() => void ask()}>
-                Ask macOS
-              </button>
-              <button type="button" className="btn sm" onClick={() => void mac?.openSettings()}>
-                Open Accessibility settings
-              </button>
-            </div>
-          </>
-        )}
-        <dl className="fda-facts">
-          <div>
-            <dt>Watch it</dt>
-            <dd>A panel names the app the agent is controlling, with Stop.</dd>
-          </div>
-          <div>
-            <dt>Take over</dt>
-            <dd>Moving the mouse or typing in that app pauses the agent until you resume.</dd>
-          </div>
-          <div>
-            <dt>Stop all</dt>
-            <dd>
-              <kbd>⌃⌥⌘.</kbd> stops Mac control at once.
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-  );
-}
-
 export function MacControlSection({ profile }: { profile: Profile }) {
+  const voice = useSpeechStatus();
   return (
     <div className="mac-control">
       <ProfileSwitchSetting
@@ -132,7 +43,11 @@ export function MacControlSection({ profile }: { profile: Profile }) {
         }
         toUpdate={(value) => ({ macControl: value })}
       />
-      <AccessibilityCard />
+      <MacPermissions enabled={profile.macControl} screen={voice?.screenGranted} />
+      <div className="fda-note">
+        A panel shows which app is in use. Move the pointer or type in that app to pause. Press{' '}
+        <kbd>⌃⌥⌘.</kbd> to stop.
+      </div>
     </div>
   );
 }

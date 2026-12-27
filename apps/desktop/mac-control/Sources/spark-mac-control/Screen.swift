@@ -9,6 +9,7 @@ private struct ScreenReply: Encodable {
     var name: String
     var signature: Signature
     var token: String
+    var guideKey: String?
     var window: String?
     var text: String?
     var image: String?
@@ -125,6 +126,48 @@ private struct ScreenContext {
         try request.validate(pid: pid, bundleId: bundleId, windowToken: initial.token)
         var response = initial
         if request.op == .front { return response }
+        if request.op == .guide || request.op == .guidePress {
+            let match = try readScreen(source, window: window, target: request.target,
+                                       guideOnly: true, visibleText: { _, _ in nil })
+            guard let button = match.button, let identity = match.identity, let target = request.target,
+                  let rect = frame(button), bounds.contains(rect) else {
+                throw ScreenError.unavailable
+            }
+            try revalidate()
+            func active() -> Bool {
+                let status = sessionStatus()
+                return status.trusted && !status.secureInput && !status.locked && status.frontmostPid == pid
+            }
+            func matches() -> Bool {
+                guard active(),
+                      source.element(.focusedWindow, of: source.application(pid: pid)) == window,
+                      source.identity(of: button) == identity, frame(button) == rect, frame(window) == bounds,
+                      source.flag(.enabled, of: button) == true else { return false }
+                var hit: AXUIElement?
+                return AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
+                    Float(rect.midX), Float(rect.midY), &hit) == .success &&
+                    hit.map { CFEqual($0, button.element) } == true
+            }
+            guard matches() else { throw ScreenError.changed }
+            response.bounds = ScreenBounds(rect)
+            if identity.role == "AXButton", isNavigationLabel(target),
+               source.actionNames(of: button).contains(AXName.press) {
+                response.guideKey = try screenToken([
+                    initial.token, target, identity.role, identity.subrole ?? "", identity.title ?? "",
+                    identity.description ?? "", identity.identifier ?? "", NSStringFromRect(rect),
+                ] + match.context)
+            }
+            if request.op == .guidePress {
+                guard let key = response.guideKey, request.token == key, matches() else { throw ScreenError.changed }
+                do { try source.perform(AXName.press, on: button) }
+                catch { throw ScreenError.pressFailed }
+                return response
+            }
+            let line = String(decoding: try JSONEncoder().encode(response), as: UTF8.self)
+            try showGuide(around: rect, style: request.style ?? "ring", caption: request.caption,
+                          strokes: request.strokes ?? [], valid: matches, active: active, clicked: { writeLine("clicked") }) { writeLine(line) }
+            exit(0)
+        }
         var snapshot = try readScreen(source, window: window, target: request.target, visibleText: visibleText)
         try revalidate()
         response.window = clip(title, Limits.title)
@@ -174,7 +217,7 @@ private struct ScreenContext {
 
 func runScreen() {
     do {
-        guard let line = readLine(), line.utf8.count <= 4096,
+        guard let line = readLine(), line.utf8.count <= 32768,
               let request = try? JSONDecoder().decode(ScreenRequest.self, from: Data(line.utf8)) else {
             throw ScreenError.invalid
         }

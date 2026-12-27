@@ -168,7 +168,12 @@ function Speaker({ status, take }: Props) {
         }
         info={{
           lead: 'Reduces accidental wake-ups. A similar voice or recording could still match.',
-          items: [{ label: 'Permissions', text: 'Voice ID cannot approve actions.' }],
+          items: [
+            {
+              label: 'Permissions',
+              text: 'For Pilot opens and reads, choose Voice ID on the card and say the exact phrase and code.',
+            },
+          ],
         }}
         onChange={(verifySpeaker) =>
           void speech
@@ -325,7 +330,9 @@ export function HandsFreeQuestions({ status, take, speech }: Props & { speech: D
         }
         info={{
           lead: 'Questions go to your configured AI provider. By default you have eight seconds after an answer to follow up without saying Spark.',
-          items: [{ label: 'Actions', text: 'Voice cannot approve a permission card.' }],
+          items: [
+            { label: 'Actions', text: 'Hands-free follow-ups cannot approve permission cards.' },
+          ],
         }}
         onChange={(handsFree) => void speech.update({ handsFree }).then(take)}
       />

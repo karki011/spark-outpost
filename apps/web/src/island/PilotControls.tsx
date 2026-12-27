@@ -1,7 +1,10 @@
+import { sparkDesktop } from '../desktop/desktop-bridge.ts';
+import { PilotVoiceApproval } from './PilotVoiceApproval.tsx';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   pilotTaskApp,
+  terminalRequest,
   pastedSecretKinds,
   providerName,
   type RunStatus,
@@ -66,6 +69,15 @@ export function PilotControls({
           {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
           {failed && <span role="alert">Check your Mac before trying again.</span>}
           <div className="isl-screen-actions">
+            {result && !result.ok && search.quick && sparkDesktop()?.island.openSettings && (
+              <button
+                className="isl-btn"
+                type="button"
+                onClick={() => sparkDesktop()?.island.openSettings?.('mac')}
+              >
+                Open Mac control
+              </button>
+            )}
             <button
               type="button"
               className="isl-btn"
@@ -141,17 +153,21 @@ export function PilotControls({
   }
   const app = pilot.wakeEnabled && content && pilotTaskApp(content);
   const keep = !!app && !!pilot.requestId && keepId === pilot.requestId;
-  const reason = !content
-    ? 'Say “Pilot mode” followed by the task.'
-    : content.length > 4000
-      ? 'Try a shorter task.'
-      : pastedSecretKinds(content).length
-        ? 'Try again without any secrets.'
-        : !setup.data?.profile.macControl
-          ? 'Turn on Mac control in Settings to use Pilot.'
-          : !provider
-            ? 'Choose a provider for Ask Spark in Settings.'
-            : null;
+  const reason =
+    content === 'Unsupported Terminal export' ||
+    (content && terminalRequest(content) && setup.data?.profile.macControl)
+      ? 'Use push-to-talk or address Scout with Voice ID. Try “export demo color equals blue”. Only simple, non-secret variables are supported.'
+      : !content
+        ? 'Say “Pilot mode” followed by the task.'
+        : content.length > 4000
+          ? 'Try a shorter task.'
+          : pastedSecretKinds(content).length
+            ? 'Try again without any secrets.'
+            : !setup.data?.profile.macControl
+              ? 'Turn on Mac control in Settings to use Pilot.'
+              : !provider
+                ? 'Choose a provider for Ask Spark in Settings.'
+                : null;
   return (
     <section className="isl-screen" aria-label="Pilot">
       <strong role="status">
@@ -182,10 +198,19 @@ export function PilotControls({
                 'TypeSafe’s Jev may receive redacted request text for routing. '}
               {providerName(provider!)} may receive your request, app names and approved app or page
               content. Review each app, browser action and draft on this Mac. Approved apps can
-              allow routine navigation. Voice can stop Pilot but can’t approve.
+              allow routine navigation. Voice ID can confirm eligible opens and reads on request.
             </>
           )}
         </span>
+      )}
+      {draft && setup.data?.profile.macControl === false && sparkDesktop()?.island.openSettings && (
+        <button
+          className="isl-btn"
+          type="button"
+          onClick={() => sparkDesktop()?.island.openSettings?.('mac')}
+        >
+          Open Mac control
+        </button>
       )}
       {draft && !reason && app && (
         <label className="isl-pilot-ready">
@@ -215,6 +240,13 @@ export function PilotControls({
           <PilotProgress key={runId} runId={runId} conversationId={conversationId} />
         )}
       {pilot.answer && <pre>{pilot.answer}</pre>}
+      {pilot.voiceCard && conversationId && (
+        <PilotVoiceApproval
+          key={JSON.stringify(pilot.voiceCard)}
+          card={pilot.voiceCard}
+          conversationId={conversationId}
+        />
+      )}
       {pilot.error && <span role="alert">{pilot.error}</span>}
       <div className="isl-screen-actions">
         {draft && !reason && (

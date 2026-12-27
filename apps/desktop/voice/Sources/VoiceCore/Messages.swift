@@ -99,7 +99,7 @@ public enum Message: Equatable, Sendable {
     case armed
     case waking
     case wakeStop
-    case wakeQuestion(String, conversation: Bool = false)
+    case wakeQuestion(String, conversation: Bool = false, verifiedAddressed: Bool = false)
     case voiceSample([Float])
     case voiceRejected
     case meetingStarted
@@ -204,7 +204,8 @@ public func encode(id: String?, _ message: Message) -> String {
     case .voiceSample(let vector):
         object["event"] = "voice_sample"
         object["embedding"] = vector
-    case .wakeQuestion(let text, let conversation):
+    case .wakeQuestion(let text, let conversation, let verifiedAddressed):
+        if verifiedAddressed { object["verifiedAddressed"] = true }
         if conversation { object["conversation"] = true }
         object["event"] = "wake_question"
         object["text"] = text

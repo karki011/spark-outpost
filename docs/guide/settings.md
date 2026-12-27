@@ -13,7 +13,7 @@ summary: Settings by group, with defaults and guides.
 | Section                     | Holds                                                                                                                             | More                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | **General**: profile        | **What should Spark call you?**, **Personality** (**Friendly**).                                                                  | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **Voice**                   | Mac: push to talk, **Speech model**, **Shortcut**.                                                                                | [Voice](voice.md)                                       |
+| **Voice**                   | Mac dictation, Voice ID, Screen awareness.                                                                                        | [Voice](voice.md)                                       |
 | **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo. | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
 | **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                | [Privacy](privacy-screen.md)                            |
 
@@ -104,7 +104,7 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 
 **Hosted Spark**: [Cloud chats](cloud-chats.md).
 
-**Mac control** (Mac app): **Let agents control other Mac apps**, Accessibility ([more](mac-control.md)).
+**Mac control** for Mac permissions, [Pilot](mac-control.md#use-pilot) and [Guide me](guide-me.md).
 
 **Browser pane** (Mac app): **Open links in**, signed-in sites, **Sign out of everything**, **Search engine**, **Archive tabs not shown for**, **Clear browser history**.
 

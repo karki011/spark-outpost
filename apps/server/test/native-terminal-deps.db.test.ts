@@ -71,9 +71,11 @@ describe('Terminal sessions open before their dependencies are ready', () => {
     expect(await dependencies()).toEqual(PREPARING);
     release(prepared);
     await vi.waitFor(async () => expect(await dependencies()).toBeNull());
-    expect(f.startLines.at(-1)).toMatch(
-      /^Terminal dependencies session=[0-9a-f-]{36} outcome=prepared method=clone total_ms=\d+$/,
-    );
+    await vi.waitFor(() => {
+      expect(f.startLines.at(-1)).toMatch(
+        /^Terminal dependencies session=[0-9a-f-]{36} outcome=prepared method=clone total_ms=\d+$/,
+      );
+    });
     expect(existsSync((await pendingDir(worktree()))!)).toBe(false);
   });
 
@@ -87,7 +89,7 @@ describe('Terminal sessions open before their dependencies are ready', () => {
     );
     expect((await f.runtime.get(f.conversationId))?.state).toBe('unknown');
     expect(f.spawn).toHaveBeenCalledTimes(1);
-    expect(f.startLines.at(-1)).toContain('outcome=failed method=skipped');
+    await vi.waitFor(() => expect(f.startLines.at(-1)).toContain('outcome=failed method=skipped'));
   });
 
   it('ends the step when the session is stopped, and the next start prepares again', async () => {

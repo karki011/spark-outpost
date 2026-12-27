@@ -40,6 +40,10 @@ export async function setup(
   const saved: unknown[] = [];
   const published: VoiceStatus[] = [];
   let mic: VoiceMicPermission = options.mic ?? 'granted';
+  const askMic = vi.fn(async () => {
+    mic = 'granted';
+    return true;
+  });
   let child: ReturnType<typeof fakeVoiceHelper>;
   const helper = startVoiceHelper({
     spawn: () => (child = fakeVoiceHelper()),
@@ -52,7 +56,7 @@ export async function setup(
   const key = (event: 'key_down' | 'key_up' | 'fn_twice', id = registration) => {
     child.stdout.emit('data', Buffer.from(JSON.stringify({ id, event }) + '\n'));
   };
-  const voice = createVoice({
+  const effects: Parameters<typeof createVoice>[0] = {
     helper,
     voiceStorage: {
       isEncryptionAvailable: () => true,
@@ -64,10 +68,7 @@ export async function setup(
     settings: { ...VOICE_DEFAULT_SETTINGS, enabled: options.enabled ?? false },
     save: (settings) => saved.push(settings),
     micStatus: () => mic,
-    askMic: vi.fn(async () => {
-      mic = 'granted';
-      return true;
-    }),
+    askMic,
     modelDir: dir,
     models: VOICE_MODELS,
     vadPath: '/vad.bin',
@@ -93,9 +94,11 @@ export async function setup(
     allowFileInput: false,
     changed: (status) => published.push(status),
     log: () => undefined,
-  });
+  };
   return {
-    voice,
+    effects,
+    voice: createVoice(effects),
+    askMic,
     emit: (message: unknown) =>
       child.stdout.emit('data', Buffer.from(JSON.stringify(message) + '\n')),
     key,

@@ -51,7 +51,9 @@ function Listening({ screen }: { screen: SpeechScreenModel }) {
           ? 'Working it out…'
           : confirming
             ? 'Say “yes” or “no”… Esc to cancel'
-            : 'Listening… Esc to cancel'}
+            : screen.pilotPreview
+              ? `Listening · ${screen.pilotPreview} · Esc to cancel`
+              : 'Listening… Esc to cancel'}
       </p>
       {words && (
         <p className="speech-live" aria-hidden="true" data-testid="speech-live">

@@ -14,6 +14,24 @@ function fixture() {
   return { allowed, verify, open, search, wake };
 }
 
+it('keeps a pending search through the confirmation shortcut, silence and yes', async () => {
+  const { search, wake, open } = fixture();
+  wake(chrome);
+  search.observe({ kind: 'press' });
+  for (const text of ['', 'yes'])
+    search.observe({ kind: 'final', text, id: 'c', reason: 'silence' }, true);
+  expect((await search.run(chrome, ready)).ok).toBe(true);
+  expect(open).toHaveBeenCalledOnce();
+});
+
+it.each(['no', 'cancel', 'stop'])('discards a pending search on %s', async (text) => {
+  const { search, wake, open } = fixture();
+  wake(chrome);
+  search.observe({ kind: 'final', text, id: 'c', reason: 'silence' }, true);
+  expect((await search.run(chrome, ready)).ok).toBe(false);
+  expect(open).not.toHaveBeenCalled();
+});
+
 it('binds one local decision to the exact query and browser, then encodes only the query', async () => {
   const { search, open, verify, wake } = fixture();
   wake(chrome);

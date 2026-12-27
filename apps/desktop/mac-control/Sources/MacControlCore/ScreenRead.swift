@@ -39,7 +39,7 @@ public struct ScreenBounds: Codable {
 
 public struct ScreenRequest: Decodable {
     public enum Operation: String, Decodable {
-        case front, read, press
+        case front, read, press, guide, guidePress
     }
 
     public let op: Operation
@@ -50,12 +50,31 @@ public struct ScreenRequest: Decodable {
     public let target: String?
     public let token: String?
     public let approved: Bool?
+    public let style: String?
+    public let caption: String?
+    public let strokes: [[[Double]]]?
+
+    private func validateInk() throws {
+        guard style != nil || strokes != nil || caption != nil else { return }
+        guard op == .guide, let style, ["circle", "arrow", "spotlight", "pencil"].contains(style),
+              (caption?.utf8.count ?? 0) <= 480, (strokes?.count ?? 0) <= 8 else { throw ScreenError.invalid }
+        for path in strokes ?? [] {
+            guard (1...64).contains(path.count) else { throw ScreenError.invalid }
+            for point in path {
+                guard point.count == 2, point.allSatisfy({ (0...1).contains($0) }) else { throw ScreenError.invalid }
+            }
+        }
+    }
 
     public func validate(pid: Int32, bundleId: String, windowToken: String) throws {
+        try validateInk()
         guard op != .front else { return }
         guard self.pid == pid, self.bundleId == bundleId else { throw ScreenError.changed }
         if crop != nil && (visual != true || op != .read || target != nil) { throw ScreenError.invalid }
-        if op == .read {
+        if op == .guide {
+            guard visual != true, let target, !target.isEmpty, target.utf8.count <= 128,
+                  approved != true, token == windowToken else { throw ScreenError.invalid }
+        } else if op == .read {
             guard token == windowToken else { throw ScreenError.changed }
         } else {
             guard approved == true else { throw ScreenError.approval }
@@ -84,6 +103,8 @@ private let navigation = [
     "previous day", "next day", "previous week", "next week", "previous month", "next month",
 ]
 
+public func isNavigationLabel(_ label: String) -> Bool { navigation.contains(normalize(label)) }
+
 private func normalize(_ label: String?) -> String {
     label?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
 }
@@ -103,7 +124,7 @@ public struct ScreenLabel {
 
 public func readScreen<Source: AXSource>(
     _ source: Source, window: Source.Element, target: String?,
-    labels: [ScreenLabel] = [], frame: (Source.Element) -> CGRect? = { _ in nil },
+    guideOnly: Bool = false, labels: [ScreenLabel] = [], frame: (Source.Element) -> CGRect? = { _ in nil },
     visibleText: (Source.Element, Identity) -> String?
 ) throws -> ScreenRead<Source.Element> {
     var text = ""
@@ -123,7 +144,9 @@ public func readScreen<Source: AXSource>(
             blocked = .unavailable
             return false
         }
-        if identity.role == "AXButton", navigation.contains(name) {
+        if guideOnly, !name.isEmpty, ["AXButton", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton"].contains(identity.role) {
+            if [identity.title, identity.description].map(normalize).contains(name) { matches.append(visit) }
+        } else if identity.role == "AXButton", navigation.contains(name) {
             let names = [identity.title, identity.description].map(normalize)
             if names.contains(name) {
                 matches.append(visit)
@@ -133,7 +156,7 @@ public func readScreen<Source: AXSource>(
                 matches.append(visit)
             }
         }
-        if text.utf16.count < 12000, let line = visibleText(visit.element, identity) {
+        if !guideOnly, text.utf16.count < 12000, let line = visibleText(visit.element, identity) {
             text += clip(line, 12000 - text.utf16.count) + "\n"
         }
         return true
@@ -142,7 +165,7 @@ public func readScreen<Source: AXSource>(
     guard !truncated, matches.count == 1, let match = matches.first,
           [match.identity.title, match.identity.description].map(normalize).allSatisfy({ $0.isEmpty || $0 == name }),
           source.flag(.enabled, of: match.element) == true,
-          source.actionNames(of: match.element).contains(AXName.press) else {
+          guideOnly || source.actionNames(of: match.element).contains(AXName.press) else {
         return ScreenRead(text: text, button: nil, identity: nil, context: [], truncated: truncated)
     }
     return ScreenRead(

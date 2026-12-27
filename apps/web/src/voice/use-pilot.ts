@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   isTerminalRunStatus,
   quickCommand,
+  directAppCommand,
+  directExport,
+  terminalRequest,
   pilotCloseTab,
   parsePilotSearch,
   pilotPosition,
@@ -14,6 +17,7 @@ import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { api } from '../api/client.ts';
 import { useAssistantChat } from '../ask/use-ask.ts';
 import { islandKeys } from '../island/island-api.ts';
+import { voiceApproval } from './pilot-approval.ts';
 import { usePilotSession } from './use-pilot-session.ts';
 import { desktopSpeech } from './speech-bridge.ts';
 
@@ -33,10 +37,11 @@ export function wakeTranscript(text: string) {
 export type PilotModel = ReturnType<typeof usePilot>;
 
 export function usePilot(
-  request: Pick<PilotRequest, 'id' | 'content'> | null,
+  request: (Pick<PilotRequest, 'id' | 'content'> & { direct?: boolean }) | null,
   compact: () => void,
   jevEnabled: boolean,
   wakeEnabled: boolean,
+  voiceName: string | null = null,
 ) {
   const client = useQueryClient();
   const { id, detail } = useAssistantChat();
@@ -90,7 +95,11 @@ export function usePilot(
   const conversationId = run ? id : start.data?.conversationId;
   const active = start.isPending || !!live || (!!runId && !run);
   const draft = !!request && !active && !run;
-  const quick = request ? quickCommand(request.content) : null;
+  const quick = request
+    ? request.direct
+      ? (directAppCommand(request.content) ?? directExport(request.content))
+      : quickCommand(request.content)
+    : null;
   const immediate = quick ?? (request ? pilotCloseTab(request.content) : null);
   const submit = search.mutate;
   useEffect(() => {
@@ -169,6 +178,10 @@ export function usePilot(
     active,
     waiting,
     approvalId,
+    voiceCard:
+      waiting && !stopping && live && detail && voiceName
+        ? voiceApproval(detail.approvals, live.id, voiceName)
+        : null,
     stopping,
     stop,
     status: run?.status,
@@ -186,7 +199,16 @@ export function usePilot(
         : undefined,
     jevEnabled,
     start: (jevRouting: boolean, keepReady = false) => {
-      if (!draft || !request || target || position || immediate || pending.current) return;
+      if (
+        !draft ||
+        !request ||
+        terminalRequest(request.content) ||
+        target ||
+        position ||
+        immediate ||
+        pending.current
+      )
+        return;
       if (keepReady) session.begin(request);
       else session.end();
       pending.current = request.id;

@@ -134,7 +134,13 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({ id, event: z.enum(['armed', 'waking', 'wake_stop']) }),
   z.object({ id, event: z.literal('voice_sample'), embedding: z.array(z.number()).length(256) }),
   z.object({ id, event: z.literal('voice_rejected') }),
-  z.object({ id, event: z.literal('wake_question'), conversation: z.boolean().optional(), text }),
+  z.object({
+    id,
+    event: z.literal('wake_question'),
+    verifiedAddressed: z.literal(true).optional(),
+    conversation: z.boolean().optional(),
+    text,
+  }),
   z.object({ id, event: z.literal('meeting_started') }),
   z.object({ id, event: z.literal('meeting_system'), on: z.boolean() }),
   z.object({
@@ -235,6 +241,7 @@ export interface VoiceStatus {
   accessibility: boolean;
   fnSetting: VoiceFnSetting;
   fnActive: boolean;
+  screenGranted?: boolean;
   speakerEnrolled?: boolean;
   wakeState?: 'off' | 'ready' | 'unavailable';
   cloudConfigured?: boolean;
@@ -253,8 +260,11 @@ export interface VoiceShortcutResult {
 
 export type ScreenAction = {
   id: string;
-  op: 'front' | 'read' | 'visual' | 'press' | 'ask' | 'cancel';
+  op: 'front' | 'guide' | 'read' | 'visual' | 'press' | 'ask' | 'cancel';
   question?: string;
+  style?: 'circle' | 'arrow' | 'spotlight' | 'pencil';
+  strokes?: number[][][];
+  caption?: string;
 };
 export interface ScreenResult {
   error?: string;
@@ -265,13 +275,22 @@ export interface ScreenResult {
   target?: string;
   answer?: string;
   pressed?: boolean;
+  pointed?: boolean;
 }
 export type VoiceEvent =
   | { kind: 'screenClosed' }
+  | { kind: 'guideChanged'; id: string }
   | { kind: 'speakerRejected' }
   | { kind: 'wakeStop' }
   | { kind: 'speechInterrupted' }
-  | { kind: 'wake'; conversation?: boolean; text: string; handsFree: boolean; meetingId?: string }
+  | {
+      kind: 'wake';
+      verifiedAddressed?: true;
+      conversation?: boolean;
+      text: string;
+      handsFree: boolean;
+      meetingId?: string;
+    }
   | { kind: 'glow'; active: boolean }
   | { kind: 'press'; file?: string; holdId?: string }
   | { kind: 'release' }

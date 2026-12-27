@@ -13,10 +13,12 @@ import type {
 
 type Unsubscribe = () => void;
 
-export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
+export type PrivacyPage =
+  'screen' | 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
 
 export interface DesktopSpeech {
   pilotPreview?(text: string): Promise<PilotSearch | null>;
+  pilotChallenge?(input: { key: string; phrase?: string } | null): Promise<boolean>;
   pilotSearch?(content: string | null): Promise<{ ok: boolean; message: string }>;
   enroll?(step: number | 'cancel' | 'forget' | 'prepare'): Promise<boolean>;
   vision?(action: 'status' | 'download' | 'cancel'): Promise<'unavailable' | 'missing' | 'ready'>;

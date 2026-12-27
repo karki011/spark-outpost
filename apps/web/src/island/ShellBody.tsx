@@ -130,6 +130,7 @@ function PanelPane({ panel, props }: { panel: Panel; props: IslandShellProps }) 
           )}
           <div hidden={showPilot} className="isl-pilot-host">
             <AskSpark
+              closeScreen={props.onCloseAssistant}
               voiceAnswer={!!props.voiceAnswer}
               voice={props.voice}
               focusDelay={focusDelay}
