@@ -1,4 +1,5 @@
 import type { AnalyticsInsights, AnalyticsWindow, Insight } from '@spark-outpost/contracts';
+import { workerEfficiency } from '../persistence/worker-efficiency.ts';
 import { approvalFacts, insightTurns } from '../persistence/analytics-insights.ts';
 import type { Queryable } from '../persistence/db.ts';
 import type { ApprovalFact, InsightTurn } from './insight-facts.ts';
@@ -58,9 +59,15 @@ export async function insightsReport(
   workspaceId: string,
   window: AnalyticsWindow,
 ): Promise<AnalyticsInsights> {
-  const [turns, cards] = await Promise.all([
+  const [turns, cards, workers] = await Promise.all([
     insightTurns(db, workspaceId, window),
     approvalFacts(db, workspaceId, window),
+    workerEfficiency(db, workspaceId, window),
   ]);
-  return { window, responseTimes: responseTimes(turns), ...buildInsights(turns, cards) };
+  return {
+    window,
+    ...(workers.length ? { workers } : {}),
+    responseTimes: responseTimes(turns),
+    ...buildInsights(turns, cards),
+  };
 }

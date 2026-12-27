@@ -1,4 +1,6 @@
 import './threads.css';
+import { providerName, DELEGATION_TIER_LABELS } from '@spark-outpost/contracts';
+import { useTooltip } from '../../ui/Tooltip.tsx';
 import { useContext } from 'react';
 import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
 import { pullRequestFact } from '../../tasks/threads-pane.ts';
@@ -16,6 +18,18 @@ interface RowProps {
 function Row({ thread: { id, title, row }, gone, onOpen }: RowProps) {
   const onScreen = useThreadOnScreen(id);
   const pull = row?.pullRequest;
+  const route = row?.startedWith.routing;
+  const detail =
+    route && row
+      ? [
+          providerName(row.startedWith.provider),
+          row.ranModel ?? row.startedWith.model,
+          DELEGATION_TIER_LABELS[route.tier],
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null;
+  const { triggerProps, tooltip } = useTooltip(route?.reason ?? '');
   if (gone) {
     return (
       <li className="trl-row">
@@ -28,13 +42,18 @@ function Row({ thread: { id, title, row }, gone, onOpen }: RowProps) {
       <button
         type="button"
         className="trl-open"
+        {...(route ? triggerProps : {})}
         aria-current={onScreen ? 'true' : undefined}
         onClick={() => onOpen(id)}
       >
         <span className="trl-mark" data-status={row?.status} aria-hidden="true" />
-        <span className="trl-title">{title}</span>
+        <span className="trl-assignment">
+          <span className="trl-title">{title}</span>
+          {detail && <small>{detail}</small>}
+        </span>
         {row && <ThreadStatusWord status={row.status} />}
       </button>
+      {route && tooltip}
       {pull && (
         <a
           className="trl-pr"

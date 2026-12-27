@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { reportCheckSchema } from './thread-checks.ts';
-import { delegationTierSchema } from './delegation-tiers.ts';
+import { delegationRouteSchema, delegationTierSchema } from './delegation-tiers.ts';
 import { chatRefSchema } from './chat-ref.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
 import { prChecksSchema } from './pr-follow-up.ts';
@@ -23,6 +23,7 @@ export const threadPieceSchema = z.object({
   agent: pieceChoice.optional(),
   model: pieceChoice.optional(),
   tier: delegationTierSchema.optional(),
+  purpose: delegationRouteSchema.shape.purpose.optional(),
   effort: pieceChoice.optional(),
   mode: pieceChoice.optional(),
   autonomy: involvementLevelSchema.optional(),
@@ -33,6 +34,7 @@ export const threadPieceSchema = z.object({
 export type ThreadPiece = z.infer<typeof threadPieceSchema>;
 
 export const threadStartedWithSchema = z.object({
+  routing: delegationRouteSchema.optional(),
   provider: z.string(),
   model: z.string().nullable(),
   effort: z.string().nullable(),

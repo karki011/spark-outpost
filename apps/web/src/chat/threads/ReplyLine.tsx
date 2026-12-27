@@ -55,17 +55,19 @@ interface ReplyLineProps {
 }
 
 export function ReplyLine({ parentId, threads: started, onOpenChat }: ReplyLineProps) {
-  const [open, setOpen] = useState(false);
+  const [override, setOpen] = useState<{ active: boolean; open: boolean } | null>(null);
   const listId = usePaneId(useId());
   const { threads, goneIds } = useReplyThreads(parentId, started);
   const [only] = threads;
+  const active = threads.some(({ row }) => row?.startedWith.routing && row.status === 'working');
+  const open = override?.active === active ? override.open : active;
   return (
     <>
       <FoldButton
         open={open}
         controls={listId}
         className="trl-line"
-        onToggle={() => setOpen(!open)}
+        onToggle={() => setOpen({ active, open: !open })}
       >
         <Marks threads={threads} />
         <span className="trl-text">

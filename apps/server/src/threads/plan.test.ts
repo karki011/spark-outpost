@@ -1,3 +1,4 @@
+import { chooseWorkers } from './routing.ts';
 import { describe, expect, it } from 'vitest';
 import type { ProviderCapabilities } from '@spark-outpost/contracts';
 import { FAKE_CLAUDE_MODES, FAKE_CODEX_MODES } from '../providers/fake.ts';
@@ -345,5 +346,108 @@ describe('the choices a piece starts with after the card', () => {
 
   it('refuses an agent that is no longer connected', () => {
     expect(startChoices(web!, undefined)).toEqual({ problem: 'Claude is no longer connected.' });
+  });
+});
+
+describe('automatic worker selection', () => {
+  const now = Date.parse('2026-12-01T12:00:00Z');
+  const at = (minutes: number) => new Date(now + minutes * 60000).toISOString();
+  const task = piece('check', { tier: 'light' });
+  const roster = facts({
+    agents: [claude, codex].map((agent) => {
+      const model = agent.models[0]!;
+      return {
+        ...agent,
+        tiers: [
+          {
+            tier: 'light' as const,
+            chosen: null,
+            suggested: model.id,
+            model: { ...model, cardId: null },
+          },
+        ],
+      };
+    }),
+  });
+  const reading = {
+    window: 'five_hour' as const,
+    usedPercent: 91,
+    observedAt: at(0),
+    resetsAt: at(60),
+    limited: false,
+  };
+  function pick(window: typeof reading & { estimatedLimitAt?: string }) {
+    return chooseWorkers(
+      [task],
+      roster,
+      [{ provider: 'claude', windows: [window], extraUsage: null }],
+      [],
+      now,
+    )[0]!;
+  }
+  it('shares ties, asks another provider for review and respects explicit choices', () => {
+    const assignments = chooseWorkers(
+      [
+        task,
+        task,
+        { ...task, purpose: 'review' },
+        { ...task, agent: 'claude' },
+        { ...task, model: 'sonnet' },
+      ],
+      roster,
+      [],
+      [],
+      now,
+    );
+    expect(assignments.map((p) => p.agent)).toEqual([
+      'claude',
+      'codex',
+      'codex',
+      'claude',
+      undefined,
+    ]);
+    expect(assignments[4]).toMatchObject({ model: 'sonnet', routing: { automatic: false } });
+    expect(assignments[0]?.routing?.reason).not.toContain('%');
+  });
+  it('uses reported windows and pace only while applicable', () => {
+    expect(pick(reading).agent).toBe('codex');
+    expect(pick({ ...reading, usedPercent: 40, estimatedLimitAt: at(12) }).agent).toBe('codex');
+    expect(pick({ ...reading, observedAt: at(-16) }).agent).toBe('claude');
+    expect(pick({ ...reading, limited: true, resetsAt: at(-1) }).agent).toBe('claude');
+    expect(pick({ ...reading, limited: true, observedAt: at(-16) }).agent).toBe('codex');
+  });
+  it('requires enough independent observations for each signal', () => {
+    const stats = {
+      provider: 'codex',
+      model: 'gpt-5',
+      tier: 'light',
+      purpose: 'check',
+      tasks: 20,
+      finished: 20,
+      rated: 9,
+      passed: 9,
+      timed: 9,
+      meanMs: 50,
+      priced: 9,
+      meanUsd: 0.02,
+      retries: 0,
+      handoffs: 0,
+    };
+    const lead = { ...stats, provider: 'claude', model: 'opus', meanMs: 100, meanUsd: 0.1 };
+    const route = (patch: Partial<typeof stats>) =>
+      chooseWorkers(
+        [task],
+        roster,
+        [],
+        [
+          { ...stats, ...patch },
+          { ...lead, timed: 10, priced: 10 },
+        ],
+        now,
+      )[0]?.agent;
+    expect(route({})).toBe('claude');
+    expect(route({ rated: 10 })).toBe('codex');
+    expect(route({ timed: 10 })).toBe('codex');
+    expect(route({ priced: 10 })).toBe('codex');
   });
 });

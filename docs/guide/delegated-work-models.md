@@ -7,7 +7,13 @@ order: 865
 summary: Pick the Light, Medium and Heavy models a chat's agent gives its sub-agents, and see how the agent decides between them.
 ---
 
-Choose who handles each part of a task. About 1 minute.
+Choose models for your workers. About 1 minute.
+
+## Automatic routing
+
+For tiered threads without a named worker, Spark weighs available Claude and Codex models, reported limits and independent review. Tied tasks can split across providers. Missing usage is unknown.
+
+Hover a worker for the reason. **Analytics → Insights** shows outcomes, time and cost. Each signal needs ten matching samples in 30 days to influence routing.
 
 ## Work across providers
 

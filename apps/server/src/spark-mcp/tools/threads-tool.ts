@@ -1,3 +1,4 @@
+import { routeThreads } from '../../threads/routing.ts';
 import { z } from 'zod';
 import {
   THREAD_TASK_MAX,
@@ -123,14 +124,15 @@ async function planned(context: SparkToolContext, pieces: Pieces): Promise<Plann
     for (const agent of facts.agents) {
       agent.tiers = providerDelegation(
         agent.id,
-        agent.capabilities?.models ?? agent.models,
+        agent.capabilities?.models.filter((m) => m.availability !== 'unusable') ?? agent.models,
         choices.get(agent.id) ?? {},
         now,
         added.get(agent.id),
       ).slots;
     }
   }
-  const plan = planThreads(chosen, { ...facts, suggestionThreads });
+  const routed = await routeThreads(context.deps.db, context.scope.workspaceId, chosen, facts);
+  const plan = planThreads(routed, { ...facts, suggestionThreads });
   if (plan.kind === 'refusal') throw new SparkToolError(plan.message);
   return {
     action: {
@@ -184,7 +186,7 @@ export const threadsTool = sparkTool({
   needs: 'threads',
   acts: true,
   description:
-    'Start threads (chats with own worktree, branch and PR) when work needs its own PR, touches separate files or can run while the user keeps talking; do small edits here. Honor “do it here” and “make that a thread”. One at a time is fine; say why briefly. Copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. Use agent for a connected provider, tier for its saved light/medium/heavy model or model for an explicit override. The task is your text, not the user’s; copy their publishing limits (no push, no PR) into it. Runs now or after a card. Reports come back; don’t poll.',
+    'Start threads (chats with own worktree, branch and PR) when work needs its own PR, touches separate files or can run while the user keeps talking; do small edits here. Honor “do it here” and “make that a thread”. One at a time is fine; say why briefly. Copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. Pass tier and purpose for automatic routing. Only specify agent or model to pin a choice. The task is your text, not the user’s; copy their publishing limits (no push, no PR) into it. Runs now or after a card. Reports come back; don’t poll.',
   input: {
     pieces: z
       .array(

@@ -270,3 +270,20 @@ describe('the reply line', () => {
     expect(screen.getByRole('button', { name: 'Settle: Orders API' })).toBeTruthy();
   });
 });
+
+it('shows live assignments and lets the user fold the list', async () => {
+  const row: ThreadRow = {
+    ...DOCS,
+    startedWith: {
+      ...DOCS.startedWith,
+      provider: 'claude',
+      model: 'haiku',
+      routing: { tier: 'light', purpose: 'check', automatic: true, reason: 'Shared work.' },
+    },
+  };
+  serve([row, TESTS]);
+  show([row, TESTS]);
+  await screen.findByText(/Claude · .* · Light/);
+  fireEvent.click(line());
+  expect(screen.queryByText(/Claude · .* · Light/)).toBeNull();
+});

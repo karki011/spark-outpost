@@ -16,6 +16,14 @@ export const DELEGATION_TIER_USES: Readonly<Record<DelegationTier, string>> = {
   heavy: 'Hard problems and the final review',
 };
 
+export const delegationRouteSchema = z.object({
+  tier: delegationTierSchema,
+  purpose: z.enum(['check', 'implementation', 'review', 'design']),
+  reason: z.string().max(600),
+  automatic: z.boolean(),
+});
+export type DelegationRoute = z.infer<typeof delegationRouteSchema>;
+
 export const delegationModelSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),

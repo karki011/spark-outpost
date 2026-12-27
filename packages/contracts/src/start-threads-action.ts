@@ -1,3 +1,4 @@
+import { delegationRouteSchema } from './delegation-tiers.ts';
 import { z } from 'zod';
 import { chatRefSchema } from './chat-ref.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
@@ -11,6 +12,7 @@ export const THREADS_STARTED_ACTIVITY = 'threads_started';
 const choice = z.string().min(1).max(200);
 
 export const plannedThreadSchema = z.object({
+  routing: delegationRouteSchema.optional(),
   conversationId: z.uuid(),
   title: z.string().min(1).max(THREAD_TITLE_MAX),
   task: z.string().min(1).max(THREAD_TASK_MAX),
@@ -104,7 +106,20 @@ export function applyThreadEdits(
       if (!edit) return piece;
       return {
         ...piece,
-        ...(edit.model === undefined ? {} : { model: edit.model }),
+        ...(edit.model === undefined
+          ? {}
+          : {
+              model: edit.model,
+              ...(piece.routing
+                ? {
+                    routing: {
+                      ...piece.routing,
+                      automatic: false,
+                      reason: 'Model changed on the thread plan.',
+                    },
+                  }
+                : {}),
+            }),
         ...(edit.effort === undefined ? {} : { effort: edit.effort }),
         sameAsParent: false,
       };

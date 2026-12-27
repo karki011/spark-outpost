@@ -98,9 +98,21 @@ function UsageRing({
   const name = providerName(plan.provider);
   const multiple = readings.length > 1;
 
+  const near = readings.some((p) =>
+    p.windows.some(
+      (w) =>
+        (w.window === 'five_hour' || w.window === 'seven_day') &&
+        (w.limited || w.usedPercent >= NEAR_LIMIT) &&
+        now.getTime() - Date.parse(w.observedAt) <= 900000,
+    ),
+  );
+  const hint = near
+    ? 'Automatic delegation can favor another connected provider near a limit.'
+    : '';
   const tip: RichTip = multiple
     ? {
         lead: name + ' · highest reported usage',
+        ...(hint ? { footer: hint } : {}),
         items: readings.map((current) => ({
           label: providerName(current.provider),
           percent: mostUsed(current),
@@ -110,7 +122,11 @@ function UsageRing({
           ].join('\n'),
         })),
       }
-    : { lead: name + ' plan', items: planItems(plan, now), footer: asOfText(plan) };
+    : {
+        lead: name + ' plan',
+        items: planItems(plan, now),
+        footer: [asOfText(plan), hint].filter(Boolean).join(' · '),
+      };
   const { triggerProps, tooltip } = useRailTooltip(tip, 'top');
   const textId = useId();
   const percent = mostUsed(plan);

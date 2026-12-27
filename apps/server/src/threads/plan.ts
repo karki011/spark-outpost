@@ -5,6 +5,7 @@ import {
   modeKind,
   modePosture,
   type DelegationSlot,
+  type DelegationRoute,
   type InvolvementLevel,
   type ModePosture,
   type PlannedThread,
@@ -72,6 +73,7 @@ function listed(names: readonly string[]): string {
 }
 
 export type PlanPiece = Omit<ThreadPiece, 'model' | 'effort'> & {
+  routing?: DelegationRoute;
   model?: string | null | undefined;
   effort?: string | null | undefined;
 };
@@ -266,6 +268,7 @@ function planned(facts: PlanFacts, pieces: readonly PlanPiece[]): PlannedThread[
       project: { id: project.id, name: project.name },
       provider: agent.id,
       agentName: agent.name,
+      ...(piece.routing ? { routing: piece.routing } : {}),
       model: modelOf(facts.parent, agent, piece),
       effort: effortOf(facts.parent, agent, piece),
       agentMode: modeOf(facts.parent, agent, piece),
@@ -301,4 +304,14 @@ export function startChoices(piece: PlannedThread, agent: PlanAgent | undefined)
       ? null
       : firstReportedEffort([piece.effort, agent.efforts[0]], agent.efforts);
   return { model, effort };
+}
+
+export function compatibleWorker(parent: PlanParent, agent: PlanAgent, piece: PlanPiece) {
+  try {
+    modeOf(parent, agent, piece);
+    return true;
+  } catch (error) {
+    if (error instanceof PlanRefusal) return false;
+    throw error;
+  }
 }
