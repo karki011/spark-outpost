@@ -29,7 +29,17 @@ export async function runQuickCommand(
       if (first.value !== 'volume') return null;
     } else {
       const app = JSON.parse(first.value) as MacAppFacts;
-      if (macAppRefusal(app, pids())) return null;
+      const blocked = macAppRefusal(app, pids());
+      const windowOnly =
+        command === 'window:close' &&
+        app.signature.valid &&
+        ((blocked === 'browser' &&
+          (app.signature.apple ||
+            (!!app.signature.teamId && !app.bundleId?.toLowerCase().startsWith('com.apple.')))) ||
+          (blocked === 'system_settings' &&
+            app.signature.apple &&
+            app.bundleId === 'com.apple.systempreferences'));
+      if (blocked && !windowOnly) return null;
       if (
         command.startsWith('music:') &&
         (app.bundleId !== 'com.apple.Music' || !app.signature.apple)

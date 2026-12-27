@@ -100,7 +100,11 @@ export function createPilotSearch(
       return;
     }
     const content =
-      event.kind === 'wake' ? pilotCorrection(event.text) : pilotInstruction(event.text);
+      event.kind === 'wake'
+        ? pilotCorrection(event.text)
+        : quickCommand(event.text)?.startsWith('window:')
+          ? event.text
+          : pilotInstruction(event.text);
     if (event.kind === 'wake' && content === null) {
       if (!pending) clear();
       return;
@@ -152,7 +156,13 @@ export function createPilotSearch(
       try {
         if (!(await confirm())) return failed;
         const message = await executeQuick(command, signal, confirm);
-        return message && !signal.aborted ? { ok: true, message } : failed;
+        if (!message || signal.aborted) return failed;
+        if (command === 'window:close' && message === 'window:unconfirmed')
+          return {
+            ok: false,
+            message: 'I couldn’t verify the window closed. Check the app for a prompt.',
+          };
+        return { ok: true, message };
       } catch {
         return failed;
       } finally {

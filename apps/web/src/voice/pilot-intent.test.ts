@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { pilotIntent } from './pilot-intent.ts';
 
 it.each([
+  ['Close this window.', 'Close this window.'],
+  ['Enter full screen', 'Enter full screen'],
   ['Open Calculator.', 'Open Calculator'],
   ['Could you please switch to text edit?', 'Open TextEdit'],
   ['Launch Notes, actually open Finder.', 'Open Finder'],

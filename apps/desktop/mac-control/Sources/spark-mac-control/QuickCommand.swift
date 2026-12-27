@@ -31,8 +31,11 @@ private func windowCommand(_ action: String) -> String? {
     let process = source.application(pid: app.processIdentifier)
     guard let window = source.element(.focusedWindow, of: process),
           source.text(.subrole, of: window) == kAXStandardWindowSubrole,
-          let bounds = frame(window), confirm(app), app.isActive,
+          let bounds = frame(window), noWindowSheet(window), confirm(app), app.isActive, noWindowSheet(window),
           source.element(.focusedWindow, of: process) == window, frame(window) == bounds else { return nil }
+    if ["close", "hide", "fullscreen", "exit-fullscreen", "zoom"].contains(action) {
+        return performWindowAction(action, app: app, window: window, bounds: bounds)
+    }
     if action == "minimize" {
         guard AXUIElementSetAttributeValue(window.element, kAXMinimizedAttribute as CFString, kCFBooleanTrue) == .success,
               attribute(kAXMinimizedAttribute, of: window) as? Bool == true else { return nil }
@@ -52,6 +55,8 @@ private func windowCommand(_ action: String) -> String? {
     switch action {
     case "left": point.x = visible.minX
     case "right": point.x = visible.maxX - bounds.width
+    case "top": point.y = visible.minY
+    case "bottom": point.y = visible.maxY - bounds.height
     case "center": break
     case "next" where frames.count > 1: break
     default: return nil

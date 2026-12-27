@@ -19,6 +19,14 @@ it.each([
   ['resume Apple Music', 'music:resume'],
   ['next song', 'music:next'],
   ['play the previous track', 'music:previous'],
+  ['close this window', 'window:close'],
+  ['Could you please close the focused window?', 'window:close'],
+  ['hide this app', 'window:hide'],
+  ['zoom the current window', 'window:zoom'],
+  ['enter full screen', 'window:fullscreen'],
+  ['exit full-screen', 'window:exit-fullscreen'],
+  ['move this window to the top', 'window:top'],
+  ['move this window to the bottom', 'window:bottom'],
   ['minimize this window', 'window:minimize'],
   ['move this window to the left', 'window:left'],
   ['move the current window right', 'window:right'],
@@ -37,7 +45,12 @@ it.each([
   'volume 3.5%',
   'pause music\nplay music',
   'mute my Mac and open Finder',
-  'close this window',
+  'close all windows',
+  'do not close this window',
+  'close this window and quit',
+  'close this window or that tab',
+  'close the other window',
+  'close this window and discard changes',
   'move all windows left',
   'tell me how to minimize this window',
   'play the second one',
@@ -128,6 +141,23 @@ const app = {
 };
 
 it.each([
+  ['window:close', app, true, true],
+  ['window:close', app, false, false],
+  ['window:close', { ...app, pid: 3 }, true, false],
+  ['window:close', { ...app, bundleId: 'com.apple.Passwords' }, true, false],
+  ['window:close', { ...app, bundleId: 'com.apple.installer' }, true, false],
+  ['window:close', { ...app, bundleId: 'com.apple.Safari' }, true, true],
+  ['window:close', { ...app, bundleId: 'com.apple.systempreferences' }, true, true],
+  [
+    'window:close',
+    {
+      ...app,
+      bundleId: 'com.apple.Safari',
+      signature: { apple: false, valid: true, teamId: 'fake' },
+    },
+    true,
+    false,
+  ],
   ['window:left', app, true, true],
   ['window:left', app, false, false],
   ['window:left', { ...app, pid: 3 }, true, false],
@@ -198,4 +228,48 @@ it('restricts simple exports to addressed Voice ID or deliberate dictation', asy
   pilot.observe({ ...wake, text, verifiedAddressed: true });
   await pilot.run(text, ready);
   expect(action.mock.calls).toEqual([['export:DEMO_COLOR=blue']]);
+});
+
+it('closes once per spoken command and never from a meeting or conversation', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Close this window.';
+  for (const event of [
+    { ...wake, text, meetingId: 'm' },
+    { ...wake, text, conversation: true },
+  ] as const) {
+    pilot.observe(event);
+    await pilot.run(text, ready);
+  }
+  expect(action).not.toHaveBeenCalled();
+  for (const event of [
+    { ...wake, text },
+    { kind: 'final', id: 'island', reason: 'silence', text },
+  ] as const) {
+    pilot.observe(event);
+    await pilot.run('close this tab', ready);
+    await pilot.run(text, ready);
+    await pilot.run(text, ready);
+  }
+  expect(action.mock.calls).toEqual([['window:close'], ['window:close']]);
+});
+
+it('does not report success or retry if closing leaves a native prompt', async () => {
+  const execute = vi.fn(async () => 'window:unconfirmed');
+  const pilot = createPilotSearch(
+    async () => true,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    execute,
+  );
+  const text = 'close this window';
+  pilot.observe({ ...wake, text });
+  expect(await pilot.run(text, ready)).toMatchObject({
+    ok: false,
+    message: expect.stringContaining('prompt'),
+  });
+  await pilot.run(text, ready);
+  expect(execute).toHaveBeenCalledOnce();
+  pilot.clear();
 });

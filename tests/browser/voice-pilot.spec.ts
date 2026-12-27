@@ -448,28 +448,28 @@ test('an addressed app request can change target before Start without opening th
   await expect.poll(() => requests).toEqual(['Open Finder']);
 });
 
-test('direct app launches use the local helper without creating an agent task', async ({
-  page,
-}) => {
-  await resetTestDatabase({ onboarded: true });
-  const db = openTestDb();
-  try {
-    await db.query('UPDATE profiles SET mac_control=true');
-  } finally {
-    await db.end();
-  }
-  await installFakeVoice(page, { wakeWord: true, accessibility: true });
-  const requests: string[] = [];
-  page.on('request', (r) => {
-    if (r.url().endsWith('/api/spark-assistant/pilot')) requests.push(r.url());
+for (const text of ['Open Calculator.', 'Close this window.']) {
+  test('direct app launches and window commands stay local: ' + text, async ({ page }) => {
+    await resetTestDatabase({ onboarded: true });
+    const db = openTestDb();
+    try {
+      await db.query('UPDATE profiles SET mac_control=true');
+    } finally {
+      await db.end();
+    }
+    await installFakeVoice(page, { wakeWord: true, accessibility: true });
+    const requests: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().endsWith('/api/spark-assistant/pilot')) requests.push(r.url());
+    });
+    const setup = page.waitForResponse((r) => r.url().endsWith('/api/setup') && r.ok());
+    await page.goto('/island');
+    await setup;
+    await expect(page.getByRole('region', { name: 'Spark Island' })).toBeVisible();
+    await emitVoice(page, { kind: 'wake', text, handsFree: false });
+    await expect
+      .poll(async () => (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch'))
+      .toHaveLength(1);
+    expect(requests).toEqual([]);
   });
-  const setup = page.waitForResponse((r) => r.url().endsWith('/api/setup') && r.ok());
-  await page.goto('/island');
-  await setup;
-  await expect(page.getByRole('region', { name: 'Spark Island' })).toBeVisible();
-  await emitVoice(page, { kind: 'wake', text: 'Open Calculator.', handsFree: false });
-  await expect
-    .poll(async () => (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch'))
-    .toHaveLength(1);
-  expect(requests).toEqual([]);
-});
+}

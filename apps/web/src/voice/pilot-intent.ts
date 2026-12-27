@@ -1,5 +1,6 @@
 import {
   directAppCommand,
+  quickCommand,
   directExport,
   terminalRequest,
   pilotAppName,
@@ -39,6 +40,7 @@ export function pilotIntent(
   if (terminalRequest(pilotInstruction(text) ?? text))
     return 'Pilot mode, ' + (directExport(text) ? text.trim() : 'Unsupported Terminal export');
   if (text.length > 180) return text;
+  if (!busy && quickCommand(text)?.startsWith('window:')) return 'Pilot mode, ' + text.trim();
   const explicit = pilotInstruction(text);
   const task = clean(explicit ?? text);
   const parts = task.split(/[,.!? —-]+(?:no[, ]+)?(?:actually|instead|i meant)[,.! —-]+/i);

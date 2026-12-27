@@ -25,13 +25,13 @@ Spark blocks agent control of external browsers, System Settings, password manag
 
 ## Use Pilot
 
-With [Voice](voice.md), “Open Calculator” opens it directly. For reads, choose **Start Pilot**.
+Try [Voice](voice.md) with “Open Calculator”. For reads, choose **Start Pilot**.
 
 With screen awareness, ask “Where is the Zoom In button?” Choose **Point to**. Say “click it” and confirm in Scout.
 
-Press Ask and say “Export demo color equals blue” for a new Terminal session with `DEMO_COLOR=blue`. Use only simple, non-secret values. Hands-free exports require an addressed Voice ID match.
+Press Ask and say “Export demo color equals blue” to start Terminal with `DEMO_COLOR=blue`. Use only simple, non-secret values. Hands-free exports require an addressed Voice ID match.
 
-With **Listen for Spark** and Voice ID enabled, click Scout and choose **Use Voice ID** for a supported open or read. Say the displayed phrase and code within 20 seconds. Recordings can fool Voice ID.
+With **Listen for Spark**, choose **Use Voice ID** on eligible opens and reads. Say the displayed phrase and code within 20 seconds. Recordings can fool Voice ID.
 
 - Approve each app locally. Check the empty editor and text before **Type draft**. It may autosave.
 - **Keep Pilot ready** allows same-app questions for 90 seconds from Start. Each read asks again.
@@ -45,12 +45,12 @@ Confirm **Search YouTube**. Browsers may save searches.
 
 Within 90 seconds say “Hey Spark, play the second one”. Confirm **Play video**.
 
-## Close tabs
+## Close tabs and windows
 
-“Hey Spark, close this tab” closes immediately. Last tabs stay open.
+“Hey Spark, close this tab” closes immediately. Last tabs stay open. “Close this window” closes the focused window, including its tabs. You handle save prompts.
 
 ## Take over
 
-Use **Resume** after taking over. Locking blocks control. Choose **Stop** or press **⌃⌥⌘.** to stop.
+Locking blocks control. Stop with **⌃⌥⌘.** or choose **Resume** after taking over.
 
 **Next:** [Answer an approval card](answer-approvals.md)
