@@ -132,6 +132,7 @@ test('fifteen projects fit a compact list that filters and opens one at a time',
   await expect(dialog).toHaveJSProperty('scrollTop', 0);
   await expect(filter).toBeInViewport();
   await filter.fill('SERVICE');
+  await expect(dialog).toHaveJSProperty('scrollTop', 0);
   await expect(list.locator('> li')).toHaveCount(1);
   await expect(row(dialog, 'billing-reconciliation-service')).toBeVisible();
   await expect(dialog.locator('.set-projects-bar').getByRole('status')).toHaveText('1 of 15 camps');
