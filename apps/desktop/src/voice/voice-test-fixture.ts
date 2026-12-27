@@ -40,6 +40,10 @@ export async function setup(
   const saved: unknown[] = [];
   const published: VoiceStatus[] = [];
   let mic: VoiceMicPermission = options.mic ?? 'granted';
+  const askMic = vi.fn(async () => {
+    mic = 'granted';
+    return true;
+  });
   let child: ReturnType<typeof fakeVoiceHelper>;
   const helper = startVoiceHelper({
     spawn: () => (child = fakeVoiceHelper()),
@@ -64,10 +68,7 @@ export async function setup(
     settings: { ...VOICE_DEFAULT_SETTINGS, enabled: options.enabled ?? false },
     save: (settings) => saved.push(settings),
     micStatus: () => mic,
-    askMic: vi.fn(async () => {
-      mic = 'granted';
-      return true;
-    }),
+    askMic,
     modelDir: dir,
     models: VOICE_MODELS,
     vadPath: '/vad.bin',
@@ -96,6 +97,7 @@ export async function setup(
   });
   return {
     voice,
+    askMic,
     emit: (message: unknown) =>
       child.stdout.emit('data', Buffer.from(JSON.stringify(message) + '\n')),
     key,

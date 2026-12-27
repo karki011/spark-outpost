@@ -86,6 +86,7 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   const waiting = pilotShown && pilot?.waiting;
   const mood = waiting ? 'alert' : pilotShown && pilot?.active ? 'working' : props.mood;
   const onScout = () => {
+    if (waiting && pilot?.voiceCard) return props.onTab('ask');
     if (waiting && pilot?.conversationId && pilot.runId)
       return props.onOpenChat(pilot.conversationId, pilot.runId, pilot.approvalId);
     if (pilotShown && !compactVoice) return props.onTab('ask');
@@ -93,7 +94,9 @@ export function IslandShell({ islandRef, ...props }: IslandShellProps & ShellRef
   };
   const voiceLabel = pilotShown
     ? waiting
-      ? 'Pilot needs you. Review in Spark'
+      ? pilot?.voiceCard
+        ? 'Pilot needs you. Show voice approval'
+        : 'Pilot needs you. Review in Spark'
       : pilot?.ready
         ? 'Show Pilot follow-ups'
         : pilot?.draft

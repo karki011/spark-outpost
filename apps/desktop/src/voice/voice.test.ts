@@ -4,6 +4,17 @@ import { setup } from './voice-test-fixture.ts';
 const settle = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('Voice', () => {
+  it.each(['granted', 'denied', 'not_determined'] as const)(
+    'respects the current microphone decision across launches: %s',
+    async (mic) => {
+      const scene = await setup({ mic, enabled: true });
+      await scene.voice.turnOn();
+      const status = await scene.voice.turnOn();
+      expect(scene.askMic).toHaveBeenCalledTimes(mic === 'not_determined' ? 1 : 0);
+      expect(status.mic).toBe(mic === 'denied' ? 'denied' : 'granted');
+      scene.voice.dispose();
+    },
+  );
   it('stays off and holds no shortcut until it is turned on', async () => {
     const scene = await setup();
     expect(await scene.voice.listen(1, 'command', '', undefined)).toEqual({

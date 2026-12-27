@@ -285,3 +285,47 @@ test('the Mac access step explains Full Disk Access and can be skipped', async (
   await continueButton(page).click();
   await expect(dialog(page).getByRole('heading', { name: "You're all set, Ada" })).toBeVisible();
 });
+
+test('Mac access asks only on request and reflects the saved grant on return', async ({ page }) => {
+  await page.addInitScript(() => {
+    let trusted = false;
+    Object.assign(window, {
+      sparkDesktop: {
+        platform: 'darwin',
+        macControl: {
+          status: async () => ({ supported: true, trusted, helper: 'ready' }),
+          prompt: async () => {
+            if (trusted) throw Error('duplicate');
+            trusted = true;
+            return { supported: true, trusted, helper: 'ready' };
+          },
+          openSettings: async () => {},
+          indicator: async () => null,
+          onIndicator: () => () => {},
+        },
+        onOpenChat: () => () => {},
+      },
+    });
+  });
+  await enterName(page, 'Scout QA');
+  const key = await openApiKeyTab(page);
+  await key.fill(CLAUDE_KEY);
+  await key.press('Enter');
+  await expect(claudeCard(page)).toContainText('Connected · API key');
+  await claudeCard(page).getByRole('button', { name: 'Done' }).click();
+  await continueButton(page).click();
+  await expect(dialog(page).getByRole('heading', { name: 'Bring in your tools' })).toBeVisible();
+  await continueButton(page).click();
+  const pane = dialog(page);
+  await pane.getByRole('switch', { name: 'Mac control' }).click();
+  await pane.getByRole('button', { name: 'Ask macOS' }).click();
+  await expect(pane.getByText('Allowed', { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => (await (await page.request.get('/api/setup')).json()).profile.macControl)
+    .toBe(true);
+  await continueButton(page).click();
+  await pane.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(pane.getByText('Allowed', { exact: true })).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Ask macOS' })).toHaveCount(0);
+  await shot(page, 'pilot-setup', 'light');
+});

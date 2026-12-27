@@ -252,7 +252,7 @@ With a ticket, Send uses the existing ticket start route (`projectId`, `note` = 
 
 - **Push-to-talk by default.** Continuous capture requires a separate opt-in. The Fn monitor watches modifier changes only, and only when Fn twice is picked.
 - **Commands** open a screen the user confirms. Dictation stays manual. Questions require confirmation unless hands-free questions are enabled, and what Ask Spark then does follows **When Ask Spark acts**.
-- **Never by voice:** approval and denial cards, pushes, pull requests, Mac control, Settings, remote control, anything with hold-to-confirm; `confirm` answers only its own voice result.
+- **Ordinary voice commands** cannot approve or deny cards, push, create pull requests, change Settings or control devices. `confirm` answers only its own voice result. The separate [Pilot challenge](MAC_CONTROL.md#pilot) excludes all hold-to-confirm actions.
 - **Sent questions retain voice provenance**; the matcher's choice grants nothing.
 - **Paired devices** get no voice: the bridge is Electron IPC, not an HTTP route.
 - **Never stored:** audio. Command transcripts stay in memory until the screen closes, unlogged and unaudited.
@@ -451,7 +451,7 @@ Set up Voice ID downloads the unmodified [WeSpeaker VoxCeleb ResNet34 LM weights
 
 Three recordings produce three 256-element vectors. Each pair needs cosine similarity of at least 0.45. Spark stores the normalized average in `speaker.enc` using Electron safeStorage on the Mac. The recordings and individual vectors stay in memory. Forget removes the profile and switches off wake, hands-free and meeting questions.
 
-The helper checks every addressed question and follow-up before emitting its text. Missing credentials, invalid model bytes, too little speech, inference failure or similarity below 0.55 block the question. A wake word alone can still light the Island and a stop command can silence speech. Meeting transcripts have no verified audio path, so Voice ID disables meeting wake. The score is an experimental filter for nearby voices. Recordings, similar voices and mixed speech can fool it. It never grants permission for actions.
+The helper checks every addressed question and follow-up before emitting its text. Missing credentials, invalid model bytes, too little speech, inference failure or similarity below 0.55 block the question. A wake word alone can still light the Island and a stop command can silence speech. Meeting transcripts have no verified audio path, so Voice ID disables meeting wake. The score is an experimental filter for nearby voices. Recordings, similar voices and mixed speech can fool it. A match alone grants nothing. See the optional [Pilot open and read challenge](MAC_CONTROL.md#pilot).
 
 ## Licences
 

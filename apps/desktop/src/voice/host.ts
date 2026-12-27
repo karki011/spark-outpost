@@ -1,3 +1,4 @@
+import { PRIVACY_PAGES, micStatus } from './privacy.ts';
 import { createLocalPilotSearch } from './pilot-search.ts';
 import { createScreen, macControlEnabled } from './screen.ts';
 import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
@@ -19,17 +20,12 @@ import {
 } from 'electron';
 import {
   parsePilotSearch,
-  VOICE_ACCESSIBILITY_SETTINGS_URL,
-  VOICE_INPUT_MONITORING_SETTINGS_URL,
-  VOICE_KEYBOARD_SETTINGS_URL,
-  VOICE_MICROPHONE_SETTINGS_URL,
   VOICE_MODELS,
   VOICE_SILERO,
   wakeNameSchema,
   voiceShortcutModeSchema,
   type VoiceEvent,
   type VoiceListenResult,
-  type VoiceMicPermission,
   type ScreenResult,
   type VoiceStatus,
 } from '@spark-outpost/contracts';
@@ -88,19 +84,6 @@ const INVOKE = [
   IPC.voicePressIsland,
   IPC.voiceOpenSettings,
 ];
-
-const PRIVACY_PAGES: Record<string, string> = {
-  microphone: VOICE_MICROPHONE_SETTINGS_URL,
-  'input-monitoring': VOICE_INPUT_MONITORING_SETTINGS_URL,
-  keyboard: VOICE_KEYBOARD_SETTINGS_URL,
-  accessibility: VOICE_ACCESSIBILITY_SETTINGS_URL,
-};
-
-function micStatus(): VoiceMicPermission {
-  const status = systemPreferences.getMediaAccessStatus('microphone');
-  if (status === 'granted') return 'granted';
-  return status === 'not-determined' ? 'not_determined' : 'denied';
-}
 
 function language(): string {
   const preferred = app.getPreferredSystemLanguages()[0] ?? 'en';
@@ -183,6 +166,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
         .then(() => saveVoiceSettings(settingsPath, settings))
         .catch((error: Error) => options.log(`Could not save Voice settings: ${error.message}`));
     },
+    screenGranted: () => systemPreferences.getMediaAccessStatus('screen') === 'granted',
     micStatus: fake || wakeFile ? () => 'granted' : micStatus,
     askMic: () => systemPreferences.askForMediaAccess('microphone'),
     modelDir: path.join(options.userData, 'voice'),
@@ -208,6 +192,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       const island = options.island();
       if (!island || island.isDestroyed()) return;
       if (event.kind === 'wake') watch(island);
+      if (event.kind === 'wakeStop' || event.kind === 'speakerRejected') screen.clear();
       search.observe(event);
       island.send(IPC.voiceEvent, event);
     },
@@ -251,7 +236,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     watched.add(sender);
     const owner = sender.id;
     const forget = () => {
-      if (sender === options.island()) search.clear();
+      if (sender === options.island()) {
+        search.clear();
+        screen.clear();
+      }
       pressTargets.delete(owner);
       voice.dropOwner(owner);
     };

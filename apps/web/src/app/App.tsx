@@ -417,6 +417,7 @@ function ChatShell({ entering }: { entering: boolean }) {
             setSettings('chats');
           }}
         />
+        {!settings && <FullDiskAccessPrompt />}
         <PasskeyOffer />
         <PairingPrompt onOpenDevices={() => showView('phone')} />
         <SessionPaletteHost onOpenChat={openChat} />
@@ -476,7 +477,6 @@ export function App() {
       {setup.data.profile.onboardingCompleted ? (
         <DocsReachable value>
           <ChatShell entering={entering} />
-          <FullDiskAccessPrompt />
         </DocsReachable>
       ) : (
         <Suspense fallback={<div className="app" aria-hidden="true" />}>

@@ -13,6 +13,7 @@ export interface Listen {
 }
 
 export interface SpeechResult {
+  direct?: boolean;
   id: number;
   transcript: string;
   command: Command;

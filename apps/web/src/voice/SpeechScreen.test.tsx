@@ -57,3 +57,11 @@ it('shows the end of a long dictation, starting on a whole word', () => {
   expect(shown.endsWith('word59')).toBe(true);
   expect(shown.length).toBeLessThanOrEqual(141);
 });
+
+it('updates the app preview while listening', () => {
+  const show = (pilotPreview: string) => <SpeechScreen screen={{ ...model({}), pilotPreview }} />;
+  const { rerender } = render(show('Notes'));
+  expect(screen.getByText('Listening · Notes · Esc to cancel')).toBeTruthy();
+  rerender(show('Finder'));
+  expect(screen.getByText('Listening · Finder · Esc to cancel')).toBeTruthy();
+});

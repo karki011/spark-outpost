@@ -168,3 +168,34 @@ it.each([
     expect(kill).toHaveBeenCalledOnce();
   },
 );
+
+it('binds a direct launch to one exact utterance and rechecks access at dispatch', async () => {
+  const { pilot, allowed, action } = fixture();
+  const text = 'Open Calculator';
+  pilot.observe({ ...wake, text });
+  await pilot.run('Open Terminal', ready);
+  await pilot.run(text, ready);
+  await pilot.run(text, ready);
+  expect(action.mock.calls).toEqual([['open:com.apple.calculator']]);
+  pilot.observe({ ...wake, text });
+  allowed.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await pilot.run(text, ready);
+  expect(action).toHaveBeenCalledTimes(1);
+});
+
+it('restricts simple exports to addressed Voice ID or deliberate dictation', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Open Terminal and export demo color equals blue.';
+  for (const event of [
+    { ...wake, text },
+    { ...wake, text, verifiedAddressed: true, conversation: true },
+    { ...wake, text, verifiedAddressed: true, meetingId: 'meeting' },
+  ] as const) {
+    pilot.observe(event);
+    await pilot.run(text, ready);
+  }
+  expect(action).not.toHaveBeenCalled();
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  await pilot.run(text, ready);
+  expect(action.mock.calls).toEqual([['export:DEMO_COLOR=blue']]);
+});

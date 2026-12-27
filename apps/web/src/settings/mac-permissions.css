@@ -1,0 +1,113 @@
+.mac-permissions {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  container-type: inline-size;
+}
+.mac-perm-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  font-size: 14px;
+}
+.mac-perm-row + .mac-perm-row {
+  border-top: 1px solid var(--line);
+}
+.mac-perm-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--muted) 9%, transparent);
+  color: var(--text);
+}
+.mac-perm-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.mac-perm-copy strong {
+  font-weight: 550;
+}
+.mac-perm-copy small {
+  color: var(--muted);
+  margin-inline-start: 8px;
+}
+.mac-perm-row p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.mac-perm-actions,
+.mac-perm-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mac-perm-actions svg {
+  width: 14px;
+  height: 14px;
+}
+.mac-perm-ok {
+  font-size: 13px;
+  color: var(--ok, var(--accent));
+  font-weight: 550;
+}
+.mac-perm-guide,
+.mac-perm-row [role='alert'] {
+  grid-column: 2/-1;
+}
+.mac-perm-guide {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  padding: 14px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  border-radius: 10px;
+}
+.mac-perm-example {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  font-weight: 550;
+  margin: 9px 0;
+}
+.mac-perm-example i {
+  margin-left: auto;
+  background: var(--accent);
+  width: 30px;
+  border-radius: 20px;
+  corner-shape: round;
+  padding: 2px;
+}
+.mac-perm-example i::after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 100%;
+  corner-shape: round;
+  margin-left: auto;
+}
+@container (max-width: 475px) {
+  .mac-perm-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 14px;
+  }
+  .mac-perm-actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+  .mac-perm-guide {
+    grid-column: 1/-1;
+  }
+}

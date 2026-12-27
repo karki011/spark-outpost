@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { providerName, type ScreenResult, type ScreenAction } from '@spark-outpost/contracts';
+import {
+  guideTarget,
+  guideFollowUp,
+  providerName,
+  type ScreenResult,
+  type ScreenAction,
+} from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
 import { desktopSpeech, useSpeechEvents, useSpeechStatus } from '../voice/speech-bridge.ts';
 import './screen-card.css';
 
 const errors: Record<string, string> = {
+  not_found: 'No unique visible control matched. Try the exact label.',
   disabled: 'Enable Mac control in Settings to read a window.',
   changed: 'The window changed. Ask again with the right window in front.',
   screen_recording_required: 'Allow Screen Recording in macOS Settings, or use Read text.',
@@ -26,8 +33,10 @@ export function ScreenCard({
   draft: (text: string) => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
+  const label = guideTarget(question);
   const [front, setFront] = useState<ScreenResult>();
   const [result, setResult] = useState<ScreenResult>({});
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const status = useSpeechStatus();
   const concealed = useConcealed();
@@ -39,7 +48,20 @@ export function ScreenCard({
       .catch(() => undefined);
   };
   useSpeechEvents((event) => {
-    if (event.kind === 'screenClosed') dismiss();
+    if (event.kind === 'screenClosed' || event.kind === 'speakerRejected') dismiss();
+    if (event.kind === 'wakeStop') {
+      dismiss();
+      close();
+    }
+    if (
+      label &&
+      event.kind === 'wake' &&
+      !event.meetingId &&
+      guideFollowUp(event.text) &&
+      result.pointed &&
+      !busy
+    )
+      setConfirming(true);
   });
   const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const provider = assistant.data?.runsOn?.provider;
@@ -66,6 +88,7 @@ export function ScreenCard({
     };
   }, [id, question]);
   async function act(op: ScreenAction['op']) {
+    setConfirming(false);
     setBusy(true);
     try {
       const reply = await desktopSpeech()?.screen?.({ id, op });
@@ -92,15 +115,26 @@ export function ScreenCard({
         {error
           ? (errors[error] ??
             'Can’t read this window. Bring a supported app to the front and ask again.')
-          : result.pressed
-            ? 'Press sent to ' + front?.name + '. Check the window for the result.'
-            : (result.answer ??
-              (busy ? 'Working locally…' : (front?.name ?? 'Checking the active app…')))}
+          : result.pointed
+            ? confirming && result.target
+              ? 'Confirm the press below.'
+              : 'Highlighted “' +
+                label +
+                '” in ' +
+                front?.name +
+                (result.target ? '.' : '. Use it directly in the app.')
+            : result.pressed
+              ? 'Press sent to ' + front?.name + '. Check the window for the result.'
+              : (result.answer ??
+                (busy ? 'Working locally…' : (front?.name ?? 'Checking the active app…')))}
       </div>
-      {available && (
+      {available && !result.pointed && (
         <>
           {result.image && (
             <img src={'data:image/jpeg;base64,' + result.image} alt="Window preview" />
+          )}
+          {label && result.text !== undefined && !result.target && (
+            <span>No verified navigation button. Use the app directly.</span>
           )}
           {result.text && <pre>{result.text}</pre>}
           {result.text === '' && !result.image && <span>No readable text found.</span>}
@@ -114,22 +148,36 @@ export function ScreenCard({
       <div className="isl-screen-actions">
         {front?.name && !result.answer && !result.pressed && (
           <>
-            <button
-              type="button"
-              className="isl-btn"
-              disabled={busy}
-              onClick={() => void act('read')}
-            >
-              Read text
-            </button>
-            <button
-              type="button"
-              className="isl-btn"
-              disabled={busy}
-              onClick={() => void act('visual')}
-            >
-              See window
-            </button>
+            {label && !confirming && (
+              <button
+                type="button"
+                className="isl-btn primary"
+                disabled={busy}
+                onClick={() => void act('guide')}
+              >
+                {result.pointed ? 'Point again' : 'Point to ' + label}
+              </button>
+            )}
+            {!label && (
+              <>
+                <button
+                  type="button"
+                  className="isl-btn"
+                  disabled={busy}
+                  onClick={() => void act('read')}
+                >
+                  Read text
+                </button>
+                <button
+                  type="button"
+                  className="isl-btn"
+                  disabled={busy}
+                  onClick={() => void act('visual')}
+                >
+                  See window
+                </button>
+              </>
+            )}
             {available && result.target && (
               <button
                 type="button"
@@ -137,7 +185,7 @@ export function ScreenCard({
                 disabled={busy}
                 onClick={() => void act('press')}
               >
-                Press {result.target} in {front.name}
+                Press “{result.target}” in {front.name}
                 {result.image ? ' after a fresh capture' : ''}
               </button>
             )}
@@ -170,7 +218,7 @@ export function ScreenCard({
           </>
         )}
         <button type="button" className="isl-btn" onClick={close}>
-          {busy ? 'Cancel' : 'Close'}
+          {busy ? 'Cancel' : result.pointed ? 'Stop' : 'Close'}
         </button>
       </div>
     </section>

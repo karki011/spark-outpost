@@ -14,7 +14,7 @@ export type SpeechSeed =
       question: string;
       answer: InstantAnswer | null;
     }
-  | { kind: 'pilot'; id: number; request: PilotRequest }
+  | { kind: 'pilot'; id: number; request: PilotRequest & { direct?: boolean } }
   | { kind: 'reply'; id: number; chatId: string; text: string };
 
 export interface SpeechSeeds {

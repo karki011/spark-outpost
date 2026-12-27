@@ -95,3 +95,47 @@ describe('Island window grants', () => {
     screen.clear();
   });
 });
+
+describe('Island control guide', () => {
+  const question = 'Where is the Back button?';
+  it('binds a single press to the exact highlighted navigation control without a text read', async () => {
+    const { run, native, screen } = setup();
+    await run({ ...front, question });
+    native.mockResolvedValueOnce({
+      ...app,
+      bounds: {},
+      guideKey: 'placement',
+      text: 'private',
+    } as typeof app);
+    expect(await run({ id, op: 'guide' })).toEqual({ pointed: true, target: 'Back' });
+    expect(native.mock.calls[1]?.[1]).toMatchObject({
+      op: 'guide',
+      token: 'window',
+      target: 'Back',
+    });
+    expect(await run({ id, op: 'press' })).toEqual({ pressed: true });
+    expect(native.mock.calls[2]?.[1]).toMatchObject({
+      op: 'guidePress',
+      token: 'placement',
+      approved: true,
+    });
+    expect(await run({ id, op: 'press' })).toEqual({ error: 'changed' });
+    screen.clear();
+  });
+  it('never arms an ordinary guide or a stale target', async () => {
+    const { run, native, screen } = setup();
+    await run({ ...front, question });
+    native.mockResolvedValueOnce({ ...app, bounds: {} } as typeof app);
+    expect(await run({ id, op: 'guide' })).toEqual({ pointed: true });
+    expect(await run({ id, op: 'press' })).toEqual({ error: 'changed' });
+    native.mockResolvedValueOnce({
+      ...app,
+      bounds: {},
+      token: 'another',
+      guideKey: 'stale',
+    } as typeof app);
+    expect(await run({ id, op: 'guide' })).toHaveProperty('error');
+    expect(await run({ id, op: 'press' })).toEqual({ error: 'changed' });
+    screen.clear();
+  });
+});

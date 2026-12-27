@@ -339,6 +339,7 @@ export function IslandApp() {
   };
   const askSession = useAskSession();
   const speechIsland = useSpeechIsland({
+    macControl: setup.data?.profile.macControl === true,
     pilotBusy: () => setNote({ title: 'Pilot is busy', sub: 'Finish or dismiss Pilot first.' }),
     compact: () => setOpener('voice'),
     chatsLoaded: data.loaded,

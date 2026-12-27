@@ -23,7 +23,9 @@ export async function runQuickCommand(
     child.stdin.write(command + '\n');
     const first = await output.next();
     if (first.done || signal.aborted) return null;
-    if (command.startsWith('volume:')) {
+    if (command.startsWith('open:') || command.startsWith('export:')) {
+      if (first.value !== command) return null;
+    } else if (command.startsWith('volume:')) {
       if (first.value !== 'volume') return null;
     } else {
       const app = JSON.parse(first.value) as MacAppFacts;

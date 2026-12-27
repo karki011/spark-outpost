@@ -1,6 +1,9 @@
+import { approvalName, isPilotConfirmation } from './pilot-approval.ts';
+import { terminalRequest, guideTarget, guideFollowUp } from '@spark-outpost/contracts';
+import { directRequest, pilotIntent, previewTarget } from './pilot-intent.ts';
 import { useRecentPilot } from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
   ConversationSummary,
@@ -25,19 +28,14 @@ import {
 } from './commands.ts';
 import { choicesFor, targetChoice, pickedIndex } from './speech-choices.ts';
 import { desktopSpeech, useSpeechEvents, useSpeechStatus } from './speech-bridge.ts';
-import {
-  IDLE,
-  nextPurpose,
-  speechReducer,
-  type SpeechResult,
-  type SpeechState,
-} from './speech-machine.ts';
+import { IDLE, nextPurpose, speechReducer, type SpeechResult } from './speech-machine.ts';
 import { pilotCorrection, pilotInstruction, usePilot, wakeTranscript } from './use-pilot.ts';
 import type { SpeechSeed, SpeechSeeds } from './speech-seed.tsx';
 
 const PROJECTS_WAIT_MS = 500;
 
 export interface SpeechIslandOptions {
+  macControl: boolean;
   chatsLoaded: boolean;
   chats: readonly ConversationSummary[];
   projects: readonly Project[];
@@ -49,19 +47,8 @@ export interface SpeechIslandOptions {
   pilotBusy(): void;
 }
 
-export type ScreenChoice = { label: string; detail: string | null };
-
-export interface SpeechScreenModel {
-  state: SpeechState;
-  shown: SpeechResult | null;
-  choices: ScreenChoice[];
-  selected: number;
-  onSelect(index: number): void;
-  onConfirm(index?: number): void;
-  onStop(): void;
-  onOpenSettings(): void;
-  keepsPanel: boolean;
-}
+import type { SpeechScreenModel } from './speech-screen-model.ts';
+export type { SpeechScreenModel, ScreenChoice } from './speech-screen-model.ts';
 
 export function useSpeechIsland(options: SpeechIslandOptions) {
   const speech = desktopSpeech();
@@ -73,7 +60,13 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   const [seed, setSeed] = useState<SpeechSeed | null>(null);
   const pilotRequest = seed?.kind === 'pilot' ? seed.request : null;
   const jev = status?.settings.enabled && status.settings.jevRouting;
-  const pilot = usePilot(pilotRequest, options.compact, !!jev, !!status?.settings.wakeWord);
+  const pilot = usePilot(
+    pilotRequest,
+    options.compact,
+    !!jev,
+    !!status?.settings.wakeWord,
+    options.macControl ? approvalName(status) : null,
+  );
   const recentPilot = useRecentPilot(pilot);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
@@ -140,8 +133,19 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const request = pilotInstruction(result.transcript);
     if (request !== null) {
       const content = recentPilot.prepare(request);
-      const task = { id: crypto.randomUUID(), content };
-      if (handsFree !== undefined && !pilot.active && !pilot.draft) pilot.follow(task);
+      const task = {
+        id: crypto.randomUUID(),
+        content,
+        ...(latest.current.options.macControl && result.direct && { direct: true }),
+      };
+      if (
+        latest.current.options.macControl &&
+        !task.direct &&
+        handsFree !== undefined &&
+        !pilot.active &&
+        !pilot.draft
+      )
+        pilot.follow(task);
       else pilot.endSession();
       hand({ kind: 'pilot', id: result.id, request: task });
       openPanel('ask');
@@ -263,7 +267,8 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     const { state: now, lists } = latest.current;
     if (now.listen?.id !== event.id) return;
-    const transcript = text && recentPilot.transcript(text, text, latest.current.draft);
+    const primary = listen.purpose === 'command' ? pilotIntent(text, lists.chats) : text;
+    const transcript = text && recentPilot.transcript(text, primary, latest.current.draft);
     const names = projects ? { ...lists, projects } : lists;
     const command = transcript ? matchCommand(transcript, names) : null;
     dispatch({ type: 'heard', id: event.id, text: transcript, command });
@@ -273,7 +278,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     }
     const result = { id: now.results + 1, transcript, command };
     setSelected(pickedIndex(command));
-    void act(result, null);
+    void act({ ...result, direct: directRequest(text, transcript) }, null);
   };
 
   const refreshProjects = async (): Promise<SpeechLists['projects'] | null> => {
@@ -348,8 +353,19 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         return;
       case 'wake': {
         const { state: now, lists: current } = latest.current;
-        if (event.meetingId || now.listen || !event.text.trim()) return;
-        if (event.conversation) {
+        if (isPilotConfirmation(event.text) || event.meetingId || now.listen || !event.text.trim())
+          return;
+        const previous = latest.current.seed;
+        if (
+          previous?.kind === 'ask' &&
+          previous.screen &&
+          guideTarget(previous.question) &&
+          guideFollowUp(event.text)
+        ) {
+          latest.current.options.openPanel('ask', 'screen');
+          return;
+        }
+        if (event.conversation && !terminalRequest(event.text)) {
           if (pilot.active || pilot.draft) return latest.current.options.pilotBusy();
           pilot.endSession();
           recentPilot.clear();
@@ -362,7 +378,17 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
           hand({ kind: 'ask', id, question: transcript, answer: null, handsFree: event.handsFree });
           return latest.current.options.openPanel('ask');
         }
-        let transcript = wakeTranscript(event.text);
+        const busy = pilot.active || pilot.draft;
+        const primary =
+          terminalRequest(event.text) && (!event.verifiedAddressed || busy || event.conversation)
+            ? 'Pilot mode, Unsupported Terminal export'
+            : pilotIntent(
+                event.text,
+                current.chats,
+                busy || pilot.ready ? pilot.content : undefined,
+                busy,
+              );
+        let transcript = wakeTranscript(primary);
         if (!pilot.active) transcript = recentPilot.transcript(event.text, transcript, pilot.draft);
         if (pilot.active || pilot.draft) {
           const content = pilotCorrection(transcript);
@@ -381,7 +407,8 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         const result = { id: now.results + 1, transcript, command };
         dispatch({ type: 'wake', result });
         setSelected(pickedIndex(command));
-        return void act(result, null, event.handsFree);
+        const direct = !busy && directRequest(event.text, transcript);
+        return void act({ ...result, direct }, null, event.handsFree);
       }
       case 'press':
         return void begin(event.file, event.holdId);
@@ -418,10 +445,14 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
   }, [speech]);
 
   const shown = state.result && state.result.id !== handed ? state.result : null;
+  const partial =
+    options.macControl && state.listen?.purpose === 'command' ? state.listen.partial : '';
+  const pilotPreview = useMemo(() => previewTarget(partial, lists.chats), [partial, lists.chats]);
   const screenNeeded = state.listen !== null || state.notice !== null || shown !== null;
   const screen: SpeechScreenModel | null = screenNeeded
     ? {
         state,
+        pilotPreview,
         shown,
         choices: shown ? choicesFor(shown.command) : [],
         selected,

@@ -58,6 +58,7 @@ export function createVoice(effects: VoiceEffects) {
 
   const snapshot = (): VoiceStatus => ({
     supported: true,
+    ...(effects.screenGranted && { screenGranted: effects.screenGranted() }),
     speakerEnrolled: speaker.enrolled(),
     wakeState: wake.state(),
     cloudConfigured: effects.cloudConfigured?.() ?? false,
@@ -321,7 +322,7 @@ export function createVoice(effects: VoiceEffects) {
 
     async turnOn(): Promise<VoiceStatus> {
       commit({ ...settings, enabled: true });
-      if (effects.micStatus() !== 'granted') await effects.askMic();
+      if (effects.micStatus() === 'not_determined') await effects.askMic();
       await store.refresh();
       publish();
       if (await store.present(settings.model)) await ensureLoaded();

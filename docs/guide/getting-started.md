@@ -29,7 +29,7 @@ On Windows, open the setup file and select **Install**. It installs for you only
 
 ![The Bring in your tools step with Git found](images/getting-started-tools-light.png)
 
-Spark needs Git to change code. The Mac app adds optional **Mac access** ([Full Disk Access](mac-privacy.md#full-disk-access)) and [**Voice**](voice.md#the-speech-model) steps.
+Spark needs Git to change code. The Mac app adds optional **Mac access** ([Mac control](mac-control.md), [Full Disk Access](mac-privacy.md#full-disk-access)) and [**Voice**](voice.md#the-speech-model) steps.
 
 ## Send your first message
 

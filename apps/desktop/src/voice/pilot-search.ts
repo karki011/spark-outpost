@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
+  directAppCommand,
+  directExport,
   parsePilotSearch,
   quickCommand,
   pilotCloseTab,
@@ -88,6 +90,15 @@ export function createPilotSearch(
       clear();
     if (event.kind !== 'wake' && event.kind !== 'final') return;
     if (event.kind === 'wake' && (event.meetingId || event.conversation)) return clear();
+    const direct =
+      directAppCommand(event.text) ??
+      (event.kind === 'final' || event.verifiedAddressed ? directExport(event.text) : null);
+    if (direct && executeQuick) {
+      clear();
+      quick = direct;
+      timer = setTimeout(clear, 5000);
+      return;
+    }
     const content =
       event.kind === 'wake' ? pilotCorrection(event.text) : pilotInstruction(event.text);
     if (event.kind === 'wake' && content === null) {
@@ -114,7 +125,12 @@ export function createPilotSearch(
   }
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
-    if (quick && executeQuick && typeof content === 'string' && quickCommand(content) === quick) {
+    if (
+      quick &&
+      executeQuick &&
+      typeof content === 'string' &&
+      (directAppCommand(content) ?? directExport(content) ?? quickCommand(content)) === quick
+    ) {
       const command = quick;
       quick = null;
       controller = new AbortController();
@@ -123,11 +139,15 @@ export function createPilotSearch(
         !signal.aborted && ready() && (await allowed(signal)) && !signal.aborted && ready();
       const failed = {
         ok: false,
-        message: command.startsWith('music:')
-          ? 'Check Mac control and open Music with English controls.'
-          : command.startsWith('window:')
-            ? 'Check Mac control and focus a supported window.'
-            : 'Check Mac control and your audio output.',
+        message: command.startsWith('export:')
+          ? 'Couldn’t verify a new Terminal session. Use push-to-talk or an addressed Voice ID command.'
+          : command.startsWith('open:')
+            ? 'Couldn’t verify the app opened. Check that it’s installed and Mac control is allowed.'
+            : command.startsWith('music:')
+              ? 'Check Mac control and open Music with English controls.'
+              : command.startsWith('window:')
+                ? 'Check Mac control and focus a supported window.'
+                : 'Check Mac control and your audio output.',
       };
       try {
         if (!(await confirm())) return failed;

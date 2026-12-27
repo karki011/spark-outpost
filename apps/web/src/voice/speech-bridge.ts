@@ -13,7 +13,8 @@ import type {
 
 type Unsubscribe = () => void;
 
-export type PrivacyPage = 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
+export type PrivacyPage =
+  'screen' | 'microphone' | 'input-monitoring' | 'keyboard' | 'accessibility';
 
 export interface DesktopSpeech {
   pilotPreview?(text: string): Promise<PilotSearch | null>;

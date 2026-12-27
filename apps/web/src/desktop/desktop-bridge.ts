@@ -33,6 +33,7 @@ export type IslandAction = 'quick' | 'sessions';
 export type IslandSettingsTarget =
   | 'island'
   | 'sparks'
+  | 'mac'
   | 'spark-new'
   | 'connectors'
   | 'computers'

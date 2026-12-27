@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import {
   API_TOKEN_HEADER,
+  guideTarget,
   macAppRefusal,
   type MacAppFacts,
   type ScreenAction,
@@ -16,6 +17,7 @@ interface Options {
 interface Reply extends MacAppFacts, Omit<ScreenResult, 'name'> {
   ok: boolean;
   token: string;
+  guideKey?: string;
   bounds?: unknown;
 }
 function readNative(path: string, request: object, signal: AbortSignal) {
@@ -33,6 +35,19 @@ function readNative(path: string, request: object, signal: AbortSignal) {
         }
       },
     );
+    if ('op' in request && request.op === 'guide') {
+      let line = '';
+      child.stdout?.on('data', (data: string) => {
+        line += data;
+        if (line.includes('\n')) {
+          try {
+            resolve(JSON.parse(line) as Reply);
+          } catch {
+            reject(new Error('Invalid guide'));
+          }
+        }
+      });
+    }
     child.stdin?.on('error', reject);
     child.stdin?.end(JSON.stringify(request) + '\n');
   });
@@ -53,6 +68,7 @@ interface RequestState {
   question: string;
   controller: AbortController;
   busy: boolean;
+  guide?: AbortController;
   front?: Reply;
   shot?: Reply | undefined;
   target?: string | undefined;
@@ -110,6 +126,33 @@ export function createScreen(
       }
       if (!item.front) return invalid;
       const { pid, bundleId, token } = item.front;
+      item.guide?.abort();
+      const label = guideTarget(item.question);
+      if (op === 'guide' && label) {
+        item.shot = undefined;
+        const guide = new AbortController();
+        item.guide = guide;
+        const result = await native(
+          options.macPath,
+          { op, pid, bundleId, token, target: label },
+          AbortSignal.any([signal, guide.signal]),
+        );
+        if (
+          signal.aborted ||
+          !result.ok ||
+          !result.bounds ||
+          result.pid !== pid ||
+          result.bundleId !== bundleId ||
+          result.token !== token
+        )
+          return { error: result.error ?? 'not_found' };
+        if (result.guideKey) {
+          item.shot = result;
+          item.target = label;
+          return { pointed: true, target: label };
+        }
+        return { pointed: true };
+      }
       if (op === 'ask' && local && item.shot?.image) {
         const image = item.shot.image;
         item.shot = undefined;
@@ -118,10 +161,10 @@ export function createScreen(
       }
       if (op === 'press' && item.target && item.shot?.bounds) {
         const request = {
-          op,
+          op: item.shot.guideKey ? 'guidePress' : op,
           pid,
           bundleId,
-          token: item.shot.token,
+          token: item.shot.guideKey ?? item.shot.token,
           ...(item.shot.image && { visual: true }),
           target: item.target,
           approved: true,
@@ -134,9 +177,11 @@ export function createScreen(
       }
       if (op !== 'read' && op !== 'visual') return invalid;
       item.shot = undefined;
-      const target = /^(?:please )?(?:click|press|tap) (?:the )?(.+?)(?: button)?[.!?]*$/i.exec(
-        item.question.trim(),
-      )?.[1];
+      const target =
+        label ??
+        /^(?:please )?(?:click|press|tap) (?:the )?(.+?)(?: button)?[.!?]*$/i.exec(
+          item.question.trim(),
+        )?.[1];
       const shot = await native(
         options.macPath,
         { op: 'read', pid, bundleId, token, visual: op === 'visual', target },

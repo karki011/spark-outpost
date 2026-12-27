@@ -19,6 +19,7 @@ export function useDesktopSettingsOpener(
       sparkDesktop()?.onOpenSettings?.((target) => {
         if (target === 'feedback') return requestFeedback();
         if (target === 'settings') return setSettings('resume');
+        if (target === 'mac') return setSettings('mac');
         if (target === 'sparks') {
           openSparksPage();
           return;

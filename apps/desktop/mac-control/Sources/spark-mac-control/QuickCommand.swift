@@ -4,7 +4,7 @@ import AudioToolbox
 import CoreAudio
 import MacControlCore
 
-private func available() -> Bool {
+func available() -> Bool {
     let status = sessionStatus()
     return status.trusted && !status.locked && !status.secureInput
 }
@@ -133,6 +133,8 @@ func runQuickCommand() {
     guard parts.count == 2 else { return }
     let message: String?
     switch parts[0] {
+    case "export": message = terminalExport(parts[1])
+    case "open": message = directApp(parts[1])
     case "volume": message = volumeCommand(parts[1])
     case "window": message = windowCommand(parts[1])
     case "music": message = musicCommand(parts[1])

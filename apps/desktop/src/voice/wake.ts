@@ -144,6 +144,11 @@ export function createWake(
         }
         effects.sendIsland({
           kind: 'wake',
+          ...(message.verifiedAddressed &&
+            settings().verifySpeaker &&
+            !message.conversation &&
+            !effects.allowFileInput &&
+            !effects.meetingRecording() && { verifiedAddressed: true as const }),
           ...(message.conversation && { conversation: true }),
           text: message.text,
           handsFree: settings().handsFree === true,

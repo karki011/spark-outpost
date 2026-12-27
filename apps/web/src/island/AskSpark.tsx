@@ -24,6 +24,7 @@ import { useSeed, useSpeechSeeds } from '../voice/speech-seed.tsx';
 import { useDictationDraft } from '../voice/use-dictation-draft.ts';
 
 interface AskSparkProps {
+  closeScreen?: (() => void) | undefined;
   compact?: boolean;
   voiceAnswer?: boolean;
   voice: Voice;
@@ -53,6 +54,7 @@ function useCheer(thinking: boolean, latest: string | null): string | null {
 }
 
 export function AskSpark({
+  closeScreen,
   voiceAnswer,
   compact,
   voice,
@@ -61,8 +63,9 @@ export function AskSpark({
   links,
 }: AskSparkProps) {
   const queryClient = useQueryClient();
-  const { focusAsk, speakAnswers, pilot } = useSpeechSeeds();
-  const assistant = useAssistant(!pilot?.search);
+  const { focusAsk, speakAnswers, pilot, seed: currentSeed } = useSpeechSeeds();
+  const screenOnly = currentSeed?.kind === 'ask' && currentSeed.screen;
+  const assistant = useAssistant(!pilot?.search && !screenOnly);
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
@@ -96,9 +99,9 @@ export function AskSpark({
 
   useEffect(() => {
     const conversation = detail?.conversation;
-    if (!compact && conversation?.unread && !thinking)
+    if (!screenOnly && !compact && conversation?.unread && !thinking)
       void api.markConversationSeen(conversation.id).catch(() => null);
-  }, [compact, detail, thinking]);
+  }, [compact, detail, thinking, screenOnly]);
 
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,
@@ -215,7 +218,7 @@ export function AskSpark({
           question={screen.question}
           close={() => {
             setScreen(null);
-            focusAsk?.();
+            (closeScreen ?? focusAsk)?.();
           }}
           draft={(value) => {
             setReviewing(true);

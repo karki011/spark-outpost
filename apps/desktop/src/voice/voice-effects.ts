@@ -19,6 +19,7 @@ export interface VoiceEffects {
   helperExists(): boolean;
   settings: VoiceSettings;
   save(settings: VoiceSettings): void;
+  screenGranted?(): boolean;
   micStatus(): VoiceMicPermission;
   askMic(): Promise<boolean>;
   modelDir: string;

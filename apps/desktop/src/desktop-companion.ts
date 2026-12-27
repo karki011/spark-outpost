@@ -75,7 +75,7 @@ export interface CompanionHost {
 
 const CHAT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DRAG_PHASES: readonly DragPhase[] = ['start', 'lift', 'move', 'end'];
-const SETTINGS_TARGETS: readonly string[] = ['island', 'sparks', 'spark-new', 'connectors'];
+const SETTINGS_TARGETS: readonly string[] = ['island', 'sparks', 'spark-new', 'connectors', 'mac'];
 const SPARK_EDIT_TARGET =
   /^spark-edit:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

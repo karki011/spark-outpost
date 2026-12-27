@@ -130,7 +130,7 @@ it('drops stale questions after Island goes away and starts a fresh listener on 
   voice.syncIsland();
   expect(session()).not.toBe(first);
   emit({ event: 'wake_question', id: first, text: 'stale' });
-  emit({ event: 'wake_question', id: session(), text: 'new' });
+  emit({ event: 'wake_question', id: session(), verifiedAddressed: true, text: 'new' });
   expect(island.filter((e) => e.kind === 'wake')).toEqual([
     { kind: 'wake', handsFree: true, text: 'new' },
   ]);

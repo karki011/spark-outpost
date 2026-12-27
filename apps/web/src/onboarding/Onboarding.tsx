@@ -1,3 +1,4 @@
+import { readPromptHold, snoozePrompt } from '../settings/full-disk-access-prompt-storage.ts';
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'motion/react';
 import { customAgentReady, VOICE_DEFAULT_MODEL } from '@spark-outpost/contracts';
@@ -6,7 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCustomAgents } from '../api/custom-agents.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { BlobScout, type ScoutMood } from '../brand/BlobScout.tsx';
-import { FullDiskAccess } from '../settings/FullDiskAccess.tsx';
+import { MacAccessStep } from './MacAccessStep.tsx';
 import { fullDiskAccessQuery } from '../settings/full-disk-access-status.ts';
 import { burst } from '../ui/sparks.ts';
 import { MeetSparkStep } from './MeetSparkStep.tsx';
@@ -136,12 +137,21 @@ export function Onboarding({ onFinished }: OnboardingProps) {
       voiceStarted.current = false;
       return;
     }
-    if (!voiceStarted.current) void speech.turnOn();
-    voiceStarted.current = true;
+    if (voiceStatus?.mic === 'denied') void speech.openSettings('microphone');
+    if (!voiceStarted.current && !voiceStatus?.settings.enabled) {
+      void speech.turnOn();
+      voiceStarted.current = true;
+    }
   }
 
   function handleNext() {
     if (!canGoNext) return;
+    if (
+      current === 'mac-access' &&
+      fullDiskAccess.data?.status === 'not_granted' &&
+      readPromptHold() === null
+    )
+      snoozePrompt();
     if (current === 'voice') applyVoice();
     if (step === lastStep) void handleFinish();
     else go(step + 1);
@@ -159,7 +169,9 @@ export function Onboarding({ onFinished }: OnboardingProps) {
           : current === 'mac-access'
             ? 'Optional. You can do this later in Settings.'
             : current === 'voice' && voiceChoice !== 'none' && voiceStatus?.mic !== 'granted'
-              ? 'macOS asks for the microphone when you continue.'
+              ? voiceStatus?.mic === 'denied'
+                ? 'Enable Spark Outpost in Microphone settings when you continue.'
+                : 'macOS asks for the microphone when you continue.'
               : '';
 
   return (
@@ -216,13 +228,10 @@ export function Onboarding({ onFinished }: OnboardingProps) {
                 )}
                 {current === 'tools' && <ToolsStep />}
                 {current === 'mac-access' && (
-                  <>
-                    <h2 id="onbTitle">Mac access</h2>
-                    <p className="lede">
-                      Optional. Skip it now and turn it on later in Settings → About → Help.
-                    </p>
-                    <FullDiskAccess />
-                  </>
+                  <MacAccessStep
+                    enabled={setup.data.profile.macControl}
+                    screen={voiceStatus?.screenGranted}
+                  />
                 )}
                 {current === 'voice' && <VoiceStep choice={voiceChoice} onChoose={setVoicePick} />}
                 {current === 'done' && (

@@ -10,6 +10,20 @@ import Testing
         })
     }
 
+    @Test func guideFindsWithoutReadingValuesOrGrantingAPress() throws {
+        let scene = Scene()
+        let button = scene.button("Send")
+        func find() throws -> FakeNode? {
+            try readScreen(scene.ax, window: scene.window, target: "Send", guideOnly: true,
+                           visibleText: { _, _ in Issue.record("Unexpected value read"); return nil }).button
+        }
+        #expect(try find() == button)
+        #expect(try read(scene, "Send").button == nil)
+        scene.button("Send")
+        #expect(try find() == nil)
+        #expect(scene.ax.performed.isEmpty)
+    }
+
     @Test func visualLabelsRequireOneUnnamedNavigationButtonAndOneLabel() throws {
         let scene = Scene()
         let button = scene.button("")
