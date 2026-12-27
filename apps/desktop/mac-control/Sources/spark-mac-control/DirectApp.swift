@@ -28,9 +28,11 @@ func directApp(_ id: String) -> String? {
     guard readLine() == "confirm", available() else { return nil }
     let config = NSWorkspace.OpenConfiguration()
     config.activates = true
-    NSWorkspace.shared.openApplication(at: url, configuration: config) { _, _ in }
-    let deadline = Date().addingTimeInterval(2)
+    var failed = false
+    NSWorkspace.shared.openApplication(at: url, configuration: config) { _, error in failed = error != nil }
+    let deadline = Date().addingTimeInterval(8)
     repeat {
+        if failed { return nil }
         if let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == id,
            app.bundleURL?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath(),
            let name = app.localizedName {
@@ -38,7 +40,7 @@ func directApp(_ id: String) -> String? {
         }
         RunLoop.current.run(until: Date().addingTimeInterval(0.05))
     } while Date() < deadline
-    return nil
+    return "open:pending"
 }
 
 func terminalExport(_ assignment: String) -> String? {
@@ -54,22 +56,26 @@ func terminalExport(_ assignment: String) -> String? {
     [[ "$(/usr/bin/printenv \(assignment.prefix { $0 != "=" }))" == "\(assignment.split(separator: "=")[1])" ]] || exit 1
     /bin/rm -f -- "$0"
     /bin/rmdir -- "${0:h}"
-    exec /bin/zsh -f -i
+    exec /bin/zsh -il
     """
     writeLine("export:" + assignment)
     guard readLine() == "confirm", available() else { return nil }
     do {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        defer { try? FileManager.default.removeItem(at: folder) }
+        var dispatched = false
+        defer { if !dispatched { try? FileManager.default.removeItem(at: folder) } }
         try script.write(to: file, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
         guard available() else { return nil }
-        NSWorkspace.shared.open([file], withApplicationAt: terminal, configuration: .init()) { _, _ in }
-        let end = Date().addingTimeInterval(3)
+        var failed = false
+        NSWorkspace.shared.open([file], withApplicationAt: terminal, configuration: .init()) { _, error in failed = error != nil }
+        dispatched = true
+        let end = Date().addingTimeInterval(10)
         repeat {
+            if failed { dispatched = false; return nil }
             if !FileManager.default.fileExists(atPath: file.path) { return "Started a new Terminal session with \(assignment.prefix { $0 != "=" })." }
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         } while Date() < end
+        return "export:pending"
     } catch { return nil }
-    return nil
 }

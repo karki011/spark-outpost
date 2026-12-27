@@ -202,12 +202,12 @@ it.each([
 it('binds a direct launch to one exact utterance and rechecks access at dispatch', async () => {
   const { pilot, allowed, action } = fixture();
   const text = 'Open Calculator';
-  pilot.observe({ ...wake, text });
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
   await pilot.run('Open Terminal', ready);
   await pilot.run(text, ready);
   await pilot.run(text, ready);
   expect(action.mock.calls).toEqual([['open:com.apple.calculator']]);
-  pilot.observe({ ...wake, text });
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
   allowed.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await pilot.run(text, ready);
   expect(action).toHaveBeenCalledTimes(1);
@@ -242,7 +242,7 @@ it('closes once per spoken command and never from a meeting or conversation', as
   }
   expect(action).not.toHaveBeenCalled();
   for (const event of [
-    { ...wake, text },
+    { ...wake, text, verifiedAddressed: true },
     { kind: 'final', id: 'island', reason: 'silence', text },
   ] as const) {
     pilot.observe(event);
@@ -264,7 +264,7 @@ it('does not report success or retry if closing leaves a native prompt', async (
     execute,
   );
   const text = 'close this window';
-  pilot.observe({ ...wake, text });
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
   expect(await pilot.run(text, ready)).toMatchObject({
     ok: false,
     message: expect.stringContaining('prompt'),
@@ -273,3 +273,12 @@ it('does not report success or retry if closing leaves a native prompt', async (
   expect(execute).toHaveBeenCalledOnce();
   pilot.clear();
 });
+it.each(['Open Calculator', 'Close this window'])(
+  'ignores unverified wake for %s',
+  async (text) => {
+    const { pilot, action } = fixture();
+    pilot.observe({ ...wake, text });
+    await pilot.run(text, ready);
+    expect(action).not.toHaveBeenCalled();
+  },
+);

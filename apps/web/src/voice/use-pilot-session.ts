@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  VOICE_APPROVAL_NOTE,
   PILOT_READY_MS,
   pilotReadApp,
   pilotTaskApp,
@@ -38,7 +39,13 @@ function readyRun(session: Session, detail: ConversationDetail | undefined) {
   const approvals = detail.approvals.filter((a) => a.runId === latest.id);
   if (
     !approvals.length ||
-    !approvals.every((a) => a.status === 'allowed' && a.decidedBy === 'user' && !a.answeredDevice)
+    !approvals.every(
+      (a) =>
+        a.status === 'allowed' &&
+        a.decidedBy === 'user' &&
+        a.note !== VOICE_APPROVAL_NOTE &&
+        !a.answeredDevice,
+    )
   )
     return;
   const bundle = pilotBundleId(session.app)?.toLowerCase();

@@ -410,7 +410,7 @@ export function createVoice(effects: VoiceEffects) {
       hush();
       const id = randomUUID();
       if (held && holdId === held.token) held.listen = id;
-      listens.add(id, owner, parsed.data === 'command');
+      listens.add(id, owner, parsed.data === 'command' || parsed.data === 'confirm');
       helper.send(
         {
           op: 'listen',

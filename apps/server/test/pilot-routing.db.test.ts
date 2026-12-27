@@ -229,6 +229,7 @@ it.each(['confirm', 'decline'] as const)(
     for (const [change, restore] of [
       ['answered_device_id=gen_random_uuid()', 'answered_device_id=NULL'],
       ["decided_by='auto'", "decided_by='user'"],
+      ["note='Confirmed with Voice ID'", 'note=NULL'],
       ["status='pending',decided_at=NULL", "status='allowed',decided_at=now()"],
     ]) {
       await db.query(`UPDATE approvals SET ${change} WHERE run_id=$1`, [scope.runId]);

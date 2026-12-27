@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { projectKeys, projectsApi } from '../api/projects.ts';
 import { useMemo } from 'react';
 import { ticketsFlowFrom, type ConversationSummary, type Project } from '@spark-outpost/contracts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
@@ -36,3 +38,19 @@ export function useLists(
     [chats, projects, tickets, sources, connections.isPending],
   );
 }
+
+export const refreshProjects = async (
+  queryClient: QueryClient,
+): Promise<SpeechLists['projects'] | null> => {
+  const fresh = queryClient
+    .fetchQuery({
+      queryKey: projectKeys.all,
+      queryFn: projectsApi.list,
+      staleTime: 0,
+      retry: false,
+    })
+    .catch(() => null);
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), 500));
+  const projects = await Promise.race([fresh, late]);
+  return projects ? projectRefs(projects) : null;
+};

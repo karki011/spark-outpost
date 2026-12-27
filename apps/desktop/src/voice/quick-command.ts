@@ -13,7 +13,7 @@ export async function runQuickCommand(
   const child = spawn(path, ['--quick-command'], {
     stdio: ['pipe', 'pipe', 'ignore'],
     signal,
-    timeout: 5000,
+    timeout: /^(open|export):/.test(command) ? 15000 : 5000,
   });
   const lines = createInterface({ input: child.stdout });
   child.on('error', () => lines.close());

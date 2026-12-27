@@ -1,10 +1,10 @@
 import AppKit
 
-// Accessibility uses a top-left origin. AppKit uses the bottom of the primary display.
-func showGuide(around target: CGRect, valid: () -> Bool, ready: () -> Void) {
+import MacControlCore
+func showGuide(around target: CGRect, valid: () -> Bool, ready: () -> Void) throws {
     let app = NSApplication.shared
     app.setActivationPolicy(.prohibited)
-    guard let main = NSScreen.screens.first, valid() else { return }
+    guard let main = NSScreen.screens.first, valid() else { throw ScreenError.changed }
     let rect = CGRect(x: target.minX, y: main.frame.maxY - target.maxY,
                       width: target.width, height: target.height).insetBy(dx: -6, dy: -6)
     let panel = NSPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel],

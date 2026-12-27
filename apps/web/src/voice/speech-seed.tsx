@@ -19,6 +19,7 @@ export type SpeechSeed =
 
 export interface SpeechSeeds {
   seed: SpeechSeed | null;
+  guideListen?: string | null;
   pilot?: PilotModel;
   speakAnswers?: boolean;
   confirmed: { id: number; count: number };

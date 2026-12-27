@@ -40,6 +40,12 @@ Accessibility and Screen Recording are granted per app in System Settings → Pr
 
 ## Pilot
 
+### Scope of voice decisions
+
+The product owner chose direct local commands and a per-card opt-in Voice ID exception for opens and reads. Direct launch, window close and export require Island push-to-talk or an addressed Voice ID match. Closing a browser window can close all its tabs. Startup uses the normal interactive login shell. Log a unique action ID, category and outcome locally without recording the command or value.
+
+The desktop and Island both verify the single-use spoken challenge. The server records “Confirmed with Voice ID” in the decision note and excludes these runs from further hands-free access. This exception does not authorize general spoken approvals or remote control.
+
 With wake enabled, **Keep Pilot ready for 90 seconds from Start** opts one local request into follow-ups. The server stores a fixed deadline in the run route. Under the assistant lock, require the latest successful top-level Pilot run, same provider, verified app, matching local user approval and no denied or remote decisions. Only recognised same-app reads may continue. Each gets a new run and app approval. Both the initial request and follow-ups use local routing without Jev. Follow-ups inherit the deadline and session ID. Scout only shows readiness after the server returns a deadline and the approved run succeeds. Ending the session clears both fields through the local DELETE route under the same profile lock as Start. Migration 0392 records early cancellations for 90 seconds when End beats Start. The initial task still runs with its usual approval and no follow-up window. Further End requests discard expired records. The Island retries failed cancellations with backoff. The original deadline bounds the session if the Mac loses its connection.
 
 Mac setup retains the profile switch across updates. Read current macOS grants on return to setup. Do not prompt just because the app version changed.

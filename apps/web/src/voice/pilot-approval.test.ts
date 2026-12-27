@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Approval, VoiceEvent } from '@spark-outpost/contracts';
-import { confirms, voiceApproval, challengeMs } from './pilot-approval.ts';
+import { isPilotConfirmation, confirms, voiceApproval, challengeMs } from './pilot-approval.ts';
 
 const challenge = { phrase: 'Allow opening Notes code 1 2 3 4', start: 100 };
 const wake = {
@@ -9,6 +9,12 @@ const wake = {
   handsFree: false,
   text: 'Allow opening Notes, code one two three four.',
 } as const;
+it('only suppresses challenge-shaped replies', () => {
+  expect(isPilotConfirmation(wake.text)).toBe(true);
+  expect(isPilotConfirmation('Allow reading Notes code 0000')).toBe(true);
+  expect(isPilotConfirmation('Allow reading Notes')).toBe(false);
+  expect(isPilotConfirmation('Allow opening the app in Settings')).toBe(false);
+});
 it('requires an addressed speaker match, exact task, app and fresh code', () => {
   expect(confirms(challenge, wake, 101)).toBe(true);
   expect(confirms(challenge, { ...wake, text: 'Allow opening Notes code 1234' }, 101)).toBe(true);

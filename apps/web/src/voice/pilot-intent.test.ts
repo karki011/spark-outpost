@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
-import { pilotIntent } from './pilot-intent.ts';
+import { pilotIntent, directRequest } from './pilot-intent.ts';
 
+it('routes explicit exports once and respects chat names', () => {
+  const original = 'Pilot mode, export DEMO_COLOR=blue';
+  expect(pilotIntent(original, [])).toBe(original);
+  expect(directRequest(original, original)).toBe(true);
+  expect(pilotIntent('Open the Chrome', [{ id: 'c', title: 'Chrome' }])).toBe('Open the Chrome');
+});
 it.each([
   ['Close this window.', 'Close this window.'],
   ['Enter full screen', 'Enter full screen'],
@@ -41,6 +47,12 @@ it('preserves chat and ticket commands and never slices off extra instructions',
   expect(pilotIntent('Open the Notes app.', chats)).toBe('Pilot mode, Open Notes');
 });
 
+it('routes explicit exports once and respects chat names', () => {
+  const original = 'Pilot mode, export DEMO_COLOR=blue';
+  expect(pilotIntent(original, [])).toBe(original);
+  expect(directRequest(original, original)).toBe(true);
+  expect(pilotIntent('Open the Chrome', [{ id: 'c', title: 'Chrome' }])).toBe('Open the Chrome');
+});
 it.each([
   'export PATH=/tmp',
   'export DEMO_TOKEN=blue',

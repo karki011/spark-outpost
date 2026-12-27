@@ -1,4 +1,6 @@
+import { patchFrom } from './settings-patch.ts';
 import { PRIVACY_PAGES, micStatus } from './privacy.ts';
+import { voiceChallenge } from './voice-challenge.ts';
 import { createLocalPilotSearch } from './pilot-search.ts';
 import { createScreen, macControlEnabled } from './screen.ts';
 import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
@@ -22,8 +24,6 @@ import {
   parsePilotSearch,
   VOICE_MODELS,
   VOICE_SILERO,
-  wakeNameSchema,
-  voiceShortcutModeSchema,
   type VoiceEvent,
   type VoiceListenResult,
   type ScreenResult,
@@ -36,7 +36,7 @@ import { spawnVoiceBinary, startVoiceHelper } from './helper-process.ts';
 import { createMeetingCapture, type MeetingCapture } from './meeting-capture.ts';
 import { appLockGate } from '../app-lock-gate.ts';
 import { pressWindow, type SparkWindow } from './press-window.ts';
-import { createVoice, type SettingsPatch } from './voice.ts';
+import { createVoice } from './voice.ts';
 import { loadVoiceSettings, saveVoiceSettings, voiceSettingsFile } from './voice-settings.ts';
 
 export interface VoiceHostOptions {
@@ -90,34 +90,6 @@ function language(): string {
   return preferred.split(/[-_]/)[0]?.toLowerCase() || 'en';
 }
 
-function patchFrom(value: unknown): SettingsPatch | null {
-  if (!value || typeof value !== 'object') return null;
-  const record = value as Record<string, unknown>;
-  const patch: SettingsPatch = {};
-  for (const field of [
-    'verifySpeaker',
-    'screenAware',
-    'localVision',
-    'wakeWord',
-    'handsFree',
-    'conversation',
-    'meetingWake',
-    'jevRouting',
-    'elevenLabs',
-  ] as const) {
-    if (typeof record[field] === 'boolean') patch[field] = record[field];
-  }
-  if (typeof record.voiceId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(record.voiceId))
-    patch.voiceId = record.voiceId;
-  if (typeof record.speakAnswers === 'boolean') patch.speakAnswers = record.speakAnswers;
-  if (typeof record.hold === 'boolean') patch.hold = record.hold;
-  const name = wakeNameSchema.nullable().safeParse(record.wakeName);
-  if (name.success) patch.wakeName = name.data;
-  const mode = voiceShortcutModeSchema.safeParse(record.shortcutMode);
-  if (mode.success) patch.shortcutMode = mode.data;
-  return patch;
-}
-
 function broadcast(status: VoiceStatus): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(IPC.voiceChanged, status);
@@ -147,10 +119,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   await provider.load();
   const wakeFile = allowFileInput ? process.env.SPARK_WAKE_FILE : undefined;
   const pids = () => new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)]);
+  const challenge = voiceChallenge();
   const search = createLocalPilotSearch(
     options.macPath,
     (signal) => macControlEnabled(options, signal),
     pids,
+    options.log,
   );
   const voice = createVoice({
     voiceStorage: safeStorage,
@@ -193,6 +167,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       if (!island || island.isDestroyed()) return;
       if (event.kind === 'wake') watch(island);
       if (event.kind === 'wakeStop' || event.kind === 'speakerRejected') screen.clear();
+      challenge.observe(event);
       search.observe(event);
       island.send(IPC.voiceEvent, event);
     },
@@ -360,6 +335,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   let download: AbortController | undefined;
   const screen = createScreen(options, pids);
   function closeScreen(keepSearch = false) {
+    challenge.clear();
     if (!keepSearch) search.clear();
     screen.clear();
     options.island()?.send(IPC.voiceEvent, { kind: 'screenClosed' });
@@ -409,6 +385,13 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       !blocked() &&
       !meetings.recording() &&
       voice.currentSettings().enabled;
+    if (content && typeof content === 'object' && 'voiceChallenge' in content) {
+      const settings = voice.currentSettings();
+      if (ready() && settings.verifySpeaker && settings.wakeWord)
+        return challenge.handle(content.voiceChallenge);
+      challenge.clear();
+      return false;
+    }
     if (!ready()) return { ok: false, message: 'Local action is unavailable.' };
     if (content && typeof content === 'object' && 'preview' in content)
       return typeof content.preview === 'string' ? search.context(content.preview) : null;

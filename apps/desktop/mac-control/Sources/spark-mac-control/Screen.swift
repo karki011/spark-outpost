@@ -138,7 +138,7 @@ private struct ScreenContext {
                 let status = sessionStatus()
                 guard status.trusted, !status.secureInput, !status.locked, status.frontmostPid == pid,
                       source.element(.focusedWindow, of: source.application(pid: pid)) == window,
-                      frame(button) == rect, frame(window) == bounds,
+                      source.identity(of: button) == identity, frame(button) == rect, frame(window) == bounds,
                       source.flag(.enabled, of: button) == true else { return false }
                 var hit: AXUIElement?
                 return AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(),
@@ -161,7 +161,7 @@ private struct ScreenContext {
                 return response
             }
             let line = String(decoding: try JSONEncoder().encode(response), as: UTF8.self)
-            showGuide(around: rect, valid: matches) { writeLine(line) }
+            try showGuide(around: rect, valid: matches) { writeLine(line) }
             exit(0)
         }
         var snapshot = try readScreen(source, window: window, target: request.target, visibleText: visibleText)

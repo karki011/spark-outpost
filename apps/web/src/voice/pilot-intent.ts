@@ -37,8 +37,12 @@ export function pilotIntent(
   previous?: string,
   busy = false,
 ) {
-  if (terminalRequest(pilotInstruction(text) ?? text))
-    return 'Pilot mode, ' + (directExport(text) ? text.trim() : 'Unsupported Terminal export');
+  const instruction = pilotInstruction(text) ?? text;
+  if (terminalRequest(instruction))
+    return (
+      'Pilot mode, ' +
+      (directExport(instruction) ? instruction.trim() : 'Unsupported Terminal export')
+    );
   if (text.length > 180) return text;
   if (!busy && quickCommand(text)?.startsWith('window:')) return 'Pilot mode, ' + text.trim();
   const explicit = pilotInstruction(text);
@@ -73,7 +77,7 @@ export function pilotIntent(
         words(chat.title).join(' ') ===
         task
           .toLowerCase()
-          .replace(/^open /, '')
+          .replace(/^open (?:the )?/, '')
           .replace(/[.!?]$/, ''),
     )
   )
@@ -83,7 +87,7 @@ export function pilotIntent(
 }
 
 export function directRequest(original: string, transcript: string) {
-  const direct = directAppCommand(original) ?? directExport(original);
+  const direct = directAppCommand(original) ?? directExport(pilotInstruction(original) ?? original);
   return (
     !!direct &&
     direct ===

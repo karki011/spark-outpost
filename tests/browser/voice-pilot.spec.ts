@@ -173,7 +173,14 @@ for (const intent of ['open_app', 'read_app', null])
           await expect(
             page.getByText('Check this request in Spark before trying again.'),
           ).toBeVisible();
-        expect(decisions).toEqual([{ optionId: 'confirm', scope: 'once', payloadHash: 'hash' }]);
+        expect(decisions).toEqual([
+          {
+            optionId: 'confirm',
+            scope: 'once',
+            payloadHash: 'hash',
+            note: 'Confirmed with Voice ID',
+          },
+        ]);
         expect(writes).toHaveLength(1);
         return;
       }
@@ -466,7 +473,7 @@ for (const text of ['Open Calculator.', 'Close this window.']) {
     await page.goto('/island');
     await setup;
     await expect(page.getByRole('region', { name: 'Spark Island' })).toBeVisible();
-    await emitVoice(page, { kind: 'wake', text, handsFree: false });
+    await emitVoice(page, { kind: 'wake', text, verifiedAddressed: true, handsFree: false });
     await expect
       .poll(async () => (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch'))
       .toHaveLength(1);

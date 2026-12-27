@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { approvalsApi } from '../api/approvals.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { challengeFor, challengeMs, confirms, type VoiceCard } from '../voice/pilot-approval.ts';
-import { useSpeechEvents } from '../voice/speech-bridge.ts';
+import { VOICE_APPROVAL_NOTE } from '@spark-outpost/contracts';
+import { desktopSpeech, useSpeechEvents } from '../voice/speech-bridge.ts';
 
 export function PilotVoiceApproval({
   card,
@@ -15,28 +16,49 @@ export function PilotVoiceApproval({
   const client = useQueryClient();
   const root = useRef<HTMLDivElement>(null);
   const [challenge, setChallenge] = useState<ReturnType<typeof challengeFor> | null>(null);
+  const key = JSON.stringify([card.id, card.runId, card.decision.payloadHash, card.app, card.read]);
+  const armButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const restore = useRef(false);
   const armed = useRef(false);
   const decision = useMutation({
-    mutationFn: () => approvalsApi.decide(card.id, card.decision),
+    mutationFn: async () => {
+      if ((await desktopSpeech()?.pilotChallenge?.({ key })) !== true)
+        throw new Error('Voice approval expired');
+      return approvalsApi.decide(card.id, { ...card.decision, note: VOICE_APPROVAL_NOTE });
+    },
     retry: false,
     networkMode: 'always',
     onSettled: () => {
       void invalidateChatDetail(client, conversationId);
     },
   });
-  function clear() {
+  const clear = useCallback(() => {
+    void desktopSpeech()
+      ?.pilotChallenge?.(null)
+      .catch(() => undefined);
+    armed.current = false;
+    setChallenge(null);
+  }, []);
+  function reset() {
     armed.current = false;
     setChallenge(null);
   }
   useEffect(() => {
-    if (!challenge) return;
+    if (!challenge) {
+      if (restore.current) armButton.current?.focus();
+      restore.current = false;
+      return;
+    }
+    restore.current = true;
+    cancelButton.current?.focus();
     const timer = window.setTimeout(clear, challengeMs);
     document.addEventListener('visibilitychange', clear);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', clear);
     };
-  }, [challenge]);
+  }, [challenge, clear]);
   useSpeechEvents((event) => {
     if (!armed.current || !challenge) return;
     if (
@@ -46,13 +68,14 @@ export function PilotVoiceApproval({
     )
       return clear();
     if (event.kind !== 'wake') return;
-    clear();
+    reset();
     if (
       !document.hidden &&
       root.current?.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
       confirms(challenge, event, performance.now())
     )
       decision.mutate();
+    else clear();
   });
   return (
     <div className="isl-screen-actions" ref={root}>
@@ -62,11 +85,13 @@ export function PilotVoiceApproval({
         <span role="status">Checking approval…</span>
       ) : challenge ? (
         <>
-          <span>Say within 20 seconds</span>
-          <strong>
-            Hey {card.name}, <span data-testid="pilot-phrase">{challenge.phrase}</span>
-          </strong>
-          <button type="button" className="isl-btn" onClick={clear}>
+          <span role="status">
+            Say within 20 seconds
+            <strong>
+              Hey {card.name}, <span data-testid="pilot-phrase">{challenge.phrase}</span>
+            </strong>
+          </span>
+          <button ref={cancelButton} type="button" className="isl-btn" onClick={clear}>
             Cancel voice approval
           </button>
         </>
@@ -74,8 +99,11 @@ export function PilotVoiceApproval({
         <button
           type="button"
           className="isl-btn"
+          ref={armButton}
           onClick={() => {
-            setChallenge(challengeFor(card));
+            const next = challengeFor(card);
+            void desktopSpeech()?.pilotChallenge?.({ key, phrase: next.phrase }).catch(clear);
+            setChallenge(next);
             armed.current = true;
           }}
         >

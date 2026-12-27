@@ -1,4 +1,5 @@
 import {
+  VOICE_APPROVAL_NOTE,
   PILOT_READY_MS,
   pilotTaskApp,
   pilotReadApp,
@@ -60,8 +61,8 @@ export async function pilotSession(
         AND a.payload->'sparkAction'->>'action'='mac_use_app'
         AND lower(a.payload->'sparkAction'->>'bundleId')=lower($5))
       AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.run_id=r.id AND
-        (a.status<>'allowed' OR a.decided_by IS DISTINCT FROM 'user' OR a.answered_device_id IS NOT NULL))`,
-    [request.followUp, conversationId, provider, app, pilotBundleId(app)],
+        (a.status<>'allowed' OR a.decided_by IS DISTINCT FROM 'user' OR a.note=$6 OR a.answered_device_id IS NOT NULL))`,
+    [request.followUp, conversationId, provider, app, pilotBundleId(app), VOICE_APPROVAL_NOTE],
   );
   const until = rows[0]?.until_ms;
   const now = Date.now();

@@ -10,47 +10,35 @@ About 2 minutes.
 
 ## Turn it on
 
-1. Open **Settings → Mac control**.
-2. Enable **Let agents control other Mac apps**.
-3. Choose **Ask macOS** or **Open Accessibility settings**. Enable **Spark Outpost**.
-4. Check for **Allowed**.
-
-Your provider receives approved content. Paired devices cannot start Mac control.
+1. In **Settings → Mac control**, enable **Let agents control other Mac apps**.
+2. Choose **Ask macOS** or **Open Accessibility settings**.
+3. Enable Spark Outpost and check for **Allowed**. Review Screen Recording and Full Disk Access separately.
 
 ## Approve chat actions
 
-First use, sends, deletes, submissions, publishing and Enter always ask. Other presses follow [agent mode](agent-mode.md). Answer on Mac or by passkey on an [allowed device](answer-remotely.md).
+First use, sends, deletes, submissions, publishing and Enter ask. Other presses follow [agent mode](agent-mode.md). Answer locally or by passkey on an [allowed device](answer-remotely.md). Providers receive approved content.
 
-Spark blocks agent control of external browsers, System Settings, password managers and Spark itself. It refuses purchases, transfers and account creation.
+Using your Mac pauses control until **Resume** or your next message. Locking blocks control. Stop with **⌃⌥⌘.**
 
 ## Use Pilot
 
-Try [Voice](voice.md) with “Open Calculator”. For reads, choose **Start Pilot**.
+Use your [push-to-talk shortcut](voice.md) or address Spark with Voice ID.
 
-With screen awareness, ask “Where is the Zoom In button?” Choose **Point to**. Say “click it” and confirm in Scout.
+- “Open Calculator.”
+- “Export demo color equals blue” starts Terminal with `DEMO_COLOR=blue`. Use non-secret values.
+- Hide, zoom, enter full screen or move a window to the top or bottom.
+- “Close this window” closes all its tabs. “Close this tab” preserves the last tab. Handle save prompts yourself.
 
-Press Ask and say “Export demo color equals blue” to start Terminal with `DEMO_COLOR=blue`. Use only simple, non-secret values. Hands-free exports require an addressed Voice ID match.
+With screen awareness, ask “Where is the Zoom In button?” Choose **Point to**, say “click it” and confirm.
 
-With **Listen for Spark**, choose **Use Voice ID** on eligible opens and reads. Say the displayed phrase and code within 20 seconds. Recordings can fool Voice ID.
+Choose **Start Pilot** for reads. Approve each app. Presses ask again except Clock tabs and Preview zoom. Check the empty editor before **Type draft**. Drafts may autosave.
 
-- Approve each app locally. Check the empty editor and text before **Type draft**. It may autosave.
-- **Keep Pilot ready** allows same-app questions for 90 seconds from Start. Each read asks again.
-- **Stop Pilot** cancels without undoing actions.
+**Keep Pilot ready** allows same-app questions for 90 seconds from Start. Each read asks. **Use Voice ID** approves one open or read with the displayed phrase within 20 seconds. Recordings can fool it. **Stop Pilot** cannot undo actions.
 
-## Search YouTube by voice
+## Browse
 
-“Hey Spark, in Chrome search YouTube for calculus.” Safari works too.
+Approve opens, reads, clicks and scrolling. Temporary tabs share Work sign-ins.
 
-Confirm **Search YouTube**. Browsers may save searches.
-
-Within 90 seconds say “Hey Spark, play the second one”. Confirm **Play video**.
-
-## Close tabs and windows
-
-“Hey Spark, close this tab” closes immediately. Last tabs stay open. “Close this window” closes the focused window, including its tabs. You handle save prompts.
-
-## Take over
-
-Locking blocks control. Stop with **⌃⌥⌘.** or choose **Resume** after taking over.
+Confirm YouTube searches in Chrome or Safari. Say “play the second one” hands-free within eight seconds or address Spark within 90 seconds. Confirm **Play video**.
 
 **Next:** [Answer an approval card](answer-approvals.md)

@@ -10,6 +10,7 @@ import {
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
 import { desktopSpeech, useSpeechEvents, useSpeechStatus } from '../voice/speech-bridge.ts';
+import { useSpeechSeeds } from '../voice/speech-seed.tsx';
 import './screen-card.css';
 
 const errors: Record<string, string> = {
@@ -34,6 +35,7 @@ export function ScreenCard({
 }) {
   const [id] = useState(() => crypto.randomUUID());
   const label = guideTarget(question);
+  const { guideListen } = useSpeechSeeds();
   const [front, setFront] = useState<ScreenResult>();
   const [result, setResult] = useState<ScreenResult>({});
   const [confirming, setConfirming] = useState(false);
@@ -55,8 +57,9 @@ export function ScreenCard({
     }
     if (
       label &&
-      event.kind === 'wake' &&
-      !event.meetingId &&
+      ((event.kind === 'wake' && !event.meetingId) ||
+        (event.kind === 'final' && event.id === guideListen)) &&
+      result.target &&
       guideFollowUp(event.text) &&
       result.pointed &&
       !busy

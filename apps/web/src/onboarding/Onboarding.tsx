@@ -138,9 +138,12 @@ export function Onboarding({ onFinished }: OnboardingProps) {
       return;
     }
     if (voiceStatus?.mic === 'denied') void speech.openSettings('microphone');
-    if (!voiceStarted.current && !voiceStatus?.settings.enabled) {
+    if (
+      !voiceStarted.current &&
+      (!voiceStatus?.settings.enabled || voiceStatus.mic === 'not_determined')
+    ) {
       void speech.turnOn();
-      voiceStarted.current = true;
+      voiceStarted.current = !voiceStatus?.settings.enabled;
     }
   }
 

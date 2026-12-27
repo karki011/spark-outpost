@@ -130,6 +130,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
         },
         speech: {
           pilotPreview: async () => ({ browser: 'Chrome', query: 'ocean waves' }),
+          pilotChallenge: async () => true,
           pilotSearch: async (content: string | null) => {
             if (content === null) return record('dismissSearch');
             record('pilotSearch', content);
