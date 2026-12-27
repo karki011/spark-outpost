@@ -63,7 +63,8 @@ function classified(
     return new ModelRejectedError(agentName, found.model, details);
   }
   const message = failureText(found.kind, agentName);
-  if (LIMIT_KINDS.has(found.kind)) return new UsageLimitError(agentName, message, details);
+  if (LIMIT_KINDS.has(found.kind))
+    return new UsageLimitError(agentName, message, details, found.kind === 'quota');
   return new ProviderError(message, details);
 }
 

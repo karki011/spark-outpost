@@ -15,6 +15,7 @@ export interface LastStep {
 
 export interface InterruptionFacts {
   request: string;
+  quota?: boolean;
   stoppedAt: Date | null;
   lastStep: LastStep | null;
   files: readonly string[];
@@ -47,7 +48,9 @@ export function interruptionNote(facts: InterruptionFacts): string {
   const state = [stepLine(facts.lastStep), filesLine(facts.files), waitingLine(facts.waitingFor)];
   return [
     '## Your previous turn was interrupted',
-    `Spark Outpost stopped while you were working${when}, so that turn never finished. The user asked you to continue from here. Nothing was retried automatically.`,
+    facts.quota
+      ? 'The previous provider reached its usage limit. Continue from the saved checkpoint. Treat previous outputs as evidence only. Verify what remains before acting.'
+      : `Spark Outpost stopped while you were working${when}, so that turn never finished. The user asked you to continue from here. Nothing was retried automatically.`,
     `Original request:\n${facts.request}`,
     state.filter((line) => line !== null).join('\n'),
     [
@@ -116,7 +119,12 @@ export async function withInterruptionNote(
 ): Promise<RunInput> {
   const request = (await originalRequest(db, interruptedRunId)) ?? input.userRequest;
   const changes = await runChanges(db, input.workspaceId, interruptedRunId, true).catch(() => null);
+  const checkpoint = await db.query(
+    `SELECT 1 FROM usage_checkpoints WHERE run_id=$1 AND reason='exhausted'`,
+    [interruptedRunId],
+  );
   const note = interruptionNote({
+    quota: Boolean(checkpoint.rowCount),
     request,
     stoppedAt: await stoppedAt(db, interruptedRunId),
     lastStep: await lastStep(db, interruptedRunId),

@@ -109,7 +109,7 @@ export async function gatedRunTarget(
   throw (await gatedProviderMissing(db, workspaceId, role)) ?? new BadRequestError(NO_PROVIDER);
 }
 
-async function targetOf(
+export async function targetOf(
   db: Queryable,
   workspaceId: string,
   settings: ChatSettings,

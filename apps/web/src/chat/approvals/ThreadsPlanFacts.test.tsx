@@ -236,3 +236,49 @@ describe('the threads plan card', () => {
     expect(mount(started('level', 'failed'))).not.toBeNull();
   });
 });
+
+it('shows directional consent and only current five-hour readings for this plan', async () => {
+  const reading = {
+    window: 'five_hour' as const,
+    usedPercent: 42,
+    limited: false,
+    observedAt: new Date().toISOString(),
+    resetsAt: new Date(Date.now() + 3600000).toISOString(),
+  };
+  vi.spyOn(api, 'getPlanUsage').mockResolvedValue({
+    plans: [
+      { provider: 'claude', windows: [reading], extraUsage: null },
+      {
+        provider: 'codex',
+        windows: [{ ...reading, resetsAt: new Date(0).toISOString() }],
+        extraUsage: null,
+      },
+      { provider: 'zai', windows: [reading], extraUsage: null },
+    ],
+  });
+  mount({
+    ...approval,
+    options: [
+      ...approval.options,
+      { optionId: 'remember-thread-providers', name: 'Always allow', kind: 'allow_always' },
+    ],
+    payload: {
+      ...approval.payload,
+      sparkAction: {
+        ...action,
+        leadProvider: 'claude',
+        pieces: [
+          piece(API_PIECE, 'Payments API', {
+            provider: 'codex',
+            agentName: 'Codex',
+            sameAsParent: false,
+          }),
+        ],
+      },
+    },
+  });
+  expect(await screen.findByText('Claude → Codex')).toBeTruthy();
+  expect(await screen.findByText(/Claude · 5h · 42% used/)).toBeTruthy();
+  expect(screen.getAllByText(/5h/)).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Always allow' })).toBeTruthy();
+});

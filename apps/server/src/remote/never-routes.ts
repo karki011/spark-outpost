@@ -1,4 +1,6 @@
 export const NEVER_ROUTES = `
+GET /api/runs/:id/usage-handoff
+POST /api/runs/:id/usage-handoff
 POST /api/approvals/:id/restore
 GET /api/conversations/:id/pull-requests/:watchId/files
 GET /api/analytics/memory-impact

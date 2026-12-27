@@ -35,6 +35,7 @@ export const NEW_PROFILE = {
   weekRecapTime: '15:00',
   macControl: false,
   codeMode: true,
+  chatDelegation: true,
   acpV2: process.env.SPARK_ACP_V2 === '1',
   collapseFinishedTurns: true,
   suggestAsYouType: true,

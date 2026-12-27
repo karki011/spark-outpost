@@ -35,6 +35,8 @@ import { isTerminalRun } from '../persistence/native-terminal-turns.ts';
 import { loadOrchestration } from '../persistence/orchestrations.ts';
 import { advisorUsageSummary } from '../persistence/advice.ts';
 import { EMPTY_USAGE_SUMMARY, usageSummary } from '../persistence/usage.ts';
+import { handoff, handoffState } from '../usage/handoff.ts';
+import { handoffActionSchema } from '@spark-outpost/contracts';
 import { planUsage } from '../usage/plan-limits.ts';
 import { assistantConversationId } from '../companion/assistant-settings.ts';
 import { categoryUsage } from '../persistence/category-usage.ts';
@@ -177,6 +179,15 @@ export function apiRoutes(deps: RouteDeps): Router {
   router.get('/usage/plan-limits', async (_req, res) => {
     const list: PlanUsageList = { plans: await planUsage(db, workspaceId) };
     res.json(list);
+  });
+
+  router.get('/runs/:id/usage-handoff', async (req, res) => {
+    res.json(await handoffState(db, workspaceId, paramId(req)));
+  });
+  router.post('/runs/:id/usage-handoff', async (req, res) => {
+    const { action } = parseBody(z.object({ action: handoffActionSchema }), req);
+    await handoff(db, workspaceId, paramId(req), action);
+    res.json({ ok: true });
   });
 
   router.get('/runs/active', async (_req, res) => {

@@ -3,6 +3,8 @@ import type {
   StartThreadsAction,
   StopThreadAction,
 } from '@spark-outpost/contracts';
+import { providerConsent } from '../../persistence/provider-delegation.ts';
+import { delegationPairs } from '@spark-outpost/contracts';
 import { insertFinishedRunEntries } from '../../persistence/audit-log.ts';
 import { NOT_THIS_CHATS_THREAD, startedMessage, type StartedBy } from '../../threads/start.ts';
 import { startThreadsWithSuggestions } from '../../threads/suggestions.ts';
@@ -20,6 +22,16 @@ export async function performStartThreads(
   startedBy: StartedBy,
   approvalId: string | null,
 ): Promise<Performed> {
+  const disabled = await deps.db.query(
+    'SELECT 1 FROM profiles WHERE workspace_id=$1 AND NOT chat_delegation',
+    [scope.workspaceId],
+  );
+  if (disabled.rowCount) throw new Error('Agent delegation is off in Chat settings.');
+  if (
+    startedBy === 'agent' &&
+    !(await providerConsent(deps.db, scope.workspaceId, delegationPairs(action)))
+  )
+    throw new Error('Cross-provider permission changed. Propose the threads again.');
   const started = await startThreadsWithSuggestions(
     { db: deps.db, workspaceId: scope.workspaceId },
     { action, approvalId, runId: scope.runId, startedBy },

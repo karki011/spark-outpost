@@ -1,3 +1,4 @@
+import { clockText } from './status/status-text.ts';
 import type { ConversationDetail, Message, Run } from '@spark-outpost/contracts';
 
 export interface Turn {
@@ -77,4 +78,10 @@ export function soloChild(run: Run, detail: ConversationDetail) {
     ? (detail.runs.find((candidate) => candidate.id === member.runId) ?? null)
     : null;
   return { member, child };
+}
+
+export function metaLine(run: Run, model: string | null): string | null {
+  const seconds = runSeconds(run);
+  const parts = [model, seconds === null ? null : clockText(seconds * 1000)].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

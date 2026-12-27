@@ -102,3 +102,9 @@
   color: var(--accent-text);
   font-weight: 600;
 }
+
+.sac:has(.sac-providers) .scplan-list {
+  max-height: clamp(145px, 19dvh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

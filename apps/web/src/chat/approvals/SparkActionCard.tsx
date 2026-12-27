@@ -1,9 +1,13 @@
 import './spark-action-card.css';
 import { DatabaseWriteFacts } from './DatabaseWriteFacts.tsx';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { setupKey } from '../../api/setup.ts';
+import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { ThreadProviders } from './ThreadProviders.tsx';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ARTIFACT_KIND_LABELS,
+  REMEMBER_PROVIDERS,
   conditionLabels,
   editableFields,
   holdsToConfirm,
@@ -354,6 +358,8 @@ export function SparkActionCard({
   const question = fromAssistant ? `${speaker} wants to:` : sparkActionQuestion(action);
   const [draft, setDraft] = useState(() => draftOf(action));
   const plan = useThreadsPlanDraft();
+  const client = useQueryClient();
+  const { remote } = useRemoteClient();
   const place = useCardPlace(approval);
   const decide = useMutation({
     mutationFn: async (optionId: string) => {
@@ -371,7 +377,10 @@ export function SparkActionCard({
         ...(Object.keys(edits).length > 0 ? { edits } : {}),
       });
     },
-    onSuccess: onDecided,
+    onSuccess: (value, id) => {
+      if (id === REMEMBER_PROVIDERS) void client.invalidateQueries({ queryKey: setupKey });
+      onDecided(value);
+    },
   });
   const confirmRef = useRef<HTMLButtonElement>(null);
   const callerSees = serviceNowAsksAlways(action);
@@ -386,7 +395,9 @@ export function SparkActionCard({
   const secretFiles = approval.payload.secretSend;
   const holdOption = holdsToConfirm(approval.payload) ? approval.options.find(isAllow) : undefined;
   const blankTitle = editableFields(action.action).includes('title') && !draft.title.trim();
-  const shown = approval.options.filter((option) => option !== holdOption);
+  const shown = approval.options.filter(
+    (option) => option !== holdOption && !(remote && option.optionId === REMEMBER_PROVIDERS),
+  );
   const primary = shown.find(isAllow);
   const toneOf = (option: ApprovalOption) =>
     option === primary ? 'soft' : isAllow(option) ? 'line' : 'ghost';
@@ -405,7 +416,7 @@ export function SparkActionCard({
   ));
   if (action.action === 'start_threads') {
     answerButtons.splice(
-      primary ? 1 : 0,
+      shown.filter(isAllow).length,
       0,
       <Button
         key="edit"
@@ -437,7 +448,10 @@ export function SparkActionCard({
       </div>
       <Facts action={action} />
       {action.action === 'start_threads' && (
-        <ThreadsPlanFacts action={action} plan={plan} disabled={decide.isPending} />
+        <>
+          <ThreadProviders action={action} options={shown} />
+          <ThreadsPlanFacts action={action} plan={plan} disabled={decide.isPending} />
+        </>
       )}
       {action.action === 'pr_follow_up' && (
         <PrFollowUpFacts

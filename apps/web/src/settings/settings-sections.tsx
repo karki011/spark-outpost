@@ -46,7 +46,7 @@ import { CLEAR_HISTORY_LABEL } from './BrowserHistorySetting.tsx';
 import { ARCHIVE_LABEL } from './BrowserArchiveSetting.tsx';
 import { LINKS_IN_LABEL } from './BrowserLinksSetting.tsx';
 import { SEARCH_ENGINE_LABEL } from './BrowserSearchSetting.tsx';
-import { ChatsSection } from './ChatsSection.tsx';
+import { ChatsSection, DELEGATION_LABEL, PAIRINGS_LABEL } from './ChatsSection.tsx';
 import { CHECK_THREADS_LABEL, THREAD_REVIEWER_LABEL } from './CheckThreadsSetting.tsx';
 import { REPOS_FOLDERS_LABEL } from './ReposFoldersSetting.tsx';
 import { COMPANION_LABEL } from './CompanionSetting.tsx';
@@ -213,6 +213,8 @@ export const SETTINGS_SECTIONS = [
       WIDE_WINDOW_LABEL,
       COLLAPSE_TURNS_LABEL,
       ARCHIVE_INACTIVE_LABEL,
+      DELEGATION_LABEL,
+      PAIRINGS_LABEL,
       CHECK_THREADS_LABEL,
       THREAD_REVIEWER_LABEL,
       CODE_MODE_LABEL,

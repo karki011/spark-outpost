@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { reportCheckSchema } from './thread-checks.ts';
+import { delegationTierSchema } from './delegation-tiers.ts';
 import { chatRefSchema } from './chat-ref.ts';
 import { involvementLevelSchema } from './involvement-levels.ts';
 import { prChecksSchema } from './pr-follow-up.ts';
@@ -21,6 +22,7 @@ export const threadPieceSchema = z.object({
   project: pieceChoice.optional(),
   agent: pieceChoice.optional(),
   model: pieceChoice.optional(),
+  tier: delegationTierSchema.optional(),
   effort: pieceChoice.optional(),
   mode: pieceChoice.optional(),
   autonomy: involvementLevelSchema.optional(),

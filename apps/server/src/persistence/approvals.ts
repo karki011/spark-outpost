@@ -22,6 +22,7 @@ import {
   type SparkRuleAnswer,
 } from '@spark-outpost/contracts';
 import { withTransaction, type Db, type Queryable } from './db.ts';
+import { rememberDelegation, rememberedPairs } from './provider-delegation.ts';
 import { newId } from './ids.ts';
 
 export interface ApprovalRow {
@@ -377,17 +378,24 @@ export async function decideApproval(
     const approval = toApproval(rows[0]);
     const option = validateDecision(approval, decision);
     const content = answerContent(approval, decision);
+    const pairs = rememberedPairs(approval, option);
     const settled = await settlePending(client, id, {
       status: option.kind.startsWith('allow') ? 'allowed' : 'denied',
       decidedBy: 'user',
       optionId: option.optionId,
-      scope: scopeFor(option, decision.scope),
+      scope: pairs ? 'once' : scopeFor(option, decision.scope),
       note: decision.note?.trim() || null,
       edits: decision.edits ?? null,
       answerContent: content,
       answeredDevice,
     });
     if (!settled) throw new ApprovalConflictError('This approval was already answered.');
+    if (pairs) {
+      if (!pairs.length || answeredDevice)
+        throw new ApprovalInputError('Choose Always allow on this computer.');
+      const saved = await rememberDelegation(client, workspaceId, pairs);
+      if (!saved) throw new ApprovalInputError('Agent delegation is off.');
+    }
     if (decision.scope === 'project') {
       await addToAllowlist(client, approval.runId, approval.payload.command!.trim());
     }

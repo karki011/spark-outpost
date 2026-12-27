@@ -1,0 +1,31 @@
+.usage-handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-block: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.usage-handoff :is(span, strong, details[open]) {
+  flex-basis: 100%;
+}
+.usage-handoff :is(span, summary) {
+  color: var(--muted);
+}
+.handoff-alternatives summary {
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.usage-handoff summary {
+  cursor: pointer;
+}
+.handoff-pref .btn {
+  color: var(--muted);
+  border-color: transparent;
+  font-size: 12px;
+}

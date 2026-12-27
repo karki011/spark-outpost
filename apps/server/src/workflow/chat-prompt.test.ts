@@ -95,7 +95,11 @@ describe('chatPrompt', () => {
   });
 
   it('gives the one split rule only when spark_threads is offered', () => {
-    const prompt = build({ threadsTool: true });
+    const prompt = build({ threadsTool: true, threadProviders: ['claude', 'codex'] });
+    expect(prompt).toContain('Connected thread providers: claude, codex');
+    expect(build({ threadsTool: true, threadProviders: ['claude'] })).not.toContain(
+      'Connected thread providers',
+    );
     expect(prompt).toContain(text.SPLIT_THREADS_TOOL);
     expect(prompt).toContain('Do small edits in this chat');
     expect(prompt).toContain('one at a time across turns');
@@ -358,6 +362,14 @@ describe('chatPrompt', () => {
     expect(prompt).toContain('Add no new code comments, since comments go stale');
     expect(prompt).toContain('update it or delete it');
     expect(prompt).toContain('what was skipped or not checked and any risk the user must know');
+  });
+
+  it('omits both thread and native worker guidance when delegation is disabled', () => {
+    const solo = build({ chatDelegation: false, threadsTool: true, movesToCamp: true });
+    expect(solo).toContain('Work alone.');
+    expect(solo).not.toContain('spark_threads');
+    expect(solo).not.toContain('delegate independent slices');
+    expect(solo).toContain('Never weaken an assertion');
   });
 
   it('keeps projectless chats on the in-session delegation path', () => {

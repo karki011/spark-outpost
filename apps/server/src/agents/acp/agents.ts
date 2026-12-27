@@ -328,7 +328,10 @@ export function codexConfig(
   gitWrites: Record<string, string> = {},
 ): object {
   return {
-    features: codexFeatures(browsing),
+    features: {
+      ...codexFeatures(browsing),
+      ...(repo?.solo ? { multi_agent: false, multi_agent_v2: false } : {}),
+    },
     ...(profiles
       ? {
           default_permissions: CODEX_READ_ONLY_MODE,

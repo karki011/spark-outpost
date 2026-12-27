@@ -6,6 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   SPARK_ACTION_OPTION,
+  REMEMBER_PROVIDERS,
   threadActionLabels,
   threadActionQuestion,
   type PlannedThread,
@@ -64,7 +65,30 @@ function planned(project: PlannedThread['project']): PlannedThread[] {
   return [api, totals, ui, tests];
 }
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
+  const mixed = info.title.startsWith('Cross-provider');
+  if (mixed)
+    await page.route('**/usage/plan-limits', (route) =>
+      route.fulfill({
+        json: {
+          plans: [
+            {
+              provider: 'claude',
+              windows: [
+                {
+                  window: 'five_hour',
+                  usedPercent: 42,
+                  limited: false,
+                  observedAt: new Date().toISOString(),
+                  resetsAt: new Date(Date.now() + 7200000).toISOString(),
+                },
+              ],
+              extraUsage: null,
+            },
+          ],
+        },
+      }),
+    );
   test.slow();
   await resetWithAgents();
   await page.setViewportSize({ width: 1400, height: 950 });
@@ -76,7 +100,10 @@ test.beforeEach(async ({ page }) => {
   const { id: projectId } = (await created.json()) as { id: string };
   parentId = randomUUID();
   pieces = planned({ id: projectId, name: PROJECT });
+  if (mixed)
+    Object.assign(pieces[1]!, { provider: 'codex', agentName: 'Codex', model: 'gpt-6-luna' });
   const action: StartThreadsAction = {
+    ...(mixed ? { leadProvider: 'claude' as const } : {}),
     action: 'start_threads',
     parent: { id: parentId, title: PARENT },
     pieces,
@@ -98,9 +125,18 @@ test.beforeEach(async ({ page }) => {
         options: [
           {
             optionId: SPARK_ACTION_OPTION.confirm,
-            name: threadActionLabels.start_threads.confirm,
+            name: mixed ? 'Allow once' : threadActionLabels.start_threads.confirm,
             kind: 'allow_once',
           },
+          ...(mixed
+            ? [
+                {
+                  optionId: REMEMBER_PROVIDERS,
+                  name: 'Always allow',
+                  kind: 'allow_always' as const,
+                },
+              ]
+            : []),
           { optionId: SPARK_ACTION_OPTION.decline, name: 'Discard', kind: 'reject_once' },
         ],
       },
@@ -229,4 +265,28 @@ test('Discard sends no edits and starts nothing', async ({ page }) => {
   await expect(card(page).getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
   const response = await page.request.get(`/api/conversations/${parentId}/threads`);
   expect(((await response.json()) as { threads: unknown[] }).threads).toEqual([]);
+});
+
+test('Cross-provider approval shows the pair and reported usage at both widths', async ({
+  page,
+}) => {
+  const plan = card(page);
+  await expect(plan.getByText('Claude → Codex')).toBeVisible();
+  await expect(plan.getByText(/5h · 42% used/)).toBeVisible();
+  for (const width of [1400, 390]) {
+    await page.setViewportSize({ width, height: 950 });
+    await expect(plan.getByRole('button', { name: 'Always allow' })).toBeVisible();
+    await expect(plan.getByRole('button', { name: 'Allow once' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(plan.getByRole('button', { name: 'Allow once' })).toBeInViewport({ ratio: 1 });
+    expect(await plan.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(
+      1,
+    );
+    await expect(plan).toBeInViewport({ ratio: 1 });
+    if (process.env.CONSENT_SHOTS)
+      await plan.screenshot({
+        path: path.join(process.env.CONSENT_SHOTS, 'consent-' + width + '.png'),
+        animations: 'disabled',
+      });
+  }
 });

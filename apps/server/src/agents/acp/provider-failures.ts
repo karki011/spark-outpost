@@ -1,7 +1,13 @@
 import { objectFields } from './object-fields.ts';
 
 export type FailureKind =
-  'model_unsupported' | 'quota' | 'rate_limited' | 'auth' | 'context_too_long' | 'overloaded';
+  | 'model_unsupported'
+  | 'quota'
+  | 'billing'
+  | 'rate_limited'
+  | 'auth'
+  | 'context_too_long'
+  | 'overloaded';
 
 export interface FailureSignal {
   text: string;
@@ -64,8 +70,12 @@ const ZAI_UNKNOWN_MODEL = '1211';
 const ZAI_NO_BALANCE = '1113';
 const ZAI_RATE_LIMITS = new Set(['1302', '1305']);
 
-const QUOTA_TEXT =
-  /usage limit|hit your (?:[\w.-]+ )?limit|insufficient_quota|exceeded your current quota|credit balance is too low|billing_error/i;
+const QUOTA_TEXT = [
+  /usage[_ -]limit[_ -](?:reached|exceeded|exhausted)|insufficient_quota/i,
+  /(?:reached|exceeded|hit) (?:your |the |a )?(?:usage|plan|weekly|daily|monthly) limit/i,
+  /hit your (?!(?:rate|context|retry) )(?:[\w.-]+ )?limit[ .·]+resets/i,
+  /no available quota|quota (?:exceeded|exhausted)|exceeded your current quota|credit balance is too low/i,
+];
 const RATE_LIMIT_TEXT = /\b429\b|rate[\s_-]?limit|too many requests/i;
 const AUTH_TEXT =
   /\b401\b|authentication_error|invalid_api_key|token[_ ]expired|token has expired|access token could not be refreshed|unauthorized/i;
@@ -100,14 +110,18 @@ function otherKind(signal: FailureSignal, body: ErrorBody | null): FailureKind |
   const code = body?.code ?? null;
   const described = `${body?.type ?? ''} ${code ?? ''} ${body?.message ?? signal.text}`;
   if (
-    errorKind === 'billing_error' ||
-    errorKind === 'account_on_hold' ||
     code === ZAI_NO_BALANCE ||
     zaiPlanQuota(code) ||
-    QUOTA_TEXT.test(described)
+    QUOTA_TEXT.some((pattern) => pattern.test(described))
   ) {
     return 'quota';
   }
+  if (
+    errorKind === 'billing_error' ||
+    errorKind === 'account_on_hold' ||
+    /billing_error/i.test(described)
+  )
+    return 'billing';
   if (
     status === 429 ||
     category === 'rate_limited' ||
@@ -117,7 +131,6 @@ function otherKind(signal: FailureSignal, body: ErrorBody | null): FailureKind |
   ) {
     return 'rate_limited';
   }
-  if (category === 'limit') return 'quota';
   if (CONTEXT_TEXT.test(described)) return 'context_too_long';
   if (
     status === 401 ||
@@ -145,6 +158,8 @@ export function failureText(kind: Exclude<FailureKind, 'model_unsupported'>, age
   switch (kind) {
     case 'quota':
       return `${agent} has reached this account's usage limit. Wait for it to reset or check your plan, then try again.`;
+    case 'billing':
+      return `${agent} reported a billing issue. Check your account before trying again.`;
     case 'rate_limited':
       return `${agent} is rate limited. Try again in a minute.`;
     case 'auth':

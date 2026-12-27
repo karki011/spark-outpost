@@ -4,6 +4,7 @@ import {
   defaultModeFor,
   modeKind,
   modePosture,
+  type DelegationSlot,
   type InvolvementLevel,
   type ModePosture,
   type PlannedThread,
@@ -23,6 +24,7 @@ export interface PlanProject {
 }
 
 export interface PlanAgent {
+  tiers?: readonly DelegationSlot[];
   id: ProviderId;
   name: string;
   models: readonly { id: string; label: string; description?: string }[];
@@ -169,7 +171,10 @@ function offeredAs(agent: PlanAgent, wanted: string): PlanAgent['models'][number
 }
 
 function modelOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string | null {
-  const wanted = piece.model;
+  const wanted =
+    piece.model === undefined && piece.tier
+      ? agent.tiers?.find((slot) => slot.tier === piece.tier)?.model?.id
+      : piece.model;
   if (wanted === undefined) return agent.id === parent.provider ? parent.model : null;
   if (wanted === null) return null;
   if (agent.models.length === 0) return wanted;
@@ -228,7 +233,12 @@ function modeOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string 
 }
 
 function inheritsAll(piece: PlanPiece): boolean {
-  return piece.agent === undefined && piece.model === undefined && piece.effort === undefined;
+  return (
+    piece.tier === undefined &&
+    piece.agent === undefined &&
+    piece.model === undefined &&
+    piece.effort === undefined
+  );
 }
 
 function planned(facts: PlanFacts, pieces: readonly PlanPiece[]): PlannedThread[] {

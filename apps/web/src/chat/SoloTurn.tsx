@@ -48,6 +48,7 @@ import { shownSteps, streamLeads, viewSteps } from './run-projection.ts';
 import { ErrorLine, ModelSwitchNote } from './ModelSwitchNote.tsx';
 import { retryableMessage } from './retry-turn.ts';
 import { providerName, runAgentName } from './provider-name.ts';
+import { UsageHandoff } from './UsageHandoff.tsx';
 import { LimitSwitch } from './LimitSwitch.tsx';
 import { awaitsReply } from './prompt-wait.ts';
 import { useLiveReport, useOutputAt } from './status/status-context.ts';
@@ -64,8 +65,8 @@ import { turnCards, type TurnCard } from './turn/turn-cards.ts';
 import { SubagentsLine } from './subagents/SubagentsLine.tsx';
 import { useShowAgents } from './subagents/agent-board.ts';
 import { shownSubagents } from './subagents/subagent-view.ts';
-import { runSeconds, soloChild } from './turns.ts';
-import { capitalized, clockText, hideSecrets, uncapitalized } from './status/status-text.ts';
+import { metaLine, runSeconds, soloChild } from './turns.ts';
+import { capitalized, hideSecrets, uncapitalized } from './status/status-text.ts';
 import { modelOf } from '../crew/chat-agent.ts';
 import { useEndedRunRefresh } from './ended-run-refresh.ts';
 import { useRunStream } from './use-run-stream.ts';
@@ -106,12 +107,6 @@ const NO_OPTIONS: readonly string[] = [];
 function useCollapseFinishedTurns(): boolean {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   return setup.data?.profile.collapseFinishedTurns ?? true;
-}
-
-function metaLine(run: Run, model: string | null): string | null {
-  const seconds = runSeconds(run);
-  const parts = [model, seconds === null ? null : clockText(seconds * 1000)].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 export function SoloTurn({
@@ -446,8 +441,10 @@ export function SoloTurn({
         }}
         retry={retryTurn ? { conversationId, content: retryTurn } : null}
       />
+      {isLatestTurn(detail, run.id) && <UsageHandoff run={run} chat={conversationId} />}
       {finished && run.status === 'failed' && isLatestTurn(detail, run.id) && (
         <LimitSwitch
+          compact
           conversationId={conversationId}
           provider={provider}
           chatProvider={detail.settings.provider}

@@ -18,6 +18,7 @@ export type LimitStatus = z.infer<typeof limitStatusSchema>;
 export const planWindowSchema = z.object({
   window: planWindowIdSchema,
   usedPercent: z.number().nonnegative(),
+  estimatedLimitAt: z.string().optional(),
   resetsAt: z.string(),
   limited: z.boolean(),
   observedAt: z.string(),
@@ -129,3 +130,16 @@ export function extraUsageText(extra: ExtraUsage, now: Date): string {
       : undefined;
   return [state, reason, reset].filter(Boolean).join(' · ');
 }
+
+export const HANDOFF_PERCENT = 90;
+export const HANDOFF_MINUTES = 20;
+export const handoffActionSchema = z.enum(['switch', 'automatic', 'wait', 'cancel', 'disable']);
+export type HandoffAction = z.infer<typeof handoffActionSchema>;
+export const handoffStateSchema = z.object({
+  reason: z.enum(['pace', 'near', 'exhausted']).nullable(),
+  backup: z.enum(['claude', 'codex']).nullable(),
+  automatic: z.enum(['claude', 'codex']).nullable(),
+  reset: z.string().nullable(),
+  waiting: z.boolean(),
+  steps: z.number(),
+});

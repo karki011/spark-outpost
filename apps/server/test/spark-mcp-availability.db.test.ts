@@ -163,6 +163,17 @@ describe('what a Spark tools session can use', () => {
        SELECT $1, project_id, 0 FROM conversation_projects WHERE conversation_id = $2`,
       [piece, parent],
     );
+    await t.db.query(
+      'INSERT INTO profiles(workspace_id,chat_delegation) VALUES($1,false) ON CONFLICT(workspace_id) DO UPDATE SET chat_delegation=false',
+      [t.workspaceId],
+    );
+    expect(await sparkAvailability(deps(), turn)).toMatchObject({
+      threads: false,
+      thread_stop: true,
+    });
+    await t.db.query('UPDATE profiles SET chat_delegation=true WHERE workspace_id=$1', [
+      t.workspaceId,
+    ]);
     const pieceTurn = { ...scopeOf(piece), runId: await turnIn(t, piece, 'running') };
     expect(await sparkAvailability(deps(), pieceTurn)).toMatchObject({
       threads: false,

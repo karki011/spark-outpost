@@ -7,7 +7,7 @@ import type { RunInput } from './run-input.ts';
 const readPreferences = vi.hoisted(() => vi.fn(async () => ({})));
 vi.mock('../persistence/setup.ts', () => ({ sparkPreferences: readPreferences }));
 vi.mock('../crew-flows/builder-chat.ts', () => ({ builderChatScope: async () => null }));
-const splits = vi.hoisted(() => vi.fn(async () => false));
+const splits = vi.hoisted(() => vi.fn(async (): Promise<string[] | null> => null));
 vi.mock('../threads/availability.ts', () => ({ splitsIntoThreads: splits }));
 const noCamp = vi.hoisted(() => vi.fn(async () => ({ offersMove: false, projectId: null })));
 vi.mock('../persistence/camp-moves.ts', () => ({ campPromptScope: noCamp }));
@@ -45,7 +45,7 @@ describe('chat delegation context', () => {
 
   it('gives the split guidance only to a chat that is offered spark_threads', async () => {
     expect((await chatPromptFacts(db, input)).threadsTool).toBe(false);
-    splits.mockResolvedValueOnce(true);
+    splits.mockResolvedValueOnce(['claude', 'codex']);
     expect((await chatPromptFacts(db, input)).threadsTool).toBe(true);
     expect(splits).toHaveBeenCalledWith(db, 'chat');
   });

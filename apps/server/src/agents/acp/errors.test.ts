@@ -30,6 +30,16 @@ describe('agent error messages', () => {
     );
   });
 
+  it.each([
+    'Retrying',
+    'billing_error',
+    'No usage limit configured',
+    'You hit your rate limit',
+    'Context window exceeded',
+  ])('does not hand off an ambiguous limit: %s', (title) => {
+    expect(failureError('Fake', { category: 'limit', title })).not.toMatchObject({ quota: true });
+  });
+
   it('marks the Claude adapter limit failures as usage limits', () => {
     const quota = failureError('Fake', {
       category: 'limit',
@@ -44,6 +54,8 @@ describe('agent error messages', () => {
       title: 'Claude is temporarily rate limited.',
     });
     expect(rate).toBeInstanceOf(UsageLimitError);
+    expect(rate).toMatchObject({ quota: false });
+    expect(quota).toMatchObject({ quota: true });
   });
 
   it('maps the session failure categories codex-acp sends', () => {

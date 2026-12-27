@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  HANDOFF_PERCENT,
   shortClock,
   extraUsageText,
   planWindowName,
@@ -12,7 +13,7 @@ import {
 import { api, queryKeys } from '../api/client.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 
-export const NEAR_LIMIT = 90;
+export const NEAR_LIMIT = HANDOFF_PERCENT;
 
 export interface ShownPlan {
   provider: PlanUsage['provider'];
@@ -39,13 +40,19 @@ export function mostUsed(plan: ShownPlan): number {
   return Math.max(0, ...plan.windows.map((window) => shownPercent(window.usedPercent)));
 }
 
+function estimateText(window: PlanWindow, now: Date) {
+  if (!window.estimatedLimitAt || now.getTime() - Date.parse(window.observedAt) > 600000) return '';
+  const minutes = Math.ceil((Date.parse(window.estimatedLimitAt) - now.getTime()) / 60000);
+  return minutes > 0 && minutes <= 60 ? ' · ~' + minutes + ' min left at this pace' : '';
+}
+
 export function planItems(
   plan: ShownPlan,
   now: Date,
 ): { label: string; text: string; percent?: number }[] {
   const items: { label: string; text: string; percent?: number }[] = plan.windows.map((window) => ({
     label: planWindowName(window.window),
-    text: windowDetail(window, now),
+    text: windowDetail(window, now) + estimateText(window, now),
     percent: shownPercent(window.usedPercent),
   }));
   if (!plan.extraUsage) return items;
