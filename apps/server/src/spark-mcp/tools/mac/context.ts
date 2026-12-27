@@ -26,7 +26,7 @@ export interface MacSession {
 }
 
 const RUN_REFUSALS: Record<MacRefusedRun, string> = {
-  off: 'Mac control is turned off. The user can turn on Let agents control other Mac apps in Settings → Mac control on their Mac.',
+  off: 'Mac control is turned off. The user can turn on Let agents control other Mac apps in Settings → Assistant → Mac control on their Mac.',
   remote:
     'Mac control is not available in a turn started from a paired device. It works only from the Mac.',
   child: 'Mac control belongs to the chat’s own turn; a child run gets none.',

@@ -156,13 +156,13 @@ describe('planning a move', () => {
       to: null,
       stopped: 'blocked',
       message:
-        'CP-48243 was not moved: this project has several finished statuses (Shipped, Released). Choose one in Settings → Connectors → Jira.',
+        'CP-48243 was not moved: this project has several finished statuses (Shipped, Released). Choose one in Settings → Integrations → Connectors → Jira.',
     });
     expect(plan({ group: 'done' }, { statuses: done('Rejected') })).toMatchObject({
       to: null,
       stopped: 'blocked',
       message:
-        'CP-48243 was not moved: Spark never picks Rejected on its own. Choose a status in Settings → Connectors → Jira.',
+        'CP-48243 was not moved: Spark never picks Rejected on its own. Choose a status in Settings → Integrations → Connectors → Jira.',
     });
   });
 
@@ -217,7 +217,8 @@ describe('planning a move', () => {
     );
     expect(none).toMatchObject({
       stopped: 'no_status',
-      message: 'No status maps to In review in CP. Choose one in Settings → Connectors.',
+      message:
+        'No status maps to In review in CP. Choose one in Settings → Integrations → Connectors.',
     });
   });
 });

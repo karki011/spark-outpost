@@ -21,11 +21,18 @@ function tabStops(panel: HTMLElement): HTMLElement[] {
 interface SettingsDialogProps {
   section: SettingsSection;
   onSection: (section: SettingsSection) => void;
+  onDevices: () => void;
   onClose: () => void;
   onOpenChat: (conversationId: string) => void;
 }
 
-export function SettingsDialog({ section, onSection, onClose, onOpenChat }: SettingsDialogProps) {
+export function SettingsDialog({
+  onDevices,
+  section,
+  onSection,
+  onClose,
+  onOpenChat,
+}: SettingsDialogProps) {
   const backdropPress = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -95,6 +102,7 @@ export function SettingsDialog({ section, onSection, onClose, onOpenChat }: Sett
         onKeyDown={trapTab}
       >
         <SettingsPanes
+          onDevices={onDevices}
           section={section}
           onSection={onSection}
           onOpenChat={onOpenChat}

@@ -9,7 +9,7 @@ import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { FAKE_GH_STATE } from './stub-config.ts';
 import { turnDone } from './project-chat-kit.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 
 test.describe.configure({ timeout: 90_000 });
 let base = '';
@@ -83,8 +83,7 @@ test('Settings tests the pull request route without changing anything', async ({
   const repo = await repoWithRemote(base, 'tested');
   await linkProject(page, repo.root);
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   const card = connectorCard(page, 'github');
   await connectorHead(card).click();
   const route = card.getByRole('region', { name: 'Pull request route' });

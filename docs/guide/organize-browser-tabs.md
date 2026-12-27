@@ -23,6 +23,6 @@ Select **New folder** beside **Pinned**, then drag pinned tabs onto it or use **
 
 ## Get archived tabs back
 
-A **Today** tab not shown for 12 hours moves to **Archived** unless pinned, a favorite, playing sound or showing. Reopen there or with **⌘T**; set the time in **Settings → Browser pane**.
+A **Today** tab not shown for 12 hours moves to **Archived** unless pinned, a favorite, playing sound or showing. Reopen there or with **⌘T**; set the time in **Settings → Integrations → Browser pane**.
 
 **Next:** [Use the browser](use-the-browser.md)

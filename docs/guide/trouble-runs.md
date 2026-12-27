@@ -42,7 +42,7 @@ summary: Fixes for a run that seems stuck, a run that stopped with the app, an e
 
 - **You see:** an error with the exact `git push` command, or only a **Create PR on GitHub** link.
 - **Why:** your git login was refused, and no GitHub connection covers the repo.
-- **Fix:** **Test** in **Settings → Connectors → GitHub**.
+- **Fix:** **Test** in **Settings → Integrations → Connectors → GitHub**.
 - **Still stuck:** run the shown command in a terminal, or create the PR from the link.
 
 ## A change wasn't published

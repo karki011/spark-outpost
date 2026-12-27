@@ -50,8 +50,9 @@ async function savedModels(): Promise<string[]> {
 
 async function openHealth(page: Page) {
   await page.goto('/');
-  await openSettingsTab(page, 'Health');
-  return page.getByRole('dialog', { name: 'Health' });
+  await openSettingsTab(page, 'About');
+  await page.locator('summary').filter({ hasText: 'Health' }).click();
+  return page.getByRole('region', { name: 'Health', exact: true });
 }
 
 test.beforeEach(seedRetiringPicks);

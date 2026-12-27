@@ -13,9 +13,9 @@ async function openSparkRules(page: Page) {
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Spark rules' })
+    .getByRole('tab', { name: 'Privacy & security' })
     .click();
-  return page.getByRole('dialog', { name: 'Spark rules' });
+  return page.getByRole('dialog', { name: 'Privacy & security' });
 }
 
 interface RulesFile {

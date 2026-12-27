@@ -478,7 +478,7 @@ export class ModelRejectedError extends ProviderError {
 
   constructor(agentName: string, model: string | null, details: string | null) {
     super(
-      `${agentName} can't use this model with your sign-in. Pick another model in Settings > Models.`,
+      `${agentName} can't use this model with your sign-in. Pick another model in Settings > AI providers > Models.`,
       details,
     );
     this.model = model;

@@ -96,8 +96,8 @@ test('the message box and chat list use the shared control sizes', async ({ page
 
 for (const [screen, ready] of [
   ['General', 'Friendly'],
-  ['Chats & autonomy', 'Full auto → PR'],
-  ['Spark rules', 'Use recommended rules'],
+  ['Chats', 'Full auto → PR'],
+  ['Privacy & security', 'Use recommended rules'],
   ['Camps', 'Add folder…'],
 ] as const) {
   test(`Settings ${screen} uses the shared control sizes`, async ({ page }) => {

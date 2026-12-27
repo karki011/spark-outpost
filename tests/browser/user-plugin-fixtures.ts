@@ -208,10 +208,7 @@ export async function mockPlugins(page: Page, plugins = fixtures()) {
 
 export async function openPlugins(page: Page) {
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
   await page.locator('summary').filter({ hasText: 'Plugins' }).click();
   const group = page.getByRole('region', { name: 'Plugins' });
   await group.scrollIntoViewIfNeeded();

@@ -9,7 +9,7 @@ test('ACP v2 preview starts off and saves the choice across reloads', async ({ p
   await page.getByRole('combobox', { name: 'Search settings' }).fill('ACP');
   await page.getByRole('option', { name: /^ACP v2 preview/ }).click();
   const toggle = page
-    .getByRole('dialog', { name: 'Chats & autonomy' })
+    .getByRole('dialog', { name: 'Chats' })
     .getByRole('switch', { name: 'ACP v2 preview', exact: true });
   const saved = async () => (await (await page.request.get('/api/setup')).json()).profile.acpV2;
   await expect(toggle).not.toBeChecked();
@@ -18,7 +18,7 @@ test('ACP v2 preview starts off and saves the choice across reloads', async ({ p
   await expect.poll(saved).toBe(true);
   await page.reload();
   await clickSettings(page);
-  await page.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  await page.getByRole('tab', { name: 'Chats' }).click();
   await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
   await expect(toggle).toBeChecked();
   await toggle.click();

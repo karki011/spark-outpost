@@ -161,8 +161,8 @@ async function pullRequest(
   }
   throw new SparkToolError(
     refused instanceof Error
-      ? `${refused.message} Ask the user to reconnect GitHub in Settings → Connectors.`
-      : `GitHub is not connected for ${at.repo.host}. Ask the user to connect it in Settings → Connectors.`,
+      ? `${refused.message} Ask the user to reconnect GitHub in Settings → Integrations → Connectors.`
+      : `GitHub is not connected for ${at.repo.host}. Ask the user to connect it in Settings → Integrations → Connectors.`,
   );
 }
 
@@ -176,7 +176,10 @@ export const pullRequestTool = sparkTool({
   input: {
     title: z.string().trim().min(1).max(SPARK_TITLE_MAX),
     body: z.string().max(SPARK_TEXT_MAX).default('').describe('What changed and why.'),
-    draft: z.boolean().optional().describe('Defaults to Settings → Spark → Open pull requests as.'),
+    draft: z
+      .boolean()
+      .optional()
+      .describe('Defaults to Settings → Integrations → GitHub → Open pull requests as.'),
   },
   run: (args, context) => pullRequest(context, args),
 });

@@ -121,8 +121,8 @@ test('with nothing to list, Reviews offers to add a repository', async ({ page }
 test('Settings → GitHub shows the same three review settings', async ({ page }) => {
   const server = await stubReviewsPage(page);
   await page.goto('/');
-  await openSettingsTab(page, 'GitHub');
-  const dialog = page.getByRole('dialog', { name: 'GitHub' });
+  await openSettingsTab(page, 'Integrations');
+  const dialog = page.getByRole('dialog', { name: 'Integrations' });
   const auto = dialog.getByRole('switch', { name: 'Review automatically' });
   await expect(auto).toBeChecked();
   await expect(dialog.getByRole('button', { name: 'Review with', exact: true })).toContainText(

@@ -10,7 +10,7 @@ import './error-status.css';
 function ModelsLink() {
   return (
     <button type="button" className="models-link" onClick={() => requestSettings('models')}>
-      Settings › Models
+      Settings › AI providers › Models
     </button>
   );
 }

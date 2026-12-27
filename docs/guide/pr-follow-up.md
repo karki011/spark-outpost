@@ -18,7 +18,7 @@ Automate PR feedback. About 2 minutes.
 
 Inbox changes and posted reviews can trigger earlier checks.
 
-Enable **Ask before pushing and replying** in **Settings → GitHub**.
+In **Settings → Integrations → GitHub**, choose **Assist me** to approve pushes and replies. **Manual** turns off automatic follow-up. **Automatic** pushes fixes and sends enabled replies. Reply preferences persist across modes.
 
 ![The Address PR feedback? card with the push and a reply checked](images/pr-follow-up-card-light.png)
 
@@ -43,7 +43,7 @@ On your Mac, add bot logins (`coderabbitai[bot]`) to **Review bots to act on**.
 
 ## Follow-up goals
 
-In **Settings → GitHub → Follow-up goals**, enter `owner/repository`. Set a bot score or round limit. Override in chat.
+In **Settings → Integrations → GitHub → Follow-up goals**, enter `owner/repository`. Set a bot score or round limit. Override in chat.
 
 Only labelled scores (**Score: 5/5**) on the latest commit count. Expand the summary when ready or stopped.
 
@@ -58,7 +58,7 @@ Only labelled scores (**Score: 5/5**) on the latest commit count. Expand the sum
 
 ## Turn it off
 
-Disable **Follow up on pull requests** or individual actions in **Settings → GitHub**.
+Disable **Follow up on pull requests** or individual actions in **Settings → Integrations → GitHub**.
 
 Or select items and send **Add N to message**.
 

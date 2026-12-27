@@ -1,5 +1,6 @@
+import { ChevronIcon } from '../ui/icons.tsx';
 import { RowHelp } from './RowHelp.tsx';
-import { useEffect, useId, useRef } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
 import type { SetupState } from '@spark-outpost/contracts';
 import { phoneSwitchOff, useRemoteClient } from '../phone/use-remote-client.ts';
 import { Segmented } from '../ui/Segmented.tsx';
@@ -11,6 +12,7 @@ import {
 } from './settings-sections.tsx';
 
 interface SettingsPageBodyProps {
+  target: number;
   entry: SettingsSectionEntry;
   part: SettingsSection | null;
   setup: SetupState | undefined;
@@ -41,18 +43,57 @@ function PartBody({ part, setup, onOpenChat }: PartProps) {
   );
 }
 
-function StackedPart({ part, setup, onOpenChat, wanted }: PartProps & { wanted: boolean }) {
+function StackedPart({
+  part,
+  setup,
+  onOpenChat,
+  wanted,
+  target,
+}: PartProps & { wanted: boolean; target: number }) {
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (wanted) ref.current?.scrollIntoView({ block: 'start' });
-  }, [wanted]);
+  const [opened, setOpened] = useState(wanted);
+  const ready = Boolean(setup);
+  useLayoutEffect(() => {
+    if (!wanted) return;
+    const details = ref.current?.querySelector<HTMLDetailsElement>(':scope > details');
+    if (details) details.open = true;
+    ref.current?.scrollIntoView({ block: 'start' });
+  }, [wanted, target, ready]);
+  if (part.disclosure)
+    return (
+      <section ref={ref} className="set-part">
+        <details
+          className="settings-group"
+          open={opened}
+          onToggle={(e) => setOpened(e.currentTarget.open)}
+        >
+          <summary>
+            <ChevronIcon />
+            <span id={titleId}>{part.title}</span>
+          </summary>
+          {opened && (
+            <section aria-labelledby={titleId}>
+              {part.help && <p className="lede">{part.help}</p>}
+              <PartBody part={part} setup={setup} onOpenChat={onOpenChat} />
+            </section>
+          )}
+        </details>
+      </section>
+    );
+
   return (
-    <section ref={ref} className="set-part" aria-labelledby={titleId}>
-      <div className="settings-heading set-part-title">
-        <h4 id={titleId}>{part.title}</h4>{' '}
-        {part.help && <RowHelp topic={part.title} text={part.help} />}
-      </div>
+    <section
+      ref={ref}
+      className="set-part"
+      aria-labelledby={part.id === 'assistant' ? undefined : titleId}
+    >
+      {part.id !== 'assistant' && (
+        <div className="settings-heading set-part-title">
+          <h4 id={titleId}>{part.title}</h4>{' '}
+          {part.help && <RowHelp topic={part.title} text={part.help} />}
+        </div>
+      )}
       <PartBody part={part} setup={setup} onOpenChat={onOpenChat} />
     </section>
   );
@@ -71,6 +112,7 @@ function TabbedParts({ entry, part, setup, onOpenChat, onSection }: SettingsPage
           onChange={(id) => onSection(id as SettingsSection)}
         />
       </div>
+      {current.help && <RowHelp topic={current.title} text={current.help} />}
       <PartBody key={current.id} part={current} setup={setup} onOpenChat={onOpenChat} />
     </>
   );
@@ -79,7 +121,7 @@ function TabbedParts({ entry, part, setup, onOpenChat, onSection }: SettingsPage
 export function SettingsPageBody(props: SettingsPageBodyProps) {
   const { entry, part, setup, onOpenChat } = props;
   const parts = partsOf(entry);
-  if (parts.length === 1) {
+  if (!entry.parts) {
     return <PartBody part={parts[0]!} setup={setup} onOpenChat={onOpenChat} />;
   }
   if (entry.tabs) return <TabbedParts {...props} />;
@@ -92,6 +134,7 @@ export function SettingsPageBody(props: SettingsPageBodyProps) {
           setup={setup}
           onOpenChat={onOpenChat}
           wanted={candidate.id === part}
+          target={props.target}
         />
       ))}
     </>

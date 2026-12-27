@@ -10,7 +10,7 @@ Adjust Spark Island and answer agents. About 2 minutes.
 
 ## Turn it on and size it
 
-1. Open **Settings → Notifications**, **Spark Island**.
+1. Open **Settings → General → Notifications**, **Spark Island**.
 2. Switch **Show Spark Island** on; it starts off.
 3. Pick a **Spark Island size**. Slide **Spark Island height**; **Reset** restores it.
 4. **Island chimes** sound for new requests.

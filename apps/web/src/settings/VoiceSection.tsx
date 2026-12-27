@@ -10,6 +10,7 @@ import { desktopSpeech, useSpeechStatusState } from '../voice/speech-bridge.ts';
 import { RECORDING_HINT, ShortcutPicker, useShortcutPicker } from './ShortcutPicker.tsx';
 import { SPEECH_MODEL_LABEL, SpeechModels } from './SpeechModels.tsx';
 import { useSettingFocus } from './setting-focus.ts';
+import { ReplyVoice } from './ReplyVoice.tsx';
 import { FnNotes } from './FnNotes.tsx';
 import '../providers/providers.css';
 import './full-disk-access.css';
@@ -60,7 +61,7 @@ const VOICE_ROWS = [
   'Ask during meetings',
   JEV_LABEL,
   'Speak answers',
-  'ElevenLabs',
+  'Reply voice',
 ] as const;
 
 export function voiceRows(jev: boolean): readonly string[] {
@@ -340,7 +341,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
               ? `Say “Hey ${phrase}” or “Hey Spark”`
               : name
                 ? 'Use letters and spaces, without Spark as the first word.'
-                : 'Set a name in Settings → Spark assistant.'
+                : 'Set a name in Settings → Assistant.'
           }
           info={{
             lead: 'Say Hey before the name. Spark still works. Nearby voices can trigger either phrase.',
@@ -389,6 +390,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
       <VoiceSwitch
         label="Speak answers"
         info={SPEAK_INFO}
+        standsFor={on && !status.settings.speakAnswers ? ['Reply voice'] : undefined}
         checked={status.settings.speakAnswers}
         disabled={!on}
         hint={
@@ -398,84 +400,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
         }
         onChange={(next) => void speech.update({ speakAnswers: next }).then(take)}
       />
-      {on && status.settings.speakAnswers && <CloudVoice status={status} take={take} />}
+      {on && status.settings.speakAnswers && <ReplyVoice status={status} take={take} />}
     </div>
-  );
-}
-
-function CloudVoice({ status, take }: { status: VoiceStatus; take: (next: VoiceStatus) => void }) {
-  const [key, setKey] = useState('');
-  const [voiceId, setVoice] = useState(status.settings.voiceId ?? 'JBFqnCBsd6RMkjVDRZzb');
-  const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const save = async (elevenLabs: boolean, apiKey?: string) => {
-    setBusy(true);
-    const result = await desktopSpeech()
-      ?.update({
-        elevenLabs,
-        ...(apiKey !== undefined && { apiKey }),
-        ...(elevenLabs && { voiceId }),
-      })
-      .catch(() => null);
-    setBusy(false);
-    setError(!result);
-    setKey('');
-    if (result) take(result);
-  };
-  return (
-    <>
-      <VoiceSwitch
-        label="ElevenLabs"
-        checked={!!status.settings.elevenLabs}
-        disabled={busy || !status.cloudConfigured}
-        hint="Sends reply text to ElevenLabs. Usage may cost money."
-        info={{
-          lead: 'Uses Flash v2.5 with your API key. Your Mac reads answers if the service is unavailable.',
-          items: [{ label: 'Storage', text: 'Your key is encrypted on this Mac.' }],
-        }}
-        onChange={(on) => void save(on)}
-      />
-      <form
-        className="voice-cloud"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save(true, key.trim() || undefined);
-        }}
-      >
-        <input
-          className="inp"
-          aria-label="ElevenLabs API key"
-          type="password"
-          autoComplete="off"
-          placeholder={status.cloudConfigured ? 'Replace API key' : 'API key'}
-          required={!status.cloudConfigured}
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-        />
-        <input
-          className="inp"
-          title="ElevenLabs voice ID"
-          aria-label="ElevenLabs voice ID"
-          required
-          pattern="[A-Za-z0-9_\-]{1,80}"
-          value={voiceId}
-          onChange={(e) => setVoice(e.target.value)}
-        />
-        <button className="btn sm" disabled={busy}>
-          Save and enable
-        </button>
-        {status.cloudConfigured && (
-          <button
-            type="button"
-            className="btn sm"
-            disabled={busy}
-            onClick={() => void save(false, '')}
-          >
-            Forget key
-          </button>
-        )}
-        {error && <p role="alert">Couldn’t save. Check the key and unlock this Mac.</p>}
-      </form>
-    </>
   );
 }

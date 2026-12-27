@@ -68,12 +68,9 @@ async function noAxeViolations(page: Page, selector: string) {
 
 async function setBusyEnter(page: Page, choice: string) {
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
   const group = page
-    .getByRole('dialog', { name: 'Chats & autonomy' })
+    .getByRole('dialog', { name: 'Chats' })
     .getByRole('radiogroup', { name: 'While the agent is working, Enter' });
   await group.scrollIntoViewIfNeeded();
   const saved = page.waitForResponse(

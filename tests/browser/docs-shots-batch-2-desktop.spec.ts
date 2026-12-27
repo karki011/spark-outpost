@@ -168,11 +168,7 @@ test('Companion settings and updates screenshots', async ({ page }) => {
   await seedDemo(page, repo);
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Notifications' })
-    .click();
-  const spark = page.getByRole('dialog', { name: 'Notifications' });
+  const spark = page.getByRole('dialog', { name: 'General' });
   const around = spark.getByRole('region', { name: 'Spark Island' });
   await expect(around.getByRole('button', { name: 'Change Quick chat shortcut' })).toBeVisible();
   await around.scrollIntoViewIfNeeded();

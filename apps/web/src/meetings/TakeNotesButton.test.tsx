@@ -26,7 +26,7 @@ describe('Take notes button', () => {
         return {
           supported: true,
           available: false,
-          reason: 'Turn on Voice in Settings → Voice to record meetings.',
+          reason: 'Turn on Voice in Settings → Assistant → Voice to record meetings.',
           recordingId: null,
         };
       }
@@ -34,7 +34,9 @@ describe('Take notes button', () => {
     show();
     const button = await screen.findByRole('button', { name: 'Take notes' });
     expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('Turn on Voice in Settings → Voice to record meetings.')).toBeTruthy();
+    expect(
+      screen.getByText('Turn on Voice in Settings → Assistant → Voice to record meetings.'),
+    ).toBeTruthy();
     fireEvent.click(button);
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });

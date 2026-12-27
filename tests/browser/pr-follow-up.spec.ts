@@ -11,8 +11,11 @@ test.beforeEach(async () => {
 async function openSparkSettings(page: Page) {
   await page.goto('/');
   await clickSettings(page);
-  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'GitHub' }).click();
-  return page.getByRole('dialog', { name: 'GitHub' });
+  await page
+    .getByRole('dialog', { name: 'General' })
+    .getByRole('tab', { name: 'Integrations' })
+    .click();
+  return page.getByRole('dialog', { name: 'Integrations' });
 }
 
 const saved = (page: Page) =>

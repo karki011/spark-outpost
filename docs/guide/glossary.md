@@ -22,7 +22,7 @@ summary: One-line definitions of the words you see in Spark Outpost: agent, mode
 | **Cost**               | A Work panel tab: spend, calls and time by agent, tool, MCP server and skill.          |
 | **Effort**             | How hard the agent thinks: Low to Max.                                                 |
 | **Jev**                | An [optional advisor](jev.md) from TypeSafe, used outside chats.                       |
-| **MCP server**         | A tool server for agents, added in **Settings → Connectors → MCP servers**.            |
+| **MCP server**         | A tool server for agents, added in **Settings → Integrations → MCP servers**.          |
 | **Stacked**            | A thread whose branch and PR [build on another's](stacked-pull-requests.md).           |
 | **Publish step**       | Spark's one request to the agent to [push and open the PR](ship-and-pull-requests.md). |
 | **Plugin**             | A Claude Code add-on you [turn on](use-claude-plugins.md) for Claude chats.            |

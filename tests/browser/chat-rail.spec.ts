@@ -37,12 +37,9 @@ import { clickSettings } from './command-menu.ts';
 
 async function setWideWindows(page: Page, choice: string) {
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
   const group = page
-    .getByRole('dialog', { name: 'Chats & autonomy' })
+    .getByRole('dialog', { name: 'Chats' })
     .getByRole('radiogroup', { name: 'On wide windows' });
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/api/profile') && response.ok(),

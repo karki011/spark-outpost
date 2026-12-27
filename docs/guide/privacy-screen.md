@@ -11,7 +11,7 @@ You'll cover Spark Outpost's windows when you step away. About 2 minutes.
 
 ## Turn it on
 
-1. Open **Settings → General → Privacy screen**.
+1. Open **Settings → Privacy & security → Privacy screen**.
 2. Turn on **Lock Spark when I’m away** and set a 6-digit code.
 3. Set the other rows.
 

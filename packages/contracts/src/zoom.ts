@@ -15,5 +15,5 @@ export const zoomDisconnectedSchema = z.object({
 export type ZoomDisconnected = z.infer<typeof zoomDisconnectedSchema>;
 
 export const ZOOM_SIGN_IN_AGAIN =
-  'Zoom sign-in ran out. Select Sign in again on the Zoom card in Connections → Connectors.';
-export const ZOOM_NOT_CONNECTED = 'Connect Zoom in Connections → Connectors first.';
+  'Zoom sign-in ran out. Select Sign in again on the Zoom card in Integrations → Connectors.';
+export const ZOOM_NOT_CONNECTED = 'Connect Zoom in Integrations → Connectors first.';

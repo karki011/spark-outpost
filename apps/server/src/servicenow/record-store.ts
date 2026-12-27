@@ -170,7 +170,7 @@ export function recordStore(
     }
     throw new TicketApiError(
       404,
-      `${SERVICENOW_NAME} has no record ${number} that Spark may read. Check its record type is on in Settings → Connectors.`,
+      `${SERVICENOW_NAME} has no record ${number} that Spark may read. Check its record type is on in Settings → Integrations → Connectors.`,
     );
   }
 

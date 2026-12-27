@@ -3,14 +3,13 @@ import { JIRA_EMAIL, JIRA_TOKEN } from '../../apps/server/test/fake-jira.ts';
 import { resetTestDatabase } from './database.ts';
 import { connectorCard, connectorHead, connectorStatus } from './connector-cards.ts';
 import { setJiraWorkflow, connectTickets, resetTicketFakes, STUB_URL } from './ticket-seed.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 
 const MIN_CHECK_MS = 1200;
 
 async function openConnectors(page: Page) {
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
 }
 
 async function connections(page: Page) {
@@ -196,8 +195,9 @@ test('The status pickers list real statuses, warn when unclear, and a choice cha
 
 test('Settings lists the connectors and opens one at a time on its own page', async ({ page }) => {
   await openConnectors(page);
-  const dialog = page.getByRole('dialog', { name: 'Connectors' });
-  await expect(dialog.getByRole('radio', { name: 'Connectors' })).toBeChecked();
+  const dialog = page.getByRole('dialog', { name: 'Integrations' });
+  const disclosure = dialog.locator('summary').filter({ hasText: 'Connectors' });
+  await expect(dialog.getByRole('region', { name: 'Connectors' })).toBeVisible();
   const cards = dialog.locator('.cgrid > li');
   await expect(cards.filter({ visible: true })).toHaveCount(await cards.count());
   const linear = connectorCard(page, 'linear');
@@ -212,7 +212,8 @@ test('Settings lists the connectors and opens one at a time on its own page', as
   await expect(connectorHead(linear)).toHaveAttribute('aria-expanded', 'false');
   await expect(cards.filter({ visible: true })).toHaveCount(await cards.count());
 
-  await dialog.getByRole('radio', { name: 'MCP servers' }).click();
+  await disclosure.click();
+  await dialog.locator('summary').filter({ hasText: 'MCP servers' }).click();
   await expect(dialog).toContainText('No servers of your own yet');
   await expect(cards).toHaveCount(0);
 });

@@ -3,19 +3,17 @@ title: Settings
 section: Reference
 type: reference
 order: 1210
-summary: Settings by group, with defaults and guides.
+summary: Eight settings pages, defaults and guides.
 ---
 
-**Settings…** (⌘,). Search expands groups. ⓘ explains settings.
+Open **Settings** (⌘,). Search or tap **Settings** on mobile to switch pages.
 
 ## General
 
-| Section                     | Holds                                                                                                                             | More                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **General**: profile        | **What should Spark call you?**, **Personality** (**Friendly**).                                                                  | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **Voice**                   | Mac dictation, Voice ID, Screen awareness.                                                                                        | [Voice](voice.md)                                       |
-| **General**: appearance     | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo. | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
-| **General**: privacy screen | Mac: **Lock Spark when I’m away** (off), **Code**.                                                                                | [Privacy](privacy-screen.md)                            |
+| Section                 | Holds                                                                                                                             | More                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **General**: profile    | **What should Spark call you?**, **Personality** (**Friendly**).                                                                  | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
+| **General**: appearance | **Automatic**, **Tint** (**Graphite**), **Increase contrast**. Terminals: [SF Mono](https://developer.apple.com/fonts/) or Menlo. | [Set up](getting-started.md#meet-spark-and-pick-a-look) |
 
 ### **Notifications**
 
@@ -32,23 +30,18 @@ summary: Settings by group, with defaults and guides.
 | **Join meetings automatically**, **Take notes when I join a meeting**, **Hold chimes during**, **Calendars that nudge**, **Meeting alerts on paired devices** | Off, off, **Focus blocks**, all, off                   | [Calendar](calendar.md)                                 |
 | **Meeting provider**, **Meeting model**, **Meeting effort**                                                                                                   | Default, **Fast**, **Default**                         | [Meetings](meetings.md#choose-the-model)                |
 
+## **Assistant**
+
 ### Spark assistant
 
-**Spark assistant** sets [Ask Spark](companion-quick-chat.md#ask-spark)'s **Assistant name**, **Assistant face**, **Provider**, **Model** (**Fast (recommended)**: Sonnet 5.6), **Effort**, **When Ask Spark acts** (**Manual** or **Act**). **View conversation** opens its hidden chat.
+Select **Edit** for [Ask Spark](companion-quick-chat.md#ask-spark)’s name and face. **Advanced assistant settings** has **Provider**, **Model**, **Effort**, **When Ask Spark acts** and **View conversation**.
 
-## Agents
+| Section         | Holds                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------- |
+| **Voice**       | [Dictation](voice.md), Voice ID, Screen awareness, **Reply voice** (Mac or ElevenLabs). |
+| **Mac control** | Permissions, [Pilot](mac-control.md#use-pilot) and [Guide me](guide-me.md).             |
 
-| Section                      | Holds                                                                                  | More                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **AI providers**             | Claude, Codex, Z.ai, **Custom endpoint**, **Agents** (**Version**); Jev (**Advisor**). | [Providers](providers-and-models.md), [Agents](custom-agents.md) |
-| **AI providers**: **Models** | Cost and benchmarks.                                                                   | [Models](providers-and-models.md#read-the-model-cards)           |
-| **Usage**                    | Tokens and cost per reply. **~** marks estimates.                                      | [Jev](jev.md#what-it-costs)                                      |
-
-## Work
-
-**Camps**: linked folders, **Add folder…**, [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Preview**.
-
-**Chats & autonomy**
+## **Chats**
 
 | Row                                                                       | Default                | More                                                   |
 | ------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------ |
@@ -80,7 +73,23 @@ With Spark’s mod, Claude [Terminal](terminals.md) turns keep tool calls, repli
 
 Other-branch and force pushes, protected files and outside writes are flagged. Not Codex.
 
-**GitHub**:
+## AI providers
+
+| Section          | Holds                                                                                  | More                                                             |
+| ---------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **AI providers** | Claude, Codex, Z.ai, **Custom endpoint**, **Agents** (**Version**); Jev (**Advisor**). | [Providers](providers-and-models.md), [Agents](custom-agents.md) |
+| **Models**       | Cost and benchmarks.                                                                   | [Models](providers-and-models.md#read-the-model-cards)           |
+| **Usage**        | Tokens and cost per reply. **~** marks estimates.                                      | [Jev](jev.md#what-it-costs)                                      |
+
+**Voice services** opens [ElevenLabs](voice.md).
+
+## Camps
+
+**Camps**: linked folders, **Add folder…**, [**Repos folders**](link-a-repo.md). Open one for trust, [**Where Spark works**](where-spark-works.md), **Preview**.
+
+## **Integrations**
+
+### GitHub
 
 | Row                                         | Default              | More                                                        |
 | ------------------------------------------- | -------------------- | ----------------------------------------------------------- |
@@ -88,25 +97,25 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 | **Follow up on pull requests** and switches | On                   | [Follow-up](pr-follow-up.md#turn-it-off)                    |
 | **Review automatically**, **Review with**   | Off                  | [Reviews](reviews-page.md#review-with-a-spark-or-workflow)  |
 
-**Spark rules**:
+| Section         | Holds                                                                                                                                      | More                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| **Connectors**  | GitHub, Atlassian, Linear, [Slack](connect-slack.md), [Cloudflare](connect-cloudflare.md), Calendar (**Let agents read my calendar**: on). | [Connect](tickets-and-github.md) |
+| **MCP servers** | Off by default. Scope: all chats, camp or chat.                                                                                            | [Glossary](glossary.md)          |
+
+**Hosted Spark**: [Cloud chats](cloud-chats.md).
+
+**Browser pane** (Mac app): **Open links in**, signed-in sites, **Sign out of everything**, **Search engine**, **Archive tabs not shown for**, **Clear browser history**.
+
+## **Privacy & security**
+
+[Privacy screen](privacy-screen.md) on Mac includes **Lock Spark when I’m away** (off) and **Code**.
+
+### Spark rules
 
 | Row                                         | Default           | More                                    |
 | ------------------------------------------- | ----------------- | --------------------------------------- |
 | Publishing, GitHub commands, Files, Sending | Recommended rules | [Rules](protected-paths.md#spark-rules) |
 | **Allowed gh commands**                     | None              | [Rules](protected-paths.md#spark-rules) |
-
-## Connections
-
-| Section                         | Holds                                                                                                                                      | More                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| **Connectors**                  | GitHub, Atlassian, Linear, [Slack](connect-slack.md), [Cloudflare](connect-cloudflare.md), Calendar (**Let agents read my calendar**: on). | [Connect](tickets-and-github.md) |
-| **Connectors**: **MCP servers** | Off by default. Scope: all chats, camp or chat.                                                                                            | [Glossary](glossary.md)          |
-
-**Hosted Spark**: [Cloud chats](cloud-chats.md).
-
-**Mac control** for Mac permissions, [Pilot](mac-control.md#use-pilot) and [Guide me](guide-me.md).
-
-**Browser pane** (Mac app): **Open links in**, signed-in sites, **Sign out of everything**, **Search engine**, **Archive tabs not shown for**, **Clear browser history**.
 
 ## About
 

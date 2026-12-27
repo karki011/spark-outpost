@@ -35,14 +35,12 @@ const RAIL_MENU = ['Sparks', 'Map', 'Analytics', 'Docs', 'Remote control'];
 const PAGE_NAME: Record<string, string> = { Map: 'Camp map' };
 const SECTIONS = [
   'General',
-  'Spark assistant',
-  'Notifications',
+  'Assistant',
+  'Chats',
   'AI providers',
-  'Usage',
   'Camps',
-  'Chats & autonomy',
-  'GitHub',
-  'Connectors',
+  'Integrations',
+  'Privacy & security',
   'About',
 ];
 
@@ -123,17 +121,18 @@ for (const size of TOUCH_SIZES) {
     const page = await openTouch(browser, size, 'home');
     await openSettings(page, phone);
     const tabs = page.getByRole('tablist', { name: 'Settings sections' });
+    const picker = page.getByRole('button', { name: 'Settings sections' });
     for (const name of SECTIONS) {
+      if (phone) await picker.click();
       const tab = tabs.getByRole('tab', { name: new RegExp(`^${name}( \\d+)?$`) });
       await tab.scrollIntoViewIfNeeded();
       await expectInsideViewport(page, tab);
       await tab.click();
-      await expect(page.getByRole('heading', { level: 3, name, exact: true })).toBeVisible();
+      await expect(page.locator('#set-title')).toContainText(name);
+      if (phone) await expect(tabs).toBeHidden();
+      await expectNoSidewaysScroll(page);
     }
-    if (phone) {
-      const strip = await tabs.boundingBox();
-      expect(strip!.height).toBeLessThan(80);
-    }
+    if (phone) await picker.click();
     await tabs.getByRole('tab', { name: 'General' }).click();
     await expect(page.locator('.set-body .seg').first()).toBeVisible();
     expect(await smallTextInputs(page)).toEqual([]);
@@ -217,6 +216,7 @@ test('a paired phone hides what only works on the Mac', async ({ browser }) => {
   await expect(phone.getByRole('button', { name: /Terminal|Browser/ })).toHaveCount(0);
 
   await openSettings(phone, true);
+  await phone.getByRole('button', { name: 'Settings sections' }).click();
   const tabs = phone.getByRole('tablist', { name: 'Settings sections' });
   await tabs.getByRole('tab', { name: 'About' }).click();
   await expect(phone.getByRole('heading', { level: 4, name: 'Help' })).toBeVisible();

@@ -8,12 +8,9 @@ test('Record Terminal sessions like chats starts on and stays as the user leaves
   await resetTestDatabase({ onboarded: true });
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
   await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
-  const settings = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  const settings = page.getByRole('dialog', { name: 'Chats' });
   const toggle = settings.getByRole('switch', { name: 'Record Terminal sessions like chats' });
   await expect(toggle).toBeChecked();
   await expect(toggle).toHaveAccessibleDescription(
@@ -31,10 +28,7 @@ test('Record Terminal sessions like chats starts on and stays as the user leaves
   );
   await page.reload();
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
   await page.locator('summary').filter({ hasText: 'Agent sessions' }).click();
   await expect(toggle).not.toBeChecked();
   const profile = (await (await page.request.get('/api/setup')).json()).profile;

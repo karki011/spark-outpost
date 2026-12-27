@@ -28,7 +28,7 @@ Follow up across Island, desktop and [a paired phone](use-your-phone.md). **Phon
 
 ## Choose the model
 
-Choose the provider, model and effort in **Settings → Notifications**.
+Choose the provider, model and effort in **Settings → General → Notifications**.
 
 ## After it ends
 

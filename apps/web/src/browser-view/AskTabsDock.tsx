@@ -202,7 +202,10 @@ export function AskTabsDock({ first, onOpenAssistant, onClose }: AskTabsDockProp
       <header className="pcd-head">
         <SparkleIcon />
         <h2 id={`${ids}-title`}>Ask Spark</h2>
-        <span className="pcd-badge" title="When Ask Spark acts, in Settings → Spark assistant">
+        <span
+          className="pcd-badge"
+          title="When Ask Spark acts, in Settings → Assistant → Advanced assistant settings"
+        >
           {acts}
         </span>
         <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>

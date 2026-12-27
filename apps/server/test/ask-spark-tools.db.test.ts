@@ -66,7 +66,7 @@ describe('the calendar tools Ask Spark gets', () => {
     expect(available.calendar_read).toBe(false);
     expect(available.howTo?.calendar_read).toBe(CALENDAR_HOW_TO.read);
     expect(CALENDAR_HOW_TO.read).toContain(
-      'Let agents read my calendar on the Calendar card in Settings → Connectors → Calendar',
+      'Let agents read my calendar on the Calendar card in Settings → Integrations → Connectors → Calendar',
     );
   });
 
@@ -113,7 +113,9 @@ describe('the other Spark tools Ask Spark gets', () => {
     await askSpark('What app is in front?');
     const off = await sparkAvailability(deps(mac), askScope());
     expect(off.mac).toBe(false);
-    expect(off.howTo?.mac).toContain('Let agents control other Mac apps in Settings → Mac control');
+    expect(off.howTo?.mac).toContain(
+      'Let agents control other Mac apps in Settings → Assistant → Mac control',
+    );
     await askSpark('What app is in front?', 'voice');
     const spokenOff = await sparkAvailability(deps(mac), askScope());
     expect(spokenOff.howTo?.mac).toContain('spoken');

@@ -88,12 +88,10 @@ test('personality and the wait save, each in its own section', async ({ page }) 
     .poll(async () => (await (await page.request.get('/api/setup')).json()).profile)
     .toMatchObject({ personality: 'facts' });
 
-  await expect(spark.getByRole('radiogroup', { name: 'Status companion' })).toHaveCount(0);
-  await spark.getByRole('tab', { name: 'Notifications' }).click();
-  const notifications = page.getByRole('dialog', { name: 'Notifications' });
+  const notifications = spark.getByRole('region', { name: 'Notifications' });
   await expect(notifications.getByRole('radiogroup', { name: 'Status companion' })).toBeVisible();
-  await notifications.getByRole('tab', { name: 'Chats & autonomy' }).click();
-  const chats = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await spark.getByRole('tab', { name: 'Chats' }).click();
+  const chats = page.getByRole('dialog', { name: 'Chats' });
   const wait = chats.getByRole('button', {
     name: 'Wait before going on without your answer',
     exact: true,
@@ -134,7 +132,7 @@ test('personality and the wait save, each in its own section', async ({ page }) 
   await expect.poll(savedWait).toBe(45);
   await page.reload();
   await clickSettings(page);
-  await spark.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  await spark.getByRole('tab', { name: 'Chats' }).click();
   await expect(wait).toHaveText('Custom');
   await expect(custom).toHaveValue('45');
   await chooseWait('2 min');
@@ -146,11 +144,12 @@ test('personality and the wait save, each in its own section', async ({ page }) 
   await chats.getByRole('tab', { name: 'General' }).click();
   const appearance = page.getByRole('dialog', { name: 'General' });
   await expect(appearance.locator('.tcard').first()).toBeVisible();
-  await expect(appearance.getByRole('radiogroup', { name: 'Status companion' })).toHaveCount(0);
-  await appearance.getByRole('tab', { name: /Connectors/ }).click();
+  await expect(appearance.getByRole('radiogroup', { name: 'Status companion' })).toBeVisible();
+  await appearance.getByRole('tab', { name: 'Integrations' }).click();
+  await page.locator('summary').filter({ hasText: 'Connectors' }).click();
   await expect(
     page
-      .getByRole('dialog', { name: 'Connectors' })
+      .getByRole('dialog', { name: 'Integrations' })
       .getByRole('radiogroup', { name: 'When checks still fail in Full auto' }),
   ).toHaveCount(0);
 
@@ -169,8 +168,12 @@ test('settings shows usage per provider', async ({ page }) => {
   await expect(page.locator('.mood', { hasText: 'done' })).toBeVisible({ timeout: 15_000 });
 
   await clickSettings(page);
-  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Usage' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Usage' });
+  await page
+    .getByRole('dialog', { name: 'General' })
+    .getByRole('tab', { name: 'AI providers' })
+    .click();
+  await page.getByRole('radio', { name: 'Usage' }).click();
+  const dialog = page.getByRole('dialog', { name: 'AI providers' });
   const claude = dialog.getByRole('listitem', { name: 'Claude' });
   await expect(claude).toContainText('$0.004');
   await expect(claude).toContainText('1 reply · 1.2K tokens (900 in, 300 out)');
@@ -277,11 +280,8 @@ test('context compaction thresholds validate inline and save from Spark settings
 }) => {
   await page.goto('/');
   await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Chats & autonomy' })
-    .click();
-  const spark = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Chats' }).click();
+  const spark = page.getByRole('dialog', { name: 'Chats' });
   await spark.locator('summary').filter({ hasText: 'Context compaction' }).click();
   const warn = spark.getByRole('textbox', { name: 'Warn at, in percent' });
   const compact = spark.getByRole('textbox', { name: 'Compact automatically at, in percent' });

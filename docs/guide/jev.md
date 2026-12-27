@@ -17,7 +17,7 @@ Jev is an optional advisor from TypeSafe. It answers short questions outside you
 | **Spark Island** | Picks what a chat's short update says.        | Rules write the update.             |
 | **Pilot**        | Recognises more ways to open or read one app. | Local rules handle simple requests. |
 
-After connecting Jev, turn on **Settings → Voice → Route Pilot requests with Jev** to use it. This is off by default.
+After connecting Jev, turn on **Settings → Assistant → Voice → Route Pilot requests with Jev** to use it. This is off by default.
 
 Spark routes direct commands like “Open Calculator” locally. For conversational phrases like “Bring Calculator to the front,” **Start Pilot** can ask Jev to classify the command with the app name replaced. Jev receives no audio.
 

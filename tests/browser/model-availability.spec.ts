@@ -170,7 +170,7 @@ test('with nothing to switch to, the turn stops in plain words and keeps the raw
 
   const error = page.locator('.error-line');
   await expect(error).toContainText(
-    "Your ChatGPT sign-in can't use GPT-6.1 Sol. Pick another model in Settings > Models, then send the message again.",
+    "Your ChatGPT sign-in can't use GPT-6.1 Sol. Pick another model in Settings > AI providers > Models, then send the message again.",
     { timeout: 15_000 },
   );
   await expect(error).not.toContainText(RAW);

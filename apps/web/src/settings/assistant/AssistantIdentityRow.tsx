@@ -12,6 +12,7 @@ import { hostWords } from '../../desktop/host-words.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { FacePicker } from '../../teammates/FacePicker.tsx';
 import { TeammateFace } from '../../teammates/TeammateFace.tsx';
+import { SettingsHero } from '../SettingsHero.tsx';
 import { SettingRow } from '../SettingRow.tsx';
 import { useIdentitySaves } from './use-identity-saves.ts';
 
@@ -58,16 +59,26 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
   if (remote) {
     return (
       <SettingRow label={IDENTITY_NAME_LABEL} inline hint={manageOnHost} hintId={nameHintId}>
-        <span className="assistant-identity">
-          <FacePreview face={identity.face} />
-          <span>{identity.name ?? ASSISTANT_DEFAULT_NAME}</span>
-        </span>
+        <SettingsHero
+          icon={<FacePreview face={identity.face} />}
+          title={identity.name ?? ASSISTANT_DEFAULT_NAME}
+          subtitle="Your personal assistant"
+        />
       </SettingRow>
     );
   }
 
   return (
-    <>
+    <details className="settings-group identity-editor">
+      <summary>
+        <SettingsHero
+          icon={<FacePreview face={face} />}
+          title={saved || ASSISTANT_DEFAULT_NAME}
+          subtitle="Your personal assistant"
+        >
+          <span className="btn sm">Edit</span>
+        </SettingsHero>
+      </summary>
       <SettingRow
         label={IDENTITY_NAME_LABEL}
         controlId={nameId}
@@ -136,6 +147,6 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
           <FacePicker face={face ?? faceFromName(name ?? 'Scout')} onChange={saveFace} />
         </div>
       )}
-    </>
+    </details>
   );
 }

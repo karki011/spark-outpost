@@ -8,7 +8,7 @@ import { repoWithRemote } from '../../apps/server/test/ship-support.ts';
 import { connectorCard, connectorHead, connectorStatus } from './connector-cards.ts';
 import { resetTestDatabase } from './database.ts';
 import { STUB_PORT } from './stub-config.ts';
-import { clickSettings, openDestination } from './command-menu.ts';
+import { openIntegration, openDestination } from './command-menu.ts';
 
 const STUB_URL = `http://127.0.0.1:${STUB_PORT}`;
 const SHOTS = process.env.SPARK_GITHUB_APP_SHOTS;
@@ -44,8 +44,7 @@ async function linkProject(page: Page, name: string) {
 }
 
 async function openGitHubCard(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   const card = connectorCard(page, 'github');
   await connectorHead(card).click();
   return card;
@@ -178,7 +177,7 @@ test('a refused refresh asks to sign in again without blocking', async ({ page }
   const notice = page.locator('.ps-warn', { hasText: 'GitHub: your sign-in ended' });
   await expect(notice).toBeVisible();
   await notice.getByRole('button', { name: 'Sign in again' }).click();
-  await expect(page.getByRole('tab', { name: 'Connectors' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Integrations' })).toHaveAttribute(
     'aria-selected',
     'true',
   );

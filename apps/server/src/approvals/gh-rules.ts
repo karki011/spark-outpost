@@ -124,7 +124,7 @@ export function ruleSettingReason(rule: SparkRuleRefusal): string {
     rule.group === 'workflows'
       ? '"Run a workflow" is set to Refuse'
       : `${rule.prefix} is not an allowed command`;
-  return `${rule.prefix} is refused by Spark rules: ${setting} in Settings → Spark rules`;
+  return `${rule.prefix} is refused by Spark rules: ${setting} in Settings → Privacy & security → Spark rules`;
 }
 
 export function sparkRuleReason(rule: SparkRuleRefusal): string {

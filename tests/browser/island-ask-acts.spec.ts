@@ -71,10 +71,11 @@ test('in Manual, Ask Spark shows a confirm card and acts only on Do it', async (
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: /Spark assistant/ })
+    .getByRole('tab', { name: 'Assistant' })
     .click();
+  await page.locator('summary').filter({ hasText: 'Advanced assistant settings' }).click();
   await page
-    .getByRole('dialog', { name: 'Spark assistant' })
+    .getByRole('dialog', { name: 'Assistant' })
     .getByRole('button', { name: 'View conversation' })
     .click();
   const thread = page.locator('.thread');
@@ -134,9 +135,10 @@ test('Settings sets when Ask Spark acts', async ({ page }) => {
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: /Spark assistant/ })
+    .getByRole('tab', { name: 'Assistant' })
     .click();
-  const section = page.getByRole('dialog', { name: 'Spark assistant' });
+  await page.locator('summary').filter({ hasText: 'Advanced assistant settings' }).click();
+  const section = page.getByRole('dialog', { name: 'Assistant' });
   const picker = section.getByRole('button', { name: 'When Ask Spark acts', exact: true });
   await expect(picker).toHaveText('Manual (recommended)');
   await section.getByRole('button', { name: 'More about When Ask Spark acts' }).click();

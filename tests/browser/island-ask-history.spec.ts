@@ -170,10 +170,11 @@ test('the full Ask Spark conversation shows the New topic divider', async ({ pag
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: /Spark assistant/ })
+    .getByRole('tab', { name: 'Assistant' })
     .click();
+  await page.locator('summary').filter({ hasText: 'Advanced assistant settings' }).click();
   await page
-    .getByRole('dialog', { name: 'Spark assistant' })
+    .getByRole('dialog', { name: 'Assistant' })
     .getByRole('button', { name: 'View conversation' })
     .click();
   const thread = page.locator('.thread');
@@ -193,10 +194,11 @@ test('the full conversation shows a New topic divider before any question', asyn
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: /Spark assistant/ })
+    .getByRole('tab', { name: 'Assistant' })
     .click();
+  await page.locator('summary').filter({ hasText: 'Advanced assistant settings' }).click();
   await page
-    .getByRole('dialog', { name: 'Spark assistant' })
+    .getByRole('dialog', { name: 'Assistant' })
     .getByRole('button', { name: 'View conversation' })
     .click();
   await expect(

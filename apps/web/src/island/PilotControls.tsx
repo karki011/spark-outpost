@@ -98,7 +98,7 @@ export function PilotControls({
       : pastedSecretKinds(content ?? '').length
         ? 'Try again without any secrets.'
         : !setup.data?.profile.macControl
-          ? 'Turn on Mac control in Settings to use Pilot.'
+          ? 'Turn on Mac control in Settings → Assistant to use Pilot.'
           : null;
     return (
       <section key={search.id} className="isl-screen" aria-label="Pilot">
@@ -164,9 +164,9 @@ export function PilotControls({
           : pastedSecretKinds(content).length
             ? 'Try again without any secrets.'
             : !setup.data?.profile.macControl
-              ? 'Turn on Mac control in Settings to use Pilot.'
+              ? 'Turn on Mac control in Settings → Assistant to use Pilot.'
               : !provider
-                ? 'Choose a provider for Ask Spark in Settings.'
+                ? 'Choose a provider in Settings → Assistant → Advanced assistant settings.'
                 : null;
   return (
     <section className="isl-screen" aria-label="Pilot">

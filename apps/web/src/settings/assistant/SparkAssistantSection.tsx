@@ -1,3 +1,4 @@
+import { SettingsGroup } from '../SettingsGroup.tsx';
 import { useId } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
@@ -129,74 +130,76 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
   return (
     <>
       <AssistantIdentityRow identity={view.identity} />
-      <SettingRow
-        label={PROVIDER}
-        hint="Ask Spark keeps its read-only mode."
-        hintId={providerHintId}
-        doc={DOC}
-      >
-        <ChoicePicker
-          label="Ask Spark provider"
-          describedBy={providerHintId}
-          choices={providerChoices}
-          value={settings.provider ?? SAME_PROVIDER}
-          onChange={(id) =>
-            update({
-              provider: id === SAME_PROVIDER ? null : (id as AssistantSettings['provider']),
-              ...(settings.modelChoice === 'pick' ? { modelChoice: 'fast', model: null } : {}),
-            })
-          }
-        />
-      </SettingRow>
-      <SettingRow
-        label={MODEL}
-        standsFor={efforts.length > 0 ? undefined : EFFORT_HIDDEN}
-        inline={Boolean(save.error)}
-        hint={save.error?.message ?? modelHint(view, provider?.name ?? 'This provider')}
-        hintId={modelHintId}
-      >
-        <ChoicePicker
-          label="Ask Spark model"
-          describedBy={modelHintId}
-          choices={[
-            { id: FAST, label: 'Fast (recommended)' },
-            { id: SAME_MODEL, label: 'Same as default chat model' },
-            ...models,
-          ]}
-          value={modelValue}
-          onChange={(id) =>
-            update(
-              id === FAST || id === SAME_MODEL
-                ? { modelChoice: id, model: null }
-                : { modelChoice: 'pick', model: id },
-            )
-          }
-        />
-      </SettingRow>
-      {efforts.length > 0 && (
-        <SettingRow label={EFFORT} hint={effortHint(view)} hintId={effortHintId}>
+      <SettingsGroup title="Advanced assistant settings">
+        <SettingRow
+          label={PROVIDER}
+          hint="Ask Spark keeps its read-only mode."
+          hintId={providerHintId}
+          doc={DOC}
+        >
           <ChoicePicker
-            label="Ask Spark effort"
-            describedBy={effortHintId}
-            choices={[
-              { id: DEFAULT_EFFORT, label: defaultEffortLabel },
-              ...efforts.map((entry) => ({ id: entry.id, label: entry.label })),
-            ]}
-            value={settings.effort ?? DEFAULT_EFFORT}
-            onChange={(id) => update({ effort: id === DEFAULT_EFFORT ? null : id })}
+            label="Ask Spark provider"
+            describedBy={providerHintId}
+            choices={providerChoices}
+            value={settings.provider ?? SAME_PROVIDER}
+            onChange={(id) =>
+              update({
+                provider: id === SAME_PROVIDER ? null : (id as AssistantSettings['provider']),
+                ...(settings.modelChoice === 'pick' ? { modelChoice: 'fast', model: null } : {}),
+              })
+            }
           />
         </SettingRow>
-      )}
-      <SettingRow label={ACTS} hint={ACTS_HINTS[settings.acts]} hintId={actsHintId}>
-        <ChoicePicker
-          label="When Ask Spark acts"
-          describedBy={actsHintId}
-          choices={ACTS_CHOICES}
-          value={settings.acts}
-          onChange={(id) => update({ acts: id as AssistantSettings['acts'] })}
-        />
-      </SettingRow>
-      <AssistantSessionRow view={view} onOpenChat={onOpenChat} />
+        <SettingRow
+          label={MODEL}
+          standsFor={efforts.length > 0 ? undefined : EFFORT_HIDDEN}
+          inline={Boolean(save.error)}
+          hint={save.error?.message ?? modelHint(view, provider?.name ?? 'This provider')}
+          hintId={modelHintId}
+        >
+          <ChoicePicker
+            label="Ask Spark model"
+            describedBy={modelHintId}
+            choices={[
+              { id: FAST, label: 'Fast (recommended)' },
+              { id: SAME_MODEL, label: 'Same as default chat model' },
+              ...models,
+            ]}
+            value={modelValue}
+            onChange={(id) =>
+              update(
+                id === FAST || id === SAME_MODEL
+                  ? { modelChoice: id, model: null }
+                  : { modelChoice: 'pick', model: id },
+              )
+            }
+          />
+        </SettingRow>
+        {efforts.length > 0 && (
+          <SettingRow label={EFFORT} hint={effortHint(view)} hintId={effortHintId}>
+            <ChoicePicker
+              label="Ask Spark effort"
+              describedBy={effortHintId}
+              choices={[
+                { id: DEFAULT_EFFORT, label: defaultEffortLabel },
+                ...efforts.map((entry) => ({ id: entry.id, label: entry.label })),
+              ]}
+              value={settings.effort ?? DEFAULT_EFFORT}
+              onChange={(id) => update({ effort: id === DEFAULT_EFFORT ? null : id })}
+            />
+          </SettingRow>
+        )}
+        <SettingRow label={ACTS} hint={ACTS_HINTS[settings.acts]} hintId={actsHintId}>
+          <ChoicePicker
+            label="When Ask Spark acts"
+            describedBy={actsHintId}
+            choices={ACTS_CHOICES}
+            value={settings.acts}
+            onChange={(id) => update({ acts: id as AssistantSettings['acts'] })}
+          />
+        </SettingRow>
+        <AssistantSessionRow view={view} onOpenChat={onOpenChat} />
+      </SettingsGroup>
     </>
   );
 }

@@ -10,7 +10,7 @@ Follow a task on your Mac while you control the app. About 2 minutes.
 
 ## Try a guide in Preview
 
-1. Turn on [Spark Island](desktop-companion.md), [Voice](voice.md) and **Settings → Voice → Screen awareness**.
+1. Turn on [Spark Island](desktop-companion.md), [Voice](voice.md) and **Settings → Assistant → Voice → Screen awareness**.
 2. Enable [Mac control](mac-control.md#turn-it-on) and allow Accessibility. Pointing works without Screen Recording.
 3. Open an image in Preview. Use the voice shortcut and say “Guide me through Zoom In, then Zoom Out.”
 4. Click the circled button. If the guide doesn’t advance, say “Next step.” Say “Previous step” to go back.

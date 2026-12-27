@@ -10,6 +10,8 @@ import { Segmented } from '../ui/Segmented.tsx';
 import { SettingRow } from './SettingRow.tsx';
 import '../desktop/updates.css';
 
+import { SettingsHero } from './SettingsHero.tsx';
+import { BlobScout } from '../brand/BlobScout.tsx';
 const CHANNELS = [
   { id: 'stable', label: 'Stable' },
   { id: 'beta', label: 'Beta' },
@@ -24,7 +26,7 @@ const AUTO_DOWNLOAD = 'Download updates automatically';
 const CHANNEL = 'Channel';
 const CHECK = 'Check for updates';
 
-export const UPDATE_ROWS = [CHANNEL, AUTO_DOWNLOAD, CHECK];
+export const UPDATE_ROWS = ['Version', CHANNEL, AUTO_DOWNLOAD, CHECK];
 
 function phaseText(status: UpdateStatus): string {
   const version = status.availableVersion;
@@ -143,6 +145,11 @@ function UpdateRows({ status }: { status: UpdateStatus }) {
 
   return (
     <>
+      <SettingsHero
+        icon={<BlobScout size={36} />}
+        title="Spark Outpost"
+        subtitle="Software updates"
+      />
       <SettingRow label="Version" inline hint={phaseText(status)} hintId={versionHint}>
         <span className="upd-version">
           Spark Outpost {status.currentVersion}

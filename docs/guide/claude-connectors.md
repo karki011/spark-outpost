@@ -12,7 +12,7 @@ Claude chats can use the connectors from your claude.ai account. Off by default.
 ## Turn it on
 
 1. Connect Claude with the **claude** CLI and your Claude account, not an API key.
-2. Open **Settings → Chats & autonomy → Agent sessions**.
+2. Open **Settings → Chats → Agent sessions**.
 3. Turn on **Use my claude.ai connectors**.
 
 Claude chats get the connectors from their next turn. Ask the chat to use one, for example to search Slack.

@@ -53,7 +53,7 @@ describe('Jira: the merged move', () => {
       to: null,
       stopped: 'blocked',
       message:
-        'WEB-418 was not moved: Spark never picks Rejected on its own. Choose a status in Settings → Connectors → Jira.',
+        'WEB-418 was not moved: Spark never picks Rejected on its own. Choose a status in Settings → Integrations → Connectors → Jira.',
     });
     expect(jiraStatus('WEB-418')).toBe('To Do');
   });
@@ -63,7 +63,7 @@ describe('Jira: the merged move', () => {
     expect(await jira().transition('WEB-418', { group: 'done' })).toMatchObject({
       moved: false,
       message:
-        'WEB-418 was not moved: this project has several finished statuses (Shipped, Released). Choose one in Settings → Connectors → Jira.',
+        'WEB-418 was not moved: this project has several finished statuses (Shipped, Released). Choose one in Settings → Integrations → Connectors → Jira.',
     });
     expect(jiraStatus('WEB-418')).toBe('To Do');
   });
@@ -121,7 +121,7 @@ describe('Jira: review and in-progress moves', () => {
     expect(await jira().transition('WEB-418', { group: 'in_progress' })).toMatchObject({
       moved: false,
       message:
-        'WEB-418 was not moved: this project has several in-progress statuses (Blocked, Building, Testing). Choose one in Settings → Connectors → Jira.',
+        'WEB-418 was not moved: this project has several in-progress statuses (Blocked, Building, Testing). Choose one in Settings → Integrations → Connectors → Jira.',
     });
     expect(
       await jira({ in_progress: 'Building' }).transition('WEB-418', { group: 'in_progress' }),
@@ -157,7 +157,7 @@ describe('Jira: review and in-progress moves', () => {
     expect(await jira().transition('API-77', { group: 'in_review' })).toMatchObject({
       moved: false,
       message:
-        'API-77 was not moved: this project has several review statuses (Design review, QA review). Choose one in Settings → Connectors → Jira.',
+        'API-77 was not moved: this project has several review statuses (Design review, QA review). Choose one in Settings → Integrations → Connectors → Jira.',
     });
   });
 
@@ -197,7 +197,7 @@ describe('Linear: the same rules', () => {
     expect(await linear().transition('ENG-12', { group: 'done' })).toMatchObject({
       moved: false,
       message:
-        'ENG-12 was not moved: Spark never picks Canceled on its own. Choose a status in Settings → Connectors → Linear.',
+        'ENG-12 was not moved: Spark never picks Canceled on its own. Choose a status in Settings → Integrations → Connectors → Linear.',
     });
     expect(state('ENG-12')).toBe('Todo');
     expect(

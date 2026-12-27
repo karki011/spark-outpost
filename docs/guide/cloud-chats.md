@@ -11,7 +11,7 @@ About 3 minutes. On the Mac, with a hosted Spark your team runs.
 
 ## Connect a hosted Spark
 
-1. Open **Settings → Hosted Spark**, type its address (`https://…`) and select **Connect**.
+1. Open **Settings → Integrations → Hosted Spark**, type its address (`https://…`) and select **Connect**.
 2. In your browser, sign in if asked, check the computer name, then select **Allow**.
 3. Come back. The card shows **Connected** and the repositories its admin listed.
 

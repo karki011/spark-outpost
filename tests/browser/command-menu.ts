@@ -47,3 +47,11 @@ export async function openSettingsTab(page: Page, tab: string): Promise<void> {
   await clickSettings(page);
   await page.getByRole('tab', { name: tab }).click();
 }
+
+export async function openIntegration(
+  page: Page,
+  section: 'Connectors' | 'Hosted Spark' | 'Browser pane',
+) {
+  await openSettingsTab(page, 'Integrations');
+  await page.locator('.set-body summary').filter({ hasText: section }).click();
+}

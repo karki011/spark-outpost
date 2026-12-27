@@ -7,11 +7,11 @@ order: 810
 summary: Connect GitHub, Atlassian, Linear or ServiceNow, and keep tickets in step with pull requests.
 ---
 
-Each connection is optional. About 3 minutes.
+Connections are optional. About 3 minutes.
 
 ## Connect GitHub
 
-1. Open **Settings → Connectors** and select **GitHub**.
+1. Open **Settings → Integrations → Connectors** and select **GitHub**.
 2. For **GitHub sign-in**, select **Sign in with GitHub**, then **Open GitHub**, and enter the code shown (only in builds set up for it).
 3. For **gh CLI**, run `gh auth login`, then select **Check again**.
 4. For **Personal token**, paste it into **Personal access token** and select **Verify token**, adding any **Enterprise host**.
@@ -21,11 +21,11 @@ Sign-in reaches only repositories you pick. A camp marked **not covered** shows 
 
 Access renews itself; if it ends, select **Sign in again**. Sign-in needs github.com, not Enterprise.
 
-![The GitHub card in Settings → Connectors](images/tickets-github-light.png)
+![The GitHub card in Settings → Integrations → Connectors](images/tickets-github-light.png)
 
 ## Connect a ticket tracker
 
-1. Open **Settings → Connectors** and select **Atlassian**, **Linear** or **ServiceNow**.
+1. Open **Settings → Integrations → Connectors** and select **Atlassian**, **Linear** or **ServiceNow**.
 2. Atlassian: **Site URL**, **Email**, **API token**. Linear: **API key**. ServiceNow: **Instance** (`acme`), then a **Username** with a **Password** or **API key**; with SSO, ask your admin for a key.
 3. Select **Save and check**.
 

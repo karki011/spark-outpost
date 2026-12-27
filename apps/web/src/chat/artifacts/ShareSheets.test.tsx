@@ -69,6 +69,6 @@ describe('the share sheet', () => {
     const sheet = screen.getByRole('dialog', { name: 'Connect Cloudflare to share artifacts' });
     fireEvent.click(screen.getByRole('button', { name: 'Connect Cloudflare' }));
     expect(onConnect).toHaveBeenCalledTimes(1);
-    expect(sheet.textContent).toContain('Settings → Connectors');
+    expect(sheet.textContent).toContain('Settings → Integrations → Connectors');
   });
 });

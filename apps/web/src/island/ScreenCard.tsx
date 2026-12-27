@@ -17,7 +17,7 @@ import './screen-card.css';
 const errors: Record<string, string> = {
   guide_expired: 'Highlight ended. Choose a tool to draw again.',
   not_found: 'No unique visible control matched. Try the exact label.',
-  disabled: 'Enable Mac control in Settings to read a window.',
+  disabled: 'Enable Mac control in Settings → Assistant to read a window.',
   changed: 'The window changed. Ask again with the right window in front.',
   screen_recording_required: 'Allow Screen Recording in macOS Settings, or use Read text.',
   accessibility_required: 'Allow Accessibility in macOS Settings first.',

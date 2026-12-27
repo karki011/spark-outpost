@@ -14,12 +14,12 @@ test('Spark settings save custom text and a local instruction file @packaged', a
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.addInitScript(() => localStorage.setItem('spark-outpost.theme', 'dark'));
     await page.goto('/');
-    const settings = page.getByRole('dialog', { name: 'Chats & autonomy' });
+    const settings = page.getByRole('dialog', { name: 'Chats' });
     const openChatsSettings = async () => {
       await clickSettings(page);
       await page
         .getByRole('dialog', { name: 'General' })
-        .getByRole('tab', { name: 'Chats & autonomy' })
+        .getByRole('tab', { name: 'Chats' })
         .click();
       const sessions = settings
         .locator('details.settings-group')

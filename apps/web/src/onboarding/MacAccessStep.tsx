@@ -22,7 +22,7 @@ export function MacAccessStep({
             hint="Let Spark act on this Mac. You can pause at any time."
             info={{
               items: [],
-              lead: 'Content you approve for an agent may go to your AI provider. Turn this off in Settings → Mac control.',
+              lead: 'Content you approve for an agent may go to your AI provider. Turn this off in Settings → Assistant → Mac control.',
             }}
             toUpdate={(macControl) => ({ macControl })}
           />

@@ -242,7 +242,8 @@ test('turning the privacy screen on asks for a code first', async ({ page }) => 
   await fakeDesktop(page, { enabled: false, hasCode: false, touchIdAvailable: false });
   await page.goto('/');
   await clickSettings(page);
-  const settings = page.getByRole('dialog', { name: 'General' });
+  await page.getByRole('tab', { name: 'Privacy & security' }).click();
+  const settings = page.getByRole('dialog', { name: 'Privacy & security' });
   const away = settings.getByRole('switch', { name: /^Lock Spark when I.m away$/ });
   await expect(away).not.toBeChecked();
   await expect(settings.getByRole('button', { name: 'Change code…' })).toHaveCount(0);
@@ -291,7 +292,8 @@ test('turning the privacy screen on asks for a code first', async ({ page }) => 
 test('the privacy screen is not offered without the Mac app', async ({ page }) => {
   await page.goto('/');
   await clickSettings(page);
-  const settings = page.getByRole('dialog', { name: 'General' });
+  await page.getByRole('tab', { name: 'Privacy & security' }).click();
+  const settings = page.getByRole('dialog', { name: 'Privacy & security' });
   await expect(settings).toBeVisible();
   await expect(settings.getByRole('heading', { name: 'Privacy screen' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -346,7 +348,7 @@ test('the privacy command opens the privacy screen settings until a code is set'
   await fakeDesktop(page, { enabled: false, hasCode: false });
   await page.goto('/');
   await openDestination(page, 'Set up the privacy screen');
-  const settings = page.getByRole('dialog', { name: 'General' });
+  const settings = page.getByRole('dialog', { name: 'Privacy & security' });
   await expect(settings.getByRole('heading', { name: 'Privacy screen' })).toBeVisible();
   await expect(overlay(page)).toHaveCount(0);
   expect(await lockCalls(page)).toEqual([]);
@@ -382,7 +384,7 @@ test('a forgotten code is reset with the Mac password and leaves a note in Setti
   await useFake(page, 'ok');
   await useMac.click();
   await expect(page.locator('.lock-host')).toHaveCount(0);
-  const settings = page.getByRole('dialog', { name: 'General' });
+  const settings = page.getByRole('dialog', { name: 'Privacy & security' });
   const note = settings.getByText(
     'Your code was reset. Set a new one to turn the privacy screen back on.',
   );
@@ -408,7 +410,8 @@ test('Change code offers Forgot code? and then asks only for a new one', async (
   await fakeDesktop(page, { recoveryAvailable: true });
   await page.goto('/');
   await clickSettings(page);
-  const settings = page.getByRole('dialog', { name: 'General' });
+  await page.getByRole('tab', { name: 'Privacy & security' }).click();
+  const settings = page.getByRole('dialog', { name: 'Privacy & security' });
   await settings.getByRole('button', { name: 'Change code…' }).click();
   const change = page.getByRole('dialog', { name: 'Change code' });
   await useFake(page, 'failed');

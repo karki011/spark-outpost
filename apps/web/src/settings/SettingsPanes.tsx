@@ -1,4 +1,10 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { AccessLinks, IslandLink } from './SettingsLinks.tsx';
+import { findCommandOf } from '../ui/find-keys.ts';
+import { BlobScout } from '../brand/BlobScout.tsx';
+import { BackIcon, SearchIcon, XIcon } from '../ui/icons.tsx';
+import { usePhone } from '../ui/breakpoints.ts';
+
+import { useLayoutEffect, useEffect, useRef, useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
 import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
@@ -11,9 +17,7 @@ import { clearSettingFocus, requestSettingFocus } from './setting-focus.ts';
 import { pageOf, partOf } from './section-ids.ts';
 import { SettingsPageBody } from './SettingsPageBody.tsx';
 import {
-  SETTINGS_GROUPS,
   availableSections,
-  groupTitle,
   partsOf,
   type SettingsSection,
   type SettingsClient,
@@ -26,11 +30,13 @@ import { SettingsSearch } from './SettingsSearch.tsx';
 import './settings.css';
 import './settings-cards.css';
 import './settings-layout.css';
+import './settings-eight.css';
 
 interface SettingsPanesProps {
   section: SettingsSection;
   onSection: (section: SettingsSection) => void;
   onOpenChat: (conversationId: string) => void;
+  onDevices: () => void;
   closeButton?: ReactNode;
 }
 
@@ -42,15 +48,21 @@ function searchable(
     const parts = partsOf(entry);
     return parts.map((part) => ({
       id: part.id,
-      label: parts.length > 1 ? part.title : entry.label,
-      groupLabel: groupTitle(entry.group),
+      label: entry.parts ? part.title : entry.label,
+      groupLabel: entry.label,
       rows: part.rows?.(client) ?? [],
     }));
   });
   return client.remote ? inSettings : [...inSettings, MEMORY_SEARCH];
 }
 
-export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: SettingsPanesProps) {
+export function SettingsPanes({
+  onDevices,
+  section,
+  onSection,
+  onOpenChat,
+  closeButton,
+}: SettingsPanesProps) {
   const phone = useRemoteClient();
   const [sections] = useState(availableSections);
   const calendar = useCalendarStatus().data?.supported === true;
@@ -63,86 +75,160 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
   const page = pageOf(section);
   const current = sections.find((entry) => entry.id === page);
   const [query, setQuery] = useState('');
-  const connected = setup.data?.providers.filter((provider) => provider.connection).length ?? 0;
+  const narrow = usePhone();
+  const [sheet, setSheet] = useState(false);
+  if (!narrow && sheet) setSheet(false);
+  const showing = narrow && sheet;
+  const nav = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const [target, setTarget] = useState(0);
+  const pending = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (pending.current) requestSettingFocus(pending.current);
+    pending.current = null;
+  }, [target]);
+  function find() {
+    if (narrow) setSheet(true);
+    requestAnimationFrame(() => {
+      const input = nav.current?.querySelector('input');
+      input?.focus();
+      input?.select();
+    });
+  }
+  useEffect(() => {
+    if (showing) nav.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+  }, [narrow, showing]);
+  function dismiss() {
+    setSheet(false);
+    setQuery('');
+    if (showing) requestAnimationFrame(() => back.current?.focus());
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        (e.target instanceof Element &&
+          e.target.closest('[role="dialog"]') !== nav.current?.closest('[role="dialog"]'))
+      )
+        return;
+      if (e.key === 'Escape' && showing) {
+        e.preventDefault();
+        dismiss();
+      }
+      if (findCommandOf(e) === 'find') {
+        e.preventDefault();
+        find();
+      }
+    }
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+
   const title = current?.label ?? '';
 
   const openSection = (next: SettingsSection) => {
     clearSettingFocus();
+    dismiss();
+    setTarget((t) => t + 1);
     onSection(next);
   };
 
   return (
     <>
-      <div className="set-nav">
-        <h2>Settings</h2>
+      {showing && <div className="settings-shade" onClick={dismiss} />}
+      <div ref={nav} className="set-nav eight-nav" data-sheet={showing || undefined}>
+        <h2>
+          Settings
+          {showing && (
+            <button
+              className="btn ghost sm"
+              type="button"
+              aria-label="Dismiss sections"
+              onClick={dismiss}
+            >
+              <XIcon />
+            </button>
+          )}
+        </h2>
         <SettingsSearch
           sections={index}
           query={query}
           onQuery={setQuery}
           onChoose={(match) => {
             if (match.section === 'memory') openMemoryPage();
-            else setQuery('');
-            if (match.row) requestSettingFocus(match.row);
-            else clearSettingFocus();
+            else {
+              setSheet(false);
+              setQuery('');
+              setTarget((t) => t + 1);
+            }
+            clearSettingFocus();
+            if (match.section === 'memory') {
+              if (match.row) requestSettingFocus(match.row);
+            } else pending.current = match.row;
             if (match.section !== 'memory') onSection(match.section);
           }}
         />
         {query.trim() === '' && (
           <div role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-            {SETTINGS_GROUPS.map((group) => {
-              const entries = sections.filter((entry) => entry.group === group.id);
-              if (entries.length === 0) return null;
-              const groupId = `set-group-${group.id}`;
-              return (
-                <Fragment key={group.id}>
-                  <span id={groupId} className="set-nav-group" aria-hidden="true">
-                    {group.title}
-                  </span>
-                  {entries.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={entry.id === page}
-                      aria-describedby={groupId}
-                      onClick={() => openSection(entry.id)}
-                    >
-                      {entry.id === page && (
-                        <motion.span
-                          layoutId="set-nav-highlight"
-                          className="set-nav-highlight"
-                          transition={reveal}
-                        />
-                      )}
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        {entry.icon}
-                      </svg>
-                      <span>{entry.label}</span>
-                      {entry.id === 'ai' && connected > 0 && (
-                        <span className="badge">{connected}</span>
-                      )}
-                    </button>
-                  ))}
-                </Fragment>
-              );
-            })}
+            {sections.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                role="tab"
+                aria-selected={entry.id === page}
+                className="btn"
+                onClick={() => openSection(entry.id)}
+              >
+                {entry.id === page && (
+                  <motion.span
+                    layoutId="set-nav-highlight"
+                    className="set-nav-highlight"
+                    transition={reveal}
+                  />
+                )}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  {entry.icon}
+                </svg>
+                <span>{entry.label}</span>
+              </button>
+            ))}
           </div>
         )}
+        <div className="eight-footer">
+          <BlobScout size={20} /> Spark Outpost
+        </div>
       </div>
-      <div className="set-main">
+      <div className="set-main eight-main" inert={showing}>
         <div className="set-head">
-          <h3 id="set-title">{title}</h3>
-          {current?.help && <RowHelp key={page} topic={title} text={current.help} />}
+          {narrow && (
+            <>
+              <button
+                ref={back}
+                className="btn ghost"
+                type="button"
+                aria-label="Settings sections"
+                aria-expanded={showing}
+                onClick={() => setSheet(true)}
+              >
+                <BackIcon /> Settings
+              </button>
+              <button type="button" className="icon-btn" aria-label="Find a setting" onClick={find}>
+                <SearchIcon />
+              </button>
+            </>
+          )}
+          {!narrow && <h3 id="set-title">{title}</h3>}
+          {!narrow && current?.help && <RowHelp key={page} topic={title} text={current.help} />}
           {closeButton}
         </div>
         <div
@@ -152,17 +238,26 @@ export function SettingsPanes({ section, onSection, onOpenChat, closeButton }: S
           aria-labelledby="set-title"
         >
           <div>
+            {narrow && (
+              <h3 id="set-title">
+                {title}
+                {current?.help && <RowHelp topic={title} text={current.help} />}
+              </h3>
+            )}
             <CompactHelp value={true}>
               <SwitchWordsProvider value={true}>
+                {page === 'privacy' && <AccessLinks onDevices={onDevices} />}
                 {current && (
                   <SettingsPageBody
                     entry={current}
                     part={partOf(section)}
+                    target={target}
                     setup={setup.data}
                     onOpenChat={onOpenChat}
                     onSection={onSection}
                   />
                 )}
+                {page === 'assistant' && <IslandLink />}
               </SwitchWordsProvider>
             </CompactHelp>
           </div>

@@ -24,9 +24,9 @@ export const SLACKCLI_WRITE_ASK_REASON =
 export const SLACKCLI_AUTH_ASK_REASON =
   'This changes which Slack account slackcli uses, or updates slackcli itself, so Spark asks first';
 export const SLACKCLI_AUTH_REFUSED_REASON =
-  'Agents do not change the slackcli sign-in or update slackcli: Spark rules refuse it (Slackcli(auth) in Settings → Spark rules). Tell the user to run it themselves in Terminal';
+  'Agents do not change the slackcli sign-in or update slackcli: Spark rules refuse it (Slackcli(auth) in Settings → Privacy & security → Spark rules). Tell the user to run it themselves in Terminal';
 export const SLACKCLI_WRITE_REFUSED_REASON =
-  'Changing anything in Slack with slackcli is refused by Spark rules (Slackcli(write) in Settings → Spark rules). Reading is still allowed; tell the user what you would have sent';
+  'Changing anything in Slack with slackcli is refused by Spark rules (Slackcli(write) in Settings → Privacy & security → Spark rules). Reading is still allowed; tell the user what you would have sent';
 
 const ASK_REASON: Readonly<Record<string, string>> = {
   'Slackcli(write)': SLACKCLI_WRITE_ASK_REASON,

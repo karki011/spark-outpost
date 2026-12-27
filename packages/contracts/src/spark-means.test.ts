@@ -32,7 +32,7 @@ describe('sparkChatMeans', () => {
 
   it('points at Settings when the autonomy is the default', () => {
     expect(claude('auto', null)).toBe(
-      'Pip changes files without asking and decides itself when to ask. Whether it opens a pull request follows Settings → Chats & autonomy.',
+      'Pip changes files without asking and decides itself when to ask. Whether it opens a pull request follows Settings → Chats.',
     );
   });
 

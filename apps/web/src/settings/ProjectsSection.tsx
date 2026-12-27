@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentConfigApi, agentConfigKey, projectTrustKey } from '../api/agent-config.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
-import { PlusIcon } from '../ui/icons.tsx';
+import { SettingsHero } from './SettingsHero.tsx';
+import { CampIcon, PlusIcon } from '../ui/icons.tsx';
 import { countLabel, filterProjects } from './project-filter.ts';
 import { ProjectRow } from './ProjectRow.tsx';
 import { ReposFoldersSetting } from './ReposFoldersSetting.tsx';
@@ -31,6 +32,7 @@ export function ProjectsSection() {
   const shown = filterable ? filterProjects(all, filter) : all;
   return (
     <>
+      <SettingsHero icon={<CampIcon />} title="Camps" subtitle="Choose where Spark works." />{' '}
       <div className="set-projects-add" role="group" aria-label="Add a camp">
         {adder.actions.map((action) => (
           <button

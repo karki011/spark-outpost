@@ -14,7 +14,7 @@ export interface ServiceNowSession {
 }
 
 const NOT_CONNECTED =
-  "ServiceNow isn't connected, or every record type is off. Connect it in Settings → Connectors and turn on a record type.";
+  "ServiceNow isn't connected, or every record type is off. Connect it in Settings → Integrations → Connectors and turn on a record type.";
 
 export async function openServiceNow(deps: TicketDeps): Promise<ServiceNowSession> {
   const connection = await getTicketConnection(deps.db, deps.workspaceId, 'servicenow');

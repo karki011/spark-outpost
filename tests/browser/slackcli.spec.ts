@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { connectorCard, connectorHead, connectorStatus } from './connector-cards.ts';
 import { resetTestDatabase } from './database.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 
 test.beforeEach(async ({ page }) => {
   await resetTestDatabase({ onboarded: true });
@@ -14,8 +14,7 @@ test.afterEach(async ({ page }) => {
 
 test('Settings installs slackcli, signs in and removes it again', async ({ page }) => {
   await page.goto('/');
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   const card = connectorCard(page, 'slackcli');
   await connectorHead(card).click();
   await expect(card).toContainText('an unofficial tool');

@@ -205,7 +205,7 @@ export function unusableMessage(change: ModelSwitch, worked: boolean): string {
   const why = worked
     ? ' This turn had already started work, so Spark did not run it again on another model.'
     : '';
-  return `${cannot}${why} Pick another model in Settings > Models, then send the message again.`;
+  return `${cannot}${why} Pick another model in Settings > AI providers > Models, then send the message again.`;
 }
 
 export interface ModelGuard {

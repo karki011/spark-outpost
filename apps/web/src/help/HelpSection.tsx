@@ -17,7 +17,9 @@ const VERSION = 'Version';
 const LOGS = 'Logs folder';
 
 export function helpRows({ remote }: { remote: boolean }): string[] {
-  const desktop = sparkDesktop()?.help ? [VERSION, LOGS, HEARTBEAT_LABEL] : [];
+  const desktop = sparkDesktop()?.help
+    ? [...(sparkDesktop()?.updates ? [] : [VERSION]), LOGS, HEARTBEAT_LABEL]
+    : [];
   return remote ? desktop : [...desktop, DIAGNOSTICS];
 }
 
@@ -71,16 +73,18 @@ function AppRows({ info }: { info: DesktopHelpInfo }) {
   const help = sparkDesktop()?.help;
   return (
     <>
-      <SettingRow
-        label={VERSION}
-        hint={info.beta ? 'A beta build. Thanks for trying it early.' : 'A stable build.'}
-        hintId={versionHint}
-      >
-        <span className="upd-version">
-          Spark Outpost {info.version}
-          <BetaBadge version={info.version} />
-        </span>
-      </SettingRow>
+      {!sparkDesktop()?.updates && (
+        <SettingRow
+          label={VERSION}
+          hint={info.beta ? 'A beta build. Thanks for trying it early.' : 'A stable build.'}
+          hintId={versionHint}
+        >
+          <span className="upd-version">
+            Spark Outpost {info.version}
+            <BetaBadge version={info.version} />
+          </span>
+        </SettingRow>
+      )}
       <SettingRow label={LOGS} hint={info.logsFolder} hintId={logsHint}>
         <button
           type="button"

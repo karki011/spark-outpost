@@ -26,7 +26,7 @@ const CLOUD: Record<string, { name: string; app: string }> = {
 
 export function editRefusal({ choice, cloudCanEdit, span }: EditRefusalFacts): string | null {
   if (!choice.agentsEdit) {
-    return `Agents can’t change ${choice.title}. The user can turn on Agents can edit for it on the Calendar card in Settings → Connectors → Calendar.`;
+    return `Agents can’t change ${choice.title}. The user can turn on Agents can edit for it on the Calendar card in Settings → Integrations → Connectors → Calendar.`;
   }
   if (!choice.writable) return `${choice.title} is read-only, so nothing can change it.`;
   const cloud = CLOUD[choice.sourceKind];

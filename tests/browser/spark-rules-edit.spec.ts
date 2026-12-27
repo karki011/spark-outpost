@@ -103,7 +103,7 @@ test('a rules file changed outside Spark waits for review in Settings', async ({
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Spark rules' })
+    .getByRole('tab', { name: 'Privacy & security' })
     .click();
   const notice = page.getByRole('status').filter({ hasText: 'Rules file changed outside Spark' });
   await notice.getByRole('button', { name: 'Review' }).click();

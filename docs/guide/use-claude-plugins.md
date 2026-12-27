@@ -11,7 +11,7 @@ Load a Claude Code plugin in Claude chats. About 3 minutes.
 ## Turn a plugin on
 
 1. In Terminal, run `claude plugin install <plugin>@<marketplace>`.
-2. On the Mac, open **Settings → Chats & autonomy → Plugins**.
+2. On the Mac, open **Settings → Chats → Plugins**.
 3. Read its status: **Checking…**, **Clean**, **Review** or **Flagged**.
 4. **Details** sums up the plugin, then lists findings worst first and what **Runs automatically**.
 5. Turn it on. **Review** and **Flagged** need a hold.

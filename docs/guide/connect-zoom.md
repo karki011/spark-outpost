@@ -10,7 +10,7 @@ Sign in once, then add Zoom links to events you create. About 1 minute. On the M
 
 ## Connect
 
-1. Open **Settings → Connectors → Zoom** and select **Connect**.
+1. Open **Settings → Integrations → Connectors → Zoom** and select **Connect**.
 2. Approve Spark Outpost in your browser, then come back.
 
 The card shows your Zoom email and **Connected**.

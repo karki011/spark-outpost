@@ -4,7 +4,7 @@ import { connectorCard, connectorHead, connectorStatus } from './connector-cards
 import { openChats } from './navigation.ts';
 import { permissionChip, pickMode } from './permissions-kit.ts';
 import { resetWithAgents } from './project-chat-kit.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 import { OWN_SHARE_HOST, OWN_SHARE_UPLOAD_KEY } from './stub-config.ts';
 
 test.beforeEach(async () => {
@@ -15,8 +15,7 @@ test.beforeEach(async () => {
 const card = (page: Page) => connectorCard(page, 'cloudflare');
 
 async function openCard(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Connectors' }).click();
+  await openIntegration(page, 'Connectors');
   await connectorHead(card(page)).click();
 }
 

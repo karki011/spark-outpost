@@ -26,6 +26,6 @@ An open **/** or **@** menu keeps **Tab** for itself, and no suggestion shows wh
 
 Suggestions are worked out on the Mac and nothing is sent to a model. Lines that look like a secret are skipped. Paired devices don't show them.
 
-Turn them off with **Suggest as I type** in Settings → Chats & autonomy.
+Turn them off with **Suggest as I type** in Settings → Chats.
 
 **Next:** [Polish a draft before you send it](polish-a-draft.md)

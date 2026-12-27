@@ -196,7 +196,7 @@ test('the meeting provider and effort are kept, and a new meeting’s questions 
   await resetTestDatabase({ onboarded: true, connected: ['claude', 'codex'], catalog: true });
   expect((await page.request.post('/api/calendar/connect', { data: {} })).ok()).toBe(true);
   await page.goto('/');
-  await openSettingsTab(page, 'Notifications');
+  await openSettingsTab(page, 'General');
   const provider = page.getByRole('button', { name: 'Meeting provider', exact: true });
   await expect(provider).toHaveText('Same as default chat provider');
   await expect(page.getByRole('button', { name: 'Meeting model', exact: true })).toHaveText(
@@ -206,7 +206,7 @@ test('the meeting provider and effort are kept, and a new meeting’s questions 
   await pickMeeting(page, 'Meeting provider', /^Codex/);
   await pickMeeting(page, 'Meeting effort', /^high/);
   await page.reload();
-  await openSettingsTab(page, 'Notifications');
+  await openSettingsTab(page, 'General');
   await expect(page.getByRole('button', { name: 'Meeting provider', exact: true })).toHaveText(
     'Codex',
   );

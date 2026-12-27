@@ -7,8 +7,10 @@ import { clickSettings } from './command-menu.ts';
 async function openVoiceSettings(page: Page) {
   await page.goto('/');
   await clickSettings(page);
-  await page.getByRole('tab', { name: 'Voice' }).click();
-  return page.getByRole('dialog', { name: 'Voice' }).getByRole('region', { name: 'Speech model' });
+  await page.getByRole('tab', { name: 'Assistant' }).click();
+  return page
+    .getByRole('dialog', { name: 'Assistant' })
+    .getByRole('region', { name: 'Speech model' });
 }
 
 const ops = async (page: Page) =>
@@ -64,8 +66,8 @@ test('Settings: the Voice shortcut is recorded from the keys pressed and can be 
   await installFakeVoice(page);
   await page.goto('/');
   await clickSettings(page);
-  await page.getByRole('tab', { name: 'Voice' }).click();
-  const card = page.getByRole('dialog', { name: 'Voice' }).getByRole('region', {
+  await page.getByRole('tab', { name: 'Assistant' }).click();
+  const card = page.getByRole('dialog', { name: 'Assistant' }).getByRole('region', {
     name: 'Voice shortcut',
   });
   await expect(card.getByRole('radio', { name: 'Use ⌥⇧V' })).toBeChecked();

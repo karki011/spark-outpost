@@ -28,7 +28,7 @@ The agent is asked to follow a restriction, yours included; Spark doesn't check 
 
 ## For every new chat
 
-Open **Settings → Chats & autonomy** and change **How much Spark does alone**.
+Open **Settings → Chats** and change **How much Spark does alone**.
 
 ## What doesn't change
 

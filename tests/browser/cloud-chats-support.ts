@@ -1,14 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 import { openChats } from './navigation.ts';
-import { clickSettings } from './command-menu.ts';
+import { openIntegration } from './command-menu.ts';
 import { STUB_URL } from './ticket-seed.ts';
 
 export const runsOn = (page: Page) => page.getByRole('button', { name: /^Runs on / });
 
 export async function hostedSection(page: Page) {
-  await clickSettings(page);
-  await page.getByRole('tab', { name: 'Hosted Spark' }).click();
-  return page.getByRole('dialog', { name: 'Hosted Spark' });
+  await openIntegration(page, 'Hosted Spark');
+  return page.getByRole('dialog', { name: 'Integrations' });
 }
 
 export async function connect(page: Page) {

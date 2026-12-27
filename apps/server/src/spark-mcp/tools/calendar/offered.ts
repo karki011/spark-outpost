@@ -34,7 +34,7 @@ async function connected(
   return { any: mac || google || microsoft, agentsRead: connection.settings.agentsRead };
 }
 
-export const CALENDAR_CARD = 'Settings → Connectors → Calendar';
+export const CALENDAR_CARD = 'Settings → Integrations → Connectors → Calendar';
 
 export const CALENDAR_HOW_TO = {
   connect: `spark_calendar and spark_calendar_edit (connect a calendar in ${CALENDAR_CARD}; reading also needs Let agents read my calendar on, on that card)`,

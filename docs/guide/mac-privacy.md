@@ -10,7 +10,7 @@ Review permissions on your Mac. About 2 minutes.
 
 ## Mac access
 
-During setup or in **Settings → Mac control**, allow Accessibility for [Guide me](guide-me.md). **See window** also needs Screen Recording. Spark checks access when you return from System Settings. Updates reuse existing grants while macOS recognizes the app.
+During setup or in **Settings → Assistant → Mac control**, allow Accessibility for [Guide me](guide-me.md). **See window** also needs Screen Recording. Spark checks access when you return from System Settings. Updates reuse existing grants while macOS recognizes the app.
 
 ## Anonymous heartbeat
 

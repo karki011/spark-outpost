@@ -41,40 +41,25 @@ async function noViolations(page: Page, theme: string, screen: string) {
   ).toEqual([]);
 }
 
-test('the sections sit under five groups, each tab described by its group', async ({ page }) => {
-  await openSettingsDialog(page);
-  await expect(page.locator('.set-nav-group')).toHaveText([
-    'General',
-    'Agents',
-    'Work',
-    'Connections',
-    'App',
-  ]);
+test('eight destinations expose notifications and pull request settings', async ({ page }) => {
+  const dialog = await openSettingsDialog(page);
   await expect(sections(page).getByRole('tab')).toHaveText([
     'General',
-    'Spark assistant',
-    'Notifications',
-    /^AI providers/,
-    'Usage',
+    'Assistant',
+    'Chats',
+    'AI providers',
     'Camps',
-    'Chats & autonomy',
-    'GitHub',
-    'Spark rules',
-    'Connectors',
-    'Hosted Spark',
-    'Health',
+    'Integrations',
+    'Privacy & security',
     'About',
   ]);
-  const notifications = sections(page).getByRole('tab', { name: 'Notifications' });
-  await expect(notifications).toHaveAccessibleDescription('General');
-  await notifications.click();
-  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  await expect(sections(page).getByRole('tab', { selected: true })).toHaveText('General');
   await expect(dialog.getByRole('switch', { name: 'Morning brief' })).toBeVisible();
   await expect(dialog.getByRole('radiogroup', { name: 'Status companion' })).toBeVisible();
-  await sections(page).getByRole('tab', { name: 'GitHub' }).click();
+  await sections(page).getByRole('tab', { name: 'Integrations' }).click();
   await expect(
     page
-      .getByRole('dialog', { name: 'GitHub' })
+      .getByRole('dialog', { name: 'Integrations' })
       .getByRole('switch', { name: 'Follow up on pull requests' }),
   ).toBeVisible();
 });
@@ -89,12 +74,12 @@ test('search finds Morning brief and opens Notifications focused on it', async (
   await expect(search(page)).toHaveAttribute('aria-activedescendant', /.+/);
   await search(page).press('Enter');
 
-  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  const dialog = page.getByRole('dialog', { name: 'General' });
   const brief = dialog.getByRole('switch', { name: 'Morning brief' });
   await expect(brief).toBeFocused();
   await expect(dialog.locator('.set-row[data-found]')).toContainText('Morning brief');
   await expect(search(page)).toHaveValue('');
-  await expect(sections(page).getByRole('tab', { name: 'Notifications' })).toHaveAttribute(
+  await expect(sections(page).getByRole('tab', { name: 'General' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -102,13 +87,13 @@ test('search finds Morning brief and opens Notifications focused on it', async (
   await expect(dialog.locator('[data-found]')).toHaveCount(0);
 });
 
-test('search finds a Spark assistant row under General', async ({ page }) => {
+test('search finds a Spark assistant row under Assistant', async ({ page }) => {
   await openSettingsDialog(page);
   await search(page).fill('ask spark acts');
   const option = results(page).getByRole('option', { name: /^When Ask Spark acts/ });
-  await expect(option).toContainText('General · Spark assistant');
+  await expect(option).toContainText('Assistant');
   await search(page).press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Spark assistant' });
+  const dialog = page.getByRole('dialog', { name: 'Assistant' });
   await expect(dialog.locator('.set-row[data-found]')).toContainText('When Ask Spark acts');
 });
 
@@ -154,7 +139,7 @@ test('a row whose control is off still takes focus, and Help rows are found', as
   await openSettingsDialog(page);
   await search(page).fill('follow up on');
   await search(page).press('Enter');
-  const pulls = page.getByRole('dialog', { name: 'GitHub' });
+  const pulls = page.getByRole('dialog', { name: 'Integrations' });
   const followUp = pulls.getByRole('switch', { name: 'Follow up on pull requests' });
   await expect(followUp).toBeFocused();
   await followUp.click();
@@ -171,7 +156,7 @@ test('a row whose control is off still takes focus, and Help rows are found', as
 
   await search(page).fill('diagnostics');
   await expect(results(page).getByRole('option', { name: /^Diagnostics/ })).toContainText(
-    'App · Help',
+    'About · Help',
   );
 });
 
@@ -187,7 +172,7 @@ test('the search works from the keyboard', async ({ page }) => {
     /^Compact when the prompt cache has expired/,
   ]);
   await search(page).fill('github');
-  await expect(options.first()).toHaveText(/^GitHub\s*Work$/);
+  await expect(options.first()).toHaveText(/^GitHub\s*Integrations$/);
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   const count = await options.count();
   expect(count).toBeGreaterThan(1);
@@ -199,7 +184,7 @@ test('the search works from the keyboard', async ({ page }) => {
   await expect(options.last()).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'GitHub' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Integrations' })).toBeVisible();
   await expect(search(page)).toBeFocused();
   await expect(search(page)).toHaveValue('');
 
@@ -208,11 +193,11 @@ test('the search works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(search(page)).toHaveValue('');
   await expect(sections(page)).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'GitHub' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Integrations' })).toBeVisible();
 
   await page.keyboard.type('wait before');
   await page.keyboard.press('Enter');
-  const chats = page.getByRole('dialog', { name: 'Chats & autonomy' });
+  const chats = page.getByRole('dialog', { name: 'Chats' });
   const wait = chats.getByRole('button', {
     name: 'Wait before going on without your answer',
     exact: true,
@@ -227,6 +212,7 @@ test('the search works from the keyboard', async ({ page }) => {
 test('search works at phone width', async ({ browser }) => {
   const page = await openTouch(browser, PHONE, 'home');
   await openSettings(page, true);
+  await page.getByRole('button', { name: 'Find a setting' }).tap();
   await expect(sections(page)).toBeVisible();
   await expectInsideViewport(page, search(page));
   expect(await smallTextInputs(page)).toEqual([]);
@@ -234,18 +220,20 @@ test('search works at phone width', async ({ browser }) => {
   const option = results(page).getByRole('option', { name: /^Morning brief/ });
   await expectInsideViewport(page, option);
   await option.tap();
-  const dialog = page.getByRole('dialog', { name: 'Notifications' });
+  const dialog = page.getByRole('dialog', { name: 'General' });
   await expect(dialog.getByRole('switch', { name: 'Morning brief' })).toBeFocused();
   await expectInsideViewport(page, dialog.getByRole('switch', { name: 'Morning brief' }));
-  await expect(sections(page)).toBeVisible();
-  const strip = await sections(page).boundingBox();
-  expect(strip!.height).toBeLessThan(80);
+  await expect(sections(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Settings sections' }).tap();
+  await expect(sections(page).getByRole('tab', { selected: true })).toHaveText('General');
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('button', { name: 'Settings sections' })).toBeFocused();
   await expectNoSidewaysScroll(page);
   await page.close();
 });
 
 for (const theme of ['light', 'graphite']) {
-  test(`the grouped sidebar and its search pass axe in the ${theme} theme`, async ({ page }) => {
+  test(`the sidebar and its search pass axe in the ${theme} theme`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSettingsDialog(page);
     await noViolations(page, theme, 'groups');
@@ -258,7 +246,7 @@ for (const theme of ['light', 'graphite']) {
 }
 
 test('search stays in view while scrolling sections and finds the color mode', async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 580 });
+  await page.setViewportSize({ width: 1100, height: 400 });
   await openSettingsDialog(page);
   const field = search(page);
   await animationsSettled(page);
@@ -280,7 +268,7 @@ test('search stays in view while scrolling sections and finds the color mode', a
 
 test('search reveals collapsed controls and leaves other groups closed', async ({ page }) => {
   const dialog = await openSettingsDialog(page);
-  await dialog.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  await dialog.getByRole('tab', { name: 'Chats' }).click();
   const cold = page.getByRole('switch', { name: 'Compact when the prompt cache has expired' });
   await expect(page.locator('.settings-group > summary')).toHaveCount(3);
   await expect(cold).toBeHidden();
@@ -300,18 +288,23 @@ test('switching pages at phone width resets the scroll position without horizont
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 620 });
-  const dialog = await openSettingsDialog(page);
-  await dialog.getByRole('tab', { name: 'Chats & autonomy' }).click();
+  await openSettingsDialog(page);
+  const picker = page.getByRole('button', { name: 'Settings sections' });
+  await picker.click();
+  await sections(page).getByRole('tab', { name: 'Chats' }).click();
   await page
     .locator('.settings-content')
     .evaluate((element) => (element.scrollTop = element.scrollHeight));
   expect(
     await page.locator('.settings-content').evaluate((element) => element.scrollTop),
   ).toBeGreaterThan(0);
-  await sections(page).getByRole('tab', { name: 'GitHub' }).click();
-  await expect(page.getByRole('dialog', { name: 'GitHub' })).toBeVisible();
+  await picker.click();
+  await sections(page).getByRole('tab', { name: 'Integrations' }).click();
+  await expect(page.getByRole('dialog', { name: 'Integrations' })).toBeVisible();
   expect(await page.locator('.settings-content').evaluate((element) => element.scrollTop)).toBe(0);
-  await sections(page).getByRole('tab', { name: 'Usage' }).click();
+  await picker.click();
+  await sections(page).getByRole('tab', { name: 'AI providers' }).click();
+  await page.getByRole('radio', { name: 'Usage' }).click();
   await expect(page.getByText('No replies in this period yet.')).toBeVisible();
   expect(
     await page
@@ -356,7 +349,7 @@ test('setting help fits on a phone and dismisses on outside tap', async ({ brows
   const tip = page.getByRole('tooltip');
   await expect(tip).toBeVisible();
   await expectInsideViewport(page, tip);
-  await page.locator('.set-head h3').tap();
+  await page.locator('#set-title').tap();
   await expect(tip).toHaveCount(0);
   await page.context().close();
 });

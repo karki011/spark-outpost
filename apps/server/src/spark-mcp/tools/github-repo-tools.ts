@@ -83,7 +83,9 @@ async function searchRepos(query: string, context: SparkToolContext) {
   if (!clearance.cleared) return { outcome: clearance.outcome, message: clearance.message };
   const listed = await cloneableRepos(gitHubDepsFor(context.deps, context.scope));
   if (!listed.connected) {
-    throw new SparkToolError('GitHub is not connected. Connect it in Settings → Connectors.');
+    throw new SparkToolError(
+      'GitHub is not connected. Connect it in Settings → Integrations → Connectors.',
+    );
   }
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = listed.repos
