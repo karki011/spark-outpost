@@ -1,3 +1,4 @@
+import { AboutUpdateStatus, useUpdateStatus } from '../desktop/use-update-status.ts';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { RowHelp } from './RowHelp.tsx';
 import { useLayoutEffect, useId, useRef, useState } from 'react';
@@ -118,7 +119,20 @@ function TabbedParts({ entry, part, setup, onOpenChat, onSection }: SettingsPage
   );
 }
 
+function AboutPage(props: SettingsPageBodyProps) {
+  const status = useUpdateStatus();
+  return (
+    <AboutUpdateStatus.Provider value={status}>
+      <PageParts {...props} />
+    </AboutUpdateStatus.Provider>
+  );
+}
+
 export function SettingsPageBody(props: SettingsPageBodyProps) {
+  return props.entry.id === 'about' ? <AboutPage {...props} /> : <PageParts {...props} />;
+}
+
+function PageParts(props: SettingsPageBodyProps) {
   const { entry, part, setup, onOpenChat } = props;
   const parts = partsOf(entry);
   if (!entry.parts) {

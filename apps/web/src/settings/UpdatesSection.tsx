@@ -1,10 +1,10 @@
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import { WAITING_FOR_RUNS, type UpdateChannel, type UpdateStatus } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
 import { BetaBadge } from '../desktop/BetaBadge.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { installMessage, useInstallUpdate } from '../desktop/use-install-update.ts';
-import { useUpdateStatus } from '../desktop/use-update-status.ts';
+import { AboutUpdateStatus } from '../desktop/use-update-status.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { SettingRow } from './SettingRow.tsx';
@@ -218,7 +218,8 @@ function UpdateRows({ status }: { status: UpdateStatus }) {
 }
 
 export function UpdatesSection() {
-  const status = useUpdateStatus();
+  const status = useContext(AboutUpdateStatus);
+  if (status === null) return <p className="set-hint">Update status unavailable.</p>;
   return (
     <>
       {status ? (

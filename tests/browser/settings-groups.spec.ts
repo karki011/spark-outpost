@@ -214,6 +214,7 @@ test('search works at phone width', async ({ browser }) => {
   await openSettings(page, true);
   await page.getByRole('button', { name: 'Find a setting' }).tap();
   await expect(sections(page)).toBeVisible();
+  await expect(search(page)).toBeFocused();
   await expectInsideViewport(page, search(page));
   expect(await smallTextInputs(page)).toEqual([]);
   await search(page).fill('brief');

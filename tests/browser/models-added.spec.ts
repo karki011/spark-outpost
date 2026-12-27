@@ -299,7 +299,8 @@ test('an added model and the Add dialog fit at 1280 by 800 and at 375px', async 
 
   const phone = await openTouch(browser, { width: 375, height: 812 }, 'chats');
   const settings = await openSettings(phone, true);
-  await settings.getByRole('tab', { name: 'AI providers' }).click();
+  await settings.getByRole('button', { name: 'Settings sections' }).tap();
+  await phone.getByRole('tab', { name: 'AI providers' }).click();
   await phone.getByRole('radio', { name: 'Models' }).click();
   const small = codexOf(phone.getByRole('dialog', { name: 'AI providers' }));
   const list = mainList(small);

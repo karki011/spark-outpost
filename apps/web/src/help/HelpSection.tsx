@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react';
+import { AboutUpdateStatus } from '../desktop/use-update-status.ts';
+import { useContext, useEffect, useId, useState } from 'react';
 import type { DesktopHelpInfo } from '@spark-outpost/contracts';
 import { BetaBadge } from '../desktop/BetaBadge.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
@@ -68,12 +69,13 @@ function DiagnosticsRow() {
 }
 
 function AppRows({ info }: { info: DesktopHelpInfo }) {
+  const status = useContext(AboutUpdateStatus);
   const versionHint = useId();
   const logsHint = useId();
   const help = sparkDesktop()?.help;
   return (
     <>
-      {!sparkDesktop()?.updates && (
+      {status === null && (
         <SettingRow
           label={VERSION}
           hint={info.beta ? 'A beta build. Thanks for trying it early.' : 'A stable build.'}

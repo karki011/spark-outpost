@@ -87,17 +87,23 @@ export function SettingsPanes({
     if (pending.current) requestSettingFocus(pending.current);
     pending.current = null;
   }, [target]);
-  function find() {
-    if (narrow) setSheet(true);
-    requestAnimationFrame(() => {
-      const input = nav.current?.querySelector('input');
-      input?.focus();
-      input?.select();
-    });
+  const openingSearch = useRef(false);
+  function focusSearch() {
+    const input = nav.current?.querySelector('input');
+    input?.focus();
+    input?.select();
   }
-  useEffect(() => {
-    if (showing) nav.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-  }, [narrow, showing]);
+  function find() {
+    if (!narrow || showing) return focusSearch();
+    openingSearch.current = true;
+    setSheet(true);
+  }
+  useLayoutEffect(() => {
+    if (!showing) return;
+    if (openingSearch.current) focusSearch();
+    else nav.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    openingSearch.current = false;
+  }, [showing]);
   function dismiss() {
     setSheet(false);
     setQuery('');

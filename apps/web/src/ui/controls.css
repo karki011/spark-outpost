@@ -24,6 +24,9 @@
     border-color 0.2s,
     box-shadow 0.2s;
 }
+input.inp[type='time']:not(.big) {
+  height: var(--control-sm);
+}
 .inp::placeholder {
   color: var(--faint);
 }

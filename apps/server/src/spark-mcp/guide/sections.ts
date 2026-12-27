@@ -128,7 +128,7 @@ In my files, new chats edit the folder directly. Such a chat has no branch of it
     id: 'ship',
     title: 'Ship: commit, push, open a PR',
     keywords: ['ship', 'commit', 'push', 'draft pr', 'pull request', 'merge', 'ready for review'],
-    text: `Ship turns a chat's changes into git history: commit only, push, or open a pull request. Settings → Integrations → GitHub → Open pull requests as picks Ready for review (default) or Draft; a pull request is a draft only when that setting says so or you ask for one. Nothing merges. It never pushes a branch carrying Spark's internal snapshot commits, only its own spark/<slug>-<id> branches or an adopted PR branch.
+    text: `Ship commits a chat's changes, pushes or opens a pull request. Settings → Integrations → GitHub → Open pull requests as picks Ready for review (default) or Draft; a pull request is a draft only when that setting says so or you ask for one. Nothing merges. It never pushes a branch carrying Spark's internal snapshot commits, only its own spark/<slug>-<id> branches or an adopted PR branch.
 
 A turn that changed files ends in a "Changes kept" record (files, lines, branch, PR) that needs no answer; expanded, it offers "Bring changes into <your branch>". Ship is in the Work panel's Changes tab. At Full auto → PR when the turn changed files, or when you ask for a PR, Spark sends the agent one publish prompt after its reply: spark_push (with your shell logins, so hooks pass), then gh pr create or spark_pull_request. Spark runs no checks first; hooks and CI do. Spark checks GitHub and gives the link, or says no PR was opened. A push with no reason is refused, not asked about.`,
   },
@@ -215,13 +215,13 @@ Spend: spark_spend, spark_analytics, spark_models. 3+ calls: spark_execute. Agen
       'switch',
       'toggle',
     ],
-    text: `Settings → General has your name, personality, appearance and notifications including Morning brief, Status companion and Spark Island. Assistant has the assistant name, provider, Voice and Mac control. Chats has How much Spark does alone, Wait before going on without your answer and context compaction. Integrations → GitHub has the default pull request type, PR follow-up and review automation by repository.
+    text: `Settings → General has “What should Spark call you?”, personality, appearance and notifications including Morning brief, Status companion and Spark Island. Assistant has the assistant name, provider, Voice and Mac control. Chats has How much Spark does alone, Wait before going on without your answer and context compaction. Integrations → GitHub has the default pull request type, PR follow-up and review automation by repository.
 
 There is no switch between a Spark workflow and a direct agent: every chat goes straight to the agent you pick, and approvals and safety always apply.`,
   },
   {
     id: 'settings-sections',
-    title: 'Settings sections',
+    title: 'Settings sections including Models and Usage',
     keywords: [
       'settings',
       'preferences',
@@ -233,7 +233,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
       'projects',
       'connectors',
     ],
-    text: `Settings has eight pages. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations includes GitHub, Connectors, MCP servers, Hosted Spark and Browser pane. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with the option to keep API keys.
+    text: `Settings has eight pages. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations includes GitHub, Connectors, MCP servers, Hosted Spark and Browser pane. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
 
 spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each camp's Where Spark works.`,
   },
