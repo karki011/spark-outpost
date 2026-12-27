@@ -148,3 +148,16 @@ describe('pruneRuntime', () => {
     ]);
   });
 });
+it('keeps only the required Apple silicon speech runtime and its notices', async () => {
+  const bin = 'node_modules/onnxruntime-node/bin/napi-v6/';
+  const keep = ['node_modules/misaki-js/NOTICE', bin + 'darwin/arm64/libonnxruntime.1.dylib'];
+  const dir = await tree([
+    ...keep,
+    bin + 'darwin/arm64/libonnxruntime.1.31.1.dylib',
+    bin + 'linux/x64/unused.node',
+  ]);
+  await pruneRuntime(dir, true);
+  expect(await files(dir)).toEqual(keep);
+  await pruneRuntime(dir, false);
+  expect(await files(dir)).toEqual([]);
+});

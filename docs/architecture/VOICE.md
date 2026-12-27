@@ -14,6 +14,8 @@ On steady background noise the helper can retry a missed wake phrase once with f
 
 Island closure, app lock, screen lock, sleep, explicit dictation and meetings suspend the listener. During meetings a separate opt-in uses final microphone lines in the existing recorder. Meeting questions use the matching live assistant and skip busy, phone-only and Listen only sessions.
 
+On Apple silicon, Reply voice offers a 93 MB download of Kokoro-82M with Heart and Michael. An Electron utility process checks pinned SHA-256 hashes, runs misaki-js and ONNX Runtime locally for English, and exits after 60 seconds idle. The helper plays 24 kHz PCM while the next sentence renders. Synthesis failures fall back to Apple speech for unread text. Previews fail without switching voices.
+
 Optional ElevenLabs speech sends up to 4,000 reply characters to the fixed Flash endpoint. The main process stores the key with Electron safeStorage. It limits responses to 5 MB, cancels on interruption and falls back to native speech on request failure. Input audio stays local. The default remains Apple speech.
 
 ### Streaming replies and Pilot
@@ -468,8 +470,8 @@ Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, th
 | Whisper weights (ggml, no longer offered) | MIT                                        | [openai/whisper LICENSE](https://github.com/openai/whisper/blob/main/LICENSE), [ggerganov/whisper.cpp card](https://huggingface.co/ggerganov/whisper.cpp)      |
 | Silero VAD                                | MIT                                        | [snakers4/silero-vad LICENSE](https://github.com/snakers4/silero-vad/blob/master/LICENSE), [ggml-org/whisper-vad](https://huggingface.co/ggml-org/whisper-vad) |
 | hassil (syntax only)                      | Apache-2.0                                 | [OHF-Voice/hassil LICENSE](https://github.com/OHF-Voice/hassil/blob/main/LICENSE.md)                                                                           |
-| Kokoro-82M (Phase 2)                      | Apache-2.0                                 | [hexgrad/Kokoro-82M card](https://huggingface.co/hexgrad/Kokoro-82M)                                                                                           |
-| misaki (Kokoro's G2P)                     | Apache-2.0; falls back to espeak-ng        | [hexgrad/misaki](https://github.com/hexgrad/misaki)                                                                                                            |
+| Kokoro-82M                                | Apache-2.0                                 | [hexgrad/Kokoro-82M card](https://huggingface.co/hexgrad/Kokoro-82M)                                                                                           |
+| misaki-js (English)                       | Apache-2.0                                 | [misaki-js](https://github.com/CrealikaCom/misaki-js)                                                                                                          |
 | espeak-ng (not used)                      | GPL-3.0                                    | [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng)                                                                                                  |
 | Parakeet TDT 0.6B v3                      | CC-BY-4.0                                  | [nvidia/parakeet-tdt-0.6b-v3 card](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3)                                                                         |
 | Parakeet v3 GGUF                          | CC-BY-4.0 (NVIDIA's weights, converted)    | [handy-computer/parakeet-tdt-0.6b-v3-gguf](https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf) at `85ac09ea12fc4b1112fa76810059364bc6adc9de`      |

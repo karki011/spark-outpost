@@ -159,12 +159,23 @@ it.each([false, true])(
       event: 'wake_question',
       id,
       text: 'Open Calendar',
+      addressed: true,
       verifiedAddressed: true,
     } as const;
+    const paused = {
+      event: 'wake_question',
+      id,
+      text: 'Can you open a Zoom app?',
+      afterWake: true,
+    } as const;
+    wake.route(paused);
+    wake.route({ ...paused, text: 'Close this window' });
     wake.route(question);
     wake.route({ ...question, conversation: true });
     const event = { kind: 'wake', text: question.text, handsFree: true };
     expect(island.filter((e) => e.kind === 'wake')).toEqual([
+      { ...event, text: paused.text, ...(!allowFileInput && { directOpen: true }) },
+      { ...event, text: 'Close this window' },
       allowFileInput ? event : { ...event, verifiedAddressed: true },
       { ...event, conversation: true },
     ]);
@@ -188,8 +199,14 @@ it('drops stale questions after Island goes away and starts a fresh listener on 
   expect(session()).not.toBe(first);
   emit({ event: 'wake_question', id: first, text: 'stale' });
   emit({ event: 'wake_question', id: session(), verifiedAddressed: true, text: 'new' });
+  emit({ event: 'wake_question', id: session(), addressed: true, text: 'Open Zoom for me.' });
+  emit({ event: 'wake_question', id: session(), afterWake: true, text: 'Open Zoom' });
+  emit({ event: 'wake_question', id: session(), addressed: true, text: 'Read Zoom' });
   expect(island.filter((e) => e.kind === 'wake')).toEqual([
     { kind: 'wake', handsFree: true, text: 'new' },
+    { kind: 'wake', handsFree: true, text: 'Open Zoom for me.', directOpen: true },
+    { kind: 'wake', handsFree: true, text: 'Open Zoom', directOpen: true },
+    { kind: 'wake', handsFree: true, text: 'Read Zoom' },
   ]);
   voice.dispose();
 });

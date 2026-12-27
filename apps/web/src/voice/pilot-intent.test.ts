@@ -47,11 +47,29 @@ it('preserves chat and ticket commands and never slices off extra instructions',
   expect(pilotIntent('Open the Notes app.', chats)).toBe('Pilot mode, Open Notes');
 });
 
-it('routes explicit exports once and respects chat names', () => {
-  const original = 'Pilot mode, export DEMO_COLOR=blue';
-  expect(pilotIntent(original, [])).toBe(original);
-  expect(directRequest(original, original)).toBe(true);
-  expect(pilotIntent('Open the Chrome', [{ id: 'c', title: 'Chrome' }])).toBe('Open the Chrome');
+it.each([
+  'Open Zoom for me.',
+  'Can you open a Zoom app?',
+  'Can you open Zoom app for me',
+  'Could you launch Zoom Workplace for me, please?',
+  'Open the Zoom app, please.',
+])('matches one spoken launch: %s', (text) => {
+  const intent = pilotIntent(text, []);
+  expect(intent).toBe('Pilot mode, Open Zoom');
+  expect(directRequest(text, intent)).toBe(true);
+});
+
+it('preserves chat ambiguity and rejects partial launch instructions', () => {
+  const chats = [{ id: 'c', title: 'Zoom' }];
+  expect(pilotIntent('Open Zoom for me', chats)).toBe('Open Zoom for me');
+  expect(pilotIntent('Open the Zoom app for me', chats)).toBe('Pilot mode, Open Zoom');
+  for (const text of [
+    'Open Zoom for me and join a meeting',
+    'Do not open Zoom for me',
+    'Open Zoom for me, actually open Notes',
+  ]) {
+    expect(directRequest(text, 'Pilot mode, Open Zoom')).toBe(false);
+  }
 });
 it.each([
   'export PATH=/tmp',

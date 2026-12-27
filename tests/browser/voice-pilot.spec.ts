@@ -455,7 +455,7 @@ test('an addressed app request can change target before Start without opening th
   await expect.poll(() => requests).toEqual(['Open Finder']);
 });
 
-for (const text of ['Open Calculator.', 'Close this window.']) {
+for (const text of ['Open Calculator.', 'Open Zoom for me.', 'Close this window.']) {
   test('direct app launches and window commands stay local: ' + text, async ({ page }) => {
     await resetTestDatabase({ onboarded: true });
     const db = openTestDb();
@@ -473,7 +473,14 @@ for (const text of ['Open Calculator.', 'Close this window.']) {
     await page.goto('/island');
     await setup;
     await expect(page.getByRole('region', { name: 'Spark Island' })).toBeVisible();
-    await emitVoice(page, { kind: 'wake', text, verifiedAddressed: true, handsFree: false });
+    await emitVoice(page, {
+      kind: 'wake',
+      text,
+      ...(text === 'Open Zoom for me.'
+        ? { directOpen: true as const }
+        : { verifiedAddressed: true as const }),
+      handsFree: false,
+    });
     await expect
       .poll(async () => (await voiceCalls(page)).filter((c) => c.op === 'pilotSearch'))
       .toHaveLength(1);

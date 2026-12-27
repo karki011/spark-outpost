@@ -1,4 +1,8 @@
-import { wakeNameSchema, voiceShortcutModeSchema } from '@spark-outpost/contracts';
+import {
+  kokoroVoiceSchema,
+  wakeNameSchema,
+  voiceShortcutModeSchema,
+} from '@spark-outpost/contracts';
 import type { SettingsPatch } from './voice.ts';
 export function patchFrom(value: unknown): SettingsPatch | null {
   if (!value || typeof value !== 'object') return null;
@@ -17,6 +21,12 @@ export function patchFrom(value: unknown): SettingsPatch | null {
   ] as const) {
     if (typeof record[field] === 'boolean') patch[field] = record[field];
   }
+  const local = kokoroVoiceSchema.nullable().safeParse(record.kokoro);
+  if (local.success) {
+    patch.kokoro = local.data;
+    if (local.data) patch.elevenLabs = false;
+  }
+  if (patch.elevenLabs) patch.kokoro = null;
   if (typeof record.voiceId === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(record.voiceId))
     patch.voiceId = record.voiceId;
   if (typeof record.speakAnswers === 'boolean') patch.speakAnswers = record.speakAnswers;

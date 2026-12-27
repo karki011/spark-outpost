@@ -137,6 +137,8 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({
     id,
     event: z.literal('wake_question'),
+    afterWake: z.literal(true).optional(),
+    addressed: z.literal(true).optional(),
     verifiedAddressed: z.literal(true).optional(),
     conversation: z.boolean().optional(),
     text,
@@ -189,6 +191,8 @@ export const wakeNameSchema = z
   .regex(/^[\p{L}][\p{L}\p{M}]*(?: [\p{L}][\p{L}\p{M}]*)*$/u)
   .refine((name) => !/^spark(?: |$)/i.test(name));
 
+export const kokoroVoiceSchema = z.enum(['heart', 'michael']);
+export type KokoroVoice = z.infer<typeof kokoroVoiceSchema>;
 export const voiceSettingsSchema = z.object({
   enabled: z.boolean(),
   speakAnswers: z.boolean(),
@@ -201,6 +205,7 @@ export const voiceSettingsSchema = z.object({
   handsFree: z.boolean().optional(),
   meetingWake: z.boolean().optional(),
   jevRouting: z.boolean().optional(),
+  kokoro: kokoroVoiceSchema.nullable().optional(),
   elevenLabs: z.boolean().optional(),
   voiceId: z
     .string()
@@ -244,6 +249,7 @@ export interface VoiceStatus {
   screenGranted?: boolean;
   speakerEnrolled?: boolean;
   wakeState?: 'off' | 'ready' | 'unavailable';
+  kokoroAvailable?: boolean;
   cloudConfigured?: boolean;
   fnPressedAt?: number;
   fnTaken: boolean;
@@ -285,6 +291,7 @@ export type VoiceEvent =
   | { kind: 'speechInterrupted' }
   | {
       kind: 'wake';
+      directOpen?: true;
       verifiedAddressed?: true;
       conversation?: boolean;
       text: string;

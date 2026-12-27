@@ -1,3 +1,4 @@
+import { createKokoro } from './kokoro.ts';
 import { patchFrom } from './settings-patch.ts';
 import { PRIVACY_PAGES, micStatus } from './privacy.ts';
 import { voiceChallenge } from './voice-challenge.ts';
@@ -65,6 +66,7 @@ const INVOKE = [
   IPC.voicePilotSearch,
   IPC.voiceScreen,
   IPC.voiceEnroll,
+  IPC.voiceKokoro,
   IPC.voiceVision,
   IPC.voiceStatus,
   IPC.voiceTurnOn,
@@ -126,7 +128,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     pids,
     options.log,
   );
+  const kokoro =
+    process.platform === 'darwin' && process.arch === 'arm64'
+      ? createKokoro(path.join(options.userData, 'voice', 'kokoro'), downloads.fetch)
+      : null;
   const voice = createVoice({
+    ...(kokoro && { renderKokoro: kokoro.render }),
     voiceStorage: safeStorage,
     ...(wakeFile ? { wakeFile } : {}),
     islandAvailable: () => !!options.island(),
@@ -290,6 +297,14 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
   ipcMain.handle(
     IPC.voiceCancel,
     guard((event, id) => voice.cancel(event.sender.id, id), undefined),
+  );
+  ipcMain.handle(
+    IPC.voiceKokoro,
+    guard((event, action) => {
+      if (!kokoro || blocked()) return false;
+      watch(event.sender);
+      return kokoro.action(voice, event.sender.id, action);
+    }, false),
   );
   ipcMain.handle(
     IPC.voiceSpeak,
@@ -469,6 +484,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       stopLockWatch();
       for (const channel of INVOKE) ipcMain.removeHandler(channel);
       reset();
+      kokoro?.stop();
       voice.dispose();
     },
   };

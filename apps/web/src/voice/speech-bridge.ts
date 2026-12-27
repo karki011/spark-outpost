@@ -21,6 +21,7 @@ export interface DesktopSpeech {
   pilotChallenge?(input: { key: string; phrase?: string } | null): Promise<boolean>;
   pilotSearch?(content: string | null): Promise<{ ok: boolean; message: string }>;
   enroll?(step: number | 'cancel' | 'forget' | 'prepare'): Promise<boolean>;
+  kokoro?(action: 'status' | 'install' | 'cancel' | 'heart' | 'michael'): Promise<boolean>;
   vision?(action: 'status' | 'download' | 'cancel'): Promise<'unavailable' | 'missing' | 'ready'>;
   screen?(action: ScreenAction): Promise<ScreenResult>;
   status(): Promise<VoiceStatus | null>;
@@ -44,6 +45,7 @@ export interface DesktopSpeech {
         | 'conversation'
         | 'meetingWake'
         | 'jevRouting'
+        | 'kokoro'
         | 'elevenLabs'
         | 'voiceId'
       >

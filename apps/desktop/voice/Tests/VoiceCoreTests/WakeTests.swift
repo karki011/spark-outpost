@@ -17,7 +17,7 @@ import Testing
         #expect(scene.events == [.armed])
         burst(scene, "Hey, NOVA! Who needs me?")
         burst(scene, "Spark, recap")
-        #expect(scene.events == [.armed, .wakeQuestion("Who needs me?"), .wakeQuestion("recap")])
+        #expect(scene.events == [.armed, .wakeQuestion("Who needs me?", addressed: true), .wakeQuestion("recap", addressed: true)])
         #expect(WakePhrase.remainder("Hey Nova, recap") == nil)
         #expect(WakePhrase.remainder("Hey Jo  Lee.", name: "Jo Lee") == "")
     }
@@ -31,12 +31,12 @@ import Testing
         burst(scene, "I use Spark daily.")
         #expect(scene.events == [.armed])
         burst(scene, "Hey, Spark! Who needs me?")
-        #expect(scene.events.last == .wakeQuestion("Who needs me?"))
+        #expect(scene.events.last == .wakeQuestion("Who needs me?", addressed: true))
         burst(scene, "Spark.")
         #expect(scene.events.last == .waking)
         scene.now = 7
         burst(scene, "Which chat?")
-        #expect(scene.events.last == .wakeQuestion("Which chat?"))
+        #expect(scene.events.last == .wakeQuestion("Which chat?", afterWake: true))
         scene.send(#"{"id":"f","op":"follow"}"#)
         scene.now = 16
         burst(scene, "An unrelated conversation.")
@@ -56,7 +56,7 @@ import Testing
         burst(scene, "Too late")
         #expect(scene.events.count == 2)
         burst(scene, "Hey Spark, who needs me?")
-        #expect(scene.events.last == .wakeQuestion("who needs me?"))
+        #expect(scene.events.last == .wakeQuestion("who needs me?", addressed: true))
     }
 
     @Test func lateDecodeAndPlaybackNeverIssueCommands() {
@@ -72,7 +72,7 @@ import Testing
         burst(scene, "Spark, what time?")
         scene.send(#"{"id":"off","op":"disarm"}"#)
         scene.platform.model.deferred.forEach { $0() }
-        #expect(!scene.events.contains(.wakeQuestion("what time?")))
+        #expect(!scene.events.contains(.wakeQuestion("what time?", addressed: true)))
         #expect(scene.platform.inputStops == 1)
     }
 
@@ -106,7 +106,7 @@ import Testing
         burst(scene, "Spark.")
         burst(scene, "Which chat?")
         scene.platform.model.deferred.forEach { $0() }
-        #expect(scene.events == [.armed, .waking, .wakeQuestion("Which chat?")])
+        #expect(scene.events == [.armed, .waking, .wakeQuestion("Which chat?", afterWake: true)])
     }
 
     @Test func queuedSpeechCannotReuseFollowOrSurviveQuiet() {
@@ -118,12 +118,12 @@ import Testing
         burst(scene, "Another conversation")
         burst(scene, "Spark, who needs me?")
         for done in scene.platform.model.deferred { done() }
-        #expect(scene.events == [.armed, .wakeQuestion("Which chat?"), .wakeQuestion("who needs me?")])
+        #expect(scene.events == [.armed, .wakeQuestion("Which chat?"), .wakeQuestion("who needs me?", addressed: true)])
         scene.platform.model.deferred.removeAll()
         burst(scene, "Spark, cancel this")
         scene.send(#"{"id":"q","op":"quiet"}"#)
         scene.platform.model.deferred.forEach { $0() }
-        #expect(!scene.events.contains(.wakeQuestion("cancel this")))
+        #expect(!scene.events.contains(.wakeQuestion("cancel this", addressed: true)))
     }
 
     @Test func customWakeChecksLongSpeechEvenAfterAnUnrelatedDraft() {
@@ -133,7 +133,7 @@ import Testing
         scene.platform.model.lines = ["Hey Nova, check the tests"]
         scene.play(frames(seconds: 6, speech: true))
         scene.play(frames(seconds: 0.9, speech: false))
-        #expect(scene.events.last == .wakeQuestion("check the tests"))
+        #expect(scene.events.last == .wakeQuestion("check the tests", addressed: true))
     }
 
     @Test func longAmbientSpeechSkipsFinalButUncertainSpeechAndFollowUpsDoNot() {
@@ -149,7 +149,7 @@ import Testing
         #expect(model.transcribed.isEmpty)
         model.lines = ["Spark, check the tests", "Show me the log"]
         longSpeech("Hey Mark")
-        #expect(scene.events.last == .wakeQuestion("check the tests"))
+        #expect(scene.events.last == .wakeQuestion("check the tests", addressed: true))
         scene.send(#"{"id":"f","op":"follow"}"#)
         longSpeech("Show me the log")
         #expect(scene.events.last == .wakeQuestion("Show me the log"))
@@ -167,7 +167,7 @@ import Testing
         model.holdTranscripts = false
         burst(scene, "Spark, new")
         model.deferred.forEach { $0() }
-        #expect(scene.events == [.armed, .wakeQuestion("new")])
+        #expect(scene.events == [.armed, .wakeQuestion("new", addressed: true)])
         scene.send(#"{"id":"d","op":"disarm"}"#)
         #expect(model.tokens.last?.isCancelled == true)
     }

@@ -320,7 +320,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
             items: [
               {
                 label: 'Privacy',
-                text: 'Nearby voices can trigger Scout. Wake detection stays on this Mac. Questions start as drafts.',
+                text: 'Wake detection stays on this Mac. With Mac control on, nearby voices can open supported apps without a prompt. Turn on Voice ID to check the speaker.',
               },
             ],
           }}
@@ -390,7 +390,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
       <VoiceSwitch
         label="Speak answers"
         info={SPEAK_INFO}
-        standsFor={on && !status.settings.speakAnswers ? ['Reply voice'] : undefined}
+        standsFor={on && !status.settings.speakAnswers ? ['Reply voice', 'Kokoro'] : undefined}
         checked={status.settings.speakAnswers}
         disabled={!on}
         hint={

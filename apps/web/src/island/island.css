@@ -347,8 +347,29 @@
 :root[data-wake] .isl-glow[data-mood],
 :root[data-wake] .isl-scout-wrap .isl-glow {
   --gc: var(--accent);
-  opacity: 0.85;
+  opacity: 0.42;
   transition: opacity 0.12s;
+}
+
+:root[data-wake] .isl-scout-wrap::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: scout-wake-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes scout-wake-pulse {
+  from {
+    opacity: 1;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 0.4;
+    transform: scale(1.28);
+  }
 }
 
 .isl-glow[data-mood='working'] {

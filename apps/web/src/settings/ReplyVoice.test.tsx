@@ -4,13 +4,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { VOICE_DEFAULT_SETTINGS, type VoiceStatus } from '@spark-outpost/contracts';
 import { ReplyVoice, VoiceService } from './ReplyVoice.tsx';
 
-const { update, take, read } = vi.hoisted(() => ({
+const { update, take, read, kokoro } = vi.hoisted(() => ({
   update: vi.fn(),
+  kokoro: vi.fn(),
   take: vi.fn(),
   read: vi.fn(),
 }));
 vi.mock('../voice/speech-bridge.ts', () => ({
-  desktopSpeech: () => ({ update }),
+  desktopSpeech: () => ({ update, kokoro }),
   useSpeechStatusState: () => [read(), take],
 }));
 afterEach(() => {
@@ -88,4 +89,16 @@ it('clears a rejected replacement, reports failure and lets Escape restore focus
   expect(take).not.toHaveBeenCalled();
   fireEvent.keyDown(key(), { key: 'Escape' });
   expect(document.activeElement).toBe(open);
+});
+it('downloads and previews locally before switching from cloud without deleting the key', async () => {
+  kokoro.mockResolvedValueOnce(false).mockResolvedValue(true);
+  update.mockResolvedValue(local);
+  render(<ReplyVoice status={{ ...cloud, kokoroAvailable: true }} take={take} />);
+  fireEvent.click(button('Reply voice, ElevenLabs'));
+  fireEvent.click(button('Download · 93 MB'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Preview Heart' }));
+  await screen.findByRole('button', { name: 'Preview Heart' });
+  expect(kokoro.mock.calls).toEqual([['status'], ['install'], ['heart']]);
+  fireEvent.click(button('Use Heart'));
+  await waitFor(() => expect(update).toHaveBeenCalledWith({ elevenLabs: false, kokoro: 'heart' }));
 });

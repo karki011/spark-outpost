@@ -13,7 +13,7 @@ import Testing
         scene.send(#"{"id":"w","op":"wake"}"#)
         scene.platform.model.lines = ["Spark, read", "park", "Spark, wait", "park", "park again"]
         for _ in 0..<3 { playNoisySpeech(scene) }
-        #expect(scene.events == [.armed, .wakeQuestion("read"), .wakeQuestion("wait")])
+        #expect(scene.events == [.armed, .wakeQuestion("read", addressed: true), .wakeQuestion("wait", addressed: true)])
         #expect(scene.platform.model.transcribed.count == 5)
     }
 
@@ -28,7 +28,7 @@ import Testing
         #expect(model.transcribed.count == 2)
         scene.send(#"{"id":"off","op":"disarm"}"#)
         model.deferred.last?()
-        #expect(!scene.events.contains(.wakeQuestion("read")))
+        #expect(!scene.events.contains(.wakeQuestion("read", addressed: true)))
     }
 
     @Test func filtersSteadyNoiseOnlyOnShortSegments() throws {

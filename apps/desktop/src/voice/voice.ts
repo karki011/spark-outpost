@@ -59,6 +59,7 @@ export function createVoice(effects: VoiceEffects) {
   const snapshot = (): VoiceStatus => ({
     supported: true,
     ...(effects.screenGranted && { screenGranted: effects.screenGranted() }),
+    ...(effects.renderKokoro && { kokoroAvailable: true }),
     speakerEnrolled: speaker.enrolled(),
     wakeState: wake.state(),
     cloudConfigured: effects.cloudConfigured?.() ?? false,
@@ -356,7 +357,6 @@ export function createVoice(effects: VoiceEffects) {
       helper.kill();
       return snapshot();
     },
-
     async update(patch: SettingsPatch): Promise<VoiceStatus> {
       if (patch.conversation === false || patch.handsFree === false) wake.quiet();
       if (patch.wakeName !== undefined && patch.wakeName !== settings.wakeName) wake.stop();
@@ -365,8 +365,8 @@ export function createVoice(effects: VoiceEffects) {
       if (patch.verifySpeaker === false || patch.wakeWord === false) speaker.releaseModel();
       commit(withVoiceIdSettings(settings, patch));
       wake.sync();
-      if (patch.speakAnswers === false || patch.elevenLabs === false || patch.handsFree === false)
-        hush();
+      const mute = patch.speakAnswers === false || patch.handsFree === false;
+      if (mute || patch.elevenLabs !== undefined || patch.kokoro !== undefined) hush();
       await applyKeys();
       return snapshot();
     },
@@ -435,11 +435,9 @@ export function createVoice(effects: VoiceEffects) {
       wake.sync();
       pressQueued();
     },
-
     speak: output.speak,
     hush,
     press,
-
     silence() {
       speaker.cancel();
       wake.pause();

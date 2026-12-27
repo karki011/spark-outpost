@@ -128,6 +128,12 @@ test('Voice ID requires three deliberate recordings, supports cancellation and c
   }
   const verify = voice.getByRole('switch', { name: 'Voice ID' });
   await expect(verify).toBeChecked();
+  await verify.click();
+  await expect(verify).not.toBeChecked();
+  await expect(voice.getByText(/Off. Your profile is saved/)).toBeVisible();
+  await expect(setup).toHaveCount(0);
+  await verify.click();
+  await expect(verify).toBeChecked();
   await expect(voice.getByRole('switch', { name: 'Ask during meetings' })).toBeDisabled();
   await voice.getByRole('switch', { name: 'Listen for Spark' }).click();
   await expect(verify).toBeDisabled();

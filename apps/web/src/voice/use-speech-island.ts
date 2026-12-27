@@ -399,7 +399,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         const result = { id: now.results + 1, transcript, command };
         dispatch({ type: 'wake', result });
         setSelected(pickedIndex(command));
-        const direct = !!event.verifiedAddressed && !busy && directRequest(event.text, transcript);
+        const direct =
+          !!(event.verifiedAddressed || event.directOpen) &&
+          !busy &&
+          directRequest(event.text, transcript);
         return void act({ ...result, direct }, null, event.handsFree);
       }
       case 'press':

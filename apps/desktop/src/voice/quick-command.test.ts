@@ -333,3 +333,23 @@ it('starts the Terminal verification deadline after confirmation and reports tim
     vi.useRealTimers();
   }
 });
+
+it('opens Zoom once for an addressed launch but never from a follow-up', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Open Zoom for me.';
+  pilot.observe({ ...wake, text });
+  await pilot.run('Open Zoom', ready);
+  expect(action).not.toHaveBeenCalled();
+  for (const other of [
+    'Export demo color equals blue',
+    'Close this window',
+    'Open Zoom and read the title',
+  ]) {
+    pilot.observe({ ...wake, text: other, directOpen: true });
+    await pilot.run(other, ready);
+  }
+  pilot.observe({ ...wake, text, directOpen: true });
+  await pilot.run('Open Zoom', ready);
+  await pilot.run('Open Zoom', ready);
+  expect(action.mock.calls).toEqual([['open:us.zoom.xos']]);
+});

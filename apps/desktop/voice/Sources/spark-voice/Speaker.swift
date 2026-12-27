@@ -15,7 +15,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegat
     func speak(text: String, voice: String?, language: String?, done: @escaping (Bool) -> Void) {
         finish(interrupted: true)
         self.done = done
-        if let voice, voice.hasPrefix("mp3:"), let data = Data(base64Encoded: String(voice.dropFirst(4))),
+        if let voice, voice.hasPrefix("mp3:") || voice.hasPrefix("wav:"), let data = Data(base64Encoded: String(voice.dropFirst(4))),
            let audio = try? AVAudioPlayer(data: data) {
             audio.delegate = self
             player = audio

@@ -106,6 +106,7 @@ final class Wake {
 
     private var conversation = false
     func follow(conversation: Bool = false) {
+        current?.addressedNext = false
         self.conversation = conversation
         followUntil = clock() + (conversation ? 20 : 8)
     }
@@ -211,7 +212,8 @@ final class Wake {
             guard let self, let c, self.current === c else { return }
             guard c.revision == revision else { return }
             c.pending -= 1
-            let addressed = follow || (c.addressedNext && self.clock() < self.followUntil)
+            let afterWake = c.addressedNext && (follow || self.clock() < self.followUntil)
+            let addressed = follow || afterWake
             c.addressedNext = false
             let heard = cleanTranscript(text)
             let command = WakePhrase.remainder(heard, name: c.name)
@@ -227,14 +229,15 @@ final class Wake {
                 return
             }
             if question.isEmpty {
-                c.addressedNext = true
                 self.follow()
+                c.addressedNext = true
                 self.emit(c.id, .waking)
             } else {
                 self.followUntil = 0
                 let message = Message.wakeQuestion(String(question.prefix(2000)),
                     conversation: command == nil && self.conversation,
-                    verifiedAddressed: command != nil && c.speaker != nil)
+                    verifiedAddressed: command != nil && c.speaker != nil, addressed: command != nil,
+                    afterWake: command == nil && afterWake)
                 guard let speaker = c.speaker else { return self.emit(c.id, message) }
                 c.pending += 1
                 speaker.embed(segment.samples, enrollment: false, reply: self.reply, token: c.token) { [weak self, weak c] vector in

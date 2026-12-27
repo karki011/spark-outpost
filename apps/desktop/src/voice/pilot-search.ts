@@ -105,7 +105,9 @@ export function createPilotSearch(
     const authorized = event.kind === 'final' || event.verifiedAddressed;
     const direct = authorized
       ? (directAppCommand(event.text) ?? directExport(pilotInstruction(event.text) ?? event.text))
-      : null;
+      : event.directOpen
+        ? directAppCommand(event.text)
+        : null;
     if (direct && executeQuick) {
       clear();
       quick = direct;

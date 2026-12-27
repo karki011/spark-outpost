@@ -1,5 +1,6 @@
 import {
   directAppCommand,
+  spokenAppTarget,
   quickCommand,
   directExport,
   terminalRequest,
@@ -12,11 +13,8 @@ import type { SpeechLists } from './commands.ts';
 import { words } from './fuzzy.ts';
 
 function openTarget(task: string) {
-  const match =
-    /^(?:open|launch|activate|switch (?:over )?to) (?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: app)?[.?!]?$/i.exec(
-      task,
-    );
-  return match && pilotAppName(match[1]!);
+  const target = spokenAppTarget(task);
+  return target && pilotAppName(target.name);
 }
 
 function clean(text: string) {
@@ -60,11 +58,12 @@ export function pilotIntent(
     if (target) return 'Pilot mode, Open ' + target;
   }
   if (busy) return text;
-  const app = openTarget(task);
+  const target = spokenAppTarget(task);
+  const app = target && pilotAppName(target.name);
   if (app) {
     if (
       /^open /i.test(task) &&
-      !/ app[.!?]?$/i.test(task) &&
+      !target.explicitApp &&
       chats.some((chat) => pilotAppName(words(chat.title).join(' ')) === app)
     )
       return text;
@@ -72,14 +71,7 @@ export function pilotIntent(
   }
   if (
     directAppCommand(task) &&
-    !chats.some(
-      (chat) =>
-        words(chat.title).join(' ') ===
-        task
-          .toLowerCase()
-          .replace(/^open (?:the )?/, '')
-          .replace(/[.!?]$/, ''),
-    )
+    (target?.explicitApp || !chats.some((chat) => words(chat.title).join(' ') === target?.name))
   )
     return 'Pilot mode, ' + task;
   if (pilotTaskApp(task) || pilotTitleApps(task)) return 'Pilot mode, ' + task;
