@@ -82,7 +82,7 @@ async function stageRuntime(
     'build',
     'release',
   ]);
-  await pruneRuntime(runtimeDir);
+  await pruneRuntime(runtimeDir, platform === 'mac' && arch === 'arm64');
   const postgres = postgresNativeDir(runtimeDir, arch, platform);
   if (platform === 'win') await prunePostgresWindows(postgres);
   else await prunePostgres(postgres);

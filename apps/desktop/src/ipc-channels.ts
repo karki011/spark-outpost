@@ -135,6 +135,7 @@ export const IPC = {
   voiceScreen: 'voice:screen',
   voicePilotSearch: 'voice:pilot-search',
   voiceEnroll: 'voice:enroll',
+  voiceKokoro: 'voice:kokoro',
   voiceVision: 'voice:vision',
   voiceStatus: 'voice:status',
   voiceTurnOn: 'voice:turn-on',

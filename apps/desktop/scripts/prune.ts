@@ -9,7 +9,7 @@ export const BUNDLED_AGENT_CLIS = [
 ];
 
 const DEAD_WEIGHT = /\.(map|d\.ts|d\.mts|d\.cts|md|markdown)$/i;
-const KEPT_NOTICE = /^(licen[cs]e|notice|copying)/i;
+const KEPT_NOTICE = /^(licen[cs]e|notice|copying|third_party_notices)/i;
 
 export function isDeadWeight(file: string): boolean {
   const name = path.basename(file);
@@ -68,7 +68,22 @@ export async function pruneServer(serverDir: string, prebuild: string): Promise<
   await removeDeadWeight(serverDir);
 }
 
-export async function pruneRuntime(runtimeDir: string): Promise<void> {
+export async function pruneRuntime(runtimeDir: string, kokoro = false): Promise<void> {
+  const modules = path.join(runtimeDir, 'node_modules');
+  if (kokoro) {
+    const bin = path.join(modules, 'onnxruntime-node/bin/napi-v6');
+    for (const folder of [
+      'linux',
+      'win32',
+      'darwin/x64',
+      'darwin/arm64/libonnxruntime.1.31.1.dylib',
+    ]) {
+      await rm(path.join(bin, folder), { recursive: true, force: true });
+    }
+  } else {
+    for (const name of ['onnxruntime-node', 'onnxruntime-common', 'misaki-js'])
+      await rm(path.join(modules, name), { recursive: true, force: true });
+  }
   await rm(path.join(runtimeDir, 'node_modules/esbuild/bin/esbuild'), { force: true });
   await removeDeadWeight(runtimeDir);
 }

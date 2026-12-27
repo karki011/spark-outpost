@@ -49,6 +49,7 @@ const macOnly = {
     pilotChallenge: (voiceChallenge: unknown) =>
       ipcRenderer.invoke(IPC.voicePilotSearch, { voiceChallenge }),
     pilotSearch: (content: string | null) => ipcRenderer.invoke(IPC.voicePilotSearch, content),
+    kokoro: (action: unknown) => ipcRenderer.invoke(IPC.voiceKokoro, action),
     vision: (action: unknown) => ipcRenderer.invoke(IPC.voiceVision, action),
     enroll: (step: unknown) => ipcRenderer.invoke(IPC.voiceEnroll, step),
     status: () => ipcRenderer.invoke(IPC.voiceStatus),

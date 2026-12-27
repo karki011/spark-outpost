@@ -33,9 +33,9 @@ Set **Assistant → Assistant name**. Enable **Voice → Use assistant name**. T
 
 **Ask during meetings** uses microphone transcript lines for silent answers, skipping busy, phone-only and Listen only sessions.
 
-**Speak answers** uses Mac speech by default. Open **Reply voice** here or **ElevenLabs** in **AI providers**. Enter your API key and voice ID.
+**Speak answers → Reply voice** defaults to Mac speech. On Apple silicon, download **Kokoro** (93 MB). Preview Heart or Michael, then select one for offline English replies.
 
-**Save and enable** sends reply text to ElevenLabs and may incur charges. **Forget key** removes the encrypted key.
+**ElevenLabs** sends reply text using your API key and voice ID. Charges may apply. **Forget key** deletes the key.
 
 Record three phrases for **Voice ID**. Recordings can fool it.
 

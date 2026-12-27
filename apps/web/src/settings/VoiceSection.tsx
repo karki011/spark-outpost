@@ -390,7 +390,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
       <VoiceSwitch
         label="Speak answers"
         info={SPEAK_INFO}
-        standsFor={on && !status.settings.speakAnswers ? ['Reply voice'] : undefined}
+        standsFor={on && !status.settings.speakAnswers ? ['Reply voice', 'Kokoro'] : undefined}
         checked={status.settings.speakAnswers}
         disabled={!on}
         hint={

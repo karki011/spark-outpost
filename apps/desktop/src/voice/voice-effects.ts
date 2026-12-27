@@ -1,4 +1,5 @@
 import type {
+  KokoroVoice,
   VoiceEvent,
   VoicePurpose,
   VoiceMicPermission,
@@ -41,6 +42,7 @@ export interface VoiceEffects {
     voice: string | undefined,
     signal: AbortSignal,
   ): Promise<string | undefined>;
+  renderKokoro?(text: string, voice: KokoroVoice, signal: AbortSignal): Promise<string>;
   cloudConfigured?(): boolean;
   voiceOver(): boolean;
   language: string;

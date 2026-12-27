@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
-import type { VoiceStatus } from '@spark-outpost/contracts';
+import { KokoroSettings } from './KokoroVoice.tsx';
+import type { KokoroVoice, VoiceStatus } from '@spark-outpost/contracts';
 import { ModalFrame } from '../ui/ModalFrame.tsx';
 import { CheckIcon, XIcon } from '../ui/icons.tsx';
 import { desktopSpeech, useSpeechStatusState } from '../voice/speech-bridge.ts';
@@ -35,19 +36,23 @@ export function ReplyVoice({ status, take, provider = false }: ReplyVoiceProps) 
       : 'Connect'
     : active
       ? 'ElevenLabs'
-      : 'Mac voice';
+      : status.settings.kokoro
+        ? 'Kokoro'
+        : 'Mac voice';
   return (
     <SettingRow
       label={label}
       hintId={id}
       inline
-      standsFor={provider ? undefined : ['ElevenLabs']}
+      standsFor={provider ? undefined : ['ElevenLabs', 'Kokoro']}
       hint={
         provider
           ? status.cloudConfigured
             ? 'Key saved on this Mac for spoken replies.'
             : 'Optional voice for Assistant replies.'
-          : 'Mac voice or ElevenLabs'
+          : status.kokoroAvailable
+            ? 'Kokoro, Mac voice or ElevenLabs'
+            : 'Mac voice or ElevenLabs'
       }
     >
       <button
@@ -82,13 +87,14 @@ function VoiceSheet({ status, take, close }: ReplyVoiceProps & { close: () => vo
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const active = status.cloudConfigured && status.settings.elevenLabs;
-  async function save(elevenLabs: boolean, apiKey?: string) {
+  async function save(elevenLabs: boolean, apiKey?: string, kokoro?: KokoroVoice) {
     if (busy) return;
     setBusy(true);
     setError(false);
     const next = await desktopSpeech()
       ?.update({
         elevenLabs,
+        ...(kokoro ? { kokoro } : status.settings.kokoro && apiKey !== '' ? { kokoro: null } : {}),
         ...(apiKey !== undefined && { apiKey }),
         ...(elevenLabs && { voiceId }),
       })
@@ -150,15 +156,16 @@ function VoiceSheet({ status, take, close }: ReplyVoiceProps & { close: () => vo
         </button>
       </div>
       <p id={id + '-description'}>
-        Mac voice works locally. ElevenLabs receives reply text and may charge for usage. Spark uses
-        Mac voice if ElevenLabs is unavailable.
+        Local voices work offline after setup. ElevenLabs receives reply text and may charge for
+        usage. Spark uses Mac voice if the selected voice is unavailable.
       </p>
       {(!status.settings.enabled || !status.settings.speakAnswers) && (
         <p>Turn on Voice and Speak answers in Assistant to hear replies.</p>
       )}
+      <KokoroSettings status={status} busy={busy} save={(v) => void save(false, undefined, v)} />
       <div className="reply-voice-line">
         <b>Mac voice</b>
-        {active ? (
+        {active || status.settings.kokoro ? (
           <button
             type="button"
             className="btn sm line"
