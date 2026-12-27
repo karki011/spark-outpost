@@ -11,8 +11,8 @@ About 2 minutes.
 ## Turn it on
 
 1. In **Settings → Mac control**, enable **Let agents control other Mac apps**.
-2. Choose **Ask macOS** or **Open Accessibility settings**.
-3. Check Spark Outpost shows **Allowed**. Review Screen Recording and Full Disk Access separately.
+2. For **Accessibility**, choose **Ask macOS** or **Open Settings**.
+3. Enable Spark Outpost in **Privacy & Security → Accessibility**. Return to check for **Allowed**. [Other permissions](mac-privacy.md) are optional.
 
 ## Approve chat actions
 
@@ -22,22 +22,22 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
-Use push-to-talk or Voice ID.
+Use [Island push-to-talk](voice.md) or address Spark with Voice ID. Direct commands act immediately.
 
 - “Open Calculator.”
 - “Export demo color equals blue” starts Terminal with `DEMO_COLOR=blue`. Use non-secret values.
-- Hide, zoom, reposition or maximize windows.
+- “Center this window.”
 - “Close this window” closes all its tabs. “Close this tab” preserves the last tab. Handle save prompts yourself.
 
-Choose **Start Pilot** for reads. Approve each app. Presses ask again except Clock tabs and Preview zoom. Check the empty editor before **Type draft**. Drafts may autosave.
+Say “Read my TextEdit window.” Choose **Start Pilot**. Approve each app. Presses ask again except supported Clock tabs and Preview zoom. Check the empty editor before **Type draft**. Drafts may autosave.
 
-**Keep Pilot ready** allows same-app questions for 90 seconds from Start. Each read asks. **Use Voice ID** approves one open or read with the displayed phrase within 20 seconds. Recordings can fool it. **Stop Pilot** cannot undo actions.
+With wake enabled, **Keep Pilot ready** skips Start for same-app reads for 90 seconds from Start. Each read still asks. **End Pilot** ends follow-ups. **Stop Pilot** cannot undo actions.
+
+For eligible opens and reads, choose **Use Voice ID**. Say the displayed wake phrase, action and code within 20 seconds. Recordings can fool Voice ID.
 
 ## Guide me
 
-Enable [Voice](voice.md) and screen awareness. In Preview, say “Guide me through Zoom In, then Zoom Out.” Click or say “Next step,” “Previous step” or “Stop guide.”
-
-Try “Put a note saying emphasize this next to the Underline button.” Choose **Pencil**, sketch, then **Draw**. Marks need one matching control and disappear within 30 seconds. **Do it for me** asks before acting.
+Try [Guide me](guide-me.md) for annotations. For window questions, enable **Voice → Screen awareness**. Choose **Read text** or **See window**. **Review text** prepares a draft for your provider. Check it before sending.
 
 ## Browse
 

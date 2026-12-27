@@ -1,6 +1,6 @@
 # Voice
 
-> **Status: Phase 1 built (2026-10-15); see [Built in Phase 1](#built-in-phase-1) for what it settled, the real tests run so far and what is still open. Phase 2 built: one speech model, [Parakeet](#models), through transcribe.cpp, and live words while listening; Whisper base and Whisper large v3 turbo, offered earlier in Phase 2, were removed; see [Phase 2](#phase-2-speech-models-and-live-words).** Push-to-talk speech on the Mac: dictation into Spark drafts, spoken commands that open a prefilled, confirmable screen ("Spark, start a chat in spark-outpost for CP-49084 to fix the login redirect"), and questions about Spark that it can answer out loud. Speech becomes text, and answers become speech, on this Mac; audio never leaves it. Mac app only, off until the user turns it on. The owner's decisions are in [Decided](#decided).
+Mac Voice starts off. [Parakeet](#models) transcribes locally. Users can dictate into a draft, enable wake detection, ask the assistant a question, start [Pilot](MAC_CONTROL.md#pilot) or use [Guide me](#guide-me). Apple speech is the default. Optional ElevenLabs synthesis sends reply text. The [Phase 1](#built-in-phase-1) and [Phase 2](#phase-2-speech-models-and-live-words) sections record earlier decisions and tests.
 
 ## Optional wake detection on Mac
 
@@ -20,7 +20,7 @@ Optional ElevenLabs speech sends up to 4,000 reply characters to the fixed Flash
 
 For a spoken Ask request the Island matches the message ID to a top-level run and subscribes to its existing event stream. Play complete sentences serially and drain remaining prose from the saved answer. If a rewrite changes text already spoken, stop. An interruption drops queued speech. Only the end of the whole answer opens the hands-free follow-up window. With ElevenLabs each chunk can be a separate billable request.
 
-[Pilot](MAC_CONTROL.md#pilot) starts only after a click. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
+A provider-backed [Pilot](MAC_CONTROL.md#pilot) task starts with a click. Direct local commands, visual guides and opted-in follow-ups have separate paths. A spoken stop cancels active Pilot work. The result stays visual to keep app content out of speech services.
 
 For 90 seconds after a supported Pilot draft, the Island can resolve “What’s selected there?” against the named app. Only the app name is remembered for this shortcut. It produces a new draft and requires fresh access to read the current state. It never repeats a press. With **Keep Pilot ready for 90 seconds from Start** selected at Start, explicit wake questions can skip the draft for [same-app reads](MAC_CONTROL.md#pilot). The Island keeps the request ID, app and fixed deadline in memory while the user reviews approvals in Spark. **End Pilot** clears this state.
 
@@ -259,13 +259,16 @@ With a ticket, Send uses the existing ticket start route (`projectId`, `note` = 
 
 ## What leaves the computer
 
-| What                                 | Where to                                 | When                         |
-| ------------------------------------ | ---------------------------------------- | ---------------------------- |
-| Audio, spoken answers, key presses   | Nowhere                                  | Never                        |
-| A model file request                 | Hugging Face and its CDN                 | Once, for Parakeet           |
-| Dictated text, an Ask Spark question | The chat's or Ask Spark's model provider | When the user sends it       |
-| A ticket key not in the cache        | Jira or Linear                           | As a lookup, as typing would |
-| A ticket start                       | Jira or Linear                           | On Send, as shown            |
+| What                                             | Where to                                 | When                                                      |
+| ------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------- |
+| Voice input audio, key presses, Voice ID profile | Stay on this Mac                         | Always for Mac Voice                                      |
+| Reply text                                       | ElevenLabs                               | When selected for spoken answers                          |
+| Redacted routing request                         | TypeSafe                                 | Eligible Pilot request after opt-in and Start             |
+| Approved app content                             | Selected provider                        | During a provider-backed Pilot run                        |
+| A model file request                             | Hugging Face and its CDN                 | For model downloads                                       |
+| Dictated text, an Ask Spark question             | The chat's or Ask Spark's model provider | On Send or automatically for enabled hands-free questions |
+| A ticket key not in the cache                    | Jira or Linear                           | As a lookup, as typing would                              |
+| A ticket start                                   | Jira or Linear                           | On Send, as shown                                         |
 
 ## Accessibility
 
@@ -474,6 +477,12 @@ Read 2026-10-15; Phase 2 rows read 2026-11-02. Notices for the speech engine, th
 | FluidAudio (not used)                     | Apache-2.0 code; macOS 14+                 | [FluidInference/FluidAudio](https://github.com/FluidInference/FluidAudio)                                                                                      |
 | openWakeWord (not used)                   | Apache-2.0 code, models CC BY-NC-SA 4.0    | [dscripka/openWakeWord README](https://github.com/dscripka/openWakeWord#license)                                                                               |
 | Porcupine (not used)                      | Needs a Picovoice Console AccessKey        | [Picovoice/porcupine README](https://github.com/Picovoice/porcupine)                                                                                           |
+
+## Guide me
+
+An explicit command such as “Circle the Share button” uses `spokenGuide` in `apps/web/src/voice/guide-plan.ts`. The Island resolves each named control locally. No assistant turn is necessary. A request for instructions through Ask Spark uses the assistant conversation. Only an explicit guide question with an ordered, supported answer offers the start button. The model receives no screen image from this path.
+
+`island-guide.ts` tracks up to eight steps. Each step gets a new screen request. [Native guides](MAC_CONTROL.md#island-screen-requests) report a verified click to the current Island request only. “Next step” and “Previous step” change the guide without pressing anything. “Stop guide” closes it. Pencil paths in answer comments are display data. Strip them from Island text and speech. “Do it for me” proposes a verified press or opens a Pilot draft.
 
 ## Screen questions in the Island
 

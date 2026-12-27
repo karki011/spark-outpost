@@ -3,7 +3,7 @@ title: Use Spark Island
 section: Mac app
 type: how-to
 order: 910
-summary: Turn on Spark Island, size and move it, and answer an agent's request from the top of your screen.
+summary: Set up Spark Island and answer requests.
 ---
 
 Adjust Spark Island and answer agents. About 2 minutes.
@@ -19,7 +19,7 @@ Adjust Spark Island and answer agents. About 2 minutes.
 
 ![The Spark Island settings with Show Spark Island and the two shortcuts](images/companion-settings-light.png)
 
-Drag Scout anywhere; top centre docks it. Height adjusts the docked blob; panels stay below the notch.
+Drag Scout to move it. Dock at top centre.
 
 ## Open it
 
@@ -47,6 +47,8 @@ Edit cards show the first changed lines, never secret files.
 | **Always in this camp** | Adds a plain command to the camp's list.                          |
 | **Open chat**           | Plans and instruction-file changes offer only this and **Later**. |
 | **Later**               | Sets it aside: a dashed count on Scout until a new request.       |
+
+Ask Scout to [guide you](guide-me.md) on Mac.
 
 ## When Spark Island is off
 

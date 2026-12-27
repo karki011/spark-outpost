@@ -3,7 +3,7 @@ title: Jev, the optional advisor
 section: Understand Spark
 type: concept
 order: 1130
-summary: What Jev decides and never does, what it reads, what it costs, and what happens without it.
+summary: Check Jev routing, data use, costs and fallback.
 ---
 
 Jev is an optional advisor from TypeSafe. It answers short questions outside your chats, never during a turn. Spark's rules take over when Jev is unsure or not connected.

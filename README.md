@@ -115,7 +115,7 @@ Let an agent read another Mac app and press its buttons and menus, after you all
 
 ### Voice
 
-Push to talk, off until you turn it on. Dictate a message or speak a command; speech becomes text on your Mac with one local model, and nothing is sent until you confirm it. With a chat on screen, the shortcut dictates straight into its message box. [Talk to Spark](docs/guide/voice.md)
+[Dictate on your Mac](docs/guide/voice.md), ask hands-free questions or say “Guide me through Zoom In, then Zoom Out” in Preview. [Guide me](docs/guide/guide-me.md) draws temporary hints. [Pilot](docs/guide/mac-control.md#use-pilot) can act in supported apps. Direct commands like “Close this window” can run immediately.
 
 </td>
 </tr>
@@ -186,7 +186,7 @@ Pair a phone or another computer over Tailscale (never Funnel) to follow chats, 
 
 ### Local-first, stated honestly
 
-Chats, settings and code stay on your Mac, keys live in the keychain, and voice audio never leaves it. What a chat needs goes to the AI provider and the tools you connect, a page you share is uploaded to Spark's share service until it ends or you stop it, and the one anonymous daily heartbeat can be turned off. [Privacy and secrets](docs/guide/privacy-and-secrets.md)
+Spark stores chats and settings locally. Voice transcription runs on your Mac. Chat requests, hands-free questions and approved app content can reach your AI provider. Optional ElevenLabs speech sends reply text. Shared pages stay on Spark’s share service until sharing ends. You can disable the anonymous daily heartbeat. [Privacy and secrets](docs/guide/privacy-and-secrets.md)
 
 </td>
 </tr>
