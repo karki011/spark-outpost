@@ -42,7 +42,7 @@ Accessibility and Screen Recording are granted per app in System Settings → Pr
 
 ### Scope of voice decisions
 
-The product owner chose direct local commands and a per-card opt-in Voice ID exception for opens and reads. Direct launch, window close and export require Island push-to-talk or an addressed Voice ID match. Closing a browser window can close all its tabs. Terminal runs the normal zsh login startup files, then a one-time prompt hook exports and verifies the requested value. If startup disables the hook, report the launch as unconfirmed. Log a unique action ID, category and outcome locally without recording the command or value.
+The product owner chose direct local commands and a per-card opt-in Voice ID exception for opens and reads. Direct launch, window close and export require Island push-to-talk or an addressed Voice ID match. Closing a browser window can close all its tabs. Terminal runs the normal zsh login startup files, then a one-time prompt hook exports and verifies the requested value. If startup disables the hook or verification takes longer than 30 seconds, report the launch as unconfirmed and never retry automatically. Log a unique action ID, category and outcome locally without recording the command or value.
 
 The desktop and Island both verify the single-use spoken challenge. The server records “Confirmed with Voice ID” in the decision note and excludes these runs from further hands-free access. This exception does not authorize general spoken approvals or remote control.
 

@@ -17,9 +17,12 @@ it('keeps explicit control sequences local and preserves repetitions', () => {
     'Underline the meeting notes',
     'Spotlight the sales numbers',
     'Circle back tomorrow',
+    'Draw a circle around the sales numbers',
+    'Draw a circle with a pencil',
   ])
     expect(spokenGuide(request)).toBeNull();
   expect(spokenGuide('Underline the Search button')?.[0]?.style).toBe('pencil');
+  expect(spokenGuide('Draw a circle around the Bold button')?.[0]?.style).toBe('circle');
   expect(spokenGuide('Check on my build')).toBeNull();
   expect(spokenGuide('Spotlight the Share button.')?.[0]?.style).toBe('spotlight');
   expect(spokenGuide('Guide me through creating a pull request')).toBeNull();

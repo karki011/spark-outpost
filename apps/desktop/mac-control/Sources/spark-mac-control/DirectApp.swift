@@ -62,7 +62,7 @@ func terminalExport(_ assignment: String) -> String? {
         var failed = false
         NSWorkspace.shared.open([file], withApplicationAt: terminal, configuration: .init()) { _, error in failed = error != nil }
         dispatched = true
-        let end = Date().addingTimeInterval(10)
+        let end = Date().addingTimeInterval(30)
         repeat {
             if failed { dispatched = false; return nil }
             if !FileManager.default.fileExists(atPath: file.path) { return "Started a new Terminal session with \(assignment.prefix { $0 != "=" })." }

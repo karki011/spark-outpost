@@ -62,7 +62,7 @@ const text = 'volume up';
 const wake = { kind: 'wake', text, handsFree: true } as const;
 const ready = () => true;
 
-function fixture() {
+function fixture(receipt = 'Verified') {
   const allowed = vi.fn(async () => true);
   const action = vi.fn();
   const pilot = createPilotSearch(
@@ -74,7 +74,7 @@ function fixture() {
     async (command, _signal, confirm) => {
       if (!(await confirm())) return null;
       action(command);
-      return 'Verified';
+      return receipt;
     },
   );
   return { pilot, allowed, action };
@@ -221,6 +221,18 @@ it('binds a direct launch to one exact utterance and rechecks access at dispatch
   allowed.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await pilot.run(text, ready);
   expect(action).toHaveBeenCalledTimes(1);
+});
+
+it('keeps a slow Terminal launch unconfirmed without replaying the export', async () => {
+  const { pilot, action } = fixture('export:pending');
+  const text = 'Export demo color equals blue';
+  pilot.observe({ ...wake, text, verifiedAddressed: true });
+  expect(await pilot.run(text, ready)).toMatchObject({
+    ok: false,
+    message: expect.stringContaining('still be starting'),
+  });
+  await pilot.run(text, ready);
+  expect(action).toHaveBeenCalledOnce();
 });
 
 it('restricts simple exports to addressed Voice ID or deliberate dictation', async () => {

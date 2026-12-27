@@ -186,9 +186,9 @@ export function createPilotSearch(
           return {
             ok: false,
             message:
-              'Launch requested. Check ' +
-              (message === 'open:pending' ? 'the app' : 'Terminal') +
-              ' before trying again.',
+              message === 'open:pending'
+                ? 'Launch requested. Check the app before trying again.'
+                : 'Terminal may still be starting. Check the variable there before trying again.',
           };
         if (command === 'window:close' && message === 'window:unconfirmed')
           return {
