@@ -40,6 +40,7 @@ import {
   codexPermissionProfiles,
   SECRET_GLOBS,
 } from './codex-permissions.ts';
+import { codexFeatures } from './codex-delegation.ts';
 import { codexUnlistedModels } from './codex-models.ts';
 import { RAW_REQUEST_MESSAGES } from './request-usage.ts';
 import type { ClaudeRepoOptions, CodexRepoOptions, RepoStyle } from './repo-session.ts';
@@ -327,12 +328,7 @@ export function codexConfig(
   gitWrites: Record<string, string> = {},
 ): object {
   return {
-    features: {
-      shell_tool: browsing,
-      unified_exec: false,
-      skill_mcp_dependency_install: false,
-      apps: false,
-    },
+    features: codexFeatures(browsing),
     ...(profiles
       ? {
           default_permissions: CODEX_READ_ONLY_MODE,

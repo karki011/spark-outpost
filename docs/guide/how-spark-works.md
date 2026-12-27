@@ -20,7 +20,7 @@ One chat is one agent session. Your message goes to the agent as typed; Spark ad
 
 ## How work is split
 
-The lead delegates implementation slices to available provider sub-agents, choosing roles, count and slices per worker.
+The lead makes a small change itself and delegates larger work in slices to provider sub-agents of its choosing.
 
 Each slice gets done criteria and a [light, medium or heavy model](delegated-work-models.md). A worker that can't pass its check after three tries reports blocked to the lead. See [how the agent splits work](how-delegation-works.md).
 
@@ -38,4 +38,4 @@ Assignments carry scope, interfaces, dependencies and done criteria. Workers ret
 
 Questions, planning and assigned slices need no recursive delegation. For a job too big for one chat, ask the agent to [split it](split-into-threads.md).
 
-Codex keeps your delegation settings. Without available workers, the agent explains and asks. Reports name workers, checks, skipped work and risks.
+Codex follows the same rules. Without available workers, the agent explains and asks. Reports name workers, checks, skipped work and risks.

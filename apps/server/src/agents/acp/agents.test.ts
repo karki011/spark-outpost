@@ -10,6 +10,11 @@ import {
   FORCE_PUSH_DENY_RULES,
   secretRules,
 } from './agents.ts';
+import {
+  CODEX_DELEGATION_HINT,
+  CODEX_MULTI_AGENT,
+  codexTakesDelegationHint,
+} from './codex-delegation.ts';
 import { sparkFloor } from '../../spark-rules/floor-flags.ts';
 import { userRules } from '../../spark-rules/recommended.ts';
 import { DESTRUCTIVE_ASK_RULES } from '../../approvals/destroy.ts';
@@ -221,6 +226,7 @@ describe('Codex launch', () => {
         unified_exec: false,
         skill_mcp_dependency_install: false,
         apps: false,
+        multi_agent_v2: CODEX_MULTI_AGENT,
       },
       default_permissions: 'read-only',
       permissions: codexPermissionProfiles(),
@@ -238,13 +244,29 @@ describe('Codex launch', () => {
     expect(JSON.parse(project.CODEX_CONFIG ?? '{}')).not.toHaveProperty('web_search');
   });
 
-  it('leaves native delegation to the effective Codex configuration in every launch mode', () => {
+  it('tells Codex in every launch mode that Spark’s delegation rules are a standing request', () => {
     for (const browsing of [false, true]) {
       for (const profiles of [false, true]) {
         const env = agentDefinitions.codex.conversationEnv?.('/tmp/run', browsing, null, profiles);
-        expect(JSON.parse(env?.CODEX_CONFIG ?? '{}').features).not.toHaveProperty('multi_agent');
+        const features = JSON.parse(env?.CODEX_CONFIG ?? '{}').features;
+        expect(features).not.toHaveProperty('multi_agent');
+        expect(features.multi_agent_v2).toEqual({
+          enabled: true,
+          expose_spawn_agent_model_overrides: true,
+          multi_agent_mode_hint_text: CODEX_DELEGATION_HINT,
+        });
       }
     }
+    expect(CODEX_DELEGATION_HINT).toContain('standing request to delegate');
+    expect(CODEX_DELEGATION_HINT).toContain('User requests override this hint.');
+  });
+
+  it('sends the delegation setting only to a Codex version that reads it', () => {
+    expect(codexTakesDelegationHint('codex-cli 0.174.0')).toBe(true);
+    expect(codexTakesDelegationHint('0.180.2')).toBe(true);
+    expect(codexTakesDelegationHint('1.0.0')).toBe(true);
+    expect(codexTakesDelegationHint('codex-cli 0.173.9')).toBe(false);
+    expect(codexTakesDelegationHint('unknown')).toBe(false);
   });
 
   it('does Do in the patched ask-every-action mode, opening only the primary repo', () => {

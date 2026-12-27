@@ -34,6 +34,6 @@ Every part gets done criteria: the outcome, the check that proves it and what mu
 
 A sub-agent stuck after three tries reports blocked. The agent hands that part to the next heavier model first, unless no heavier model is left, and asks you only when the decision is yours.
 
-> **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins. Codex uses sub-agents only when your message asks it to.
+> **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins.
 
 **Next:** [Manage providers, models and Jev](providers-and-models.md)

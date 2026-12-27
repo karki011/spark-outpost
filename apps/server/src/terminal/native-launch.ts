@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { isRecord } from '../agent-config/records.ts';
 import type { TurnAttachment } from '../providers/provider.ts';
 import { NO_IDLE_COMPACTION } from '../agents/acp/claude-env.ts';
+import { CODEX_MULTI_AGENT, codexTakesDelegationHint } from '../agents/acp/codex-delegation.ts';
 import { NativeRuntimeError } from './native-control.ts';
 import { nativeHookScript } from './native-hook-script.ts';
 import { claudeGitBashEnv, nativeHookCommand } from './native-hook-command.ts';
@@ -230,6 +231,12 @@ export async function prepareNativeLaunch(input: NativeLaunchInput): Promise<Nat
           ? ['--append-system-prompt', input.instructions]
           : ['-c', `developer_instructions=${tomlValue(input.instructions)}`]),
       );
+    if (
+      input.instructions?.trim() &&
+      input.provider === 'codex' &&
+      codexTakesDelegationHint(version)
+    )
+      args.push('-c', `features.multi_agent_v2=${tomlValue(CODEX_MULTI_AGENT)}`);
     const model = input.model && (await modelOption(input, command, version)) ? input.model : null;
     if (model) args.push('--model', model);
     const attachments = await nativeAttachments(input.attachments ?? [], directory);
