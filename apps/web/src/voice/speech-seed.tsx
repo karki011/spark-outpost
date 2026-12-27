@@ -1,3 +1,4 @@
+import type { GuideModel, GuideStep } from './guide-plan.ts';
 import type { PilotRequest } from '@spark-outpost/contracts';
 import type { PilotModel } from './use-pilot.ts';
 import { createContext, useContext, useEffect, useRef } from 'react';
@@ -10,6 +11,7 @@ export type SpeechSeed =
       kind: 'ask';
       id: number;
       screen?: boolean;
+      plan?: { steps: GuideStep[]; index: number };
       handsFree?: boolean;
       question: string;
       answer: InstantAnswer | null;
@@ -19,6 +21,8 @@ export type SpeechSeed =
 
 export interface SpeechSeeds {
   seed: SpeechSeed | null;
+  guide?: GuideModel | undefined;
+  startGuide?: (steps: GuideStep[]) => void;
   guideListen?: string | null;
   pilot?: PilotModel;
   speakAnswers?: boolean;

@@ -1,3 +1,7 @@
+export function withoutGuideInk(text: string) {
+  return text.replace(/<!--ink:[^\n]*?(?:-->|$)/gm, '');
+}
+
 export function plainLine(markdown: string): string {
   return markdown
     .replace(/```[\s\S]*?```/g, ' ')

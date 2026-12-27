@@ -1,18 +1,5 @@
 import { useMeetingWake } from '../meetings/use-assistant.ts';
-import './island.css';
-import './island-views.css';
-import './island-panels.css';
-import './island-peek.css';
-import './island-peek-state.css';
-import './island-ask.css';
-import './island-menu.css';
-import './island-drop.css';
-import './island-motion.css';
-import './island-bar.css';
-import './island-home.css';
-import './island-code.css';
-import './island-rest.css';
-import '../chat/project/project.css';
+import './island-styles.ts';
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
@@ -346,10 +333,15 @@ export function IslandApp() {
     chats: data.chats,
     projects: data.projects,
     panel,
+    closeGuide: closePanel,
     openPanel: (next, by) =>
       openPanel(
         next,
-        !panel || compact || opener === 'hover' || opener === 'answer' ? 'voice' : by,
+        by === 'guide'
+          ? 'screen'
+          : !panel || compact || opener === 'hover' || opener === 'answer'
+            ? 'voice'
+            : by,
       ),
     replyTo: (chat) => replyTo(chat, !panel || compact ? 'voice' : 'user'),
     openChat,

@@ -119,3 +119,10 @@ it('streams identifiers without mistaking their underscores for emphasis', async
   await Promise.resolve();
   expect(speak).toHaveBeenCalledWith('Check snake_case and file_name.ts.');
 });
+
+it('leaves pencil coordinates out of speech', async () => {
+  const { stream, speak } = fixture();
+  stream.update('Enlarge it. <!--ink:[[[0,0],[1,1]]]-->', true);
+  await Promise.resolve();
+  expect(speak.mock.calls).toEqual([['Enlarge it.']]);
+});

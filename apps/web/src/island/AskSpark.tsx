@@ -1,3 +1,5 @@
+import { suggestedGuide } from '../voice/guide-plan.ts';
+import { useSpeechStatus } from '../voice/speech-bridge.ts';
 import { ScreenCard } from './ScreenCard.tsx';
 import { useSpokenAnswer, type SpokenRequest } from './use-spoken-answer.ts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -63,7 +65,8 @@ export function AskSpark({
   links,
 }: AskSparkProps) {
   const queryClient = useQueryClient();
-  const { focusAsk, speakAnswers, pilot, seed: currentSeed } = useSpeechSeeds();
+  const speechStatus = useSpeechStatus();
+  const { startGuide, focusAsk, speakAnswers, pilot, seed: currentSeed } = useSpeechSeeds();
   const screenOnly = currentSeed?.kind === 'ask' && currentSeed.screen;
   const assistant = useAssistant(!pilot?.search && !screenOnly);
   const { history, pages, asks, send, sending, error: askError } = useAsk();
@@ -210,7 +213,12 @@ export function AskSpark({
   const cards = assistantCards(detail);
   const busy = thinking || sending || latest?.status === 'waiting';
   const error = askError ?? newTopic.error ?? assistant.error ?? history.error;
-  if (screen)
+  const steps =
+    latest?.status === 'answered' &&
+    latest.answer &&
+    speechStatus?.settings.screenAware &&
+    suggestedGuide(latest.question, latest.answer);
+  if (screen && currentSeed?.id === screen.id && screenOnly)
     return (
       <div className="isl-panel">
         <ScreenCard
@@ -276,6 +284,11 @@ export function AskSpark({
         links={links}
         cards={{ conversationId: assistant.id, byRun: cards }}
       />
+      {steps && startGuide && !busy && !text && (
+        <button className="isl-btn primary" type="button" onClick={() => startGuide(steps)}>
+          Guide me · {steps.length} {steps.length === 1 ? 'step' : 'steps'}
+        </button>
+      )}
       {!answerOnly && (
         <>
           <div className="isl-ask-chips" role="group" aria-label="Suggested questions">

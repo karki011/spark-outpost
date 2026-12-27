@@ -4,6 +4,17 @@ import Testing
 @testable import MacControlCore
 
 @Suite struct ScreenTests {
+    @Test func inkOnlyAcceptsBoundedPointsOnGuides() throws {
+        func check(_ op: String, _ x: Double) throws {
+            let json = #"{"op":"\#(op)","pid":1,"bundleId":"app","target":"Bold","token":"w","style":"pencil","strokes":[[[\#(x),0.5]]]}"#
+            let request = try JSONDecoder().decode(ScreenRequest.self, from: Data(json.utf8))
+            try request.validate(pid: 1, bundleId: "app", windowToken: "w")
+        }
+        try check("guide", 0.5)
+        #expect(throws: ScreenError.invalid) { try check("guide", 1.01) }
+        #expect(throws: ScreenError.invalid) { try check("read", 0.5) }
+    }
+
     private func read(_ scene: Scene, _ target: String? = nil) throws -> ScreenRead<FakeNode> {
         try readScreen(scene.ax, window: scene.window, target: target, visibleText: { node, _ in
             scene.ax.valueText(of: node)

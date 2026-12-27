@@ -262,6 +262,9 @@ export type ScreenAction = {
   id: string;
   op: 'front' | 'guide' | 'read' | 'visual' | 'press' | 'ask' | 'cancel';
   question?: string;
+  style?: 'circle' | 'arrow' | 'spotlight' | 'pencil';
+  strokes?: number[][][];
+  caption?: string;
 };
 export interface ScreenResult {
   error?: string;
@@ -276,6 +279,7 @@ export interface ScreenResult {
 }
 export type VoiceEvent =
   | { kind: 'screenClosed' }
+  | { kind: 'guideChanged'; id: string }
   | { kind: 'speakerRejected' }
   | { kind: 'wakeStop' }
   | { kind: 'speechInterrupted' }

@@ -50,8 +50,24 @@ public struct ScreenRequest: Decodable {
     public let target: String?
     public let token: String?
     public let approved: Bool?
+    public let style: String?
+    public let caption: String?
+    public let strokes: [[[Double]]]?
+
+    private func validateInk() throws {
+        guard style != nil || strokes != nil || caption != nil else { return }
+        guard op == .guide, let style, ["circle", "arrow", "spotlight", "pencil"].contains(style),
+              (caption?.utf8.count ?? 0) <= 480, (strokes?.count ?? 0) <= 8 else { throw ScreenError.invalid }
+        for path in strokes ?? [] {
+            guard (1...64).contains(path.count) else { throw ScreenError.invalid }
+            for point in path {
+                guard point.count == 2, point.allSatisfy({ (0...1).contains($0) }) else { throw ScreenError.invalid }
+            }
+        }
+    }
 
     public func validate(pid: Int32, bundleId: String, windowToken: String) throws {
+        try validateInk()
         guard op != .front else { return }
         guard self.pid == pid, self.bundleId == bundleId else { throw ScreenError.changed }
         if crop != nil && (visual != true || op != .read || target != nil) { throw ScreenError.invalid }

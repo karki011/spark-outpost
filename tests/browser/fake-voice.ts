@@ -5,6 +5,7 @@ export interface FakeVoiceOptions {
   speakAnswers?: boolean;
   jevRouting?: boolean;
   wakeWord?: boolean;
+  screenAware?: boolean;
   verifySpeaker?: boolean;
   mic?: 'granted' | 'denied' | 'not_determined';
   searchFailure?: boolean;
@@ -56,6 +57,7 @@ export async function installFakeVoice(page: Page, options: FakeVoiceOptions = {
         enabled: state.enabled,
         verifySpeaker: settings.verifySpeaker,
         wakeWord: settings.wakeWord ?? false,
+        screenAware: settings.screenAware ?? false,
         speakAnswers: state.speakAnswers,
         jevRouting: state.jevRouting,
         shortcutMode: state.shortcutMode,

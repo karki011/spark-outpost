@@ -161,7 +161,8 @@ private struct ScreenContext {
                 return response
             }
             let line = String(decoding: try JSONEncoder().encode(response), as: UTF8.self)
-            try showGuide(around: rect, valid: matches) { writeLine(line) }
+            try showGuide(around: rect, style: request.style ?? "ring", caption: request.caption,
+                          strokes: request.strokes ?? [], valid: matches, clicked: { writeLine("clicked") }) { writeLine(line) }
             exit(0)
         }
         var snapshot = try readScreen(source, window: window, target: request.target, visibleText: visibleText)
@@ -213,7 +214,7 @@ private struct ScreenContext {
 
 func runScreen() {
     do {
-        guard let line = readLine(), line.utf8.count <= 4096,
+        guard let line = readLine(), line.utf8.count <= 32768,
               let request = try? JSONDecoder().decode(ScreenRequest.self, from: Data(line.utf8)) else {
             throw ScreenError.invalid
         }

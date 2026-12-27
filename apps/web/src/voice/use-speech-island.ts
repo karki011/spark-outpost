@@ -1,3 +1,6 @@
+import { speechTickets } from './speech-tickets.ts';
+import { islandGuide } from './island-guide.ts';
+import { spokenGuide } from './guide-plan.ts';
 import type { SpeechScreenModel } from './speech-screen-model.ts';
 import { approvalName, isPilotConfirmation } from './pilot-approval.ts';
 import { terminalRequest, guideTarget, guideFollowUp } from '@spark-outpost/contracts';
@@ -6,25 +9,16 @@ import { useRecentPilot } from './pilot-context.ts';
 import { isScreenRequest } from './screen-intent.ts';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type {
-  ConversationSummary,
-  Project,
-  TicketSourceId,
-  VoiceEvent,
-} from '@spark-outpost/contracts';
+import type { ConversationSummary, Project, VoiceEvent } from '@spark-outpost/contracts';
 import { refreshProjects, useLists } from './use-speech-lists.ts';
 
 import type { Panel } from '../island/island-model.ts';
-import { ticketKeys, ticketsApi } from '../tickets/tickets-api.ts';
 
-import { lookedUpAnswer, ticketStatusAnswer, type InstantAnswer } from './answers.ts';
 import {
   matchCommand,
   matchConfirmation,
   speechHint,
   type Confirmation,
-  resolveTicketSource,
-  type TicketRef,
   type SpeechLists,
 } from './commands.ts';
 import { choicesFor, targetChoice, pickedIndex } from './speech-choices.ts';
@@ -43,7 +37,8 @@ export interface SpeechIslandOptions {
   chats: readonly ConversationSummary[];
   projects: readonly Project[];
   panel: Panel | null;
-  openPanel(panel: Panel, by?: 'screen'): void;
+  closeGuide(): void;
+  openPanel(panel: Panel, by?: 'screen' | 'guide'): void;
   replyTo(chat: ConversationSummary): void;
   openChat(id: string): void;
   compact(): void;
@@ -96,43 +91,38 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     if (speech && latest.current.status?.settings.speakAnswers) void speech.speak(text);
   };
 
-  const resolve = (ticket: TicketRef) =>
-    resolveTicketSource(ticket, latest.current.lists.sources, async (source, key) => {
-      await queryClient.fetchQuery({
-        queryKey: ticketKeys.view(source as TicketSourceId, key),
-        queryFn: () => ticketsApi.view(source as TicketSourceId, key),
-      });
-      return true;
-    });
-
   const hand = (next: SpeechSeed) => {
     setSeed(next);
     setHanded(next.id);
   };
 
-  const answerTicket = async (ticket: TicketRef): Promise<InstantAnswer> => {
-    const ref = await resolve(ticket);
-    if (ref.source === null)
-      return { text: `${ref.key} isn’t in a connected ticket tracker.`, chats: [] };
-    const cached = queryClient
-      .getQueryData<{ tickets: { key: string }[] }>(ticketKeys.inbox)
-      ?.tickets.find((ticket) => ticket.key === ref.key);
-    if (cached) return ticketStatusAnswer(cached as Parameters<typeof ticketStatusAnswer>[0]);
-    try {
-      const source = ref.source as TicketSourceId;
-      const view = await queryClient.fetchQuery({
-        queryKey: ticketKeys.view(source, ref.key),
-        queryFn: () => ticketsApi.view(source, ref.key),
+  const { resolve, answerTicket } = speechTickets(queryClient, lists.sources);
+  const { guide, startGuide, navigate } = islandGuide(
+    seed,
+    (next) => {
+      const id = state.results + 1;
+      const transcript = next.kind === 'ask' ? next.question : 'Guide';
+      dispatch({
+        type: 'wake',
+        result: { id, transcript, command: { intent: 'none', text: transcript } },
       });
-      return lookedUpAnswer(ref, view.ticket.title, view.ticket.statusName);
-    } catch {
-      return { text: `Spark couldn’t find ${ref.key}.`, chats: [] };
-    }
-  };
-
+      hand({ ...next, id });
+      options.openPanel('ask', next.kind === 'ask' ? 'guide' : undefined);
+    },
+    () => {
+      setSeed(null);
+      dispatch({ type: 'close' });
+      options.closeGuide();
+    },
+  );
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
+    const steps = latest.current.status?.settings.screenAware && spokenGuide(result.transcript);
+    if (steps) {
+      pilot.endSession();
+      return startGuide(steps);
+    }
     const request = pilotInstruction(result.transcript);
     if (request !== null) {
       const content = recentPilot.prepare(request);
@@ -244,6 +234,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const listen = latest.current.state.listen;
     if (!listen || listen.id !== event.id) return;
     const text = event.text.trim();
+    if (navigate(text)) {
+      dispatch({ type: 'heard', id: event.id, text, command: null });
+      return;
+    }
     const answer = listen.purpose === 'confirm' && text ? matchConfirmation(text) : null;
     if (
       (guiding(latest.current.seed) && guideFollowUp(text)) ||
@@ -348,12 +342,17 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
         const { state: now, lists: current } = latest.current;
         if (isPilotConfirmation(event.text) || event.meetingId || now.listen || !event.text.trim())
           return;
+        if (navigate(event.text)) return;
         const previous = latest.current.seed;
         if (guiding(previous) && guideFollowUp(event.text)) {
           latest.current.options.openPanel('ask', 'screen');
           return;
         }
-        if (event.conversation && !terminalRequest(pilotInstruction(event.text) ?? event.text)) {
+        if (
+          event.conversation &&
+          !spokenGuide(event.text) &&
+          !terminalRequest(pilotInstruction(event.text) ?? event.text)
+        ) {
           if (pilot.active || pilot.draft) return latest.current.options.pilotBusy();
           pilot.endSession();
           recentPilot.clear();
@@ -462,6 +461,8 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
 
   const seeds: SpeechSeeds = {
     seed,
+    guide,
+    startGuide,
     guideListen: state.listen?.id ?? null,
     pilot,
     confirmed,

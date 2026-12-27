@@ -1,3 +1,4 @@
+import { withoutGuideInk } from './plain-line.ts';
 import { useLayoutEffect, useRef } from 'react';
 import type { Approval, AssistantChatLink } from '@spark-outpost/contracts';
 import { BlobScout } from '../brand/BlobScout.tsx';
@@ -78,6 +79,7 @@ function SourceLine({ row, links }: { row: ExchangeRow; links: AskLinks }) {
 }
 
 function Answer({ row, cheer, links }: { row: ExchangeRow; cheer: boolean; links: AskLinks }) {
+  const answer = withoutGuideInk(row.answer ?? '');
   const others = row.links.filter((chat) => chat.conversationId !== row.source?.conversationId);
   return (
     <div className="isl-ask-a">
@@ -85,7 +87,7 @@ function Answer({ row, cheer, links }: { row: ExchangeRow; cheer: boolean; links
         <BlobScout size={16} mood={cheer ? 'happy' : null} />
       </span>
       <div className="isl-ask-md">
-        {row.live ? <p>{row.answer}</p> : <Markdown text={row.answer ?? ''} />}
+        {row.live ? <p>{answer}</p> : <Markdown text={answer} />}
         <ChatLinks chats={others} links={links} />
         <SourceLine row={row} links={links} />
       </div>

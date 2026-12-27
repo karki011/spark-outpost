@@ -1,5 +1,5 @@
 import type { DesktopSpeech } from '../voice/speech-bridge.ts';
-import { plainLine } from './plain-line.ts';
+import { plainLine, withoutGuideInk } from './plain-line.ts';
 
 const LIMIT = 4000;
 
@@ -26,7 +26,7 @@ function stableInline(prose: string) {
 }
 
 function spokenText(markdown: string, final: boolean) {
-  const prose = markdown.replace(/(```|~~~)[\s\S]*?(?:\1|$)/g, ' ');
+  const prose = withoutGuideInk(markdown).replace(/(```|~~~)[\s\S]*?(?:\1|$)/g, ' ');
   const line = plainLine(final ? prose : stableInline(prose));
   if (final) return line.slice(0, LIMIT);
   const sentences = line.slice(0, LIMIT).match(/^.*[.!?。！？]["'”’)]?(?=\s)/u);

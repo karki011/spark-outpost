@@ -139,3 +139,44 @@ describe('Island control guide', () => {
     screen.clear();
   });
 });
+
+it('binds activity to the current guide and rejects invalid drawing data', async () => {
+  const allowed = vi.fn(async () => true);
+  const events: (() => void)[] = [];
+  const clicked = vi.fn();
+  const native = vi.fn(
+    async (_: string, input: object, _signal: AbortSignal, onClick?: () => void) => {
+      if (onClick) events.push(onClick);
+      return { ...app, bounds: { x: 1 }, guideKey: 'test' };
+    },
+  );
+  const screen = createScreen(options, () => new Set(), native, allowed);
+  await screen.run({ ...front, question: 'Where is the Back button?' }, false);
+  const action = { id, op: 'guide', style: 'pencil', caption: '1. Go back' };
+  for (const strokes of [
+    [[[2, 0]]],
+    [[[0, -1]]],
+    [[[0, NaN]]],
+    [[[0]]],
+    [Array(65).fill([0, 1])],
+    Array(9).fill([[1, 0]]),
+  ]) {
+    expect(await screen.run({ ...action, strokes }, false)).toHaveProperty('error');
+  }
+  expect(native).toHaveBeenCalledOnce();
+  const strokes = [
+    [
+      [0, 0],
+      [1, 1],
+    ],
+  ];
+  await screen.run({ ...action, strokes }, false, clicked);
+  expect(native.mock.calls.at(-1)?.[1]).toMatchObject({ target: 'Back', strokes });
+  await screen.run({ ...action, style: 'arrow' }, false, clicked);
+  events[0]!();
+  expect(clicked).not.toHaveBeenCalled();
+  events[1]!();
+  expect(clicked).toHaveBeenCalledWith(id);
+  expect(await screen.run({ id, op: 'press' }, false)).toHaveProperty('error');
+  screen.clear();
+});

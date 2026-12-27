@@ -410,7 +410,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
         const settings = voice.currentSettings();
         if (blocked() || !settings.enabled || !settings.screenAware)
           return { error: 'unavailable' };
-        return screen.run(request, !!settings.localVision);
+        return screen.run(request, !!settings.localVision, (id) => {
+          if (!blocked() && !event.sender.isDestroyed() && event.sender === options.island())
+            event.sender.send(IPC.voiceEvent, { kind: 'guideChanged', id });
+        });
       },
       Promise.resolve<ScreenResult>({ error: 'unavailable' }),
     ),

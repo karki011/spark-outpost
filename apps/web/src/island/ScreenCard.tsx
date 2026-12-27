@@ -11,9 +11,11 @@ import { assistantApi, assistantKeys } from '../api/assistant.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
 import { desktopSpeech, useSpeechEvents, useSpeechStatus } from '../voice/speech-bridge.ts';
 import { useSpeechSeeds } from '../voice/speech-seed.tsx';
+import { GuideControls } from './GuideControls.tsx';
 import './screen-card.css';
 
 const errors: Record<string, string> = {
+  guide_expired: 'Highlight ended. Choose a tool to draw again.',
   not_found: 'No unique visible control matched. Try the exact label.',
   disabled: 'Enable Mac control in Settings to read a window.',
   changed: 'The window changed. Ask again with the right window in front.',
@@ -35,13 +37,25 @@ export function ScreenCard({
 }) {
   const [id] = useState(() => crypto.randomUUID());
   const label = guideTarget(question);
-  const { guideListen } = useSpeechSeeds();
+  const { guideListen, guide } = useSpeechSeeds();
+  const [initialGuide] = useState(guide);
+  const caption = initialGuide
+    ? (initialGuide.step + '. ' + (initialGuide.caption || initialGuide.label)).slice(0, 120)
+    : undefined;
   const [front, setFront] = useState<ScreenResult>();
   const [result, setResult] = useState<ScreenResult>({});
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const status = useSpeechStatus();
   const concealed = useConcealed();
+  useEffect(() => {
+    if (!initialGuide || !result.pointed || busy) return;
+    const timer = setTimeout(() => {
+      setConfirming(false);
+      setResult({ error: 'guide_expired' });
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, [initialGuide, result, busy]);
   const dismiss = () => {
     setFront({ error: 'changed' });
     setResult({});
@@ -50,6 +64,11 @@ export function ScreenCard({
       .catch(() => undefined);
   };
   useSpeechEvents((event) => {
+    if (event.kind === 'guideChanged' && event.id === id && guide && front?.name && !concealed) {
+      if (guide.step === guide.total) guide.finish();
+      else guide.next();
+      return;
+    }
     if (event.kind === 'screenClosed' || event.kind === 'speakerRejected') dismiss();
     if (event.kind === 'wakeStop') {
       dismiss();
@@ -57,24 +76,46 @@ export function ScreenCard({
     }
     if (
       label &&
+      front?.name &&
+      !concealed &&
       ((event.kind === 'wake' && !event.meetingId) ||
         (event.kind === 'final' && event.id === guideListen)) &&
-      result.target &&
       guideFollowUp(event.text) &&
       result.pointed &&
       !busy
-    )
-      setConfirming(true);
+    ) {
+      if (result.target) setConfirming(true);
+      else if (guide && /do (?:it|that) for me/i.test(event.text)) guide.takeOver();
+    }
   });
-  const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
+  const assistant = useQuery({
+    queryKey: assistantKeys.settings,
+    queryFn: assistantApi.settings,
+    enabled: !guide,
+  });
   const provider = assistant.data?.runsOn?.provider;
   useEffect(() => {
     let live = true;
     const speech = desktopSpeech();
     void speech
       ?.screen?.({ id, op: 'front', question })
-      .then((value) => {
-        if (live) setFront(value);
+      .then(async (value) => {
+        if (!live) return;
+        setFront(value);
+        if (initialGuide && value.name && !value.error && caption) {
+          setBusy(true);
+          const reply = await speech.screen?.({
+            id,
+            op: 'guide',
+            style: initialGuide.style,
+            caption,
+            ...(initialGuide.strokes && { strokes: initialGuide.strokes }),
+          });
+          if (live) setResult(reply ?? { error: 'unavailable' });
+        }
+      })
+      .finally(() => {
+        if (live) setBusy(false);
       })
       .catch(() => {
         if (live) setFront({ error: 'unavailable' });
@@ -89,12 +130,15 @@ export function ScreenCard({
       clearTimeout(timer);
       void speech?.screen?.({ id, op: 'cancel' }).catch(() => undefined);
     };
-  }, [id, question]);
-  async function act(op: ScreenAction['op']) {
+  }, [id, question, initialGuide, caption]);
+  async function act(
+    op: ScreenAction['op'],
+    ink?: Pick<ScreenAction, 'style' | 'caption' | 'strokes'>,
+  ) {
     setConfirming(false);
     setBusy(true);
     try {
-      const reply = await desktopSpeech()?.screen?.({ id, op });
+      const reply = await desktopSpeech()?.screen?.({ id, op, ...ink });
       if (!reply) throw new Error();
       setResult(reply);
     } catch {
@@ -111,6 +155,27 @@ export function ScreenCard({
     );
   const error = front?.error ?? result.error;
   const available = front?.name && !error && !result.pressed && !result.answer;
+  if (guide && caption) {
+    return (
+      <GuideControls
+        guide={guide}
+        name={front?.name}
+        error={
+          error
+            ? (errors[error] ?? 'Bring a supported window to the front and try again.')
+            : undefined
+        }
+        busy={busy}
+        result={result}
+        confirming={confirming}
+        confirm={setConfirming}
+        press={() => void act('press')}
+        show={(style, strokes) =>
+          void act('guide', { style, caption, ...(strokes && { strokes }) })
+        }
+      />
+    );
+  }
   return (
     <section className="isl-screen" aria-label="Screen request">
       <strong>{question}</strong>
