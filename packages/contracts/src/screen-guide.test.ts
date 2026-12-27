@@ -9,3 +9,9 @@ it('matches explicit control labels and standalone follow-ups only', () => {
   expect(guideFollowUp('Click it.')).toBe(true);
   expect(guideFollowUp('Click it and submit.')).toBe(false);
 });
+
+it('allows exactly 128 UTF-8 bytes for a guide label', () => {
+  const label = '🔎'.repeat(32);
+  expect(guideTarget('Show me ' + label + ' button')).toBe(label);
+  expect(guideTarget('Show me ' + label + 'x button')).toBeNull();
+});

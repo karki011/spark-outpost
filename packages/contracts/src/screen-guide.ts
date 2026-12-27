@@ -1,3 +1,5 @@
+import { utf8Length } from './projects.ts';
+
 export function guideTarget(question: string) {
   if (question.length > 155 || /\p{C}/u.test(question)) return null;
   const match =
@@ -5,7 +7,7 @@ export function guideTarget(question: string) {
       question.trim(),
     );
   const label = match?.[1]?.trim();
-  return label && new TextEncoder().encode(label).length <= 128 ? label : null;
+  return label && utf8Length(label) <= 128 ? label : null;
 }
 export const guideFollowUp = (text: string) =>
   /^(?:(?:can|could|would) you )?(?:please )?(?:(?:press|click|tap) (?:it|that|that one)(?: for me)?|do (?:it|that) for me)[.!?]*$/i.test(
