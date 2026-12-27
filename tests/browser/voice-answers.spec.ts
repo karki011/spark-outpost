@@ -200,3 +200,26 @@ test('opening a hands-free answer shows the result alone and keeps history one c
   await island.getByRole('button', { name: 'Ask Spark', exact: true }).click();
   await expect(island.getByRole('textbox', { name: 'Ask Spark' })).toBeVisible();
 });
+
+test('Scout pulses while listening and keeps a steady ring with reduced motion', async ({
+  page,
+}) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page, { wakeWord: true, accessibility: true });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/island');
+  const scout = page.locator('.isl-scout-wrap');
+  await expect(scout).toBeVisible();
+  const ring = () => scout.evaluate((el) => getComputedStyle(el, '::after').animationName);
+  await emitVoice(page, { kind: 'glow', active: true });
+  await expect.poll(ring).toBe('scout-wake-pulse');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(ring).toBe('none');
+  await expect
+    .poll(() => scout.evaluate((el) => getComputedStyle(el, '::after').borderTopWidth))
+    .toBe('2px');
+  await emitVoice(page, { kind: 'glow', active: false });
+  await expect
+    .poll(() => scout.evaluate((el) => getComputedStyle(el, '::after').content))
+    .toBe('none');
+});

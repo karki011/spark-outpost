@@ -36,6 +36,24 @@ private final class TestSpeaker: SpeakerEmbedding {
 }
 
 extension VoiceIDTests {
+    @Test func pausedWakeChecksTheCommandSpeakerOnce() {
+        for match in [false, true] {
+            let scene = Scene().loaded()
+            let speaker = TestSpeaker()
+            speaker.result = match ? [1, 0] : [0, 1]
+            let wake = Wake(scene.platform, { scene.now }, { scene.sent.append(($0, $1)) }, makeSpeaker: { _ in speaker })
+            wake.arm(id: "w", model: scene.platform.model, language: "en", file: nil,
+                     credentials: SpeakerCredentials(model: "fixture", profile: [1, 0]))
+            WakeTests().burst(scene, "Hey Spark.")
+            scene.now = 3
+            WakeTests().burst(scene, "Can you open a Zoom app?")
+            let expected: Message = match ? .wakeQuestion("Can you open a Zoom app?", afterWake: true) : .voiceRejected
+            #expect(scene.events == [.armed, .waking, expected])
+            WakeTests().burst(scene, "Open Zoom.")
+            #expect(scene.events.count == 3)
+        }
+    }
+
     @Test func wakeAndFollowUpRequireMatchingAudio() {
         for follow in [false, true] {
             for vector: [Float]? in [nil, [1], [0, 1], [0.54, 0.84], [1, 0]] {

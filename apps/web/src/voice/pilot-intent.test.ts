@@ -49,6 +49,8 @@ it('preserves chat and ticket commands and never slices off extra instructions',
 
 it.each([
   'Open Zoom for me.',
+  'Can you open a Zoom app?',
+  'Can you open Zoom app for me',
   'Could you launch Zoom Workplace for me, please?',
   'Open the Zoom app, please.',
 ])('matches one spoken launch: %s', (text) => {

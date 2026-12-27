@@ -137,6 +137,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({
     id,
     event: z.literal('wake_question'),
+    afterWake: z.literal(true).optional(),
     addressed: z.literal(true).optional(),
     verifiedAddressed: z.literal(true).optional(),
     conversation: z.boolean().optional(),

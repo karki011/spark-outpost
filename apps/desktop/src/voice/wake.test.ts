@@ -162,10 +162,20 @@ it.each([false, true])(
       addressed: true,
       verifiedAddressed: true,
     } as const;
+    const paused = {
+      event: 'wake_question',
+      id,
+      text: 'Can you open a Zoom app?',
+      afterWake: true,
+    } as const;
+    wake.route(paused);
+    wake.route({ ...paused, text: 'Close this window' });
     wake.route(question);
     wake.route({ ...question, conversation: true });
     const event = { kind: 'wake', text: question.text, handsFree: true };
     expect(island.filter((e) => e.kind === 'wake')).toEqual([
+      { ...event, text: paused.text, ...(!allowFileInput && { directOpen: true }) },
+      { ...event, text: 'Close this window' },
       allowFileInput ? event : { ...event, verifiedAddressed: true },
       { ...event, conversation: true },
     ]);

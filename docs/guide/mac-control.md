@@ -22,7 +22,7 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
-“Hey Spark, open Zoom for me” opens directly. Without Voice ID, nearby voices can launch supported apps.
+“Hey Spark, open Zoom” launches directly. With Voice ID, pause after “Hey Spark” and speak within eight seconds while Scout pulses. Otherwise nearby voices can launch apps.
 
 Other [Pilot](pilot.md) shortcuts require [push-to-talk](voice.md) or addressed Voice ID.
 
@@ -34,7 +34,7 @@ Say “Read my TextEdit window.” Choose **Start Pilot**. Approve each app. Pre
 
 **Keep Pilot ready** skips Start for same-app reads for 90 seconds. Each read still asks. **End Pilot** ends follow-ups. **Stop Pilot** cannot undo actions.
 
-For eligible cards, choose **Use Voice ID**. Say the displayed wake phrase, action and code within 20 seconds. Recordings can fool Voice ID.
+For **Use Voice ID**, repeat the displayed phrase within 20 seconds. Recordings can fool it.
 
 ## Guide me
 

@@ -11,7 +11,7 @@ const directApps = new Map([
 export function spokenAppTarget(text: string) {
   if (text.length > 120 || /\p{C}/u.test(text)) return null;
   const match =
-    /^(?:(?:can|could|would) you )?(?:please,? )?(?:open|launch|activate|switch (?:over )?to) (?:the )?([a-z]+(?: [a-z]+){0,2}?)( app)?[.?!]?$/i.exec(
+    /^(?:(?:can|could|would) you )?(?:please,? )?(?:open|launch|activate|switch (?:over )?to) (?:(?:the|a) )?([a-z]+(?: [a-z]+){0,2}?)( app)?[.?!]?$/i.exec(
       text
         .trim()
         .replace(/ +/g, ' ')
