@@ -21,16 +21,23 @@
     </div>
     <div class="pilot-demo">
       <fieldset>
-        <legend>Try an example</legend>
+        <legend>Screenshots from Spark on Mac</legend>
         <label><input type="radio" name="scout-example" value="read" checked />Pilot</label>
         <label><input type="radio" name="scout-example" value="guide" />Guide me</label>
       </fieldset>
       <div class="pilot-read">
         <p>“Read my TextEdit window.”</p>
-        <div class="pilot-window">
-          <b>TextEdit · Trip notes</b>
-          <p>The train leaves at noon.<br />Meet at the station at 11:45.</p>
-        </div>
+        <a class="pilot-shot" href="/pilot-textedit.png" target="_blank" rel="noopener">
+          <img
+            src="/pilot-textedit.png"
+            width="960"
+            height="376"
+            loading="lazy"
+            decoding="async"
+            alt="Pilot shows the TextEdit request, what Claude may receive, and the Start Pilot and Dismiss buttons."
+          />
+          <span>Open full size in a new tab ↗</span>
+        </a>
         <p>
           Choose <b>Start Pilot</b>, then check which app Scout wants to read. Decline if it’s the
           wrong window.
@@ -38,12 +45,17 @@
       </div>
       <div class="pilot-guide">
         <p>“Where’s Zoom In?”</p>
-        <div class="pilot-window">
-          <b>Preview · Trail map</b>
-          <div class="pilot-mark" aria-label="Zoom In highlighted">
-            <span aria-hidden="true">−</span><span aria-hidden="true">+</span> ← Zoom In
-          </div>
-        </div>
+        <a class="pilot-shot" href="/guide-preview.png" target="_blank" rel="noopener">
+          <img
+            src="/guide-preview.png"
+            width="1320"
+            height="680"
+            loading="lazy"
+            decoding="async"
+            alt="Scout circles Zoom In in the Preview toolbar and labels it as step one."
+          />
+          <span>Open full size in a new tab ↗</span>
+        </a>
         <p>
           Scout highlights the button. You click it. The mark clears when you switch windows or stop
           the guide.
