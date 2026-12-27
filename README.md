@@ -12,14 +12,14 @@ Run Claude Code and Codex side by side on your Mac. Follow every step, answer th
 
 <a href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-arm64.dmg"><img alt="Download for Mac, Apple silicon" src="https://img.shields.io/badge/Download_for_Mac-Apple_silicon-2bb39a?style=for-the-badge&logo=apple&logoColor=white"></a> <a href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-x64.dmg"><img alt="Download for Mac, Intel" src="https://img.shields.io/badge/Download_for_Mac-Intel-555555?style=for-the-badge&logo=apple&logoColor=white"></a> <a href="https://pub-aae3512121074a13b84ee166f8d153af.r2.dev/Spark-Outpost-latest-windows-alpha-x64.exe"><img alt="Download for Windows, alpha, unsigned" src="https://img.shields.io/badge/Download_for_Windows-Alpha,_unsigned-555555?style=for-the-badge&logo=windows&logoColor=white"></a>
 
-Free beta · [0.1.8-beta.1](releases/0.1.8-beta.1.md) · macOS 13+ (Mac control needs 14) · [All versions](releases/README.md)
+Free beta · [0.1.8-beta.2](releases/0.1.8-beta.2.md) · macOS 13+ (Mac control needs 14) · [All versions](releases/README.md)
 
 Windows 10 and 11 (x64) is an unsigned alpha for testing: Windows SmartScreen warns before it installs; choose **More info** → **Run anyway**.
 
 <!-- release-downloads:end -->
 
 <p>
-<a href="apps/desktop/CHANGELOG.md"><img alt="Version 0.1.8-beta.1" src="https://img.shields.io/badge/version-0.1.8--beta.1-2bb39a"></a>
+<a href="apps/desktop/CHANGELOG.md"><img alt="Version 0.1.8-beta.2" src="https://img.shields.io/badge/version-0.1.8--beta.2-2bb39a"></a>
 <img alt="macOS 13 or later" src="https://img.shields.io/badge/macOS-13%2B-111111?logo=apple&logoColor=white">
 <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/arch-arm64%20%7C%20x64-555555">
 <img alt="Agent Client Protocol" src="https://img.shields.io/badge/protocol-ACP-6e56cf">
@@ -113,7 +113,9 @@ Let an agent read another Mac app and press its buttons and menus, after you all
 </td>
 <td width="50%" valign="top">
 
-### Voice
+### Voice and Pilot
+
+[Try Pilot on macOS 14 or later](docs/guide/pilot.md). Start with a short TextEdit note and review what the assistant can read.
 
 [Dictate on your Mac](docs/guide/voice.md), ask hands-free questions or say “Guide me through Zoom In, then Zoom Out” in Preview. [Guide me](docs/guide/guide-me.md) draws temporary hints. [Pilot](docs/guide/mac-control.md#use-pilot) can act in supported apps. Direct commands like “Close this window” can run immediately.
 
@@ -209,9 +211,9 @@ Requires macOS 13 or later (Mac control needs macOS 14) and about 2 GB of disk s
 
 Spark Outpost doesn't take pull requests. You're welcome to [open an issue](https://github.com/karki011/spark-outpost/issues) or fork it for any non-competing use under the [Functional Source License](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Found something? Open **Settings → Help → Send feedback** (or **Help → Send Feedback…**), turn on **Include diagnostics** for bugs, and send the draft. Diagnostics hold versions, settings and recent logs, never chats, prompts, file contents, keys or tokens. Nothing is sent without you.
+Found something? Open **Settings → About → Help → Send feedback** (or **Help → Send Feedback…**), turn on **Include diagnostics** for bugs, and send the draft. Diagnostics hold versions, settings and recent logs, never chats, prompts, file contents, keys or tokens. Nothing is sent without you.
 
-The Mac app sends one anonymous heartbeat a day (a random install ID, the app version and OS; Cloudflare adds the country) so we know how many people use it. Turn it off in **Settings → Help → Send anonymous heartbeat**. See [Mac privacy](docs/guide/mac-privacy.md#anonymous-heartbeat).
+The Mac app sends one anonymous heartbeat a day (a random install ID, the app version and OS; Cloudflare adds the country) so we know how many people use it. Turn it off in **Settings → About → Help → Send anonymous heartbeat**. See [Mac privacy](docs/guide/mac-privacy.md#anonymous-heartbeat).
 
 ## Develop
 

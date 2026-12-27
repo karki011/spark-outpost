@@ -39,7 +39,7 @@ Set **Assistant → Assistant name**. Enable **Voice → Use assistant name**. T
 
 Record three phrases for **Voice ID**. Recordings can fool it.
 
-Try [Guide me](guide-me.md) or [Pilot](mac-control.md#use-pilot).
+Try [Guide me](guide-me.md) or [Pilot](pilot.md).
 
 ## The speech model
 

@@ -1,6 +1,7 @@
 import '../styles/scenic.css';
 import '../styles/hero.css';
 import '../styles/home.css';
+import '../styles/pilot.css';
 import '../styles/journey.css';
 import '../styles/around.css';
 import { createLandscape, drawWhenNear } from '../scene/landscape.ts';
