@@ -159,6 +159,7 @@ it.each([false, true])(
       event: 'wake_question',
       id,
       text: 'Open Calendar',
+      addressed: true,
       verifiedAddressed: true,
     } as const;
     wake.route(question);
@@ -188,8 +189,12 @@ it('drops stale questions after Island goes away and starts a fresh listener on 
   expect(session()).not.toBe(first);
   emit({ event: 'wake_question', id: first, text: 'stale' });
   emit({ event: 'wake_question', id: session(), verifiedAddressed: true, text: 'new' });
+  emit({ event: 'wake_question', id: session(), addressed: true, text: 'Open Zoom for me.' });
+  emit({ event: 'wake_question', id: session(), addressed: true, text: 'Read Zoom' });
   expect(island.filter((e) => e.kind === 'wake')).toEqual([
     { kind: 'wake', handsFree: true, text: 'new' },
+    { kind: 'wake', handsFree: true, text: 'Open Zoom for me.', directOpen: true },
+    { kind: 'wake', handsFree: true, text: 'Read Zoom' },
   ]);
   voice.dispose();
 });

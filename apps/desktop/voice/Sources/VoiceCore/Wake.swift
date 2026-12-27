@@ -234,7 +234,7 @@ final class Wake {
                 self.followUntil = 0
                 let message = Message.wakeQuestion(String(question.prefix(2000)),
                     conversation: command == nil && self.conversation,
-                    verifiedAddressed: command != nil && c.speaker != nil)
+                    verifiedAddressed: command != nil && c.speaker != nil, addressed: command != nil)
                 guard let speaker = c.speaker else { return self.emit(c.id, message) }
                 c.pending += 1
                 speaker.embed(segment.samples, enrollment: false, reply: self.reply, token: c.token) { [weak self, weak c] vector in

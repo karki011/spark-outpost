@@ -8,14 +8,21 @@ const directApps = new Map([
   ['safari', 'com.apple.Safari'],
 ]);
 
-export function directAppCommand(text: string) {
+export function spokenAppTarget(text: string) {
   if (text.length > 120 || /\p{C}/u.test(text)) return null;
   const match =
-    /^(?:(?:can|could|would) you )?(?:please,? )?(?:open|launch|activate|switch (?:over )?to) (?:the )?([a-z]+(?: [a-z]+){0,2}?)(?: app)?[.?!]?$/i.exec(
-      text.trim().replace(/ +/g, ' '),
+    /^(?:(?:can|could|would) you )?(?:please,? )?(?:open|launch|activate|switch (?:over )?to) (?:the )?([a-z]+(?: [a-z]+){0,2}?)( app)?[.?!]?$/i.exec(
+      text
+        .trim()
+        .replace(/ +/g, ' ')
+        .replace(/,? (?:for me(?:,? please)?|please)[.?!]?$/i, ''),
     );
-  if (!match) return null;
-  const target = match[1]!.toLowerCase();
+  return match ? { name: match[1]!.toLowerCase(), explicitApp: !!match[2] } : null;
+}
+
+export function directAppCommand(text: string) {
+  const target = spokenAppTarget(text)?.name;
+  if (!target) return null;
   const app = pilotAppName(target);
   const id = app ? pilotBundleId(app) : directApps.get(target);
   return id ? 'open:' + id : null;
@@ -73,6 +80,7 @@ names.set('text edit', 'TextEdit');
 names.set('face time', 'FaceTime');
 names.set('x code', 'Xcode');
 names.set('apple tv', 'TV');
+names.set('zoom workplace', 'Zoom');
 
 export const pilotAliases = [...names.keys()] as readonly string[];
 export function pilotAppName(alias: string) {

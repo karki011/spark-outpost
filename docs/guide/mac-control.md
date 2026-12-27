@@ -12,7 +12,7 @@ About 2 minutes.
 
 1. In **Settings → Assistant → Mac control**, enable **Let agents control other Mac apps**.
 2. For **Accessibility**, choose **Ask macOS** or **Open Settings**.
-3. Enable Spark Outpost in **Privacy & Security → Accessibility**. Return to check for **Allowed**. [Other permissions](mac-privacy.md) are optional.
+3. Enable Spark Outpost in **Privacy & Security → Accessibility**. Check for **Allowed**. [Other permissions](mac-privacy.md) are optional.
 
 ## Approve chat actions
 
@@ -22,20 +22,19 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
-[Try a first request](pilot.md).
+“Hey Spark, open Zoom for me” opens directly. Without Voice ID, nearby voices can launch supported apps.
 
-Direct commands act immediately via [push-to-talk](voice.md) or addressed Voice ID.
+Other [Pilot](pilot.md) shortcuts require [push-to-talk](voice.md) or addressed Voice ID.
 
-- “Open Calculator.”
 - “Export demo color equals blue” starts Terminal with `DEMO_COLOR=blue`. Use non-secret values.
 - “Center this window.”
 - “Close this window” closes all its tabs. “Close this tab” preserves the last tab. Handle save prompts yourself.
 
-Say “Read my TextEdit window.” Choose **Start Pilot**. Approve each app. Presses ask again except supported Clock tabs and Preview zoom. Check the empty editor before **Type draft**. Drafts may autosave.
+Say “Read my TextEdit window.” Choose **Start Pilot**. Approve each app. Presses ask again except supported Clock tabs and Preview zoom. Check the editor before **Type draft**. Drafts may autosave.
 
-With wake enabled, **Keep Pilot ready** skips Start for same-app reads for 90 seconds from Start. Each read still asks. **End Pilot** ends follow-ups. **Stop Pilot** cannot undo actions.
+**Keep Pilot ready** skips Start for same-app reads for 90 seconds. Each read still asks. **End Pilot** ends follow-ups. **Stop Pilot** cannot undo actions.
 
-For eligible opens and reads, choose **Use Voice ID**. Say the displayed wake phrase, action and code within 20 seconds. Recordings can fool Voice ID.
+For eligible cards, choose **Use Voice ID**. Say the displayed wake phrase, action and code within 20 seconds. Recordings can fool Voice ID.
 
 ## Guide me
 

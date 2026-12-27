@@ -320,7 +320,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
             items: [
               {
                 label: 'Privacy',
-                text: 'Nearby voices can trigger Scout. Wake detection stays on this Mac. Questions start as drafts.',
+                text: 'Wake detection stays on this Mac. With Mac control on, nearby voices can open supported apps without a prompt. Turn on Voice ID to check the speaker.',
               },
             ],
           }}

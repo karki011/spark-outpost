@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { directAppCommand } from '@spark-outpost/contracts';
 import type { VoiceHelperMessage, VoiceSettings, VoiceStatus } from '@spark-outpost/contracts';
 import type { VoiceEffects } from './voice-effects.ts';
 
@@ -144,6 +145,11 @@ export function createWake(
         }
         effects.sendIsland({
           kind: 'wake',
+          ...(message.addressed &&
+            !settings().verifySpeaker &&
+            !message.conversation &&
+            !effects.meetingRecording() &&
+            directAppCommand(message.text) && { directOpen: true as const }),
           ...(message.verifiedAddressed &&
             settings().verifySpeaker &&
             !message.conversation &&
