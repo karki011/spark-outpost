@@ -1,13 +1,10 @@
+import { fromDir } from 'misaki-js';
 import { InferenceSession, Tensor } from 'onnxruntime-node';
 import { files, verified } from './voice/kokoro-files.ts';
 import type { KokoroVoice } from '@spark-outpost/contracts';
 import { wave } from './voice/kokoro-audio.ts';
 
 async function load(dir: string) {
-  const misaki: string = 'misaki-js';
-  const { fromDir } = (await import(misaki)) as {
-    fromDir(): (accent: string) => Promise<(text: string) => string>;
-  };
   const phonemes = await fromDir()('us');
   const vocab: Record<string, number> = JSON.parse((await verified(dir, files.tokens)).toString())
     .model.vocab;
