@@ -51,7 +51,7 @@ function splitSection(facts: ChatPromptFacts): string {
     ...(facts.chatDelegation !== false && facts.threadsTool ? [text.SPLIT_THREADS_TOOL] : []),
     ...(facts.chatDelegation !== false && facts.threadsTool && providers.length > 1
       ? [
-          `- Connected thread providers: ${providers.join(', ')}. Honor the user's provider choices. For independent threads, set agent per piece when another provider suits the task or gives an independent review. Otherwise inherit the lead. Spark requests permission before sharing with another provider unless already allowed.`,
+          `- Connected thread providers: ${providers.join(', ')}. Honor the user's provider choices. For independent threads, set agent per piece when another provider suits the task or gives an independent review. Otherwise inherit the lead. Connected providers follow the same thread-start rules as the lead. Report the actual tool outcome. Only say approval is pending for waiting_for_user.`,
         ]
       : []),
     ...(facts.chatDelegation !== false && facts.movesToCamp ? [text.SPLIT_NO_CAMP] : []),

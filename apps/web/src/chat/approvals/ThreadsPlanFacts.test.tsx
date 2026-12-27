@@ -258,10 +258,6 @@ it('shows directional consent and only current five-hour readings for this plan'
   });
   mount({
     ...approval,
-    options: [
-      ...approval.options,
-      { optionId: 'remember-thread-providers', name: 'Always allow', kind: 'allow_always' },
-    ],
     payload: {
       ...approval.payload,
       sparkAction: {
@@ -280,5 +276,4 @@ it('shows directional consent and only current five-hour readings for this plan'
   expect(await screen.findByText('Claude → Codex')).toBeTruthy();
   expect(await screen.findByText(/Claude · 5h · 42% used/)).toBeTruthy();
   expect(screen.getAllByText(/5h/)).toHaveLength(1);
-  expect(screen.getByRole('button', { name: 'Always allow' })).toBeTruthy();
 });

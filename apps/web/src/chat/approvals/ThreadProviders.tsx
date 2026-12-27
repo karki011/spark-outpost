@@ -1,39 +1,17 @@
 import {
   providerName,
-  REMEMBER_PROVIDERS,
-  type ApprovalOption,
   resetTimeText,
   shownPercent,
   type StartThreadsAction,
 } from '@spark-outpost/contracts';
 import { usePlanUsage } from '../../usage/plan-usage.ts';
 
-export function ThreadProviders({
-  action,
-  options,
-}: {
-  action: StartThreadsAction;
-  options: ApprovalOption[];
-}) {
+export function ThreadProviders({ action }: { action: StartThreadsAction }) {
   if (!action.leadProvider) return null;
-  return (
-    <ProviderUsage
-      lead={action.leadProvider}
-      action={action}
-      remember={options.some((o) => o.optionId === REMEMBER_PROVIDERS)}
-    />
-  );
+  return <ProviderUsage lead={action.leadProvider} action={action} />;
 }
 
-function ProviderUsage({
-  lead,
-  action,
-  remember,
-}: {
-  lead: string;
-  action: StartThreadsAction;
-  remember: boolean;
-}) {
+function ProviderUsage({ lead, action }: { lead: string; action: StartThreadsAction }) {
   const others = [...new Set(action.pieces.map((p) => p.provider).filter((id) => id !== lead))];
   const { plans, now } = usePlanUsage([lead, ...others]);
   const windows = plans.flatMap((plan) =>
@@ -49,7 +27,6 @@ function ProviderUsage({
           {providerName(lead)} → {others.map(providerName).join(', ')}
         </strong>
       )}
-      {remember && <span>“Always allow” saves this pairing across chats in this workspace.</span>}
       {windows.map(({ provider, reading }) => (
         <span key={provider}>
           {providerName(provider)} · 5h · {shownPercent(reading.usedPercent)}% used ·{' '}

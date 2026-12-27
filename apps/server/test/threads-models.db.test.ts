@@ -2,16 +2,10 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { REMEMBER_PROVIDERS } from '@spark-outpost/contracts';
-import { providerConsent } from '../src/persistence/provider-delegation.ts';
 import { FAKE_CODEX_MODES } from '../src/providers/fake.ts';
-import { getSetupState, updateProfile } from '../src/persistence/setup.ts';
 import { setTierChoice } from '../src/persistence/delegation-tiers.ts';
 import { saveCapabilities } from '../src/persistence/chat-settings.ts';
 import {
-  answerCard,
-  cardResult,
-  confirmCard,
   recordedHooks,
   startSparkTools,
   type RecordedHooks,
@@ -129,7 +123,7 @@ describe('the model and effort spark_threads reports', () => {
   });
 });
 
-it('limits one-time consent to a plan, remembers only the approved direction across chats and supports revocation', async () => {
+it('starts connected providers across fresh Auto chats without a pairing prompt', async () => {
   await connectCliProvider(t, 'codex');
   await saveCapabilities(t.db, t.workspaceId, {
     provider: 'codex',
@@ -146,22 +140,7 @@ it('limits one-time consent to a plan, remembers only the approved direction acr
     expect(called.isError, called.text).toBeFalsy();
     return called.json<{ outcome: string }>().outcome;
   }
-  expect(await propose('Once')).toBe('waiting_for_user');
-  expect((await confirmCard(t)).payload.sparkResult?.state).toBe('done');
-  expect(await propose('Remember')).toBe('waiting_for_user');
-  const card = await answerCard(t, REMEMBER_PROVIDERS);
-  expect((await cardResult(t, card.id)).payload.sparkResult?.state).toBe('done');
-  expect((await getSetupState(t.db, t.workspaceId)).profile.delegationPairs).toEqual([
-    'claude>codex',
-  ]);
-  expect(await providerConsent(t.db, t.workspaceId, ['codex>claude'])).toBe(false);
-  expect(await providerConsent(t.db, t.workspaceId, ['claude>codex', 'claude>zai'])).toBe(false);
+  expect(await propose('First')).toBe('done');
   expect(await propose('Another')).toBe('done');
-  await updateProfile(t.db, t.workspaceId, { forgetDelegationPairs: true });
-  expect(await propose('Ask again')).toBe('waiting_for_user');
-  const again = await answerCard(t, REMEMBER_PROVIDERS);
-  await cardResult(t, again.id);
-  await updateProfile(t.db, t.workspaceId, { chatDelegation: false });
-  await updateProfile(t.db, t.workspaceId, { chatDelegation: true });
-  expect(await propose('Enabled again')).toBe('waiting_for_user');
+  expect((await t.db.query('SELECT 1 FROM threads')).rowCount).toBe(2);
 });

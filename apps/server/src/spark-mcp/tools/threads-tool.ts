@@ -1,10 +1,6 @@
-import { providerConsent } from '../../persistence/provider-delegation.ts';
 import { z } from 'zod';
 import {
   THREAD_TASK_MAX,
-  REMEMBER_PROVIDERS,
-  SPARK_ACTION_OPTION,
-  delegationPairs,
   threadPieceSchema,
   threadPlacement,
   type StartThreadsAction,
@@ -174,33 +170,7 @@ async function start(context: SparkToolContext, pieces: Pieces) {
     auditAction(run, action, { outcome: 'refused', reason: refusal });
     throw new SparkToolError(refusal);
   }
-  const pairs = delegationPairs(action);
-  const needsConsent = !(await providerConsent(db, context.scope.workspaceId, pairs));
-  const canRemember = pairs.every(
-    (pair) => !pair.split('>').some((id) => id === 'custom' || id === 'acp'),
-  );
-  const result = await proposeAction(context, action, {
-    sendsTo: null,
-    declineName: 'Discard',
-    ...(needsConsent
-      ? {
-          alwaysAsk: true,
-          options: [
-            { optionId: SPARK_ACTION_OPTION.confirm, name: 'Allow once', kind: 'allow_once' },
-            ...(canRemember
-              ? [
-                  {
-                    optionId: REMEMBER_PROVIDERS,
-                    name: 'Always allow',
-                    kind: 'allow_always' as const,
-                  },
-                ]
-              : []),
-            { optionId: SPARK_ACTION_OPTION.decline, name: 'Discard', kind: 'reject_once' },
-          ],
-        }
-      : {}),
-  });
+  const result = await proposeAction(context, action, { sendsTo: null, declineName: 'Discard' });
   return {
     pieces: pieceLines(plan),
     ...result,

@@ -173,7 +173,6 @@ export async function getSetupState(db: Queryable, workspaceId: string): Promise
     terminalRecordLikeChat: profile.terminal_record_like_chat,
     macControl: profile.mac_control,
     chatDelegation: profile.chat_delegation,
-    ...(profile.delegation_pairs.length ? { delegationPairs: profile.delegation_pairs } : {}),
     acpV2: effectiveAcpV2(profile.acp_v2),
     codeMode: profile.code_mode && process.env.SPARK_CODE_MODE !== '0',
     ...(process.env.SPARK_CODE_MODE === '0' ? { codeModeUnavailable: true } : {}),
@@ -272,7 +271,6 @@ async function writeProfile(
        suggest_as_you_type = COALESCE($38, suggest_as_you_type),
        compact_cold_cache = COALESCE($39, compact_cold_cache),
        acp_v2 = COALESCE($40, acp_v2),
-       delegation_pairs = CASE WHEN $48 OR $47::boolean IS FALSE THEN '{}'::text[] ELSE delegation_pairs END,
        chat_delegation = COALESCE($47, chat_delegation),
        claude_ai_connectors = COALESCE($41, claude_ai_connectors),
        check_threads = COALESCE($42, check_threads),
@@ -328,7 +326,6 @@ async function writeProfile(
       update.handoffUsd !== undefined,
       update.handoffUsd ?? null,
       update.chatDelegation ?? null,
-      update.forgetDelegationPairs ?? false,
     ],
   );
   if (edit || update.prFollowUpBots) await saveGoal(db, workspaceId, edit, !!update.prFollowUpBots);

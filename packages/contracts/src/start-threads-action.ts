@@ -36,18 +36,6 @@ export const startThreadsActionSchema = z.object({
 });
 export type StartThreadsAction = z.infer<typeof startThreadsActionSchema>;
 
-export const REMEMBER_PROVIDERS = 'remember-thread-providers';
-
-export function delegationPairs(action: StartThreadsAction): string[] {
-  const lead = action.leadProvider;
-  if (!lead) return [];
-  return [
-    ...new Set(
-      action.pieces.filter((p) => p.provider !== lead).map((p) => lead + '>' + p.provider),
-    ),
-  ];
-}
-
 export const stopThreadActionSchema = z.object({
   action: z.literal('stop_thread'),
   parent: chatRefSchema,

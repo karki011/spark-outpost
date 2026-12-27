@@ -1,9 +1,5 @@
 import '../spark/spark.css';
-import { useId } from 'react';
-import { Button } from '../ui/Button.tsx';
-import { SettingRow } from './SettingRow.tsx';
-import { useProfileSetting } from './use-profile-setting.ts';
-import { providerName, type Profile, type ProviderSetup } from '@spark-outpost/contracts';
+import { type Profile, type ProviderSetup } from '@spark-outpost/contracts';
 import { AgentInstructionsSetting } from '../spark/AgentInstructionsSetting.tsx';
 import { CompactionSettings } from '../spark/CompactionSettings.tsx';
 import { LevelSetting } from '../spark/LevelSetting.tsx';
@@ -23,7 +19,6 @@ import { TerminalRecordSetting } from './TerminalRecordSetting.tsx';
 import { WideWindowSetting } from './WideWindowSetting.tsx';
 
 export const DELEGATION_LABEL = 'Agent delegation';
-export const PAIRINGS_LABEL = 'Cross-provider delegation';
 export function ChatsSection({
   profile,
   providers,
@@ -52,15 +47,12 @@ export function ChatsSection({
         <ProfileSwitchSetting
           label={DELEGATION_LABEL}
           enabled={profile.chatDelegation ?? true}
-          info="Let the lead split independent work across agents. Turn off to disable new Spark threads and native Claude and Codex subagents in chats. Existing workers and scheduled workflows continue."
+          info="Let the lead send independent tasks to connected providers under this chat’s permission mode. Turn off to disable new Spark threads and native Claude and Codex subagents in chats. Existing workers and scheduled workflows continue."
           hint={(on) =>
             on ? 'Small tasks stay with the lead.' : 'The lead works alone starting next turn.'
           }
           toUpdate={(chatDelegation) => ({ chatDelegation })}
         />
-        {profile.chatDelegation !== false ? (
-          <SavedProviders pairs={profile.delegationPairs ?? []} />
-        ) : null}
         <CodeModeSetting enabled={profile.codeMode} unavailable={profile.codeModeUnavailable} />
         <AcpV2Setting enabled={profile.acpV2 ?? false} />
         <ClaudeConnectorsSetting enabled={profile.claudeAiConnectors} />
@@ -69,32 +61,5 @@ export function ChatsSection({
       </SettingsGroup>
       <PluginsSettings />
     </>
-  );
-}
-
-function SavedProviders({ pairs }: { pairs: string[] }) {
-  const id = useId();
-  const setting = useProfileSetting(false, () => ({ forgetDelegationPairs: true }));
-  return (
-    <SettingRow
-      label={PAIRINGS_LABEL}
-      hintId={id}
-      inline
-      hint={
-        setting.error ??
-        (pairs.length
-          ? pairs.map((pair) => pair.split('>').map(providerName).join(' → ')).join(', ')
-          : 'Spark asks before another provider receives work. Choose Always allow on a plan to save a pairing.')
-      }
-    >
-      <Button
-        small
-        tone="line"
-        disabled={setting.value || !pairs.length}
-        onClick={() => setting.set(true)}
-      >
-        Ask again for all
-      </Button>
-    </SettingRow>
   );
 }

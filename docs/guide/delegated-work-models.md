@@ -13,9 +13,9 @@ Choose who handles each part of a task. About 1 minute.
 
 In a camp, try “Give the API tests to Codex and the settings page to Claude in separate threads.” The lead can also pick connected providers. Each thread reports back.
 
-**Allow once** covers this plan. **Always allow** remembers the provider direction across workspace chats. Permissions still apply. Custom endpoints and remote approvals need one-time consent.
+Connected providers follow the chat’s permission mode. Auto starts threads without a separate provider prompt. An ask-first mode can still require approval.
 
-In **Settings → Chats → Agent sessions**, choose **Ask again for all** to clear pairings. Turn off **Agent delegation** to work alone next turn. Existing workers continue.
+In **Settings → Chats → Agent sessions**, turn off **Agent delegation** to work alone next turn. Existing workers continue.
 
 ## Continue at a usage limit
 

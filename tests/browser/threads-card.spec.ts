@@ -6,7 +6,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   SPARK_ACTION_OPTION,
-  REMEMBER_PROVIDERS,
   threadActionLabels,
   threadActionQuestion,
   type PlannedThread,
@@ -125,18 +124,9 @@ test.beforeEach(async ({ page }, info) => {
         options: [
           {
             optionId: SPARK_ACTION_OPTION.confirm,
-            name: mixed ? 'Allow once' : threadActionLabels.start_threads.confirm,
+            name: threadActionLabels.start_threads.confirm,
             kind: 'allow_once',
           },
-          ...(mixed
-            ? [
-                {
-                  optionId: REMEMBER_PROVIDERS,
-                  name: 'Always allow',
-                  kind: 'allow_always' as const,
-                },
-              ]
-            : []),
           { optionId: SPARK_ACTION_OPTION.decline, name: 'Discard', kind: 'reject_once' },
         ],
       },
@@ -275,10 +265,13 @@ test('Cross-provider approval shows the pair and reported usage at both widths',
   await expect(plan.getByText(/5h · 42% used/)).toBeVisible();
   for (const width of [1400, 390]) {
     await page.setViewportSize({ width, height: 950 });
-    await expect(plan.getByRole('button', { name: 'Always allow' })).toBeVisible();
-    await expect(plan.getByRole('button', { name: 'Allow once' })).toBeVisible();
+    await expect(
+      plan.getByRole('button', { name: threadActionLabels.start_threads.confirm }),
+    ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await expect(plan.getByRole('button', { name: 'Allow once' })).toBeInViewport({ ratio: 1 });
+    await expect(
+      plan.getByRole('button', { name: threadActionLabels.start_threads.confirm }),
+    ).toBeInViewport({ ratio: 1 });
     expect(await plan.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(
       1,
     );

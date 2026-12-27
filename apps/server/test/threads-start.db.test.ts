@@ -461,8 +461,7 @@ describe('who a thread’s settings and mode come from', () => {
       pieces: withDoneChecks([{ title: 'Web', task: 'Build it.', agent: 'codex' }]),
     });
 
-    expect(started.json<Started>().outcome).toBe('waiting_for_user');
-    await confirmCard(t);
+    expect(started.json<Started>().outcome).toBe('done');
     const [web] = await threadsOf(t, asking.id);
     expect(web?.started_with).toMatchObject({
       provider: 'codex',
