@@ -341,7 +341,7 @@ describe('chatPrompt', () => {
   it('delegates implementation while preserving mode and repository constraints', () => {
     const prompt = build({ customInstructions: null });
     expect(prompt).toContain('delegate the edits to available provider sub-agents');
-    expect(prompt).toContain('including a single small slice');
+    expect(prompt).toContain('Make a single small change yourself');
     expect(prompt).toContain(
       'read-only requests and planning do not require implementation agents',
     );
