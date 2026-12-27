@@ -304,3 +304,32 @@ it.each(['Open Calculator', 'Close this window'])(
     expect(action).not.toHaveBeenCalled();
   },
 );
+
+it('starts the Terminal verification deadline after confirmation and reports timeout as pending', async () => {
+  vi.useFakeTimers();
+  try {
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const kill = vi.fn();
+    spawn.mockReturnValueOnce(Object.assign(new EventEmitter(), { stdin, stdout, kill }));
+    const command = 'export:DEMO_COLOR=blue';
+    stdin.once('data', () => stdout.write(command + '\n'));
+    const result = runQuickCommand(
+      '/helper',
+      () => new Set(),
+      command,
+      new AbortController().signal,
+      async () => {
+        await new Promise((resolve) => setTimeout(resolve, 12000));
+        return true;
+      },
+    );
+    await vi.advanceTimersByTimeAsync(40000);
+    expect(kill).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await result).toBe('export:pending');
+    expect(kill).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});

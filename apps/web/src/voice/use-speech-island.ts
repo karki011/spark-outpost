@@ -37,7 +37,7 @@ export interface SpeechIslandOptions {
   chats: readonly ConversationSummary[];
   projects: readonly Project[];
   panel: Panel | null;
-  closeGuide(): void;
+  closeVoicePanel(): void;
   openPanel(panel: Panel, by?: 'screen' | 'guide'): void;
   replyTo(chat: ConversationSummary): void;
   openChat(id: string): void;
@@ -111,7 +111,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     () => {
       setSeed(null);
       dispatch({ type: 'close' });
-      options.closeGuide();
+      options.closeVoicePanel();
     },
   );
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
@@ -213,6 +213,10 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     const result = now.result;
     if (!result) return;
     if (answer.answer === 'no') {
+      if (current?.kind === 'pilot' && pilot.draft) {
+        if (pilot.search) pilot.search.dismiss();
+        latest.current.options.closeVoicePanel();
+      }
       pilot.endSession();
       recentPilot.clear();
       dispatch({ type: 'close' });

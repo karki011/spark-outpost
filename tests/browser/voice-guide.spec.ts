@@ -106,3 +106,28 @@ test('asking Scout to take over still requires a local click', async ({ page }) 
   await expect(guide.getByRole('status')).toContainText('Press sent');
   expect((await actions(page)).filter((a) => a.op === 'press')).toHaveLength(1);
 });
+
+test('spoken cancel closes a pending Pilot search without starting Ask Spark', async ({ page }) => {
+  await resetTestDatabase({ onboarded: true });
+  await installFakeVoice(page);
+  const posts: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/api/spark-assistant')) posts.push(r.url());
+  });
+  await page.goto('/island');
+  await expect(page.getByRole('region', { name: 'Spark Island' })).toBeVisible();
+  await wake(page, 'Pilot mode, open Safari and search YouTube for ocean waves.');
+  await page.getByRole('button', { name: 'Show Pilot request' }).click();
+  const dismiss = page.getByRole('button', { name: 'Dismiss', exact: true });
+  await expect(dismiss).toBeVisible();
+  await emitVoice(page, { kind: 'press' });
+  await expect
+    .poll(async () => (await voiceCalls(page)).some((c) => c.op === 'resolved'))
+    .toBe(true);
+  await emitVoice(page, { kind: 'final', text: 'Cancel.', id: 'listen-1', reason: 'stopped' });
+  await expect(dismiss).toHaveCount(0);
+  await expect
+    .poll(async () => (await voiceCalls(page)).filter((c) => c.op === 'dismissSearch').length)
+    .toBe(1);
+  expect(posts).toEqual([]);
+});

@@ -333,7 +333,7 @@ export function IslandApp() {
     chats: data.chats,
     projects: data.projects,
     panel,
-    closeGuide: closePanel,
+    closeVoicePanel: closePanel,
     openPanel: (next, by) =>
       openPanel(
         next,
