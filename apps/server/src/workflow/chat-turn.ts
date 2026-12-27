@@ -1,6 +1,5 @@
 import type { RunChanges } from '@spark-outpost/contracts';
 import { BadRequestError } from '../api/validation.ts';
-import { handoff } from '../usage/handoff.ts';
 import { prepareTurn } from '../compaction/prepare-turn.ts';
 import { placeChatOrStop } from '../orchestration/chat-place.ts';
 import { handToSparks } from '../orchestration/spark-handoff.ts';
@@ -191,7 +190,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     }
   }
   if (quota)
-    await handoff(deps.db, input.workspaceId, lease.runId, 'auto').catch((e: unknown) => {
+    await deps.runStore.autoHandoff(input.workspaceId, lease.runId).catch((e: unknown) => {
       if (!(e instanceof BadRequestError)) console.error('Automatic handoff failed', e);
     });
 }

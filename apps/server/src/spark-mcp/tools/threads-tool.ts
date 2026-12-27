@@ -186,7 +186,7 @@ export const threadsTool = sparkTool({
   needs: 'threads',
   acts: true,
   description:
-    'Start threads (chats with own worktree, branch and PR) when work needs its own PR, touches separate files or can run while the user keeps talking; do small edits here. Honor “do it here” and “make that a thread”. One at a time is fine; say why briefly. Copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. Pass tier and purpose for automatic routing. Only specify agent or model to pin a choice. The task is your text, not the user’s; copy their publishing limits (no push, no PR) into it. Runs now or after a card. Reports come back; don’t poll.',
+    'Start parallel chats with separate worktrees, branches and PRs. Respect requests to stay here or split. Use tier and purpose for auto routing, agent or model to pin. Inherit chat settings without raising permissions. Copy user publishing limits into each task. Reports arrive automatically.',
   input: {
     pieces: z
       .array(

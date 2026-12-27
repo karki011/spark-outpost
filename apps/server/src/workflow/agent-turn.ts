@@ -1,6 +1,5 @@
 import type { TurnResult, TurnOptions } from './turn-result.ts';
 export type { TurnResult, TurnOptions } from './turn-result.ts';
-import { bookmark, prepareBookmark } from '../usage/checkpoint.ts';
 import type { MemoryDelivery } from '../memory/delivery.ts';
 import { backgroundParking } from './background-parking.ts';
 import type { ParkedTurns } from './parked-turns.ts';
@@ -238,9 +237,9 @@ export async function runAgentTurn(
     const provider = deps.providers.get(input.provider);
     if (!provider) throw new ProviderError(`Provider "${input.provider}" is not available.`);
     if (!input.parentRunId && input.provider === 'claude')
-      await prepareBookmark(deps.db, lease, input.workspaceId, input.provider).catch(
-        (error: unknown) => console.error('Initial usage checkpoint failed', error),
-      );
+      await store
+        .prepareBookmark(lease, input.workspaceId, input.provider)
+        .catch((error: unknown) => console.error('Initial usage checkpoint failed', error));
     const changesProject = input.mode === 'do' && input.parentRunId === null;
     const [[snapshot, rails], session, [repo, modes, extensions, spark], publish, commandScope] =
       await together([
@@ -404,9 +403,9 @@ export async function runAgentTurn(
       await events.observe(output);
       if (isReport(output)) await store.recordReport(reported, output);
       if (output.kind === 'plan_limits' && !input.parentRunId)
-        await prepareBookmark(deps.db, lease, input.workspaceId, input.provider).catch(
-          (error: unknown) => console.error('Usage checkpoint failed', error),
-        );
+        await store
+          .prepareBookmark(lease, input.workspaceId, input.provider)
+          .catch((error: unknown) => console.error('Usage checkpoint failed', error));
       if (output.kind === 'usage') await recordSpend(output);
       live.observe(output);
       await sessionTitle.see(output);
@@ -470,9 +469,9 @@ export async function runAgentTurn(
     const target = { ...input, runId: lease.runId };
     const failed = await failedTurn(store, target, { error, reason, worked });
     if (failed.quota)
-      await bookmark(deps.db, lease, 'exhausted').catch((err: unknown) =>
-        console.error('Usage checkpoint failed', err),
-      );
+      await store
+        .markExhausted(lease)
+        .catch((err: unknown) => console.error('Usage checkpoint failed', err));
     return ended({ ...result('failed'), ...failed });
   } finally {
     parking.release();

@@ -1,3 +1,5 @@
+import { bookmark, prepareBookmark } from '../usage/checkpoint.ts';
+import { handoff } from '../usage/handoff.ts';
 import type { Approval } from '@spark-outpost/contracts';
 import {
   approvalAnswerContent,
@@ -71,6 +73,12 @@ async function insertCard(db: Db, card: NewApproval, settled?: Settlement): Prom
 
 export function pgRunStore(db: Db, queueTarget: ResolveTarget = chatTarget(db)): RunStore {
   return {
+    prepareBookmark: (lease, workspaceId, provider) =>
+      prepareBookmark(db, lease, workspaceId, provider),
+    markExhausted: (lease) => bookmark(db, lease, 'exhausted'),
+    autoHandoff: async (workspaceId, runId) => {
+      await handoff(db, workspaceId, runId, 'auto');
+    },
     claimNext: (leaseSeconds) => claimNextJob(db, leaseSeconds),
     renewLease: (lease, leaseSeconds) => renewLease(db, lease, leaseSeconds),
     appendEvents: async (lease, events, options) =>
