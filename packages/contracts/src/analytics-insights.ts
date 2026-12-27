@@ -100,7 +100,25 @@ export const insightSchema = z.discriminatedUnion('id', [
 export type Insight = z.infer<typeof insightSchema>;
 export type InsightId = Insight['id'];
 
+export const workerEfficiencySchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  tier: z.string(),
+  purpose: z.string(),
+  tasks: z.number().int(),
+  finished: z.number().int(),
+  rated: z.number().int(),
+  passed: z.number().int(),
+  meanMs: z.number().nullable(),
+  meanUsd: z.number().nullable(),
+  timed: z.number().int(),
+  priced: z.number().int(),
+  retries: z.number().int(),
+  handoffs: z.number().int(),
+});
+export type WorkerEfficiency = z.infer<typeof workerEfficiencySchema>;
 export const analyticsInsightsSchema = z.object({
+  workers: z.array(workerEfficiencySchema).optional(),
   window: analyticsWindowSchema,
   totalUsd: money,
   insights: z.array(insightSchema),

@@ -176,3 +176,19 @@
     min-height: 44px;
   }
 }
+.trl-assignment {
+  min-width: 0;
+  flex: 1;
+  padding-block: var(--space-1);
+}
+.trl-assignment small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.trl-rows {
+  max-height: min(40vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

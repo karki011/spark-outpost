@@ -208,6 +208,7 @@ export const profileSchema = z.object({
   terminalRecordLikeChat: z.boolean().default(true),
   macControl: z.boolean().default(false),
   codeMode: z.boolean().default(true),
+  chatDelegation: z.boolean().optional(),
   acpV2: z.boolean().optional(),
   collapseFinishedTurns: z.boolean().default(true),
   suggestAsYouType: z.boolean().default(true),
@@ -228,6 +229,7 @@ export type SparkSessionPrefs = Pick<
   sparkMemory?: SparkMemoryBrief | null;
   campMemory?: CampMemoryBrief | null;
   compactIdleConversations?: boolean;
+  chatDelegation?: boolean;
   claudeAiConnectors?: boolean;
 };
 
@@ -276,6 +278,7 @@ export const updateProfileRequestSchema = z
     terminalRecordLikeChat: z.boolean(),
     macControl: z.boolean(),
     codeMode: z.boolean(),
+    chatDelegation: z.boolean(),
     acpV2: z.boolean(),
     collapseFinishedTurns: z.boolean(),
     suggestAsYouType: z.boolean(),

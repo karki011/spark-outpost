@@ -16,7 +16,9 @@ export interface ChatPromptProject {
 
 export interface ChatPromptFacts {
   project: ChatPromptProject | null;
+  chatDelegation?: boolean;
   threadsTool?: boolean;
+  threadProviders?: readonly string[];
   movesToCamp?: boolean;
   level: InvolvementLevel;
   asksWithTool?: boolean;
@@ -42,11 +44,17 @@ function whereLines(project: ChatPromptProject): string[] {
 }
 
 function splitSection(facts: ChatPromptFacts): string {
+  const providers = facts.threadProviders ?? [];
   return [
     text.SPLIT_HEADING,
-    delegationPolicy(facts.delegationModels),
-    ...(facts.threadsTool ? [text.SPLIT_THREADS_TOOL] : []),
-    ...(facts.movesToCamp ? [text.SPLIT_NO_CAMP] : []),
+    delegationPolicy(facts.delegationModels, facts.chatDelegation),
+    ...(facts.chatDelegation !== false && facts.threadsTool ? [text.SPLIT_THREADS_TOOL] : []),
+    ...(facts.chatDelegation !== false && facts.threadsTool && providers.length > 1
+      ? [
+          `- Connected thread providers: ${providers.join(', ')}. Honor the user's provider choices. For independent Spark threads supply tier and purpose (check, implementation, review or design). Unless the user specifies a provider or model or a unique capability is required, omit agent and model so Spark can route by available tiers, reported limits and past results. For explicit choices set agent and model as requested. Use the returned assignments in your summary. Connected providers follow the same thread-start rules as the lead. Report the actual tool outcome. Only say approval is pending for waiting_for_user.`,
+        ]
+      : []),
+    ...(facts.chatDelegation !== false && facts.movesToCamp ? [text.SPLIT_NO_CAMP] : []),
     facts.asksWithTool ? text.SPLIT_ASK_WITH_TOOL : text.SPLIT_UNCLEAR,
   ].join('\n');
 }

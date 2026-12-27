@@ -1,4 +1,5 @@
 import './spark-action-card.css';
+import { ThreadProviders } from './ThreadProviders.tsx';
 import { DatabaseWriteFacts } from './DatabaseWriteFacts.tsx';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -437,7 +438,10 @@ export function SparkActionCard({
       </div>
       <Facts action={action} />
       {action.action === 'start_threads' && (
-        <ThreadsPlanFacts action={action} plan={plan} disabled={decide.isPending} />
+        <>
+          <ThreadProviders action={action} />
+          <ThreadsPlanFacts action={action} plan={plan} disabled={decide.isPending} />
+        </>
       )}
       {action.action === 'pr_follow_up' && (
         <PrFollowUpFacts

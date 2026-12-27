@@ -467,7 +467,12 @@ export class ProviderError extends Error {
 export class UsageLimitError extends ProviderError {
   readonly agentName: string;
 
-  constructor(agentName: string, message: string, details: string | null) {
+  constructor(
+    agentName: string,
+    message: string,
+    details: string | null,
+    readonly quota = true,
+  ) {
     super(message, details);
     this.agentName = agentName;
   }

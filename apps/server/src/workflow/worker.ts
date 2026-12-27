@@ -1,3 +1,4 @@
+import { resumeDue } from '../usage/handoff.ts';
 import { cleanOrphanedCopies } from '../orchestration/solo-copy.ts';
 import { startWorktreeSweeper } from '../projects/chat-worktree-sweep.ts';
 import { recoverExpiredLeases } from './recovery.ts';
@@ -83,6 +84,9 @@ export function startWorker(given: WorkerOptions): Worker {
             }
             await cleanOrphanedCopies(options.db);
             await live.sweep();
+            await resumeDue(options.db).catch((e: unknown) =>
+              console.error('Usage resume failed', e),
+            );
             await sweepSessions(options.db, options.sessionLimits, live.workdirs());
             await assistantIdle.sweep();
             await beforeExpiry.sweep();

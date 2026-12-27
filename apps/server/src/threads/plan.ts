@@ -4,6 +4,8 @@ import {
   defaultModeFor,
   modeKind,
   modePosture,
+  type DelegationSlot,
+  type DelegationRoute,
   type InvolvementLevel,
   type ModePosture,
   type PlannedThread,
@@ -23,6 +25,7 @@ export interface PlanProject {
 }
 
 export interface PlanAgent {
+  tiers?: readonly DelegationSlot[];
   id: ProviderId;
   name: string;
   models: readonly { id: string; label: string; description?: string }[];
@@ -70,6 +73,7 @@ function listed(names: readonly string[]): string {
 }
 
 export type PlanPiece = Omit<ThreadPiece, 'model' | 'effort'> & {
+  routing?: DelegationRoute;
   model?: string | null | undefined;
   effort?: string | null | undefined;
 };
@@ -169,7 +173,10 @@ function offeredAs(agent: PlanAgent, wanted: string): PlanAgent['models'][number
 }
 
 function modelOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string | null {
-  const wanted = piece.model;
+  const wanted =
+    piece.model === undefined && piece.tier
+      ? agent.tiers?.find((slot) => slot.tier === piece.tier)?.model?.id
+      : piece.model;
   if (wanted === undefined) return agent.id === parent.provider ? parent.model : null;
   if (wanted === null) return null;
   if (agent.models.length === 0) return wanted;
@@ -228,7 +235,12 @@ function modeOf(parent: PlanParent, agent: PlanAgent, piece: PlanPiece): string 
 }
 
 function inheritsAll(piece: PlanPiece): boolean {
-  return piece.agent === undefined && piece.model === undefined && piece.effort === undefined;
+  return (
+    piece.tier === undefined &&
+    piece.agent === undefined &&
+    piece.model === undefined &&
+    piece.effort === undefined
+  );
 }
 
 function planned(facts: PlanFacts, pieces: readonly PlanPiece[]): PlannedThread[] {
@@ -256,6 +268,7 @@ function planned(facts: PlanFacts, pieces: readonly PlanPiece[]): PlannedThread[
       project: { id: project.id, name: project.name },
       provider: agent.id,
       agentName: agent.name,
+      ...(piece.routing ? { routing: piece.routing } : {}),
       model: modelOf(facts.parent, agent, piece),
       effort: effortOf(facts.parent, agent, piece),
       agentMode: modeOf(facts.parent, agent, piece),
@@ -291,4 +304,14 @@ export function startChoices(piece: PlannedThread, agent: PlanAgent | undefined)
       ? null
       : firstReportedEffort([piece.effort, agent.efforts[0]], agent.efforts);
   return { model, effort };
+}
+
+export function compatibleWorker(parent: PlanParent, agent: PlanAgent, piece: PlanPiece) {
+  try {
+    modeOf(parent, agent, piece);
+    return true;
+  } catch (error) {
+    if (error instanceof PlanRefusal) return false;
+    throw error;
+  }
 }

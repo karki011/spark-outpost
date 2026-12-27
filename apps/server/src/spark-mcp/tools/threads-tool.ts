@@ -1,3 +1,4 @@
+import { routeThreads } from '../../threads/routing.ts';
 import { z } from 'zod';
 import {
   THREAD_TASK_MAX,
@@ -6,6 +7,9 @@ import {
   type StartThreadsAction,
 } from '@spark-outpost/contracts';
 import { redactText, storableText } from '../../audit/redact.ts';
+import { providerDelegation } from '../../delegation-tiers/slots.ts';
+import { tierChoices } from '../../persistence/delegation-tiers.ts';
+import { addedModels } from '../../persistence/added-models.ts';
 import { THREAD_CANNOT_BE_PARENT } from '../../persistence/threads.ts';
 import { coordinatesOwnThreads, turnStart } from '../../threads/asks.ts';
 import { planFacts, PlanFactsError } from '../../threads/plan-facts.ts';
@@ -53,12 +57,18 @@ export function withDoneChecks(pieces: readonly (Pieces[number] & Checked)[]): P
 export async function parentOf(
   context: SparkToolContext,
   refusal?: string,
-): Promise<{ id: string; title: string }> {
+): Promise<{ id: string; title: string; runProvider: string | null }> {
   const { db } = context.deps;
   const { conversationId, runId } = context.scope;
   if (!conversationId || !runId) throw new SparkToolError(refusal ?? ONLY_A_CHAT_TURN);
-  const { rows } = await db.query<{ title: string; thread: boolean; top: boolean; camp: boolean }>(
-    `SELECT c.title, r.parent_run_id IS NULL AS top,
+  const { rows } = await db.query<{
+    title: string;
+    provider: string | null;
+    thread: boolean;
+    top: boolean;
+    camp: boolean;
+  }>(
+    `SELECT c.title, r.provider, r.parent_run_id IS NULL AS top,
        EXISTS (SELECT 1 FROM threads s WHERE s.conversation_id = c.id) AS thread,
        EXISTS (SELECT 1 FROM conversation_projects cp WHERE cp.conversation_id = c.id) AS camp
      FROM conversations c JOIN runs r ON r.conversation_id = c.id
@@ -73,7 +83,7 @@ export async function parentOf(
   if (startedBy && !coordinatesOwnThreads(startedBy)) {
     throw new SparkToolError(refusal ?? NOT_FROM_ANOTHER_CHAT);
   }
-  return { id: conversationId, title: row.title };
+  return { id: conversationId, title: row.title, runProvider: row.provider };
 }
 
 interface Planned {
@@ -82,13 +92,15 @@ interface Planned {
 }
 
 async function planned(context: SparkToolContext, pieces: Pieces): Promise<Planned> {
-  const parent = await parentOf(context);
+  const { runProvider, ...parent } = await parentOf(context);
   const facts = await planFacts(context.deps.db, context.scope.workspaceId, parent.id).catch(
     (error: unknown) => {
       if (error instanceof PlanFactsError) throw new SparkToolError(error.message);
       throw error;
     },
   );
+  if (runProvider && runProvider !== facts.parent.provider)
+    throw new SparkToolError('The lead provider changed. Start a new turn before delegating.');
   const suggestionThreads = await suggestionThreadIds(context.deps.db, parent.id, pieces).catch(
     (error: unknown) => {
       if (error instanceof SuggestionError) throw new SparkToolError(error.message);
@@ -101,10 +113,34 @@ async function planned(context: SparkToolContext, pieces: Pieces): Promise<Plann
     pieces.map((piece) => ({ ...piece, task: storableText(redactText(piece.task)) })),
     facts.agents,
   );
-  const plan = planThreads(chosen, { ...facts, suggestionThreads });
+  if (chosen.some((piece) => piece.tier && piece.model === undefined)) {
+    const { db } = context.deps;
+    const { workspaceId } = context.scope;
+    const [choices, added] = await Promise.all([
+      tierChoices(db, workspaceId),
+      addedModels(db, workspaceId),
+    ]);
+    const now = new Date();
+    for (const agent of facts.agents) {
+      agent.tiers = providerDelegation(
+        agent.id,
+        agent.capabilities?.models.filter((m) => m.availability !== 'unusable') ?? agent.models,
+        choices.get(agent.id) ?? {},
+        now,
+        added.get(agent.id),
+      ).slots;
+    }
+  }
+  const routed = await routeThreads(context.deps.db, context.scope.workspaceId, chosen, facts);
+  const plan = planThreads(routed, { ...facts, suggestionThreads });
   if (plan.kind === 'refusal') throw new SparkToolError(plan.message);
   return {
-    action: { action: 'start_threads', parent, pieces: plan.pieces },
+    action: {
+      action: 'start_threads',
+      leadProvider: facts.parent.provider,
+      parent,
+      pieces: plan.pieces,
+    },
     agents: facts.agents,
   };
 }
@@ -150,7 +186,7 @@ export const threadsTool = sparkTool({
   needs: 'threads',
   acts: true,
   description:
-    'Start threads (chats with own worktree, branch and PR) when work needs its own PR, touches separate files or can run while the user keeps talking; do small edits here. Honor “do it here” and “make that a thread”. One at a time is fine; say why briefly. Copies this chat’s agent, model, effort, mode and autonomy unless set; never a higher mode. The task is your text, not the user’s; copy their publishing limits (no push, no PR) into it. Runs now or after a card. Reports come back; don’t poll.',
+    'Start parallel chats with separate worktrees, branches and PRs. Respect requests to stay here or split. Use tier and purpose for auto routing, agent or model to pin. Inherit chat settings without raising permissions. Copy user publishing limits into each task. Reports arrive automatically.',
   input: {
     pieces: z
       .array(

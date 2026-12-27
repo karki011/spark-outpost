@@ -28,6 +28,8 @@ const SAME_SIGN_IN = `
 interface WindowRow {
   plan_window: string;
   used: number;
+  sample_used: number | null;
+  sample_at: Date | null;
   resets_at: Date;
   limited: boolean;
   observed_at: Date;
@@ -61,11 +63,18 @@ async function saveWindow(
   reading: PlanReading,
   now: Date,
 ): Promise<void> {
+  const keep = `provider_plan_limits.account_label IS NOT DISTINCT FROM EXCLUDED.account_label
+    AND provider_plan_limits.resets_at = EXCLUDED.resets_at
+    AND provider_plan_limits.used <= EXCLUDED.used
+    AND provider_plan_limits.observed_at >= EXCLUDED.observed_at - interval '15 minutes'`;
+  const recent = "provider_plan_limits.sample_at >= EXCLUDED.observed_at - interval '10 minutes'";
   await db.query(
     `INSERT INTO provider_plan_limits
        (workspace_id, provider, account_label, plan_window, used, resets_at, limited, observed_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (workspace_id, provider, plan_window) DO UPDATE SET
+       sample_at = CASE WHEN ${keep} THEN CASE WHEN ${recent} THEN provider_plan_limits.sample_at ELSE provider_plan_limits.observed_at END END,
+       sample_used = CASE WHEN ${keep} THEN CASE WHEN ${recent} THEN provider_plan_limits.sample_used ELSE provider_plan_limits.used END END,
        account_label = EXCLUDED.account_label, used = EXCLUDED.used,
        resets_at = EXCLUDED.resets_at, limited = EXCLUDED.limited,
        observed_at = EXCLUDED.observed_at
@@ -118,11 +127,24 @@ export async function recordPlanReport(
   if (report.extraUsage) await saveExtraUsage(db, key, report.extraUsage, now);
 }
 
+export function estimateLimit(
+  row: Pick<WindowRow, 'sample_at' | 'sample_used' | 'used' | 'observed_at' | 'resets_at'>,
+): string | null {
+  if (!row.sample_at || row.sample_used === null || row.used >= 1) return null;
+  const elapsed = row.observed_at.getTime() - row.sample_at.getTime();
+  const delta = row.used - row.sample_used;
+  if (elapsed < 60_000 || elapsed > 15 * 60_000 || delta <= 0) return null;
+  const at = row.observed_at.getTime() + (elapsed * (1 - row.used)) / delta;
+  return at < row.resets_at.getTime() ? new Date(at).toISOString() : null;
+}
+
 function toWindow(row: WindowRow): PlanWindow | null {
   const window = planWindowIdSchema.safeParse(row.plan_window);
   if (!window.success) return null;
+  const estimatedLimitAt = estimateLimit(row);
   return {
     window: window.data,
+    ...(estimatedLimitAt ? { estimatedLimitAt } : {}),
     usedPercent: row.used * 100,
     resetsAt: row.resets_at.toISOString(),
     limited: row.limited,
@@ -151,7 +173,7 @@ export async function planUsage(
   const params = [workspaceId, PLAN_PROVIDER, now];
   const [windowRows, extraRows] = await Promise.all([
     db.query<WindowRow>(
-      `SELECT l.plan_window, l.used, l.resets_at, l.limited, l.observed_at
+      `SELECT l.plan_window, l.used, l.sample_used, l.sample_at, l.resets_at, l.limited, l.observed_at
        FROM provider_plan_limits l ${SAME_SIGN_IN} AND l.resets_at > $3
        ORDER BY array_position(ARRAY['five_hour', 'seven_day'], l.plan_window), l.plan_window`,
       params,

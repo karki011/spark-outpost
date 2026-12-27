@@ -109,7 +109,11 @@ export async function prepareNativeSession(
     const prompt = runId
       ? [input.prompt, await withPublishNote(deps.db, input)].filter(Boolean).join('\n\n')
       : '';
-    const instructions = [prefs.agentInstructions ?? '', SPARK_SESSION_NOTE, delegationPolicy()]
+    const instructions = [
+      prefs.agentInstructions ?? '',
+      SPARK_SESSION_NOTE,
+      delegationPolicy([], prefs.chatDelegation),
+    ]
       .filter((text) => text.trim())
       .join('\n\n');
     return {

@@ -65,6 +65,7 @@ export function withSparkFloor(
 }
 
 export interface CodexRepoOptions {
+  solo?: boolean;
   developerInstructions: string | null;
   agentsMd: boolean;
   skills: boolean;

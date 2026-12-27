@@ -5,7 +5,7 @@ import { suggestionsById } from '../persistence/thread-suggestions.ts';
 import type { PlanFacts, PlanPiece } from './plan.ts';
 
 type Choice = Pick<PlanPiece, 'agent' | 'model' | 'effort'>;
-type Piece = Partial<Choice> & Pick<PlanPiece, 'suggestion'>;
+type Piece = Partial<Choice> & Pick<PlanPiece, 'suggestion' | 'tier'>;
 
 interface SuggesterSettings {
   provider: string | null;
@@ -40,7 +40,12 @@ export function suggesterChoice(
 }
 
 function choosesNothing(piece: Piece): boolean {
-  return piece.agent === undefined && piece.model === undefined && piece.effort === undefined;
+  return (
+    piece.tier === undefined &&
+    piece.agent === undefined &&
+    piece.model === undefined &&
+    piece.effort === undefined
+  );
 }
 
 export async function withSuggesterChoices<T extends Piece>(

@@ -64,7 +64,9 @@ export async function chatPromptFacts(
   ]);
   return {
     project,
-    threadsTool: threadsTool && input.workflowStarted !== true,
+    chatDelegation: prefs.chatDelegation ?? true,
+    threadsTool: threadsTool !== null && input.workflowStarted !== true,
+    threadProviders: threadsTool ?? [],
     projectId: scope.projectId,
     movesToCamp: scope.offersMove && !builderChat && input.workflowStarted !== true,
     level: input.workflowStarted ? 'hands-off' : input.level,

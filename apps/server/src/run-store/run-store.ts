@@ -59,6 +59,9 @@ export interface RunStore
     RunSessions,
     RunInbox,
     RunTurnRecords {
+  prepareBookmark(lease: Lease, workspaceId: string, provider: string): Promise<void>;
+  markExhausted(lease: Lease): Promise<void>;
+  autoHandoff(workspaceId: string, runId: string): Promise<void>;
   claimNext(leaseSeconds: number): Promise<Lease | null>;
   renewLease(lease: Lease, leaseSeconds: number): Promise<boolean>;
   appendEvents(lease: Lease, events: readonly RunEvent[], options?: AppendOptions): Promise<number>;

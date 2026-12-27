@@ -23,7 +23,7 @@ import {
 import './delegation.css';
 
 const LEDE =
-  'When a chat’s agent hands part of a job to a sub-agent, it picks one of these by how hard the part is.';
+  'Automatic selection uses these tiers for delegated work. Spark threads can compare connected Claude and Codex models by task, past results and reported usage. Ask for a specific model to override a choice.';
 const NO_CHOICE =
   'This agent can’t choose a model for delegated work, so workers run on the chat’s model.';
 

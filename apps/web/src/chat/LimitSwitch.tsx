@@ -6,6 +6,7 @@ import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { limitSwitchChoices, reachedLimit } from './limit-switch.ts';
 
 interface LimitSwitchProps {
+  compact?: boolean;
   conversationId: string;
   provider: string;
   chatProvider: string | null;
@@ -42,7 +43,7 @@ export function LimitSwitch(props: LimitSwitchProps) {
   const choices = limitSwitchChoices(capabilities.data, props.chatModel, props.details, new Date());
   if (choices.length === 0 && !switchModel.isError) return null;
   const busy = switchModel.isPending || (switchModel.isSuccess && props.retryContent !== null);
-  return (
+  const controls = (
     <div className="timed-out" role="group" aria-label="Switch this chat's model">
       {choices.map((model) => (
         <button
@@ -63,5 +64,13 @@ export function LimitSwitch(props: LimitSwitchProps) {
         </span>
       )}
     </div>
+  );
+  return props.compact ? (
+    <details className="handoff-alternatives">
+      <summary>Other models</summary>
+      {controls}
+    </details>
+  ) : (
+    controls
   );
 }

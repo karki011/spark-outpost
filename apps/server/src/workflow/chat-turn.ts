@@ -1,4 +1,5 @@
 import type { RunChanges } from '@spark-outpost/contracts';
+import { BadRequestError } from '../api/validation.ts';
 import { prepareTurn } from '../compaction/prepare-turn.ts';
 import { placeChatOrStop } from '../orchestration/chat-place.ts';
 import { handToSparks } from '../orchestration/spark-handoff.ts';
@@ -119,6 +120,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
   const control = startControl(deps, lease);
   const start = { deps, lease, append, control, hooks };
   const seen: { changes?: RunChanges } = {};
+  let quota = false;
   const clock = createStartClock();
   let input = await deps.runStore.runInput(lease.runId);
   let held = false;
@@ -176,6 +178,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
     const turn = { deps: prompted, lease, input, append, control };
     const result = await untilNextTurn(start, () => afterReply(turn, hooks, reply, seen));
     await finishRun(append, input.identity, result, true);
+    quota = result.quota === true;
   } catch (error) {
     if (error instanceof LeaseLostError || control.reason() === 'lease_lost') return;
     await deps.runStore.keepChatFiles(deps.chatFolders, input, lease);
@@ -186,6 +189,10 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
       await deps.runStore.recordKeptChanges(input.workspaceId, lease.runId, seen.changes);
     }
   }
+  if (quota)
+    await deps.runStore.autoHandoff(input.workspaceId, lease.runId).catch((e: unknown) => {
+      if (!(e instanceof BadRequestError)) console.error('Automatic handoff failed', e);
+    });
 }
 
 function chatTurnWith(hooks: ChatTurnHooks): (deps: ChatTurnDeps, lease: Lease) => Promise<void> {

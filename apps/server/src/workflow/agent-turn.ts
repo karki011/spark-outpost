@@ -1,18 +1,17 @@
-import type { StartClock } from './start-clock.ts';
+import type { TurnResult, TurnOptions } from './turn-result.ts';
+export type { TurnResult, TurnOptions } from './turn-result.ts';
 import type { MemoryDelivery } from '../memory/delivery.ts';
 import { backgroundParking } from './background-parking.ts';
 import type { ParkedTurns } from './parked-turns.ts';
-import type { RunSnapshot } from '../persistence/run-snapshots.ts';
 import { STOPPED_BY_QUIT, type RunEvent } from '@spark-outpost/contracts';
-import type { SparkPreferences } from '../persistence/setup.ts';
 import { auditSparkHandoff } from './spark-audit.ts';
 import { asksThroughGate, liveTurn, promptWithBrowserCheck } from './turn-facts.ts';
 import type { Db } from '../persistence/db.ts';
 import type { Lease } from '../persistence/jobs.ts';
-import type { AgentMessageRef, AppendOptions } from '../persistence/run-events.ts';
+import type { AppendOptions } from '../persistence/run-events.ts';
 import { LeaseLostError, RUN_SIGNAL_FALLBACK_MS, type RunStore } from '../run-store/run-store.ts';
 import { isReport } from '../run-store/run-reports.ts';
-import { ProviderError, type Provider, type ProviderOutput } from '../providers/provider.ts';
+import { ProviderError, type Provider } from '../providers/provider.ts';
 import { createSessionTitleWatch, userTitleToSend } from '../titles/session-title.ts';
 import { hidesTitleLine } from '../titles/title-line.ts';
 import { withoutSecretValues } from '../audit/secret-values.ts';
@@ -21,7 +20,6 @@ import {
   APPROVAL_POLL_MS,
   APPROVAL_TIMEOUT_MESSAGE,
   APPROVAL_TIMEOUT_MS,
-  type EditObserver,
 } from './approval-gate.ts';
 import { ApprovalWaiters } from './approval-waiters.ts';
 import { createAuditRecorder } from './audit-recorder.ts';
@@ -49,7 +47,6 @@ import { sparkCommandScope } from './command-scope.ts';
 import { createTurnEvents } from './turn-events.ts';
 import { backgroundTaskBridge } from './background-task-bridge.ts';
 import { failedTurn, keptAfterCancel } from './turn-failure.ts';
-import type { UsageLimitStop } from './usage-wait.ts';
 import { createLiveCost } from '../usage/live-cost.ts';
 import { fastOptionOf } from '../agents/acp/fast-option.ts';
 import { turnSessionFor, type TurnSession } from './turn-session.ts';
@@ -95,29 +92,6 @@ export interface TurnDeps {
   parked?: Pick<ParkedTurns, 'park'>;
   shipAccess?: GitHubAccess;
   researchCopies?: string | undefined;
-}
-
-export interface TurnOptions {
-  onOutput?: (output: ProviderOutput) => void;
-  onProduced?: (output: ProviderOutput) => void;
-  backupAlsoFor?: string;
-  recordsPlan?: boolean;
-  observeEdits?: EditObserver | undefined;
-  stopNow?: AbortSignal;
-  keepSnapshot?: RunSnapshot | undefined;
-  secondPrompt?: boolean;
-  prefs?: SparkPreferences;
-  clock?: StartClock;
-}
-
-export interface TurnResult {
-  outcome: 'succeeded' | 'failed' | 'cancelled' | 'lease_lost';
-  error: string | null;
-  text: string;
-  messageId: string | null;
-  finalReply?: string | null;
-  agentMessages?: AgentMessageRef[];
-  usageLimit?: UsageLimitStop;
 }
 
 export async function runAgentTurn(
@@ -262,6 +236,10 @@ export async function runAgentTurn(
     }
     const provider = deps.providers.get(input.provider);
     if (!provider) throw new ProviderError(`Provider "${input.provider}" is not available.`);
+    if (!input.parentRunId && input.provider === 'claude')
+      await store
+        .prepareBookmark(lease, input.workspaceId, input.provider)
+        .catch((error: unknown) => console.error('Initial usage checkpoint failed', error));
     const changesProject = input.mode === 'do' && input.parentRunId === null;
     const [[snapshot, rails], session, [repo, modes, extensions, spark], publish, commandScope] =
       await together([
@@ -424,6 +402,10 @@ export async function runAgentTurn(
       await words.before(output);
       await events.observe(output);
       if (isReport(output)) await store.recordReport(reported, output);
+      if (output.kind === 'plan_limits' && !input.parentRunId)
+        await store
+          .prepareBookmark(lease, input.workspaceId, input.provider)
+          .catch((error: unknown) => console.error('Usage checkpoint failed', error));
       if (output.kind === 'usage') await recordSpend(output);
       live.observe(output);
       await sessionTitle.see(output);
@@ -486,6 +468,10 @@ export async function runAgentTurn(
     const worked = reply.result().messageId !== null || audit.toolCallCount() > 0;
     const target = { ...input, runId: lease.runId };
     const failed = await failedTurn(store, target, { error, reason, worked });
+    if (failed.quota)
+      await store
+        .markExhausted(lease)
+        .catch((err: unknown) => console.error('Usage checkpoint failed', err));
     return ended({ ...result('failed'), ...failed });
   } finally {
     parking.release();

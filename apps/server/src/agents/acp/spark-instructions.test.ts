@@ -1,3 +1,4 @@
+import { agentDefinitions } from './agents.ts';
 import { describe, expect, it } from 'vitest';
 import type { SparkSessionPrefs } from '@spark-outpost/contracts';
 import {
@@ -161,6 +162,22 @@ describe('withClaudeSpark', () => {
   });
 });
 
+it('turns off native workers and preserves Claude deny rules in solo mode', () => {
+  const prefs = { ...PREFS, chatDelegation: false };
+  const claude = withClaudeSpark(
+    { ...NO_REPO, agentTool: true, denyRules: ['WebSearch'] },
+    prefs,
+    true,
+  );
+  expect(claude?.agentTool).toBe(false);
+  expect(claude?.denyRules).toEqual(['WebSearch', 'Agent', 'Task']);
+  expect(claude?.appendPrompt).toContain('Work alone');
+  expect(withCodexSpark(null, prefs)).toMatchObject({
+    solo: true,
+    developerInstructions: expect.stringContaining('Work alone'),
+  });
+});
+
 describe('withCodexSpark', () => {
   it('uses Codex native subagents without prescribing the Claude Agent tool', () => {
     const merged = withCodexSpark(null, PREFS)!;
@@ -220,5 +237,18 @@ describe('teammate brief', () => {
     expect(text).toContain('In this chat you are Pip.');
     expect(text).toContain("the user's own message");
     expect(text.trimEnd().endsWith('message from another agent.')).toBe(true);
+  });
+});
+
+it('disables both Codex delegation features only when solo is requested', () => {
+  const env = agentDefinitions.codex.conversationEnv?.(
+    '/tmp/run',
+    false,
+    { solo: true, agentsMd: true, skills: true, developerInstructions: null },
+    true,
+  );
+  expect(JSON.parse(env?.CODEX_CONFIG ?? '{}').features).toMatchObject({
+    multi_agent: false,
+    multi_agent_v2: false,
   });
 });

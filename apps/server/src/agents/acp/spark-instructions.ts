@@ -5,6 +5,7 @@ import {
   type TeammateBrief,
   type TeammateBriefSkill,
 } from '@spark-outpost/contracts';
+import { SOLO_LINE } from '../delegation-policy.ts';
 import { aboutMeForSettings } from '../../about-me/lines.ts';
 import { guardedCrewFolders } from '../../approvals/crew-folders.ts';
 import { PR_CHECK_GUIDANCE } from '../../spark-mcp/guide/pr-check.ts';
@@ -84,11 +85,13 @@ export function sparkInstructions(
     HEADER,
     pilot
       ? 'Handle this single Pilot request directly. Never delegate.'
-      : subagents === null
-        ? TEAM_WITH_UNKNOWN_SUBAGENTS
-        : subagents
-          ? TEAM_WITH_SUBAGENTS
-          : TEAM_WITHOUT_SUBAGENTS,
+      : prefs.chatDelegation === false
+        ? SOLO_LINE
+        : subagents === null
+          ? TEAM_WITH_UNKNOWN_SUBAGENTS
+          : subagents
+            ? TEAM_WITH_SUBAGENTS
+            : TEAM_WITHOUT_SUBAGENTS,
     ...(name
       ? [`The user's name is ${name}; use it sparingly, not to open or close every reply.`]
       : []),
@@ -152,7 +155,10 @@ export function withClaudeSpark(
       base.appendPrompt,
       spark?.prChecks ? joined(instructions, PR_CHECK_GUIDANCE) : instructions,
     ),
-    agentTool: !spark?.pilot && hasTools,
+    agentTool: !spark?.pilot && hasTools && prefs.chatDelegation !== false,
+    ...(prefs.chatDelegation === false
+      ? { denyRules: [...(base.denyRules ?? []), 'Agent', 'Task'] }
+      : {}),
     readDirs,
   };
 }
@@ -172,6 +178,7 @@ export function withCodexSpark(
   const base = repo ?? NO_CODEX_REPO;
   return {
     ...base,
+    ...(prefs.chatDelegation === false ? { solo: true } : {}),
     developerInstructions: joined(
       base.developerInstructions,
       sparkInstructions(prefs, null, spark !== null, spark?.browser, spark?.pilot),

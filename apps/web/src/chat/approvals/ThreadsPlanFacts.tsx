@@ -203,6 +203,7 @@ export function threadsByline(action: SparkAction, agent: string): string | null
   if (action.action === 'settle_thread') return `${agent} wants to mark a thread done.`;
   if (action.action === 'stop_thread') return `${agent} wants to stop a thread’s turn.`;
   if (action.action !== 'start_threads') return null;
+  if (action.leadProvider) return `${agent} will coordinate.`;
   const count = action.pieces.length;
   return `${agent} wants to split this work into ${count === 1 ? 'a thread' : `${count} threads`}.`;
 }
@@ -215,5 +216,7 @@ export function threadsNote(action: SparkAction): string | null {
     return 'Nothing is stopped until you confirm. The thread keeps its work and can go on later.';
   }
   if (action.action !== 'start_threads') return null;
+  if (action.leadProvider)
+    return 'Each thread gets its own branch, worktree and PR. The lead wrote these tasks. Your permission limits still apply.';
   return 'Nothing is created until you start it. Edit changes a piece’s model and effort. Each thread gets its own worktree, branch and pull request, runs in a mode no higher than this chat’s, and its task is the agent’s text, not yours.';
 }

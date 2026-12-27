@@ -7,20 +7,33 @@ order: 865
 summary: Pick the Light, Medium and Heavy models a chat's agent gives its sub-agents, and see how the agent decides between them.
 ---
 
-You'll pick the models a chat's agent uses when it hands parts of a job to sub-agents. About 1 minute.
+Choose models for your workers. About 1 minute.
+
+## Automatic routing
+
+For tiered threads without a named worker, Spark weighs available Claude and Codex models, reported limits and independent review. Tied tasks can split across providers. Missing usage is unknown.
+
+Hover a worker for the reason. **Analytics → Insights** shows outcomes, time and cost. Each signal needs ten matching samples in 30 days to influence routing.
+
+## Work across providers
+
+In a camp, try “Give the API tests to Codex and the settings page to Claude in separate threads.” The lead can also pick connected providers. Each thread reports back.
+
+Connected providers follow the chat’s permission mode. Auto starts threads without a separate provider prompt. An ask-first mode can still require approval.
+
+In **Settings → Chats → Agent sessions**, turn off **Agent delegation** to work alone next turn. Existing workers continue.
+
+## Continue at a usage limit
+
+With reported usage, Spark saves a checkpoint at 90% or an estimated 20 minutes left.
+
+When Claude or Codex runs out, choose **Continue with** the other connected account. **Switch and remember** applies only to this chat and direction. You can wait for a known reset instead.
 
 ## Pick the three models
 
-1. In Settings, open **AI providers**, then the **Models** tab.
-2. Find the provider's **Delegated work** panel.
-3. Pick a model for **Light**, **Medium** and **Heavy**. **Suggested** uses Spark's pick.
-4. Select **Reset to suggested** to undo your choices.
-
-This is set on the Mac. A slot that says **Chat's model** runs on the chat's model. A chat picks up a changed choice on its next message, as a short note once in a Claude chat.
-
-## How the agent uses them
-
-The agent rates each part light, medium or heavy and passes that model to the sub-agent. Its reply ends with a table of the parts: who did each, on which model, what done meant and how it ended.
+1. Open **Settings → AI providers → Models**.
+2. Under **Delegated work**, choose each tier or **Chat's model**.
+3. Use **Reset to suggested** to restore defaults.
 
 | Slot       | Used for                                      |
 | ---------- | --------------------------------------------- |
@@ -28,12 +41,6 @@ The agent rates each part light, medium or heavy and passes that model to the su
 | **Medium** | Routine edits with the decisions already made |
 | **Heavy**  | Hard problems and the final review            |
 
-It goes lighter than the chat's model only when the decisions are made and the result can be checked. When unsure, it doesn't go lighter.
-
-Every part gets done criteria: the outcome, the check that proves it and what must not change.
-
-A sub-agent stuck after three tries reports blocked. The agent hands that part to the next heavier model first, unless no heavier model is left, and asks you only when the decision is yours.
-
-> **Note:** This is guidance the agent follows. Spark doesn't enforce the choice, and a model set in a sub-agent's own definition wins.
+Changes apply next message. Spark uses the destination provider's tier when available. An explicit model wins. Native sub-agents follow provider rules. A blocked worker can retry with a stronger model.
 
 **Next:** [Manage providers, models and Jev](providers-and-models.md)

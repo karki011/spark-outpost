@@ -1,3 +1,4 @@
+import { WorkerEfficiency } from './WorkerEfficiency.tsx';
 import { providerName } from '../chat/provider-name.ts';
 import { useId } from 'react';
 import type { AnalyticsInsights, Insight, InsightState } from '@spark-outpost/contracts';
@@ -147,6 +148,7 @@ export function InsightsTab({ data, onStartChat }: InsightsTabProps) {
       {data.insights.map((insight) => (
         <InsightRow key={insight.id} insight={insight} />
       ))}
+      <WorkerEfficiency rows={data.workers} />
       <ResponseTimes rows={data.responseTimes} />
       <SuggestionsSection onStartChat={onStartChat} />
     </div>

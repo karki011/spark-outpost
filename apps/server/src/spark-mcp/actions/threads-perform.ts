@@ -20,6 +20,11 @@ export async function performStartThreads(
   startedBy: StartedBy,
   approvalId: string | null,
 ): Promise<Performed> {
+  const disabled = await deps.db.query(
+    'SELECT 1 FROM profiles WHERE workspace_id=$1 AND NOT chat_delegation',
+    [scope.workspaceId],
+  );
+  if (disabled.rowCount) throw new Error('Agent delegation is off in Chat settings.');
   const started = await startThreadsWithSuggestions(
     { db: deps.db, workspaceId: scope.workspaceId },
     { action, approvalId, runId: scope.runId, startedBy },

@@ -42,6 +42,7 @@ export function keptAfterCancel(output: ProviderOutput): boolean {
 
 interface FailedTurn {
   error: string;
+  quota?: boolean;
   usageLimit?: UsageLimitStop;
 }
 
@@ -60,6 +61,7 @@ export async function failedTurn(
     .catch(() => null);
   return {
     error: withWindowReset(error, window, message),
+    ...(error.quota && !failure.reason ? { quota: true } : {}),
     usageLimit: {
       agentName: error.agentName,
       resetsAt: window?.resetsAt ?? null,

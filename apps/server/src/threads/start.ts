@@ -194,6 +194,7 @@ async function linkPiece(
   const held = piece.stackedOn !== null || startsAfter.length > 0;
   return withTransaction(deps.db, async (client) => {
     const settings = await startedWith(client, deps.workspaceId, piece.conversationId);
+    if (piece.routing) settings.routing = piece.routing;
     await insertThread(client, {
       conversationId: piece.conversationId,
       parentConversationId: action.parent.id,
