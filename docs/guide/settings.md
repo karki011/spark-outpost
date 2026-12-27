@@ -39,7 +39,7 @@ Select **Edit** for [Ask Spark](companion-quick-chat.md#ask-spark)’s name and 
 | Section         | Holds                                                                                   |
 | --------------- | --------------------------------------------------------------------------------------- |
 | **Voice**       | [Dictation](voice.md), Voice ID, Screen awareness, **Reply voice** (Mac or ElevenLabs). |
-| **Mac control** | Permissions, [Pilot](mac-control.md#use-pilot) and [Guide me](guide-me.md).             |
+| **Mac control** | Permissions, [Pilot](pilot.md) and [Guide me](guide-me.md).                             |
 
 ## **Chats**
 

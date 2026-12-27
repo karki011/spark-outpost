@@ -1,6 +1,6 @@
 # Website feature check
 
-Checked on December 24, 2026 against `origin/main` at `e2bc9eb6`: the user guide, the desktop changelog (stable 0.1.7, beta 0.1.8-beta.1), the hosted README and the app code. Check it again before each deploy.
+Checked on December 27, 2026 against `origin/main` at `903d523b1` and the beta release notes: the user guide, the desktop changelog (stable 0.1.7, beta 0.1.8-beta.2), the hosted README and the app code. Check it again before each deploy.
 
 ## Rule
 
@@ -26,6 +26,8 @@ The site shows only what a stable download does. Beta and alpha features wait, o
 | Map                                                                          | Stable               | Around camp                       |
 | Cost of merged pull requests                                                 | Stable (0.1.6)       | Around camp                       |
 | Phone, Spark Island                                                          | Stable               | Around camp                       |
+| Pilot, Guide me, hands-free questions and optional ElevenLabs speech         | Beta (0.1.8-beta.2)  | Home, Features, Security and docs |
+| Camp briefings and suggested lines                                           | Beta (0.1.8-beta.2)  | Features and docs                 |
 | Voice                                                                        | Stable, Mac          | Around camp                       |
 | Meeting notes                                                                | Alpha                | Around camp, labelled alpha       |
 | Z.ai, local models                                                           | Stable               | Developer section                 |

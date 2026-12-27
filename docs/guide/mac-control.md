@@ -22,6 +22,8 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
+[Try a first request](pilot.md).
+
 Direct commands act immediately via [push-to-talk](voice.md) or addressed Voice ID.
 
 - “Open Calculator.”

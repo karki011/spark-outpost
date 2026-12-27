@@ -4,6 +4,15 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.8-beta.2
+
+- **Try Pilot on macOS 14 or later.** Turn on Mac control and Voice in **Settings → Assistant**. Ask “Read my TextEdit window,” choose **Start Pilot** and review the app request. With wake listening on, **Keep Pilot ready** lets you ask about the same app for 90 seconds from the start. Each read still needs approval.
+- **Let Scout show you where to click.** With Screen awareness on, open an image in Preview and say “Guide me through Zoom In, then Zoom Out.” Follow the marks or use **Pencil** to sketch a hint. The marks clear without changing your file.
+- **Talk to Scout while you work.** Choose a wake name, hear replies as they arrive and search earlier questions in Assistant history. Voice ID can confirm eligible app opens and reads with a spoken code. Some direct commands, including “Close this window,” can act immediately. Closing a window can close all its tabs.
+- **Brief a camp once.** Open **Memory** to save setup steps, rules and useful facts for chats that belong to just that camp. Review suggestions before agents use them. Find saved browser sign-ins in the camp briefing.
+- **Find settings faster.** Search eight pages on desktop and phone. On Mac, set up optional ElevenLabs speech under **Assistant → Voice** or **AI providers**. Enabling it sends reply text to ElevenLabs and can incur charges.
+- **Follow work in busy chats.** Spark refreshes long chat lists less often and distinguishes startup from waiting for the first reply. Agents keep small changes with the lead and follow your delegation settings for larger tasks.
+
 ## 0.1.8-beta.1
 
 - **Ask a side question while a chat works.** Choose **Chat actions → Ask aside** to get an answer without steering the main task. **Add to draft** quotes the answer in your composer.
