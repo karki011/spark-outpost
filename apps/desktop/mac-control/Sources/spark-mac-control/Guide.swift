@@ -2,7 +2,7 @@ import AppKit
 import MacControlCore
 
 func showGuide(around target: CGRect, style: String = "ring", caption: String? = nil,
-               strokes: [[[Double]]] = [], valid: () -> Bool, clicked: () -> Void = {},
+               strokes: [[[Double]]] = [], valid: () -> Bool, active: () -> Bool, clicked: () -> Void,
                ready: () -> Void) throws {
     let app = NSApplication.shared
     app.setActivationPolicy(.prohibited)
@@ -54,9 +54,9 @@ func showGuide(around target: CGRect, style: String = "ring", caption: String? =
             app.sendEvent(event)
         }
         if completed {
-            if valid() { clicked() }
+            if active() { clicked() }
             return
         }
-        if !valid() { return }
+        if !(pressed ? active() : valid()) { return }
     }
 }

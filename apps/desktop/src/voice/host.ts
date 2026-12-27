@@ -157,9 +157,10 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     },
     unregister: (accelerator) => globalShortcut.unregister(accelerator),
     takenBy: options.takenBy,
-    sendTo: (owner, event: VoiceEvent, command) => {
+    sendTo: (owner, event: VoiceEvent, purpose) => {
       const target = webContents.fromId(owner);
-      if (target && target === options.island() && command) search.observe(event);
+      if (target && target === options.island() && (purpose === 'command' || purpose === 'confirm'))
+        search.observe(event, purpose === 'confirm');
       if (target && !target.isDestroyed()) target.send(IPC.voiceEvent, event);
     },
     sendIsland: (event) => {

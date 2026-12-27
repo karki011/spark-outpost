@@ -180,3 +180,47 @@ it('binds activity to the current guide and rejects invalid drawing data', async
   expect(await screen.run({ id, op: 'press' }, false)).toHaveProperty('error');
   screen.clear();
 });
+
+it('never restores a guide press after a click delivered alongside the ready reply', async () => {
+  const native = vi.fn(
+    async (_path: string, _request: object, _signal: AbortSignal, clicked?: () => void) => {
+      clicked?.();
+      return { ...app, bounds: { x: 1 }, guideKey: 'key' };
+    },
+  );
+  const screen = createScreen(
+    options,
+    () => new Set(),
+    native,
+    async () => true,
+  );
+  await screen.run({ ...front, question: 'Where is the Back button?' }, false);
+  const clicked = vi.fn();
+  await screen.run({ id, op: 'guide', style: 'circle' }, false, clicked);
+  expect(clicked).toHaveBeenCalledExactlyOnceWith(id);
+  expect(await screen.run({ id, op: 'press' }, false)).toHaveProperty('error');
+  expect(native).toHaveBeenCalledTimes(2);
+  screen.clear();
+});
+
+it('renews the screen lifetime only after a verified redraw', async () => {
+  vi.useFakeTimers();
+  try {
+    const screen = createScreen(
+      options,
+      () => new Set(),
+      async () => ({ ...app, bounds: { x: 1 } }),
+      async () => true,
+    );
+    await screen.run({ ...front, question: 'Where is the Back button?' }, false);
+    const draw = () => screen.run({ id, op: 'guide', style: 'arrow' }, false);
+    vi.advanceTimersByTime(80000);
+    expect(await draw()).toEqual({ pointed: true });
+    vi.advanceTimersByTime(11000);
+    expect(await draw()).toEqual({ pointed: true });
+    vi.advanceTimersByTime(90001);
+    expect(await draw()).toHaveProperty('error');
+  } finally {
+    vi.useRealTimers();
+  }
+});

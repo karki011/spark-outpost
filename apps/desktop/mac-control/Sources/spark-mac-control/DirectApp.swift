@@ -1,3 +1,4 @@
+import MacControlCore
 import AppKit
 import Security
 
@@ -44,27 +45,18 @@ func directApp(_ id: String) -> String? {
 }
 
 func terminalExport(_ assignment: String) -> String? {
-    let pattern = #"^(DEMO|APP|PROJECT|TEST|EXAMPLE|MY)_[A-Z0-9_]{1,38}=[a-zA-Z0-9_-]{1,24}$"#
-    guard assignment.range(of: pattern, options: .regularExpression) != nil,
-          let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal"),
+    guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal"),
           verified(terminal, "com.apple.Terminal") else { return nil }
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let file = folder.appendingPathComponent("Spark.command")
-    let script = """
-    #!/bin/zsh -f
-    export \(assignment) || exit 1
-    [[ "$(/usr/bin/printenv \(assignment.prefix { $0 != "=" }))" == "\(assignment.split(separator: "=")[1])" ]] || exit 1
-    /bin/rm -f -- "$0"
-    /bin/rmdir -- "${0:h}"
-    exec /bin/zsh -il
-    """
+    guard let launch = TerminalLaunch(assignment) else { return nil }
     writeLine("export:" + assignment)
     guard readLine() == "confirm", available() else { return nil }
     do {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         var dispatched = false
         defer { if !dispatched { try? FileManager.default.removeItem(at: folder) } }
-        try script.write(to: file, atomically: true, encoding: .utf8)
+        try launch.write(in: folder)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
         guard available() else { return nil }
         var failed = false

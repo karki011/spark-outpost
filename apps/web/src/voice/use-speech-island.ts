@@ -96,7 +96,6 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     setHanded(next.id);
   };
 
-  const { resolve, answerTicket } = speechTickets(queryClient, lists.sources);
   const { guide, startGuide, navigate } = islandGuide(
     seed,
     (next) => {
@@ -116,6 +115,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     },
   );
   const act = async (result: SpeechResult, index: number | null, handsFree?: boolean) => {
+    const { resolve, answerTicket } = speechTickets(queryClient, latest.current.lists.sources);
     const { command } = result;
     const { openPanel, replyTo, openChat } = latest.current.options;
     const steps = latest.current.status?.settings.screenAware && spokenGuide(result.transcript);

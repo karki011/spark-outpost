@@ -22,7 +22,7 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
-Use [Island push-to-talk](voice.md) or address Spark with Voice ID. Direct commands act immediately.
+Direct commands act immediately via [push-to-talk](voice.md) or addressed Voice ID.
 
 - “Open Calculator.”
 - “Export demo color equals blue” starts Terminal with `DEMO_COLOR=blue`. Use non-secret values.
@@ -37,12 +37,12 @@ For eligible opens and reads, choose **Use Voice ID**. Say the displayed wake ph
 
 ## Guide me
 
-Try [Guide me](guide-me.md) for annotations. For window questions, enable **Voice → Screen awareness**. Choose **Read text** or **See window**. **Review text** prepares a draft for your provider. Check it before sending.
+[Guide me](guide-me.md) annotates controls. Enable **Voice → Screen awareness**. Choose **Read text** or **See window**. **Review text** prepares a draft for your provider. Check it before sending.
 
 ## Browse
 
 Approve opens, reads, clicks and scrolling. Temporary tabs share Work sign-ins.
 
-Confirm YouTube searches in Chrome or Safari. Say “play the second one” within eight seconds or address Spark within 90 seconds. Confirm **Play video**.
+Confirm YouTube searches in Chrome or Safari. With **Hands-free questions**, say “play the second one” within eight seconds. Otherwise address Spark within 90 seconds. Confirm **Play video**.
 
 **Next:** [Answer an approval card](answer-approvals.md)

@@ -328,6 +328,7 @@ export function createVoice(effects: VoiceEffects) {
       if (await store.present(settings.model)) await ensureLoaded();
       else fetchModel();
       await applyKeys();
+      wake.sync();
       return snapshot();
     },
 
@@ -410,7 +411,7 @@ export function createVoice(effects: VoiceEffects) {
       hush();
       const id = randomUUID();
       if (held && holdId === held.token) held.listen = id;
-      listens.add(id, owner, parsed.data === 'command' || parsed.data === 'confirm');
+      listens.add(id, owner, parsed.data);
       helper.send(
         {
           op: 'listen',

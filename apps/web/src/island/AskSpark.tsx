@@ -67,12 +67,14 @@ export function AskSpark({
   const queryClient = useQueryClient();
   const speechStatus = useSpeechStatus();
   const { startGuide, focusAsk, speakAnswers, pilot, seed: currentSeed } = useSpeechSeeds();
-  const screenOnly = currentSeed?.kind === 'ask' && currentSeed.screen;
+  const [ignoredScreen, setIgnoredScreen] = useState<number | null>(null);
+  const screenOnly =
+    currentSeed?.kind === 'ask' && currentSeed.screen && currentSeed.id !== ignoredScreen;
   const assistant = useAssistant(!pilot?.search && !screenOnly);
   const { history, pages, asks, send, sending, error: askError } = useAsk();
   const now = useMinuteClock();
   const [text, setText] = useState('');
-  const [screen, setScreen] = useState<{ id: number; question: string } | null>(null);
+
   const [reviewing, setReviewing] = useState(false);
   const [blockedWake, setBlockedWake] = useState(false);
   const heard = useRef<string | null>(null);
@@ -146,17 +148,17 @@ export function AskSpark({
     (next) => {
       if (consumed.has(next)) return;
       setBlockedWake(false);
-      setScreen(null);
+
+      if (next.screen && (text.trim() || voiceDraft.dictation.active)) {
+        setIgnoredScreen(next.id);
+        setBlockedWake(true);
+        return;
+      }
       if (reviewing && text.trim()) {
         setBlockedWake(true);
         return;
       }
-      if (next.screen) {
-        consumed.add(next);
-        if (text.trim() || voiceDraft.dictation.active) setBlockedWake(true);
-        else setScreen(next);
-        return;
-      }
+      if (next.screen) return;
       if (next.handsFree !== undefined) {
         consumed.add(next);
         if (text.trim() || voiceDraft.dictation.active) {
@@ -218,22 +220,19 @@ export function AskSpark({
     latest.answer &&
     speechStatus?.settings.screenAware &&
     suggestedGuide(latest.question, latest.answer);
-  if (screen && currentSeed?.id === screen.id && screenOnly)
+  const screen = screenOnly && !text.trim() && !voiceDraft.dictation.active ? currentSeed : null;
+  if (screen)
     return (
       <div className="isl-panel">
         <ScreenCard
           key={screen.id}
           question={screen.question}
-          close={() => {
-            setScreen(null);
-            (closeScreen ?? focusAsk)?.();
-          }}
+          close={() => (closeScreen ?? focusAsk)?.()}
           draft={(value) => {
             setReviewing(true);
             focusAsk?.();
             heard.current = value;
             setText(value);
-            setScreen(null);
           }}
         />
       </div>

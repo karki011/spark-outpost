@@ -68,6 +68,18 @@ test('guide changes styles, renders pencil marks and follows only the current ta
   const last = (await actions(page)).at(-1)!;
   expect(last).toMatchObject({ id, op: 'guide', style: 'pencil' });
   expect(last.strokes?.[0]?.length).toBeGreaterThan(2);
+  await page.evaluate(() => {
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (
+            node instanceof Element &&
+            (node.matches('.isl-ask-head') || node.querySelector('.isl-ask-head'))
+          )
+            document.body.dataset.askFlashed = 'true';
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
   await emitVoice(page, { kind: 'guideChanged', id });
   await expect(guide).toContainText('Step 2 of 2');
   await expect(guide.getByRole('status')).toContainText('Highlighted');
@@ -76,6 +88,7 @@ test('guide changes styles, renders pencil marks and follows only the current ta
   await expect(guide).toContainText('Step 1 of 2');
   await button('Next').click();
   await expect(guide).toContainText('Step 2 of 2');
+  expect(await page.evaluate(() => document.body.dataset.askFlashed)).toBeUndefined();
   await button('Stop').click();
   await expect(guide).toHaveCount(0);
   expect((await actions(page)).every((a) => ['guide', 'front', 'cancel'].includes(a.op))).toBe(

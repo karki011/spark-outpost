@@ -46,7 +46,7 @@ export function islandGuide(
       .replace(/[.!?]+$/, '');
     if (/^(?:next(?: step)?|continue guide)$/.test(phrase)) guide.next();
     else if (/^(?:previous step|go back|back one step)$/.test(phrase)) guide.back();
-    else if (/^(?:stop guide|stop guiding|finish guide|end guide|done)$/.test(phrase))
+    else if (/^(?:stop|stop guide|stop guiding|finish guide|end guide|done)$/.test(phrase))
       guide.finish();
     else if (!guideFollowUp(phrase)) return false;
     return true;

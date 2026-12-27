@@ -134,9 +134,12 @@ private struct ScreenContext {
                 throw ScreenError.unavailable
             }
             try revalidate()
-            func matches() -> Bool {
+            func active() -> Bool {
                 let status = sessionStatus()
-                guard status.trusted, !status.secureInput, !status.locked, status.frontmostPid == pid,
+                return status.trusted && !status.secureInput && !status.locked && status.frontmostPid == pid
+            }
+            func matches() -> Bool {
+                guard active(),
                       source.element(.focusedWindow, of: source.application(pid: pid)) == window,
                       source.identity(of: button) == identity, frame(button) == rect, frame(window) == bounds,
                       source.flag(.enabled, of: button) == true else { return false }
@@ -162,7 +165,7 @@ private struct ScreenContext {
             }
             let line = String(decoding: try JSONEncoder().encode(response), as: UTF8.self)
             try showGuide(around: rect, style: request.style ?? "ring", caption: request.caption,
-                          strokes: request.strokes ?? [], valid: matches, clicked: { writeLine("clicked") }) { writeLine(line) }
+                          strokes: request.strokes ?? [], valid: matches, active: active, clicked: { writeLine("clicked") }) { writeLine(line) }
             exit(0)
         }
         var snapshot = try readScreen(source, window: window, target: request.target, visibleText: visibleText)

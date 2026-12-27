@@ -56,7 +56,7 @@ export async function setup(
   const key = (event: 'key_down' | 'key_up' | 'fn_twice', id = registration) => {
     child.stdout.emit('data', Buffer.from(JSON.stringify({ id, event }) + '\n'));
   };
-  const voice = createVoice({
+  const effects: Parameters<typeof createVoice>[0] = {
     helper,
     voiceStorage: {
       isEncryptionAvailable: () => true,
@@ -94,9 +94,10 @@ export async function setup(
     allowFileInput: false,
     changed: (status) => published.push(status),
     log: () => undefined,
-  });
+  };
   return {
-    voice,
+    effects,
+    voice: createVoice(effects),
     askMic,
     emit: (message: unknown) =>
       child.stdout.emit('data', Buffer.from(JSON.stringify(message) + '\n')),

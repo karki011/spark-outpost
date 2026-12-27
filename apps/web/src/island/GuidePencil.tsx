@@ -74,7 +74,9 @@ export function GuidePencil({
       </svg>
       <div className="isl-guide-row">
         <span className="isl-guide-hint">
-          {strokes.length === 8 ? 'Stroke limit reached' : 'Sketch over the highlighted control'}
+          {strokes.length === 8
+            ? 'Stroke limit reached'
+            : 'Sketch here. The drawing stretches to fit the control.'}
         </span>
         <button
           type="button"

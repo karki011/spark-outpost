@@ -1,5 +1,6 @@
 import type {
   VoiceEvent,
+  VoicePurpose,
   VoiceMicPermission,
   VoiceModel,
   VoiceSettings,
@@ -30,7 +31,7 @@ export interface VoiceEffects {
   register(accelerator: string, run: () => void): boolean;
   unregister(accelerator: string): void;
   takenBy(accelerator: string): string | null;
-  sendTo(owner: number, event: VoiceEvent, command?: boolean): void;
+  sendTo(owner: number, event: VoiceEvent, purpose?: VoicePurpose): void;
   sendIsland(event: VoiceEvent): void;
   sendFocused(event: VoiceEvent): boolean;
   islandAvailable?(): boolean;

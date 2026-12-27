@@ -146,12 +146,14 @@ export function createScreen(
         if (ink === null) return invalid;
         const guide = new AbortController();
         item.guide = guide;
+        let consumed = false;
         const result = await native(
           options.macPath,
           { op, pid, bundleId, token, target: label, ...ink },
           AbortSignal.any([signal, guide.signal]),
           () => {
-            if (item === state && !guide.signal.aborted && ink.style) {
+            if (!consumed && item === state && !guide.signal.aborted && ink.style) {
+              consumed = true;
               item.shot = undefined;
               clicked?.(id);
             }
@@ -166,6 +168,9 @@ export function createScreen(
           result.token !== token
         )
           return { error: result.error ?? 'not_found' };
+        if (consumed) return {};
+        clearTimeout(timer);
+        timer = setTimeout(drop, 90000);
         if (result.guideKey) {
           item.shot = result;
           item.target = label;

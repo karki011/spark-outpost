@@ -44,6 +44,14 @@ export function ScreenCard({
     : undefined;
   const [front, setFront] = useState<ScreenResult>();
   const [result, setResult] = useState<ScreenResult>({});
+  const [generation, renew] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFront({ error: 'changed' });
+      setResult({});
+    }, 90000);
+    return () => clearTimeout(timer);
+  }, [generation]);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const status = useSpeechStatus();
@@ -111,7 +119,10 @@ export function ScreenCard({
             caption,
             ...(initialGuide.strokes && { strokes: initialGuide.strokes }),
           });
-          if (live) setResult(reply ?? { error: 'unavailable' });
+          if (live) {
+            if (reply?.pointed) renew((n) => n + 1);
+            setResult(reply ?? { error: 'unavailable' });
+          }
         }
       })
       .finally(() => {
@@ -120,14 +131,8 @@ export function ScreenCard({
       .catch(() => {
         if (live) setFront({ error: 'unavailable' });
       });
-    const timer = setTimeout(() => {
-      setFront({ error: 'changed' });
-      setResult({});
-      live = false;
-    }, 90000);
     return () => {
       live = false;
-      clearTimeout(timer);
       void speech?.screen?.({ id, op: 'cancel' }).catch(() => undefined);
     };
   }, [id, question, initialGuide, caption]);
@@ -140,6 +145,7 @@ export function ScreenCard({
     try {
       const reply = await desktopSpeech()?.screen?.({ id, op, ...ink });
       if (!reply) throw new Error();
+      if (reply.pointed) renew((n) => n + 1);
       setResult(reply);
     } catch {
       setResult({ error: 'unavailable' });

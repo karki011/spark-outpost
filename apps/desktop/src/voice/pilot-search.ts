@@ -98,9 +98,8 @@ export function createPilotSearch(
     controller?.abort();
     controller = undefined;
   }
-  function observe(event: VoiceEvent) {
-    if (event.kind === 'wakeStop' || event.kind === 'press' || event.kind === 'speakerRejected')
-      clear();
+  function observe(event: VoiceEvent, confirming = false) {
+    if (event.kind === 'wakeStop' || event.kind === 'speakerRejected') clear();
     if (event.kind !== 'wake' && event.kind !== 'final') return;
     if (event.kind === 'wake' && (event.meetingId || event.conversation)) return clear();
     const authorized = event.kind === 'final' || event.verifiedAddressed;
@@ -119,6 +118,11 @@ export function createPilotSearch(
         : quickCommand(event.text)?.startsWith('window:')
           ? event.text
           : pilotInstruction(event.text);
+    if (confirming && content === null) {
+      if (/^(?:no|nope)[.!?]*$/i.test(event.text.trim()) || pilotCorrection(event.text) === '')
+        clear();
+      return;
+    }
     if (event.kind === 'wake' && content === null) {
       if (!pending) clear();
       return;

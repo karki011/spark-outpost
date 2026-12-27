@@ -51,6 +51,11 @@ export function spokenGuide(text: string): GuideStep[] | null {
   const verb = match[1]!.toLowerCase();
   const task = match[2]!;
   if (
+    /^(?:circle(?: around)?|underline|spotlight)$/.test(verb) &&
+    !/ (?:button|control|checkbox|switch)$/i.test(task)
+  )
+    return null;
+  if (
     /^(?:how |using |creating |making |setting |adding |opening |changing |linking |building |installing |to |the process )/i.test(
       task,
     )

@@ -13,6 +13,13 @@ it('keeps explicit control sequences local and preserves repetitions', () => {
   expect(spokenGuide('Write make it stand out next to the Bold button.')).toEqual([
     { label: 'Bold', style: 'arrow', caption: 'make it stand out' },
   ]);
+  for (const request of [
+    'Underline the meeting notes',
+    'Spotlight the sales numbers',
+    'Circle back tomorrow',
+  ])
+    expect(spokenGuide(request)).toBeNull();
+  expect(spokenGuide('Underline the Search button')?.[0]?.style).toBe('pencil');
   expect(spokenGuide('Check on my build')).toBeNull();
   expect(spokenGuide('Spotlight the Share button.')?.[0]?.style).toBe('spotlight');
   expect(spokenGuide('Guide me through creating a pull request')).toBeNull();
@@ -53,12 +60,13 @@ it('moves only the active guide and hands off to a draft without executing', () 
       stop,
     );
   expect(model().navigate('Next step')).toBe(false);
+  expect(model().navigate('Stop')).toBe(false);
   model().startGuide(spokenGuide('Guide me through Back then Forward')!);
   expect(model().navigate('Next step.')).toBe(true);
   expect(model().guide?.label).toBe('Forward');
   model().navigate('Previous step');
   expect(model().guide?.label).toBe('Back');
-  model().navigate('Stop guide');
+  expect(model().navigate('Stop.')).toBe(true);
   expect(stop).toHaveBeenCalledOnce();
   model().guide?.takeOver();
   expect(seed).toMatchObject({ kind: 'pilot', request: { content: 'Press the Back button' } });

@@ -199,6 +199,16 @@ it.each([
   },
 );
 
+it('allows a replacement command during confirmation and preserves it through a yes', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Export demo color equals blue';
+  const event = { kind: 'final', text, id: 'confirm', reason: 'silence' } as const;
+  pilot.observe(event, true);
+  pilot.observe({ ...event, text: 'yes' }, true);
+  await pilot.run(text, ready);
+  expect(action.mock.calls).toEqual([['export:DEMO_COLOR=blue']]);
+});
+
 it('binds a direct launch to one exact utterance and rechecks access at dispatch', async () => {
   const { pilot, allowed, action } = fixture();
   const text = 'Open Calculator';

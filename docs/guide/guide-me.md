@@ -19,18 +19,18 @@ For a longer task, open [Ask Spark](companion-quick-chat.md#ask-spark) and type 
 
 ## Draw or write a hint
 
-| Try this                                                         | What happens                                                    |
-| ---------------------------------------------------------------- | --------------------------------------------------------------- |
-| “Where is the Zoom In button?”                                   | Choose **Point to** for a six-second outline.                   |
-| “Spotlight the Share button.”                                    | Spark dims the surrounding area.                                |
-| “Put a note saying emphasize this next to the Underline button.” | An arrow and caption appear in TextEdit.                        |
-| **Pencil** in the Island                                         | Sketch up to eight strokes, use **Undo**, then choose **Draw**. |
+| Try this                                                         | What happens                                                                                                                |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| “Where is the Zoom In button?”                                   | Choose **Point to** for a six-second outline.                                                                               |
+| “Spotlight the Share button.”                                    | Spark dims the surrounding area.                                                                                            |
+| “Put a note saying emphasize this next to the Underline button.” | An arrow and caption appear in TextEdit.                                                                                    |
+| **Pencil** in the Island                                         | Sketch up to eight strokes on the pad. **Draw** stretches your sketch to fit the control. **Undo** removes the last stroke. |
 
 Named controls are matched locally. Task questions go to your assistant provider. Marks float over one verified control. Your document stays unchanged. **Do it for me** opens a press confirmation or prepares a Pilot request.
 
 ## Stop guide and clear marks
 
-Say “Stop guide” or choose **Stop**. Moving the target or switching windows clears the mark. Screen sharing may show it. Each guided mark expires after 30 seconds. Pick a tool to redraw.
+Say “Stop” or “Stop guide,” or choose **Stop**. Moving the target or switching windows clears the mark. Screen sharing may show it. Each guided mark expires after 30 seconds. Pick a tool to redraw.
 
 If nothing matches, bring the right window forward and repeat the exact button label. Spark needs one visible, enabled match.
 
