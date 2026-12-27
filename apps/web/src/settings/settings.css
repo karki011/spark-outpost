@@ -17,7 +17,8 @@
   border: 1px solid var(--line);
   border-radius: calc(var(--r) + 6px);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
-  overflow: hidden;
+  /* Only the inner panes should scroll when controls receive focus. */
+  overflow: clip;
 }
 .set-nav {
   display: flex;
