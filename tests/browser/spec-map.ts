@@ -176,6 +176,7 @@ export const SPEC_GROUPS = {
     'sidebar-seen-blobs',
     'sidebar-tidy',
     'unified-navigation',
+    'rail-recent-chats',
   ],
   tasks: ['todo'],
   github: [
