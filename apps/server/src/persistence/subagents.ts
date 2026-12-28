@@ -75,6 +75,23 @@ export async function runWaitingOn(db: Queryable, runId: string): Promise<number
   return rows[0]?.waiting_on ?? 0;
 }
 
+export async function runBackgroundPark(db: Queryable, runId: string): Promise<string | null> {
+  const { rows } = await db.query<{ seq: string | null }>(
+    `WITH waits AS (
+       SELECT e.seq,
+         jsonb_typeof(e.payload->'content'->'waitingOn') = 'number'
+           AND e.payload->'content'->'waitingOn' > '0'::jsonb
+           AND jsonb_typeof(e.payload->'content'->'background') = 'object' AS parked
+       FROM run_events e
+       WHERE e.run_id = $1 AND e.type = 'ACTIVITY_SNAPSHOT'
+         AND e.payload->>'activityType' = 'subagents')
+     SELECT min(seq)::text AS seq FROM waits
+     WHERE parked AND seq > COALESCE((SELECT max(seq) FROM waits WHERE NOT parked), 0)`,
+    [runId],
+  );
+  return rows[0]?.seq ?? null;
+}
+
 export async function runBackgroundWait(
   db: Queryable,
   runId: string,

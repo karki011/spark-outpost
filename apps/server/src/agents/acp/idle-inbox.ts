@@ -19,6 +19,7 @@ export interface IdleInbox {
 
 export interface HoldRules {
   readsWhileWorking?: () => boolean;
+  parkedOnBackgroundWork?: () => boolean;
   ceilingMs?: number;
   now?: () => number;
 }
@@ -41,6 +42,9 @@ export function createIdleInbox(listening?: SteerRequests, rules: HoldRules = {}
     return true;
   };
   const deliver = (text: ProviderMessage, receipt?: SteerReceipt): SteerOutcome => {
+    if (receipt?.parkedOnly) {
+      return !holding && rules.parkedOnBackgroundWork?.() === true && offer(text, receipt);
+    }
     if (!accepting || !holding) return offer(text, receipt);
     if (rules.readsWhileWorking?.()) {
       refusedAt = null;
@@ -89,7 +93,10 @@ export function deliveringWhenIdle(
   if (!steering) return undefined;
   return {
     attach: (send) =>
-      steering.attach(async (text, receipt) => inbox.deliver(text, receipt) || send(text, receipt)),
+      steering.attach(async (text, receipt) => {
+        const taken = inbox.deliver(text, receipt);
+        return taken || receipt?.parkedOnly ? taken : send(text, receipt);
+      }),
     cannotSteer: () => steering.cannotSteer?.(),
   };
 }

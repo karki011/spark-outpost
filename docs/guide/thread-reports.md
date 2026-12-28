@@ -6,7 +6,7 @@ order: 640
 summary: What a thread reports, when a waiting one starts, and the wrap-up.
 ---
 
-When a [thread](threads.md) finishes its task, Spark sends the camp conversation a report. When several have ended, it writes a wrap-up.
+When a [thread](threads.md) finishes its task, Spark sends the camp conversation a report, and a wrap-up after several.
 
 ## The report
 
@@ -19,9 +19,11 @@ When a [thread](threads.md) finishes its task, Spark sends the camp conversation
 
 Request review reads **Ready for review**. With no result, Spark asks again, twice at most, unless stopped or failed.
 
-The camp conversation shows a **Report** card with the status and **View thread**. A [check](thread-checks.md) adds a verdict.
+It shows as a **Report** card with the status and **View thread**. A [check](thread-checks.md) adds a verdict.
 
-A report is for the parent chat's agent and [never your message](chat-messages.md): it waits for any running turn and allows no push or pull request. There the agent may message and stop only its own threads.
+A report is for the parent chat's agent and [never your message](chat-messages.md): it waits while that agent works, seldom while it only [waits on background work](background-tasks.md), and allows no push or pull request.
+
+A turn it starts messages and stops only its own threads.
 
 Typing in a thread only updates its row.
 
@@ -35,7 +37,7 @@ Typing in a thread only updates its row.
 | A thread it is stacked on                                          | First commits that chat's kept changes, never pushed |
 | Anything, while Spark is paused                                    | Waits until you resume                               |
 
-If that commit can't be made, it stays **Held**, even after **Start anyway**. See [Stacked pull requests](stacked-pull-requests.md).
+If that commit fails, it stays **Held**, even after **Start anyway**. See [Stacked pull requests](stacked-pull-requests.md).
 
 ## The wrap-up
 

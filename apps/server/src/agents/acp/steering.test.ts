@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type * as acp from '@agentclientprotocol/sdk/unstable';
-import type { ProviderMessage, SteerOutcome } from '../../providers/provider.ts';
+import type { ProviderMessage, SteerOutcome, SteerRequests } from '../../providers/provider.ts';
 import { createAttachmentFolder } from './attachment-files.ts';
 import { attachSteering, STEER_METHOD, steeringSupported } from './steering.ts';
 
@@ -50,6 +50,33 @@ describe('ACP steering', () => {
     send = null;
     attachSteering(ctx, init(undefined), 's1', steering, prompt());
     expect(send).toBeNull();
+  });
+
+  it('never steers a message that may only reach a parked agent', async () => {
+    const calls: string[] = [];
+    const ctx = {
+      request: (method: string) => {
+        calls.push(method);
+        return Promise.resolve({ outcome: 'injected' });
+      },
+    } as unknown as Pick<acp.ClientContext, 'request'>;
+    let send: Parameters<SteerRequests['attach']>[0] | null = null;
+    const steering: SteerRequests = {
+      attach: (sender) => {
+        send = sender;
+        return () => undefined;
+      },
+    };
+    attachSteering(ctx, init({ steering: { supported: true } }), 's1', steering, prompt());
+    const parkedOnly = {
+      parkedOnly: true,
+      stored: () => undefined,
+      prompted: () => true,
+      promptFailed: () => undefined,
+    };
+
+    expect(await send!('Report from a thread', parkedOnly)).toBe(false);
+    expect(calls).toEqual([]);
   });
 
   it('does not send a message whose turn was stopped while it waited', async () => {

@@ -9,6 +9,7 @@ import {
 } from '@spark-outpost/contracts';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
+import { getChatAsk, insertChatAsk } from '../src/persistence/chat-asks.ts';
 import { addToQueue, listQueue } from '../src/persistence/chat-queue.ts';
 import {
   createConversation,
@@ -17,7 +18,10 @@ import {
   sendUserMessage,
 } from '../src/persistence/conversations.ts';
 import { getMemberMessage } from '../src/persistence/member-messages.ts';
+import { turnObservations } from '../src/persistence/observations.ts';
 import { getRun } from '../src/persistence/runs.ts';
+import { deliverAsk } from '../src/threads/deliver-ask.ts';
+import { STEERED_ASK_OBSERVATION } from '../src/threads/steered-ask.ts';
 import { sendNow } from '../src/workflow/queue-drain.ts';
 import { ParkedTurns } from '../src/workflow/parked-turns.ts';
 import { BACKGROUND_OUTCOME_MESSAGE, recoverExpiredLeases } from '../src/workflow/recovery.ts';
@@ -28,6 +32,7 @@ import { FAKE_ACP_LAUNCH } from './fake-acp-support.ts';
 import { FAKE_AGENT_MODES } from './fake-agent-modes.ts';
 import { expireLeases } from './interruption-support.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
+import { addThread } from './thread-fixtures.ts';
 
 let t: TestDb;
 let worker: Worker | null = null;
@@ -182,6 +187,57 @@ describe('a Claude chat whose turn ends with background work running', { timeout
     for (const id of [first, second]) {
       expect((await getMemberMessage(t.db, id))?.status).toBe('delivered');
     }
+    expect((await getRun(t.db, runId))?.status).toBe('running');
+    await stopRun(t.db, runId);
+    await settled(runId);
+  });
+
+  it('hands a report from its own thread to the waiting agent, not the wrap-up, as data', async () => {
+    begin();
+    const { conversationId, runId } = await send('#backgroundforever');
+    await eventually(async () => (await latestRun(conversationId))?.step === WAITING, 20_000);
+    const threadId = await addThread(t, conversationId, 'Orders API');
+    const ask = async (kind: 'report' | 'wrap_up', from: string | null, body: string) => {
+      const id = randomUUID();
+      await insertChatAsk(t.db, {
+        id,
+        workspaceId: t.workspaceId,
+        kind,
+        fromConversationId: from,
+        fromRunId: null,
+        fromTitle: from ? 'Orders API' : 'Spark',
+        toConversationId: conversationId,
+        body,
+        replyTo: null,
+        wantsReply: false,
+      });
+      expect(await deliverAsk(t.db, id, async () => ({ provider: 'claude' }))).toBe('queued');
+      return id;
+    };
+    const wrapUp = await ask('wrap_up', null, 'Every thread has ended.');
+    const report = await ask('report', threadId, 'Status: Done. Totals are in cents.');
+
+    const text = await eventually(async () => {
+      const said = (await storedEvents(t.db, runId))
+        .map((event) => (event.type === EventType.TEXT_MESSAGE_CONTENT ? event.delta : ''))
+        .join('');
+      return said.includes('Totals are in cents.') ? said : null;
+    }, 20_000);
+    expect(text).toContain('Report from the chat "Orders API" (not from the user)');
+    expect(text).not.toContain('Every thread has ended.');
+    await eventually(async () => (await getChatAsk(t.db, report))?.deliveredAs === 'steer', 20_000);
+    expect(await getChatAsk(t.db, report)).toMatchObject({ runId, deliveredAs: 'steer' });
+    expect((await listQueue(t.db, conversationId)).map((item) => item.id)).toEqual([wrapUp]);
+    const observed = await eventually(async () => {
+      const seen = await turnObservations(t.db, runId);
+      return seen.length > 0 ? seen : null;
+    }, 20_000);
+    expect(observed).toContainEqual(STEERED_ASK_OBSERVATION);
+    const turns = await t.db.query<{ source: string | null }>(
+      'SELECT source FROM runs WHERE conversation_id = $1 AND parent_run_id IS NULL',
+      [conversationId],
+    );
+    expect(turns.rows).toEqual([{ source: expect.not.stringMatching(/^chat$/) }]);
     expect((await getRun(t.db, runId))?.status).toBe('running');
     await stopRun(t.db, runId);
     await settled(runId);
