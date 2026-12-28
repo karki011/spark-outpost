@@ -4,6 +4,13 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.8-beta.3
+
+- **Split work between Claude and Codex.** Ask a camp chat to run independent tasks in parallel. Spark can choose connected providers by task, reported usage and past results. Hover a worker to see why it was chosen. In Auto, assigned work can go to either provider without a separate prompt. Turn off **Agent delegation** in **Settings → Chats** to keep work with the lead.
+- **Continue when a provider hits its limit.** Switch to the other connected provider or wait for a known reset. When usage is available, Spark saves a checkpoint at 90% used or an estimated 20 minutes before the limit. See worker outcomes, time and cost in **Analytics → Insights**.
+- **See when Scout is listening.** Look for the pulse after “Hey Spark.” With Mac control set up, direct requests such as “Hey Spark, open Zoom” can launch the app without a second prompt. Voice ID is optional.
+- **Hear offline English replies.** On Apple silicon, open **Settings → Assistant → Voice → Speak answers → Reply voice**. Download Kokoro (93 MB) and preview Heart or Michael.
+
 ## 0.1.8-beta.2
 
 - **Try Pilot on macOS 14 or later.** Turn on Mac control and Voice in **Settings → Assistant**. Ask “Read my TextEdit window,” choose **Start Pilot** and review the app request. With wake listening on, **Keep Pilot ready** lets you ask about the same app for 90 seconds from the start. Each read still needs approval.
