@@ -114,6 +114,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const heldNoted = new Set<string>();
   const handedBack = new Set<string>();
   const refusedInPark = new Map<string, string | null>();
+  const offeredInPark = new Map<string, string | null>();
   const parkNow = () => inbox.backgroundPark(topRunId).catch(() => null);
   const asks = steeredAsks(inbox, topRunId, options.observed);
   const fromChats = new Map<string, ChatAsk>();
@@ -163,11 +164,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   };
   const queueForLater = async (messages: readonly MemberMessage[]) => {
     const fromThreads = messages.filter((message) => fromChats.has(message.id));
-    const park = fromThreads.length > 0 ? await parkNow() : null;
     for (const message of messages) handedBack.add(message.id);
     for (const message of fromThreads) {
       handedBack.delete(message.id);
-      refusedInPark.set(message.id, park);
+      refusedInPark.set(message.id, offeredInPark.get(message.id) ?? null);
     }
     try {
       await inbox.requeueMessages(
@@ -401,6 +401,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       ...(await refusedInThisPark()),
     ]);
     for (const id of moved) {
+      refusedInPark.delete(id);
       handedBack.add(id);
       handedOver.add(id);
     }
@@ -420,6 +421,8 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const fromOtherChats = claimed.filter((message) => fromChats.has(message.id));
     for (const batch of [typed, fromOtherChats]) {
       if (batch.length === 0) continue;
+      const park = batch === fromOtherChats ? await parkNow() : null;
+      for (const ask of batch === fromOtherChats ? batch : []) offeredInPark.set(ask.id, park);
       const message = await prompt(batch);
       if (message !== null) await handOver(batch, message, sender);
     }

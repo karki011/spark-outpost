@@ -1,6 +1,6 @@
 import { QUEUE_LIMIT, type QueuedMessage } from '@spark-outpost/contracts';
 import { validateQueuedAttachments } from './queued-attachments.ts';
-import { OWN_THREAD_WORD } from './queue-handoff.ts';
+import { OWN_THREAD_WORD, threadWordsToHand } from './queue-handoff.ts';
 import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts';
@@ -25,6 +25,7 @@ interface QueueRow {
   spark_rule_card_id?: string | null;
   origin?: QueuedMessage['origin'] | null;
   from_chat?: string | null;
+  from_chat_id?: string | null;
   ask_kind?: string | null;
   own_thread_word?: boolean;
   suggested?: string[] | null;
@@ -56,7 +57,7 @@ function shownContent(row: QueueRow): string {
   return suggested ? `${lead} · ${suggested}` : lead;
 }
 
-function toQueued(row: QueueRow): QueuedMessage {
+function toQueued(row: QueueRow, reachesWaitingAgent = false): QueuedMessage {
   return {
     id: row.id,
     content: shownContent(row),
@@ -67,7 +68,7 @@ function toQueued(row: QueueRow): QueuedMessage {
     ...(row.origin ? { origin: row.origin } : {}),
     ...(row.from_chat ? { fromChat: row.from_chat } : {}),
     ...(threadNote(row) ? { threadNote: threadNote(row) } : {}),
-    ...(row.own_thread_word ? { reachesWaitingAgent: true } : {}),
+    ...(reachesWaitingAgent ? { reachesWaitingAgent: true } : {}),
     ...(row.from_command ? { fromCommand: true } : {}),
     ...(row.paused ? { paused: true } : {}),
     ...(row.annotations?.length ? { annotations: row.annotations } : {}),
@@ -93,6 +94,7 @@ export async function listQueue(db: Queryable, conversationId: string): Promise<
         LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
         WHERE a.id = q.id) AS from_chat,
        (SELECT a.kind FROM chat_asks a WHERE a.id = q.id) AS ask_kind,
+       (SELECT a.from_conversation_id FROM chat_asks a WHERE a.id = q.id) AS from_chat_id,
        COALESCE((SELECT ${OWN_THREAD_WORD} FROM chat_asks a WHERE a.id = q.id), false)
          AS own_thread_word,
        (SELECT array_agg(s.title ORDER BY s.position) FROM thread_suggestions s
@@ -100,7 +102,17 @@ export async function listQueue(db: Queryable, conversationId: string): Promise<
      FROM chat_queue q WHERE q.conversation_id = $1 ORDER BY q.position, q.created_at, q.id`,
     [conversationId],
   );
-  return rows.map(toQueued);
+  const handed = new Set(
+    threadWordsToHand(
+      rows.map((row) => ({
+        id: row.id,
+        usersOwn: row.origin !== 'chat' && row.origin !== 'workflow',
+        fromChat: row.from_chat_id ?? null,
+        ownThreadWord: row.own_thread_word === true,
+      })),
+    ),
+  );
+  return rows.map((row) => toQueued(row, handed.has(row.id)));
 }
 
 export async function assertMessageOwner(

@@ -23,11 +23,11 @@ A chat's agent can send another chat a message and ask for a reply. The text is 
 
 ## How a message arrives
 
-| The receiving chat | The message                                                                               |
-| ------------------ | ----------------------------------------------------------------------------------------- |
-| Is idle            | Starts a turn, marked **From** the sending chat.                                          |
-| Is working         | Waits in its queue until this turn ends ([reports](thread-reports.md#the-report) differ). |
-| Is paused, stopped | Waits in the queue. Remove it there; you can't edit it.                                   |
+| The receiving chat | The message                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Is idle            | Starts a turn, marked **From** the sending chat.                                                                           |
+| Is working         | Waits in its queue until this turn ends ([reports and replies from its own threads](thread-reports.md#the-report) differ). |
+| Is paused, stopped | Waits in the queue. Remove it there; you can't edit it.                                                                    |
 
 ## What you see
 

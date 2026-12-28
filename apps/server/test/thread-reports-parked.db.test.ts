@@ -310,6 +310,17 @@ describe('a handed-over thread report reaching the agent', () => {
     ]);
   });
 
+  it('does not say a report reaches a waiting agent behind its thread’s earlier message', async () => {
+    await askFrom(thread, 'suggestion', 'Split the totals work too.');
+    await reportFrom(thread);
+
+    expect((await listQueue(t.db, lead)).map((item) => item.reachesWaitingAgent === true)).toEqual([
+      false,
+      false,
+    ]);
+    expect(await hand()).toEqual([]);
+  });
+
   it('is offered again, once, when the turn parks on background work anew', async () => {
     const report = await reportFrom(thread);
     let parked = false;

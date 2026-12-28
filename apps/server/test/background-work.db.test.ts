@@ -228,7 +228,11 @@ describe('a Claude chat whose turn ends with background work running', { timeout
     await eventually(async () => (await getChatAsk(t.db, report))?.deliveredAs === 'steer', 20_000);
     expect(await getChatAsk(t.db, report)).toMatchObject({ runId, deliveredAs: 'steer' });
     expect((await listQueue(t.db, conversationId)).map((item) => item.id)).toEqual([wrapUp]);
-    expect(await turnObservations(t.db, runId)).toContainEqual(STEERED_ASK_OBSERVATION);
+    const observed = await eventually(async () => {
+      const seen = await turnObservations(t.db, runId);
+      return seen.length > 0 ? seen : null;
+    }, 20_000);
+    expect(observed).toContainEqual(STEERED_ASK_OBSERVATION);
     const turns = await t.db.query<{ source: string | null }>(
       'SELECT source FROM runs WHERE conversation_id = $1 AND parent_run_id IS NULL',
       [conversationId],
