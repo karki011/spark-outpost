@@ -110,6 +110,7 @@ GET /api/mcp/servers/:id/sign-in
 POST /api/mcp/servers/:id/sign-in
 DELETE /api/mcp/servers/:id/sign-in
 POST /api/mcp/servers/:id/sign-out
+GET /api/setup/mac-control
 GET /api/setup-drafts
 DELETE /api/setup-drafts/:target
 POST /api/calendar/reply

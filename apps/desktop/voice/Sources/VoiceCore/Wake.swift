@@ -34,6 +34,7 @@ protocol SpeakerEmbedding: AnyObject {
 extension WeSpeaker: SpeakerEmbedding {}
 
 final class Wake {
+    private let router: SpokenIntent?
     private let makeSpeaker: (String) -> SpeakerEmbedding?
     private let reply: DispatchQueue
     private let platform: Platform
@@ -89,7 +90,8 @@ final class Wake {
         }
     }
 
-    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit, reply: DispatchQueue = .main, makeSpeaker: @escaping (String) -> SpeakerEmbedding? = { WeSpeaker($0) }) {
+    init(_ platform: Platform, _ clock: @escaping () -> Double, _ emit: @escaping Engine.Emit, reply: DispatchQueue = .main, router: SpokenIntent? = nil, makeSpeaker: @escaping (String) -> SpeakerEmbedding? = { WeSpeaker($0) }) {
+        self.router = router
         self.makeSpeaker = makeSpeaker
         self.reply = reply
         self.platform = platform
@@ -234,11 +236,17 @@ final class Wake {
                 self.emit(c.id, .waking)
             } else {
                 self.followUntil = 0
-                let message = Message.wakeQuestion(String(question.prefix(2000)),
-                    conversation: command == nil && self.conversation,
-                    verifiedAddressed: command != nil && c.speaker != nil, addressed: command != nil,
-                    afterWake: command == nil && afterWake)
-                guard let speaker = c.speaker else { return self.emit(c.id, message) }
+                let conversation = command == nil && self.conversation
+                func release(_ owner: Wake, _ capture: Capture) {
+                    let text = String(question.prefix(2000))
+                    let classify = capture.language.hasPrefix("en") && (command != nil || afterWake)
+                    owner.emit(capture.id, .wakeQuestion(text,
+                        conversation: conversation,
+                        verifiedAddressed: command != nil && capture.speaker != nil, addressed: command != nil,
+                        afterWake: command == nil && afterWake,
+                        suggestion: classify ? owner.router?.predict(text) : nil))
+                }
+                guard let speaker = c.speaker else { return release(self, c) }
                 c.pending += 1
                 speaker.embed(segment.samples, enrollment: false, reply: self.reply, token: c.token) { [weak self, weak c] vector in
                     guard let self, let c, self.current === c else { return }
@@ -248,7 +256,7 @@ final class Wake {
                     guard let vector, !vector.isEmpty, vector.count == c.profile.count, zip(vector, c.profile).reduce(Float.zero, { $0 + $1.0 * $1.1 }) >= 0.55 else {
                         return self.emit(c.id, .voiceRejected)
                     }
-                    self.emit(c.id, message)
+                    release(self, c)
                 }
             }
         }

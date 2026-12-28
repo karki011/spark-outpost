@@ -201,11 +201,27 @@ it('drops stale questions after Island goes away and starts a fresh listener on 
   emit({ event: 'wake_question', id: session(), verifiedAddressed: true, text: 'new' });
   emit({ event: 'wake_question', id: session(), addressed: true, text: 'Open Zoom for me.' });
   emit({ event: 'wake_question', id: session(), afterWake: true, text: 'Open Zoom' });
+  emit({
+    event: 'wake_question',
+    id: session(),
+    addressed: true,
+    text: 'Bring Clock to the front',
+  });
+  emit({
+    event: 'wake_question',
+    id: session(),
+    addressed: true,
+    text: 'Show me that same app again',
+  });
+  emit({ event: 'wake_question', id: session(), text: 'Bring Clock to the front' });
   emit({ event: 'wake_question', id: session(), addressed: true, text: 'Read Zoom' });
   expect(island.filter((e) => e.kind === 'wake')).toEqual([
     { kind: 'wake', handsFree: true, text: 'new' },
     { kind: 'wake', handsFree: true, text: 'Open Zoom for me.', directOpen: true },
     { kind: 'wake', handsFree: true, text: 'Open Zoom', directOpen: true },
+    { kind: 'wake', handsFree: true, text: 'Bring Clock to the front', directOpen: true },
+    { kind: 'wake', handsFree: true, text: 'Show me that same app again', directOpen: true },
+    { kind: 'wake', handsFree: true, text: 'Bring Clock to the front' },
     { kind: 'wake', handsFree: true, text: 'Read Zoom' },
   ]);
   voice.dispose();

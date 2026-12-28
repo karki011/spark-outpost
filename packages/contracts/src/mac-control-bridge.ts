@@ -69,7 +69,12 @@ export const macHostRequestSchema = z.discriminatedUnion('op', [
     expect: macIdentitySchema.optional(),
     did: z.string().max(300),
   }),
-  z.object({ op: z.literal('open'), ...chat, bundleId: z.string().min(1).max(200) }),
+  z.object({
+    op: z.literal('open'),
+    activate: z.boolean().optional(),
+    ...chat,
+    bundleId: z.string().min(1).max(200),
+  }),
   z.object({ op: z.literal('end_run'), ...chat }),
 ]);
 export type MacHostRequest = z.infer<typeof macHostRequestSchema>;

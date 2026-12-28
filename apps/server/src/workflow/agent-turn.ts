@@ -307,10 +307,11 @@ export async function runAgentTurn(
             session?.target ?? null,
           )
         : null;
-    const turnPreamble = assistantTurn
+    const note = assistantTurn
       ? assistantTurn.note
       : turnNotes(options.secondPrompt ? null : input.chatAsk);
 
+    const turnPreamble = note;
     if (input.modelSwitch) {
       await store.recordModelSwitch(lease.runId, input.modelSwitch);
       for (const event of modelSwitchEvents(input.modelSwitch)) await append(event);
@@ -318,6 +319,7 @@ export async function runAgentTurn(
     for await (const output of outputQuiet.tracked(
       guardedRun(guard, provider, {
         prompt: promptWithBrowserCheck(input.prompt, input, deps.browserPane === true),
+        ...(input.pilot && { pilotPrevious: input.pilotPrevious ?? null }),
         attachments: input.attachments,
         history: input.seed ? input.history.slice(input.seed.historyFrom) : input.history,
         settings: input.settings,

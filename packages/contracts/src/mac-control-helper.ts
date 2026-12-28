@@ -143,7 +143,12 @@ export const macHelperRequestSchema = z.discriminatedUnion('op', [
     ref: macRefSchema.optional(),
     direction: macScrollDirectionSchema,
   }),
-  z.object({ id: z.string(), op: z.literal('open'), bundleId: z.string().min(1).max(200) }),
+  z.object({
+    id: z.string(),
+    op: z.literal('open'),
+    activate: z.boolean().optional(),
+    bundleId: z.string().min(1).max(200),
+  }),
 ]);
 export type MacHelperRequest = z.infer<typeof macHelperRequestSchema>;
 export type MacHelperOp = MacHelperRequest['op'];

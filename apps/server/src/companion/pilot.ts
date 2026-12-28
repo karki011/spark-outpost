@@ -1,5 +1,8 @@
 import {
   isGatedProvider,
+  refersToApp,
+  pilotCandidate,
+  conversationalApp,
   pastedSecretKinds,
   type PilotRequest,
   type PilotResponse,
@@ -29,13 +32,37 @@ export async function startPilot(
     throw new AssistantUnavailableError('Try again without any secrets.');
   if (request.followUp && request.jevRouting)
     throw new AssistantUnavailableError('Start Pilot again without Jev for this request.');
+  const named = pilotCandidate(request.content);
+  if (
+    refersToApp(request.content) ||
+    (request.wakeLaunch && (named?.intent !== 'open_app' || request.followUp || request.jevRouting))
+  )
+    throw new AssistantUnavailableError('Please name the app to bring forward.');
   const conversationId = await ensureAssistantChat(deps.db, deps.workspaceId);
   const target = await resolveRunTarget(deps, conversationId);
   if (!isGatedProvider(target.provider)) throw new AssistantUnavailableError(ASK_SPARK_NEEDS_GATED);
   const advisor =
     request.jevRouting && deps.jev ? { ...deps.jev, workspaceId: deps.workspaceId } : null;
   if (advisor) await checkStart(deps.db, deps.workspaceId, conversationId, request, false);
-  const route = await routePilot(advisor, request.content, signal);
+  const routingStart = performance.now();
+  const route =
+    named?.intent === 'open_app'
+      ? ({ intent: 'open_app', source: 'local', app: named.app } as const)
+      : await routePilot(advisor, request.content, signal);
+  const candidate = named ?? conversationalApp(request.content);
+  const routing: NonNullable<PilotResponse['routing']> = {
+    decision:
+      route.intent === 'other'
+        ? request.jevRouting && candidate
+          ? 'fallback'
+          : 'assistant'
+        : route.source,
+    provider:
+      route.intent === 'open_app' || (route.intent === 'read_app' && route.titles)
+        ? null
+        : target.provider,
+    elapsedMs: Math.round(performance.now() - routingStart),
+  };
   signal.throwIfAborted();
   return withTransaction(deps.db, async (client) => {
     await checkStart(client, deps.workspaceId, conversationId, request, true);
@@ -58,10 +85,22 @@ export async function startPilot(
     if (!run.pilot) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
     await client.query(
       "UPDATE runs SET route = COALESCE(route, '{}'::jsonb) || $2::jsonb WHERE id = $1 AND voice_pilot",
-      [run.id, JSON.stringify({ pilotRoute: route, ...ready })],
+      [
+        run.id,
+        JSON.stringify({
+          pilotRoute: route,
+          pilotTrigger: request.wakeLaunch ? 'wake' : request.followUp ? 'follow-up' : 'click',
+          ...ready,
+        }),
+      ],
     );
     signal.throwIfAborted();
-    return { conversationId, runId: run.id, ...(ready && { readyUntil: ready.pilotReadyUntil }) };
+    return {
+      conversationId,
+      runId: run.id,
+      routing,
+      ...(ready && { readyUntil: ready.pilotReadyUntil }),
+    };
   });
 }
 

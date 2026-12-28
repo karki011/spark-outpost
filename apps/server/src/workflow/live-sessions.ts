@@ -44,6 +44,23 @@ export function watchLiveSessions(
     startWaitingCycles,
     async sweep() {
       for (const [, sessions] of watched) {
+        const pilot = sessions.currentPilot?.();
+        if (pilot) {
+          const valid = await db.query(
+            `SELECT 1 FROM runs r
+           JOIN profiles p ON p.assistant_conversation_id=r.conversation_id
+           JOIN provider_connections pc ON pc.workspace_id=p.workspace_id AND pc.provider=r.provider
+           WHERE r.id=$1 AND r.voice_pilot AND p.mac_control AND pc.disconnected_at IS NULL
+             AND r.cancel_requested_at IS NULL AND NOT (r.route ? 'pilotEnded')
+             AND (p.assistant_history_from IS NULL OR r.created_at>=p.assistant_history_from)
+             AND NOT EXISTS (SELECT 1 FROM runs newer WHERE newer.conversation_id=r.conversation_id
+               AND newer.parent_run_id IS NULL AND newer.created_at >= r.created_at
+               AND (NOT newer.voice_pilot OR newer.cancel_requested_at IS NOT NULL
+                 OR newer.route ? 'pilotEnded' OR newer.status IN ('failed','cancelled','outcome_unknown')))`,
+            [pilot],
+          );
+          if (!valid.rowCount) await sessions.discardPilot?.(pilot);
+        }
         for (const conversationId of await closedChats(db, sessions.conversations())) {
           await sessions.close(conversationId);
         }

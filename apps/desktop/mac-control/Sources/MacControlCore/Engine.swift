@@ -24,8 +24,8 @@ public final class Engine<System: SystemSource, Source: AXSource> {
             return .apps(listApps())
         case .lookup(let lookup):
             return .apps(listApps(matching: lookup))
-        case .open(let bundleId):
-            return .pid(try open(bundleId: bundleId))
+        case .open(let bundleId, let activate):
+            return .pid(try open(bundleId: bundleId, activate: activate))
         default:
             guard system.isTrusted() else {
                 throw OpError(.notTrusted, "Accessibility access is not granted")
@@ -78,8 +78,8 @@ public final class Engine<System: SystemSource, Source: AXSource> {
         }
     }
 
-    private func open(bundleId: String) throws -> Int32 {
-        guard let pid = system.open(bundleId: bundleId), pid > 0 else {
+    private func open(bundleId: String, activate: Bool) throws -> Int32 {
+        guard let pid = system.open(bundleId: bundleId, activate: activate), pid > 0 else {
             throw OpError(.notFound, "no app with bundle id \(bundleId)")
         }
         return pid

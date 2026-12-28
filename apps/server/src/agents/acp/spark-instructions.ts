@@ -84,7 +84,7 @@ export function sparkInstructions(
   const lines = [
     HEADER,
     pilot
-      ? 'Handle this single Pilot request directly. Never delegate.'
+      ? 'Handle this single Pilot request directly. Never delegate. If asked only to bring an app forward or get it ready, use the Mac open action once and stop after success without pressing controls, resetting state or editing content.'
       : prefs.chatDelegation === false
         ? SOLO_LINE
         : subagents === null

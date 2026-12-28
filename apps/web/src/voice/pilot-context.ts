@@ -1,7 +1,11 @@
 import { useRef, useEffect } from 'react';
 import type { PilotModel } from './use-pilot.ts';
 import {
+  refersToApp,
+  refersToFirstApp,
   pilotTaskApp,
+  pilotCandidate,
+  conversationalApp,
   PILOT_READY_MS,
   pilotCorrection,
   pilotInstruction,
@@ -12,7 +16,8 @@ interface LastApp {
 }
 
 export function rememberPilot(content: string, now: number): LastApp | null {
-  const app = pilotTaskApp(content);
+  const app =
+    pilotTaskApp(content) ?? pilotCandidate(content)?.app ?? conversationalApp(content)?.app;
   return app ? { app, until: now + PILOT_READY_MS } : null;
 }
 
@@ -25,6 +30,8 @@ export function followUpTranscript(
   const next = pilotCorrection(text) ?? text;
   const resolved = continuePilot(next, recent.current, Date.now());
   if (resolved !== next) return 'Pilot mode, ' + resolved;
+  if (!draft && recent.current && Date.now() < recent.current.until && refersToApp(next))
+    return 'Pilot mode, ' + next;
   if (!draft && pilotInstruction(transcript) === null) recent.current = null;
   return transcript;
 }
@@ -44,26 +51,68 @@ function readInApp(content: string, app: string) {
     : content;
 }
 
-export function useRecentPilot(pilot: PilotModel) {
+interface Launch extends LastApp {
+  first: string;
+}
+export function recordLaunch(prior: Launch | null, app: string, now: number): Launch {
+  return {
+    app,
+    first: prior && now < prior.until && now >= prior.until - PILOT_READY_MS ? prior.first : app,
+    until: now + PILOT_READY_MS,
+  };
+}
+export function repeatLaunch(prior: Launch | null, text: string, now: number) {
+  if (!prior || now >= prior.until || now < prior.until - PILOT_READY_MS || !refersToApp(text))
+    return text;
+  return 'Open ' + (refersToFirstApp(text) ? prior.first : prior.app);
+}
+export function useRecentPilot(pilot: PilotModel, closed: boolean) {
+  const launches = useRef<Launch | null>(null);
+  const pendingFirst = useRef<Launch | null>(null);
+  const recorded = useRef<string | null>(null);
   const recentPilot = useRef<LastApp | null>(null);
+  const clear = () => {
+    recentPilot.current = null;
+    launches.current = null;
+    pendingFirst.current = null;
+  };
+  const failed = pilot.search && (pilot.search.failed || pilot.search.result?.ok === false);
   useEffect(() => {
     if (
-      !pilot.replacing &&
-      !pilot.draft &&
-      (pilot.stopping ||
-        pilot.status === 'cancelled' ||
-        pilot.status === 'failed' ||
-        pilot.status === 'outcome_unknown')
-    )
-      recentPilot.current = null;
-  }, [pilot.replacing, pilot.draft, pilot.stopping, pilot.status]);
+      closed ||
+      pilot.stopping ||
+      failed ||
+      pilot.error ||
+      pilot.status === 'cancelled' ||
+      pilot.status === 'failed' ||
+      pilot.status === 'outcome_unknown'
+    ) {
+      clear();
+      return;
+    }
+    if (pilot.confirmedLaunch && pilot.requestId && recorded.current !== pilot.requestId) {
+      recorded.current = pilot.requestId;
+      launches.current = recordLaunch(pendingFirst.current, pilot.confirmedLaunch, Date.now());
+      recentPilot.current = launches.current;
+    }
+  }, [
+    closed,
+    pilot.stopping,
+    failed,
+    pilot.error,
+    pilot.status,
+    pilot.requestId,
+    pilot.confirmedLaunch,
+  ]);
   return {
-    clear: () => {
-      recentPilot.current = null;
-    },
+    clear,
     prepare: (request: string) => {
       const now = Date.now();
-      const content = continuePilot(request, recentPilot.current, now);
+      const named = repeatLaunch(launches.current, request, now);
+      const content = continuePilot(named, recentPilot.current, now);
+      pendingFirst.current =
+        pilotCandidate(content)?.intent === 'open_app' ? launches.current : null;
+      launches.current = null;
       recentPilot.current = rememberPilot(content, now);
       return content;
     },
@@ -73,9 +122,11 @@ export function useRecentPilot(pilot: PilotModel) {
         const read = readInApp(next, pilot.sessionApp);
         if (read !== next) return 'Pilot mode, ' + read;
       }
-      return recentPilot.current
+      const result = recentPilot.current
         ? followUpTranscript(text, original, recentPilot, draft)
         : original;
+      if (!recentPilot.current) launches.current = null;
+      return result;
     },
   };
 }

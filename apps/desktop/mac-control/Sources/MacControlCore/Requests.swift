@@ -37,7 +37,7 @@ public enum Request: Equatable {
     case press(pid: Int32, ref: String, expect: Identity)
     case key(pid: Int32, ref: String, key: HelperKey, expect: Identity)
     case scroll(pid: Int32, ref: String?, direction: ScrollDirection)
-    case open(bundleId: String)
+    case open(bundleId: String, activate: Bool = false)
 }
 
 public enum ParsedLine: Equatable {
@@ -65,6 +65,7 @@ private struct RawRequest: Decodable {
     let text: String?
     let windowTitle: String?
     let bundleId: String?
+    let activate: Bool?
 }
 
 private struct InvalidRequest: Error {
@@ -117,7 +118,7 @@ private func request(from raw: RawRequest) throws -> Request {
     case "scroll":
         return .scroll(pid: try pid(raw.pid), ref: try optionalRef(raw.ref), direction: try enumValue(raw.direction, "direction"))
     case "open":
-        return .open(bundleId: try bundleId(raw.bundleId))
+        return .open(bundleId: try bundleId(raw.bundleId), activate: raw.activate ?? false)
     default:
         throw InvalidRequest(message: "unknown op")
     }

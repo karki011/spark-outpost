@@ -10,18 +10,18 @@ Jev is an optional advisor from TypeSafe. It answers short questions outside you
 
 ## What Jev decides
 
-| Job              | With Jev                                      | Without Jev                         |
-| ---------------- | --------------------------------------------- | ----------------------------------- |
-| **The Map**      | Labels each area.                             | Rules label the areas.              |
-| **PR feedback**  | Sorts pull request comments.                  | Keyword rules sort them.            |
-| **Spark Island** | Picks what a chat's short update says.        | Rules write the update.             |
-| **Pilot**        | Recognises more ways to open or read one app. | Local rules handle simple requests. |
+| Job              | With Jev                                    | Without Jev                         |
+| ---------------- | ------------------------------------------- | ----------------------------------- |
+| **The Map**      | Labels each area.                           | Rules label the areas.              |
+| **PR feedback**  | Sorts pull request comments.                | Keyword rules sort them.            |
+| **Spark Island** | Picks what a chat's short update says.      | Rules write the update.             |
+| **Pilot**        | Recognises conversational single-app reads. | Local rules handle simple requests. |
 
 After connecting Jev, turn on **Settings → Assistant → Voice → Route Pilot requests with Jev** to use it. This is off by default.
 
-Spark routes direct commands like “Open Calculator” locally. For conversational phrases like “Bring Calculator to the front,” **Start Pilot** can ask Jev to classify the command with the app name replaced. Jev receives no audio.
+Spark handles recognised launches like “Bring Calculator to the front” locally. For questions like “What does Calculator show?”, **Start Pilot** can ask Jev to classify the command with the app name replaced. Jev receives no audio.
 
-If Jev is unavailable or takes longer than 350 ms, Spark uses local rules. Other requests continue through your usual Pilot provider. You still approve app access locally.
+If Jev is unavailable, unsure or takes longer than 350 ms, Spark sends the original task to your selected Pilot provider. You still approve app access locally.
 
 Jev never answers a chat, edits files, runs code, answers an approval card, loosens a mode, picks a model or checks a change. To add it, see [Connect Jev](providers-and-models.md#connect-jev).
 

@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import {
+  isWindowClose,
   directAppCommand,
   directExport,
   parsePilotSearch,
@@ -30,13 +31,16 @@ export function createLocalPilotSearch(
     (query, index, signal) => selectVideo(path, query, index, signal),
     (browser, signal) => inspectTab(path, browser, signal),
     async (command, signal, confirm) => {
-      const action = command.startsWith('window:') ? command : command.split(':')[0];
+      const action = command.startsWith('window:')
+        ? command.split(':', 2).join(':')
+        : command.split(':')[0];
       const tag = 'pilot ' + crypto.randomUUID() + ' ' + action;
       log(tag + ' requested');
       let status = 'failed';
       try {
         const result = await runQuickCommand(path, pids, command, signal, confirm);
-        if (result) status = /:(pending|unconfirmed)$/.test(result) ? 'unconfirmed' : 'completed';
+        if (result && result !== 'window:mismatch')
+          status = /:(pending|unconfirmed)$/.test(result) ? 'unconfirmed' : 'completed';
         return result;
       } finally {
         log(tag + ' ' + (signal.aborted ? 'cancelled' : status));
@@ -80,6 +84,7 @@ export function createPilotSearch(
     confirm: () => Promise<boolean>,
   ) => Promise<string | null>,
 ) {
+  let proposed: { text: string; command: string } | null = null;
   let quick: string | null = null;
   let closing: string | null = null;
   let pending: PilotSearch | null = null;
@@ -92,6 +97,7 @@ export function createPilotSearch(
 
     closing = null;
     quick = null;
+    proposed = null;
     position = null;
     clearTimeout(timer);
     pending = null;
@@ -125,6 +131,23 @@ export function createPilotSearch(
         clear();
       return;
     }
+    if (
+      content === null &&
+      !confirming &&
+      executeQuick &&
+      (event.suggestion === 'browser' || event.suggestion === 'slack')
+    ) {
+      clear();
+      proposed = {
+        text: event.text.trim(),
+        command:
+          event.suggestion === 'browser'
+            ? 'open:default-browser'
+            : 'open:com.tinyspeck.slackmacgap',
+      };
+      timer = setTimeout(clear, 30000);
+      return;
+    }
     if (event.kind === 'wake' && content === null) {
       if (!pending) clear();
       return;
@@ -133,7 +156,7 @@ export function createPilotSearch(
     clear(!!ordinal);
     closing = content && inspect ? pilotCloseTab(content) : null;
     quick = content && executeQuick ? quickCommand(content) : null;
-    if (!authorized && quick === 'window:close') return clear();
+    if (!authorized && isWindowClose(quick)) return clear();
     if (closing || quick) {
       timer = setTimeout(clear, 5000);
       return;
@@ -150,7 +173,12 @@ export function createPilotSearch(
   }
   async function run(content: unknown, ready: () => boolean) {
     if (content === null) clear();
-    if (!quick && typeof content === 'string' && quickCommand(content) === 'window:close')
+    const proposal = proposed && proposed.text === content ? proposed.command : null;
+    if (proposal) {
+      proposed = null;
+      quick = proposal;
+    }
+    if (!quick && typeof content === 'string' && isWindowClose(quickCommand(content)))
       return {
         ok: false,
         message: 'Use push-to-talk or say the wake name with Voice ID to close this window.',
@@ -159,7 +187,8 @@ export function createPilotSearch(
       quick &&
       executeQuick &&
       typeof content === 'string' &&
-      (directAppCommand(content) ?? directExport(content) ?? quickCommand(content)) === quick
+      (proposal ?? directAppCommand(content) ?? directExport(content) ?? quickCommand(content)) ===
+        quick
     ) {
       clearTimeout(timer);
       const command = quick;
@@ -184,6 +213,11 @@ export function createPilotSearch(
         if (!(await confirm())) return failed;
         const message = await executeQuick(command, signal, confirm);
         if (!message || signal.aborted) return failed;
+        if (message === 'window:mismatch')
+          return {
+            ok: false,
+            message: 'Bring the requested app to the front and try again. No window was closed.',
+          };
         if (message === 'open:pending' || message === 'export:pending')
           return {
             ok: false,
@@ -192,7 +226,7 @@ export function createPilotSearch(
                 ? 'Launch requested. Check the app before trying again.'
                 : 'Terminal may still be starting. Check the variable there before trying again.',
           };
-        if (command === 'window:close' && message === 'window:unconfirmed')
+        if (isWindowClose(command) && message === 'window:unconfirmed')
           return {
             ok: false,
             message: 'I couldn’t verify the window closed. Check the app for a prompt.',

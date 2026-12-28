@@ -1,3 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
+import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { providerName } from '@spark-outpost/contracts';
+import { SettingRow } from './SettingRow.tsx';
 import { useCompanionStatus } from '../desktop/use-companion-status.ts';
 import { RowHelp } from './RowHelp.tsx';
 import { useId, useRef, useState } from 'react';
@@ -59,6 +63,7 @@ const VOICE_ROWS = [
   'Hands-free questions',
   'Longer follow-ups',
   'Ask during meetings',
+  'Pilot provider',
   JEV_LABEL,
   'Speak answers',
   'Reply voice',
@@ -236,6 +241,31 @@ function Setup({ status }: { status: VoiceStatus }) {
   );
 }
 
+function PilotProvider({ jev }: { jev: boolean }) {
+  const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
+  const target = assistant.data?.runsOn;
+  const label = target
+    ? [providerName(target.provider), target.modelLabel ?? target.model].filter(Boolean).join(' · ')
+    : assistant.isPending
+      ? 'Checking…'
+      : assistant.isError
+        ? 'Unavailable'
+        : 'Choose a provider';
+  return (
+    <SettingRow
+      label="Pilot provider"
+      hintId={useId()}
+      inline
+      hint={
+        (jev ? 'Jev routes supported requests. Other tasks use this provider. ' : '') +
+        'Change it in Spark assistant → Advanced assistant settings.'
+      }
+    >
+      <span>{label}</span>
+    </SettingRow>
+  );
+}
+
 export function VoiceSection({ jev }: { jev: boolean }) {
   const island = useCompanionStatus();
   const [status, setStatus] = useSpeechStatusState();
@@ -373,6 +403,7 @@ export function VoiceSection({ jev }: { jev: boolean }) {
           />
         </>
       )}
+      {on && <PilotProvider jev={jev && !!status.settings.jevRouting} />}
       {on && jev && (
         <VoiceSwitch
           label={JEV_LABEL}

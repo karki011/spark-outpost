@@ -41,10 +41,16 @@ struct RealSystemSource: SystemSource {
         return !app.isTerminated
     }
 
-    func open(bundleId: String) -> Int32? {
+    func open(bundleId: String, activate: Bool) -> Int32? {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return nil }
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
+        if activate {
+            guard verified(url, bundleId),
+                  NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).allSatisfy({
+                      verified(url, bundleId, running: $0)
+                  }) else { return nil }
+        }
+        configuration.activates = activate
         let finished = DispatchSemaphore(value: 0)
         let launched = LaunchedPid()
         NSWorkspace.shared.openApplication(at: url, configuration: configuration) { app, _ in
@@ -52,7 +58,15 @@ struct RealSystemSource: SystemSource {
             finished.signal()
         }
         guard finished.wait(timeout: .now() + Self.openTimeout) == .success else { return nil }
-        return launched.get()
+        guard activate else { return launched.get() }
+        guard let pid = launched.get() else { return nil }
+        let deadline = ProcessInfo.processInfo.systemUptime + 2
+        repeat {
+            if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier == pid,
+               verified(url, bundleId, running: front) { return pid }
+            Thread.sleep(forTimeInterval: 0.04)
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        return nil
     }
 
     func postKey(_ key: KeyCode, toPid pid: Int32) {

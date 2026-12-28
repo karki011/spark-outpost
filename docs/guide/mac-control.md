@@ -22,13 +22,13 @@ Using your Mac pauses control until **Resume** or your next message. Locking blo
 
 ## Use Pilot
 
-“Hey Spark, open Zoom” launches directly. Pause after “Hey Spark” and speak within eight seconds while Scout pulses. Without optional Voice ID, nearby voices can launch apps.
+Try “Hey Spark, open my default browser.” Pause after “Hey Spark” and speak within eight seconds while Scout pulses. Without optional Voice ID, nearby voices can launch apps.
 
 Other [Pilot](pilot.md) shortcuts require [push-to-talk](voice.md) or addressed Voice ID.
 
 - “Export demo color equals blue” starts Terminal with `DEMO_COLOR=blue`. Use non-secret values.
 - “Center this window.”
-- “Close this window” closes all its tabs. “Close this tab” preserves the last tab. Handle save prompts yourself.
+- “Close Slack” checks Slack is frontmost. “Close this window” can close all tabs. Handle save prompts yourself.
 
 Say “Read my TextEdit window.” Choose **Start Pilot**. Approve each app. Presses ask again except supported Clock tabs and Preview zoom. Check the editor before **Type draft**. Drafts may autosave.
 

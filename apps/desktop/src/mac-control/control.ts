@@ -342,7 +342,10 @@ export function createMacControl(options: MacControlOptions): MacControl {
     if (byId) throw opError('refused', macRefusalLine(byId, request.bundleId));
     const run = runKey(request);
     await guard(run, signal);
-    const { pid } = await helper.call({ op: 'open', bundleId: request.bundleId }, signal);
+    const { pid } = await helper.call(
+      { op: 'open', bundleId: request.bundleId, ...(request.activate && { activate: true }) },
+      signal,
+    );
     const app = await allowedApp(pid, signal);
     acted(request, app, `Opened ${app.name}`);
     return { app };

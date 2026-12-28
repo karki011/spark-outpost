@@ -9,6 +9,7 @@ import {
   AGENT_DEFAULT_MODEL,
 } from '@spark-outpost/contracts';
 import { validatedPilotRoute, type PilotRoute } from '../companion/pilot-routing.ts';
+import { pilotContinuity } from '../companion/pilot-continuity.ts';
 import { runHistory } from './run-history.ts';
 import { usableDefault } from '../model-cards/cards.ts';
 import { modelLifecycle, storedModelFacts } from '../model-cards/model-facts.ts';
@@ -52,6 +53,7 @@ export interface RunInput {
   chatWorktree?: boolean;
   assistant?: boolean;
   pilot?: boolean;
+  pilotPrevious?: string | null;
   pilotRoute?: PilotRoute | undefined;
   seed?: ChatSeed | null;
   continuesRunId?: string | null;
@@ -241,7 +243,16 @@ export async function loadRunInput(
     : undefined;
   if (row.voice_pilot && row.pilot_route != null && !pilotRoute)
     throw new Error('Invalid Pilot route.');
+  const continuity =
+    row.voice_pilot &&
+    pilotRoute?.intent !== 'open_app' &&
+    !(pilotRoute?.intent === 'read_app' && pilotRoute.titles)
+      ? await pilotContinuity(db, runId)
+      : null;
   const input: RunInput = {
+    ...(continuity && {
+      pilotPrevious: continuity.previous,
+    }),
     identity: { runId, threadId: row.conversation_id },
     workspaceId: row.workspace_id,
     prompt: row.content,
@@ -275,7 +286,7 @@ export async function loadRunInput(
     userTitle: row.title_source === 'user' ? row.chat_title : null,
     assistant: row.assistant || row.voice_pilot,
     pilot: row.voice_pilot,
-    ...(pilotRoute ? { pilotRoute } : {}),
+    ...(pilotRoute && { pilotRoute }),
     previousMessageId: turns.previousMessageId,
     startAs: row.start_as,
     chatWorktree: row.in_chat_worktree,

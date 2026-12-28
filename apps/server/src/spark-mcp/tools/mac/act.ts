@@ -201,23 +201,37 @@ async function clearAimed(
   return clearMacAct(context, app, aimed.did);
 }
 
-async function open(context: SparkToolContext, session: MacSession, app: MacApp) {
+async function open(context: SparkToolContext, session: MacSession, app: MacApp, direct = false) {
   const bundleId = app.bundleId ?? app.name;
-  const direct = context.scope.pilotRoute?.intent === 'open_app';
+  const launch: MacClearance = { cleared: true, decision: 'mode' };
   if (direct) await pilotStep(context);
-  const first = await clearMacApp(context, app, `Open ${app.name}`);
+  const first = direct ? launch : await clearMacApp(context, app, `Open ${app.name}`);
   if (!first.cleared)
     return notCleared(context, TOOL, 'open', app, first.decision, first.approvalId);
   const did = macActLine({ action: 'open', app: app.name });
-  const mode = await clearMacAct(context, app, did);
+  const mode = direct ? launch : await clearMacAct(context, app, did);
   if (!mode.cleared) return notCleared(context, TOOL, 'open', app, mode.decision, mode.approvalId);
   if (!direct) await pilotStep(context);
   const opened = await host(
     session.host.request(
-      { op: 'open', chatId: session.chatId, runId: session.runId, bundleId },
+      {
+        op: 'open',
+        chatId: session.chatId,
+        runId: session.runId,
+        bundleId,
+        ...(context.scope.pilot && { activate: true }),
+      },
       context.signal,
     ),
   );
+  if (direct) {
+    if (opened.app.bundleId?.toLowerCase() !== bundleId.toLowerCase())
+      throw new MacToolError('refused', 'Pilot could not verify the opened app.');
+    await context.deps.db.query(
+      "UPDATE runs SET route=jsonb_set(route,'{pilotOpened}',to_jsonb($2::text)) WHERE id=$1 AND voice_pilot AND pilot_steps=1 AND cancel_requested_at IS NULL",
+      [context.scope.runId, bundleId],
+    );
+  }
   auditMac(context, {
     tool: TOOL,
     action: 'open',
@@ -247,7 +261,7 @@ export async function openPilotApp(context: SparkToolContext): Promise<string> {
     refuseApp(context, TOOL, 'open', app);
     if (app.bundleId?.toLowerCase() !== bundleId.toLowerCase())
       throw new MacToolError('refused', 'Pilot could not verify the requested app.');
-    const result = await open(context, session, { ...app, name: route.app });
+    const result = await open(context, session, { ...app, name: route.app }, true);
     return result.outcome === 'done' ? `Opened ${route.app}.` : `Pilot did not open ${route.app}.`;
   });
 }

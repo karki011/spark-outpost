@@ -19,6 +19,11 @@ it.each([
   ['resume Apple Music', 'music:resume'],
   ['next song', 'music:next'],
   ['play the previous track', 'music:previous'],
+  ['Close Slack for me.', 'window:close:com.tinyspeck.slackmacgap'],
+  ['Can you please close the Zoom window?', 'window:close:us.zoom.xos'],
+  ['Close Chrome', 'window:close:com.google.Chrome'],
+  ['Close Text Edit', 'window:close:com.apple.TextEdit'],
+  ['Close Linear', 'window:close:name:linear'],
   ['close this window', 'window:close'],
   ['Could you please close the focused window?', 'window:close'],
   ['hide this app', 'window:hide'],
@@ -45,6 +50,11 @@ it.each([
   'volume 3.5%',
   'pause music\nplay music',
   'mute my Mac and open Finder',
+  'close Slack and Zoom',
+  'close this tab',
+  'close my Slack tab',
+  'close the other app',
+  'do not close Slack',
   'close all windows',
   'do not close this window',
   'close this window and quit',
@@ -141,6 +151,30 @@ const app = {
 };
 
 it.each([
+  ['window:close:com.apple.TextEdit', app, true, true],
+  ['window:close:com.tinyspeck.slackmacgap', app, true, false],
+  ['window:close:name:textedit', app, true, true],
+  [
+    'window:close:com.tinyspeck.slackmacgap',
+    {
+      ...app,
+      bundleId: 'com.tinyspeck.slackmacgap',
+      signature: { valid: true, apple: false, teamId: 'fake' },
+    },
+    true,
+    false,
+  ],
+  [
+    'window:close:com.tinyspeck.slackmacgap',
+    {
+      ...app,
+      name: 'Slack',
+      bundleId: 'com.tinyspeck.slackmacgap',
+      signature: { valid: true, apple: false, teamId: 'BQR82RBBHL' },
+    },
+    true,
+    true,
+  ],
   ['window:close', app, true, true],
   ['window:close', app, false, false],
   ['window:close', { ...app, pid: 3 }, true, false],
@@ -193,8 +227,10 @@ it.each([
       new AbortController().signal,
       async () => allowed,
     );
-    expect(written).toEqual(success ? [command, 'confirm'] : [command]);
-    expect(result).toBe(success ? 'Done' : null);
+    const native = command.startsWith('window:close:') ? 'window:close' : command;
+    expect(written).toEqual(success ? [native, 'confirm'] : [native]);
+    const mismatch = command === 'window:close:com.tinyspeck.slackmacgap' && target === app;
+    expect(result).toBe(mismatch ? 'window:mismatch' : success ? 'Done' : null);
     expect(kill).toHaveBeenCalledOnce();
   },
 );
@@ -252,6 +288,24 @@ it('restricts simple exports to addressed Voice ID or deliberate dictation', asy
   expect(action.mock.calls).toEqual([['export:DEMO_COLOR=blue']]);
 });
 
+it('binds a named close to the verified utterance and consumes it once', async () => {
+  const { pilot, action } = fixture();
+  pilot.observe({ ...wake, text: 'Close Slack', verifiedAddressed: true });
+  await pilot.run('Close Zoom', ready);
+  await pilot.run('Close this window', ready);
+  await pilot.run('Close Slack', ready);
+  await pilot.run('Close Slack', ready);
+  expect(action.mock.calls).toEqual([['window:close:com.tinyspeck.slackmacgap']]);
+});
+it.each(['Open browser', 'Open my default browser', 'Can you bring up the web browser for me?'])(
+  'launches the Mac default browser for %s',
+  async (text) => {
+    const { pilot, action } = fixture();
+    pilot.observe({ ...wake, text, directOpen: true });
+    await pilot.run(text, ready);
+    expect(action.mock.calls).toEqual([['open:default-browser']]);
+  },
+);
 it('closes once per spoken command and never from a meeting or conversation', async () => {
   const { pilot, action } = fixture();
   const text = 'Close this window.';
@@ -295,7 +349,7 @@ it('does not report success or retry if closing leaves a native prompt', async (
   expect(execute).toHaveBeenCalledOnce();
   pilot.clear();
 });
-it.each(['Open Calculator', 'Close this window'])(
+it.each(['Open Calculator', 'Close this window', 'Close Slack'])(
   'ignores unverified wake for %s',
   async (text) => {
     const { pilot, action } = fixture();
@@ -352,4 +406,39 @@ it('opens Zoom once for an addressed launch but never from a follow-up', async (
   await pilot.run('Open Zoom', ready);
   await pilot.run('Open Zoom', ready);
   expect(action.mock.calls).toEqual([['open:us.zoom.xos']]);
+});
+
+it('binds an inferred launch to its original transcript and consumes it only once', async () => {
+  const { pilot, action } = fixture();
+  const text = 'Get me online';
+  pilot.observe({ ...wake, text, suggestion: 'browser' });
+  expect(action).not.toHaveBeenCalled();
+  expect((await pilot.run('Open Slack', ready)).ok).toBe(false);
+  expect((await pilot.run(text, ready)).ok).toBe(true);
+  expect((await pilot.run(text, ready)).ok).toBe(false);
+  expect(action.mock.calls).toEqual([['open:default-browser']]);
+  pilot.clear();
+});
+
+it('drops inferred launches on cancellation, conversation, permission failure and timeout', async () => {
+  vi.useFakeTimers();
+  try {
+    const { pilot, action, allowed } = fixture();
+    const event = { ...wake, text: 'Bring up my work messages', suggestion: 'slack' as const };
+    pilot.observe(event);
+    pilot.observe({ kind: 'wakeStop' });
+    await pilot.run(event.text, ready);
+    pilot.observe({ ...event, conversation: true });
+    await pilot.run(event.text, ready);
+    pilot.observe(event);
+    await vi.advanceTimersByTimeAsync(31000);
+    await pilot.run(event.text, ready);
+    pilot.observe(event);
+    allowed.mockResolvedValue(false);
+    await pilot.run(event.text, ready);
+    expect(action).not.toHaveBeenCalled();
+    pilot.clear();
+  } finally {
+    vi.useRealTimers();
+  }
 });
