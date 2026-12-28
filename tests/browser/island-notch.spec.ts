@@ -111,7 +111,7 @@ for (const size of SIZES) {
     await pointAtScout(page);
     const line = island(page).locator('.isl-hover');
     await expect(line).toContainText(LONG);
-    await expect(line.getByRole('button', { name: 'Allow' })).toBeVisible();
+    await expect(line.getByRole('button', { name: 'Allow', exact: true })).toBeVisible();
     expect(await underNotch(page)).toEqual([]);
 
     await openHomeFromScout(page);

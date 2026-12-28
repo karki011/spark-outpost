@@ -98,6 +98,31 @@ describe('approvalRequestFrom', () => {
     expect(request(undefined)).not.toHaveProperty('agentReason');
   });
 
+  it.each(['description', 'justification'])(
+    'keeps the shell %s question for display only',
+    (key) => {
+      const command = 'node check.js';
+      const question = 'Can I run the compatibility check?';
+      const params = {
+        sessionId: 's',
+        toolCall: {
+          toolCallId: 'a',
+          title: command,
+          kind: 'execute' as const,
+          rawInput: { command, [key]: question },
+        },
+        options,
+      };
+      const request = approvalRequestFrom(params, context);
+      expect(request).toMatchObject({ title: command, command, promptTitle: question });
+      expect(request.agentReason).toBeUndefined();
+      expect(
+        approvalRequestFrom({ ...params, _meta: { sparkPermissionTitle: 'Review?' } }, context)
+          .promptTitle,
+      ).toBe('Review?');
+    },
+  );
+
   it('names the MCP server behind a tool call', () => {
     const claude = approvalRequestFrom(
       {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { type Approval, type ApprovalOption, type ApprovalScope } from '@spark-outpost/contracts';
+import { cardTitle, titleText } from '../chat/approvals/approval-title.ts';
+import { clipText, commandSummary, hideSecrets } from '../chat/status/status-text.ts';
 import { projectAllowOption } from '../chat/approvals/approval-outcome.ts';
 import {
   asksQuestions,
@@ -9,6 +11,7 @@ import {
 } from '../chat/checkpoints/checkpoint-model.ts';
 import { useAutoContinue } from '../chat/checkpoints/use-auto-continue.ts';
 import { attentionLine } from '../conversations/row-state.ts';
+import { ChevronIcon, WarnIcon } from '../ui/icons.tsx';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 import { askedPrompt, pickDecision, questionPicks, type QuestionPick } from './asked-question.ts';
 import { approvalHunk, baseName } from './island-diff.ts';
@@ -36,11 +39,31 @@ function shortCwd(cwd: string | null): string | null {
   return cwd.replace(/^\/Users\/[^/]+/, '~');
 }
 
+function commandQuestion(approval: Approval) {
+  if (approval.kind !== 'execute' || !approval.payload.command) return null;
+  const title = cardTitle(approval);
+  if (!title.code) return titleText(title);
+  const candidates = [approval.payload.agentReason, approval.title];
+  const question = candidates
+    .map((text) => text?.trim())
+    .find(
+      (text) =>
+        text &&
+        text.length <= 115 &&
+        text.endsWith('?') &&
+        !text.includes('\n') &&
+        !approval.payload.command?.includes(text),
+    );
+  return question ? hideSecrets(question) : null;
+}
+
 export function cardHeading(card: Card, who: string): string {
   const approval = card.approval;
   if (card.kind === 'force') return `${who} wants to force-push`;
   if (!approval) return attentionLine(card.chat.attention);
-  if (approval.kind === 'execute') return `${who} wants to run a command`;
+  if (approval.kind === 'execute') {
+    return commandQuestion(approval) ?? `Allow ${who} to run this command?`;
+  }
   if (approval.kind === 'edit') {
     return approval.payload.paths.length > 1
       ? `${who} wants to change files`
@@ -55,17 +78,71 @@ export function cardHeading(card: Card, who: string): string {
   return `${who} wants to ${approval.title}`;
 }
 
+function CommandPreview({ approval, command }: { approval: Approval; command: string }) {
+  const { payload, title } = approval;
+  const cwd = shortCwd(payload.cwd);
+  const long = command.length > 100 || command.includes('\n') || (cwd?.length ?? 0) > 80;
+  const [expanded, setExpanded] = useState(false);
+  const detail =
+    payload.agentReason?.trim() ||
+    (title.length <= 140 &&
+    !title.includes('\n') &&
+    !command.includes(title) &&
+    !/^(?:bash|shell|execute|run(?: a)? command)$/i.test(title)
+      ? title.trim()
+      : '');
+  const question = commandQuestion(approval);
+  const info = detail === 'This command requires approval' ? '' : hideSecrets(detail);
+  const reason = approval.reason?.trim() || payload.asksBecause?.trim();
+  const lines = [...new Set([reason, info])].filter((line) => line && line !== question);
+  const summary = commandSummary(command, 54) || clipText(hideSecrets(command), 54);
+  return (
+    <div className="isl-command">
+      {lines.length > 0 && (
+        <div
+          className="isl-command-context"
+          role="region"
+          aria-label="Permission details"
+          tabIndex={0}
+        >
+          {lines.map((line) => (
+            <div key={line} className={line === reason ? 'isl-command-warning' : undefined}>
+              {line === reason && <WarnIcon />}
+              {line}
+            </div>
+          ))}
+        </div>
+      )}
+      {long && (
+        <button
+          type="button"
+          className="isl-command-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Hide command' : 'Show full command'}
+          <ChevronIcon />
+          {!expanded && <code>{summary}</code>}
+        </button>
+      )}
+      {(!long || expanded) && (
+        <div
+          className="isl-code"
+          role="region"
+          aria-label="Command"
+          tabIndex={long ? 0 : undefined}
+        >
+          {cwd && <span className="dim">{cwd} $ </span>}
+          {command}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Target({ approval }: { approval: Approval }) {
   const command = approval.payload.command;
-  const cwd = shortCwd(approval.payload.cwd);
-  if (command) {
-    return (
-      <div className="isl-code">
-        {cwd && <span className="dim">{cwd} $ </span>}
-        {command}
-      </div>
-    );
-  }
+  if (command) return <CommandPreview key={approval.id} approval={approval} command={command} />;
   if (approval.payload.paths.length > 0) {
     const hunk = approvalHunk(approval);
     return (
@@ -278,13 +355,14 @@ export function CardView({
     <div
       ref={cardRef}
       className="isl-card isl-kcard"
+      data-permission={card.kind === 'approval' || undefined}
       data-wash={card.kind === 'force' ? 'danger' : card.kind === 'question' ? 'accent' : 'warn'}
       data-keys={
         card.kind === 'force' ? 'N deny' : card.kind === 'approval' ? 'Y allow · N deny' : undefined
       }
       tabIndex={0}
       role="group"
-      aria-label={`${title}${approval?.payload.command ? `: ${approval.payload.command}` : ''}. ${card.kind === 'approval' || card.kind === 'force' ? keys : ''}`}
+      aria-label={`${title}${approval?.payload.command ? `: ${commandSummary(approval.payload.command)}` : ''}. ${card.kind === 'approval' || card.kind === 'force' ? keys : ''}`}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => {
         if (!(event.target as HTMLElement).closest('button'))
@@ -292,7 +370,9 @@ export function CardView({
       }}
     >
       <Who name={agent.name} role={agent.role} provider={agent.provider} title={card.chat.title} />
-      <div className="isl-ttl">{title}</div>
+      <div className="isl-ttl" data-command={approval?.payload.command ? true : undefined}>
+        {title}
+      </div>
       {card.loading && (
         <div className="isl-skl" aria-hidden="true">
           <i />
@@ -309,8 +389,9 @@ export function CardView({
         </p>
       )}
       {approval &&
+        (!approval.payload.command || card.kind === 'open') &&
         (approval.reason ?? approval.payload.asksBecause) &&
-        card.kind === 'approval' && (
+        (card.kind === 'approval' || card.kind === 'open') && (
           <p className="isl-hint">{approval.reason ?? approval.payload.asksBecause}.</p>
         )}
       {card.kind === 'question' && approval && isCheckpoint(approval) && (

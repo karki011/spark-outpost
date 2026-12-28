@@ -165,7 +165,18 @@ export function approvalRequestFrom(
   const options = approvalOptions(params.options);
   const mcpServer = mcpServerOf(params, title);
   const agentReason = agentReasonOf(params);
-  const promptTitle = objectFields(params._meta).sparkPermissionTitle;
+  const prompt = objectFields(params._meta).sparkPermissionTitle;
+  const purpose = rawInput.justification ?? rawInput.description;
+  const promptTitle =
+    typeof prompt === 'string' && prompt.trim()
+      ? prompt
+      : kind === 'execute' &&
+          typeof purpose === 'string' &&
+          purpose.trim().endsWith('?') &&
+          purpose.length <= 115 &&
+          !purpose.includes('\n')
+        ? purpose.trim()
+        : null;
   const sentCommand = kind === 'execute' ? sentCommandOf(rawInput) : null;
   return gateRequest({
     toolCallId: toolCall.toolCallId,

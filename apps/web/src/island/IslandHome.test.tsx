@@ -157,12 +157,23 @@ async function flush() {
 }
 
 describe('the island home', () => {
+  it('keeps specific permission warnings ahead of the agent question', () => {
+    const payload = {
+      ...approval().payload,
+      agentReason: 'Can I try again?',
+      gitControl: ['.git/config'],
+    };
+    expect(cardHeading(card('approval', { approval: approval({ payload }) }), 'Claude')).toBe(
+      'Change git hooks or config?',
+    );
+  });
+
   it('shows one big card for the request, with the meeting riding along and working tiles', async () => {
     const bundle = home();
     const cal = calendar();
     const onOpenChat = show(bundle, cal);
     const focus = screen.getByRole('article', { name: 'orders-web-app needs you' });
-    expect(focus.textContent).toContain('wants to run a command');
+    expect(focus.textContent).toContain('to run this command?');
     expect(focus.textContent).toContain('gh workflow run cd-staging.yml');
     expect(screen.getByRole('region', { name: 'Next meeting' }).textContent).toContain(
       'Standup in 8 min',
@@ -250,6 +261,15 @@ describe('the island home', () => {
     expect(screen.getByRole('list', { name: 'Meetings left today' }).textContent).toContain(
       'Standup',
     );
+  });
+
+  it('keeps the policy reason on a command that requires opening the chat', () => {
+    const payload = { ...approval().payload, gitControl: ['.git/config'] };
+    const reason = 'Git runs these hooks outside Spark.';
+    const review = card('open', { approval: approval({ payload, reason }) });
+    show(home({ cards: [review] }), calendar());
+    expect(screen.getByText(reason)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Allow/ })).toBeNull();
   });
 
   it('heads a Spark action card with its own title', () => {

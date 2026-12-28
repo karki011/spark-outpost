@@ -325,7 +325,7 @@ for (const { name, sparkFocused } of [
     await page.waitForTimeout(1200);
     await expect(island(page)).toHaveAttribute('data-view', 'peek');
     await pointAtScout(page);
-    await expect(hoverLine(page).getByRole('button', { name: 'Allow' })).toBeVisible();
+    await expect(hoverLine(page).getByRole('button', { name: 'Allow', exact: true })).toBeVisible();
     await expect(island(page)).toHaveAttribute('data-view', 'now');
     await hoverLine(page)
       .getByRole('button', { name: /^Deploy the site/ })
@@ -393,7 +393,7 @@ test('hovering Scout shows the top request, Allow answers in place without takin
   await expect(needYou(page)).toBeVisible();
   await expect(island(page)).toHaveAttribute('data-view', 'peek');
   await pointAtScout(page);
-  const allow = hoverLine(page).getByRole('button', { name: 'Allow' });
+  const allow = hoverLine(page).getByRole('button', { name: 'Allow', exact: true });
   await expect(allow).toBeVisible();
   await expect(hoverLine(page)).toContainText('Deploy the site');
   await expectClean(page, 'pending chat on hover');

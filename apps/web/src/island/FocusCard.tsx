@@ -137,12 +137,13 @@ export function FocusCard(props: FocusCardProps) {
     : approval
       ? cardHeading(card, agent)
       : cardLine(card).text;
-  const reason = approval?.reason?.trim() || null;
+  const reason = approval?.reason?.trim() || approval?.payload.asksBecause?.trim() || null;
   return (
     <article
       ref={own}
       className="isl-focus"
       data-kind={card.kind}
+      data-permission={card.kind === 'approval' || undefined}
       data-seen={props.seen || undefined}
       aria-label={`${card.chat.title} needs you`}
     >
@@ -166,7 +167,9 @@ export function FocusCard(props: FocusCardProps) {
         ) : (
           approval && !question && card.kind !== 'open' && <Target approval={approval} />
         )}
-        {reason && !question && <p className="isl-focus-why">{reason}</p>}
+        {reason &&
+          (!approval?.payload.command || card.kind === 'open' || card.loading) &&
+          !question && <p className="isl-focus-why">{reason}</p>}
         {question && (
           <div className="isl-focus-choices">
             <QuestionChoices
@@ -182,21 +185,21 @@ export function FocusCard(props: FocusCardProps) {
             <>
               <button
                 type="button"
-                className="isl-btn big primary"
-                data-arming={!armed || undefined}
-                disabled={!ready || !allow}
-                onClick={() => send(allow)}
-              >
-                Allow {keys && <Kbd>Y</Kbd>}
-              </button>
-              <button
-                type="button"
                 className="isl-btn big deny"
                 data-arming={!armed || undefined}
                 disabled={!ready || !deny}
                 onClick={() => send(deny)}
               >
                 Deny {keys && <Kbd>N</Kbd>}
+              </button>
+              <button
+                type="button"
+                className="isl-btn big primary"
+                data-arming={!armed || undefined}
+                disabled={!ready || !allow}
+                onClick={() => send(allow)}
+              >
+                Allow once {keys && <Kbd>Y</Kbd>}
               </button>
             </>
           )}

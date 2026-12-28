@@ -6,7 +6,7 @@ order: 910
 summary: Set up Spark Island and answer requests.
 ---
 
-Adjust Spark Island and answer agents. About 2 minutes.
+About 2 minutes.
 
 ## Turn it on and size it
 
@@ -27,7 +27,7 @@ Scout’s amber count shows requests. Hover to answer or join a meeting within 1
 
 ![Spark Island Home: one big request card with Allow, Deny and Later, and working chats below](images/companion-island-home-light.png)
 
-Home shows one big card: a request, a question's choices or a starting meeting. **‹ ›** moves between requests. **Home**, **Ask Spark** and **+** sit on top; **⌘O** opens Spark, **Esc** closes.
+Home shows a request, question or upcoming meeting. **‹ ›** moves between requests. **Home**, **Ask Spark** and **+** sit on top; **⌘O** opens Spark, **Esc** closes.
 
 Spark Island and Spark share one inbox: opening a request or its chat anywhere marks it read everywhere, **Seen** until answered. Finished chats and flags stay in Spark.
 
@@ -38,7 +38,7 @@ Spark Island and Spark share one inbox: opening a request or its chat anywhere m
 1. Press **⌥Space** (Windows: **Ctrl+Shift+Space**) to focus it.
 2. Press **Y** to allow once or **N** to deny (also on Home).
 
-Edit cards show the first changed lines, never secret files.
+Select **Show full command** for long scripts. Edit cards show the first changed lines, never secret files.
 
 ![A Spark Island card: Claude wants to run a command, with Deny, Allow once, Always in this camp, Open chat and Later](images/companion-island-card-light.png)
 

@@ -2,6 +2,8 @@ import type { CalendarEvent } from '@spark-outpost/contracts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
 import { openJoin } from '../calendar/today-model.ts';
 import { attentionLine } from '../conversations/row-state.ts';
+import { cardHeading } from './CardView.tsx';
+import { commandSummary } from '../chat/status/status-text.ts';
 import { minutesAhead } from './home-model.ts';
 import { answerable } from './inbox-model.ts';
 import type { Card } from './island-model.ts';
@@ -49,7 +51,16 @@ function HoverRequest({
       <SessionMark chat={card.chat} state="waiting" size={26} />
       <button type="button" className="isl-hover-text" onClick={onOpen}>
         <b>{card.chat.title}</b>
-        <span>{attentionLine(card.chat.attention)}</span>
+        <span>
+          {approval?.kind === 'execute' && approval.payload.command ? (
+            <>
+              {cardHeading(card, card.chat.attention?.agentName ?? 'the agent')} ·{' '}
+              {commandSummary(approval.payload.command, 48)}
+            </>
+          ) : (
+            attentionLine(card.chat.attention)
+          )}
+        </span>
       </button>
       {quick ? (
         <>
