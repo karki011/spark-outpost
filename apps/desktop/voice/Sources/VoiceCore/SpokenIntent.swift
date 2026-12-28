@@ -66,8 +66,9 @@ struct SpokenIntentModel {
     func predict(_ text: String) -> String? {
         guard text.count <= 180 else { return nil }
         let input = text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        guard input.split(separator: " ").count >= 2,
-              input.range(of: #"\b(?:never|not|don['’]?t|cancel|stop|instead|actually|avoid|without)\b"#,
+        guard input.range(of: #"^(?:(?:can|could|would) you )?(?:please )?(?:open|launch|switch|bring|pull|get|show|start|take|let|move|change|hide|read|find|search|put|turn|i need)\b"#, options: .regularExpression) != nil,
+              input.range(of: #"\b(?:app|application|window|windows|screen|display|browser|internet|online|web|chrome|safari|slack|mac|inbox|messages|settings|sound|volume)\b"#, options: .regularExpression) != nil,
+              input.range(of: #"\b(?:no|nobody|nothing|never|not|won['’]?t|can['’]?t|cannot|don['’]?t|cancel|stop|instead|actually|avoid|without)\b"#,
                           options: .regularExpression) == nil,
               let vector = encoder.vector(for: input) else { return nil }
         func norm(_ v: [Double]) -> Double { sqrt(v.reduce(0) { $0 + $1 * $1 }) }
@@ -90,6 +91,8 @@ struct SpokenIntentModel {
             input.range(of: #"\b(?:then|and|or|send|write|reply|find|search|read|close|delete)\b"#, options: .regularExpression) != nil) {
             return "pilot"
         }
+        if label == "slack" && !input.contains("slack") && !input.contains("work messages") { return nil }
+        if label == "browser" && input.range(of: #"\b(?:online|browser|internet|web)\b"#, options: .regularExpression) == nil { return nil }
         return label
     }
 }

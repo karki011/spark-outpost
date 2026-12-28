@@ -1,6 +1,4 @@
 import {
-  refersToApp,
-  refersToFirstApp,
   UNSET_RUN_LEVEL,
   type AgentRole,
   type ConfigValues,
@@ -56,7 +54,6 @@ export interface RunInput {
   assistant?: boolean;
   pilot?: boolean;
   pilotPrevious?: string | null;
-  pilotApp?: string;
   pilotRoute?: PilotRoute | undefined;
   seed?: ChatSeed | null;
   continuesRunId?: string | null;
@@ -145,7 +142,6 @@ interface RunRow {
   assistant: boolean;
   voice_pilot: boolean;
   pilot_route: unknown;
-  pilot_reference: string | null;
   assistant_history_from: Date | null;
   continues_run_id: string | null;
 }
@@ -192,7 +188,7 @@ export async function loadRunInput(
             EXISTS (
               SELECT 1 FROM profiles pf
               WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
-            ) AS assistant, r.voice_pilot, r.route->'pilotRoute' AS pilot_route,r.route->>'pilotReference' AS pilot_reference,
+            ) AS assistant, r.voice_pilot, r.route->'pilotRoute' AS pilot_route,
             (SELECT pf.assistant_history_from FROM profiles pf
              WHERE pf.workspace_id = c.workspace_id AND pf.assistant_conversation_id = c.id
             ) AS assistant_history_from,
@@ -251,15 +247,11 @@ export async function loadRunInput(
     row.voice_pilot &&
     pilotRoute?.intent !== 'open_app' &&
     !(pilotRoute?.intent === 'read_app' && pilotRoute.titles)
-      ? await pilotContinuity(db, runId, refersToFirstApp(row.content))
+      ? await pilotContinuity(db, runId)
       : null;
-  const reference = pilotRoute?.intent === 'other' && refersToApp(row.content);
-  if (reference && (!continuity?.app || continuity.app !== row.pilot_reference))
-    throw new Error('Please name the app to bring forward.');
   const input: RunInput = {
     ...(continuity && {
       pilotPrevious: continuity.previous,
-      ...(continuity.app && { pilotApp: continuity.app }),
     }),
     identity: { runId, threadId: row.conversation_id },
     workspaceId: row.workspace_id,
@@ -294,11 +286,7 @@ export async function loadRunInput(
     userTitle: row.title_source === 'user' ? row.chat_title : null,
     assistant: row.assistant || row.voice_pilot,
     pilot: row.voice_pilot,
-    ...(reference && continuity?.app
-      ? { pilotRoute: { intent: 'open_app', app: continuity.app, source: 'local' } }
-      : pilotRoute
-        ? { pilotRoute }
-        : {}),
+    ...(pilotRoute && { pilotRoute }),
     previousMessageId: turns.previousMessageId,
     startAs: row.start_as,
     chatWorktree: row.in_chat_worktree,

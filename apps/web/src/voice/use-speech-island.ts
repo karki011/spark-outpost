@@ -52,7 +52,7 @@ export function useSpeechIsland(options: SpeechIslandOptions) {
     !!status?.settings.wakeWord,
     options.macControl ? approvalName(status) : null,
   );
-  const recentPilot = useRecentPilot(pilot);
+  const recentPilot = useRecentPilot(pilot, options.panel === null);
   const [handed, setHanded] = useState<number | null>(null);
   const [confirmed, setConfirmed] = useState({ id: 0, count: 0 });
   const [selected, setSelected] = useState(0);

@@ -135,3 +135,10 @@ it('starts only the single app launch heard in an addressed wake request', () =>
   });
   expect(wakeActions({ ...event, text: repeat }, repeat, false)).toEqual({});
 });
+
+it.each(['Go to Notes', 'Show me Notes', 'Launch Notes', 'Bring Notes to the front'])(
+  'protects matching chat names for %s',
+  (text) => {
+    expect(pilotIntent(text, [{ id: 'c', title: 'Notes' }])).toBe(text);
+  },
+);

@@ -1,7 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
@@ -12,9 +11,7 @@ const prefixes =
 const binary = (name: string) =>
   prefixes.map((base) => base + '/bin/' + name).find((path) => existsSync(path));
 export function ollamaInstall() {
-  const app = ['/Applications/Ollama.app', join(homedir(), 'Applications/Ollama.app')].find(
-    (path) => existsSync(path),
-  );
+  const app = existsSync('/Applications/Ollama.app') ? '/Applications/Ollama.app' : null;
   if (app) return { kind: 'app', path: app } as const;
   const cli = binary('ollama');
   if (cli) return { kind: 'cli', path: cli } as const;
@@ -54,9 +51,13 @@ export function createVisionSetup() {
     }
     signal.throwIfAborted();
     if (!entry || entry.kind === 'brew') throw new Error('Ollama is not installed.');
-    if (entry.kind === 'app')
+    if (entry.kind === 'app') {
+      await run('/usr/sbin/spctl', ['--assess', '--type', 'execute', entry.path], {
+        signal,
+        timeout: 10000,
+      });
       await run('/usr/bin/open', ['-g', entry.path], { signal, timeout: 10000 });
-    else if (!service) {
+    } else if (!service) {
       const child = spawn(entry.path, ['serve'], {
         stdio: 'ignore',
         env: {
@@ -97,7 +98,9 @@ export function createVisionSetup() {
       try {
         if (action === 'download') await downloadLocalVision(signal);
         else if (action === 'install' || action === 'start') await start(action, signal);
-        return await status();
+        const result = await status();
+        signal.throwIfAborted();
+        return result;
       } catch {
         if (service !== previous) stop();
         return 'error' as const;

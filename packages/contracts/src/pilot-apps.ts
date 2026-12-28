@@ -138,7 +138,10 @@ export function pilotReadApp(content: string) {
     : null;
 }
 
-const namedApp = new RegExp('\\b(?:' + pilotAliases.join('|') + ')\\b', 'g');
+const namedApp = new RegExp(
+  '\\b(?:' + [...pilotAliases].sort((a, b) => b.length - a.length).join('|') + ')\\b',
+  'g',
+);
 export interface PilotCandidate {
   app: string;
   request: string;
@@ -155,7 +158,7 @@ export function pilotCandidate(text: string): PilotCandidate | null {
   const request = normalized.replace(name, 'ExampleApp');
   const phrase = request
     .replace(/[.?]$/, '')
-    .replace(/^(?:(?:can|could|would) you |please,? )/, '')
+    .replace(/^(?:(?:can|could|would) you (?:please,? )?|please,? )/, '')
     .replace(/,? please$/, '');
   if (
     /^(?:open|launch|switch to|activate|switch over to) (?:the )?ExampleApp(?: app)?$/.test(phrase)
@@ -240,7 +243,7 @@ export function conversationalApp(text: string) {
 }
 
 export function refersToFirstApp(content: string) {
-  return /^(?:pilot mode,? )?(?:please )?open the first app I asked you to open in this conversation[.?!]?$/i.test(
+  return /^(?:pilot mode,? )?(?:please )?(?:open|show|bring back|switch to) (?:the )?first app(?: I asked you to open(?: in this conversation)?)?(?: again)?[.?!]?$/i.test(
     content.trim(),
   );
 }
@@ -250,10 +253,4 @@ export function refersToApp(content: string) {
   return /^(?:(?:could|can|would) you )?(?:please )?(?:bring|show|open|switch to|activate) (?:me )?(?:it|that app|that same app|the same app)(?: back)?(?: to the front)?(?: again)?(?: for me)?[.?!]?$/i.test(
     content.trim(),
   );
-}
-
-export function pilotAppForBundle(bundleId: string) {
-  for (const [app, id] of bundles) {
-    if (id.toLowerCase() === bundleId.toLowerCase() && pilotBundleId(app)) return app;
-  }
 }

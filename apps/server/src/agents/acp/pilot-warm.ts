@@ -76,6 +76,12 @@ export function createPilotWarm(idleMs = liveIdleMs()) {
   };
   return {
     clear,
+    currentPilot: () => held?.runId,
+    async discardPilot(runId: string) {
+      if (held?.runId === runId) await clear();
+    },
+    conversations: () => (held ? [held.conversationId] : []),
+    workdirs: () => (held ? [held.connection.home] : []),
     async shutdown() {
       closed = true;
       await clear();
@@ -139,11 +145,13 @@ export function createPilotWarm(idleMs = liveIdleMs()) {
         return;
       }
       release();
+      let restored: typeof live.grant | undefined;
       try {
         turn.signal.throwIfAborted();
         await assertSignedIn(connection.ctx, opened.init, options.definition.name);
         turn.signal.throwIfAborted();
         const grant = await options.sparkTools.restore(scope, live.key);
+        restored = grant;
         if (
           closed ||
           connection.gone() ||
@@ -151,7 +159,7 @@ export function createPilotWarm(idleMs = liveIdleMs()) {
           (grant.offered ?? null) !== live.offered
         ) {
           grant.revoke();
-          await connection.kill();
+          await connection.discard().catch(() => connection.kill());
           return;
         }
         const tools = { ...live.hint, grant: { ...grant, token: live.grant.token } };
@@ -163,11 +171,13 @@ export function createPilotWarm(idleMs = liveIdleMs()) {
             withCodexSpark(plan.workspace.repo?.codex ?? null, turn.spark, plan.workspace.spark),
           );
         await discardScratch(plan);
+        turn.signal.throwIfAborted();
         plan.workspace.home = connection.home;
         plan.workspace.cwd = connection.home;
         return { connection, tools };
       } catch (error) {
-        await connection.kill();
+        restored?.revoke();
+        await connection.discard().catch(() => connection.kill());
         await discardScratch(plan);
         throw error;
       }

@@ -442,6 +442,8 @@ export type ProviderOutput =
   | { kind: 'account'; account: ProviderAccount };
 
 export interface LiveSessions {
+  currentPilot?(): string | undefined;
+  discardPilot?(runId: string): Promise<void>;
   onCycle(listener: (conversationId: string) => void): () => void;
   waiting(): string[];
   conversations(): string[];

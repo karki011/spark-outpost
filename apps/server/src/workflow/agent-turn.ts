@@ -311,16 +311,7 @@ export async function runAgentTurn(
       ? assistantTurn.note
       : turnNotes(options.secondPrompt ? null : input.chatAsk);
 
-    const turnPreamble = [
-      note,
-      input.pilotApp
-        ? 'The last approved Pilot app was ' +
-          input.pilotApp +
-          '. This is context only. Verify it again.'
-        : null,
-    ]
-      .filter(Boolean)
-      .join('\n\n');
+    const turnPreamble = note;
     if (input.modelSwitch) {
       await store.recordModelSwitch(lease.runId, input.modelSwitch);
       for (const event of modelSwitchEvents(input.modelSwitch)) await append(event);

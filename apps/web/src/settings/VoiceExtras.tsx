@@ -216,7 +216,7 @@ function Vision({ status, take }: Props) {
   const act = async (action: Action) => {
     const attempt = Symbol();
     request.current = attempt;
-    busy.current = ['download', 'start', 'install'].includes(action);
+    busy.current = action === 'download';
     setState(
       action === 'download'
         ? 'downloading'
@@ -252,7 +252,8 @@ function Vision({ status, take }: Props) {
     ready: 'Qwen3-VL 2B is ready on this Mac.',
     missing: 'Ollama is running. Download the vision model to continue.',
     stopped: 'Ollama is installed. Start it on this Mac.',
-    install: 'Install Ollama with Homebrew and start it on this Mac.',
+    install:
+      'Install the current Homebrew ollama formula and start it locally. Download size varies. Model download is separate.',
     unavailable: 'Install Ollama for Mac, then check again.',
     error: 'Setup failed. Check your connection and available storage.',
     downloading: 'Downloading Qwen3-VL 2B…',

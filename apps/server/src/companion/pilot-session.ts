@@ -81,7 +81,7 @@ export async function endPilotSession(db: Db, workspaceId: string, sessionId: st
       workspaceId,
     ]);
     const cleared = await client.query(
-      `UPDATE runs r SET route=r.route - 'pilotReadyUntil' - 'pilotSessionId'
+      `UPDATE runs r SET route=(r.route - 'pilotReadyUntil' - 'pilotSessionId') || '{"pilotEnded":true}'::jsonb
       FROM conversations c WHERE c.id=r.conversation_id AND c.workspace_id=$1
       AND r.voice_pilot AND r.route->>'pilotSessionId'=$2`,
       [workspaceId, sessionId],

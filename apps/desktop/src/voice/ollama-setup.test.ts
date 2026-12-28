@@ -64,3 +64,22 @@ it('leaves an existing service alone', async () => {
   expect(mocks.spawn).not.toHaveBeenCalled();
   expect(mocks.exec).not.toHaveBeenCalled();
 });
+
+it.runIf(process.platform === 'darwin')(
+  'stops its own service if cancelled during the final status check',
+  async () => {
+    const child = Object.assign(new EventEmitter(), { kill: vi.fn() });
+    const setup = createVisionSetup();
+    mocks.file.mockImplementation((name: string) => name.endsWith('/bin/ollama'));
+    mocks.spawn.mockReturnValue(child);
+    mocks.status
+      .mockResolvedValueOnce('unavailable')
+      .mockResolvedValueOnce('missing')
+      .mockImplementationOnce(async () => {
+        setup.cancel();
+        return 'missing';
+      });
+    expect(await setup.handle('start')).toBe('error');
+    expect(child.kill).toHaveBeenCalledOnce();
+  },
+);

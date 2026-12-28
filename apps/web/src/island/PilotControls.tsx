@@ -215,14 +215,14 @@ export function PilotControls({
                 : labels[pilot.status ?? 'queued']}
       </strong>
       {routing && (
-        <small title={`Routing took ${routing.elapsedMs} ms`}>
+        <span title={`Routing took ${routing.elapsedMs} ms`}>
           {routing.decision === 'jev'
             ? 'Jev → '
             : routing.decision === 'fallback'
               ? 'Jev fallback → '
               : ''}
           {routing.provider ? providerName(routing.provider) : 'Mac control'}
-        </small>
+        </span>
       )}
       {content && !pastedSecretKinds(content).length && (
         <span>

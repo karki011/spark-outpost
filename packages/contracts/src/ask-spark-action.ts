@@ -126,6 +126,7 @@ export const islandRequestsSchema = z.object({ requests: z.array(islandRequestSc
 export type IslandRequests = z.infer<typeof islandRequestsSchema>;
 
 export const pilotRequestSchema = z.strictObject({
+  wakeLaunch: z.literal(true).optional(),
   followUp: z.union([z.literal('ready'), z.uuid()]).optional(),
   jevRouting: z.literal(true).optional(),
   id: z.uuid(),

@@ -31,13 +31,13 @@ Download Qwen3-VL 2B (1.9 GB). Enable **Local vision** for **Ask locally**.
 
 With wake listening enabled, select **Keep Pilot ready** at the start. For 90 seconds from Start, supported reads in the same app skip the start step. Each read still asks. Choose **End Pilot** to finish.
 
-Claude and Codex can remember related Pilot requests for 30 minutes between turns. App permissions end after each request.
+Claude and Codex can retain approved app content for 30 minutes between Pilot requests. App permissions end after each request.
 
 ## Stay in control
 
 Use **Stop Pilot** to interrupt a task. Completed actions stay in effect. For eligible reads you can opt into [Voice ID confirmation](mac-control.md#use-pilot). A recording can fool Voice ID.
 
-“Hey Spark, bring Clock to the front” skips Start Pilot. “Close this window” can close every tab in that window.
+“Hey Spark, bring Clock to the front” skips Start Pilot. Say “Show me that same app again” within 90 seconds. “Close this window” can close every tab in that window.
 
 Want to do the clicking yourself? Try “Guide me through Zoom In, then Zoom Out” in Preview.
 

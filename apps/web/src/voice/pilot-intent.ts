@@ -67,7 +67,6 @@ export function pilotIntent(
   const app = target && pilotAppName(target.name);
   if (app) {
     if (
-      /^open /i.test(task) &&
       !target.explicitApp &&
       chats.some((chat) => pilotAppName(words(chat.title).join(' ')) === app)
     )
@@ -79,6 +78,12 @@ export function pilotIntent(
     (target?.explicitApp || !chats.some((chat) => words(chat.title).join(' ') === target?.name))
   )
     return 'Pilot mode, ' + task;
+  const named = pilotCandidate(task);
+  if (
+    named?.intent === 'open_app' &&
+    chats.some((chat) => pilotAppName(words(chat.title).join(' ')) === named.app)
+  )
+    return text;
   if (pilotTaskApp(task) || pilotTitleApps(task) || pilotCandidate(task) || conversationalApp(task))
     return 'Pilot mode, ' + task;
   return text;

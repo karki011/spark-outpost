@@ -141,7 +141,23 @@ export function usePilot(
       setDeferredStop(true);
     } else if (active && runId) cancel.mutate(runId);
   };
+  const candidate = request && pilotCandidate(request.content);
+  const launched = searched
+    ? quick?.startsWith('open:') && search.data?.ok
+    : mine &&
+      run?.id === started &&
+      run?.status === 'succeeded' &&
+      !run.cancelRequested &&
+      start.data?.routing?.provider === null &&
+      detail?.messages.some(
+        (m) =>
+          m.runId === started &&
+          m.role === 'assistant' &&
+          m.content === `Opened ${candidate?.app}.`,
+      );
   return {
+    confirmedLaunch:
+      launched && !stopping && candidate?.intent === 'open_app' ? candidate.app : undefined,
     requestId: request?.id,
     routing:
       mine && !replacing && start.data && start.data.runId === runId
@@ -152,16 +168,16 @@ export function usePilot(
     ready: session.ready,
     endSession: session.end,
     follow(input: PilotRequest, launch?: string) {
-      if (active || pending.current || draft) return;
+      if (active || pending.current || (draft && !searched && !immediate)) return;
       if (
         launch &&
         wakeEnabled &&
-        launch.trim() === input.content.trim() &&
-        (pilotCandidate(input.content)?.intent === 'open_app' || refersToApp(input.content))
+        (launch.trim() === input.content.trim() || refersToApp(launch)) &&
+        pilotCandidate(input.content)?.intent === 'open_app'
       ) {
         session.end();
         pending.current = input.id;
-        start.mutate({ id: input.id, content: input.content });
+        start.mutate({ id: input.id, content: input.content, wakeLaunch: true });
         compact();
         return;
       }

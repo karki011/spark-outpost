@@ -7,6 +7,8 @@ import { assistantScope } from '../src/companion/assistant.ts';
 import { startPilot } from '../src/companion/pilot.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { startSparkMcpHost } from '../src/spark-mcp/host.ts';
+import { watchLiveSessions } from '../src/workflow/live-sessions.ts';
+import type { Provider } from '../src/providers/provider.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { createApp } from '../src/api/app.ts';
 import { localClient, testAppOptions } from './app-support.ts';
@@ -70,8 +72,8 @@ async function prepare(content: string, enabled: boolean, ready = false) {
 
 it('opens a verified named app once without an approval or CLI', async () => {
   const { scope, input, deps } = await prepare('Bring Calculator to the front', true);
-  expect(input.pilotRoute).toEqual({ intent: 'open_app', app: 'Calculator', source: 'jev' });
-  expect(advise).toHaveBeenCalledOnce();
+  expect(input.pilotRoute).toEqual({ intent: 'open_app', app: 'Calculator', source: 'local' });
+  expect(advise).not.toHaveBeenCalled();
   const host = await startSparkMcpHost(deps);
   try {
     const provider = createAcpProvider({
@@ -349,9 +351,45 @@ it('allows a ready follow-up after a verified launch but still asks before readi
   expect(mac.fake.ops()).not.toContain('read');
 });
 
-it('keeps a clear launch card-free when Jev is offline', async () => {
-  advise.mockRejectedValueOnce(new Error('offline'));
+it('keeps a clear launch card-free without contacting Jev', async () => {
   const { input, scope } = await prepare('Could you get Calculator ready for me?', true);
+  expect(advise).not.toHaveBeenCalled();
   expect(input.pilotRoute).toEqual({ intent: 'open_app', app: 'Calculator', source: 'local' });
   expect(scope).toMatchObject({ routing: { decision: 'local', provider: null } });
+});
+
+it('discards an idle provider session on reset without touching a newer run', async () => {
+  const { scope } = await prepare('Read the current result in Calculator', false);
+  const discardPilot = vi.fn();
+  const provider = {
+    sessions: {
+      currentPilot: () => scope.runId,
+      discardPilot,
+      conversations: () => [],
+      waiting: () => [],
+      onCycle: vi.fn(),
+    },
+  } as unknown as Provider;
+  const watch = watchLiveSessions(mac.t.db, new Map([['claude', provider]]), vi.fn(), vi.fn());
+  await watch.sweep();
+  expect(discardPilot).not.toHaveBeenCalled();
+  await mac.t.db.query(
+    'UPDATE profiles SET assistant_history_from=clock_timestamp() WHERE workspace_id=$1',
+    [mac.t.workspaceId],
+  );
+  await watch.sweep();
+  expect(discardPilot).toHaveBeenCalledWith(scope.runId);
+});
+it('records the wake trigger only for explicit launch requests', async () => {
+  const deps = { ...mac.t, pilotMac: true };
+  const input = { id: randomUUID(), wakeLaunch: true as const };
+  await expect(
+    startPilot(deps, { ...input, content: 'Read the display in Calculator' }),
+  ).rejects.toThrow('name the app');
+  const run = await startPilot(deps, { ...input, content: 'Open Clock' });
+  const { rows } = await deps.db.query(
+    "SELECT route->>'pilotTrigger' AS trigger FROM runs WHERE id=$1",
+    [run.runId],
+  );
+  expect(rows).toEqual([{ trigger: 'wake' }]);
 });

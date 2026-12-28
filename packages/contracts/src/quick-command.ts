@@ -71,7 +71,7 @@ export function quickCommand(text: string): string | null {
   const target = close?.[1];
   if (
     target &&
-    !/\b(?:all|other|another|every|this|that|these|those|and|then|or|except|tab|tabs|windows?|app|application|chats?|sessions?|tickets?|issues?|pr|pull request|projects?|camps?|file|document|it|not|please)\b/.test(
+    !/\b(?:all|other|another|every|this|that|these|those|and|then|or|except|tab|tabs|windows?|app|application|chats?|sessions?|tickets?|issues?|prs?|pull requests?|projects?|camps?|file|document|it|not|please)\b/.test(
       target,
     )
   ) {

@@ -57,6 +57,10 @@ export function createAcpProvider(options: AcpProviderOptions): Provider {
     run: (turn) => runTurn(options, pool, turn, warm),
     sessions: {
       ...pool,
+      currentPilot: warm.currentPilot,
+      discardPilot: warm.discardPilot,
+      conversations: () => [...new Set([...pool.conversations(), ...warm.conversations()])],
+      workdirs: () => [...pool.workdirs(), ...warm.workdirs()],
       async close(id) {
         await Promise.all([pool.close(id), warm.clear(id)]);
       },

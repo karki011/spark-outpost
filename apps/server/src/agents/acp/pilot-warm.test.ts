@@ -95,7 +95,7 @@ it('rejects a change to offered tools and revokes the new grant', async () => {
   grant.offered = 'changed';
   expect(await pool.take(options, next, plan('next'))).toBeUndefined();
   expect(grant.revoke).toHaveBeenCalledOnce();
-  expect(connection.kill).toHaveBeenCalledOnce();
+  expect(connection.discard).toHaveBeenCalledOnce();
 });
 it('expires even when no more requests arrive', async () => {
   vi.useFakeTimers();
@@ -103,4 +103,21 @@ it('expires even when no more requests arrive', async () => {
   await vi.advanceTimersByTimeAsync(10001);
   expect(connection.discard).toHaveBeenCalledOnce();
   expect(await pool.take(options, next, plan('next'))).toBeUndefined();
+});
+
+it('revokes a restored grant when the turn aborts during restore', async () => {
+  const { pool, options, next, plan, grant, restore, connection } = fixture();
+  expect(pool.workdirs()).toEqual(['original']);
+  expect(pool.conversations()).toEqual([next.sparkScope.conversationId]);
+  const controller = new AbortController();
+  restore.mockImplementationOnce(async () => {
+    controller.abort();
+    return grant;
+  });
+  await expect(
+    pool.take(options, { ...next, signal: controller.signal }, plan('next')),
+  ).rejects.toThrow();
+  expect(grant.revoke).toHaveBeenCalledOnce();
+  expect(connection.discard).toHaveBeenCalledOnce();
+  expect(pool.workdirs()).toEqual([]);
 });

@@ -87,6 +87,14 @@ import Testing
         #expect(scene.events == [.armed, .waking, .armed])
     }
 
+    @Test func ordinaryQuestionsAreNotAppSuggestions() {
+        let model = SpokenIntentModel()
+        for text in ["is the build green", "pause spark", "get me offline", "who won the game last night",
+                     "summarize the last pull request", "join my next meeting", "no open Slack", "I can't open my browser"] {
+            #expect(model?.predict(text) == nil)
+        }
+    }
+
     @Test func shortLaunchWaitsForFinalRecognition() {
         for final in ["Hey Spark, open browser", "Hey Mark, open browser"] {
             let scene = Scene().loaded()
@@ -97,7 +105,9 @@ import Testing
             scene.play(frames(seconds: 1.5, speech: true))
             scene.play(frames(seconds: 0.2, speech: false))
             #expect(scene.events == [.armed, .waking])
-            scene.play(frames(seconds: 0.16, speech: false))
+            scene.play(frames(seconds: 0.3, speech: false))
+            #expect(model.transcribed.isEmpty)
+            scene.play(frames(seconds: 0.4, speech: false))
             #expect(model.transcribed.count == 1)
             let expected: Message = final.contains("Spark") ? .wakeQuestion("open browser", addressed: true) : .armed
             #expect(scene.events.last == expected)
@@ -113,7 +123,7 @@ import Testing
         model.draftText = "Hey Spark, open Slack"
         model.lines = ["Hey Spark, open Slack, actually Notes"]
         scene.play(frames(seconds: 1.5, speech: true))
-        scene.play(frames(seconds: 0.22, speech: false))
+        scene.play(frames(seconds: 0.52, speech: false))
         model.draftText = model.lines[0]
         scene.play(frames(seconds: 0.6, speech: true))
         scene.play(frames(seconds: 0.4, speech: false))

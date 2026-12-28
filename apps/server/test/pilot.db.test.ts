@@ -328,23 +328,16 @@ it('continues across direct launches but never crosses an assistant reset or fai
   );
   expect((await load()).pilotPrevious).toBeNull();
 });
-it('resolves an app reference from the approved bundle and rechecks continuity at launch', async () => {
+it('never treats a prior app approval as a repeat launch target', async () => {
   const first = await running();
   const open = mac.call('spark_mac_act', { action: 'open', app: 'Calculator' });
   await mac.answer('confirm');
   expect((await open).facts.outcome).toBe('done');
   await mac.t.db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [first]);
-  const next = await startPilot(
-    { ...mac.t, pilotMac: true },
-    { id: randomUUID(), content: 'Please show me that same app again.' },
-  );
-  expect(next.routing?.decision).toBe('local');
-  expect((await loadRunInput(mac.t.db, next.runId)).pilotRoute).toEqual({
-    intent: 'open_app',
-    source: 'local',
-    app: 'Calculator',
-  });
-  expect(await allowedApps(mac.t.db, chat, next.runId)).toEqual([]);
-  await mac.t.db.query("UPDATE runs SET finished_at=now()-interval '31 min' WHERE id=$1", [first]);
-  await expect(loadRunInput(mac.t.db, next.runId)).rejects.toThrow('name the app');
+  await expect(
+    startPilot(
+      { ...mac.t, pilotMac: true },
+      { id: randomUUID(), content: 'Please show me that same app again.' },
+    ),
+  ).rejects.toThrow('name the app');
 });

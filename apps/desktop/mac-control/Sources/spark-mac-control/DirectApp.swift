@@ -2,7 +2,7 @@ import MacControlCore
 import AppKit
 import Security
 
-private func verified(_ url: URL, _ id: String, defaultBrowser: Bool = false, running: NSRunningApplication? = nil) -> Bool {
+func verified(_ url: URL, _ id: String, defaultBrowser: Bool = false, running: NSRunningApplication? = nil) -> Bool {
     guard id.range(of: #"^[a-zA-Z0-9_.-]+$"#, options: .regularExpression) != nil,
           Bundle(url: url)?.bundleIdentifier == id else { return false }
     let issuer: String
@@ -12,7 +12,7 @@ private func verified(_ url: URL, _ id: String, defaultBrowser: Bool = false, ru
     case "us.zoom.xos": issuer = #"anchor apple generic and certificate leaf[subject.OU] = "BJ4HAAB9B3""#
     default:
         if id.hasPrefix("com.apple.") { issuer = "anchor apple" }
-        else if defaultBrowser { issuer = "anchor apple generic and certificate leaf[subject.OU] exists" }
+        else if defaultBrowser { issuer = "anchor apple generic and certificate leaf[subject.OU] exists and (certificate leaf[field.1.2.840.113635.100.6.1.13] exists or certificate leaf[field.1.2.840.113635.100.6.1.9] exists)" }
         else { return false }
     }
     var code: SecStaticCode?
@@ -54,10 +54,8 @@ func directApp(_ target: String) -> String? {
     writeLine("open:" + target)
     guard readLine() == "confirm", available(), resolve() == url else { return nil }
     var failed = false
-    if let running {
-        guard verified(url, id, defaultBrowser: browser, running: running),
-              running.isActive || running.activate(options: []) else { return nil }
-    } else {
+    guard verified(url, id, defaultBrowser: browser, running: running) else { return nil }
+    if running?.isActive != true {
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         workspace.openApplication(at: url, configuration: config) { _, error in failed = error != nil }
@@ -68,6 +66,7 @@ func directApp(_ target: String) -> String? {
         if let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == id,
            running == nil || running == app,
            app.bundleURL?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath(),
+           verified(url, id, defaultBrowser: browser, running: app),
            let name = app.localizedName {
             return "Opened \(name)."
         }
