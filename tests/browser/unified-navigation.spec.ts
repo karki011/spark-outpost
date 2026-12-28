@@ -421,6 +421,10 @@ test('the main rail returns to the focused chat from GitHub', async ({ page }) =
   expect(
     await shortcuts.nth(1).evaluate((button) => getComputedStyle(button, '::after').content),
   ).toBe('none');
+  await shortcuts.last().focus();
+  await expect(shortcuts.last()).toBeInViewport();
+  await shortcuts.first().focus();
+  await expect(shortcuts.first()).toBeInViewport();
   await expect(page.locator('header.chat-head h1')).toHaveText('Reconcile session counts');
 });
 
