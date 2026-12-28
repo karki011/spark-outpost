@@ -406,6 +406,20 @@ test('the main rail returns to the focused chat from GitHub', async ({ page }) =
   await expect(side).toBeVisible();
   await expect(shortcuts).toHaveCount(5);
   await expect(shortcuts.first()).toHaveAttribute('aria-current', 'true');
+  await expect(shortcuts.first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const bar = await shortcuts.first().evaluate((button) => {
+    const style = getComputedStyle(button, '::after');
+    const edge = button.getBoundingClientRect().left + parseFloat(style.left);
+    return {
+      width: style.width,
+      edge,
+      rail: button.closest('.rail')!.getBoundingClientRect().left,
+    };
+  });
+  expect(bar.width).toBe('3px');
+  expect(bar.edge).toBeCloseTo(bar.rail, 0);
+  await expect(shortcuts.nth(1)).not.toHaveAttribute('aria-current');
+  await expect(shortcuts.nth(1)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(page.locator('header.chat-head h1')).toHaveText('Reconcile session counts');
 });
 

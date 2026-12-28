@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>Rail: the chat you are in</title>
+<script>if(location.search.includes('dark'))document.documentElement.dataset.theme='dark'</script>
+<style>
+:root{--page:#d9dbdf;--ink:#16191e;--sub:#4c5461;--rail:#e6eaee;--panel:#fff;--raise:#eef0f3;--line:#dde1e6;--text:#16191e;--muted:#495160;--accent:#067a67;--accent-soft:rgba(6,122,103,.13);--success:#1f7a52;--eye:#16191e;--b1:#f0a05c;--b2:#c9ced6;--b3:#f08a8a;--b4:#b9bfc8}
+:root[data-theme="dark"]{--page:#000;--ink:#e7eaee;--sub:#9aa4b0;--rail:#090c0f;--panel:#12161a;--raise:#1c2228;--line:#232a31;--text:#e7eaee;--muted:#a3aebc;--accent:#34c3a3;--accent-soft:rgba(52,195,163,.15);--success:#56c38d;--eye:#12161a;--b1:#f0a05c;--b2:#c6c9cf;--b3:#f37f7f;--b4:#b4b8bf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);font:13px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:var(--text);padding:26px;width:1320px}
+h1{font-size:17px;font-weight:600;margin:0 0 4px;color:var(--ink)}
+.lede{font-size:13px;color:var(--sub);margin:0 0 20px;max-width:860px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-items:start}
+.col h2{font-size:14px;font-weight:600;margin:0 0 2px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.col p{font-size:12.5px;color:var(--sub);margin:0 0 12px;min-height:74px}
+.pick{font-size:12px;font-weight:600;color:#fff;background:#067a67;border-radius:999px;padding:1px 8px}
+:root[data-theme="dark"] .pick{background:#34c3a3;color:#04231d}
+.app{display:flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:470px;background:var(--panel)}
+.rail{width:64px;flex:none;background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;position:relative}
+.dest{width:56px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;font-size:12px;color:var(--muted)}
+.dest i{width:38px;height:30px;border-radius:9px;display:grid;place-items:center}
+.dest svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dest.on{color:var(--text);font-weight:600}
+.dest.on i{background:var(--accent-soft);color:var(--accent)}
+.recent{width:40px;border-top:1px solid var(--line);margin-top:4px;padding-top:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.rc{width:38px;height:38px;display:grid;place-items:center;border-radius:10px;position:relative}
+.blob{width:24px;height:24px;position:relative;border-radius:44% 56% 50% 50%/52% 48% 54% 46%;background:var(--b1)}
+.blob.sq{border-radius:34%}
+.blob.hex{border-radius:50% 50% 46% 46%/42% 42% 58% 58%}
+.blob::before,.blob::after{content:'';position:absolute;top:9px;width:3px;height:5px;border-radius:2px;background:var(--eye)}
+.blob::before{left:7px}.blob::after{right:7px}
+.blob.sm{width:18px;height:18px}
+.blob.sm::before,.blob.sm::after{top:7px;width:2.5px;height:3.5px}
+.blob.sm::before{left:5px}.blob.sm::after{right:5px}
+.side{flex:1;min-width:0;padding:10px 8px;border-left:1px solid var(--line)}
+.camp{border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:8px}
+.hd{font-weight:600;font-size:13px;padding:3px 6px}
+.hd small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.row{position:relative;display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 6px 4px 12px;border-radius:8px}
+.row .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .dot{width:8px;height:8px;border-radius:50%;background:var(--success);flex:none}
+.row.on .tt{font-weight:600;color:var(--accent)}
+.row.on::before{content:'';position:absolute;left:0;top:25%;bottom:25%;width:3px;border-radius:3px;background:var(--accent)}
+
+.t-tile .rc.on{background:var(--accent-soft)}
+.t-tile .rc.on::before,.t-bar .rc.on::before{content:'';position:absolute;left:-13px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.t-ring .rc.on .blob{box-shadow:0 0 0 2.5px var(--rail),0 0 0 4.5px var(--accent)}
+.note{font-size:12px;color:var(--sub);margin-top:8px}
+</style></head><body>
+
+<h1>Rail: show which recent chat you are in</h1>
+<p class="lede">The blobs under the destinations are your recent chats, and the top one is the chat you have open. Nothing marks it today, so the rail and the Camps list do not agree about where you are. Two ways to mark it, using existing tokens.</p>
+
+<div class="grid">
+<div class="col"><h2>Today </h2><p>The open chat is the top blob, with no mark. Only its tooltip says Current chat.</p><div class="app t-today"><div class="rail"><div class="dest on"><i><svg viewBox="0 0 24 24"><path d="M3 20l9-15 9 15zM12 5v15"/></svg></i>Camps</div><div class="dest"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="2"/><rect x="13" y="12" width="8" height="7" rx="2"/></svg></i>Remote</div><div class="dest"><i><svg viewBox="0 0 24 24"><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/></svg></i>Sparks</div><div class="dest "><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7M3 20h18"/></svg></i>Analytics</div><div class="recent"><div class="rc on"><span class="blob"></span></div><div class="rc"><span class="blob" style="background:var(--b2)"></span></div><div class="rc"><span class="blob sq" style="background:var(--b3)"></span></div><div class="rc"><span class="blob hex" style="background:var(--b4)"></span></div></div></div><div class="side"><div class="camp"><div class="hd">research-ai-managed<small>1 working</small></div><div class="row"><span class="blob sm sq" style="background:var(--b3)"></span><span class="tt">Faster CI with Go</span><span class="dot"></span></div></div><div class="camp"><div class="hd">feature-ai-entities<small>1 working</small></div><div class="row on"><span class="blob sm" ></span><span class="tt">CP-54244 Jira ticket</span><span class="dot"></span></div></div></div></div></div>
+<div class="col"><h2>A. Tile and bar <span class="pick">Recommended</span></h2><p>The blob gets the same soft tile the active destination has, plus the accent bar the Camps row already uses. One language for &quot;you are here&quot; in both columns.</p><div class="app t-tile"><div class="rail"><div class="dest on"><i><svg viewBox="0 0 24 24"><path d="M3 20l9-15 9 15zM12 5v15"/></svg></i>Camps</div><div class="dest"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="2"/><rect x="13" y="12" width="8" height="7" rx="2"/></svg></i>Remote</div><div class="dest"><i><svg viewBox="0 0 24 24"><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/></svg></i>Sparks</div><div class="dest "><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7M3 20h18"/></svg></i>Analytics</div><div class="recent"><div class="rc on"><span class="blob"></span></div><div class="rc"><span class="blob" style="background:var(--b2)"></span></div><div class="rc"><span class="blob sq" style="background:var(--b3)"></span></div><div class="rc"><span class="blob hex" style="background:var(--b4)"></span></div></div></div><div class="side"><div class="camp"><div class="hd">research-ai-managed<small>1 working</small></div><div class="row"><span class="blob sm sq" style="background:var(--b3)"></span><span class="tt">Faster CI with Go</span><span class="dot"></span></div></div><div class="camp"><div class="hd">feature-ai-entities<small>1 working</small></div><div class="row on"><span class="blob sm" ></span><span class="tt">CP-54244 Jira ticket</span><span class="dot"></span></div></div></div></div></div>
+<div class="col"><h2>B. Ring on the blob </h2><p>An accent ring around the blob only. Lighter, but it is a new shape that nothing else in the rail uses, and it sits close to the blob&#39;s own colour.</p><div class="app t-ring"><div class="rail"><div class="dest on"><i><svg viewBox="0 0 24 24"><path d="M3 20l9-15 9 15zM12 5v15"/></svg></i>Camps</div><div class="dest"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="2"/><rect x="13" y="12" width="8" height="7" rx="2"/></svg></i>Remote</div><div class="dest"><i><svg viewBox="0 0 24 24"><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/></svg></i>Sparks</div><div class="dest "><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7M3 20h18"/></svg></i>Analytics</div><div class="recent"><div class="rc on"><span class="blob"></span></div><div class="rc"><span class="blob" style="background:var(--b2)"></span></div><div class="rc"><span class="blob sq" style="background:var(--b3)"></span></div><div class="rc"><span class="blob hex" style="background:var(--b4)"></span></div></div></div><div class="side"><div class="camp"><div class="hd">research-ai-managed<small>1 working</small></div><div class="row"><span class="blob sm sq" style="background:var(--b3)"></span><span class="tt">Faster CI with Go</span><span class="dot"></span></div></div><div class="camp"><div class="hd">feature-ai-entities<small>1 working</small></div><div class="row on"><span class="blob sm" ></span><span class="tt">CP-54244 Jira ticket</span><span class="dot"></span></div></div></div></div></div>
+<div class="col"><h2>A on another page </h2><p>When you are on Analytics the top blob is still your last chat, but unmarked: it means Back to, not Current. The mark appears only while that chat is on screen.</p><div class="app t-tile"><div class="rail"><div class="dest "><i><svg viewBox="0 0 24 24"><path d="M3 20l9-15 9 15zM12 5v15"/></svg></i>Camps</div><div class="dest"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="2"/><rect x="13" y="12" width="8" height="7" rx="2"/></svg></i>Remote</div><div class="dest"><i><svg viewBox="0 0 24 24"><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4M17 5h4"/></svg></i>Sparks</div><div class="dest on"><i><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7M3 20h18"/></svg></i>Analytics</div><div class="recent"><div class="rc"><span class="blob"></span></div><div class="rc"><span class="blob" style="background:var(--b2)"></span></div><div class="rc"><span class="blob sq" style="background:var(--b3)"></span></div><div class="rc"><span class="blob hex" style="background:var(--b4)"></span></div></div></div><div class="side"><div class="hd" style="padding:8px">Analytics</div></div></div><div class="note">No tile or bar: the chat is not on screen.</div></div>
+</div></body></html>

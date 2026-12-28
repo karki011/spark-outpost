@@ -142,8 +142,26 @@
 .rail .return-chat :is(.chat-face, .rface) {
   scale: 1.33;
 }
-.return-chat[data-status='done'] {
+.return-chat[data-status='done'] > * {
   filter: grayscale(1);
+}
+.rail .recent-chats:has(.return-chat[aria-current]) {
+  overflow: visible;
+}
+.rail .return-chat[aria-current] {
+  position: relative;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.rail .return-chat[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc((100% - 68px) / 2);
+  inset-block: 25%;
+  width: 3px;
+  border-radius: var(--r-sm);
+  background: var(--accent-text);
+  pointer-events: none;
 }
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   .app {
