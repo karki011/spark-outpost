@@ -49,6 +49,25 @@ function goesWhileAgentWaits(items: readonly Queued[], commands: Commands): bool
   return first !== undefined && !startsWithCommand(first.content, commands);
 }
 
+function usersOwn(item: Authored): boolean {
+  return item.origin !== 'chat' && item.origin !== 'workflow';
+}
+
+function reportsAgentTakesWaiting(items: readonly Queued[]): number {
+  const firstOwn = items.findIndex(usersOwn);
+  const ahead = firstOwn < 0 ? items : items.slice(0, firstOwn);
+  return ahead.filter((item) => item.threadNote === 'report').length;
+}
+
+function reportsNote(reports: number, count: number): string {
+  if (reports < count) {
+    return 'Thread reports reach the agent when it waits; the rest when this turn ends';
+  }
+  return count === 1
+    ? 'Reaches the agent when it waits, or when this turn ends'
+    : 'Reach the agent in order when it waits, or when this turn ends';
+}
+
 export function goesOn<Item extends Pick<QueuedMessage, 'paused'>>(items: readonly Item[]): Item[] {
   return items.filter((item) => !item.paused);
 }
@@ -62,7 +81,8 @@ export function stripNote(
   if (mode === 'paused' || mode === 'held') return queueNote(mode, items.length);
   const going = goesOn(items);
   if (going.length === 0) return 'Paused because you stopped a turn. Send one now to go on.';
-  const note = goingNote(mode, going, nextChangesPlan, commands);
+  const reports = reportsAgentTakesWaiting(items);
+  const note = goingNote(mode, going, nextChangesPlan, commands, reports);
   const paused = items.length - going.length;
   return paused === 0 ? note : `${note} · ${paused} paused`;
 }
@@ -72,12 +92,17 @@ function goingNote(
   items: readonly Queued[],
   nextChangesPlan: boolean,
   commands: Commands,
+  reports: number,
 ): string {
-  if (nextChangesPlan && (mode === 'waiting' || mode === 'agent-waits')) {
+  const turnRuns = mode === 'waiting' || mode === 'agent-waits';
+  if (nextChangesPlan && turnRuns) {
     return items.length === 1 ? PLAN_CHANGE_QUEUED_NOTE : FIRST_PLAN_CHANGE_NOTE;
   }
-  if (mode !== 'agent-waits') return queueNote(mode, items.length);
-  if (goesWhileAgentWaits(items, commands)) return 'Sends to the agent while it waits';
+  if (!turnRuns) return queueNote(mode, items.length);
+  if (mode === 'agent-waits' && goesWhileAgentWaits(items, commands)) {
+    return 'Sends to the agent while it waits';
+  }
+  if (reports > 0) return reportsNote(reports, items.length);
   return queueNote('waiting', items.length);
 }
 

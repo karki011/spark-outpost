@@ -1,11 +1,16 @@
 import type * as acp from '@agentclientprotocol/sdk/unstable';
-import type { ProviderMessage, SteerOutcome, SteerRequests } from '../src/providers/provider.ts';
+import type {
+  ProviderMessage,
+  SteerOutcome,
+  SteerReceipt,
+  SteerRequests,
+} from '../src/providers/provider.ts';
 import type { BackgroundWork } from '../src/agents/acp/background-work.ts';
 import { createRequestLog, runPrompts, type PromptLoop } from '../src/agents/acp/turn-loop.ts';
 import type { TurnStop } from '../src/agents/acp/turn-stop.ts';
 
 export type SessionMessage = Awaited<ReturnType<acp.ActiveSession['nextUpdate']>>;
-type Sender = (text: ProviderMessage) => Promise<SteerOutcome>;
+type Sender = (text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>;
 
 export const stopped = (stopReason: acp.StopReason) =>
   ({ kind: 'stop', stopReason, response: { stopReason } }) as unknown as SessionMessage;
@@ -25,7 +30,7 @@ export interface PromptLoopHarness {
   prompts: string[];
   say(message: SessionMessage): void;
   exit(error: Error): void;
-  steer(text: string): Promise<SteerOutcome>;
+  steer(text: string, receipt?: SteerReceipt): Promise<SteerOutcome>;
   busy(value: boolean): void;
   abort(): void;
   refusePrompts(error: Error): void;
@@ -94,7 +99,7 @@ export function looping(steering?: SteerRequests): PromptLoopHarness {
     exit(error) {
       readers.shift()?.reject(error);
     },
-    steer: (text) => (sender ? sender(text) : Promise.resolve(false)),
+    steer: (text, receipt) => (sender ? sender(text, receipt) : Promise.resolve(false)),
     busy(value) {
       busy = value;
     },
@@ -107,11 +112,16 @@ export function looping(steering?: SteerRequests): PromptLoopHarness {
 
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-export async function parkedInOwnCycle(steering?: SteerRequests): Promise<PromptLoopHarness> {
+export async function parkedOnBackgroundWork(steering?: SteerRequests): Promise<PromptLoopHarness> {
   const turn = looping(steering);
   await settle();
   turn.say(stopped('end_turn'));
   await settle();
+  return turn;
+}
+
+export async function parkedInOwnCycle(steering?: SteerRequests): Promise<PromptLoopHarness> {
+  const turn = await parkedOnBackgroundWork(steering);
   turn.say(works);
   await settle();
   return turn;

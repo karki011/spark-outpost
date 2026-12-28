@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { ProviderMessage, SteerOutcome, SteerRequests } from '../../providers/provider.ts';
+import type {
+  ProviderMessage,
+  SteerOutcome,
+  SteerReceipt,
+  SteerRequests,
+} from '../../providers/provider.ts';
 import { createIdleInbox, deliveringWhenIdle } from './idle-inbox.ts';
 
 function listener() {
-  let send: ((text: ProviderMessage) => Promise<SteerOutcome>) | null = null;
+  let send: ((text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>) | null =
+    null;
   const steering: SteerRequests = {
     attach(sender) {
       send = sender;
@@ -139,5 +145,60 @@ describe('a message for an agent that reads while it works on its own', () => {
     asking = false;
     expect(inbox.deliver('Do it')).toBe(true);
     expect(inbox.take()?.message).toBe('Do it');
+  });
+});
+
+describe('a message that may only reach a parked agent', () => {
+  const parkedOnly = (): SteerReceipt => ({
+    parkedOnly: true,
+    stored: () => undefined,
+    prompted: () => true,
+    promptFailed: () => undefined,
+  });
+
+  it('is taken while the agent waits on background work and does nothing else', () => {
+    const inbox = createIdleInbox(undefined, { parkedOnBackgroundWork: () => true });
+    inbox.open();
+
+    expect(inbox.deliver('Report', parkedOnly())).toBe(true);
+    expect(inbox.take()?.message).toBe('Report');
+  });
+
+  it('is refused at once while the agent works in the wait, whatever the agent reads', () => {
+    const inbox = createIdleInbox(undefined, {
+      parkedOnBackgroundWork: () => true,
+      readsWhileWorking: () => true,
+      ceilingMs: 0,
+    });
+    inbox.open();
+    inbox.hold(true);
+
+    expect(inbox.deliver('Report', parkedOnly())).toBe(false);
+    expect(inbox.take()).toBeNull();
+  });
+
+  it('is refused when the wait is not on background work or a card is open', () => {
+    const inbox = createIdleInbox(undefined, { parkedOnBackgroundWork: () => false });
+    inbox.open();
+
+    expect(inbox.deliver('Report', parkedOnly())).toBe(false);
+    expect(createIdleInbox().deliver('Report', parkedOnly())).toBe(false);
+  });
+
+  it('is never steered into a working agent', async () => {
+    const { steering, current } = listener();
+    const inbox = createIdleInbox(undefined, { parkedOnBackgroundWork: () => true });
+    const steered: ProviderMessage[] = [];
+    deliveringWhenIdle(steering, inbox)?.attach(async (text) => {
+      steered.push(text);
+      return true;
+    });
+
+    expect(await current()?.('Report', parkedOnly())).toBe(false);
+    inbox.open();
+    expect(await current()?.('Report', parkedOnly())).toBe(true);
+
+    expect(steered).toEqual([]);
+    expect(inbox.take()?.message).toBe('Report');
   });
 });

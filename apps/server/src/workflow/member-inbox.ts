@@ -222,6 +222,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const handing: Handing = {
       kept: false,
       receipt: {
+        parkedOnly: messages.every((message) => fromChats.has(message.id)),
         stored(late) {
           handing.kept = true;
           handing.late = late;
@@ -397,9 +398,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const sender = send;
     if (sender === null) return pollUnattached();
     const claimed = await claim(false);
-    if (claimed.length === 0) return;
-    const message = await prompt(claimed);
-    if (message !== null) await handOver(claimed, message, sender);
+    const typed = claimed.filter((message) => !fromChats.has(message.id));
+    const fromOtherChats = claimed.filter((message) => fromChats.has(message.id));
+    for (const batch of [typed, fromOtherChats]) {
+      if (batch.length === 0) continue;
+      const message = await prompt(batch);
+      if (message !== null) await handOver(batch, message, sender);
+    }
   };
   const inboxPoll = pollInbox([runId, topRunId], options.pollMs, poll);
   return {

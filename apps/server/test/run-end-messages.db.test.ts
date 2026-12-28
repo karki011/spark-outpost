@@ -25,6 +25,7 @@ import {
 } from './chat-ask-fixtures.ts';
 import {
   parkedInOwnCycle,
+  parkedOnBackgroundWork,
   settle,
   stopped,
   works,
@@ -56,7 +57,11 @@ interface Turn {
 
 type OnHandOver = (turn: Turn, handOvers: number) => void;
 
-async function liveTurn(onHandOver: OnHandOver, interrupted = false): Promise<Turn> {
+async function liveTurn(
+  onHandOver: OnHandOver,
+  interrupted = false,
+  park = parkedInOwnCycle,
+): Promise<Turn> {
   const chat = await emptyChat(t, 'Billing export');
   const runId = await turnIn(t, chat, 'running');
   let interrupting: string | null = null;
@@ -84,7 +89,7 @@ async function liveTurn(onHandOver: OnHandOver, interrupted = false): Promise<Tu
         return send(text, receipt);
       }),
   };
-  const loop = await parkedInOwnCycle(watched);
+  const loop = await park(watched);
   turn = { chat, runId, inbox, loop, interrupting };
   return turn;
 }
@@ -292,8 +297,11 @@ async function endsAsUnknownWithoutAnotherSend(chat: string, id: string) {
 describe('a prompt request the agent connection rejects', () => {
   const hungUp = new Error('The agent hung up.');
 
-  async function rejectedTurn(): Promise<{ turn: Turn; failure: Promise<unknown> }> {
-    const turn = await liveTurn(({ loop }) => loop.refusePrompts(hungUp));
+  async function rejectedTurn(park = parkedInOwnCycle): Promise<{
+    turn: Turn;
+    failure: Promise<unknown>;
+  }> {
+    const turn = await liveTurn(({ loop }) => loop.refusePrompts(hungUp), false, park);
     return { turn, failure: turn.loop.ended.catch((error: unknown) => error) };
   }
 
@@ -312,7 +320,7 @@ describe('a prompt request the agent connection rejects', () => {
   });
 
   it('does not leave a message from another chat marked as steered, and never sends it again', async () => {
-    const { turn, failure } = await rejectedTurn();
+    const { turn, failure } = await rejectedTurn(parkedOnBackgroundWork);
     const id = await askedOf(turn);
 
     expect(await failure).toBe(hungUp);
@@ -420,7 +428,11 @@ describe('a message bound to a turn after that turn last looked for messages', (
 
 describe('a message from another chat accepted for a later prompt that the agent never got', () => {
   it('starts the next turn as that chat’s message, once, when the turn ends without Stop', async () => {
-    const turn = await liveTurn(({ loop }) => loop.say(stopped('refusal')));
+    const turn = await liveTurn(
+      ({ loop }) => loop.say(stopped('refusal')),
+      false,
+      parkedOnBackgroundWork,
+    );
     const id = await askedOf(turn);
 
     expect(await turn.loop.ended).toBe('refusal');
@@ -442,7 +454,7 @@ describe('a message from another chat accepted for a later prompt that the agent
   });
 
   it('returns to the chat queue, once, where the stop holds it, when the turn ends by Stop', async () => {
-    const turn = await liveTurn(({ loop }) => loop.abort());
+    const turn = await liveTurn(({ loop }) => loop.abort(), false, parkedOnBackgroundWork);
     const id = await askedOf(turn);
 
     expect(await turn.loop.ended).toBe('cancelled');

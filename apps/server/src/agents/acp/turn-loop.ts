@@ -72,6 +72,7 @@ export interface PromptLoop {
   background: BackgroundWork | null;
   steers: boolean;
   readsWhileWorking?: () => boolean;
+  asksOpen?: () => boolean;
   steer: (steering: SteerRequests | undefined) => () => void;
   writeUpMs?: number;
   holdCeilingMs?: number;
@@ -104,11 +105,12 @@ function readNext(session: PromptLoop['session']): Promise<SessionMessage> {
 
 export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
   const { turn, background, steers } = loop;
-  const { readsWhileWorking, holdCeilingMs } = loop;
+  const { readsWhileWorking, asksOpen, holdCeilingMs } = loop;
   const taken = createPromptTaken();
   const requested = taken.steeringAfter(turn.steering);
   const inbox = createIdleInbox(background && !steers ? requested : undefined, {
     ...(readsWhileWorking ? { readsWhileWorking } : {}),
+    parkedOnBackgroundWork: () => background?.busy() === true && asksOpen?.() !== true,
     ...(holdCeilingMs === undefined ? {} : { ceilingMs: holdCeilingMs }),
   });
   const steering = background ? deliveringWhenIdle(requested, inbox) : requested;

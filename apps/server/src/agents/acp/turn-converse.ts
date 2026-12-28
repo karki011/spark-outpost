@@ -343,6 +343,7 @@ export async function converse(context: TurnContext): Promise<TurnStop> {
       background: connection.background,
       steers: steeringSupported(init),
       readsWhileWorking: () => definition.id === 'claude' && !asks.any(),
+      asksOpen: () => asks.any(),
       steer: (steering) =>
         attachSteering(
           connection.ctx,

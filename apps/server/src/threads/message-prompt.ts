@@ -134,10 +134,15 @@ export function askTurnPreamble(facts: AskPromptFacts): string {
     .join(' ');
 }
 
-export function steeredAskPrompt(facts: AskPromptFacts, body: string): string {
+export function steeredAskPrompt(
+  facts: AskPromptFacts,
+  body: string,
+  threadNow: string | null = null,
+): string {
   const told = [
-    'This arrived while you work.',
+    'Spark handed you this while you wait on background work.',
     source(facts),
+    threadNow ? `Spark’s record of that thread now: ${threadNow}.` : null,
     NO_AUTHORITY,
     'Keep doing what the user asked.',
     replyLine(facts, true),

@@ -18,6 +18,7 @@ import { requestCancel } from '../persistence/runs.ts';
 import { runWaitingOn } from '../persistence/subagents.ts';
 import { askPromptFacts } from '../threads/asks.ts';
 import { steeredAskPrompt } from '../threads/message-prompt.ts';
+import { reportedThreadLine } from '../threads/open-threads.ts';
 import type { RequeuedMessage, RunInbox } from './run-inbox.ts';
 
 async function requeueMessages(
@@ -58,7 +59,8 @@ export function pgRunInbox(db: Db): RunInbox {
     childRunsWaiting: (topRunId) => runWaitingOn(db, topRunId),
     messageAttachments: (conversationId, ids) => queuedAttachmentFiles(db, conversationId, ids),
     chatAsksAmong: (ids) => chatAsksById(db, ids),
-    chatAskPrompt: async (ask) => steeredAskPrompt(await askPromptFacts(db, ask), ask.body),
+    chatAskPrompt: async (ask) =>
+      steeredAskPrompt(await askPromptFacts(db, ask), ask.body, await reportedThreadLine(db, ask)),
     markAskSteered: async (askId, topRunId) => {
       await markChatAskDelivered(db, askId, 'steer', topRunId);
     },
