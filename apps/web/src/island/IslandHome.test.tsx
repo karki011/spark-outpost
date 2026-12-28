@@ -263,6 +263,15 @@ describe('the island home', () => {
     );
   });
 
+  it('keeps the policy reason on a command that requires opening the chat', () => {
+    const payload = { ...approval().payload, gitControl: ['.git/config'] };
+    const reason = 'Git runs these hooks outside Spark.';
+    const review = card('open', { approval: approval({ payload, reason }) });
+    show(home({ cards: [review] }), calendar());
+    expect(screen.getByText(reason)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Allow/ })).toBeNull();
+  });
+
   it('heads a Spark action card with its own title', () => {
     const action = card('open', {
       approval: approval({

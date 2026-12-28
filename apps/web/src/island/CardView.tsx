@@ -93,12 +93,17 @@ function CommandPreview({ approval, command }: { approval: Approval; command: st
   const question = commandQuestion(approval);
   const info = detail === 'This command requires approval' ? '' : hideSecrets(detail);
   const reason = approval.reason?.trim() || payload.asksBecause?.trim();
-  const lines = [...new Set([info, reason])].filter((line) => line && line !== question);
-  const summary = commandSummary(command, 54);
+  const lines = [...new Set([reason, info])].filter((line) => line && line !== question);
+  const summary = commandSummary(command, 54) || hideSecrets(command.trim()).slice(0, 54);
   return (
     <div className="isl-command">
       {lines.length > 0 && (
-        <div className="isl-command-context">
+        <div
+          className="isl-command-context"
+          role="region"
+          aria-label="Permission details"
+          tabIndex={0}
+        >
           {lines.map((line) => (
             <div key={line}>{line}</div>
           ))}
@@ -379,9 +384,9 @@ export function CardView({
         </p>
       )}
       {approval &&
-        !approval.payload.command &&
+        (!approval.payload.command || card.kind === 'open') &&
         (approval.reason ?? approval.payload.asksBecause) &&
-        card.kind === 'approval' && (
+        (card.kind === 'approval' || card.kind === 'open') && (
           <p className="isl-hint">{approval.reason ?? approval.payload.asksBecause}.</p>
         )}
       {card.kind === 'question' && approval && isCheckpoint(approval) && (

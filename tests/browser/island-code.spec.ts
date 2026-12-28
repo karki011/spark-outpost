@@ -115,10 +115,10 @@ for (const view of ['quick', 'home']) {
         run: { status: 'awaiting_approval' },
         approval: {
           kind: 'execute',
-          title: 'Run checks',
+          title: 'Can I rerun the dependency checks to see which packages failed?',
           command,
           payload: {
-            agentReason: 'Can I rerun the dependency checks to see which packages failed?',
+            agentReason: 'Dependency check details. '.repeat(18),
             asksBecause: 'This command is outside the camp’s allowlist.',
           },
         },
@@ -140,6 +140,15 @@ for (const view of ['quick', 'home']) {
       card.getByText('Can I rerun the dependency checks to see which packages failed?'),
     ).toBeInViewport();
     await expect(card.getByText('This command is outside the camp’s allowlist.')).toBeInViewport();
+    const details = card.getByRole('region', { name: 'Permission details' });
+    await expect(details.getByText('This command is outside the camp’s allowlist.')).toBeInViewport(
+      { ratio: 1 },
+    );
+    await expect(card.locator('.isl-command-toggle code')).toContainText('Checking package 1');
+    await details.focus();
+    await page.keyboard.press('End');
+    await expect.poll(() => details.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await page.keyboard.press('Home');
     const allow = card.getByRole('button', { name: /^Allow/ });
     await expect(allow).toBeEnabled();
     if (SHOTS) {

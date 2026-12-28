@@ -137,7 +137,7 @@ export function FocusCard(props: FocusCardProps) {
     : approval
       ? cardHeading(card, agent)
       : cardLine(card).text;
-  const reason = approval?.reason?.trim() || null;
+  const reason = approval?.reason?.trim() || approval?.payload.asksBecause?.trim() || null;
   return (
     <article
       ref={own}
@@ -166,9 +166,9 @@ export function FocusCard(props: FocusCardProps) {
         ) : (
           approval && !question && card.kind !== 'open' && <Target approval={approval} />
         )}
-        {reason && !approval?.payload.command && !question && (
-          <p className="isl-focus-why">{reason}</p>
-        )}
+        {reason &&
+          (!approval?.payload.command || card.kind === 'open' || card.loading) &&
+          !question && <p className="isl-focus-why">{reason}</p>}
         {question && (
           <div className="isl-focus-choices">
             <QuestionChoices
