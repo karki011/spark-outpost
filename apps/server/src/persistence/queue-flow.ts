@@ -1,6 +1,6 @@
 import { chatTurn } from './chat-turns.ts';
 import type { Queryable } from './db.ts';
-import { TYPED_BY_USER } from './queue-handoff.ts';
+import { OWN_THREAD_WORD, TYPED_BY_USER } from './queue-handoff.ts';
 import { PAUSED_BY_STOP } from './queue-pause.ts';
 
 export const ACTIVE_STATUSES = `('queued', 'running', 'awaiting_approval')`;
@@ -50,6 +50,13 @@ const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
   WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
   ORDER BY r.created_at DESC LIMIT 1)`;
 
+const THREAD_WORD_AFTER_STOP = `EXISTS (SELECT 1 FROM chat_asks a WHERE a.id = q.id AND ${OWN_THREAD_WORD})
+  AND (
+    SELECT q.created_at >= r.cancel_requested_at
+    FROM runs r
+    WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
+    ORDER BY r.created_at DESC LIMIT 1)`;
+
 const NEW_VOICE_TOPIC = `q.origin = 'voice' AND EXISTS (
   SELECT 1 FROM profiles p WHERE p.assistant_conversation_id = q.conversation_id
     AND q.created_at > p.assistant_history_from
@@ -60,7 +67,8 @@ const NEW_VOICE_TOPIC = `q.origin = 'voice' AND EXISTS (
 )`;
 
 export const GOES_NEXT = `(NOT ${PAUSED_BY_STOP}
-  AND ((${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP}) OR (${NEW_VOICE_TOPIC})))`;
+  AND ((${LAST_TURN_FLOWS}) OR (${TYPED_AFTER_STOP}) OR (${THREAD_WORD_AFTER_STOP})
+    OR (${NEW_VOICE_TOPIC})))`;
 
 export async function nextInQueue(db: Queryable, conversationId: string): Promise<string | null> {
   const { rows } = await db.query<{ id: string }>(

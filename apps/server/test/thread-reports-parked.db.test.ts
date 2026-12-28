@@ -67,6 +67,7 @@ async function askFrom(
   from: { id: string | null; title: string },
   kind: 'report' | 'reply' | 'wrap_up' | 'suggestion',
   body: string,
+  outcome: 'queued' | 'started' = 'queued',
 ): Promise<string> {
   const id = randomUUID();
   await insertChatAsk(t.db, {
@@ -81,7 +82,7 @@ async function askFrom(
     replyTo: null,
     wantsReply: false,
   });
-  expect(await deliverAsk(t.db, id, fakeTarget)).toBe('queued');
+  expect(await deliverAsk(t.db, id, fakeTarget)).toBe(outcome);
   return id;
 }
 
@@ -216,6 +217,21 @@ describe('queued thread reports while the camp conversation’s turn is parked',
 
     expect(await hand()).toEqual([]);
     expect(await queuedIds()).toEqual([report]);
+  });
+
+  it('starts a turn by itself when it arrives after the user stopped the turn', async () => {
+    const before = await reportFrom(thread);
+    await finishTurn(t, runId, 'cancelled');
+    const wrapUp = await askFrom({ id: null, title: 'Spark' }, 'wrap_up', 'Every thread ended.');
+    expect(await queuedIds()).toEqual([before, wrapUp]);
+
+    const other = { id: await addThread(t, lead, 'Billing export'), title: 'Billing export' };
+    const after = await askFrom(other, 'report', 'Status: Done', 'started');
+
+    const turns = await turnsOf(t, lead);
+    expect(turns.map((turn) => turn.source)).toEqual([null, 'chat']);
+    expect(await askNow(t, after)).toMatchObject({ deliveredAs: 'turn', runId: turns[1]!.id });
+    expect(await queuedIds()).toEqual([before, wrapUp]);
   });
 });
 
