@@ -34,6 +34,10 @@ let thread: { id: string; title: string };
 type Wait = { waitingOn: number; background?: { agents: number; tasks: number; names: string[] } };
 
 const PARKED: Wait = { waitingOn: 1, background: { agents: 0, tasks: 1, names: ['pnpm test'] } };
+const PARKED_ON_TWO: Wait = {
+  waitingOn: 1,
+  background: { agents: 0, tasks: 2, names: ['pnpm test', 'pnpm lint'] },
+};
 const WORKING: Wait = { waitingOn: 0, background: { agents: 0, tasks: 1, names: ['pnpm test'] } };
 const WAITS_ON_SUBAGENT: Wait = { waitingOn: 1 };
 
@@ -312,6 +316,9 @@ describe('a handed-over thread report reaching the agent', () => {
     const { inbox, offered } = inboxAnswering(() => parked);
     try {
       await expect.poll(queuedIds).toEqual([report]);
+      await appendRunEvent(t.db, lease, waits(PARKED_ON_TWO));
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(offered).toHaveLength(1);
       await appendRunEvent(t.db, lease, waits(WORKING));
       await new Promise((resolve) => setTimeout(resolve, 80));
       expect(offered).toHaveLength(1);
