@@ -165,6 +165,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const queueForLater = async (messages: readonly MemberMessage[]) => {
     const fromThreads = messages.filter((message) => fromChats.has(message.id));
     for (const message of messages) handedBack.add(message.id);
+    for (const message of fromThreads) handedBack.delete(message.id);
     try {
       await inbox.requeueMessages(
         conversationId,
@@ -175,7 +176,6 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       return;
     }
     for (const message of fromThreads) {
-      handedBack.delete(message.id);
       refusedInPark.set(message.id, offeredInPark.get(message.id) ?? null);
     }
     await announce(messages, 'queued');
