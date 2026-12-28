@@ -2,7 +2,7 @@ import './speech.css';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { Command } from './commands.ts';
 import type { Notice } from './speech-machine.ts';
-import type { SpeechScreenModel } from './use-speech-island.ts';
+import type { SpeechScreenModel } from './speech-screen-model.ts';
 
 const NOTICES: Record<Notice, string> = {
   missed: 'Didn’t catch that.',

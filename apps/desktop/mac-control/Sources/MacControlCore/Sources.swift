@@ -76,6 +76,6 @@ public protocol SystemSource {
     func status() -> SessionStatus
     func runningApps(matching: AppLookup?) -> [RunningApp]
     func isRunning(pid: Int32) -> Bool
-    func open(bundleId: String) -> Int32?
+    func open(bundleId: String, activate: Bool) -> Int32?
     func postKey(_ key: KeyCode, toPid pid: Int32)
 }

@@ -10,6 +10,7 @@ export async function runQuickCommand(
   confirm: () => Promise<boolean>,
 ) {
   signal.throwIfAborted();
+  const target = command.startsWith('window:close:') ? command.slice('window:close:'.length) : null;
   const exporting = command.startsWith('export:');
   const child = spawn(path, ['--quick-command'], {
     stdio: ['pipe', 'pipe', 'ignore'],
@@ -28,7 +29,7 @@ export async function runQuickCommand(
   let timer = exporting ? setTimeout(expire, 15000) : undefined;
   const output = lines[Symbol.asyncIterator]();
   try {
-    child.stdin.write(command + '\n');
+    child.stdin.write((target !== null ? 'window:close' : command) + '\n');
     const first = await output.next();
     if (first.done || signal.aborted) return null;
     if (command.startsWith('open:') || command.startsWith('export:')) {
@@ -37,9 +38,21 @@ export async function runQuickCommand(
       if (first.value !== 'volume') return null;
     } else {
       const app = JSON.parse(first.value) as MacAppFacts;
+      if (target !== null) {
+        const matches = target.startsWith('name:')
+          ? target.slice(5) === app.name.toLowerCase()
+          : target === app.bundleId;
+        if (!matches || !target) return 'window:mismatch';
+        const issuer = new Map([
+          ['com.tinyspeck.slackmacgap', 'BQR82RBBHL'],
+          ['com.google.Chrome', 'EQHXZ8M8AV'],
+          ['us.zoom.xos', 'BJ4HAAB9B3'],
+        ]).get(app.bundleId ?? '');
+        if (issuer && app.signature.teamId !== issuer) return null;
+      }
       const blocked = macAppRefusal(app, pids());
       const windowOnly =
-        command === 'window:close' &&
+        (command === 'window:close' || target !== null) &&
         app.signature.valid &&
         ((blocked === 'browser' &&
           (app.signature.apple ||

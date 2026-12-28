@@ -3,6 +3,7 @@ import Foundation
 public final class Engine {
     public typealias Emit = (String?, Message) -> Void
 
+    private let router: SpokenIntent?
     private let platform: Platform
     private let emit: Emit
     private let rules: ListenRules
@@ -12,7 +13,7 @@ public final class Engine {
     private var speaking: String?
     private var generation = 0
     private let reply: DispatchQueue
-    private lazy var wake = Wake(platform, clock, emit, reply: reply)
+    private lazy var wake = Wake(platform, clock, emit, reply: reply, router: router)
     private lazy var recorder = MeetingRecorder(
         platform: platform, rules: rules, clock: clock, emit: emit)
 
@@ -46,8 +47,9 @@ public final class Engine {
     public init(
         platform: Platform, reply: DispatchQueue = .main, rules: ListenRules = ListenRules(),
         clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime },
-        emit: @escaping Emit
+        router: SpokenIntent? = nil, emit: @escaping Emit
     ) {
+        self.router = router
         self.reply = reply
         self.platform = platform
         self.rules = rules
@@ -89,6 +91,7 @@ public final class Engine {
                 emit(id, .error(.busy, "Cannot arm wake detection"))
                 return
             }
+            if language.hasPrefix("en") { router?.prepare() }
             wake.arm(id: id, model: model, language: language, file: file, credentials: credentials, name: name)
         case .releaseSpeaker: wake.releaseSpeaker()
         case .disarm: wake.stop()
@@ -106,6 +109,7 @@ public final class Engine {
         case .load(let path, let sha, let vad):
             load(id: id, path: path, sha: sha, vad: vad)
         case .listen(let request):
+            if request.purpose == .command && request.language.hasPrefix("en") { router?.prepare() }
             wake.stop()
             listen(id: id, request: request)
         case .stop:
@@ -293,7 +297,9 @@ public final class Engine {
         guard let reason = current.reason, current.pending == 0, listening === current else { return }
         listening = nil
         if current.speaker != nil { return emit(current.id, .voiceRejected) }
-        emit(current.id, .final(text: current.text, reason: reason))
+        let command = current.request.purpose == .command && current.request.language.hasPrefix("en")
+        let text = current.text
+        emit(current.id, .final(text: text, reason: reason, suggestion: command ? router?.predict(text) : nil))
     }
 
     private func cancel(id: String) {

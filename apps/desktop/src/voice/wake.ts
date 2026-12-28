@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { directAppCommand } from '@spark-outpost/contracts';
+import {
+  directAppCommand,
+  pilotInstruction,
+  pilotCandidate,
+  refersToApp,
+} from '@spark-outpost/contracts';
 import type { VoiceHelperMessage, VoiceSettings, VoiceStatus } from '@spark-outpost/contracts';
 import type { VoiceEffects } from './voice-effects.ts';
 
@@ -133,7 +138,7 @@ export function createWake(
       case 'wake_stop':
         interrupt();
         break;
-      case 'wake_question':
+      case 'wake_question': {
         glow(false);
         if (message.conversation && (!settings().handsFree || !settings().conversation)) return;
         if (
@@ -143,13 +148,17 @@ export function createWake(
         ) {
           return interrupt();
         }
+        const instruction = pilotInstruction(message.text) ?? message.text;
         effects.sendIsland({
           kind: 'wake',
+          ...(message.suggestion && !message.conversation && { suggestion: message.suggestion }),
           ...((((message.addressed || message.afterWake) && !settings().verifySpeaker) ||
             (message.afterWake && settings().verifySpeaker && !effects.allowFileInput)) &&
             !message.conversation &&
             !effects.meetingRecording() &&
-            directAppCommand(message.text) && { directOpen: true as const }),
+            (directAppCommand(message.text) ||
+              pilotCandidate(instruction)?.intent === 'open_app' ||
+              refersToApp(instruction)) && { directOpen: true as const }),
           ...(message.verifiedAddressed &&
             settings().verifySpeaker &&
             !message.conversation &&
@@ -160,6 +169,7 @@ export function createWake(
           handsFree: settings().handsFree === true,
         });
         break;
+      }
     }
   }
   return {

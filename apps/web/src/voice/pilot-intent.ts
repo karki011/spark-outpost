@@ -1,10 +1,15 @@
 import {
   directAppCommand,
+  type SpokenSuggestion,
+  type VoiceEvent,
+  refersToApp,
   spokenAppTarget,
   quickCommand,
   directExport,
   terminalRequest,
   pilotAppName,
+  pilotCandidate,
+  conversationalApp,
   pilotInstruction,
   pilotTaskApp,
   pilotTitleApps,
@@ -62,7 +67,6 @@ export function pilotIntent(
   const app = target && pilotAppName(target.name);
   if (app) {
     if (
-      /^open /i.test(task) &&
       !target.explicitApp &&
       chats.some((chat) => pilotAppName(words(chat.title).join(' ')) === app)
     )
@@ -74,7 +78,14 @@ export function pilotIntent(
     (target?.explicitApp || !chats.some((chat) => words(chat.title).join(' ') === target?.name))
   )
     return 'Pilot mode, ' + task;
-  if (pilotTaskApp(task) || pilotTitleApps(task)) return 'Pilot mode, ' + task;
+  const named = pilotCandidate(task);
+  if (
+    named?.intent === 'open_app' &&
+    chats.some((chat) => pilotAppName(words(chat.title).join(' ')) === named.app)
+  )
+    return text;
+  if (pilotTaskApp(task) || pilotTitleApps(task) || pilotCandidate(task) || conversationalApp(task))
+    return 'Pilot mode, ' + task;
   return text;
 }
 
@@ -90,4 +101,52 @@ export function directRequest(original: string, transcript: string) {
 
 export function previewTarget(partial: string, chats: SpeechLists['chats']) {
   return partial ? pilotTaskApp(pilotInstruction(pilotIntent(partial, chats)) ?? '') : null;
+}
+
+export function suggestedPilot(
+  text: string,
+  suggestion: NonNullable<SpokenSuggestion>,
+  busy: boolean,
+) {
+  if (
+    busy ||
+    !text.trim() ||
+    text.length > 180 ||
+    terminalRequest(text) ||
+    quickCommand(text) ||
+    directAppCommand(text)
+  )
+    return null;
+  return {
+    id: crypto.randomUUID(),
+    content: text.trim(),
+    ...(suggestion !== 'pilot' && { suggestedApp: suggestion }),
+  };
+}
+
+export function wakeActions(
+  event: Extract<VoiceEvent, { kind: 'wake' }>,
+  transcript: string,
+  busy: boolean,
+) {
+  if (
+    busy ||
+    event.meetingId ||
+    event.conversation ||
+    !(event.directOpen || event.verifiedAddressed)
+  )
+    return {};
+  if (directRequest(event.text, transcript)) return { direct: true };
+  const original = pilotInstruction(event.text) ?? event.text;
+  const task = pilotInstruction(transcript);
+  if (!task) return {};
+  const requested = pilotCandidate(original);
+  const resolved = pilotCandidate(task);
+  const named =
+    requested?.intent === 'open_app' &&
+    resolved?.intent === 'open_app' &&
+    requested.app === resolved.app;
+  return named || (refersToApp(original) && original.trim() === task.trim())
+    ? { launch: task }
+    : {};
 }

@@ -124,6 +124,8 @@ describe('Pilot app routing before the turn', () => {
 
   it.each([
     ['Could you pull up Notes for me?', 'open_app', 'Notes'],
+    ['Could you get Calculator ready for me?', 'open_app', 'Calculator'],
+    ['Can you tell me what is visible in Calculator?', 'read_app', 'Calculator'],
     ['I’d like to open Zoom.', 'open_app', 'Zoom'],
     ['What’s the duration shown in QuickTime Player?', 'read_app', 'QuickTime Player'],
     ['What number is showing in Calculator?', 'read_app', 'Calculator'],
@@ -133,6 +135,20 @@ describe('Pilot app routing before the turn', () => {
     fetch.mockResolvedValueOnce(response(intent));
     expect(await routePilot(deps, text, signal)).toEqual({ source: 'jev', intent, app });
     expect(await routePilot(null, text, signal)).toEqual(other);
+  });
+
+  it('binds new wording to the named target and never turns a read into an open', async () => {
+    const { deps, fetch } = fixture();
+    const text = 'Could you get Calculator ready for me?';
+    const route = await routePilot(deps, text, signal);
+    expect(validatedPilotRoute(text, route)).toEqual({ ...open, source: 'jev' });
+    expect(validatedPilotRoute(text, { ...route, app: 'Notes' })).toBeUndefined();
+    expect(JSON.parse(String(fetch.mock.calls[0]![1]?.body)).state.request).toBe(
+      'could you get ExampleApp ready for me?',
+    );
+    const read = 'Can you tell me what is visible in Calculator?';
+    expect(validatedPilotRoute(read, route)).toBeUndefined();
+    expect(await routePilot(deps, read, signal)).toEqual({ source: 'jev', intent: 'other' });
   });
 
   it('keeps ineligible speech out of the advisor entirely', async () => {
@@ -251,7 +267,7 @@ describe('Pilot app routing before the turn', () => {
     expect(validatedPilotRoute(explicit, other)).toEqual(other);
     expect(validatedPilotRoute(explicit, undefined)).toBeUndefined();
     expect(validatedPilotRoute(explicit, { ...open, source: 'unknown' })).toBeUndefined();
-    expect(validatedPilotRoute(natural, open)).toBeUndefined();
+    expect(validatedPilotRoute(natural, open)).toEqual(open);
     expect(validatedPilotRoute('Read the result in Calculator', open)).toBeUndefined();
     expect(validatedPilotRoute('Open Finder', open)).toBeUndefined();
     expect(validatedPilotRoute('Open Calculator and press seven', open)).toBeUndefined();

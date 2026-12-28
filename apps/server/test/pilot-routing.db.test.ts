@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { sparkActionQuestion } from '@spark-outpost/contracts';
+
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { assistantScope } from '../src/companion/assistant.ts';
 import { startPilot } from '../src/companion/pilot.ts';
 import { claimNextJob } from '../src/persistence/jobs.ts';
 import { startSparkMcpHost } from '../src/spark-mcp/host.ts';
+import { watchLiveSessions } from '../src/workflow/live-sessions.ts';
+import type { Provider } from '../src/providers/provider.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
 import { createApp } from '../src/api/app.ts';
 import { localClient, testAppOptions } from './app-support.ts';
@@ -68,56 +70,42 @@ async function prepare(content: string, enabled: boolean, ready = false) {
   return { scope, input, deps };
 }
 
-it.each(['confirm', 'decline'] as const)(
-  'requires a local %s decision even in Act for Jev-directed opens',
-  async (answer) => {
-    const { scope, input, deps } = await prepare('Bring Calculator to the front', true);
-    expect(input.pilotRoute).toEqual({ intent: 'open_app', app: 'Calculator', source: 'jev' });
-    expect(advise).toHaveBeenCalledOnce();
-    const host = await startSparkMcpHost(deps);
-    try {
-      const provider = createAcpProvider({
-        definition: agentDefinitions.claude,
-        sparkTools: host,
-        locateCli: async () => {
-          throw new Error('Unexpected CLI launch');
-        },
-      });
-      const result = (async () => {
-        let text = '';
-        for await (const output of provider.run({
-          prompt: input.prompt,
-          settings: input.settings,
-          history: [],
-          projectRoots: [],
-          signal: scope.actions.signal,
-          sparkScope: scope,
-        })) {
-          if (output.kind === 'text_delta') text += output.delta;
-        }
-        return text;
-      })();
-      const pending = await mac.pending();
-      expect(sparkActionQuestion(pending.payload.sparkAction!)).toBe(
-        'Allow Pilot to open Calculator once?',
-      );
-      expect(mac.fake.ops()).toEqual(['resolve']);
-      await mac.answer(answer);
-      expect(await result).toBe(
-        answer === 'confirm' ? 'Opened Calculator.' : 'Pilot did not open Calculator.',
-      );
-      expect(mac.fake.ops()).toEqual(
-        answer === 'confirm' ? ['resolve', 'open', 'end_run'] : ['resolve', 'end_run'],
-      );
-      await expect(host.openPilotApp!(scope, scope.actions.signal)).rejects.toThrow(
-        answer === 'confirm' ? 'action limit' : 'Pilot access ended',
-      );
-      expect(mac.fake.ops().filter((x) => x === 'open')).toHaveLength(answer === 'confirm' ? 1 : 0);
-    } finally {
-      await host.close();
-    }
-  },
-);
+it('opens a verified named app once without an approval or CLI', async () => {
+  const { scope, input, deps } = await prepare('Bring Calculator to the front', true);
+  expect(input.pilotRoute).toEqual({ intent: 'open_app', app: 'Calculator', source: 'local' });
+  expect(advise).not.toHaveBeenCalled();
+  const host = await startSparkMcpHost(deps);
+  try {
+    const provider = createAcpProvider({
+      definition: agentDefinitions.claude,
+      sparkTools: host,
+      locateCli: async () => {
+        throw new Error('Unexpected CLI launch');
+      },
+    });
+    const result = (async () => {
+      let text = '';
+      for await (const output of provider.run({
+        prompt: input.prompt,
+        settings: input.settings,
+        history: [],
+        projectRoots: [],
+        signal: scope.actions.signal,
+        sparkScope: scope,
+      })) {
+        if (output.kind === 'text_delta') text += output.delta;
+      }
+      return text;
+    })();
+    expect(await result).toBe('Opened Calculator.');
+    expect(await mac.cards()).toEqual([]);
+    expect(mac.fake.ops()).toEqual(['resolve', 'open', 'end_run']);
+    await expect(host.openPilotApp!(scope, scope.actions.signal)).rejects.toThrow('action limit');
+    expect(mac.fake.ops().filter((x) => x === 'open')).toHaveLength(1);
+  } finally {
+    await host.close();
+  }
+});
 
 it('keeps a local single-app read bound to the requested app and exposes no actions', async () => {
   const { scope, input } = await prepare('Read the current result in Calculator', true);
@@ -157,6 +145,15 @@ it('streams each approved title before requesting the next app and stops on deni
   }
 });
 
+it('hands the complete request to the assistant once when Jev fails', async () => {
+  advise.mockRejectedValueOnce(new Error('offline'));
+  const { input, scope } = await prepare('What does Calculator show?', true);
+  expect(advise).toHaveBeenCalledOnce();
+  expect(input.pilotRoute?.intent).toBe('other');
+  expect(scope).toMatchObject({ routing: { decision: 'fallback', provider: expect.any(String) } });
+  expect(mac.fake.ops()).toEqual([]);
+});
+
 it('leaves compound instructions intact without contacting Jev', async () => {
   const { input } = await prepare('Open Slack and message Kevin', true);
   expect(advise).not.toHaveBeenCalled();
@@ -185,15 +182,11 @@ it('refuses a stored target mismatch instead of widening Pilot access', async ()
 it.each(['confirm', 'decline'] as const)(
   'checks the last local approval and fixed deadline after %s',
   async (answer) => {
-    const { scope, deps } = await prepare('Open Calculator', false, true);
-    const host = await startSparkMcpHost(deps);
-    try {
-      const opening = host.openPilotApp!(scope, scope.actions.signal);
-      await mac.answer(answer);
-      await opening;
-    } finally {
-      await host.close();
-    }
+    const { scope } = await prepare('Read the display in Calculator', false, true);
+    await mac.start({ scope });
+    const read = mac.call('spark_mac_read', { app: 'Calculator' });
+    await mac.answer(answer);
+    await read;
     const { db } = mac.t;
     await db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [
       scope.runId,
@@ -328,4 +321,75 @@ it('keeps the requested task but revokes follow-ups when End arrives before Star
   expect(fresh.body.readyUntil).toBeGreaterThan(Date.now());
   const next = await mac.t.db.query('SELECT route FROM runs WHERE id=$1', [fresh.body.runId]);
   expect(next.rows[0].route.pilotReadyUntil).toBeGreaterThan(Date.now());
+});
+
+it('allows a ready follow-up after a verified launch but still asks before reading', async () => {
+  const { scope, deps } = await prepare('Open Calculator', false, true);
+  const host = await startSparkMcpHost(deps);
+  try {
+    expect(await host.openPilotApp!(scope, scope.actions.signal)).toBe('Opened Calculator.');
+  } finally {
+    await host.close();
+  }
+  expect(await mac.cards()).toEqual([]);
+  await mac.t.db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [
+    scope.runId,
+  ]);
+  const next = await startPilot(
+    { ...mac.t, pilotMac: true },
+    { id: randomUUID(), content: 'Read the display in Calculator', followUp: scope.runId },
+  );
+  expect(next.readyUntil).toBeGreaterThan(Date.now());
+  mac.chat = next;
+  const { db } = mac.t;
+  expect((await claimNextJob(db, 90))?.runId).toBe(next.runId);
+  await db.query("UPDATE runs SET status='running',started_at=now() WHERE id=$1", [next.runId]);
+  await mac.start({ scope: assistantScope(await loadRunInput(db, next.runId)) });
+  const read = mac.call('spark_mac_read', { app: 'Calculator' });
+  expect((await mac.answer('decline')).runId).toBe(next.runId);
+  await read;
+  expect(mac.fake.ops()).not.toContain('read');
+});
+
+it('keeps a clear launch card-free without contacting Jev', async () => {
+  const { input, scope } = await prepare('Could you get Calculator ready for me?', true);
+  expect(advise).not.toHaveBeenCalled();
+  expect(input.pilotRoute).toEqual({ intent: 'open_app', app: 'Calculator', source: 'local' });
+  expect(scope).toMatchObject({ routing: { decision: 'local', provider: null } });
+});
+
+it('discards an idle provider session on reset without touching a newer run', async () => {
+  const { scope } = await prepare('Read the current result in Calculator', false);
+  const discardPilot = vi.fn();
+  const provider = {
+    sessions: {
+      currentPilot: () => scope.runId,
+      discardPilot,
+      conversations: () => [],
+      waiting: () => [],
+      onCycle: vi.fn(),
+    },
+  } as unknown as Provider;
+  const watch = watchLiveSessions(mac.t.db, new Map([['claude', provider]]), vi.fn(), vi.fn());
+  await watch.sweep();
+  expect(discardPilot).not.toHaveBeenCalled();
+  await mac.t.db.query(
+    'UPDATE profiles SET assistant_history_from=clock_timestamp() WHERE workspace_id=$1',
+    [mac.t.workspaceId],
+  );
+  await watch.sweep();
+  expect(discardPilot).toHaveBeenCalledWith(scope.runId);
+});
+it('records the wake trigger only for explicit launch requests', async () => {
+  const deps = { ...mac.t, pilotMac: true };
+  const input = { id: randomUUID(), wakeLaunch: true as const };
+  await expect(
+    startPilot(deps, { ...input, content: 'Read the display in Calculator' }),
+  ).rejects.toThrow('name the app');
+  const run = await startPilot(deps, { ...input, content: 'Open Clock' });
+  const { rows } = await deps.db.query(
+    "SELECT route->>'pilotTrigger' AS trigger FROM runs WHERE id=$1",
+    [run.runId],
+  );
+  expect(rows).toEqual([{ trigger: 'wake' }]);
 });

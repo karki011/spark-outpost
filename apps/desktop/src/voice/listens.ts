@@ -42,7 +42,13 @@ export function createListens({ helper, sendTo }: Pick<VoiceEffects, 'helper' | 
         case 'partial':
           return send({ kind: 'partial', id, text: message.text });
         case 'final':
-          return finish({ kind: 'final', id, text: message.text, reason: message.reason });
+          return finish({
+            kind: 'final',
+            id,
+            ...(purpose === 'command' && message.suggestion && { suggestion: message.suggestion }),
+            text: message.text,
+            reason: message.reason,
+          });
         case 'cancelled':
           return finish({ kind: 'cancelled', id });
         case 'error':

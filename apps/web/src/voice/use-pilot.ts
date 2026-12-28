@@ -10,6 +10,8 @@ import {
   parsePilotSearch,
   pilotPosition,
   pilotCorrection,
+  pilotCandidate,
+  refersToApp,
   type PilotRequest,
 } from '@spark-outpost/contracts';
 import { assistantApi, assistantKeys } from '../api/assistant.ts';
@@ -37,7 +39,12 @@ export function wakeTranscript(text: string) {
 export type PilotModel = ReturnType<typeof usePilot>;
 
 export function usePilot(
-  request: (Pick<PilotRequest, 'id' | 'content'> & { direct?: boolean }) | null,
+  request:
+    | (Pick<PilotRequest, 'id' | 'content'> & {
+        direct?: boolean;
+        suggestedApp?: 'browser' | 'slack';
+      })
+    | null,
   compact: () => void,
   jevEnabled: boolean,
   wakeEnabled: boolean,
@@ -134,14 +141,46 @@ export function usePilot(
       setDeferredStop(true);
     } else if (active && runId) cancel.mutate(runId);
   };
+  const candidate = request && pilotCandidate(request.content);
+  const launched = searched
+    ? quick?.startsWith('open:') && search.data?.ok
+    : mine &&
+      run?.id === started &&
+      run?.status === 'succeeded' &&
+      !run.cancelRequested &&
+      start.data?.routing?.provider === null &&
+      detail?.messages.some(
+        (m) =>
+          m.runId === started &&
+          m.role === 'assistant' &&
+          m.content === `Opened ${candidate?.app}.`,
+      );
   return {
+    confirmedLaunch:
+      launched && !stopping && candidate?.intent === 'open_app' ? candidate.app : undefined,
     requestId: request?.id,
+    routing:
+      mine && !replacing && start.data && start.data.runId === runId
+        ? start.data.routing
+        : undefined,
     wakeEnabled,
     sessionApp: session.app,
     ready: session.ready,
     endSession: session.end,
-    follow(input: PilotRequest) {
-      if (active || pending.current || draft) return;
+    follow(input: PilotRequest, launch?: string) {
+      if (active || pending.current || (draft && !searched && !immediate)) return;
+      if (
+        launch &&
+        wakeEnabled &&
+        (launch.trim() === input.content.trim() || refersToApp(launch)) &&
+        pilotCandidate(input.content)?.intent === 'open_app'
+      ) {
+        session.end();
+        pending.current = input.id;
+        start.mutate({ id: input.id, content: input.content, wakeLaunch: true });
+        compact();
+        return;
+      }
       const followUp = session.take(input);
       if (!followUp) return;
       pending.current = input.id;
@@ -152,7 +191,8 @@ export function usePilot(
     conversationId,
     draft: draft && !searched && !immediate,
     search: request &&
-      (target || position || immediate) && {
+      (target || position || immediate || request.suggestedApp) && {
+        suggestedApp: request.suggestedApp,
         immediate,
         quick,
         browser: target?.browser ?? preview.data?.browser,
@@ -202,6 +242,7 @@ export function usePilot(
       if (
         !draft ||
         !request ||
+        request.suggestedApp ||
         terminalRequest(request.content) ||
         target ||
         position ||

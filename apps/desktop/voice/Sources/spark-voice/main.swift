@@ -13,7 +13,10 @@ func writeLine(_ line: String) {
 let engineQueue = DispatchQueue(label: "spark-voice.engine")
 let platform = RealPlatform(
     queue: engineQueue, fileInputAllowed: CommandLine.arguments.contains("--allow-file-input"))
-let engine = Engine(platform: platform, reply: engineQueue) { id, message in writeLine(encode(id: id, message)) }
+let router = SpokenIntent()
+let engine = Engine(platform: platform, reply: engineQueue, router: router) { id, message in
+    writeLine(encode(id: id, message))
+}
 
 let reader = Thread {
     while let line = readLine(strippingNewline: true) {

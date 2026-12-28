@@ -89,7 +89,7 @@ public enum Message: Equatable, Sendable {
     case level(Float)
     case speech
     case partial(String)
-    case final(text: String, reason: EndReason)
+    case final(text: String, reason: EndReason, suggestion: String? = nil)
     case cancelled
     case spoken
     case interrupted
@@ -99,7 +99,7 @@ public enum Message: Equatable, Sendable {
     case armed
     case waking
     case wakeStop
-    case wakeQuestion(String, conversation: Bool = false, verifiedAddressed: Bool = false, addressed: Bool = false, afterWake: Bool = false)
+    case wakeQuestion(String, conversation: Bool = false, verifiedAddressed: Bool = false, addressed: Bool = false, afterWake: Bool = false, suggestion: String? = nil)
     case voiceSample([Float])
     case voiceRejected
     case meetingStarted
@@ -204,7 +204,10 @@ public func encode(id: String?, _ message: Message) -> String {
     case .voiceSample(let vector):
         object["event"] = "voice_sample"
         object["embedding"] = vector
-    case .wakeQuestion(let text, let conversation, let verifiedAddressed, let addressed, let afterWake):
+    case .wakeQuestion(let text, let conversation, let verifiedAddressed, let addressed, let afterWake, let suggestion):
+        if !conversation && (addressed || afterWake) {
+            object["suggestion"] = suggestion
+        }
         if afterWake { object["afterWake"] = true }
         if addressed { object["addressed"] = true }
         if verifiedAddressed { object["verifiedAddressed"] = true }
@@ -219,7 +222,8 @@ public func encode(id: String?, _ message: Message) -> String {
     case .partial(let text):
         object["event"] = "partial"
         object["text"] = text
-    case .final(let text, let reason):
+    case .final(let text, let reason, let suggestion):
+        object["suggestion"] = suggestion
         object["event"] = "final"
         object["text"] = text
         object["reason"] = reason.rawValue

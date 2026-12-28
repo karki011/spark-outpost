@@ -13,7 +13,7 @@ func codeSignature(pid: Int32) -> Signature {
     )
 }
 
-private func guestCode(pid: Int32) -> SecCode? {
+func guestCode(pid: Int32) -> SecCode? {
     let attributes = [kSecGuestAttributePid: NSNumber(value: pid)] as CFDictionary
     var code: SecCode?
     guard SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess else { return nil }

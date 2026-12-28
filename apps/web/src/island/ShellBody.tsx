@@ -23,7 +23,7 @@ import type { Grab } from './use-island-drop.ts';
 import { chatAgent } from './use-island-data.ts';
 import type { AskSession } from './use-ask-session.ts';
 import { SpeechScreen } from '../voice/SpeechScreen.tsx';
-import type { SpeechScreenModel } from '../voice/use-speech-island.ts';
+import type { SpeechScreenModel } from '../voice/speech-screen-model.ts';
 
 interface DropProps {
   grab: Grab;

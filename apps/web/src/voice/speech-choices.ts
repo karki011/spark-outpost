@@ -1,5 +1,5 @@
 import type { Command, OpenTarget } from './commands.ts';
-import type { ScreenChoice } from './use-speech-island.ts';
+import type { ScreenChoice } from './speech-screen-model.ts';
 
 export function choicesFor(command: Command): ScreenChoice[] {
   switch (command.intent) {
