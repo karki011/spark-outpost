@@ -44,6 +44,7 @@ export interface RunInbox {
     topRunId: string,
     skip: readonly string[],
   ): Promise<string[]>;
+  backgroundPark(topRunId: string): Promise<string | null>;
   childRunsWaiting(topRunId: string): Promise<number>;
   messageAttachments(conversationId: string, ids: readonly string[]): Promise<TurnAttachment[]>;
   chatAsksAmong(ids: readonly string[]): Promise<ReadonlyMap<string, ChatAsk>>;

@@ -75,6 +75,19 @@ export async function runWaitingOn(db: Queryable, runId: string): Promise<number
   return rows[0]?.waiting_on ?? 0;
 }
 
+export async function runBackgroundPark(db: Queryable, runId: string): Promise<string | null> {
+  const { rows } = await db.query<{ seq: string; content: unknown }>(
+    `SELECT e.seq::text AS seq, e.payload->'content' AS content FROM run_events e
+     WHERE e.run_id = $1 AND e.type = 'ACTIVITY_SNAPSHOT'
+       AND e.payload->>'activityType' = 'subagents'
+     ORDER BY e.seq DESC LIMIT 1`,
+    [runId],
+  );
+  const wait = subagentWaitSchema.safeParse(rows[0]?.content);
+  if (!wait.success || wait.data.waitingOn === 0 || !wait.data.background) return null;
+  return rows[0]!.seq;
+}
+
 export async function runBackgroundWait(
   db: Queryable,
   runId: string,

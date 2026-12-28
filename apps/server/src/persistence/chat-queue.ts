@@ -1,5 +1,6 @@
 import { QUEUE_LIMIT, type QueuedMessage } from '@spark-outpost/contracts';
 import { validateQueuedAttachments } from './queued-attachments.ts';
+import { OWN_THREAD_WORD } from './queue-handoff.ts';
 import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { rememberRemoteMessage } from '../remote/run-mark.ts';
 import { withTransaction, type Db, type DbClient, type Queryable } from './db.ts';
@@ -25,6 +26,7 @@ interface QueueRow {
   origin?: QueuedMessage['origin'] | null;
   from_chat?: string | null;
   ask_kind?: string | null;
+  own_thread_word?: boolean;
   suggested?: string[] | null;
   from_command?: boolean;
   paused?: boolean;
@@ -65,6 +67,7 @@ function toQueued(row: QueueRow): QueuedMessage {
     ...(row.origin ? { origin: row.origin } : {}),
     ...(row.from_chat ? { fromChat: row.from_chat } : {}),
     ...(threadNote(row) ? { threadNote: threadNote(row) } : {}),
+    ...(row.own_thread_word ? { reachesWaitingAgent: true } : {}),
     ...(row.from_command ? { fromCommand: true } : {}),
     ...(row.paused ? { paused: true } : {}),
     ...(row.annotations?.length ? { annotations: row.annotations } : {}),
@@ -90,6 +93,8 @@ export async function listQueue(db: Queryable, conversationId: string): Promise<
         LEFT JOIN conversations sender ON sender.id = a.from_conversation_id
         WHERE a.id = q.id) AS from_chat,
        (SELECT a.kind FROM chat_asks a WHERE a.id = q.id) AS ask_kind,
+       COALESCE((SELECT ${OWN_THREAD_WORD} FROM chat_asks a WHERE a.id = q.id), false)
+         AS own_thread_word,
        (SELECT array_agg(s.title ORDER BY s.position) FROM thread_suggestions s
         WHERE s.ask_id = q.id) AS suggested
      FROM chat_queue q WHERE q.conversation_id = $1 ORDER BY q.position, q.created_at, q.id`,

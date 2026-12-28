@@ -1,6 +1,7 @@
 import { THREAD_STATUS_WORDS, type ChatAsk, type ThreadRow } from '@spark-outpost/contracts';
 import type { Queryable } from '../persistence/db.ts';
 import { threadRow, threadRows, userStartedThreadIds } from '../persistence/threads.ts';
+import { oneLine } from './stated-result.ts';
 
 export const RECENT_DONE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,9 +22,9 @@ export const USER_STARTED_SUGGESTION =
 
 export function threadLine(row: ThreadRow, userStarted = false): string {
   const pull = row.pullRequest ? ` · PR #${row.pullRequest.number}` : '';
-  const branch = !row.pullRequest && row.branch ? ` · ${row.branch}` : '';
+  const branch = !row.pullRequest && row.branch ? ` · ${oneLine(row.branch)}` : '';
   const started = userStarted ? USER_STARTED_SUGGESTION : '';
-  return `“${row.title}” (${row.id}): ${THREAD_STATUS_WORDS[row.status]}${pull}${branch}${started}`;
+  return `“${oneLine(row.title)}” (${row.id}): ${THREAD_STATUS_WORDS[row.status]}${pull}${branch}${started}`;
 }
 
 export async function reportedThreadLine(
@@ -41,7 +42,7 @@ function settledByUserLately(row: ThreadRow, now: Date): boolean {
 
 export function settledThreadLine(row: Pick<ThreadRow, 'id' | 'title' | 'reportedAt'>): string {
   const when = row.reportedAt === null ? ' before it reported' : '';
-  return `“${row.title}” (${row.id}): the user settled it${when}; expect no more reports and do not start it again unless asked`;
+  return `“${oneLine(row.title)}” (${row.id}): the user settled it${when}; expect no more reports and do not start it again unless asked`;
 }
 
 export async function openThreadLines(

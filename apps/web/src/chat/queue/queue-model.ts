@@ -40,7 +40,7 @@ export function typedByUser(item: Authored): boolean {
 
 const FIRST_PLAN_CHANGE_NOTE = 'Will ask for the first change when the plan is ready';
 
-type Queued = Authored & Pick<QueuedMessage, 'content' | 'paused'>;
+type Queued = Authored & Pick<QueuedMessage, 'content' | 'paused' | 'reachesWaitingAgent'>;
 
 type Commands = readonly Pick<AgentCommand, 'name'>[];
 
@@ -56,12 +56,12 @@ function usersOwn(item: Authored): boolean {
 function reportsAgentTakesWaiting(items: readonly Queued[]): number {
   const firstOwn = items.findIndex(usersOwn);
   const ahead = firstOwn < 0 ? items : items.slice(0, firstOwn);
-  return ahead.filter((item) => item.threadNote === 'report').length;
+  return ahead.filter((item) => item.reachesWaitingAgent === true).length;
 }
 
 function reportsNote(reports: number, count: number): string {
   if (reports < count) {
-    return 'Thread reports reach the agent when it waits; the rest when this turn ends';
+    return 'Your threads’ reports and replies reach the agent when it waits; the rest when this turn ends';
   }
   return count === 1
     ? 'Reaches the agent when it waits, or when this turn ends'

@@ -113,6 +113,8 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   const heldLong = new Set<string>();
   const heldNoted = new Set<string>();
   const handedBack = new Set<string>();
+  const refusedInPark = new Map<string, string | null>();
+  const parkNow = () => inbox.backgroundPark(topRunId).catch(() => null);
   const asks = steeredAsks(inbox, topRunId, options.observed);
   const fromChats = new Map<string, ChatAsk>();
   const asksAmong = (messages: readonly MemberMessage[]) =>
@@ -160,7 +162,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     await announce(messages, 'missed').catch(() => undefined);
   };
   const queueForLater = async (messages: readonly MemberMessage[]) => {
+    const fromThreads = messages.filter((message) => fromChats.has(message.id));
+    const park = fromThreads.length > 0 ? await parkNow() : null;
     for (const message of messages) handedBack.add(message.id);
+    for (const message of fromThreads) {
+      handedBack.delete(message.id);
+      refusedInPark.set(message.id, park);
+    }
     try {
       await inbox.requeueMessages(
         conversationId,
@@ -171,6 +179,13 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
       return;
     }
     await announce(messages, 'queued');
+  };
+  const refusedInThisPark = async (): Promise<string[]> => {
+    if (refusedInPark.size === 0) return [];
+    const park = await parkNow();
+    return [...refusedInPark]
+      .filter(([, refusedIn]) => park === null || refusedIn === park)
+      .map(([id]) => id);
   };
   const putBack = (messages: readonly MemberMessage[]) =>
     inbox.setMessageStatus(idsOf(messages), 'queued');
@@ -381,7 +396,10 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
   };
   const handQueue = async () => {
     if (runId !== topRunId || !send) return;
-    const moved = await inbox.handQueueToTurn(conversationId, topRunId, [...handedBack]);
+    const moved = await inbox.handQueueToTurn(conversationId, topRunId, [
+      ...handedBack,
+      ...(await refusedInThisPark()),
+    ]);
     for (const id of moved) {
       handedBack.add(id);
       handedOver.add(id);

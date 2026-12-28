@@ -48,6 +48,7 @@ export const queuedMessageSchema = z.object({
   origin: z.enum(['voice', 'assistant', 'pages', 'chat', 'workflow']).optional(),
   fromChat: z.string().optional(),
   threadNote: z.enum(['report', 'wrap_up', 'suggestion']).optional(),
+  reachesWaitingAgent: z.boolean().optional(),
   fromCommand: z.boolean().optional(),
   paused: z.boolean().optional(),
   attachmentIds: z.array(z.uuid()).optional(),

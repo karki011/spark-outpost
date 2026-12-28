@@ -50,10 +50,12 @@ export function threadWordsToHand(
   return handed;
 }
 
-const FROM_OWN_THREAD = `EXISTS (
-  SELECT 1 FROM threads s
-  WHERE s.conversation_id = a.from_conversation_id
-    AND s.parent_conversation_id = q.conversation_id)`;
+export const OWN_THREAD_WORD = `a.kind IN ('report', 'reply') AND a.delivered_as IS NULL
+  AND a.settled_at IS NULL AND a.to_conversation_id = q.conversation_id
+  AND EXISTS (
+    SELECT 1 FROM threads s
+    WHERE s.conversation_id = a.from_conversation_id
+      AND s.parent_conversation_id = q.conversation_id)`;
 
 async function ownThreadWords(
   db: Queryable,
@@ -69,9 +71,7 @@ async function ownThreadWords(
   }>(
     `SELECT q.id, a.from_conversation_id AS from_chat,
        q.origin IS DISTINCT FROM 'chat' AND q.origin IS DISTINCT FROM 'workflow' AS users_own,
-       COALESCE(a.kind IN ('report', 'reply') AND a.delivered_as IS NULL
-         AND a.settled_at IS NULL AND a.to_conversation_id = q.conversation_id
-         AND ${FROM_OWN_THREAD}, false) AS own_thread_word
+       COALESCE(${OWN_THREAD_WORD}, false) AS own_thread_word
      FROM chat_queue q LEFT JOIN chat_asks a ON a.id = q.id
      WHERE q.conversation_id = $1
      ORDER BY q.position, q.created_at, q.id ${lock}`,
