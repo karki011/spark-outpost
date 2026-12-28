@@ -223,6 +223,8 @@ describe('queued thread reports while the camp conversation’s turn is parked',
     const before = await reportFrom(thread);
     await finishTurn(t, runId, 'cancelled');
     const wrapUp = await askFrom({ id: null, title: 'Spark' }, 'wrap_up', 'Every thread ended.');
+    await t.db.query('UPDATE chat_queue SET created_at = now() WHERE id = $1', [before]);
+    expect(await drainQueue(t.db, lead, fakeTarget)).toBe('paused');
     expect(await queuedIds()).toEqual([before, wrapUp]);
 
     const other = { id: await addThread(t, lead, 'Billing export'), title: 'Billing export' };

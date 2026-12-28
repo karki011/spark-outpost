@@ -50,12 +50,13 @@ const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
   WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
   ORDER BY r.created_at DESC LIMIT 1)`;
 
-const THREAD_WORD_AFTER_STOP = `EXISTS (SELECT 1 FROM chat_asks a WHERE a.id = q.id AND ${OWN_THREAD_WORD})
-  AND (
-    SELECT q.created_at >= r.cancel_requested_at
-    FROM runs r
-    WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
-    ORDER BY r.created_at DESC LIMIT 1)`;
+const THREAD_WORD_AFTER_STOP = `EXISTS (
+  SELECT 1 FROM chat_asks a
+  WHERE a.id = q.id AND ${OWN_THREAD_WORD}
+    AND a.created_at >= (
+      SELECT r.cancel_requested_at FROM runs r
+      WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}
+      ORDER BY r.created_at DESC LIMIT 1))`;
 
 const NEW_VOICE_TOPIC = `q.origin = 'voice' AND EXISTS (
   SELECT 1 FROM profiles p WHERE p.assistant_conversation_id = q.conversation_id
