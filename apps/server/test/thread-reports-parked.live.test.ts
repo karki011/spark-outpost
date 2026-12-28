@@ -22,7 +22,7 @@ import { stopRun } from '../src/workflow/stop-run.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { linkedConversation } from './approval-support.ts';
 import { askNow, turnsOf } from './chat-ask-fixtures.ts';
-import { createTestDb, eventually, type TestDb } from './support.ts';
+import { createTestDb, ensureWorkerDatabase, eventually, type TestDb } from './support.ts';
 import { addThread } from './thread-fixtures.ts';
 
 const TARGET = {
@@ -179,6 +179,7 @@ const seconds = (from: Date, to: Date | null) =>
 
 beforeAll(async () => {
   if (!claudeReady) return;
+  await ensureWorkerDatabase();
   t = await createTestDb();
   await saveConnection(t.db, t.workspaceId, 'claude', {
     method: 'cli',
