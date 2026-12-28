@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { type Approval, type ApprovalOption, type ApprovalScope } from '@spark-outpost/contracts';
 import { cardTitle, titleText } from '../chat/approvals/approval-title.ts';
-import { commandSummary, hideSecrets } from '../chat/status/status-text.ts';
+import { clipText, commandSummary, hideSecrets } from '../chat/status/status-text.ts';
 import { projectAllowOption } from '../chat/approvals/approval-outcome.ts';
 import {
   asksQuestions,
@@ -11,6 +11,7 @@ import {
 } from '../chat/checkpoints/checkpoint-model.ts';
 import { useAutoContinue } from '../chat/checkpoints/use-auto-continue.ts';
 import { attentionLine } from '../conversations/row-state.ts';
+import { ChevronIcon, WarnIcon } from '../ui/icons.tsx';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 import { askedPrompt, pickDecision, questionPicks, type QuestionPick } from './asked-question.ts';
 import { approvalHunk, baseName } from './island-diff.ts';
@@ -94,7 +95,7 @@ function CommandPreview({ approval, command }: { approval: Approval; command: st
   const info = detail === 'This command requires approval' ? '' : hideSecrets(detail);
   const reason = approval.reason?.trim() || payload.asksBecause?.trim();
   const lines = [...new Set([reason, info])].filter((line) => line && line !== question);
-  const summary = commandSummary(command, 54) || hideSecrets(command.trim()).slice(0, 54);
+  const summary = commandSummary(command, 54) || clipText(hideSecrets(command), 54);
   return (
     <div className="isl-command">
       {lines.length > 0 && (
@@ -105,7 +106,10 @@ function CommandPreview({ approval, command }: { approval: Approval; command: st
           tabIndex={0}
         >
           {lines.map((line) => (
-            <div key={line}>{line}</div>
+            <div key={line} className={line === reason ? 'isl-command-warning' : undefined}>
+              {line === reason && <WarnIcon />}
+              {line}
+            </div>
           ))}
         </div>
       )}
@@ -116,8 +120,8 @@ function CommandPreview({ approval, command }: { approval: Approval; command: st
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
           {expanded ? 'Hide command' : 'Show full command'}
+          <ChevronIcon />
           {!expanded && <code>{summary}</code>}
         </button>
       )}
@@ -351,6 +355,7 @@ export function CardView({
     <div
       ref={cardRef}
       className="isl-card isl-kcard"
+      data-permission={card.kind === 'approval' || undefined}
       data-wash={card.kind === 'force' ? 'danger' : card.kind === 'question' ? 'accent' : 'warn'}
       data-keys={
         card.kind === 'force' ? 'N deny' : card.kind === 'approval' ? 'Y allow · N deny' : undefined

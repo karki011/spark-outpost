@@ -26,6 +26,7 @@ const numbered = (change: (line: number) => string | null) =>
   ) + '\n';
 
 test('an edit approval card shows its first changed lines as text', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const markup = "const label = '<img src=x onerror=alert(1)>';";
   await seedChats([
     {

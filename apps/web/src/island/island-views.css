@@ -200,10 +200,10 @@
   width: 100%;
   align-items: center;
   gap: 7px;
-  padding: 7px 9px;
-  margin-bottom: 8px;
-  background: var(--code);
-  border: 1px solid var(--card-line);
+  padding: 7px 0;
+  margin-bottom: 4px;
+  background: transparent;
+  border: none;
   border-radius: var(--r-sm);
   color: var(--text);
   font: inherit;
@@ -213,7 +213,7 @@
 }
 
 .isl-command-toggle:is(:hover, :focus-visible) {
-  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .isl-command-toggle code {

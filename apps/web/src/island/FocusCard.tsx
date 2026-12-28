@@ -143,6 +143,7 @@ export function FocusCard(props: FocusCardProps) {
       ref={own}
       className="isl-focus"
       data-kind={card.kind}
+      data-permission={card.kind === 'approval' || undefined}
       data-seen={props.seen || undefined}
       aria-label={`${card.chat.title} needs you`}
     >
@@ -184,21 +185,21 @@ export function FocusCard(props: FocusCardProps) {
             <>
               <button
                 type="button"
-                className="isl-btn big primary"
-                data-arming={!armed || undefined}
-                disabled={!ready || !allow}
-                onClick={() => send(allow)}
-              >
-                Allow {keys && <Kbd>Y</Kbd>}
-              </button>
-              <button
-                type="button"
                 className="isl-btn big deny"
                 data-arming={!armed || undefined}
                 disabled={!ready || !deny}
                 onClick={() => send(deny)}
               >
                 Deny {keys && <Kbd>N</Kbd>}
+              </button>
+              <button
+                type="button"
+                className="isl-btn big primary"
+                data-arming={!armed || undefined}
+                disabled={!ready || !allow}
+                onClick={() => send(allow)}
+              >
+                Allow once {keys && <Kbd>Y</Kbd>}
               </button>
             </>
           )}
