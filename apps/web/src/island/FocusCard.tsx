@@ -166,7 +166,9 @@ export function FocusCard(props: FocusCardProps) {
         ) : (
           approval && !question && card.kind !== 'open' && <Target approval={approval} />
         )}
-        {reason && !question && <p className="isl-focus-why">{reason}</p>}
+        {reason && !approval?.payload.command && !question && (
+          <p className="isl-focus-why">{reason}</p>
+        )}
         {question && (
           <div className="isl-focus-choices">
             <QuestionChoices

@@ -143,7 +143,7 @@ test('stays at rest through running work and approvals; hover answers in place',
   await expect(hover).toContainText('npm install sharp');
   await expect(island(page)).toHaveAttribute('data-view', 'now');
   await shot(page, 'hover-request');
-  await hover.getByRole('button', { name: 'Allow' }).click();
+  await hover.getByRole('button', { name: 'Allow', exact: true }).click();
   await expect
     .poll(async () => (await sql(`SELECT status FROM approvals`)).rows[0]?.status)
     .toBe('allowed');

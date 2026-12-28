@@ -157,12 +157,23 @@ async function flush() {
 }
 
 describe('the island home', () => {
+  it('keeps specific permission warnings ahead of the agent question', () => {
+    const payload = {
+      ...approval().payload,
+      agentReason: 'Can I try again?',
+      gitControl: ['.git/config'],
+    };
+    expect(cardHeading(card('approval', { approval: approval({ payload }) }), 'Claude')).toBe(
+      'Change git hooks or config?',
+    );
+  });
+
   it('shows one big card for the request, with the meeting riding along and working tiles', async () => {
     const bundle = home();
     const cal = calendar();
     const onOpenChat = show(bundle, cal);
     const focus = screen.getByRole('article', { name: 'orders-web-app needs you' });
-    expect(focus.textContent).toContain('wants to run a command');
+    expect(focus.textContent).toContain('to run this command?');
     expect(focus.textContent).toContain('gh workflow run cd-staging.yml');
     expect(screen.getByRole('region', { name: 'Next meeting' }).textContent).toContain(
       'Standup in 8 min',
