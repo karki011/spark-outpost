@@ -133,6 +133,7 @@ describe('never from a phone', () => {
     await phone.get('/api/remote/tailscale').expect(403);
     await phone.send('post', '/api/remote/tailscale/on').expect(403);
     await phone.send('post', '/api/remote/tailscale/off').expect(403);
+    await phone.get('/api/setup/mac-control').expect(403);
     await phone.send('post', '/api/setup/git/install').expect(403);
     await phone.send('post', '/API/Terminal/Sessions/').expect(403);
   });

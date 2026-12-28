@@ -24,6 +24,7 @@ import { liveTools } from './live-tools.ts';
 import { discardScratch, planLaunch, spawnConnection, type LaunchPlan } from './turn-launch.ts';
 import { converse } from './turn-converse.ts';
 import { keepLive, liveReuse, releaseReserved } from './live-turn.ts';
+import { createPilotWarm } from './pilot-warm.ts';
 import { finishTurn } from './turn-finish.ts';
 
 export const LOST_CYCLE =
@@ -50,14 +51,28 @@ const EXIT_WAIT_MS = 500;
 
 export function createAcpProvider(options: AcpProviderOptions): Provider {
   const pool = createLivePool(options.liveIdleMs);
+  const warm = createPilotWarm(options.liveIdleMs);
   return {
     name: options.definition.id,
-    run: (turn) => runTurn(options, pool, turn),
-    sessions: pool,
+    run: (turn) => runTurn(options, pool, turn, warm),
+    sessions: {
+      ...pool,
+      async close(id) {
+        await Promise.all([pool.close(id), warm.clear(id)]);
+      },
+      async closeAll() {
+        await Promise.all([pool.closeAll(), warm.shutdown()]);
+      },
+    },
   };
 }
 
-async function* runTurn(options: AcpProviderOptions, pool: LivePool, turn: ProviderTurn) {
+async function* runTurn(
+  options: AcpProviderOptions,
+  pool: LivePool,
+  turn: ProviderTurn,
+  warm: ReturnType<typeof createPilotWarm>,
+) {
   if (turn.settings.method === 'api_key' && !options.definition.keyEnvironment) {
     throw new ProviderError(
       `Chats through a ${options.definition.name} API key aren't supported yet. Reconnect ${options.definition.name} with the local CLI.`,
@@ -90,7 +105,7 @@ async function* runTurn(options: AcpProviderOptions, pool: LivePool, turn: Provi
   const forwardAbort = () => abort.abort();
   turn.signal.addEventListener('abort', forwardAbort, { once: true });
   if (turn.signal.aborted) abort.abort();
-  const session = runSession(turnOptions, pool, turn, abort.signal, channel, false);
+  const session = runSession(turnOptions, pool, turn, abort.signal, channel, false, warm);
   try {
     yield* channel;
   } finally {
@@ -148,6 +163,7 @@ async function runSession(
   signal: AbortSignal,
   channel: Channel<ProviderOutput>,
   legacyPermissions: boolean,
+  warm: ReturnType<typeof createPilotWarm>,
 ): Promise<void> {
   const { definition } = options;
   const mapper = createTurnMapper(definition.name, definition.longContext === true);
@@ -175,15 +191,20 @@ async function runSession(
     }
     const plan = await planLaunch(options, turn, legacyPermissions);
     turn.clock?.mark('launch plan');
-    const connected = await connect(options, pool, turn, plan, legacyPermissions, push, mapper);
+    const warmed = await warm.take(options, turn, plan);
+    const connected =
+      warmed ?? (await connect(options, pool, turn, plan, legacyPermissions, push, mapper));
     connection = connected.connection;
+    if (warmed) turn.clock?.mark('persistent Pilot');
     agent = connection.agent;
     turn.clock?.mark(connection.opened() ? 'live session' : 'agent process');
     const conversing = converse({
       connection,
       definition,
       workspace: plan.workspace,
-      turn,
+      turn: warmed
+        ? { ...turn, turnPreamble: [turn.preamble, turn.turnPreamble].filter(Boolean).join('\n\n') }
+        : turn,
       signal,
       mapper,
       push,
@@ -196,7 +217,12 @@ async function runSession(
     if (stopReason === 'end_turn' && !signal.aborted) turn.inbox?.ended?.();
     finishTurn(definition, turn, stopReason, mapper, push);
     finished = true;
-    kept = await keepLive(options, pool, turn, connection, stopReason, signal);
+    kept =
+      stopReason === 'end_turn' &&
+      !signal.aborted &&
+      !legacyPermissions &&
+      warm.keep(options, turn, plan, connection);
+    if (!kept) kept = await keepLive(options, pool, turn, connection, stopReason, signal);
     channel.close();
   } catch (error) {
     const cause = signal.aborted || !agent ? error : await exitOr(agent, error);
@@ -220,7 +246,7 @@ async function runSession(
     if (graceTimer) clearTimeout(graceTimer);
     if (connection && !kept) await endConnection(connection, turn, finished && !signal.aborted);
   }
-  if (retryWithoutProfiles) await runSession(options, pool, turn, signal, channel, true);
+  if (retryWithoutProfiles) await runSession(options, pool, turn, signal, channel, true, warm);
 }
 
 async function endConnection(

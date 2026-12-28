@@ -150,6 +150,9 @@ import Testing
         #expect(scene.errorCode(.open(bundleId: "com.apple.Notes")) == .notFound)
         scene.system.openedPid = 77
         #expect(try scene.engine.handle(.open(bundleId: "com.apple.Notes")) == .pid(77))
+        #expect(!scene.system.activated)
+        #expect(try scene.engine.handle(.open(bundleId: "com.apple.Notes", activate: true)) == .pid(77))
+        #expect(scene.system.activated)
     }
 
     @Test func aRefFromAnotherAppIsRefusedForTargetPressAndKey() throws {

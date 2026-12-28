@@ -61,15 +61,12 @@ function readNative(path: string, request: object, signal: AbortSignal, onClick?
   });
 }
 export async function macControlEnabled(options: Options, signal: AbortSignal) {
-  const response = await fetch(options.origin + '/api/setup', {
+  const response = await fetch(options.origin + '/api/setup/mac-control', {
     headers: { [API_TOKEN_HEADER]: options.apiToken },
     redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
   });
-  return (
-    response.ok &&
-    ((await response.json()) as { profile?: { macControl?: boolean } }).profile?.macControl === true
-  );
+  return response.ok && ((await response.json()) as { macControl?: boolean }).macControl === true;
 }
 interface RequestState {
   id: string;

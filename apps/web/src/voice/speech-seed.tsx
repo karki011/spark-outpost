@@ -16,7 +16,11 @@ export type SpeechSeed =
       question: string;
       answer: InstantAnswer | null;
     }
-  | { kind: 'pilot'; id: number; request: PilotRequest & { direct?: boolean } }
+  | {
+      kind: 'pilot';
+      id: number;
+      request: PilotRequest & { direct?: boolean; suggestedApp?: 'browser' | 'slack' };
+    }
   | { kind: 'reply'; id: number; chatId: string; text: string };
 
 export interface SpeechSeeds {

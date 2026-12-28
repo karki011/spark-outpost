@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { gatedProviderIdSchema } from './provider-ids.ts';
 import { ticketSourceIdSchema } from './tickets.ts';
 
 export const ASK_SPARK_TEXT_MAX = 4_000;
@@ -133,6 +134,13 @@ export const pilotRequestSchema = z.strictObject({
 export type PilotRequest = z.infer<typeof pilotRequestSchema>;
 
 export const pilotResponseSchema = z.strictObject({
+  routing: z
+    .strictObject({
+      decision: z.enum(['local', 'jev', 'assistant', 'fallback']),
+      provider: gatedProviderIdSchema.nullable(),
+      elapsedMs: z.number().int().nonnegative(),
+    })
+    .optional(),
   readyUntil: z.number().int().positive().optional(),
   conversationId: z.uuid(),
   runId: z.uuid(),

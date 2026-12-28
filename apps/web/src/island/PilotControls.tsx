@@ -60,6 +60,36 @@ export function PilotControls({
   const { content, conversationId, runId, waiting, draft, stopping, search } = pilot;
   if (search) {
     const { browser, query, position, loading, pending, result, failed } = search;
+    if (search.suggestedApp) {
+      const name = search.suggestedApp === 'browser' ? 'default browser' : 'Slack';
+      return (
+        <section key={search.id} className="isl-screen" aria-label="Pilot">
+          <strong role="status">
+            {draft ? 'Open ' + name + '?' : pending ? 'Opening ' + name + '…' : 'Pilot report'}
+          </strong>
+          {draft && <bdi>{content}</bdi>}
+          {result && <span role={result.ok ? 'status' : 'alert'}>{result.message}</span>}
+          {failed && <span role="alert">Check your Mac before trying again.</span>}
+          <div className="isl-screen-actions">
+            {draft && (
+              <button type="button" className="isl-btn primary" onClick={search.approve}>
+                Open {name}
+              </button>
+            )}
+            <button
+              type="button"
+              className="isl-btn"
+              onClick={() => {
+                if (draft || pending) search.dismiss();
+                close();
+              }}
+            >
+              {draft || pending ? 'Cancel' : 'Back to Ask'}
+            </button>
+          </div>
+        </section>
+      );
+    }
     if (search.immediate)
       return (
         <section key={search.id} className="isl-screen" aria-label="Pilot">
@@ -152,6 +182,7 @@ export function PilotControls({
     );
   }
   const app = pilot.wakeEnabled && content && pilotTaskApp(content);
+  const routing = pilot.routing;
   const keep = !!app && !!pilot.requestId && keepId === pilot.requestId;
   const reason =
     content === 'Unsupported Terminal export' ||
@@ -183,6 +214,16 @@ export function PilotControls({
                 ? 'Pilot ready'
                 : labels[pilot.status ?? 'queued']}
       </strong>
+      {routing && (
+        <small title={`Routing took ${routing.elapsedMs} ms`}>
+          {routing.decision === 'jev'
+            ? 'Jev → '
+            : routing.decision === 'fallback'
+              ? 'Jev fallback → '
+              : ''}
+          {routing.provider ? providerName(routing.provider) : 'Mac control'}
+        </small>
+      )}
       {content && !pastedSecretKinds(content).length && (
         <span>
           {pilot.replacing && 'Next request · '}
@@ -197,8 +238,8 @@ export function PilotControls({
                 !keep &&
                 'TypeSafe’s Jev may receive redacted request text for routing. '}
               {providerName(provider!)} may receive your request, app names and approved app or page
-              content. Review each app, browser action and draft on this Mac. Approved apps can
-              allow routine navigation. Voice ID can confirm eligible opens and reads on request.
+              content. Starting a single app opens it without another prompt. Review app reads,
+              browser actions and drafts on this Mac.
             </>
           )}
         </span>

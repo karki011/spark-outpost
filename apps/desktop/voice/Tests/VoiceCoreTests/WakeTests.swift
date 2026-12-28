@@ -87,6 +87,41 @@ import Testing
         #expect(scene.events == [.armed, .waking, .armed])
     }
 
+    @Test func shortLaunchWaitsForFinalRecognition() {
+        for final in ["Hey Spark, open browser", "Hey Mark, open browser"] {
+            let scene = Scene().loaded()
+            scene.send(#"{"id":"w","op":"wake"}"#)
+            let model = scene.platform.model
+            model.draftText = "Hey Spark, open browser"
+            model.lines = [final]
+            scene.play(frames(seconds: 1.5, speech: true))
+            scene.play(frames(seconds: 0.2, speech: false))
+            #expect(scene.events == [.armed, .waking])
+            scene.play(frames(seconds: 0.16, speech: false))
+            #expect(model.transcribed.count == 1)
+            let expected: Message = final.contains("Spark") ? .wakeQuestion("open browser", addressed: true) : .armed
+            #expect(scene.events.last == expected)
+            scene.play(frames(seconds: 1, speech: false))
+            #expect(model.transcribed.count == 1)
+        }
+    }
+
+    @Test func continuingSpeechInvalidatesShortLaunch() {
+        let scene = Scene().loaded()
+        scene.send(#"{"id":"w","op":"wake"}"#)
+        let model = scene.platform.model
+        model.draftText = "Hey Spark, open Slack"
+        model.lines = ["Hey Spark, open Slack, actually Notes"]
+        scene.play(frames(seconds: 1.5, speech: true))
+        scene.play(frames(seconds: 0.22, speech: false))
+        model.draftText = model.lines[0]
+        scene.play(frames(seconds: 0.6, speech: true))
+        scene.play(frames(seconds: 0.4, speech: false))
+        #expect(model.transcribed.isEmpty)
+        scene.play(frames(seconds: 0.4, speech: false))
+        #expect(scene.events == [.armed, .waking, .wakeQuestion("open Slack, actually Notes", addressed: true)])
+    }
+
     @Test func customNameKeepsItsLongerFirstCheck() {
         let scene = Scene().loaded()
         scene.send(#"{"id":"w","op":"wake","wakeName":"Juniper"}"#)

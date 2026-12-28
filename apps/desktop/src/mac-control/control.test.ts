@@ -257,6 +257,22 @@ describe('Mac control in the shell', () => {
     ]);
   });
 
+  it('only requests foreground activation for explicit foreground launches', async () => {
+    const { control, helper } = setup();
+    const open = {
+      op: 'open' as const,
+      chatId: CHAT,
+      runId: RUN,
+      bundleId: 'com.apple.calculator',
+    };
+    await control.run(open, signal);
+    await control.run({ ...open, activate: true }, signal);
+    expect(helper.calls.filter((call) => call.op === 'open')).toEqual([
+      { op: 'open', bundleId: open.bundleId },
+      { op: 'open', bundleId: open.bundleId, activate: true },
+    ]);
+  });
+
   it('refuses to open a refused app before launching it', async () => {
     const { control, helper } = setup();
     const error = await failure(

@@ -121,6 +121,7 @@ export interface LiveTurn {
 export interface ProviderTurn {
   acpV2?: boolean;
   prompt: string;
+  pilotPrevious?: string | null;
   live?: LiveTurn;
   attachments?: readonly TurnAttachment[];
   history: ConversationTurn[];

@@ -1,3 +1,4 @@
+import { workspaceMacControl } from '../mac-control/offered.ts';
 import { setupStateFor } from '../remote/redaction.ts';
 import { isRemote } from '../remote/principal.ts';
 import { AgentInstructionsError } from '../setup/agent-instructions.ts';
@@ -81,6 +82,12 @@ export function setupRoutes(deps: SetupDeps): Router {
 
   router.get('/setup', async (_req, res) => {
     res.json(setupStateFor(res, await setupState()));
+  });
+
+  router.get('/setup/mac-control', async (_req, res) => {
+    res
+      .set('Cache-Control', 'no-store')
+      .json({ macControl: await workspaceMacControl(db, workspaceId) });
   });
 
   router.get('/setup/git', async (_req, res) => {

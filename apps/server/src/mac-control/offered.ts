@@ -1,6 +1,14 @@
 import type { Queryable } from '../persistence/db.ts';
 import { runFromDevice } from '../remote/run-mark.ts';
 
+export async function workspaceMacControl(db: Queryable, workspaceId: string) {
+  const { rows } = await db.query<{ mac_control: boolean }>(
+    'SELECT mac_control FROM profiles WHERE workspace_id = $1',
+    [workspaceId],
+  );
+  return rows[0]?.mac_control === true;
+}
+
 export interface MacScope {
   conversationId: string | null;
   runId: string | null;

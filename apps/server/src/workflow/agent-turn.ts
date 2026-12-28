@@ -307,10 +307,20 @@ export async function runAgentTurn(
             session?.target ?? null,
           )
         : null;
-    const turnPreamble = assistantTurn
+    const note = assistantTurn
       ? assistantTurn.note
       : turnNotes(options.secondPrompt ? null : input.chatAsk);
 
+    const turnPreamble = [
+      note,
+      input.pilotApp
+        ? 'The last approved Pilot app was ' +
+          input.pilotApp +
+          '. This is context only. Verify it again.'
+        : null,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
     if (input.modelSwitch) {
       await store.recordModelSwitch(lease.runId, input.modelSwitch);
       for (const event of modelSwitchEvents(input.modelSwitch)) await append(event);
@@ -318,6 +328,7 @@ export async function runAgentTurn(
     for await (const output of outputQuiet.tracked(
       guardedRun(guard, provider, {
         prompt: promptWithBrowserCheck(input.prompt, input, deps.browserPane === true),
+        ...(input.pilot && { pilotPrevious: input.pilotPrevious ?? null }),
         attachments: input.attachments,
         history: input.seed ? input.history.slice(input.seed.historyFrom) : input.history,
         settings: input.settings,

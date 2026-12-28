@@ -118,6 +118,9 @@ export type VoiceMicPermission = z.infer<typeof voiceMicPermissionSchema>;
 const id = z.string().min(1).max(100);
 const text = z.string().max(20_000);
 
+const suggestion = z.enum(['browser', 'slack', 'pilot']).optional();
+export type SpokenSuggestion = z.infer<typeof suggestion>;
+
 export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({
     id,
@@ -137,6 +140,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({
     id,
     event: z.literal('wake_question'),
+    suggestion,
     afterWake: z.literal(true).optional(),
     addressed: z.literal(true).optional(),
     verifiedAddressed: z.literal(true).optional(),
@@ -165,7 +169,7 @@ export const voiceHelperMessageSchema = z.discriminatedUnion('event', [
   z.object({ id, event: z.literal('level'), level: z.number().min(0).max(1) }),
   z.object({ id, event: z.literal('speech') }),
   z.object({ id, event: z.literal('partial'), text }),
-  z.object({ id, event: z.literal('final'), text, reason: voiceEndReasonSchema }),
+  z.object({ id, event: z.literal('final'), suggestion, text, reason: voiceEndReasonSchema }),
   z.object({ id, event: z.literal('cancelled') }),
   z.object({ id, event: z.literal('spoken') }),
   z.object({ id, event: z.literal('interrupted') }),
@@ -291,6 +295,7 @@ export type VoiceEvent =
   | { kind: 'speechInterrupted' }
   | {
       kind: 'wake';
+      suggestion?: SpokenSuggestion;
       directOpen?: true;
       verifiedAddressed?: true;
       conversation?: boolean;
@@ -304,7 +309,13 @@ export type VoiceEvent =
   | { kind: 'level'; id: string; level: number }
   | { kind: 'speech'; id: string }
   | { kind: 'partial'; id: string; text: string }
-  | { kind: 'final'; id: string; text: string; reason: VoiceEndReason }
+  | {
+      kind: 'final';
+      suggestion?: SpokenSuggestion;
+      id: string;
+      text: string;
+      reason: VoiceEndReason;
+    }
   | { kind: 'cancelled'; id: string }
   | { kind: 'error'; id: string; error: VoiceErrorCode }
   | { kind: 'spoken'; id: string; interrupted: boolean };

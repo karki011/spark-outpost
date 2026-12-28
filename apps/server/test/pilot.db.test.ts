@@ -161,6 +161,7 @@ describe('one local Pilot request', () => {
     const first = await mac.answer('confirm');
     expect(first.payload.sparkAction).toMatchObject({ action: 'mac_use_app', pilot: true });
     expect((await open).facts.outcome).toBe('done');
+    expect(mac.fake.requests.find((r) => r.op === 'open')).toMatchObject({ activate: true });
     expect(await allowedApps(mac.t.db, chat)).toEqual([]);
     expect((await mac.call('spark_mac_read', { app: 'Calculator' })).result.isError).not.toBe(true);
     expect(mac.fake.requests.find((r) => r.op === 'read')).toMatchObject({ chatId: runId, runId });
@@ -300,4 +301,50 @@ describe('one local Pilot request', () => {
     await mac.t.db.query('UPDATE jobs SET attempts=2 WHERE run_id=$1', [runId]);
     expect(await macRunRefusal(mac.t.db, { ...scope, ...mac.chat })).toBe('voice');
   });
+});
+
+it('continues across direct launches but never crosses an assistant reset or failed turn', async () => {
+  const submit = (content: string) =>
+    startPilot({ ...mac.t, pilotMac: true }, { id: randomUUID(), content });
+  const finish = async (id: string) =>
+    mac.t.db.query(
+      "UPDATE runs SET status='succeeded',started_at=now(),finished_at=now() WHERE id=$1",
+      [id],
+    );
+  const first = await submit('Check Calculator twice');
+  await finish(first.runId);
+  const direct = await submit('Open Clock');
+  await finish(direct.runId);
+  await expect(submit('Show me that same app again')).rejects.toThrow('name the app');
+  const next = await submit('Check the first application');
+  const load = () => loadRunInput(mac.t.db, next.runId);
+  expect(await load()).toMatchObject({ pilotPrevious: first.runId, history: [] });
+  await mac.t.db.query("UPDATE runs SET status='failed' WHERE id=$1", [direct.runId]);
+  expect((await load()).pilotPrevious).toBeNull();
+  await finish(direct.runId);
+  await mac.t.db.query(
+    'UPDATE profiles SET assistant_history_from=clock_timestamp() WHERE workspace_id=$1',
+    [mac.t.workspaceId],
+  );
+  expect((await load()).pilotPrevious).toBeNull();
+});
+it('resolves an app reference from the approved bundle and rechecks continuity at launch', async () => {
+  const first = await running();
+  const open = mac.call('spark_mac_act', { action: 'open', app: 'Calculator' });
+  await mac.answer('confirm');
+  expect((await open).facts.outcome).toBe('done');
+  await mac.t.db.query("UPDATE runs SET status='succeeded',finished_at=now() WHERE id=$1", [first]);
+  const next = await startPilot(
+    { ...mac.t, pilotMac: true },
+    { id: randomUUID(), content: 'Please show me that same app again.' },
+  );
+  expect(next.routing?.decision).toBe('local');
+  expect((await loadRunInput(mac.t.db, next.runId)).pilotRoute).toEqual({
+    intent: 'open_app',
+    source: 'local',
+    app: 'Calculator',
+  });
+  expect(await allowedApps(mac.t.db, chat, next.runId)).toEqual([]);
+  await mac.t.db.query("UPDATE runs SET finished_at=now()-interval '31 min' WHERE id=$1", [first]);
+  await expect(loadRunInput(mac.t.db, next.runId)).rejects.toThrow('name the app');
 });

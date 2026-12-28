@@ -133,7 +133,7 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
       <SettingsGroup title="Advanced assistant settings">
         <SettingRow
           label={PROVIDER}
-          hint="Ask Spark keeps its read-only mode."
+          hint="Used by Ask Spark and Pilot. Ask Spark keeps its read-only mode."
           hintId={providerHintId}
           doc={DOC}
         >

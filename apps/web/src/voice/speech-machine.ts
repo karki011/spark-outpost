@@ -1,4 +1,4 @@
-import type { VoiceErrorCode, VoicePurpose } from '@spark-outpost/contracts';
+import type { SpokenSuggestion, VoiceErrorCode, VoicePurpose } from '@spark-outpost/contracts';
 import type { Command } from './commands.ts';
 
 export type ListenPhase = 'starting' | 'listening' | 'working';
@@ -13,7 +13,9 @@ export interface Listen {
 }
 
 export interface SpeechResult {
+  suggestion?: SpokenSuggestion;
   direct?: boolean;
+  launch?: string;
   id: number;
   transcript: string;
   command: Command;

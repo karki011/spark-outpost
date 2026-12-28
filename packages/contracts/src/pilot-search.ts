@@ -1,5 +1,5 @@
 import { quickCommand } from './quick-command.ts';
-export { quickCommand } from './quick-command.ts';
+export { quickCommand, isWindowClose } from './quick-command.ts';
 import { pastedSecretKinds } from './secrets.ts';
 
 export interface PilotSearch {

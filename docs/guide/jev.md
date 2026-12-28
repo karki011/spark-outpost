@@ -21,7 +21,7 @@ After connecting Jev, turn on **Settings → Assistant → Voice → Route Pilot
 
 Spark routes direct commands like “Open Calculator” locally. For conversational phrases like “Bring Calculator to the front,” **Start Pilot** can ask Jev to classify the command with the app name replaced. Jev receives no audio.
 
-If Jev is unavailable or takes longer than 350 ms, Spark uses local rules. Other requests continue through your usual Pilot provider. You still approve app access locally.
+If Jev is unavailable, unsure or takes longer than 350 ms, Spark sends the original task to your selected Pilot provider. You still approve app access locally.
 
 Jev never answers a chat, edits files, runs code, answers an approval card, loosens a mode, picks a model or checks a change. To add it, see [Connect Jev](providers-and-models.md#connect-jev).
 

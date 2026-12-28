@@ -1,7 +1,10 @@
 import { useRef, useEffect } from 'react';
 import type { PilotModel } from './use-pilot.ts';
 import {
+  refersToApp,
   pilotTaskApp,
+  pilotCandidate,
+  conversationalApp,
   PILOT_READY_MS,
   pilotCorrection,
   pilotInstruction,
@@ -12,7 +15,8 @@ interface LastApp {
 }
 
 export function rememberPilot(content: string, now: number): LastApp | null {
-  const app = pilotTaskApp(content);
+  const app =
+    pilotTaskApp(content) ?? pilotCandidate(content)?.app ?? conversationalApp(content)?.app;
   return app ? { app, until: now + PILOT_READY_MS } : null;
 }
 
@@ -25,6 +29,8 @@ export function followUpTranscript(
   const next = pilotCorrection(text) ?? text;
   const resolved = continuePilot(next, recent.current, Date.now());
   if (resolved !== next) return 'Pilot mode, ' + resolved;
+  if (!draft && recent.current && Date.now() < recent.current.until && refersToApp(next))
+    return 'Pilot mode, ' + next;
   if (!draft && pilotInstruction(transcript) === null) recent.current = null;
   return transcript;
 }
@@ -64,7 +70,7 @@ export function useRecentPilot(pilot: PilotModel) {
     prepare: (request: string) => {
       const now = Date.now();
       const content = continuePilot(request, recentPilot.current, now);
-      recentPilot.current = rememberPilot(content, now);
+      if (!refersToApp(content)) recentPilot.current = rememberPilot(content, now);
       return content;
     },
     transcript: (text: string, original: string, draft: boolean) => {

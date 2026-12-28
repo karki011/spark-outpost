@@ -3,6 +3,7 @@ import {
   VOICE_APPROVAL_NOTE,
   PILOT_READY_MS,
   pilotReadApp,
+  pilotCandidate,
   pilotTaskApp,
   pilotBundleId,
   type ConversationDetail,
@@ -24,6 +25,7 @@ interface Session {
   app: string;
   until: number;
   requestId: string;
+  launch: boolean;
 }
 
 function readyRun(session: Session, detail: ConversationDetail | undefined) {
@@ -37,6 +39,8 @@ function readyRun(session: Session, detail: ConversationDetail | undefined) {
   )
     return;
   const approvals = detail.approvals.filter((a) => a.runId === latest.id);
+  if (!approvals.length && session.launch && session.requestId === session.sessionId)
+    return latest.id;
   if (
     !approvals.length ||
     !approvals.every(
@@ -109,6 +113,7 @@ export function usePilotSession(detail: ConversationDetail | undefined, enabled:
           ? {
               confirmed: false,
               sessionId: input.id,
+              launch: pilotCandidate(input.content)?.intent === 'open_app',
               app,
               until: Date.now() + PILOT_READY_MS,
               requestId: input.id,

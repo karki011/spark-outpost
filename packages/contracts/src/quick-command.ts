@@ -1,3 +1,9 @@
+import { directBundleId } from './pilot-apps.ts';
+
+export function isWindowClose(command: string | null) {
+  return command === 'window:close' || !!command?.startsWith('window:close:');
+}
+
 const small =
   'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(
     ' ',
@@ -58,6 +64,20 @@ export function quickCommand(text: string): string | null {
       spoken,
     );
   if (action) return 'window:' + action[1]!;
+  const close =
+    /^(?:(?:could|can|would) you (?:please )?)?close (?:the |my )?([a-z0-9]+(?: [a-z0-9]+){0,3}?)(?:['’]s)?(?: app| application)?(?: window)?(?: for me)?$/.exec(
+      spoken,
+    );
+  const target = close?.[1];
+  if (
+    target &&
+    !/\b(?:all|other|another|every|this|that|these|those|and|then|or|except|tab|tabs|windows?|app|application|chats?|sessions?|tickets?|issues?|pr|pull request|projects?|camps?|file|document|it|not|please)\b/.test(
+      target,
+    )
+  ) {
+    const bundle = directBundleId(target);
+    return 'window:close:' + (bundle ?? 'name:' + target);
+  }
   if (/^hide (?:the |this |my )?(?:active |current )?app(?:lication)?$/.test(spoken))
     return 'window:hide';
   if (

@@ -41,10 +41,10 @@ struct RealSystemSource: SystemSource {
         return !app.isTerminated
     }
 
-    func open(bundleId: String) -> Int32? {
+    func open(bundleId: String, activate: Bool) -> Int32? {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return nil }
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
+        configuration.activates = activate
         let finished = DispatchSemaphore(value: 0)
         let launched = LaunchedPid()
         NSWorkspace.shared.openApplication(at: url, configuration: configuration) { app, _ in

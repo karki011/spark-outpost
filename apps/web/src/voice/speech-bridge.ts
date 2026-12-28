@@ -22,7 +22,9 @@ export interface DesktopSpeech {
   pilotSearch?(content: string | null): Promise<{ ok: boolean; message: string }>;
   enroll?(step: number | 'cancel' | 'forget' | 'prepare'): Promise<boolean>;
   kokoro?(action: 'status' | 'install' | 'cancel' | 'heart' | 'michael'): Promise<boolean>;
-  vision?(action: 'status' | 'download' | 'cancel'): Promise<'unavailable' | 'missing' | 'ready'>;
+  vision?(
+    action: 'status' | 'download' | 'cancel' | 'start' | 'install' | 'installer',
+  ): Promise<'unavailable' | 'missing' | 'ready' | 'stopped' | 'install' | 'error'>;
   screen?(action: ScreenAction): Promise<ScreenResult>;
   status(): Promise<VoiceStatus | null>;
   turnOn(): Promise<VoiceStatus | null>;

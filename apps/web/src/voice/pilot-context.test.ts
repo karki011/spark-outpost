@@ -41,3 +41,17 @@ it.each([
   );
   expect(rememberPilot('Read window titles in Finder and Pages', 100)).toBeNull();
 });
+
+it('routes app references for review without inventing an open command', () => {
+  const recent = { current: rememberPilot('Bring Clock to the front.', Date.now()) };
+  expect(recent.current?.app).toBe('Clock');
+  for (const text of [
+    'Could you bring it back to the front for me?',
+    'Please show me that same app again.',
+  ]) {
+    expect(followUpTranscript(text, text, recent, false)).toBe('Pilot mode, ' + text);
+  }
+  const expired = { current: rememberPilot('Open Clock', 0) };
+  expect(followUpTranscript('Open it', 'Open it', expired, false)).toBe('Open it');
+  expect(followUpTranscript('Send it', 'Send it', recent, false)).toBe('Send it');
+});

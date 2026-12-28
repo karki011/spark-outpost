@@ -1,7 +1,7 @@
 import {
   pilotTitleApps,
-  pilotAppName,
-  pilotAliases,
+  conversationalApp,
+  pilotCandidate,
   pilotBundleId,
 } from '@spark-outpost/contracts';
 import { callJev } from '../advisor/jev-calls.ts';
@@ -17,7 +17,6 @@ export type PilotRoute =
   | { intent: 'other'; source: Source };
 
 export { pilotBundleId };
-const namedApp = new RegExp('\\b(?:' + pilotAliases.join('|') + ')\\b', 'g');
 const unknown: PilotRoute = { intent: 'other', source: 'local' };
 const deadlineMs = 350;
 const minimumConfidence = 0.9;
@@ -38,75 +37,14 @@ const questions = {
   },
 };
 
-interface Candidate {
-  app: string;
-  request: string;
-  intent: Intent;
-  local: boolean;
-}
-
 function titleRoute(text: string): PilotRoute | undefined {
   const titles = pilotTitleApps(text);
   if (titles) return { intent: 'read_app', source: 'local', app: titles[0]!, titles };
 }
 
-function candidate(text: string): Candidate | null {
-  if (text.length > 180 || /[^a-zA-Z ,.?’']/u.test(text)) return null;
-  const normalized = text.trim().toLowerCase().replaceAll('’', "'").replace(/ +/g, ' ');
-  const [name, extra] = normalized.match(namedApp) ?? [];
-  const app = name && pilotAppName(name);
-  if (!app || extra) return null;
-  const request = normalized.replace(name, 'ExampleApp');
-  const phrase = request
-    .replace(/[.?]$/, '')
-    .replace(/^(?:(?:can|could|would) you |please,? )/, '')
-    .replace(/,? please$/, '');
-  if (
-    /^(?:open|launch|switch to|activate|switch over to) (?:the )?ExampleApp(?: app)?$/.test(phrase)
-  )
-    return { app, request, intent: 'open_app', local: true };
-  const conversational = phrase
-    .replace(/^(?:i'd like to |i would like to )/, '')
-    .replace(/\b(?:the )?ExampleApp app\b/, 'ExampleApp')
-    .replace(/ for me$/, '');
-  if (
-    /^(?:open|launch|pull up|show me|go to|take me to|start|bring up|switch (?:over )?to) ExampleApp$/.test(
-      conversational,
-    ) ||
-    /^bring ExampleApp (?:to the front|to the foreground|forward)$/.test(conversational)
-  )
-    return { app, request, intent: 'open_app', local: false };
-  if (
-    /^read (?:ExampleApp|(?:the )?(?:current )?(?:result|expression and result|display|title|window title|selection|selected item|selected row|selected tab|file name|duration|text|contents) (?:in|of|from) ExampleApp)(?:,? do not change anything)?$/.test(
-      phrase,
-    ) ||
-    /^in ExampleApp,? read the file name, elapsed time,? and duration(?:,? do not play it)?$/.test(
-      phrase,
-    )
-  )
-    return { app, request, intent: 'read_app', local: true };
-  if (
-    /^(?:what does ExampleApp (?:say|show)|tell me what ExampleApp shows)$/.test(conversational) ||
-    /^(?:read )?(?:what is|what's) (?:(?:visible|shown|showing) )?in ExampleApp$/.test(
-      conversational,
-    ) ||
-    /^what (?:number|value|text) is (?:showing|displayed|visible) in ExampleApp$/.test(
-      conversational,
-    ) ||
-    /^(?:tell me|read|what is|what's) the (?:active |current |displayed )?(?:file name|duration|result|value|window title|document title|subject line)(?: shown)? in ExampleApp$/.test(
-      conversational,
-    ) ||
-    /^in ExampleApp,? (?:what is|what's) the (?:window title|document title|file name|duration|result)$/.test(
-      conversational,
-    )
-  )
-    return { app, request, intent: 'read_app', local: false };
-  return null;
-}
-
 async function advise(
   deps: RouteDeps,
-  match: Candidate,
+  match: { app: string; request: string; intent: Intent | undefined },
   signal: AbortSignal,
   timeoutMs: number,
 ): Promise<PilotRoute | null> {
@@ -128,11 +66,12 @@ async function advise(
   if (
     call.response.model !== requestModel(model) ||
     !answer ||
-    answer.value !== match.intent ||
+    answer.value === 'other' ||
+    (match.intent && answer.value !== match.intent) ||
     answer.confidence < minimumConfidence
   )
     return { intent: 'other', source: 'jev' };
-  return { intent: match.intent, app: match.app, source: 'jev' };
+  return { intent: answer.value, app: match.app, source: 'jev' };
 }
 
 export async function routePilot(
@@ -143,9 +82,10 @@ export async function routePilot(
   signal.throwIfAborted();
   const titles = titleRoute(text);
   if (titles) return titles;
-  const match = candidate(text);
+  const exact = pilotCandidate(text);
+  if (exact?.local) return { app: exact.app, intent: exact.intent, source: 'local' };
+  const match = exact ?? conversationalApp(text);
   if (!match) return unknown;
-  if (match.local) return { app: match.app, intent: match.intent, source: 'local' };
   if (!deps) return unknown;
   const timeoutMs = Math.min(deadlineMs, deps.timeoutMs ?? deadlineMs);
   const stop = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
@@ -157,6 +97,7 @@ export async function routePilot(
     expired,
   ]);
   signal.throwIfAborted();
+  if (answer?.intent === 'open_app' && !exact) return unknown;
   return answer ?? unknown;
 }
 
@@ -179,8 +120,19 @@ export function validatedPilotRoute(text: string, stored: unknown): PilotRoute |
     return expected;
   }
   if (intent === 'other') return { intent, source };
-  const match = candidate(text);
+  const match = pilotCandidate(text);
+  if (!match && source === 'jev' && intent === 'read_app') {
+    const candidate = conversationalApp(text);
+    if (
+      candidate &&
+      (!candidate.intent || candidate.intent === intent) &&
+      'app' in stored &&
+      stored.app === candidate.app
+    )
+      return { intent, source, app: candidate.app };
+    return;
+  }
   if (!match || !('app' in stored) || stored.app !== match.app || intent !== match.intent) return;
-  if (source === 'local' && !match.local) return;
+  if (source === 'local' && !match.local && intent !== 'open_app') return;
   return { source, intent: match.intent, app: match.app };
 }

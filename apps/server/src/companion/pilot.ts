@@ -1,10 +1,15 @@
 import {
   isGatedProvider,
+  refersToApp,
+  refersToFirstApp,
+  pilotCandidate,
+  conversationalApp,
   pastedSecretKinds,
   type PilotRequest,
   type PilotResponse,
 } from '@spark-outpost/contracts';
 import type { IntakeDeps } from '../advisor/jev-types.ts';
+import { pilotContinuity } from './pilot-continuity.ts';
 import { pilotSession } from './pilot-session.ts';
 import { routePilot } from './pilot-routing.ts';
 import { resolveRunTarget, type RunTargetDeps } from '../api/run-target.ts';
@@ -35,7 +40,27 @@ export async function startPilot(
   const advisor =
     request.jevRouting && deps.jev ? { ...deps.jev, workspaceId: deps.workspaceId } : null;
   if (advisor) await checkStart(deps.db, deps.workspaceId, conversationId, request, false);
-  const route = await routePilot(advisor, request.content, signal);
+  const routingStart = performance.now();
+  const suggested = await routePilot(advisor, request.content, signal);
+  const named = pilotCandidate(request.content);
+  const route =
+    suggested.intent === 'other' && named?.intent === 'open_app'
+      ? ({ intent: 'open_app', source: 'local', app: named.app } as const)
+      : suggested;
+  const candidate = named ?? conversationalApp(request.content);
+  const routing: NonNullable<PilotResponse['routing']> = {
+    decision:
+      route.intent === 'other'
+        ? request.jevRouting && candidate
+          ? 'fallback'
+          : 'assistant'
+        : route.source,
+    provider:
+      route.intent === 'open_app' || (route.intent === 'read_app' && route.titles)
+        ? null
+        : target.provider,
+    elapsedMs: Math.round(performance.now() - routingStart),
+  };
   signal.throwIfAborted();
   return withTransaction(deps.db, async (client) => {
     await checkStart(client, deps.workspaceId, conversationId, request, true);
@@ -56,12 +81,25 @@ export async function startPilot(
     if (run.mode !== 'chat')
       throw new AssistantUnavailableError('Pilot requires an unlinked Ask Spark conversation.');
     if (!run.pilot) throw new AssistantUnavailableError('Start Pilot with a fresh request.');
+    let pilotReference;
+    if (route.intent === 'other' && refersToApp(request.content)) {
+      const { app } = await pilotContinuity(client, run.id, refersToFirstApp(request.content));
+      pilotReference = app;
+      if (!app) throw new AssistantUnavailableError('Please name the app to bring forward.');
+      routing.decision = 'local';
+      routing.provider = null;
+    }
     await client.query(
       "UPDATE runs SET route = COALESCE(route, '{}'::jsonb) || $2::jsonb WHERE id = $1 AND voice_pilot",
-      [run.id, JSON.stringify({ pilotRoute: route, ...ready })],
+      [run.id, JSON.stringify({ pilotRoute: route, pilotReference, ...ready })],
     );
     signal.throwIfAborted();
-    return { conversationId, runId: run.id, ...(ready && { readyUntil: ready.pilotReadyUntil }) };
+    return {
+      conversationId,
+      runId: run.id,
+      routing,
+      ...(ready && { readyUntil: ready.pilotReadyUntil }),
+    };
   });
 }
 

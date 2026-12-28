@@ -215,7 +215,7 @@ export async function startSparkMcpHost(
           if (callKey.startsWith(`${key}:`)) controller.abort();
         }
         void endBrowserRun(deps, scope);
-        void endMacRun(deps.mac, scope.conversationId, scope.runId);
+        void endMacRun(deps.mac, scope.pilot ? scope.runId : scope.conversationId, scope.runId);
       },
       endTurn: (runId) => void endMacRun(deps.mac, scope.conversationId, runId),
     };

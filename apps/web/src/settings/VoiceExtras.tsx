@@ -10,6 +10,7 @@ export function VoiceSwitch(props: {
   hint: string;
   checked: boolean;
   disabled?: boolean;
+  inline?: boolean;
   info: TipContent;
   standsFor?: readonly string[] | undefined;
   onChange: (on: boolean) => void;
@@ -20,6 +21,7 @@ export function VoiceSwitch(props: {
     <SettingRow
       label={props.label}
       controlId={id}
+      inline={props.inline ?? false}
       info={props.info}
       disabled={props.disabled ?? false}
       hint={props.hint}
@@ -204,78 +206,94 @@ function Speaker({ status, take }: Props) {
 
 function Vision({ status, take }: Props) {
   const speech = desktopSpeech()!;
-  const [state, setState] = useState<
-    'checking' | 'downloading' | 'unavailable' | 'missing' | 'ready' | 'error'
-  >('checking');
+  const vision = speech.vision!;
+  type Action = Parameters<typeof vision>[0];
+  type State =
+    Awaited<ReturnType<typeof vision>> | 'checking' | 'downloading' | 'starting' | 'installing';
+  const [state, setState] = useState<State>('checking');
   const request = useRef<symbol | null>(null);
-  const downloading = useRef(false);
+  const busy = useRef(false);
+  const act = async (action: Action) => {
+    const attempt = Symbol();
+    request.current = attempt;
+    busy.current = ['download', 'start', 'install'].includes(action);
+    setState(
+      action === 'download'
+        ? 'downloading'
+        : action === 'start'
+          ? 'starting'
+          : action === 'install'
+            ? 'installing'
+            : 'checking',
+    );
+    const result = await vision(action).catch(() => 'error' as const);
+    if (request.current === attempt) {
+      busy.current = false;
+      setState(result);
+    }
+  };
   useEffect(() => {
     const attempt = Symbol();
     request.current = attempt;
-    void speech
-      .vision?.('status')
+    void vision('status')
       .then((result) => {
-        if (attempt === request.current) setState(result);
+        if (request.current === attempt) setState(result);
       })
       .catch(() => {
-        if (attempt === request.current) setState('unavailable');
+        if (request.current === attempt) setState('error');
       });
     return () => {
       request.current = null;
-      if (downloading.current) void speech.vision?.('cancel').catch(() => undefined);
+      if (busy.current) void vision('cancel').catch(() => undefined);
     };
-  }, [speech]);
-  const act = async (action: 'download' | 'cancel' | 'status') => {
-    const attempt = Symbol();
-    request.current = attempt;
-    downloading.current = action === 'download';
-    setState(downloading.current ? 'downloading' : 'checking');
-    const result = await speech.vision?.(action).catch(() => null);
-    if (attempt !== request.current) return;
-    downloading.current = false;
-    setState(result ?? 'error');
+  }, [vision]);
+  const hints: Record<State, string> = {
+    checking: 'Checking Ollama…',
+    ready: 'Qwen3-VL 2B is ready on this Mac.',
+    missing: 'Ollama is running. Download the vision model to continue.',
+    stopped: 'Ollama is installed. Start it on this Mac.',
+    install: 'Install Ollama with Homebrew and start it on this Mac.',
+    unavailable: 'Install Ollama for Mac, then check again.',
+    error: 'Setup failed. Check your connection and available storage.',
+    downloading: 'Downloading Qwen3-VL 2B…',
+    installing: 'Installing and starting Ollama…',
+    starting: 'Starting Ollama…',
   };
   const on = !!status.settings.localVision;
+  const button = (action: Action, label: string) => (
+    <button type="button" className="btn sm" onClick={() => void act(action)}>
+      {label}
+    </button>
+  );
   return (
     <>
       <VoiceSwitch
         label="Local vision"
+        inline
         checked={on}
         disabled={!on && state !== 'ready'}
-        hint={
-          state === 'ready'
-            ? 'Qwen3-VL 2B is ready on this Mac.'
-            : state === 'checking'
-              ? 'Checking Ollama…'
-              : state === 'unavailable'
-                ? 'Install and start Ollama on this Mac.'
-                : state === 'downloading'
-                  ? 'Downloading Qwen3-VL 2B…'
-                  : state === 'error'
-                    ? 'Download failed. Check Ollama and your connection.'
-                    : 'Download Qwen3-VL 2B in Ollama, then turn on local vision.'
-        }
+        hint={on && state !== 'ready' ? 'Local vision paused. ' + hints[state] : hints[state]}
         info={{
           lead: 'Ask locally sends a window image to the service at 127.0.0.1:11434. Spark checks the reported model but cannot verify the service is Ollama.',
-          items: [{ label: 'Memory', text: 'The model unloads after one minute of inactivity.' }],
+          items: [
+            {
+              label: 'Model',
+              text: 'Qwen3-VL 2B answers screen questions only. Your assistant provider handles Pilot tasks.',
+            },
+            { label: 'Memory', text: 'The model unloads after one minute of inactivity.' },
+          ],
         }}
         onChange={(localVision) => void speech.update({ localVision }).then(take)}
       />
-      {state !== 'ready' && state !== 'checking' && (
+      {state !== 'ready' && (
         <div className="mac-actions">
-          {state === 'downloading' ? (
-            <button type="button" className="btn ghost sm" onClick={() => void act('cancel')}>
-              Cancel download
-            </button>
-          ) : state === 'unavailable' ? (
-            <button type="button" className="btn sm" onClick={() => void act('status')}>
-              Check Ollama
-            </button>
-          ) : (
-            <button type="button" className="btn sm" onClick={() => void act('download')}>
-              Download Qwen3-VL 2B · 1.9 GB
-            </button>
-          )}
+          {state === 'stopped' && button('start', 'Start Ollama')}
+          {state === 'install' && button('install', 'Install and start Ollama')}
+          {state === 'unavailable' && button('installer', 'Get Ollama for Mac ↗')}
+          {state === 'missing' && button('download', 'Download Qwen3-VL 2B · 1.9 GB')}
+          {(state === 'unavailable' || state === 'error') && button('status', 'Check again')}
+          {(state === 'downloading' || state === 'installing' || state === 'starting') &&
+            button('cancel', 'Cancel')}
         </div>
       )}
     </>

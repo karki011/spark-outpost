@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { liveWords, SpeechScreen } from './SpeechScreen.tsx';
 import { IDLE, type Listen } from './speech-machine.ts';
-import type { SpeechScreenModel } from './use-speech-island.ts';
+import type { SpeechScreenModel } from './speech-screen-model.ts';
 
 afterEach(cleanup);
 

@@ -2,7 +2,7 @@ import MacControlCore
 import AppKit
 import Security
 
-private func verified(_ url: URL, _ id: String) -> Bool {
+private func verified(_ url: URL, _ id: String, defaultBrowser: Bool = false, running: NSRunningApplication? = nil) -> Bool {
     guard id.range(of: #"^[a-zA-Z0-9_.-]+$"#, options: .regularExpression) != nil,
           Bundle(url: url)?.bundleIdentifier == id else { return false }
     let issuer: String
@@ -11,30 +11,62 @@ private func verified(_ url: URL, _ id: String) -> Bool {
     case "com.google.Chrome": issuer = #"anchor apple generic and certificate leaf[subject.OU] = "EQHXZ8M8AV""#
     case "us.zoom.xos": issuer = #"anchor apple generic and certificate leaf[subject.OU] = "BJ4HAAB9B3""#
     default:
-        guard id.hasPrefix("com.apple.") else { return false }
-        issuer = "anchor apple"
+        if id.hasPrefix("com.apple.") { issuer = "anchor apple" }
+        else if defaultBrowser { issuer = "anchor apple generic and certificate leaf[subject.OU] exists" }
+        else { return false }
     }
     var code: SecStaticCode?
     var requirement: SecRequirement?
     let rule = "identifier \"\(id)\" and \(issuer)"
+    guard SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess,
+          let requirement else { return false }
+    if let running {
+        guard !running.isTerminated, running.bundleIdentifier == id,
+              running.bundleURL?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath(),
+              let guest = guestCode(pid: running.processIdentifier) else { return false }
+        return SecCodeCheckValidity(guest, [], requirement) == errSecSuccess
+    }
     return SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess &&
-        SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess &&
         code.map { SecStaticCodeCheckValidity($0, [], requirement) == errSecSuccess } == true
 }
 
-func directApp(_ id: String) -> String? {
-    guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id),
-          verified(url, id) else { return nil }
-    writeLine("open:" + id)
-    guard readLine() == "confirm", available() else { return nil }
-    let config = NSWorkspace.OpenConfiguration()
-    config.activates = true
+private func visibleInstance(_ id: String) -> NSRunningApplication? {
+    let apps = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+    guard apps.count == 1, let app = apps.first, !app.isHidden,
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]],
+          windows.contains(where: { $0[kCGWindowOwnerPID as String] as? Int32 == app.processIdentifier &&
+              $0[kCGWindowLayer as String] as? Int == 0 }) else { return nil }
+    return app
+}
+
+func directApp(_ target: String) -> String? {
+    let workspace = NSWorkspace.shared
+    let browser = target == "default-browser"
+    func resolve() -> URL? {
+        if browser { return workspace.urlForApplication(toOpen: URL(string: "https://example.com")!) }
+        return workspace.urlForApplication(withBundleIdentifier: target)
+    }
+    guard let url = resolve(), let id = Bundle(url: url)?.bundleIdentifier,
+          browser || id == target else { return nil }
+    let running = visibleInstance(id)
+    guard verified(url, id, defaultBrowser: browser, running: running) else { return nil }
+    writeLine("open:" + target)
+    guard readLine() == "confirm", available(), resolve() == url else { return nil }
     var failed = false
-    NSWorkspace.shared.openApplication(at: url, configuration: config) { _, error in failed = error != nil }
+    if let running {
+        guard verified(url, id, defaultBrowser: browser, running: running),
+              running.isActive || running.activate(options: []) else { return nil }
+    } else {
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        workspace.openApplication(at: url, configuration: config) { _, error in failed = error != nil }
+    }
     let deadline = Date().addingTimeInterval(8)
     repeat {
         if failed { return nil }
         if let app = NSWorkspace.shared.frontmostApplication, app.bundleIdentifier == id,
+           running == nil || running == app,
            app.bundleURL?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath(),
            let name = app.localizedName {
             return "Opened \(name)."

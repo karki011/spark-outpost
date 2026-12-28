@@ -4,7 +4,7 @@ import { PRIVACY_PAGES, micStatus } from './privacy.ts';
 import { voiceChallenge } from './voice-challenge.ts';
 import { createLocalPilotSearch } from './pilot-search.ts';
 import { createScreen, macControlEnabled } from './screen.ts';
-import { downloadLocalVision, localVisionStatus } from './local-vision.ts';
+import { createVisionSetup } from './ollama-setup.ts';
 import { createElevenLabs } from './eleven.ts';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -348,7 +348,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     }, undefined),
   );
 
-  let download: AbortController | undefined;
+  const vision = createVisionSetup();
   const screen = createScreen(options, pids);
   function closeScreen(keepSearch = false) {
     challenge.clear();
@@ -357,7 +357,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     options.island()?.send(IPC.voiceEvent, { kind: 'screenClosed' });
   }
   const reset = (keepSearch = false) => {
-    download?.abort();
+    vision.cancel();
     closeScreen(keepSearch);
   };
   const blocked = () => screenLocked || asleep || appLockGate.locked();
@@ -379,16 +379,12 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
     IPC.voiceVision,
     guard(async (event, action) => {
       if (blocked() || event.sender.id === options.island()?.id) return 'unavailable';
-      if (action === 'cancel') download?.abort();
-      if (action === 'download' && !download) {
-        download = new AbortController();
-        try {
-          await downloadLocalVision(download.signal);
-        } finally {
-          download = undefined;
-        }
+      if (event.senderFrame !== event.sender.mainFrame) return 'unavailable';
+      if (action === 'installer') {
+        await shell.openExternal('https://ollama.com/download/mac');
+        return 'unavailable';
       }
-      return localVisionStatus();
+      return vision.handle(action);
     }, Promise.resolve('unavailable')),
   );
   ipcMain.handle(IPC.voicePilotSearch, (event, content: unknown) => {
@@ -484,6 +480,7 @@ export async function startVoiceHost(options: VoiceHostOptions): Promise<VoiceHo
       stopLockWatch();
       for (const channel of INVOKE) ipcMain.removeHandler(channel);
       reset();
+      vision.dispose();
       kokoro?.stop();
       voice.dispose();
     },

@@ -59,6 +59,12 @@ public final class MeetingStream {
         return atABreath ? take() : nil
     }
 
+    var silence: Double { quietSeconds }
+
+    func pausedAudio() -> [Float]? {
+        inSpeech && quietSeconds > 0 ? segment : nil
+    }
+
     public var openStartMs: Int? { inSpeech ? milliseconds(segmentStart) : nil }
 
     public func draft() -> [Float]? {

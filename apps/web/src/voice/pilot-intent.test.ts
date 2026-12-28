@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { pilotIntent, directRequest } from './pilot-intent.ts';
+import { pilotIntent, directRequest, suggestedPilot, wakeActions } from './pilot-intent.ts';
 
 it('routes explicit exports once and respects chat names', () => {
   const original = 'Pilot mode, export DEMO_COLOR=blue';
@@ -8,6 +8,10 @@ it('routes explicit exports once and respects chat names', () => {
   expect(pilotIntent('Open the Chrome', [{ id: 'c', title: 'Chrome' }])).toBe('Open the Chrome');
 });
 it.each([
+  ['Could you get Calculator ready for me?', 'get Calculator ready for me?'],
+  ['Open browser', 'Open browser'],
+  ['Open my default browser', 'Open my default browser'],
+  ['Close Slack.', 'Close Slack.'],
   ['Close this window.', 'Close this window.'],
   ['Enter full screen', 'Enter full screen'],
   ['Open Calculator.', 'Open Calculator'],
@@ -35,6 +39,9 @@ it('preserves chat and ticket commands and never slices off extra instructions',
     'Open Notes',
     'Open Notes chat',
     'Open ABC-123',
+    'Close ticket',
+    'Close pull request',
+    'Close my chat',
     'Open Notes then send a message',
     'Open Notes, actually close this tab',
     'Open Notes, actually Calculator, instead Mail',
@@ -80,4 +87,51 @@ it.each([
   'export MY_A equalsBlue',
 ])('rejects unsafe assignments locally: %s', (text) => {
   expect(pilotIntent(text, [])).toBe('Pilot mode, Unsupported Terminal export');
+});
+
+it.each(['Could you pull up Slack?', 'Bring Calendar to the front', 'Tell me what Preview shows'])(
+  'routes conversational requests through Pilot without direct execution: %s',
+  (text) => {
+    const intent = pilotIntent(text, []);
+    expect(intent).toMatch(/^Pilot mode, /);
+    expect(directRequest(text, intent)).toBe(false);
+    expect(pilotIntent(text, [], undefined, true)).toBe(text);
+  },
+);
+
+it('keeps inferred requests as drafts and preserves the words for Pilot', () => {
+  const draft = suggestedPilot('Could you get my calendar up?', 'pilot', false);
+  expect(draft?.content).toBe('Could you get my calendar up?');
+  expect(draft).not.toHaveProperty('direct');
+  expect(draft).not.toHaveProperty('suggestedApp');
+  expect(suggestedPilot('Get me online', 'browser', false)?.suggestedApp).toBe('browser');
+  expect(suggestedPilot('Get me online', 'browser', true)).toBeNull();
+  for (const text of ['Close Slack', 'Open browser', 'Export demo color equals blue']) {
+    expect(suggestedPilot(text, 'slack', false)).toBeNull();
+  }
+});
+
+it('starts only the single app launch heard in an addressed wake request', () => {
+  const text = 'Could you get Calculator ready for me?';
+  const event = { kind: 'wake', text, directOpen: true, handsFree: false } as const;
+  const transcript = pilotIntent(text, []);
+  expect(wakeActions(event, transcript, false)).toEqual({ launch: 'get Calculator ready for me?' });
+  expect(wakeActions(event, transcript, true)).toEqual({});
+  expect(wakeActions({ ...event, conversation: true }, transcript, false)).toEqual({});
+  expect(wakeActions({ ...event, meetingId: 'm' }, transcript, false)).toEqual({});
+  expect(wakeActions({ kind: 'wake', text, handsFree: true }, transcript, false)).toEqual({});
+  expect(wakeActions(event, 'Pilot mode, Open Clock', false)).toEqual({});
+  for (const spoken of [
+    'Read Calculator',
+    'Open Calculator and press seven',
+    'Do not open Calculator',
+    'Open it and type hello',
+  ]) {
+    expect(wakeActions({ ...event, text: spoken }, 'Pilot mode, ' + spoken, false)).toEqual({});
+  }
+  const repeat = 'Please show me that same app again.';
+  expect(wakeActions({ ...event, text: repeat }, 'Pilot mode, ' + repeat, false)).toEqual({
+    launch: repeat,
+  });
+  expect(wakeActions({ ...event, text: repeat }, repeat, false)).toEqual({});
 });

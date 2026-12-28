@@ -57,9 +57,10 @@ export async function pilotSession(
       AND r.status='succeeded' AND r.cancel_requested_at IS NULL
       AND r.route->'pilotRoute'->>'app'=$4
       AND r.id=(SELECT id FROM runs WHERE conversation_id=$2 AND ${chatTurn()} ORDER BY created_at DESC,id DESC LIMIT 1)
-      AND EXISTS (SELECT 1 FROM approvals a WHERE a.run_id=r.id AND a.kind='spark_action'
+      AND ((r.route->'pilotRoute'->>'intent'='open_app' AND r.pilot_steps=1 AND lower(r.route->>'pilotOpened')=lower($5))
+        OR EXISTS (SELECT 1 FROM approvals a WHERE a.run_id=r.id AND a.kind='spark_action'
         AND a.payload->'sparkAction'->>'action'='mac_use_app'
-        AND lower(a.payload->'sparkAction'->>'bundleId')=lower($5))
+        AND lower(a.payload->'sparkAction'->>'bundleId')=lower($5)))
       AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.run_id=r.id AND
         (a.status<>'allowed' OR a.decided_by IS DISTINCT FROM 'user' OR a.note=$6 OR a.answered_device_id IS NOT NULL))`,
     [request.followUp, conversationId, provider, app, pilotBundleId(app), VOICE_APPROVAL_NOTE],
