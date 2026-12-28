@@ -150,8 +150,6 @@
 }
 .rail .return-chat[aria-current] {
   position: relative;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .rail .return-chat[aria-current]::after {
   content: '';
