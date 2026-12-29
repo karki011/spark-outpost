@@ -17,14 +17,19 @@ const [file, dir, user, managed, anchor, ...args] = process.argv.slice(2) as [
   ...string[],
 ];
 
-async function refreshAllowed() {
+const rulesProblem =
+  'Slack session expired. Spark could not validate its rules. Check Settings → Privacy & security → Spark rules.';
+
+async function refreshBlock() {
   const { register } = createRequire(anchor)('tsx/esm/api') as typeof Loader;
   register();
   const { loadSparkRules } = await import('../spark-rules/rules-store.ts');
   const { floorRuling } = await import('../spark-rules/resolve.ts');
   const { rules, problems } = await loadSparkRules({ user, managed });
   const rule = floorRuling(rules, 'Slackcli(auth)');
-  return problems.length === 0 && (!rule || rule.effect === 'allow');
+  if (problems.length) return rulesProblem;
+  if (!rule || rule.effect === 'allow') return null;
+  return 'Slack session expired. Your Slackcli(auth) rule prevents automatic refresh. Check Settings → Privacy & security → Spark rules.';
 }
 
 function dispatch(command: string[]) {
@@ -115,9 +120,9 @@ async function main() {
     args,
     runSlackcli,
     async (profile, workspace, account) => {
-      if (!(await refreshAllowed().catch(() => false))) {
-        reason =
-          'Slack session expired. Automatic refresh requires Slackcli(auth) to be allowed or unset. Check Spark rules in Settings → Privacy & security.';
+      const block = await refreshBlock().catch(() => rulesProblem);
+      if (block) {
+        reason = block;
         throw new Error(reason);
       }
       reason =

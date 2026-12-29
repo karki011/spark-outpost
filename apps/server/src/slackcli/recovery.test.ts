@@ -131,7 +131,7 @@ esac
       await writeFile(rules.managed, '{');
       await expect(promisify(execFile)(launcher, send)).rejects.toMatchObject({
         code: 1,
-        stderr: expect.stringContaining('Slackcli(auth)'),
+        stderr: expect.stringContaining('could not validate its rules'),
       });
       await expect(readFile(log)).rejects.toMatchObject({ code: 'ENOENT' });
       await rm(rules.managed);

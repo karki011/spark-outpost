@@ -62,8 +62,13 @@ export function routineRead(
   if (!request.roots.length || (data && request.roots.some((root) => inFolders(root.path, [data]))))
     return false;
   const at = partPlace(request);
-  const ordinary = (target: string) =>
+  const permitted = (target: string) =>
     !at.isSecret(target) && !isCredentialPath(target) && (!data || !inFolders(target, [data]));
+  const ordinary = (target: string) => {
+    if (!permitted(target)) return false;
+    const resolved = options.files?.resolved?.(target);
+    return !!resolved && permitted(resolved);
+  };
   if (readTool)
     return !request.command && request.paths.length > 0 && request.paths.every(ordinary);
   if (
@@ -98,7 +103,7 @@ export function routineRead(
         )
     )
       return false;
-    if (!READERS.has(tokens[0] ?? '') || !ordinary(at.cwd)) return false;
+    if (!READERS.has(tokens[0] ?? '') || (!at.inside(at.cwd) && !ordinary(at.cwd))) return false;
     const words = tokens.map((text) => ({ text, dynamic: false, glob: false }));
     return partReads(part ?? { words, assigns: false, piped: stdin === 'pipe' }, {
       ...at,

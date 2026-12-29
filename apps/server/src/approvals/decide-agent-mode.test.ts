@@ -13,7 +13,12 @@ import type { FileLister } from './file-lister.ts';
 import { parseShell } from './shell-parse.ts';
 
 const ROOT = '/work/app';
-const noFiles: FileLister = { glob: () => [], walk: () => [], script: () => null };
+const noFiles: FileLister = {
+  resolved: (target) => target,
+  glob: () => [],
+  walk: () => [],
+  script: () => null,
+};
 
 function run(command: string, extra: Partial<ApprovalRequest> = {}): ApprovalRequest {
   return {
@@ -170,6 +175,9 @@ describe('ordinary reads requested by an agent', () => {
     'slackcli conversations list --json > output',
     'slackcli users list && slackcli messages send --message hello',
     'slackcli search messages "$(whoami)"',
+    'grep -d recurse KEY ../other',
+    'grep --directories=recurse KEY ../other',
+    'grep -ndrecurse KEY ../other',
     'cat ../project/.env',
     'cat ../project/notes > ../file',
     'rg --pre=evil foo /work/sibling',

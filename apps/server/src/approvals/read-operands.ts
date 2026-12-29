@@ -48,7 +48,9 @@ export const LISTERS: ReadonlySet<string> = new Set(['ls', 'pwd', 'stat', 'tree'
 const isFlag = (token: string) => token.startsWith('-');
 
 export function grepRecurses(args: readonly string[]): boolean {
-  return args.some((arg) => RECURSIVE_GREP.has(arg) || /^-[a-zA-Z]*[rR]/.test(arg));
+  return args.some(
+    (arg) => RECURSIVE_GREP.has(arg) || /^-[a-zA-Z]*[rRd]/.test(arg) || arg.startsWith('--dir'),
+  );
 }
 
 function flagValue(token: string): string | null {
