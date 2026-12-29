@@ -233,7 +233,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
       'projects',
       'connectors',
     ],
-    text: `Settings has eleven pages. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations has Connectors. MCP servers, Hosted Spark and Browser pane (Mac app only) are pages of their own. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
+    text: `Settings has eleven pages in the Mac app. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations has Connectors. MCP servers, Hosted Spark and Browser pane (Mac app only) are pages of their own. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
 
 spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each camp's Where Spark works.`,
   },
