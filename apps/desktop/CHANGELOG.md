@@ -4,6 +4,13 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.9
+
+- **Find GitHub settings on the GitHub page.** Click the gear to set reviews and **Pull request automation**. Settings no longer has a GitHub section on the Mac, and GitHub no longer shows **New**.
+- **Reach more Settings pages directly.** **MCP servers**, **Hosted Spark** and, in the Mac app, **Browser pane** are their own pages in the sidebar. **Integrations** opens straight to **Connectors**.
+- **See fewer cards for temp files.** A script that writes to or deletes a file or folder it made with `mktemp` follows your agent mode. Writes inside that folder follow it too; deleting a path inside it still asks. When Spark cannot tell where a command writes, the card says so and its title names the real command.
+- **Read long preview commands.** In a camp's Preview setup, a long command under **Found in this camp** stays inside its card.
+
 ## 0.1.8
 
 - **Ask Scout to open an app hands-free.** On macOS 14 or later, set up Voice and Mac control in **Settings → Assistant**. Say “Hey Spark, open my browser.” Scout pulses while listening and keeps Pilot ready for follow-up requests. Try **Guide me** for on-screen directions or download Kokoro for offline English replies on Apple silicon.
