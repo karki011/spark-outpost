@@ -305,7 +305,7 @@ function asEgress(reach: Reach | null): Egress | null {
 
 function slackReach(command: string): Reach | null {
   const changes = slackcliUses(command).some((use) => use !== 'read');
-  return changes ? { via: quoted('slackcli'), hosts: null } : null;
+  return changes ? { via: quoted('slackcli'), hosts: ['slack.com'] } : null;
 }
 
 export function commandEgress(command: string, place: EgressPlace): Egress | null {

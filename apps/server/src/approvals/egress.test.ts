@@ -84,8 +84,6 @@ describe('commandEgress', () => {
     ['docker push me/app:latest', '`docker push`'],
     ['git push origin main', '`git push`'],
     ['git -C . push', '`git push`'],
-    ['slackcli messages send --recipient-id C1 --message Hi', '`slackcli`'],
-    ['/Users/me/.local/bin/slackcli messages react --permalink L --emoji eyes', '`slackcli`'],
     ['curl -d "$(cat notes.txt)" "$URL"', '`curl`'],
     ['sh -c "git push $(git remote | head -1) HEAD"', '`git push`'],
   ])('%s sends data out through %s', (command, via) => {
@@ -101,6 +99,21 @@ describe('commandEgress', () => {
     'env -S "slackcli messages send --recipient-id C1 --message Hi"',
   ])('counts a wrapped Slack change as a send: %s', (command) => {
     expect(egress(command)).not.toBeNull();
+  });
+
+  it.each([
+    'slackcli messages send --recipient-id C1 --message Hi',
+    '/Users/me/.local/bin/slackcli messages react --permalink L --emoji eyes',
+  ])('names Slack as where a Slack change goes: %s', (command) => {
+    const found = egress(command);
+    expect(found?.via).toBe('`slackcli`');
+    expect(found && egressTarget(found)).toBe('to slack.com');
+  });
+
+  it('keeps both places when a Slack change runs beside another send', () => {
+    const command =
+      'slackcli messages send --recipient-id C1 --message Hi; curl -d @a https://x.example/p';
+    expect(egress(command)?.hosts).toEqual(['x.example', 'slack.com']);
   });
 
   it('leaves a Slack read on this computer', () => {
