@@ -10,6 +10,7 @@ import { readArgs } from './read-args.ts';
 import { usesNetwork } from './script-network.ts';
 import { peelSubstitutions } from './substitutions.ts';
 import { isPython, scriptRun } from './script-runs.ts';
+import { isSlackcli, slackcliUse } from './slackcli-commands.ts';
 import {
   UNKNOWN_HOST,
   bareHost,
@@ -235,6 +236,9 @@ function programReach(
     return hosts.length > 0 ? { via: quoted(name), hosts } : null;
   }
   if (SERVICES.has(name)) return { via: quoted(name), hosts: null };
+  if (isSlackcli(program) && slackcliUse(program) !== 'read') {
+    return { via: quoted('slackcli'), hosts: null };
+  }
   if (name === 'git') return gitReach(args);
   if (name === 'openssl' && args[0] === 's_client') return { via: quoted(name), hosts: null };
   const verb = positionals(args)[0];

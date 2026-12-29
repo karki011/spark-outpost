@@ -84,12 +84,18 @@ describe('commandEgress', () => {
     ['docker push me/app:latest', '`docker push`'],
     ['git push origin main', '`git push`'],
     ['git -C . push', '`git push`'],
+    ['slackcli messages send --recipient-id C1 --message Hi', '`slackcli`'],
+    ['/Users/me/.local/bin/slackcli messages react --permalink L --emoji eyes', '`slackcli`'],
     ['curl -d "$(cat notes.txt)" "$URL"', '`curl`'],
     ['sh -c "git push $(git remote | head -1) HEAD"', '`git push`'],
   ])('%s sends data out through %s', (command, via) => {
     const found = egress(command);
     expect(found?.via).toBe(via);
     expect(found && egressTarget(found)).toBe(`out through ${via}`);
+  });
+
+  it('leaves a Slack read on this computer', () => {
+    expect(egress('slackcli conversations unread --json')).toBeNull();
   });
 
   it('counts a host it cannot resolve', () => {
