@@ -1,5 +1,5 @@
 .main[data-welcome] {
-  --chat-col: 710px;
+  --chat-col: 780px;
   --chat-gutter: var(--space-5);
   overflow-y: auto;
 }
@@ -27,7 +27,7 @@
   margin: 0;
 }
 .draft-recent {
-  width: min(710px, 100% - 2 * var(--chat-gutter));
+  width: min(var(--chat-col), 100% - 2 * var(--chat-gutter));
   margin: var(--space-6) auto;
 }
 .draft-recent h3 {
@@ -77,6 +77,7 @@
   min-height: 80px;
 }
 .main[data-welcome] .comp-bar {
+  flex-wrap: nowrap;
   padding: var(--space-3);
   gap: var(--space-1);
 }
@@ -87,6 +88,21 @@
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   color: var(--text);
+}
+.main[data-welcome] .comp-bar > .mpicker {
+  flex-shrink: 0;
+}
+.main[data-welcome] .ctxbar {
+  flex-shrink: 1;
+}
+.main[data-welcome] .ctxbar > .ctx-repo {
+  flex-shrink: 1;
+}
+.main[data-welcome] .ctxbar > .ctx-branch {
+  flex-shrink: 0;
+}
+.main[data-welcome] .ctxbar > .ctx-repo .ctx-name {
+  max-width: none;
 }
 .main[data-welcome] .ctxbar > .ctx-repo svg:first-child {
   color: var(--accent-text);
@@ -172,7 +188,6 @@
   }
   .main[data-welcome] .ctxbar > .ctx-repo .ctx-name {
     display: block;
-    max-width: 23cqi;
   }
   .draft-recent {
     margin-top: var(--space-2);
@@ -219,9 +234,14 @@
     font-size: 16px;
   }
 }
-@container composer (max-width: 400px) {
-  .main[data-welcome] .ctxbar > .ctx-repo.unset .ctx-name {
-    max-width: 88px;
+@container composer (max-width: 600px) {
+  .main[data-welcome] .mbtn .meffort {
+    display: none;
+  }
+}
+@container composer (max-width: 520px) {
+  .main[data-welcome] .ctxbar > .ctx-branch .ctx-branch-name {
+    display: none;
   }
   .main[data-welcome] .mbtn .mname {
     display: none;
@@ -229,5 +249,10 @@
   .main[data-welcome] .mbtn {
     gap: 2px;
     padding-inline: var(--space-1);
+  }
+}
+@container composer (max-width: 400px) {
+  .main[data-welcome] .ctxbar > .ctx-repo.unset .ctx-name {
+    max-width: 88px;
   }
 }
