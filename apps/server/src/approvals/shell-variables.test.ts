@@ -74,18 +74,16 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
   it.each([
     ['L=$(mktemp); echo hi > "$L"', `L=$(mktemp); echo hi > "${made}"`],
     ['L=$(mktemp)\necho hi > $L\nexit 1', `L=$(mktemp)\necho hi > ${made}\nexit 1`],
-    ['D=$(mktemp -d); echo hi >> "$D/out.log"', `D=$(mktemp -d); echo hi >> "${made}/out.log"`],
     ['D=`mktemp -d`; rm -rf ${D}', `D=\`mktemp -d\`; rm -rf ${made}`],
-    ['D="$(mktemp -d)"; cp a "$D/"', `D="$(mktemp -d)"; cp a "${made}/"`],
     [
-      'export D=$(mktemp -dq) || exit 1; touch $D/a',
-      `export D=$(mktemp -dq) || exit 1; touch ${made}/a`,
+      'export D=$(mktemp -dq) || exit 1; rm -rf $D',
+      `export D=$(mktemp -dq) || exit 1; rm -rf ${made}`,
+    ],
+    [
+      'L=$(mktemp -dt spark.XXXX); tee "$L"',
+      `L=$(mktemp -dt spark.XXXX); tee "${temp}/spark.XXXX"`,
     ],
     ['L=$(mktemp -t spark); tee "$L"', `L=$(mktemp -t spark); tee "${temp}/spark"`],
-    [
-      'L=$(mktemp -dt spark.XXXX); tee "$L/a"',
-      `L=$(mktemp -dt spark.XXXX); tee "${temp}/spark.XXXX/a"`,
-    ],
     ['L=$(mktemp --tmpdir x.XXXX); tee "$L"', `L=$(mktemp --tmpdir x.XXXX); tee "${temp}/x.XXXX"`],
     ['L=$(mktemp /tmp/x.XXXX); tee "$L"', 'L=$(mktemp /tmp/x.XXXX); tee "/tmp/x.XXXX"'],
     ['L=$(mktemp "$TMPDIR/x.XXXX"); tee $L', `L=$(mktemp "$TMPDIR/x.XXXX"); tee ${temp}/x.XXXX`],
@@ -93,20 +91,27 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
       'L="$(mktemp "${TMPDIR:-/tmp}/x.XXXX")"; tee $L',
       `L="$(mktemp "\${TMPDIR:-/tmp}/x.XXXX")"; tee ${temp}/x.XXXX`,
     ],
-    ['L=$(mktemp out.XXXX); tee "$L"', 'L=$(mktemp out.XXXX); tee "out.XXXX"'],
     ['L=$(mktemp /Users/x/y.XXXX); tee "$L"', 'L=$(mktemp /Users/x/y.XXXX); tee "/Users/x/y.XXXX"'],
     ['L=$(mktemp -p /etc); tee "$L"', 'L=$(mktemp -p /etc); tee "/etc/tmp.XXXXXXXXXX"'],
     [
       'L=$(mktemp --tmpdir=/etc a.XXXX); tee "$L"',
       'L=$(mktemp --tmpdir=/etc a.XXXX); tee "/etc/a.XXXX"',
     ],
-    ['A=1 L=$(mktemp); tee "$L.$A"', `A=1 L=$(mktemp); tee "${made}.1"`],
   ])('reads %s as a path', (command, resolved) => {
     expect(resolveVariables(command)).toBe(resolved);
   });
 
   it.each([
     'D=$(mktemp -d); echo hi > "$D/../x"',
+    'D=$(mktemp -d); echo hi >> "$D/out.log"',
+    'D=$(mktemp -d); rm -rf "$D/sub"',
+    'D=$(mktemp -d /tmp/not-a-template); rm -rf "$D/Users/me"',
+    'D="$(mktemp -d)"; cp a "$D/"',
+    'D=$(mktemp -d); rm -rf "$D"/sub',
+    'D=$(mktemp -d); touch ${D}/a',
+    'L=$(mktemp out.XXXX); tee "$L"',
+    'cd /etc; L=$(mktemp x.XXXX); tee "$L"',
+    'L=$(mktemp -p build); tee "$L"',
     'D=$(mktemp -d); rm -rf "$D"/*',
     'D=$(mktemp -d); rm -rf $D/..',
     'L=$(mktemp); L=/etc/hosts; tee "$L"',

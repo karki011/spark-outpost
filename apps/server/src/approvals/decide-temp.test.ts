@@ -123,11 +123,9 @@ describe.skipIf(process.platform !== 'darwin')('a variable set from mktemp', () 
     'L=$(mktemp)\npnpm test > "$L" 2>&1\ntail -5 "$L"\nrm -f "$L"',
     'D=$(mktemp -d); echo hi >> "$D/out.log"; rm -rf "$D"',
     'D=`mktemp -d`; git worktree add "$D" 265e3aa17',
-    'D="$(mktemp -d)"; git worktree add "${D}/tree" 265e3aa17',
     'L=$(mktemp -t spark); pnpm test | tee "$L"; rm "$L"',
     'L=$(mktemp /tmp/spark.XXXXXX); echo hi > $L; rm -f $L',
     'D=$(mktemp -d "$TMPDIR/spark.XXXXXX") || exit 1; cd "$D" && touch a && rm a',
-    'L=$(mktemp build/out.XXXXXX); echo hi > "$L"; rm "$L"',
   ])('follows the agent mode for %s', async (command) => {
     expect(await verdicts(command)).toEqual(FOLLOWS_MODE);
   });
@@ -138,6 +136,13 @@ describe.skipIf(process.platform !== 'darwin')('a variable set from mktemp', () 
     ['D=$(mktemp -d --tmpdir=/opt); rm -rf "$D"', deletes('/opt/tmp.XXXXXXXXXX')],
     ['D=$(mktemp -d); git worktree add "$D/../x" 265e3aa17', always(OUTSIDE_WRITE_REASON)],
     ['D=$(mktemp -d); echo hi > "$D/../x"', always(OUTSIDE_WRITE_REASON)],
+    ['D=$(mktemp -d); rm -rf "$D/sub"', always(OUTSIDE_DELETE_REASON)],
+    ['D=$(mktemp -d); git worktree add "$D/tree" 265e3aa17', always(OUTSIDE_WRITE_REASON)],
+    ['cd /etc; D=$(mktemp -d x.XXXX); rm -rf "$D"', always(OUTSIDE_DELETE_REASON)],
+    [
+      'cd /etc; D=$(mktemp -d x.XXXX); git worktree add "$D" 265e3aa17',
+      always(OUTSIDE_WRITE_REASON),
+    ],
     ['D=$(mktemp -d); rm -rf "$D"/*', always(OUTSIDE_DELETE_REASON)],
     ['D=$(mktemp -d); D=$OTHER; rm -rf "$D"', always(OUTSIDE_DELETE_REASON)],
     ['D=$(mktemp -d); D=$OTHER; git worktree add "$D" 265e3aa17', always(OUTSIDE_WRITE_REASON)],

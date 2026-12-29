@@ -67,7 +67,10 @@ export function mktempPath(substituted: string): string | null {
   if (words.some((word) => word === null)) return null;
   const made = readOptions(words as string[]);
   const target = made ? madePath(made) : null;
-  return target !== null && PLAIN_WORD.test(target) && !target.split('/').includes('..')
+  return target !== null &&
+    path.isAbsolute(target) &&
+    PLAIN_WORD.test(target) &&
+    !target.split('/').includes('..')
     ? target
     : null;
 }

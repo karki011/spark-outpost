@@ -34,7 +34,7 @@ const AFTER_SUBSTITUTION = /^[ \t]*(?:$|\n|;(?!;)|&&|\|\|)/;
 const SUBSTITUTION_ENDS = new Set([...UNCONDITIONAL_ENDS, '||']);
 const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mktemp\b/;
 const MKTEMP_ENVIRONMENT = /^["']?(?:TMPDIR|PATH)(?:\+?=|["']?$)/;
-const CLIMBS_OR_GLOBS = /^[^\s;&|<>()]*(?:\.\.|[*?[])/;
+const CONTINUES_WORD = /^"?[^\s;&|<>()"]/;
 
 function assignmentOf(raw: string): { name: string; appends: boolean; value: string } | null {
   const match = ASSIGNMENT.exec(raw);
@@ -185,7 +185,7 @@ export function resolveVariables(command: string): string {
   for (const use of scanned.uses) {
     const value = known.get(use.name);
     if (!value || !use.plain || use.start < value.from) continue;
-    if (value.made && CLIMBS_OR_GLOBS.test(command.slice(use.end))) continue;
+    if (value.made && CONTINUES_WORD.test(command.slice(use.end))) continue;
     resolved += command.slice(copied, use.start) + value.value;
     copied = use.end;
   }
