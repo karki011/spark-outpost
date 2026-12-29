@@ -1,0 +1,2 @@
+change: GitHub settings have one home, the gear on the GitHub page: **Pull request automation** moved into its **Your pull requests** tab and Settings no longer has a GitHub section on the Mac (a paired device keeps its pull request rows in Settings). GitHub no longer shows **New** in the rail or in Search & commands. In a camp's Preview setup, a long command under **Found in this camp** now stays inside the card, with the full command in its tooltip.
+do: [Open the GitHub page's settings](reviews-page.md#review-with-a-spark-or-workflow).

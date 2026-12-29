@@ -55,3 +55,12 @@ export async function openIntegration(
   await openSettingsTab(page, 'Integrations');
   await page.locator('.set-body summary').filter({ hasText: section }).click();
 }
+
+export async function openPullRequestSettings(page: Page) {
+  await openDestination(page, 'GitHub');
+  const main = page.getByRole('main', { name: 'GitHub' });
+  await main.getByRole('button', { name: 'GitHub settings' }).click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await panel.getByRole('tab', { name: 'Your pull requests' }).click();
+  return panel;
+}

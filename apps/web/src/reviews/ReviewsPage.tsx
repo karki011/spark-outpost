@@ -11,6 +11,7 @@ import { ListResizer, useListWidth } from './ListResizer.tsx';
 import { PullDetail } from './PullDetail.tsx';
 import { PullList } from './PullList.tsx';
 import { rowCount, resultsLine, type PullRow, type ReviewsTab } from './pull-rows.ts';
+import { useGithubSettingsPanel } from './github-settings-request.ts';
 import { readyListRequested, readyListShown, useReadyListRequests } from './ready-request.ts';
 import { ReviewIcon } from './review-icons.tsx';
 import { autoLine, checkoutWord } from './review-settings-model.ts';
@@ -158,7 +159,12 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [desk, setDesk] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const {
+    open: settingsOpen,
+    setOpen: setSettingsOpen,
+    tab: settingsTab,
+    setTab: setSettingsTab,
+  } = useGithubSettingsPanel();
   const searchRef = useRef<HTMLInputElement>(null);
   const gearRef = useRef<HTMLButtonElement>(null);
   useFindShortcut(searchRef);
@@ -318,8 +324,8 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
             ref={gearRef}
             type="button"
             className="icon-btn"
-            aria-label="Review settings"
-            title="Review settings"
+            aria-label="GitHub settings"
+            title="GitHub settings"
             aria-expanded={settingsOpen}
             aria-controls={settingsOpen ? SETTINGS_PANEL_ID : undefined}
             data-on={settingsOpen || undefined}
@@ -455,7 +461,9 @@ export function ReviewsPage({ onOpenChat, pull, onOpened }: ReviewsPageProps) {
           )}
         </>
       )}
-      {settingsOpen && <ReviewSettingsPanel onClose={closeSettings} />}
+      {settingsOpen && (
+        <ReviewSettingsPanel tab={settingsTab} onTab={setSettingsTab} onClose={closeSettings} />
+      )}
     </main>
   );
 }

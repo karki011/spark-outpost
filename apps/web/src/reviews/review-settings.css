@@ -69,6 +69,14 @@
   overscroll-behavior: contain;
 }
 
+.rv-insp-body .pr-modes {
+  margin-block: var(--space-4) 0;
+}
+
+.rv-insp-body .pr-modes > div {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .rv-insp-body .set-row {
   padding-block: var(--space-4);
 }

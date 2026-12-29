@@ -61,13 +61,9 @@ function NewThreadButton({ onNew }: { onNew: () => void }) {
 }
 
 function SessionsButton({ onSearch }: { onSearch: () => void }) {
-  const { ticketsWaiting, ticketNotices, githubUpdates, pins, destinations } = useNavigation();
+  const { ticketsWaiting, ticketNotices, pins } = useNavigation();
   const tickets = !pins.includes('tickets') ? ticketsWaiting + ticketNotices : 0;
-  const github =
-    githubUpdates && !pins.includes('github') && destinations.some((d) => d.id === 'github');
-  const updates = [tickets && tickets + ' ticket updates', github && 'New pull request activity']
-    .filter(Boolean)
-    .join(', ');
+  const updates = tickets ? tickets + ' ticket updates' : '';
   const label = updates ? `Search & commands · ${updates}` : 'Search & commands';
   const { triggerProps, tooltip } = useTooltip(label, { keys: SEARCH_KEYS });
   return (

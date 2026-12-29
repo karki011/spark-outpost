@@ -91,6 +91,8 @@ Other-branch and force pushes, protected files and outside writes are flagged. N
 
 ### GitHub
 
+On the **GitHub** page’s gear. Paired devices: here.
+
 | Row                                         | Default              | More                                                        |
 | ------------------------------------------- | -------------------- | ----------------------------------------------------------- |
 | **Open pull requests as**                   | **Ready for review** | [Ship](ship-and-pull-requests.md#ready-for-review-or-draft) |

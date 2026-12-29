@@ -94,10 +94,10 @@ test('at a narrow width Reviews shows the list or the detail, with Back', async 
   await page.keyboard.press('Escape');
   await expect(list).toBeVisible();
 
-  await main.getByRole('button', { name: 'Review settings' }).click();
-  await expect(main.getByRole('complementary', { name: 'Review settings' })).toBeVisible();
+  await main.getByRole('button', { name: 'GitHub settings' }).click();
+  await expect(main.getByRole('complementary', { name: 'GitHub settings' })).toBeVisible();
   await expect(list).toBeVisible();
-  await main.getByRole('button', { name: 'Close review settings' }).click();
+  await main.getByRole('button', { name: 'Close GitHub settings' }).click();
   await expect(list).toBeVisible();
 });
 

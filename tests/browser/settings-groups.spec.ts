@@ -11,6 +11,7 @@ import {
 } from './responsive-kit.ts';
 import { animationsSettled } from './settle.ts';
 import { clickSettings, openDestination } from './command-menu.ts';
+import { asPairedPhone } from './paired-phone.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -41,7 +42,9 @@ async function noViolations(page: Page, theme: string, screen: string) {
   ).toEqual([]);
 }
 
-test('eight destinations expose notifications and pull request settings', async ({ page }) => {
+test('eight destinations expose notifications and leave pull requests to the GitHub page', async ({
+  page,
+}) => {
   const dialog = await openSettingsDialog(page);
   await expect(sections(page).getByRole('tab')).toHaveText([
     'General',
@@ -57,11 +60,11 @@ test('eight destinations expose notifications and pull request settings', async 
   await expect(dialog.getByRole('switch', { name: 'Morning brief' })).toBeVisible();
   await expect(dialog.getByRole('radiogroup', { name: 'Status companion' })).toBeVisible();
   await sections(page).getByRole('tab', { name: 'Integrations' }).click();
+  const integrations = page.getByRole('dialog', { name: 'Integrations' });
+  await expect(integrations.getByText('Connectors')).toBeVisible();
   await expect(
-    page
-      .getByRole('dialog', { name: 'Integrations' })
-      .getByRole('switch', { name: 'Follow up on pull requests' }),
-  ).toBeVisible();
+    integrations.getByRole('switch', { name: 'Follow up on pull requests' }),
+  ).toHaveCount(0);
 });
 
 test('search finds Morning brief and opens Notifications focused on it', async ({ page }) => {
@@ -135,7 +138,10 @@ test('leaving Memory before About me loads drops the search highlight', async ({
   await expect(memory.locator('[data-found]')).toHaveCount(0);
 });
 
-test('a row whose control is off still takes focus, and Help rows are found', async ({ page }) => {
+test('on a paired device GitHub stays in Settings and a row whose control is off still takes focus', async ({
+  page,
+}) => {
+  await asPairedPhone(page);
   await openSettingsDialog(page);
   await search(page).fill('follow up on');
   await search(page).press('Enter');
@@ -153,7 +159,13 @@ test('a row whose control is off still takes focus, and Help rows are found', as
   await search(page).focus();
   await expect(pulls.locator('[data-found]')).toHaveCount(0);
   await expect(pulls.locator('.set-row[tabindex]')).toHaveCount(0);
+  await expect(pulls.getByRole('group', { name: 'Pull request automation' })).toBeVisible();
+  await expect(pulls).toContainText('Reviews are set on your Mac.');
+  await expect(pulls.getByRole('switch', { name: 'Review automatically' })).toHaveCount(0);
+});
 
+test('Help rows are found', async ({ page }) => {
+  await openSettingsDialog(page);
   await search(page).fill('diagnostics');
   await expect(results(page).getByRole('option', { name: /^Diagnostics/ })).toContainText(
     'About · Help',
@@ -172,7 +184,9 @@ test('the search works from the keyboard', async ({ page }) => {
     /^Compact when the prompt cache has expired/,
   ]);
   await search(page).fill('github');
-  await expect(options.first()).toHaveText(/^GitHub\s*Integrations$/);
+  await expect(page.getByText('No settings match “github”.')).toBeVisible();
+  await search(page).fill('hosted');
+  await expect(options.first()).toHaveText(/^Hosted Spark\s*Integrations$/);
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   const count = await options.count();
   expect(count).toBeGreaterThan(1);
@@ -238,7 +252,7 @@ for (const theme of ['light', 'graphite']) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSettingsDialog(page);
     await noViolations(page, theme, 'groups');
-    await search(page).fill('pull');
+    await search(page).fill('compact');
     await expect(results(page)).toBeVisible();
     await noViolations(page, theme, 'search results');
     await search(page).fill('zzzz');

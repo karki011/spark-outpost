@@ -66,6 +66,24 @@ test('a follow-up round is one folded row that opens to what it did', async ({ p
   await expect(turn.locator('.auto-turn-body')).toBeHidden();
 });
 
+test('Follow-up settings opens the GitHub page with Your pull requests showing', async ({
+  page,
+}) => {
+  await seedSettledRound();
+  await openChats(page);
+  const turn = page.locator('[data-turn]').first();
+  await turn.getByRole('button', { name: /PR #7 · round 1/ }).click();
+  await turn.getByRole('button', { name: 'Follow-up settings' }).click();
+  const main = page.getByRole('main', { name: 'GitHub' });
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await expect(panel.getByRole('tab', { name: 'Your pull requests' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(panel.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 async function addSettledRounds(count: number) {
   const db = openTestDb();
   try {

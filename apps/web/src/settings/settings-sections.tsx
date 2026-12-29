@@ -57,7 +57,7 @@ import { HOSTED_SPARK_ROWS, HostedSparkSection } from '../hosted-sparks/HostedSp
 import { NotificationsSection } from './NotificationsSection.tsx';
 import { privacyScreenRows, PrivacyScreenSection } from './PrivacyScreenSection.tsx';
 import { ProjectsSection } from './ProjectsSection.tsx';
-import { GithubSection, githubRows } from './GithubSection.tsx';
+import { GITHUB_ROWS, GithubSection } from './GithubSection.tsx';
 import { HealthSection } from './health/HealthSection.tsx';
 import { SPARK_RULES_ROWS } from './spark-rules/rule-rows.ts';
 import { SparkRulesSection } from './spark-rules/SparkRulesSection.tsx';
@@ -277,9 +277,9 @@ export const SETTINGS_SECTIONS = [
       {
         id: 'pulls',
         title: 'GitHub',
-        help: 'Choose who reviews incoming requests and how Spark follows up on your pull requests.',
+        help: 'Choose how Spark follows up on your pull requests.',
         remoteSwitch: 'settings',
-        rows: githubRows,
+        rows: () => GITHUB_ROWS,
         render: ({ setup }) => setup && <GithubSection profile={setup.profile} />,
       },
       {
