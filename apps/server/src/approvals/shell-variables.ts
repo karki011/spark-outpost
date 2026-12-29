@@ -34,7 +34,7 @@ const AFTER_SUBSTITUTION = /^[ \t]*(?:$|\n|;(?!;)|&&|\|\|)/;
 const SUBSTITUTION_ENDS = new Set([...UNCONDITIONAL_ENDS, '||']);
 const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mktemp\b/;
 const MKTEMP_ENVIRONMENT = /^["']?(?:TMPDIR|PATH)(?:\+?=|["']?$)/;
-const WORD_STARTS = /(?:^|[\s;&|<>()])"?$/;
+const WORD_STARTS = /(?:^|(?<!\\)[\s;&|<>()])"?$/;
 const WORD_ENDS = /^"?(?:$|[\s;&|<>()])/;
 
 function assignmentOf(raw: string): { name: string; appends: boolean; value: string } | null {

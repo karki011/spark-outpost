@@ -112,6 +112,8 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
     'D=$(mktemp -d); rm -rf "$D"\\/etc',
     'D=$(mktemp -d); rm -rf /etc/"$D"',
     'D=$(mktemp -d); rm -rf ""$D',
+    'D=$(mktemp -d); rm -rf /tmp/..\\\n$D',
+    'D=$(mktemp -d); rm -rf /etc\\ "$D"',
     'D=$(mktemp -d); tee --output="$D"',
     'D=$(mktemp -d /tmp/not-a-template); rm -rf "$D/Users/me"',
     'D="$(mktemp -d)"; cp a "$D/"',
