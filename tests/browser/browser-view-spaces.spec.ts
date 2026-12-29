@@ -142,7 +142,7 @@ test('Settings changes the archive time and turns it off', async ({ page }) => {
   await open(page);
   await openIntegration(page, 'Browser pane');
   const name = 'Archive tabs not shown for';
-  const setting = page.getByRole('dialog', { name: 'Integrations' }).getByRole('group', { name });
+  const setting = page.getByRole('dialog', { name: 'Browser pane' }).getByRole('group', { name });
   const picker = setting.getByRole('button', { name });
   await expect(picker).toHaveText('12 hours');
   await picker.click();

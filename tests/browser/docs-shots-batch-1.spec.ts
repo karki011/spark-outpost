@@ -186,7 +186,6 @@ test('Tickets and GitHub screenshots', async ({ page }) => {
   await seedDemo(page, repo);
   writeFileSync(FAKE_GH_STATE, 'maya');
   await openSettings(page, /Integrations/);
-  await page.locator('summary').filter({ hasText: 'Connectors' }).click();
   const github = connectorCard(page, 'github');
   await connectorHead(github).click();
   await expect(github).toContainText('maya');

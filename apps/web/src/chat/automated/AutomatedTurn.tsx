@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isTerminalRunStatus, type ConversationDetail, type Run } from '@spark-outpost/contracts';
 import { api } from '../../api/client.ts';
-import { requestSettings } from '../../settings/settings-request.ts';
+import { openPullRequestSettings } from '../../reviews/github-settings-request.ts';
 import { ChevronIcon, ExternalLinkIcon, RefreshIcon } from '../../ui/icons.tsx';
 import { ReviewMarkdown } from '../markdown/ReviewMarkdown.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
@@ -138,7 +138,7 @@ export function AutomatedTurn({ run, detail, message, children }: AutomatedTurnP
         </AgentSteps>
         <div className="auto-turn-foot">
           {message && <SentBySpark text={message} />}
-          <button type="button" className="hlink" onClick={() => requestSettings('pulls')}>
+          <button type="button" className="hlink" onClick={openPullRequestSettings}>
             Follow-up settings
           </button>
         </div>

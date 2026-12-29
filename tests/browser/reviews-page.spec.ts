@@ -21,7 +21,7 @@ test('the GitHub command opens Reviews with its tabs and groups', async ({ page 
   await stubReviewsPage(page);
   await page.goto('/');
   const item = (await openCommands(page)).getByRole('button', { name: 'GitHub', exact: true });
-  await expect(item).toContainText('New activity');
+  await expect(item).not.toContainText('New');
   await item.click();
 
   const main = page.getByRole('main', { name: 'GitHub' });
@@ -235,7 +235,7 @@ test('without a reviewer Review now asks who reviews and opens the settings', as
   await expect(main.getByText('reviews automatically')).toHaveCount(0);
   await rowOf(page, 'Add audit log table').click();
   await main.getByRole('button', { name: 'Choose who reviews…' }).click();
-  await expect(main.getByRole('complementary', { name: 'Review settings' })).toBeVisible();
+  await expect(main.getByRole('complementary', { name: 'GitHub settings' })).toBeVisible();
 });
 
 test('Reviews asks to connect GitHub when it is not connected', async ({ page }) => {

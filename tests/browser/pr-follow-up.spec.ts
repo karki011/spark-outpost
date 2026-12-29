@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetTestDatabase } from './database.ts';
 import { openChats } from './navigation.ts';
 import { decidedApproval, seedPrFollowUp, SEED_DOING } from './pr-follow-up-seed.ts';
-import { clickSettings } from './command-menu.ts';
+import { openPullRequestSettings } from './command-menu.ts';
 
 test.beforeEach(async () => {
   await resetTestDatabase({ onboarded: true });
@@ -10,12 +10,7 @@ test.beforeEach(async () => {
 
 async function openSparkSettings(page: Page) {
   await page.goto('/');
-  await clickSettings(page);
-  await page
-    .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Integrations' })
-    .click();
-  return page.getByRole('dialog', { name: 'Integrations' });
+  return openPullRequestSettings(page);
 }
 
 const saved = (page: Page) =>

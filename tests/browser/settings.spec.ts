@@ -146,7 +146,6 @@ test('personality and the wait save, each in its own section', async ({ page }) 
   await expect(appearance.locator('.tcard').first()).toBeVisible();
   await expect(appearance.getByRole('radiogroup', { name: 'Status companion' })).toBeVisible();
   await appearance.getByRole('tab', { name: 'Integrations' }).click();
-  await page.locator('summary').filter({ hasText: 'Connectors' }).click();
   await expect(
     page
       .getByRole('dialog', { name: 'Integrations' })

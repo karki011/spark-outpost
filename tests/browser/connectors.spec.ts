@@ -196,7 +196,6 @@ test('The status pickers list real statuses, warn when unclear, and a choice cha
 test('Settings lists the connectors and opens one at a time on its own page', async ({ page }) => {
   await openConnectors(page);
   const dialog = page.getByRole('dialog', { name: 'Integrations' });
-  const disclosure = dialog.locator('summary').filter({ hasText: 'Connectors' });
   await expect(dialog.getByRole('region', { name: 'Connectors' })).toBeVisible();
   const cards = dialog.locator('.cgrid > li');
   await expect(cards.filter({ visible: true })).toHaveCount(await cards.count());
@@ -212,8 +211,9 @@ test('Settings lists the connectors and opens one at a time on its own page', as
   await expect(connectorHead(linear)).toHaveAttribute('aria-expanded', 'false');
   await expect(cards.filter({ visible: true })).toHaveCount(await cards.count());
 
-  await disclosure.click();
-  await dialog.locator('summary').filter({ hasText: 'MCP servers' }).click();
-  await expect(dialog).toContainText('No servers of your own yet');
+  await dialog.getByRole('tab', { name: 'MCP servers' }).click();
+  await expect(page.getByRole('dialog', { name: 'MCP servers' })).toContainText(
+    'No servers of your own yet',
+  );
   await expect(cards).toHaveCount(0);
 });

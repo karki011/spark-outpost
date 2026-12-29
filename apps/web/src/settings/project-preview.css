@@ -34,17 +34,27 @@
 .pv-suggestion {
   display: inline-flex;
   align-items: baseline;
+  justify-content: flex-start;
   gap: 6px;
+  min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   height: auto;
   padding: 5px 10px;
   text-align: left;
 }
 .pv-suggestion code {
+  flex: 0 1 auto;
+  min-width: 6ch;
+  overflow: hidden;
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pv-suggestion span,
 .pv-suggestion small {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   color: var(--muted);
   font-size: 12px;

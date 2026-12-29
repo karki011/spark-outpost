@@ -145,6 +145,55 @@ test('Settings saves a preview per project, from a suggestion or typed, and chec
   expect(await savedPreview()).toBeNull();
 });
 
+test('a long detected command stays inside the card and keeps its full text in the tooltip', async ({
+  page,
+}) => {
+  const long =
+    'cd /Users/sample/work/lantern-quay/apps/feature-web-apps && source ~/.nvm/nvm.sh && nvm use 22 && PORT=8083 pnpm nx serve feature-web-apps --configuration=development --verbose';
+  writeFileSync(
+    path.join(root, '.claude', 'launch.json'),
+    JSON.stringify({
+      version: '0.0.1',
+      configurations: [
+        { name: 'site', runtimeExecutable: 'node', runtimeArgs: ['server.js'], port: PORT },
+        { name: 'apps', runtimeExecutable: 'sh', runtimeArgs: ['-c', long], port: 8083 },
+      ],
+    }),
+  );
+  await link(page);
+  await page.goto('/');
+  await clickSettings(page);
+  await page.getByRole('dialog', { name: 'General' }).getByRole('tab', { name: 'Camps' }).click();
+  await page
+    .getByRole('list', { name: 'Linked folders' })
+    .getByRole('button', { name: new RegExp(`^${name}\\b`) })
+    .click();
+  const group = page.getByRole('group', { name: `Preview in ${name}` });
+  await group.getByRole('button', { name: `Set up the preview of ${name}` }).click();
+  const suggestions = group.getByRole('group', { name: 'Suggestions' });
+  const wide = suggestions.getByRole('button', { name: /nvm use 22/ });
+  await expect(wide).toHaveAttribute('title', new RegExp('--configuration=development --verbose'));
+  const card = (await suggestions.boundingBox())!;
+  for (const button of await suggestions.getByRole('button').all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(card.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+  }
+  const clipped = (locator: typeof wide) =>
+    locator.locator('code').evaluate((code) => code.scrollWidth > code.clientWidth);
+  expect(await clipped(wide)).toBe(true);
+  expect(await clipped(suggestions.getByRole('button', { name: /node server\.js/ }))).toBe(false);
+  await expect(wide.locator('span')).toContainText('localhost:8083');
+  const edge = (await wide.boundingBox())!;
+  for (const part of [wide.locator('span'), wide.locator('small')]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width + 0.5);
+  }
+  await shoot(page, 'github-tidy-preview-suggestions.png');
+  await wide.click();
+  await expect(group.getByLabel('Dev server command')).toHaveValue(new RegExp('nvm use 22'));
+});
+
 test('the Browser pane starts the preview, shows it as a Preview terminal and stops it @packaged', async ({
   page,
 }) => {

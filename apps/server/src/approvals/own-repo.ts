@@ -31,7 +31,7 @@ function numbered(pulls: readonly number[]): string {
 export function replyScopeNote(own: OwnRepo): string | null {
   if (own.followUp === undefined) return null;
   if (own.followUp === 'off') {
-    return 'Follow up on pull requests is off in Settings → Integrations → GitHub, so the agent does not reply on pull requests.';
+    return 'Follow up on pull requests is off in GitHub settings, so the agent does not reply on pull requests.';
   }
   if (own.followUp === 'ask') {
     return 'Follow up on pull requests asks before pushing and replying, so Spark posts the replies after the user confirms them.';

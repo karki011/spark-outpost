@@ -28,13 +28,13 @@ Select a row to mark it seen. Read [the review](review-pull-requests.md), select
 
 ## Review with a Spark or workflow
 
-1. Select the gear and open **Incoming reviews**.
+1. Select the gear (**GitHub settings**) and open **Incoming reviews**.
 2. Under **Review with**, choose a Spark or workflow.
 3. Search by owner or repository, or filter by enabled status. Enabled repositories appear first on opening. Switch on up to 10. **Add repository…** includes repositories outside camps.
 4. Turn on **Review automatically**. Changes save automatically.
 
 Requested reviews rerun on new commits. Drafts wait. Camp repositories get a checkout, others the diff. Reviewers may comment or approve but never merge. Disabled repositories stay listed.
 
-Use **Your pull requests** in settings to configure follow-up on your work.
+**Your pull requests** in the same panel holds **Pull request automation**, **Open pull requests as** and [follow-up](pr-follow-up.md). Settings has no GitHub section on the Mac.
 
 **Next:** [Read a pull request review](review-pull-requests.md)

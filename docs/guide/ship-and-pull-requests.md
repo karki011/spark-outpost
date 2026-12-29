@@ -44,6 +44,6 @@ In **Changes**, switch between **This chat** and directly tracked PRs. PR diffs 
 
 ## Ready for review or draft
 
-In **Settings → Integrations → GitHub**, set **Open pull requests as** to **Ready for review** (default) or **Draft**. Or ask for a draft in your message.
+On the **GitHub** page, select the gear, open **Your pull requests** and set **Open pull requests as** to **Ready for review** (default) or **Draft**. Or ask for a draft in your message.
 
 **Next:** [Let Spark handle PR feedback](pr-follow-up.md)

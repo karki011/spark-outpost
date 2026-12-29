@@ -90,8 +90,8 @@ export const setupTargets: Record<SetupTarget, SetupTargetFacts> = {
   mcp_sign_in: {
     name: 'MCP server sign-in',
     fields: ['server'],
-    place: 'Settings → Integrations → MCP servers',
-    route: '#/settings/tools',
+    place: 'Settings → MCP servers',
+    route: '#/settings/mcp',
     finish: 'Choose Sign in on the server.',
   },
   remote_cloudflare: {

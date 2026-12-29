@@ -15,16 +15,16 @@ test.beforeEach(async () => {
 
 const last = <T>(list: T[]) => list.at(-1);
 
-test('the gear opens the review settings beside the list and saves each change', async ({
+test('the gear opens the GitHub settings beside the list and saves each change', async ({
   page,
 }) => {
   const server = await stubReviewsPage(page);
   const main = await openReviews(page);
-  const gear = main.getByRole('button', { name: 'Review settings' });
+  const gear = main.getByRole('button', { name: 'GitHub settings' });
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
   await gear.click();
-  const panel = main.getByRole('complementary', { name: 'Review settings' });
-  await expect(panel.getByRole('heading', { name: 'Review settings' })).toBeFocused();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await expect(panel.getByRole('heading', { name: 'GitHub settings' })).toBeFocused();
   await expect(main.getByRole('region', { name: 'Inbox' })).toBeVisible();
 
   const auto = panel.getByRole('switch', { name: 'Review automatically' });
@@ -62,8 +62,8 @@ test('another repository is added by hand, reviewed from the diff, and removed',
 }) => {
   const server = await stubReviewsPage(page);
   const main = await openReviews(page);
-  await main.getByRole('button', { name: 'Review settings' }).click();
-  const panel = main.getByRole('complementary', { name: 'Review settings' });
+  await main.getByRole('button', { name: 'GitHub settings' }).click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
 
   await panel.getByRole('button', { name: 'Add repository…' }).click();
   const input = panel.getByRole('textbox', { name: 'Repository, as owner/name' });
@@ -99,8 +99,8 @@ test('at ten repositories on, the rest cannot be switched on', async ({ page }) 
   }));
   await stubReviewsPage(page, { settings: settings({ repos }) });
   const main = await openReviews(page);
-  await main.getByRole('button', { name: 'Review settings' }).click();
-  const panel = main.getByRole('complementary', { name: 'Review settings' });
+  await main.getByRole('button', { name: 'GitHub settings' }).click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
   await expect(panel).toContainText('10 of 10 on');
   await expect(
     panel.getByRole('switch', { name: 'Review service-10 automatically' }),
@@ -115,23 +115,67 @@ test('with nothing to list, Reviews offers to add a repository', async ({ page }
   await expect(main).toContainText('Add a camp or a repository to review its pull requests.');
   await expect(main).toContainText('Or paste a pull request link above to review just that one.');
   await main.getByRole('button', { name: 'Add repository…' }).click();
-  await expect(main.getByRole('complementary', { name: 'Review settings' })).toBeVisible();
+  await expect(main.getByRole('complementary', { name: 'GitHub settings' })).toBeVisible();
 });
 
-test('Settings → GitHub shows the same three review settings', async ({ page }) => {
-  const server = await stubReviewsPage(page);
+test('Settings has no GitHub section and its search no longer lists the review rows', async ({
+  page,
+}) => {
+  await stubReviewsPage(page);
   await page.goto('/');
   await openSettingsTab(page, 'Integrations');
   const dialog = page.getByRole('dialog', { name: 'Integrations' });
-  const auto = dialog.getByRole('switch', { name: 'Review automatically' });
-  await expect(auto).toBeChecked();
-  await expect(dialog.getByRole('button', { name: 'Review with', exact: true })).toContainText(
-    'Wren',
+  await expect(dialog.getByText('Connectors')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'GitHub', exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('switch', { name: 'Review automatically' })).toHaveCount(0);
+  await expect(dialog.getByRole('switch', { name: 'Follow up on pull requests' })).toHaveCount(0);
+  const search = page.getByRole('combobox', { name: 'Search settings' });
+  for (const query of ['review automatically', 'follow up on', 'pull request automation']) {
+    await search.fill(query);
+    await expect(page.getByText(`No settings match “${query}”.`)).toBeVisible();
+  }
+});
+
+test('the gear reopens GitHub settings on Incoming reviews', async ({ page }) => {
+  await stubReviewsPage(page);
+  const main = await openReviews(page);
+  const gear = main.getByRole('button', { name: 'GitHub settings' });
+  await gear.click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await panel.getByRole('tab', { name: 'Your pull requests' }).click();
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toHaveCount(0);
+  await gear.click();
+  await expect(panel.getByRole('tab', { name: 'Incoming reviews' })).toHaveAttribute(
+    'aria-selected',
+    'true',
   );
-  await expect(dialog.getByRole('list', { name: 'Review repositories' })).toContainText('api');
-  await auto.click();
-  await expect.poll(() => last(server.saved)?.autoReview).toBe(false);
-  await expect(dialog.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
+});
+
+test('Your pull requests in the panel holds the automation mode and saves it', async ({ page }) => {
+  await stubReviewsPage(page);
+  const main = await openReviews(page);
+  await main.getByRole('button', { name: 'GitHub settings' }).click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await panel.getByRole('tab', { name: 'Your pull requests' }).click();
+  const modes = panel.getByRole('group', { name: 'Pull request automation' });
+  await expect(modes.getByRole('button', { name: /^Automatic/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const saved = page.waitForResponse(
+    (response) => response.url().endsWith('/api/profile') && response.ok(),
+  );
+  await modes.getByRole('button', { name: /^Assist me/ }).click();
+  await saved;
+  await expect(modes.getByRole('button', { name: /^Assist me/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const profile = (await (await page.request.get('/api/setup')).json()).profile;
+  expect(profile).toMatchObject({ prFollowUp: true, prFollowUpAsk: true });
+  await expect(panel.getByRole('button', { name: 'All GitHub settings…' })).toHaveCount(0);
+  await expectAxeClean(page);
 });
 
 test('the settings drawer keeps the selected review and its size while switching tabs', async ({
@@ -145,9 +189,9 @@ test('the settings drawer keeps the selected review and its size while switching
   await expect(detail).toBeVisible();
   const width = () => detail.evaluate((node) => node.clientWidth);
   const before = await width();
-  const gear = main.getByRole('button', { name: 'Review settings' });
+  const gear = main.getByRole('button', { name: 'GitHub settings' });
   await gear.click();
-  const drawer = main.getByRole('complementary', { name: 'Review settings' });
+  const drawer = main.getByRole('complementary', { name: 'GitHub settings' });
   await drawer.getByRole('tab', { name: 'Your pull requests' }).click();
   await expect(drawer.getByRole('switch', { name: 'Follow up on pull requests' })).toBeVisible();
   await expect(drawer.getByRole('switch', { name: 'Review automatically' })).toBeHidden();
@@ -171,8 +215,8 @@ test('the drawer waits for repository counts without flashing an empty state', a
   });
   try {
     const main = await openReviews(page);
-    await main.getByRole('button', { name: 'Review settings' }).click();
-    const drawer = main.getByRole('complementary', { name: 'Review settings' });
+    await main.getByRole('button', { name: 'GitHub settings' }).click();
+    const drawer = main.getByRole('complementary', { name: 'GitHub settings' });
     await expect(drawer.getByText('Loading review settings')).toBeAttached();
     await expect(drawer).not.toContainText('0 of 10 on');
     await expect(drawer).not.toContainText('No repositories yet');

@@ -172,13 +172,7 @@ function useCommands(text: string) {
     if (!match(label + ' ' + alias)) continue;
     const index = nav.shortcuts.indexOf(id) + 1;
     const hint =
-      id === 'tickets' && ticketHint
-        ? ticketHint
-        : id === 'github' && nav.githubUpdates
-          ? 'New activity'
-          : index
-            ? navigationHint(index)
-            : undefined;
+      id === 'tickets' && ticketHint ? ticketHint : index ? navigationHint(index) : undefined;
     commands.push({
       id,
       group: 'Navigate',
@@ -271,7 +265,7 @@ export function CommandPalette({ close }: { close: () => void }) {
   const [text, setText] = useState('');
   const [active, setActive] = useState('');
   const { commands, loading, failed, pin, pinFailed, ticketHint } = useCommands(text);
-  const { view, onView, destinations, githubUpdates } = useNavigation();
+  const { view, onView, destinations } = useNavigation();
   const current = Math.max(
     0,
     commands.findIndex((c) => c.id === active),
@@ -374,12 +368,7 @@ export function CommandPalette({ close }: { close: () => void }) {
                       <span>{c.label}</span>
                       {c.hint && (
                         <small
-                          className={
-                            (c.id === 'tickets' && ticketHint) ||
-                            (c.id === 'github' && githubUpdates)
-                              ? 'activity-hint'
-                              : undefined
-                          }
+                          className={c.id === 'tickets' && ticketHint ? 'activity-hint' : undefined}
                         >
                           {c.hint}
                         </small>
