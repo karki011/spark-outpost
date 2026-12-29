@@ -94,6 +94,15 @@ describe('commandEgress', () => {
     expect(found && egressTarget(found)).toBe(`out through ${via}`);
   });
 
+  it.each([
+    'echo C1 | xargs slackcli messages send --message Hi --recipient-id',
+    'sh -c "slackcli messages send --recipient-id C1 --message Hi"',
+    'echo "slackcli messages send --recipient-id C1 --message Hi" | sh',
+    'env -S "slackcli messages send --recipient-id C1 --message Hi"',
+  ])('counts a wrapped Slack change as a send: %s', (command) => {
+    expect(egress(command)).not.toBeNull();
+  });
+
   it('leaves a Slack read on this computer', () => {
     expect(egress('slackcli conversations unread --json')).toBeNull();
   });
