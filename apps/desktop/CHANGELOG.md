@@ -4,6 +4,15 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.8
+
+- **Ask Scout to open an app hands-free.** On macOS 14 or later, set up Voice and Mac control in **Settings → Assistant**. Say “Hey Spark, open my browser.” Scout pulses while listening and keeps Pilot ready for follow-up requests. Try **Guide me** for on-screen directions or download Kokoro for offline English replies on Apple silicon.
+- **Split work across providers.** Let Claude and Codex take independent tasks in the same camp. Spark considers the task and reported usage when choosing a provider. When a provider reaches a limit, continue with another connected provider from a checkpoint.
+- **Keep the main chat moving.** Use **Ask aside** for a side question. A thread can report back while the lead waits for background work. An accent bar marks your current chat in the rail.
+- **Review the question first.** Island keeps the permission question and actions visible. Expand the details to inspect a long command. Ordinary Slack searches and file reads outside a camp need fewer approvals. Spark can refresh an expired Slack browser session for the same workspace and account when rules permit.
+- **Follow pull requests from anywhere in Spark.** The GitHub inbox refreshes in the background and groups bot reviews separately. Set a review score and a limit on automatic follow-up rounds.
+- **Keep context with the camp.** Save setup notes and project conventions in Memory. Search the reorganized settings on desktop and mobile.
+
 ## 0.1.8-beta.3
 
 - **Split work between Claude and Codex.** Ask a camp chat to run independent tasks in parallel. Spark can choose connected providers by task, reported usage and past results. Hover a worker to see why it was chosen. In Auto, assigned work can go to either provider without a separate prompt. Turn off **Agent delegation** in **Settings → Chats** to keep work with the lead.
