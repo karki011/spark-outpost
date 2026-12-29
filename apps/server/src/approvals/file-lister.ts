@@ -20,6 +20,7 @@ export interface ScriptFile {
 }
 
 export interface FileLister {
+  resolved?: (target: string) => string | null;
   glob: (pattern: string, cwd: string) => string[] | null;
   walk: (target: string) => string[] | null;
   script: (target: string) => ScriptFile | null;
@@ -28,6 +29,7 @@ export interface FileLister {
 }
 
 export interface FileSource {
+  resolved?: (target: string) => Promise<string | null>;
   glob: (pattern: string, cwd: string) => Promise<string[] | null>;
   walk: (target: string) => Promise<string[] | null>;
   script: (target: string) => Promise<ScriptFile | null>;
@@ -201,6 +203,15 @@ async function treeAt(target: string): Promise<string[] | null> {
 }
 
 export const diskFiles: FileSource = {
+  resolved: async (target) => {
+    const native = nativeOrNull(target);
+    if (!native) return null;
+    try {
+      return toGatePath(await realpath(native));
+    } catch {
+      return null;
+    }
+  },
   glob: globFiles,
   walk: async (target) => {
     if (nativeOrNull(target) === null) return null;

@@ -18,7 +18,7 @@ The card shows the workspace and name you signed in with. It offers **Update sla
 
 ## If Slack stops responding
 
-On Mac and Linux, common reads go straight to Slack. Spark checks your account before writes and retries. If your rules allow Slack sign-in, Spark can refresh expired browser sessions. Otherwise, sign in again in Settings.
+On Mac and Linux, Spark tries to refresh an expired browser session automatically. If your `Slackcli(auth)` rule asks or denies, sign in again in Settings.
 
 The workspace and user must match before work continues. If that fails, choose **Sign in to Slack** again.
 
@@ -28,7 +28,7 @@ Spark never repeats a send during recovery. If delivery is unclear, check the co
 
 | The agent wants to                                | Spark                                                 |
 | ------------------------------------------------- | ----------------------------------------------------- |
-| Read channels, threads, direct messages or search | Follows the chat's [mode](modes-and-levels.md).       |
+| Read channels, threads, direct messages or search | Ordinary reads run without a card.                    |
 | Send, edit, delete, react or change anything else | Asks on a card unless your Spark rules say otherwise. |
 | Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks.   |
 

@@ -259,6 +259,7 @@ export const ALLOWED_REASONS = {
   allowlist: 'on the camp allowlist',
   runRule: 'allowed for this run',
   safeRead: 'a read-only command inside the camp folders',
+  routineRead: 'a read-only operation',
   planning: 'planning changes no files',
   publishAsked: 'you asked to push or open a PR',
   publishFullAuto: 'Full auto → PR',

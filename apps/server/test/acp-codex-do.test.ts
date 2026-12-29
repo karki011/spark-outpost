@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,6 +7,8 @@ import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import { primaryOnlyNote } from '../src/agents/acp/folder-notes.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
 import { decide, NO_RUN_RULES, type ApprovalRequest } from '../src/approvals/decide.ts';
+import { diskFiles } from '../src/approvals/file-lister.ts';
+import { withPrefetchedFiles } from '../src/approvals/prefetched-files.ts';
 import { toNativePath } from '../src/approvals/gate-path.ts';
 import type { GateAnswer, PermissionGate, ProviderOutput } from '../src/providers/provider.ts';
 import { FAKE_ACP_LAUNCH as launch, replyText } from './fake-acp-support.ts';
@@ -26,6 +28,7 @@ beforeAll(async () => {
   other = join(base, 'lib');
   await mkdir(root);
   await mkdir(other);
+  await writeFile(join(other, 'x.txt'), 'sample');
   await writeFile(join(root, 'README.md'), '# app\n');
   await writeFile(join(root, '.env'), 'TOKEN=abc');
 });
@@ -53,7 +56,11 @@ function levelGate(level: ModePosture, userAllows = true) {
   };
   const stub: PermissionGate = {
     review: async (request) => {
-      const decision = decide(level, request, NO_RUN_RULES, []);
+      const decision = await withPrefetchedFiles(
+        diskFiles,
+        (files) => decide(level, request, NO_RUN_RULES, [], { files }),
+        { verdict: 'ask', reason: null },
+      );
       reviewed.push({ request, verdict: decision.verdict });
       if (decision.verdict === 'allow') return pick(request, true);
       if (decision.verdict === 'reject') return pick(request, false);
@@ -148,11 +155,24 @@ describe('Codex Do through the fake agent', { timeout: 20_000 }, () => {
     expect(result.text).toContain('[make build=decline]');
   });
 
-  it('opens only the primary repo and says so', async () => {
+  it.skipIf(process.platform === 'win32')(
+    'asks for a sibling symlink pointing to a secret',
+    async () => {
+      await symlink(join(root, '.env'), join(other, 'notes.txt'));
+      const { stub, reviewed } = levelGate('asks', false);
+      await run('#codex cat ../lib/notes.txt', stub);
+      expect(reviewed.map((entry) => entry.verdict)).toEqual(['ask']);
+    },
+  );
+
+  it('opens only the primary repo, reads sibling files and asks before editing them', async () => {
     const { stub, reviewed } = levelGate('asks');
-    const result = await run('#codex ls;;cat ../lib/x.txt', stub, [root, other]);
+    const result = await run('#codex ls;;cat ../lib/x.txt;;patch ../lib/x.txt', stub, [
+      root,
+      other,
+    ]);
     expect(result.steps).toContain(primaryOnlyNote(agentDefinitions.codex, root));
     expect(reviewed[0]!.request.roots.map((entry) => toNativePath(entry.path))).toEqual([root]);
-    expect(reviewed.map((entry) => entry.verdict)).toEqual(['allow', 'ask']);
+    expect(reviewed.map((entry) => entry.verdict)).toEqual(['allow', 'allow', 'ask']);
   });
 });
