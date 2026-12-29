@@ -10,7 +10,8 @@ const SHORT_NAME = 'api';
 const LONG_NAME = 'research-ai-managed-services-platform-monorepo';
 const NARROW_DESKTOP: Size = { width: 900, height: 900 };
 const SPLIT_PANE_WIDE: Size = { width: 780, height: 900 };
-const SIZES = [DESKTOP, NARROW_DESKTOP, SPLIT_PANE_WIDE, PHONE];
+const SMALL_PHONE: Size = { width: 320, height: 844 };
+const SIZES = [DESKTOP, NARROW_DESKTOP, SPLIT_PANE_WIDE, PHONE, SMALL_PHONE];
 
 interface BarLayout {
   barHeight: number;
