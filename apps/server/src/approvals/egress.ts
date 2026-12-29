@@ -317,8 +317,10 @@ function slackReach(command: string): Reach | null {
 }
 
 export function commandEgress(command: string, place: EgressPlace): Egress | null {
-  const reaches = [commandReach(command, place, 0), slackReach(command)];
-  return asEgress(merge(reaches.filter((reach): reach is Reach => reach !== null)));
+  const slack = slackReach(command);
+  const other = commandReach(command, place, 0);
+  if (!slack || !other) return asEgress(other ?? slack);
+  return asEgress(merge([{ ...other, hosts: other.hosts ?? [UNKNOWN_HOST] }, slack]));
 }
 
 export function egressOf(

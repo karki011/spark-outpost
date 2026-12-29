@@ -137,6 +137,11 @@ describe('commandEgress', () => {
     },
   );
 
+  it('keeps Slack in the place when a Slack change runs beside a service command', () => {
+    const found = egress('slackcli messages send --recipient-id C1 --message Hi; gh api /user');
+    expect(found && egressTarget(found)).toBe('to slack.com and more');
+  });
+
   it('leaves a Slack read on this computer', () => {
     expect(egress('slackcli conversations unread --json')).toBeNull();
   });
