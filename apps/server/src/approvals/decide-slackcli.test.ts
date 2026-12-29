@@ -29,8 +29,8 @@ describe('slackcli rules', () => {
     });
   });
 
-  it('holds the same defaults for a rules file written before slackcli', () => {
-    expect(slackcliDecision(SEND, NO_SPARK_RULES)?.verdict).toBe('ask');
+  it('leaves a send to the agent mode and asks for a sign-in change with no rules file', () => {
+    expect(slackcliDecision(SEND, NO_SPARK_RULES)).toBeNull();
     expect(slackcliDecision(LOGIN, NO_SPARK_RULES)?.verdict).toBe('ask');
   });
 

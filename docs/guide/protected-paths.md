@@ -6,7 +6,7 @@ order: 1240
 summary: The hard rails - what Spark's rules make ask or refuse in a chat, and what is refused even with no rules.
 ---
 
-Without [rules](#spark-rules), outside changes, cloud deletes and Slack changes still ask. Recommended rules apply outside [Terminal sessions](terminals.md).
+Without [rules](#spark-rules), outside changes, cloud deletes and `slackcli auth` still ask. Recommended rules apply outside [Terminal sessions](terminals.md).
 
 ## What always asks
 

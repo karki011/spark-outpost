@@ -232,7 +232,7 @@ test('allowed gh commands take gh prefixes, send the ones with their own rule to
   await expect.poll(() => userFile().permissions.allow).not.toContain('Gh(release create)');
 });
 
-test("with no rules file every rule but writing outside, cloud deletes and Slack shows the agent's mode", async ({
+test("with no rules file every rule but writing outside, cloud deletes and the slackcli sign-in shows the agent's mode", async ({
   page,
 }) => {
   await resetTestDatabase({ onboarded: true, sparkRules: 'none' });
@@ -243,14 +243,14 @@ test("with no rules file every rule but writing outside, cloud deletes and Slack
   await expect(
     rows.filter({ hasText: 'Delete cloud resources' }).locator('.field-button'),
   ).toHaveText('Ask, hold to confirm');
-  const asking = rows.filter({ hasText: /Write outside the camp folders|in Slack|slackcli/ });
-  await expect(asking).toHaveCount(3);
+  const asking = rows.filter({ hasText: /Write outside the camp folders|slackcli/ });
+  await expect(asking).toHaveCount(2);
   for (const picker of await asking.locator('.field-button').all())
     await expect(picker).toHaveText('Ask');
   const others = rows.filter({
-    hasNotText: /Write outside the camp folders|in Slack|slackcli|Delete cloud resources/,
+    hasNotText: /Write outside the camp folders|slackcli|Delete cloud resources/,
   });
-  await expect(others).toHaveCount(17);
+  await expect(others).toHaveCount(18);
   for (const picker of await others.locator('.field-button').all())
     await expect(picker).toHaveText("Agent's mode");
   await expect(settings.getByText('Your file')).toHaveCount(0);
