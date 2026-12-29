@@ -11,7 +11,7 @@ const SECRET_FLAG =
 const LEADING_ENV = /^(?:(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+)+/;
 const CHANGE_DIR = /^(?:cd|pushd)(?:\s|$)/;
 const FLOW_ONLY =
-  /^(?:(?:exit|return)(?:\s+\S+)?|fi|done|esac|then|else|do|[{}]|set(?:\s+[-+][A-Za-z]+|\s+pipefail)+)$/;
+  /^(?:(?:exit|return)(?:\s+\d+)?|fi|done|esac|then|else|do|[{}]|set(?:\s+[-+][A-Za-z]+|\s+pipefail)+)$/;
 
 const HIDDEN_VALUE = `=${HIDDEN}`;
 const KEPT_ASSIGNMENT = `\u0000${HIDDEN}`;

@@ -150,6 +150,10 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
     'read TMPDIR; L=$(mktemp); tee "$L"',
     'unset TMPDIR; L=$(mktemp); tee "$L"',
     ': ${PATH:=/evil}; L=$(mktemp); tee "$L"',
+    'export T"MP"DIR=/x; L=$(mktemp); tee "$L"',
+    'export TMP\\DIR=/x; L=$(mktemp); tee "$L"',
+    'D=$(mktemp -d -p /tmp/link/..); rm -rf "$D"',
+    'D=$(mktemp -d /tmp/link/../x.XXXX); rm -rf "$D"',
     'export TMPDIR=/etc\nL=$(mktemp); tee "$L"',
     'PATH=/evil:$PATH; L=$(mktemp); tee "$L"',
     'mktemp() { echo /etc/hosts; }; L=$(mktemp); tee "$L"',
@@ -163,6 +167,17 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
     'local L=$(mktemp); tee "$L"',
   ])('leaves %s as written', (command) => {
     expect(resolveVariables(command)).toBe(command);
+  });
+
+  it.each([
+    ['A=TMP; B=DIR=/x; export "$A$B"; L=$(mktemp); tee "$L"', 'tee "$L"'],
+    ['N=D; D=$(mktemp -d); printf -v "$N" /Users/me/notes; rm -rf "$D"', 'rm -rf "$D"'],
+    ['N=D; D=$(mktemp -d); read "$N" <<< /Users/me/notes; rm -rf "$D"', 'rm -rf "$D"'],
+    ['N=D; D=$(mktemp -d); declare "$N=/Users/me/notes"; rm -rf "$D"', 'rm -rf "$D"'],
+    ['N=D; D=$(mktemp -d); unset `echo D`; rm -rf "$D"', 'rm -rf "$D"'],
+    ['N=D; D=$(mktemp -d); export "$N=/Users/me/notes"; rm -rf "$D"', 'rm -rf "$D"'],
+  ])('keeps the mktemp variable unknown in %s', (command, kept) => {
+    expect(resolveVariables(command)).toContain(kept);
   });
 
   it('does not carry a mktemp path into another variable', () => {

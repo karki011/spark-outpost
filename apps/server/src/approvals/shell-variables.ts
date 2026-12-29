@@ -35,6 +35,10 @@ const SUBSTITUTION_ENDS = new Set([...UNCONDITIONAL_ENDS, '||']);
 const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mktemp\b/;
 const ENVIRONMENT_READ = /\$(?:TMPDIR|PATH)\b|\$\{(?:TMPDIR|PATH)\}|\$\{TMPDIR:-\/tmp\}/g;
 const ENVIRONMENT_NAMED = /\b(?:TMPDIR|PATH)\b/;
+const QUOTING = /["'\\]/g;
+const SUBSTITUTED_VALUE = /\b[A-Za-z_]\w*="?(?:\$\(|`)/g;
+const SETS_EXPANDED_NAME =
+  /\b(?:read|declare|local|typeset|readonly|mapfile|readarray|getopts|unset|let|export|printf\s+-v)\b[^;\n&|]*[$`]/;
 const MKTEMP_ENVIRONMENT = /^["']?(?:TMPDIR|PATH)(?:\+?=|["']?$)/;
 const WORD_STARTS = /(?:^|(?<!\\)[\s;&|<>()])"?$/;
 const WORD_ENDS = /^"?(?:$|[\s;&|<>()])/;
@@ -94,7 +98,9 @@ function unsettled(statements: readonly ShellStatement[], command: string): Set<
 
 function mktempFollowed(statements: readonly ShellStatement[], command: string): boolean {
   if (!command.includes('mktemp') || MKTEMP_REDEFINED.test(command)) return false;
-  if (ENVIRONMENT_NAMED.test(command.replace(ENVIRONMENT_READ, ''))) return false;
+  const plain = command.replace(ENVIRONMENT_READ, '').replace(QUOTING, '');
+  if (ENVIRONMENT_NAMED.test(plain)) return false;
+  if (SETS_EXPANDED_NAME.test(command.replace(SUBSTITUTED_VALUE, ''))) return false;
   return !statements.some((statement) =>
     statement.words.some((word) => MKTEMP_ENVIRONMENT.test(word.raw)),
   );

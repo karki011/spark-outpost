@@ -89,6 +89,11 @@ describe('hiding secrets', () => {
     expect(commandSummary('set -e; exit 3')).toBe('set -e …');
   });
 
+  it('keeps an exit that does more than end the script', () => {
+    expect(commandSummary('exit >report.txt; pnpm test')).toBe('exit >report.txt …');
+    expect(commandSummary('exit $(cleanup); pnpm test')).toBe('exit $(cleanup) …');
+  });
+
   it('keeps the full text otherwise, for the tooltip', () => {
     expect(commandFull('  pnpm lint && pnpm test  ')).toBe('pnpm lint && pnpm test');
   });

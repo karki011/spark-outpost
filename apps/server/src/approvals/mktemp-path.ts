@@ -48,7 +48,12 @@ function readOptions(words: readonly string[]): Made | null {
   return made;
 }
 
+function climbs(word: string | null | undefined): boolean {
+  return word?.split('/').includes('..') ?? false;
+}
+
 function madePath(made: Made): string | null {
+  if (climbs(made.directory) || made.names.some(climbs)) return null;
   if (made.names.length > 1) return null;
   const name = made.names[0];
   if (made.inSystemTemp) {
