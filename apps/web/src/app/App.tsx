@@ -49,7 +49,10 @@ import { attentionCount } from '../tickets/ticket-optimistic.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
 import { useReadyListRequests } from '../reviews/ready-request.ts';
-import { useGithubPageOpener } from '../reviews/github-settings-request.ts';
+import {
+  forgetGithubSettingsRequest,
+  useGithubPageOpener,
+} from '../reviews/github-settings-request.ts';
 import { useTicketRequests } from '../tickets/ticket-request.ts';
 import { FullDiskAccessPrompt } from '../settings/FullDiskAccessPrompt.tsx';
 import { BackOnlineToast } from './connection/BackOnlineToast.tsx';
@@ -121,6 +124,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     setViewState(next);
     saveView(next);
     if (next !== 'docs') leaveDocs();
+    if (next !== 'github') forgetGithubSettingsRequest();
   }, []);
   useDocLinks(() => {
     setView('docs');

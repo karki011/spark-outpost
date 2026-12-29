@@ -53,7 +53,8 @@
 }
 .pv-suggestion span,
 .pv-suggestion small {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   color: var(--muted);
   font-size: 12px;

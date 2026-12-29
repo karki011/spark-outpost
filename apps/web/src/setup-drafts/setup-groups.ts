@@ -13,5 +13,6 @@ export const CONNECTOR_SETUPS: readonly SetupTarget[] = [
   'google_calendar',
   'microsoft_calendar',
   'zoom',
-  'mcp_sign_in',
 ];
+
+export const MCP_SETUPS: readonly SetupTarget[] = ['mcp_sign_in'];

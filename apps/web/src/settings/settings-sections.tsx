@@ -68,7 +68,7 @@ import { WIDE_WINDOW_LABEL } from './WideWindowSetting.tsx';
 import * as icons from './settings-icons.tsx';
 import { sectionAvailable, type SettingsPage, type SettingsSection } from './section-ids.ts';
 import { PreparedSetups } from '../setup-drafts/PreparedSetups.tsx';
-import { CONNECTOR_SETUPS, PROVIDER_SETUPS } from '../setup-drafts/setup-groups.ts';
+import { CONNECTOR_SETUPS, MCP_SETUPS, PROVIDER_SETUPS } from '../setup-drafts/setup-groups.ts';
 
 interface SectionBodyProps {
   setup: SetupState | undefined;
@@ -302,7 +302,13 @@ export const SETTINGS_SECTIONS = [
     help: 'Tool servers your agents can use in chats.',
     icon: icons.MCP_ICON,
     remoteSwitch: 'connections',
-    render: ({ off }) => !off && <McpSection />,
+    render: ({ off }) =>
+      !off && (
+        <>
+          <PreparedSetups targets={MCP_SETUPS} />
+          <McpSection />
+        </>
+      ),
   },
   {
     id: 'hosted',

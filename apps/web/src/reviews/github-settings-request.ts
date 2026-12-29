@@ -14,6 +14,10 @@ export function requestGithubSettings(tab: GithubSettingsTab): void {
   for (const open of panelOpeners) open();
 }
 
+export function forgetGithubSettingsRequest(): void {
+  waiting = null;
+}
+
 export function openPullRequestSettings(): void {
   if (rememberedRemoteClient()) requestSettings('pulls');
   else requestGithubSettings('own');
