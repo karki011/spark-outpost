@@ -51,6 +51,13 @@ export function needsNamed(live: readonly ThreadRow[]): string | null {
   return waiting.length === 1 && only ? `${threadTitle(only)} needs you` : needsCount(live);
 }
 
+export function threadsAloud(live: readonly ThreadRow[]): string {
+  if (live.length === 0) return '';
+  const need = needsNamed(live);
+  const going = threadsGoingText(live.length);
+  return need ? `${going}. ${need}` : going;
+}
+
 export function readyText(count: number): string {
   return `${count} ready for review`;
 }

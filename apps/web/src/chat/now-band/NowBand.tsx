@@ -27,6 +27,8 @@ import {
 } from './band-model.ts';
 import { quietNote, settledRows } from './band-text.ts';
 import { ThreadRows, ThreadsSummary, useBandThreads } from './BandThreads.tsx';
+import { useFocusKept } from './band-focus.ts';
+import { threadsAloud } from './band-threads.ts';
 import { useBandInput } from './use-band-input.ts';
 import { useBandStops, type BandStops } from './use-band-stops.ts';
 
@@ -158,15 +160,18 @@ export function NowBand({ detail, store, stop, onOpenChat }: NowBandProps) {
   const rows = settledRows(unsettled, now);
   const everything = settledRows(everythingUnsettled, now);
   const quiet = everything.some((row) => quietNote(row.quietSince, now) !== null);
+  const threadsSaid = threadsAloud(threads.live);
   const said = useThrottled(
-    announcement(everything, quiet),
+    [announcement(everything, quiet), threadsSaid].filter(Boolean).join('. '),
     ANNOUNCE_GAP_MS,
-    `${everything.length}:${quiet}`,
+    `${everything.length}:${quiet}:${threadsSaid}`,
   );
   const expand = useExpandReveal();
   const head = headlineRow(rows);
   const quickStop = collapsedStop(rows);
   const shownOpen = open && (rows.length > 0 || liveThreads);
+  const wrap = useRef<HTMLDivElement>(null);
+  const noteFocusLost = useFocusKept(wrap, toggle, Boolean(head) || liveThreads);
   const runViews = new Map<string, WorkflowRun>(
     input.workflows.flatMap((workflow) =>
       workflow.run ? [[`workflow:${workflow.workflowRunId}`, workflow.run] as const] : [],
@@ -185,7 +190,7 @@ export function NowBand({ detail, store, stop, onOpenChat }: NowBandProps) {
     toggle.current?.focus();
   };
   return (
-    <div className="nowband-wrap">
+    <div ref={wrap} className="nowband-wrap">
       <p className="sr-only" role="status">
         {said}
       </p>
@@ -238,6 +243,7 @@ export function NowBand({ detail, store, stop, onOpenChat }: NowBandProps) {
                     parentId={detail.conversation.id}
                     threads={threads}
                     onOpenChat={onOpenChat}
+                    onFocusLost={noteFocusLost}
                   />
                 )}
               </div>

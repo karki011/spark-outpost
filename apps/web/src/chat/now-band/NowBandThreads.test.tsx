@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConversationDetail, Run, ThreadRow } from '@spark-outpost/contracts';
@@ -51,6 +51,7 @@ function chat(running: boolean): ConversationDetail {
 }
 
 interface Shown {
+  client: QueryClient;
   stop: StopControl;
   openChat: ReturnType<typeof vi.fn>;
   openThread: ReturnType<typeof vi.fn>;
@@ -66,6 +67,9 @@ function show(threads: ThreadRow[], running = false, split = true): Shown {
   const openTab = vi.fn();
   render(
     <QueryClientProvider client={client}>
+      <div className="composer">
+        <textarea aria-label="Message" />
+      </div>
       <OpenThreadContext value={split ? openThread : null}>
         <OpenThreadsContext value={openTab}>
           <NowBand
@@ -78,7 +82,7 @@ function show(threads: ThreadRow[], running = false, split = true): Shown {
       </OpenThreadContext>
     </QueryClientProvider>,
   );
-  return { stop, openChat, openThread, openTab };
+  return { client, stop, openChat, openThread, openTab };
 }
 
 const band = () => screen.getByRole('region', { name: 'Running in this chat' });
@@ -157,6 +161,51 @@ describe('live threads in the band above the message box', () => {
     fireEvent.keyDown(open, { key: 'Escape' });
     expect(within(band()).queryByRole('list', { name: 'Live threads' })).toBeNull();
     expect(document.activeElement).toBe(toggle());
+  });
+
+  it('moves the focus to the line when the focused thread stops being live', async () => {
+    const view = show([DOCS, REFUND]);
+    fireEvent.click(toggle());
+    within(threadList()).getByRole('button', { name: 'Open: Orders docs' }).focus();
+    act(() => {
+      view.client.setQueryData(threadKeys.of(CHAT), {
+        threads: [{ ...DOCS, status: 'done' }, REFUND],
+      });
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(band()).getByRole('button', { expanded: true })),
+    );
+  });
+
+  it('moves the focus to the message box when the last live thread ends', async () => {
+    const view = show([DOCS]);
+    fireEvent.click(toggle());
+    within(threadList()).getByRole('button', { name: 'Open: Orders docs' }).focus();
+    act(() => {
+      view.client.setQueryData(threadKeys.of(CHAT), { threads: [{ ...DOCS, status: 'done' }] });
+    });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Message' })),
+    );
+  });
+
+  it('leaves the focus alone when it is elsewhere as a thread ends', async () => {
+    const view = show([DOCS, REFUND]);
+    fireEvent.click(toggle());
+    const held = within(threadList()).getByRole('button', { name: 'Open: Payments refund' });
+    held.focus();
+    act(() => {
+      view.client.setQueryData(threadKeys.of(CHAT), {
+        threads: [{ ...DOCS, status: 'done' }, REFUND],
+      });
+    });
+    await waitFor(() => expect(within(threadList()).getAllByRole('listitem')).toHaveLength(1));
+    expect(document.activeElement).toBe(held);
+  });
+
+  it('says aloud how many threads are going and which needs you', async () => {
+    show([PAGE, DOCS]);
+    expect(await screen.findByText('2 threads going. Orders page needs you')).toBeTruthy();
   });
 
   it('is gone when no thread is live and no turn runs', () => {

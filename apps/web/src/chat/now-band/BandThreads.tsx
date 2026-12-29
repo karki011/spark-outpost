@@ -7,6 +7,7 @@ import { useThreads } from '../../tasks/use-threads.ts';
 import { useOpenThread } from '../split/open-thread.ts';
 import { ThreadMarks } from '../threads/ReplyLine.tsx';
 import { OpenThreadsContext } from '../threads/threads-tab-context.ts';
+import { useFocusLoss } from './band-focus.ts';
 import {
   bandThreads,
   mayHaveThreads,
@@ -74,7 +75,14 @@ export function ThreadsSummary({ live, alone, open }: SummaryProps) {
   );
 }
 
-function ThreadLine({ row, onOpen }: { row: ThreadRow; onOpen: (threadId: string) => void }) {
+interface ThreadLineProps {
+  row: ThreadRow;
+  onOpen: (threadId: string) => void;
+  onFocusLost: () => void;
+}
+
+function ThreadLine({ row, onOpen, onFocusLost }: ThreadLineProps) {
+  const button = useFocusLoss(onFocusLost);
   const title = threadTitle(row);
   const action = threadAction(row.status);
   return (
@@ -87,6 +95,7 @@ function ThreadLine({ row, onOpen }: { row: ThreadRow; onOpen: (threadId: string
         {row.why && <span className="nb-detail"> · {row.why}</span>}
       </span>
       <button
+        ref={button}
         type="button"
         className={
           action === 'Answer' ? 'btn line xs nb-thread-open' : 'btn ghost xs nb-thread-open'
@@ -104,16 +113,32 @@ interface ThreadRowsProps {
   parentId: string;
   threads: BandThreads;
   onOpenChat: (conversationId: string) => void;
+  onFocusLost: () => void;
 }
 
-export function ThreadRows({ parentId, threads, onOpenChat }: ThreadRowsProps) {
+function ThreadsTabLink({ open, onFocusLost }: { open: () => void; onFocusLost: () => void }) {
+  const button = useFocusLoss(onFocusLost);
+  return (
+    <button
+      ref={button}
+      type="button"
+      className="sc-link"
+      aria-label="Open the Threads tab"
+      onClick={open}
+    >
+      Threads tab ›
+    </button>
+  );
+}
+
+export function ThreadRows({ parentId, threads, onOpenChat, onFocusLost }: ThreadRowsProps) {
   const openThread = useOpenThread(parentId, onOpenChat);
   const openThreadsTab = useContext(OpenThreadsContext);
   return (
     <>
       <ul className="nb-rows" aria-label="Live threads">
         {threads.live.map((row) => (
-          <ThreadLine key={row.id} row={row} onOpen={openThread} />
+          <ThreadLine key={row.id} row={row} onOpen={openThread} onFocusLost={onFocusLost} />
         ))}
       </ul>
       {threads.ready > 0 && (
@@ -122,14 +147,7 @@ export function ThreadRows({ parentId, threads, onOpenChat }: ThreadRowsProps) {
           {openThreadsTab && (
             <>
               {' · '}
-              <button
-                type="button"
-                className="sc-link"
-                aria-label="Open the Threads tab"
-                onClick={openThreadsTab}
-              >
-                Threads tab ›
-              </button>
+              <ThreadsTabLink open={openThreadsTab} onFocusLost={onFocusLost} />
             </>
           )}
         </p>
