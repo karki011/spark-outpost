@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { resetTestDatabase } from './database.ts';
+import { openTestDb, resetTestDatabase } from './database.ts';
+import { shoot } from './docs-seed.ts';
 import { openChats } from './navigation.ts';
 import { expectNoSidewaysScroll, PHONE } from './responsive-kit.ts';
 import { seedChats } from './sidebar-seed.ts';
@@ -22,6 +24,7 @@ const API = 'Orders API';
 const DOCS = 'Orders docs';
 const REFUND = 'Refund flow query';
 const SKINS = ['apricot', 'graphite'];
+const SHOTS = process.env.THREAD_BAND_SHOTS ?? '';
 
 const PIECES: readonly Piece[] = [
   { title: API, run: { status: 'succeeded' }, pullRequest: 812, branch: 'spark/orders-api' },
@@ -75,9 +78,27 @@ test.beforeEach(async ({ page }) => {
 
 const conversation = (page: Page) => page.getByRole('main');
 const beside = (page: Page) => page.getByRole('region', { name: /^Right chat: / });
-const pair = (page: Page) => conversation(page).getByRole('button', { name: /^2 threads/ });
-const single = (page: Page) => conversation(page).getByRole('button', { name: /^1 thread\b/ });
+const replyLines = (page: Page) => conversation(page).locator('.trl');
+const pair = (page: Page) => replyLines(page).getByRole('button', { name: /^2 threads/ });
+const single = (page: Page) => replyLines(page).getByRole('button', { name: /^1 thread\b/ });
 const list = (page: Page) => conversation(page).getByRole('list', { name: 'Threads started here' });
+
+const band = (page: Page) => page.getByRole('region', { name: 'Running in this chat' });
+const bandLine = (page: Page) => band(page).getByRole('button', { expanded: false });
+const bandThreads = (page: Page) => band(page).getByRole('list', { name: 'Live threads' });
+
+async function sql(text: string, values: unknown[]) {
+  const db = openTestDb();
+  try {
+    await db.query(text, values);
+  } finally {
+    await db.end();
+  }
+}
+
+async function shots(page: Page, name: string) {
+  if (SHOTS) await shoot(page, SHOTS, name, page.locator('.main'));
+}
 
 async function openParent(page: Page) {
   await openChats(page);
@@ -166,6 +187,82 @@ test('on a phone the reply line fits and a thread opens full screen', async ({ p
   await expectNoSidewaysScroll(page);
   await list(page)
     .getByRole('button', { name: new RegExp(`^${DOCS}`) })
+    .click();
+  await expect(conversation(page).locator('.chat-head')).toContainText(DOCS);
+  await expect(beside(page)).toHaveCount(0);
+});
+
+test('live threads stay above the message box, alone and beside a running turn', async ({
+  page,
+}) => {
+  await openParent(page);
+  await expect(bandLine(page)).toHaveText(`${DOCS} · Working`);
+  await sql(`UPDATE runs SET status = 'failed' WHERE conversation_id = $1`, [threads[2]!.id]);
+  await openParent(page);
+  await expect(bandLine(page)).toContainText(`2 threads going · ${REFUND} needs you`);
+  await expect(single(page)).toContainText(`${REFUND} · Needs you`);
+  await expect(band(page).getByRole('button', { name: 'Stop turn' })).toHaveCount(0);
+  await shots(page, 'thread-band-threads-only');
+
+  await bandLine(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(bandThreads(page).getByRole('listitem').locator('b')).toHaveText([REFUND, DOCS]);
+  await expect(band(page)).toContainText('1 ready for review');
+  for (const skin of SKINS) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.skin = value;
+    }, skin);
+    await page.waitForTimeout(400);
+    const results = await new AxeBuilder({ page })
+      .include('.nowband')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  }
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.skin;
+  });
+  await shots(page, 'thread-band-expanded');
+  await page.keyboard.press('Escape');
+  await expect(bandThreads(page)).toHaveCount(0);
+  await expect(bandLine(page)).toBeFocused();
+
+  const messageId = randomUUID();
+  await sql(
+    `INSERT INTO messages (id, conversation_id, role, content, created_at)
+     VALUES ($1, $2, 'user', 'Now update the changelog.', now() + interval '1 second')`,
+    [messageId, parent.id],
+  );
+  await sql(
+    `INSERT INTO runs (id, conversation_id, user_message_id, provider, status, source,
+       started_at, created_at)
+     VALUES ($1, $2, $3, 'fake', 'running', 'ui', now(), now() + interval '1 second')`,
+    [randomUUID(), parent.id, messageId],
+  );
+  await openParent(page);
+  await page.addStyleTag({ content: '.thread .col { padding-bottom: 200vh; }' });
+  await page.locator('.thread').evaluate((element) => (element.scrollTop = element.scrollHeight));
+  await expect(bandLine(page)).toContainText('Turn');
+  await expect(bandLine(page)).toContainText('2 threads · 1 needs you');
+  await expect(band(page).getByRole('button', { name: 'Stop turn' })).toBeVisible();
+  await shots(page, 'thread-band-turn-and-threads');
+
+  await bandLine(page).click();
+  await bandThreads(page)
+    .getByRole('button', { name: `Answer: ${REFUND}` })
+    .click();
+  await expect(beside(page).locator('.chat-head')).toContainText(REFUND);
+});
+
+test('on a phone the band lists the live threads and opens one full screen', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openParent(page);
+  await expect(bandLine(page)).toHaveText(`${DOCS} · Working`);
+  await bandLine(page).click();
+  await expectNoSidewaysScroll(page);
+  await shots(page, 'thread-band-phone');
+  await bandThreads(page)
+    .getByRole('button', { name: `Open: ${DOCS}` })
     .click();
   await expect(conversation(page).locator('.chat-head')).toContainText(DOCS);
   await expect(beside(page)).toHaveCount(0);

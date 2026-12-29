@@ -1,6 +1,6 @@
 import './reply-line.css';
 import { Fragment, useId, useState } from 'react';
-import { liveThreadCounts } from '@spark-outpost/contracts';
+import { liveThreadCounts, type ThreadStatus } from '@spark-outpost/contracts';
 import { ThreadStatusWord } from '../../conversations/ThreadStatusWord.tsx';
 import { FoldButton } from '../../ui/FoldButton.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
@@ -10,11 +10,16 @@ import { useReplyThreads } from './use-reply-threads.ts';
 
 const MARKS_SHOWN = 5;
 
-function Marks({ threads }: { threads: readonly ReplyThread[] }) {
+interface ThreadMark {
+  id: string;
+  status?: ThreadStatus | undefined;
+}
+
+export function ThreadMarks({ marks }: { marks: readonly ThreadMark[] }) {
   return (
     <span className="trl-marks" aria-hidden="true">
-      {threads.slice(0, MARKS_SHOWN).map((thread) => (
-        <span key={thread.id} className="trl-mark" data-status={thread.row?.status} />
+      {marks.slice(0, MARKS_SHOWN).map((mark) => (
+        <span key={mark.id} className="trl-mark" data-status={mark.status} />
       ))}
     </span>
   );
@@ -69,7 +74,7 @@ export function ReplyLine({ parentId, threads: started, onOpenChat }: ReplyLineP
         className="trl-line"
         onToggle={() => setOpen({ active, open: !open })}
       >
-        <Marks threads={threads} />
+        <ThreadMarks marks={threads.map(({ id, row }) => ({ id, status: row?.status }))} />
         <span className="trl-text">
           <b>{threads.length === 1 ? '1 thread' : `${threads.length} threads`}</b>{' '}
           {threads.length === 1 && only ? (

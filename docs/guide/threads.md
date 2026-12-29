@@ -6,7 +6,7 @@ order: 610
 summary: Pieces a chat in a camp splits off, each under the chat that started it.
 ---
 
-A thread is a piece a chat splits off, and it reports back to that chat. A chat you start with **New chat** is not a thread. What you type in a thread is your message to it.
+A thread is a piece a chat splits off; it reports back to that chat. A chat you start with **New chat** is not a thread. What you type in a thread is your message to it.
 
 Any chat in a camp starts them: [ask it to split](split-into-threads.md). A chat with no camp can't: a thread needs its own worktree and branch. One level only: a piece can't split again.
 
@@ -25,6 +25,7 @@ Any chat in a camp starts them: [ask it to split](split-into-threads.md). A chat
 | Camp line                                         | Its name, [leader](glossary.md#camp-leader), chat count and what chats and threads do, such as **1 needs you · 2 working** |
 | **N done**                                        | Finished chats in one row per camp; **Show** lists them, remembered per camp                                               |
 | Under the turn that started threads               | Their count and status; click to list them                                                                                 |
+| Above the message box                             | Live threads; click to list them                                                                                           |
 | **Lookout**, above your camps                     | Every chat by status, or the map                                                                                           |
 | Pinned threads, **History**, search, Home, island | A row marked **↳** with its parent's name                                                                                  |
 | After the parent is deleted                       | A row of its own, marked **was part of**                                                                                   |
@@ -39,9 +40,9 @@ Click a thread under the turn that started it; it opens beside its parent as a f
 
 ## Settle a thread
 
-To mark a thread **Done**, open the status by its title and choose **Settle**. Once it has stopped, its row has **Settle** too.
+To mark a thread **Done**, open its title's status and choose **Settle**. Once it has stopped, its row has **Settle** too.
 
-- Its running turn stops. Its branch and pull request stay as they are.
+- Its running turn stops. Its branch and pull request stay.
 - It sends no more reports, and threads waiting on it can start.
 - **Reopen** or your next message there undoes it. A skipped report is not sent later.
 
@@ -63,8 +64,8 @@ The parent chat's agent may settle its own **Ready for review** or **Done** thre
 | -------------------- | --------------------------------------------------------------- |
 | **Needs you**        | A card or question waits, or its last turn failed               |
 | **Working**          | A turn is running, about to start, or waiting for a usage limit |
-| **Held**             | It has not started yet; see [when it starts](thread-reports.md) |
-| **Ready for review** | It finished with an open pull request or kept changes           |
+| **Held**             | Not started yet; see [when it starts](thread-reports.md)        |
+| **Ready for review** | Finished with an open pull request or kept changes              |
 | **Done**             | Finished with nothing left to review, settled or archived       |
 
 A message to a thread waiting for a usage limit ends the wait.

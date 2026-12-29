@@ -13,9 +13,17 @@ interface ComposerTopProps {
   activeRunId: string | null;
   stop: StopControl;
   queued: number;
+  onOpenChat: (conversationId: string) => void;
 }
 
-export function ComposerTop({ store, detail, activeRunId, stop, queued }: ComposerTopProps) {
+export function ComposerTop({
+  store,
+  detail,
+  activeRunId,
+  stop,
+  queued,
+  onOpenChat,
+}: ComposerTopProps) {
   return (
     <>
       <AgentDockTarget />
@@ -26,7 +34,7 @@ export function ComposerTop({ store, detail, activeRunId, stop, queued }: Compos
         provider={detail?.settings.provider ?? ''}
         queued={queued}
       />
-      {detail && <NowBand detail={detail} store={store} stop={stop} />}
+      {detail && <NowBand detail={detail} store={store} stop={stop} onOpenChat={onOpenChat} />}
     </>
   );
 }

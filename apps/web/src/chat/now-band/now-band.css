@@ -44,7 +44,8 @@
 }
 
 .nb-toggle:focus-visible,
-.nb-stop:focus-visible {
+.nb-stop:focus-visible,
+.nb-thread-open:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -96,16 +97,64 @@
   color: var(--muted);
 }
 
+.nb-threads {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.nb-threads-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.nb-need {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.nb-text .sub-status {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.nb-open {
+  max-height: 40vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+}
+
 .nb-rows {
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0 var(--space-1) var(--space-1);
-  max-height: 40vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-top: 1px solid var(--line);
   list-style: none;
+}
+
+.nb-rows + .nb-rows {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.nb-thread-open {
+  flex-shrink: 0;
+}
+
+.nb-ready {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-1);
+  white-space: pre;
 }
 
 .nb-row {
@@ -137,8 +186,13 @@
     flex-basis: calc(100% - 28px);
   }
 
-  .nb-row .nb-stop {
+  .nb-row .nb-stop,
+  .nb-row .nb-thread-open {
     margin-left: 20px;
+  }
+
+  .nb-threads .trl-marks {
+    display: none;
   }
 
   .nb-time {
@@ -147,7 +201,8 @@
 }
 
 @media (pointer: coarse) {
-  .nb-toggle {
+  .nb-toggle,
+  .nb-row[data-kind='thread'] {
     min-height: 44px;
   }
 }
