@@ -151,7 +151,8 @@ const RG_UNSAFE =
 function ripgrepReads(args: readonly ShellWord[], place: PartPlace): boolean {
   if (args.some((word) => word.dynamic || RG_UNSAFE.test(word.text))) return false;
   const positional = args.filter((word) => !word.text.startsWith('-'));
-  return positional.slice(1).every((word) => {
+  const targets = args.some((word) => word.text === '--files') ? positional : positional.slice(1);
+  return targets.every((word) => {
     const target = resolvePart(word.text, place);
     return place.inside(target) && !place.readAsks(target);
   });

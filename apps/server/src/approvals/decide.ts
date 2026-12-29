@@ -57,7 +57,7 @@ import type { ShellScript } from './shell-parse.ts';
 import { withResolvedVariables } from './shell-variables.ts';
 import { asRule } from '../spark-rules/rule-ids.ts';
 import { shellView, type ShellView } from './shell-view.ts';
-import { readsAtOnce, reviewReadRefusal } from './review-reads.ts';
+import { readReason, reviewReadRefusal } from './review-reads.ts';
 
 export interface RequestRoot {
   path: string;
@@ -389,7 +389,10 @@ function ruledDecide(
   }
   if (found) return { verdict: 'ask', reason: secretSendReason(found), secretSend: found };
   const weighed: Weighing = { posture, asked, request, view, published, files };
-  return noted(byMode(weighed, runRules, allowlist, options), sentOut(request, files, options));
+  return noted(
+    byMode(weighed, runRules, allowlist, { ...options, browserData }),
+    sentOut(request, files, options),
+  );
 }
 
 interface Weighing {
@@ -440,9 +443,8 @@ function byMode(
   const pushes = request.command !== null && isGitPush(request.command);
   if (campEdit) return campEdit;
   if (modeAllows(posture, request)) return { verdict: 'allow', by: 'level' };
-  if (readsAtOnce(request, view, options)) {
-    return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
-  }
+  const why = readReason(request, view, options);
+  if (why) return { verdict: 'allow', by: 'level', why };
   if (request.kind === 'edit' && options.askRun && options.askEdits && options.askAutoWhy) {
     return { verdict: 'allow', by: 'level', why: options.askAutoWhy };
   }
@@ -477,9 +479,8 @@ function agentAsked(
   options: DecideOptions,
 ): Decision {
   if (request.kind !== 'execute' || !request.command) return ASK;
-  if (readsAtOnce(request, view, options)) {
-    return { verdict: 'allow', by: 'level', why: SAFE_READ_WHY };
-  }
+  const why = readReason(request, view, options);
+  if (why) return { verdict: 'allow', by: 'level', why };
   if (options.askRun && options.askAutoWhy && !unreadable(request, view)) {
     return { verdict: 'allow', by: 'level', why: options.askAutoWhy };
   }

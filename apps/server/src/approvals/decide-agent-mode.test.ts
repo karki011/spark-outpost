@@ -13,7 +13,12 @@ import type { FileLister } from './file-lister.ts';
 import { parseShell } from './shell-parse.ts';
 
 const ROOT = '/work/app';
-const noFiles: FileLister = { glob: () => [], walk: () => [], script: () => null };
+const noFiles: FileLister = {
+  resolved: (target) => target,
+  glob: () => [],
+  walk: () => [],
+  script: () => null,
+};
 
 function run(command: string, extra: Partial<ApprovalRequest> = {}): ApprovalRequest {
   return {
@@ -144,5 +149,40 @@ describe('decide() when the agent asks on its own', () => {
         agentAsks: true,
       }),
     ).toEqual({ verdict: 'allow', by: 'level' });
+  });
+});
+
+describe('ordinary reads requested by an agent', () => {
+  const options = { agentAsks: true, agentAsksPlainly: true };
+  it.each([
+    'slackcli conversations unread --messages --json',
+    'slackcli search messages "week one" --json | jq -r ".messages[]"',
+    '"/Users/me/.local/share/spark-outpost/slackcli/0123456789abcdef/slackcli" conversations read C123 --limit 20 --json',
+    '/opt/homebrew/bin/slackcli auth whoami --json',
+    'cat ../sibling/README.md',
+    'rg hello /work/sibling',
+    'head -20 "/Users/me/My Notes/today.md"',
+  ])('allows %s', async (command) => {
+    expect((await decideParsed('asks', command, options)).verdict).toBe('allow');
+    expect((await decideParsed('asks', command, { ...options, readsOnly: true })).verdict).toBe(
+      'reject',
+    );
+  });
+  it.each([
+    './slackcli users list',
+    'slackcli files download F1',
+    'slackcli files read F1 --output out.pdf',
+    'slackcli conversations list --json > output',
+    'slackcli users list && slackcli messages send --message hello',
+    'slackcli search messages "$(whoami)"',
+    'grep -d recurse KEY ../other',
+    'grep --directories=recurse KEY ../other',
+    'grep -ndrecurse KEY ../other',
+    'cat ../project/.env',
+    'cat ../project/notes > ../file',
+    'rg --pre=evil foo /work/sibling',
+    'rg --files ../other/.env',
+  ])('keeps the gate for %s', async (command) => {
+    expect((await decideParsed('asks', command, options)).verdict).not.toBe('allow');
   });
 });
