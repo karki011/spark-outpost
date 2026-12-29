@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveVariables } from './shell-variables.ts';
+import { systemTempDir } from './temp-dirs.ts';
 
 const WT = '/repo/.spark/worktrees/01a10e7d';
 
@@ -63,5 +64,89 @@ describe('resolveVariables', () => {
     expect(resolveVariables(`R=${WT} # don't\ncat $R/a.ts`)).toBe(
       `R=${WT} # don't\ncat ${WT}/a.ts`,
     );
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', () => {
+  const temp = systemTempDir();
+  const made = `${temp}/tmp.XXXXXXXXXX`;
+
+  it.each([
+    ['L=$(mktemp); echo hi > "$L"', `L=$(mktemp); echo hi > "${made}"`],
+    ['L=$(mktemp)\necho hi > $L\nexit 1', `L=$(mktemp)\necho hi > ${made}\nexit 1`],
+    ['D=$(mktemp -d); echo hi >> "$D/out.log"', `D=$(mktemp -d); echo hi >> "${made}/out.log"`],
+    ['D=`mktemp -d`; rm -rf ${D}', `D=\`mktemp -d\`; rm -rf ${made}`],
+    ['D="$(mktemp -d)"; cp a "$D/"', `D="$(mktemp -d)"; cp a "${made}/"`],
+    [
+      'export D=$(mktemp -dq) || exit 1; touch $D/a',
+      `export D=$(mktemp -dq) || exit 1; touch ${made}/a`,
+    ],
+    ['L=$(mktemp -t spark); tee "$L"', `L=$(mktemp -t spark); tee "${temp}/spark"`],
+    [
+      'L=$(mktemp -dt spark.XXXX); tee "$L/a"',
+      `L=$(mktemp -dt spark.XXXX); tee "${temp}/spark.XXXX/a"`,
+    ],
+    ['L=$(mktemp --tmpdir x.XXXX); tee "$L"', `L=$(mktemp --tmpdir x.XXXX); tee "${temp}/x.XXXX"`],
+    ['L=$(mktemp /tmp/x.XXXX); tee "$L"', 'L=$(mktemp /tmp/x.XXXX); tee "/tmp/x.XXXX"'],
+    ['L=$(mktemp "$TMPDIR/x.XXXX"); tee $L', `L=$(mktemp "$TMPDIR/x.XXXX"); tee ${temp}/x.XXXX`],
+    [
+      'L="$(mktemp "${TMPDIR:-/tmp}/x.XXXX")"; tee $L',
+      `L="$(mktemp "\${TMPDIR:-/tmp}/x.XXXX")"; tee ${temp}/x.XXXX`,
+    ],
+    ['L=$(mktemp out.XXXX); tee "$L"', 'L=$(mktemp out.XXXX); tee "out.XXXX"'],
+    ['L=$(mktemp /Users/x/y.XXXX); tee "$L"', 'L=$(mktemp /Users/x/y.XXXX); tee "/Users/x/y.XXXX"'],
+    ['L=$(mktemp -p /etc); tee "$L"', 'L=$(mktemp -p /etc); tee "/etc/tmp.XXXXXXXXXX"'],
+    [
+      'L=$(mktemp --tmpdir=/etc a.XXXX); tee "$L"',
+      'L=$(mktemp --tmpdir=/etc a.XXXX); tee "/etc/a.XXXX"',
+    ],
+    ['A=1 L=$(mktemp); tee "$L.$A"', `A=1 L=$(mktemp); tee "${made}.1"`],
+  ])('reads %s as a path', (command, resolved) => {
+    expect(resolveVariables(command)).toBe(resolved);
+  });
+
+  it.each([
+    'D=$(mktemp -d); echo hi > "$D/../x"',
+    'D=$(mktemp -d); rm -rf "$D"/*',
+    'D=$(mktemp -d); rm -rf $D/..',
+    'L=$(mktemp); L=/etc/hosts; tee "$L"',
+    'L=/etc/hosts; L=$(mktemp); tee "$L"',
+    'L=$(mktemp); L=$(mktemp); tee "$L"',
+    'L=$(mktemp); read L; tee "$L"',
+    'L=$(mktemp)/../x; tee "$L"',
+    'L=$(mktemp) tee "$L"',
+    'L=$(mktemp) | tee "$L"',
+    'L=$(mktemp) & tee "$L"',
+    'L=$(mktemp; echo /etc/hosts); tee "$L"',
+    'L=$(mktemp | sed s/tmp/etc/); tee "$L"',
+    'L=$(cd /etc && mktemp); tee "$L"',
+    'L=$(mktemp $(echo /etc/x)); tee "$L"',
+    'L=$(mktemp "$OTHER/x.XXXX"); tee "$L"',
+    'L=$(mktemp ../x.XXXX); tee "$L"',
+    'L=$(mktemp -p /tmp -t x); tee "$L"',
+    'L=$(mktemp --suffix=.log); tee "$L"',
+    'L=$(mktemp a.XXXX b.XXXX); tee "$L"',
+    'L=$(TMPDIR=/etc mktemp); tee "$L"',
+    'L=$(/opt/bin/mktemp); tee "$L"',
+    'L=$(mymktemp); tee "$L"',
+    'TMPDIR=/etc; L=$(mktemp); tee "$L"',
+    'export TMPDIR=/etc\nL=$(mktemp); tee "$L"',
+    'PATH=/evil:$PATH; L=$(mktemp); tee "$L"',
+    'mktemp() { echo /etc/hosts; }; L=$(mktemp); tee "$L"',
+    'function mktemp { echo /etc/hosts; }; L=$(mktemp); tee "$L"',
+    'alias mktemp=echo; L=$(mktemp); tee "$L"',
+    'cd /x && L=$(mktemp); tee "$L"',
+    'if true; then L=$(mktemp); fi; tee "$L"',
+    '(L=$(mktemp)); tee "$L"',
+    'tee "$L"; L=$(mktemp)',
+    'L="`mktemp`"; tee "$L"',
+    'local L=$(mktemp); tee "$L"',
+  ])('leaves %s as written', (command) => {
+    expect(resolveVariables(command)).toBe(command);
+  });
+
+  it('does not carry a mktemp path into another variable', () => {
+    const command = 'D=$(mktemp -d); P=$D/../x; tee "$P"';
+    expect(resolveVariables(command)).toBe(command);
   });
 });

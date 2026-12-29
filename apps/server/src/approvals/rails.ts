@@ -20,7 +20,7 @@ import { unreadWriteTargets } from './unread-writes.ts';
 import { placedWriteTargets, writeTargets } from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
-export const OUTSIDE_WRITE_REASON = 'Changing files outside the repo always asks';
+export const OUTSIDE_WRITE_REASON = 'Spark could not tell where this command writes, so it asks';
 export const SECRET_REASON =
   'Changing a secret file always asks, and so does reading one listed in .sparkignore';
 

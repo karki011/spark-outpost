@@ -73,6 +73,22 @@ describe('hiding secrets', () => {
     );
   });
 
+  it('passes over a step that only steers the script', () => {
+    expect(commandSummary('cd apps/web || exit 1\nL=$(mktemp)\npnpm test > "$L"')).toBe(
+      'L=$(mktemp) …',
+    );
+    expect(commandSummary('cd apps/web || exit 1; pnpm test')).toBe('pnpm test');
+    expect(commandSummary('set -euo pipefail\npnpm lint\npnpm test')).toBe('pnpm lint …');
+    expect(commandSummary('if [ -f a ]; then\n  pnpm test\nfi')).toBe('if [ -f a ] …');
+    expect(commandSummary('cd apps/web || return 1\n{\n  pnpm build\n}')).toBe('pnpm build …');
+  });
+
+  it('shows such a step when the command has nothing else', () => {
+    expect(commandSummary('exit 1')).toBe('exit 1');
+    expect(commandSummary('cd apps/web || exit 1')).toBe('exit 1');
+    expect(commandSummary('set -e; exit 3')).toBe('set -e …');
+  });
+
   it('keeps the full text otherwise, for the tooltip', () => {
     expect(commandFull('  pnpm lint && pnpm test  ')).toBe('pnpm lint && pnpm test');
   });

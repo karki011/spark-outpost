@@ -1,9 +1,16 @@
 import { heredocBodySpans } from './inline-code.ts';
+import { mktempPath } from './mktemp-path.ts';
 import { shellStatements, type ShellStatement, type VariableUse } from './shell-statements.ts';
 
 interface Known {
   value: string;
   from: number;
+  made: boolean;
+}
+
+interface Substitution {
+  inner: string;
+  close: number;
 }
 
 const ASSIGNMENT = /^([A-Za-z_]\w*)(\+?)=(.*)$/s;
@@ -22,6 +29,12 @@ const LEADERS = new Set([
   ...['command', 'builtin', 'exec'],
 ]);
 const UNCONDITIONAL_ENDS = new Set([';', '\n', '&&', '']);
+const QUOTED_SUBSTITUTION = /^"\$\(([^()`"]*(?:"[^()`"]*"[^()`"]*)*)\)"$/;
+const AFTER_SUBSTITUTION = /^[ \t]*(?:$|\n|;(?!;)|&&|\|\|)/;
+const SUBSTITUTION_ENDS = new Set([...UNCONDITIONAL_ENDS, '||']);
+const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mktemp\b/;
+const MKTEMP_ENVIRONMENT = /^["']?(?:TMPDIR|PATH)(?:\+?=|["']?$)/;
+const CLIMBS_OR_GLOBS = /^[^\s;&|<>()]*(?:\.\.|[*?[])/;
 
 function assignmentOf(raw: string): { name: string; appends: boolean; value: string } | null {
   const match = ASSIGNMENT.exec(raw);
@@ -46,10 +59,10 @@ function literalValue(raw: string, known: ReadonlyMap<string, Known>): string | 
     const single = /^'([^']*)'$/.exec(raw)?.[1];
     return single !== undefined && SAFE_VALUE.test(single) ? single : null;
   }
-  const expanded = raw.replace(
-    VALUE_USE,
-    (whole, bare?: string, braced?: string) => known.get(bare ?? braced ?? '')?.value ?? whole,
-  );
+  const expanded = raw.replace(VALUE_USE, (whole, bare?: string, braced?: string) => {
+    const found = known.get(bare ?? braced ?? '');
+    return found && !found.made ? found.value : whole;
+  });
   const value = /^"([^"]*)"$/.exec(expanded)?.[1] ?? expanded;
   return SAFE_VALUE.test(value) ? value : null;
 }
@@ -76,6 +89,43 @@ function unsettled(statements: readonly ShellStatement[], command: string): Set<
   return names;
 }
 
+function mktempFollowed(statements: readonly ShellStatement[], command: string): boolean {
+  if (!command.includes('mktemp') || MKTEMP_REDEFINED.test(command)) return false;
+  return !statements.some((statement) =>
+    statement.words.some((word) => MKTEMP_ENVIRONMENT.test(word.raw)),
+  );
+}
+
+function unquotedSubstitution(
+  statements: readonly ShellStatement[],
+  index: number,
+  command: string,
+): Substitution | null {
+  const statement = statements[index]!;
+  const inner = statements[index + 1];
+  const last = statement.words.at(-1)!;
+  const value = assignmentOf(last.raw)?.value;
+  const opener = value === '$' ? '(' : value === '' ? '`' : null;
+  const closer = opener === '(' ? ')' : '`';
+  if (opener === null || statement.endedBy !== opener || last.end !== statement.end) return null;
+  if (!inner || !inner.plain || inner.after !== opener || inner.endedBy !== closer) return null;
+  if (!AFTER_SUBSTITUTION.test(command.slice(inner.end + 1))) return null;
+  return { inner: command.slice(statement.end + 1, inner.end), close: inner.end + 1 };
+}
+
+function substitutionOf(
+  statements: readonly ShellStatement[],
+  index: number,
+  command: string,
+): Substitution | null {
+  const statement = statements[index]!;
+  const value = assignmentOf(statement.words.at(-1)?.raw ?? '')?.value;
+  const quoted = QUOTED_SUBSTITUTION.exec(value ?? '');
+  if (!quoted) return unquotedSubstitution(statements, index, command);
+  if (!SUBSTITUTION_ENDS.has(statement.endedBy)) return null;
+  return { inner: quoted[1]!, close: statement.end };
+}
+
 function assignsOnly(statement: ShellStatement): boolean {
   const words = statement.words[0]?.raw === 'export' ? statement.words.slice(1) : statement.words;
   return words.length > 0 && words.every((word) => assignmentOf(word.raw)?.appends === false);
@@ -85,33 +135,39 @@ function knownValues(
   statements: readonly ShellStatement[],
   uses: readonly VariableUse[],
   unsettledNames: ReadonlySet<string>,
+  command: string,
 ): Map<string, Known> {
+  const follows = mktempFollowed(statements, command);
   const known = new Map<string, Known>();
   let nested = false;
   let previousKept = false;
-  for (const statement of statements) {
+  for (const [index, statement] of statements.entries()) {
     const program = firstProgram(statement);
     if (program !== null && NESTING.has(program)) nested = true;
     const unconditional: boolean =
       statement.after === '&&' ? previousKept : UNCONDITIONAL_ENDS.has(statement.after);
-    const kept: boolean =
+    const settled: boolean =
       !nested &&
       statement.depth === 0 &&
       statement.plain &&
       unconditional &&
-      UNCONDITIONAL_ENDS.has(statement.endedBy) &&
       assignsOnly(statement);
+    const kept: boolean = settled && UNCONDITIONAL_ENDS.has(statement.endedBy);
     previousKept = kept;
-    if (!kept) continue;
-    for (const word of statement.words) {
+    const substitution = settled && follows ? substitutionOf(statements, index, command) : null;
+    if (!kept && !substitution) continue;
+    const made = substitution ? mktempPath(substitution.inner) : null;
+    const literals = substitution ? statement.words.slice(0, -1) : statement.words;
+    const from = substitution?.close ?? statement.end;
+    const unused = (name: string) =>
+      !unsettledNames.has(name) && !uses.some((use) => use.name === name && use.start < from);
+    for (const word of kept || made !== null ? literals : []) {
       const assigned = assignmentOf(word.raw);
-      if (!assigned || unsettledNames.has(assigned.name)) continue;
-      const usedEarlier = uses.some(
-        (use) => use.name === assigned.name && use.start < statement.end,
-      );
-      const value = usedEarlier ? null : literalValue(assigned.value, known);
-      if (value !== null) known.set(assigned.name, { value, from: statement.end });
+      const value = assigned && unused(assigned.name) ? literalValue(assigned.value, known) : null;
+      if (assigned && value !== null) known.set(assigned.name, { value, from, made: false });
     }
+    const name = assignmentOf(statement.words.at(-1)!.raw)!.name;
+    if (made !== null && unused(name)) known.set(name, { value: made, from, made: true });
   }
   return known;
 }
@@ -122,13 +178,14 @@ export function resolveVariables(command: string): string {
   if (!scanned) return command;
   const unsettledNames = unsettled(scanned.statements, command);
   if (!unsettledNames) return command;
-  const known = knownValues(scanned.statements, scanned.uses, unsettledNames);
+  const known = knownValues(scanned.statements, scanned.uses, unsettledNames, command);
   if (known.size === 0) return command;
   let resolved = '';
   let copied = 0;
   for (const use of scanned.uses) {
     const value = known.get(use.name);
     if (!value || !use.plain || use.start < value.from) continue;
+    if (value.made && CLIMBS_OR_GLOBS.test(command.slice(use.end))) continue;
     resolved += command.slice(copied, use.start) + value.value;
     copied = use.end;
   }

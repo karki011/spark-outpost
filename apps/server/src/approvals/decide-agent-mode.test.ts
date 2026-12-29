@@ -86,7 +86,7 @@ describe('decide() reads shell commands it parses', () => {
     expect(await decideParsed('full_access', 'git log > ~/log.txt')).toEqual({
       verdict: 'ask',
       reason: expect.stringMatching(
-        /^(?:This changes .+, which is outside the camp folders|Changing files outside the repo always asks)$/,
+        /^(?:This changes .+, which is outside the camp folders|Spark could not tell where this command writes, so it asks)$/,
       ),
       outsideWrite: true,
     });
@@ -100,7 +100,7 @@ describe('decide() reads shell commands it parses', () => {
     expect(decide('auto', run('cp src/a.ts ~/Desktop/a.ts'), NO_RUN_RULES, [])).toEqual({
       verdict: 'ask',
       reason: expect.stringMatching(
-        /^(?:This changes .+, which is outside the camp folders|Changing files outside the repo always asks)$/,
+        /^(?:This changes .+, which is outside the camp folders|Spark could not tell where this command writes, so it asks)$/,
       ),
       outsideWrite: true,
     });

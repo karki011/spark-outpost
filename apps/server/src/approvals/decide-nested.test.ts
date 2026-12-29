@@ -42,7 +42,7 @@ const ASKS_DELETE = {
 const ASKS_WRITE = {
   verdict: 'ask',
   reason: expect.stringMatching(
-    /^(?:This changes .+, which is outside the camp folders|Changing files outside the repo always asks)$/,
+    /^(?:This changes .+, which is outside the camp folders|Spark could not tell where this command writes, so it asks)$/,
   ),
   outsideWrite: true,
 };
