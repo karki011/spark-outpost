@@ -18,7 +18,7 @@ function gateVolumeRoot(gate: string): boolean {
   return native !== null && volumeRoot(native);
 }
 
-function systemTemp(): string {
+export function systemTempDir(): string {
   return toGatePath(tmpdir());
 }
 
@@ -47,7 +47,7 @@ function realTarget(target: string): string {
 
 export function tempRoots(environment: NodeJS.ProcessEnv = process.env): string[] {
   const variable = toGatePath(environment.TMPDIR ?? '');
-  const named = [...FIXED_TEMP_ROOTS, systemTemp(), variable].filter(
+  const named = [...FIXED_TEMP_ROOTS, systemTempDir(), variable].filter(
     (root) => path.isAbsolute(root) && path.resolve(root) !== path.parse(root).root,
   );
   const resolved = named.map((root) => path.resolve(root));
@@ -61,5 +61,5 @@ export function inTempDir(target: string): boolean {
 }
 
 export function withTempVariable(word: string): string {
-  return word.replace(TEMP_VARIABLE, systemTemp());
+  return word.replace(TEMP_VARIABLE, systemTempDir());
 }

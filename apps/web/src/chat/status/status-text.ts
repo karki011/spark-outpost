@@ -10,6 +10,8 @@ const SECRET_FLAG =
   /(--?(?:token|access-token|password|passwd|secret|client-secret|api-?key|auth)(?:=|\s+))("[^"]*"|'[^']*'|\S+)/gi;
 const LEADING_ENV = /^(?:(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+)+/;
 const CHANGE_DIR = /^(?:cd|pushd)(?:\s|$)/;
+const FLOW_ONLY =
+  /^(?:(?:exit|return)(?:\s+\d+)?|fi|done|esac|then|else|do|[{}]|set(?:\s+[-+][A-Za-z]+|\s+pipefail)+)$/;
 
 const HIDDEN_VALUE = `=${HIDDEN}`;
 const KEPT_ASSIGNMENT = `\u0000${HIDDEN}`;
@@ -82,8 +84,9 @@ export function clipText(text: string, max = PHRASE_CHARS): string {
 export function commandSummary(command: string, max = COMMAND_CHARS): string {
   const parts = segments(command).map((part) => part.replace(LEADING_ENV, '').trim());
   const kept = parts.filter(Boolean);
-  const meaningful = kept.findIndex((part) => !CHANGE_DIR.test(part));
-  const index = meaningful < 0 ? 0 : meaningful;
+  const moved = kept.findIndex((part) => !CHANGE_DIR.test(part));
+  const meaningful = kept.findIndex((part) => !CHANGE_DIR.test(part) && !FLOW_ONLY.test(part));
+  const index = Math.max(meaningful < 0 ? moved : meaningful, 0);
   const head = hideSecrets(kept[index] ?? '').replace(/\s+/g, ' ');
   const clip = clipWords(head, max);
   return clip.clipped || index < kept.length - 1 ? `${clip.text}${ELLIPSIS}` : clip.text;

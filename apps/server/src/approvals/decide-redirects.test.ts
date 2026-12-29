@@ -84,7 +84,7 @@ describe('decide() reads redirects with variable paths by their literal part', (
     expect(await parsed('full_access', command)).toEqual({
       verdict: 'ask',
       reason: expect.stringMatching(
-        /^(?:This changes .+, which is outside the camp folders|Changing files outside the repo always asks)$/,
+        /^(?:This changes .+, which is outside the camp folders|Spark could not tell where this command writes, so it asks)$/,
       ),
       outsideWrite: true,
     });
@@ -107,7 +107,7 @@ describe('decide() reads file commands with variable paths by their literal part
       for (const posture of ['auto', 'full_access'] as const) {
         expect(await parsed(posture, command)).toEqual({
           verdict: 'ask',
-          reason: 'Changing files outside the repo always asks',
+          reason: 'Spark could not tell where this command writes, so it asks',
           outsideWrite: true,
         });
       }
@@ -153,7 +153,7 @@ describe('decide() asks before a file command it cannot read', () => {
     for (const posture of ['auto', 'full_access'] as const) {
       expect(await parsed(posture, command)).toEqual({
         verdict: 'ask',
-        reason: 'Changing files outside the repo always asks',
+        reason: 'Spark could not tell where this command writes, so it asks',
         outsideWrite: true,
       });
     }
