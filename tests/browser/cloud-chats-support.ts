@@ -7,7 +7,7 @@ export const runsOn = (page: Page) => page.getByRole('button', { name: /^Runs on
 
 export async function hostedSection(page: Page) {
   await openIntegration(page, 'Hosted Spark');
-  return page.getByRole('dialog', { name: 'Integrations' });
+  return page.getByRole('dialog', { name: 'Hosted Spark' });
 }
 
 export async function connect(page: Page) {

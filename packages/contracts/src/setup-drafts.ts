@@ -90,7 +90,7 @@ export const setupTargets: Record<SetupTarget, SetupTargetFacts> = {
   mcp_sign_in: {
     name: 'MCP server sign-in',
     fields: ['server'],
-    place: 'Settings → Integrations → MCP servers',
+    place: 'Settings → MCP servers',
     route: '#/settings/tools',
     finish: 'Choose Sign in on the server.',
   },

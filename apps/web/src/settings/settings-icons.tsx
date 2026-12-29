@@ -28,6 +28,25 @@ export const SPARK_RULES_ICON = (
 
 export const CONNECTORS_ICON = <path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5" />;
 
+export const MCP_ICON = (
+  <>
+    <rect x="4" y="4" width="16" height="6" rx="1.5" />
+    <rect x="4" y="14" width="16" height="6" rx="1.5" />
+    <path d="M8 7h.01M8 17h.01" />
+  </>
+);
+
+export const HOSTED_ICON = (
+  <path d="M7 18.5a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 10a4.25 4.25 0 0 1 .5 8.5Z" />
+);
+
+export const BROWSER_ICON = (
+  <>
+    <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+    <path d="M3 9.5h18M6.5 7h.01M9.5 7h.01" />
+  </>
+);
+
 export const HELP_ICON = (
   <>
     <circle cx="12" cy="12" r="9" />

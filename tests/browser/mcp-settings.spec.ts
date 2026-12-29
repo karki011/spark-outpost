@@ -34,11 +34,10 @@ async function openMcpSettings(page: Page) {
   await clickSettings(page);
   await page
     .getByRole('dialog', { name: 'General' })
-    .getByRole('tab', { name: 'Integrations' })
+    .getByRole('tab', { name: 'MCP servers' })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Integrations' });
+  const dialog = page.getByRole('dialog', { name: 'MCP servers' });
   await expect(dialog).toBeVisible();
-  await dialog.locator('summary').filter({ hasText: 'MCP servers' }).click();
   return dialog;
 }
 
@@ -216,9 +215,11 @@ test('/mcp lists the chat’s servers, switches one for this chat and links to S
     .getByRole('dialog', { name: 'Tools in this chat' })
     .getByRole('button', { name: 'Manage in Settings' })
     .click();
-  await expect(
-    page.getByRole('dialog', { name: 'Integrations' }).getByRole('region', { name: 'MCP servers' }),
-  ).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'MCP servers' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'MCP servers' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Add files and context' }).click();

@@ -52,8 +52,7 @@ export async function openIntegration(
   page: Page,
   section: 'Connectors' | 'Hosted Spark' | 'Browser pane',
 ) {
-  await openSettingsTab(page, 'Integrations');
-  await page.locator('.set-body summary').filter({ hasText: section }).click();
+  await openSettingsTab(page, section === 'Connectors' ? 'Integrations' : section);
 }
 
 export async function openPullRequestSettings(page: Page) {

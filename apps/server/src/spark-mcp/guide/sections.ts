@@ -169,7 +169,7 @@ The Map builds in the worker at low priority, pauses while an agent runs, and up
     id: 'mcp-servers',
     title: 'MCP servers: user-level and repo .mcp.json',
     keywords: ['mcp', 'mcp server', 'mcp.json', 'trust'],
-    text: `Agent sessions can use MCP servers from two sources: servers you add in Settings → Integrations → MCP servers (for all chats, a camp or one chat), and a linked repo's .mcp.json. Every MCP tool call still asks for approval unless the agent's mode lets everything through. Agents list them with spark_mcp_servers and propose changes with the spark_*_mcp_server tools, by name only; you fill values in Settings.
+    text: `Agent sessions can use MCP servers from two sources: servers you add in Settings → MCP servers (for all chats, a camp or one chat), and a linked repo's .mcp.json. Every MCP tool call still asks for approval unless the agent's mode lets everything through. Agents list them with spark_mcp_servers and propose changes with the spark_*_mcp_server tools, by name only; you fill values in Settings.
 
 A repo's .mcp.json, hooks, and allow rules only load after you trust that folder (a one-time "Trust this folder?" decision); trust is fingerprinted, so a changed hooks/MCP/allow-rules set asks again. Env and header secret values live in the OS keychain, never in the database, and are redacted in the audit log.`,
   },
@@ -233,7 +233,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
       'projects',
       'connectors',
     ],
-    text: `Settings has eight pages. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations includes GitHub, Connectors, MCP servers, Hosted Spark and Browser pane. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
+    text: `Settings has eleven pages. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations has Connectors. MCP servers, Hosted Spark and Browser pane are pages of their own. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
 
 spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each camp's Where Spark works.`,
   },

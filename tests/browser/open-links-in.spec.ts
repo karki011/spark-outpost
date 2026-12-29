@@ -26,7 +26,7 @@ async function handLink(page: Page, url: string) {
 async function chooseLinksIn(page: Page, choice: string) {
   await openIntegration(page, 'Browser pane');
   const setting = page
-    .getByRole('dialog', { name: 'Integrations' })
+    .getByRole('dialog', { name: 'Browser pane' })
     .getByRole('group', { name: 'Open links in' });
   const picker = setting.getByRole('button', { name: 'Open links in' });
   await expect(picker).toHaveText('Spark');

@@ -3,7 +3,7 @@ title: Settings
 section: Reference
 type: reference
 order: 1210
-summary: Eight settings pages, defaults and guides.
+summary: Eleven settings pages, defaults and guides.
 ---
 
 Open **Settings** (⌘,). Search or tap **Settings** on mobile to switch pages.
@@ -99,14 +99,19 @@ On the **GitHub** page’s gear. Paired devices: here.
 | **Follow up on pull requests** and switches | On                   | [Follow-up](pr-follow-up.md#turn-it-off)                    |
 | **Review automatically**, **Review with**   | Off                  | [Reviews](reviews-page.md#review-with-a-spark-or-workflow)  |
 
-| Section         | Holds                                                                                                                                      | More                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| **Connectors**  | GitHub, Atlassian, Linear, [Slack](connect-slack.md), [Cloudflare](connect-cloudflare.md), Calendar (**Let agents read my calendar**: on). | [Connect](tickets-and-github.md) |
-| **MCP servers** | Off by default. Scope: all chats, camp or chat.                                                                                            | [Glossary](glossary.md)          |
+**Connectors**: GitHub, Atlassian, Linear, [Slack](connect-slack.md), [Cloudflare](connect-cloudflare.md), Calendar (**Let agents read my calendar**: on). [Connect](tickets-and-github.md).
 
-**Hosted Spark**: [Cloud chats](cloud-chats.md).
+## **MCP servers**
 
-**Browser pane** (Mac app): **Open links in**, signed-in sites, **Sign out of everything**, **Search engine**, **Archive tabs not shown for**, **Clear browser history**.
+Off by default. Scope: all chats, camp or chat. [Glossary](glossary.md).
+
+## **Hosted Spark**
+
+[Cloud chats](cloud-chats.md).
+
+## **Browser pane**
+
+Mac app: **Open links in**, signed-in sites, **Sign out of everything**, **Search engine**, **Archive tabs not shown for**, **Clear browser history**.
 
 ## **Privacy & security**
 

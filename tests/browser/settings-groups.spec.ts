@@ -42,7 +42,7 @@ async function noViolations(page: Page, theme: string, screen: string) {
   ).toEqual([]);
 }
 
-test('eight destinations expose notifications and leave pull requests to the GitHub page', async ({
+test('the sidebar destinations expose notifications and leave pull requests to the GitHub page', async ({
   page,
 }) => {
   const dialog = await openSettingsDialog(page);
@@ -53,6 +53,8 @@ test('eight destinations expose notifications and leave pull requests to the Git
     'AI providers',
     'Camps',
     'Integrations',
+    'MCP servers',
+    'Hosted Spark',
     'Privacy & security',
     'About',
   ]);
@@ -186,7 +188,7 @@ test('the search works from the keyboard', async ({ page }) => {
   await search(page).fill('github');
   await expect(page.getByText('No settings match “github”.')).toBeVisible();
   await search(page).fill('hosted');
-  await expect(options.first()).toHaveText(/^Hosted Spark\s*Integrations$/);
+  await expect(options.first()).toHaveText(/^Hosted Spark\s*Hosted Spark$/);
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   const count = await options.count();
   expect(count).toBeGreaterThan(1);
@@ -198,7 +200,7 @@ test('the search works from the keyboard', async ({ page }) => {
   await expect(options.last()).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Integrations' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Hosted Spark' })).toBeVisible();
   await expect(search(page)).toBeFocused();
   await expect(search(page)).toHaveValue('');
 
@@ -207,7 +209,7 @@ test('the search works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(search(page)).toHaveValue('');
   await expect(sections(page)).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Integrations' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Hosted Spark' })).toBeVisible();
 
   await page.keyboard.type('wait before');
   await page.keyboard.press('Enter');
