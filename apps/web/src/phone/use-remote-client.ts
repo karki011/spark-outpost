@@ -20,7 +20,11 @@ export interface RemoteClient {
 export function useRemoteClient(): RemoteClient {
   const session = useQuery({
     queryKey: phoneKeys.session,
-    queryFn: phoneApi.session,
+    queryFn: async () => {
+      const found = await phoneApi.session();
+      rememberRemoteClient(found.remote, found.host);
+      return found;
+    },
     staleTime: SESSION_FRESH_MS,
   });
   useEffect(() => {
