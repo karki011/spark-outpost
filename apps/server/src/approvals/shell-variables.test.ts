@@ -170,12 +170,22 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
   });
 
   it.each([
+    'export L=`mktemp /tmp/a.XXXX`; tee "$L"',
+    'export L=$(mktemp "$TMPDIR/a.XXXX"); tee "$L"',
+    'export L="$(mktemp /tmp/a.XXXX)"; tee "$L"',
+  ])('follows an exported mktemp variable in %s', (command) => {
+    expect(resolveVariables(command)).not.toContain('tee "$L"');
+  });
+
+  it.each([
     ['A=TMP; B=DIR=/x; export "$A$B"; L=$(mktemp); tee "$L"', 'tee "$L"'],
     ['N=D; D=$(mktemp -d); printf -v "$N" /Users/me/notes; rm -rf "$D"', 'rm -rf "$D"'],
     ['N=D; D=$(mktemp -d); read "$N" <<< /Users/me/notes; rm -rf "$D"', 'rm -rf "$D"'],
     ['N=D; D=$(mktemp -d); declare "$N=/Users/me/notes"; rm -rf "$D"', 'rm -rf "$D"'],
     ['N=D; D=$(mktemp -d); unset `echo D`; rm -rf "$D"', 'rm -rf "$D"'],
     ['N=D; D=$(mktemp -d); export "$N=/Users/me/notes"; rm -rf "$D"', 'rm -rf "$D"'],
+    ['N=D; D=$(mktemp -d)\nprintf -v \\\n"$N" /Users/me/notes\nrm -rf "$D"', 'rm -rf "$D"'],
+    ['N=D; D=$(mktemp -d); export "$N"=$(echo /Users/me/notes); rm -rf "$D"', 'rm -rf "$D"'],
   ])('keeps the mktemp variable unknown in %s', (command, kept) => {
     expect(resolveVariables(command)).toContain(kept);
   });

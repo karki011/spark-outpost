@@ -36,7 +36,8 @@ const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mk
 const ENVIRONMENT_READ = /\$(?:TMPDIR|PATH)\b|\$\{(?:TMPDIR|PATH)\}|\$\{TMPDIR:-\/tmp\}/g;
 const ENVIRONMENT_NAMED = /\b(?:TMPDIR|PATH)\b/;
 const QUOTING = /["'\\]/g;
-const SUBSTITUTED_VALUE = /\b[A-Za-z_]\w*="?(?:\$\(|`)/g;
+const SUBSTITUTED_VALUE = /\b[A-Za-z_]\w*="?(?:\$\([^()`]*\)|`[^`]*`)"?/g;
+const LINE_CONTINUATION = /\\\n/g;
 const SETS_EXPANDED_NAME =
   /\b(?:read|declare|local|typeset|readonly|mapfile|readarray|getopts|unset|let|export|printf\s+-v)\b[^;\n&|]*[$`]/;
 const MKTEMP_ENVIRONMENT = /^["']?(?:TMPDIR|PATH)(?:\+?=|["']?$)/;
@@ -100,7 +101,8 @@ function mktempFollowed(statements: readonly ShellStatement[], command: string):
   if (!command.includes('mktemp') || MKTEMP_REDEFINED.test(command)) return false;
   const plain = command.replace(ENVIRONMENT_READ, '').replace(QUOTING, '');
   if (ENVIRONMENT_NAMED.test(plain)) return false;
-  if (SETS_EXPANDED_NAME.test(command.replace(SUBSTITUTED_VALUE, ''))) return false;
+  const joined = command.replace(LINE_CONTINUATION, '').replace(SUBSTITUTED_VALUE, '');
+  if (SETS_EXPANDED_NAME.test(joined)) return false;
   return !statements.some((statement) =>
     statement.words.some((word) => MKTEMP_ENVIRONMENT.test(word.raw)),
   );
