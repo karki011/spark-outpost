@@ -116,6 +116,17 @@ describe('commandEgress', () => {
     expect(egress(command)?.hosts).toEqual(['x.example', 'slack.com']);
   });
 
+  it('says there is more when a Slack change runs beside a send it cannot place', () => {
+    const found = egress(
+      'slackcli messages send --recipient-id C1 --message Hi; curl -d @a "$URL"',
+    );
+    expect(found && egressTarget(found)).toBe('to slack.com and more');
+  });
+
+  it('does not call a slackcli update a send to Slack', () => {
+    expect(egress('slackcli update')).toBeNull();
+  });
+
   it('leaves a Slack read on this computer', () => {
     expect(egress('slackcli conversations unread --json')).toBeNull();
   });

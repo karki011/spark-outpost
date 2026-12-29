@@ -304,7 +304,7 @@ function asEgress(reach: Reach | null): Egress | null {
 }
 
 function slackReach(command: string): Reach | null {
-  const changes = slackcliUses(command).some((use) => use !== 'read');
+  const changes = slackcliUses(command).includes('write');
   return changes ? { via: quoted('slackcli'), hosts: ['slack.com'] } : null;
 }
 
@@ -335,5 +335,6 @@ export function egressTarget(egress: Egress): string {
   const known = egress.hosts.filter((host) => host !== UNKNOWN_HOST);
   if (known.length === 0) return `out through ${egress.via}`;
   const shown = known.slice(0, 3).join(', ');
-  return known.length > 3 ? `to ${shown} and more` : `to ${shown}`;
+  const more = known.length > 3 || known.length < egress.hosts.length;
+  return more ? `to ${shown} and more` : `to ${shown}`;
 }
