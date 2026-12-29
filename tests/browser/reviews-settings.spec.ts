@@ -136,6 +136,22 @@ test('Settings has no GitHub section and its search no longer lists the review r
   }
 });
 
+test('the gear reopens GitHub settings on Incoming reviews', async ({ page }) => {
+  await stubReviewsPage(page);
+  const main = await openReviews(page);
+  const gear = main.getByRole('button', { name: 'GitHub settings' });
+  await gear.click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await panel.getByRole('tab', { name: 'Your pull requests' }).click();
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toHaveCount(0);
+  await gear.click();
+  await expect(panel.getByRole('tab', { name: 'Incoming reviews' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
 test('Your pull requests in the panel holds the automation mode and saves it', async ({ page }) => {
   await stubReviewsPage(page);
   const main = await openReviews(page);

@@ -29,12 +29,12 @@ export function useGithubPageOpener(open: () => void): void {
 }
 
 export function useGithubSettingsPanel() {
-  const [open, setOpen] = useState(() => waiting !== null);
+  const [open, setShown] = useState(() => waiting !== null);
   const [tab, setTab] = useState<GithubSettingsTab>(() => waiting ?? 'incoming');
   const show = useCallback(() => {
     if (!waiting) return;
     setTab(waiting);
-    setOpen(true);
+    setShown(true);
     waiting = null;
   }, []);
   useEffect(() => {
@@ -44,5 +44,9 @@ export function useGithubSettingsPanel() {
       panelOpeners.delete(show);
     };
   }, [show]);
+  const setOpen = useCallback((next: boolean) => {
+    if (next) setTab('incoming');
+    setShown(next);
+  }, []);
   return { open, setOpen, tab, setTab };
 }

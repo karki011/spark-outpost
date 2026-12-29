@@ -76,6 +76,7 @@ import {
   Today,
 } from './lazy-views.tsx';
 import { JoinShortcut } from '../calendar/JoinShortcut.tsx';
+import { useGithubInboxForSearch } from '../reviews/use-github-inbox.ts';
 import type { AppView } from './Destinations.tsx';
 import { Navigation, ViewToolbar } from './Navigation.tsx';
 import { readSavedView, saveView, useShownView } from './saved-view.ts';
@@ -151,6 +152,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   const ticketsWaiting = attentionCount(inbox.data);
   const ticketNotices = unseenNotices(inbox.data?.tickets ?? []);
   const { remote } = useRemoteClient();
+  useGithubInboxForSearch();
   const view = useShownView(storedView, remote);
   const chatsShown = view === 'chats' || view === 'threads';
   const layout = useSidebarLayoutState(waiting > 0, view === 'browser', chatsShown);

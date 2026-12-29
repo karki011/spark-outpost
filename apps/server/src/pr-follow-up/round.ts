@@ -56,7 +56,7 @@ const SYNC_LINES = {
 };
 
 const ASKS_ELSEWHERE_LINE =
-  'This pull request’s branch is not the one in this chat’s worktree, and Ask before pushing and replying only works there. Turn that setting off in the GitHub page’s settings, or handle the feedback in the chat.';
+  'This pull request’s branch is not the one in this chat’s worktree, and Ask before pushing and replying only works there. Turn that setting off in GitHub settings, or handle the feedback in the chat.';
 
 function needsYou(watch: Watch, doing: string): Watch {
   return { ...watch, phase: 'needs_you', doing, roundRunId: null, approvalId: null };

@@ -119,9 +119,7 @@ describe('why a reply was refused', () => {
   });
 
   it('names the setting only when it is off or asks first', () => {
-    expect(replyScopeNote({ ...OWN, followUp: 'off' })).toContain(
-      'is off in the GitHub page’s settings',
-    );
+    expect(replyScopeNote({ ...OWN, followUp: 'off' })).toContain('is off in GitHub settings');
     expect(replyScopeNote({ ...OWN, followUp: 'ask' })).toContain('asks before pushing');
     expect(replyScopeNote({ host: 'github.com', slug: 'acme/app', branch: BRANCH, pull: 1 })).toBe(
       null,

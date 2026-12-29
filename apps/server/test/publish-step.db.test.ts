@@ -300,7 +300,7 @@ describe('the publish step after the agent’s reply', { timeout: 120_000 }, () 
     await updateProfile(t.db, t.workspaceId, { prFollowUp: false });
     const off = await followUpRound(chat, '#build #reply');
     const FOLLOW_UP_OFF =
-      'Follow up on pull requests is off in the GitHub page’s settings, so the agent does not reply on pull requests.';
+      'Follow up on pull requests is off in GitHub settings, so the agent does not reply on pull requests.';
     expect(await replyCards(off)).toEqual([
       {
         status: 'denied',
