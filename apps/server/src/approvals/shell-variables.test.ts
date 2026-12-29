@@ -186,6 +186,19 @@ describe.skipIf(process.platform === 'win32')('resolveVariables with mktemp', ()
     ['N=D; D=$(mktemp -d); export "$N=/Users/me/notes"; rm -rf "$D"', 'rm -rf "$D"'],
     ['N=D; D=$(mktemp -d)\nprintf -v \\\n"$N" /Users/me/notes\nrm -rf "$D"', 'rm -rf "$D"'],
     ['N=D; D=$(mktemp -d); export "$N"=$(echo /Users/me/notes); rm -rf "$D"', 'rm -rf "$D"'],
+    [
+      'N=D; D=$(mktemp -d); echo \'X=`\'; export "$N"=/Users/me/notes; echo \'`\'; rm -rf "$D"',
+      'rm -rf "$D"',
+    ],
+    [
+      'N=D; D=$(mktemp -d); export \'X=$(mktemp\' "$N"=/Users/me/notes \')\'; rm -rf "$D"',
+      'rm -rf "$D"',
+    ],
+    [
+      'N=D; D=$(mktemp -d); echo \'X=$(mktemp\'; export "$N"=/Users/me/notes; echo \')\'; rm -rf "$D"',
+      'rm -rf "$D"',
+    ],
+    ['D=$(mktemp -d); export LOG="$HOME/log"; rm -rf "$D"', 'rm -rf "$D"'],
   ])('keeps the mktemp variable unknown in %s', (command, kept) => {
     expect(resolveVariables(command)).toContain(kept);
   });

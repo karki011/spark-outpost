@@ -36,7 +36,8 @@ const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mk
 const ENVIRONMENT_READ = /\$(?:TMPDIR|PATH)\b|\$\{(?:TMPDIR|PATH)\}|\$\{TMPDIR:-\/tmp\}/g;
 const ENVIRONMENT_NAMED = /\b(?:TMPDIR|PATH)\b/;
 const QUOTING = /["'\\]/g;
-const SUBSTITUTED_VALUE = /\b[A-Za-z_]\w*="?(?:\$\([^()`]*\)|`[^`]*`)"?/g;
+const SUBSTITUTED_VALUE =
+  /\b[A-Za-z_]\w*="?(?:\$\(\s*mktemp\b[^()`';\n&|]*\)|`\s*mktemp\b[^()`';\n&|]*`)"?/g;
 const LINE_CONTINUATION = /\\\n/g;
 const SETS_EXPANDED_NAME =
   /\b(?:read|declare|local|typeset|readonly|mapfile|readarray|getopts|unset|let|export|printf\s+-v)\b[^;\n&|]*[$`]/;
