@@ -35,7 +35,7 @@ The agent's mode is the provider's own setting, under its names. To change them,
 | A mode Spark doesn't recognise                                                 | The agent decides when to ask.                                                                              |
 | Every mode                                                                     | Enforces the [protected paths](protected-paths.md).                                                         |
 
-Spark checks the mode at each call: a switch mid-turn or after a plan approval counts at once, and a waiting read card closes when the new mode reads without asking.
+Ordinary file reads and searches skip cards even outside the camp. Protected paths and pull request review limits still apply. Mode changes take effect immediately, including on pending reads.
 
 ## Agent tools
 

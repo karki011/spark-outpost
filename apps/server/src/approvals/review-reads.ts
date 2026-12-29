@@ -5,6 +5,8 @@ import { grepRecurses, grepTargets } from './read-operands.ts';
 import { commandCwd, partPlace } from './request-place.ts';
 import type { ShellCommand, ShellScript, ShellWord } from './shell-parse.ts';
 import type { RedirectKind } from './shell-parts.ts';
+import { routineRead } from './routine-reads.ts';
+import { ALLOWED_REASONS } from '@spark-outpost/contracts';
 import { onlyReads, type ShellView } from './shell-view.ts';
 
 export const REVIEW_ONLY_READS = 'A pull request review only reads';
@@ -139,13 +141,19 @@ export function reviewReadRefusal(
   return parsedReason(request, view, script);
 }
 
-export function readsAtOnce(
+export function readReason(
   request: ApprovalRequest,
   view: ShellView | null,
   options: DecideOptions,
-): boolean {
-  if (onlyReads(request, view)) return true;
-  if (options.readsOnly !== true) return false;
-  if (request.kind !== 'execute' && !readTool(request)) return false;
-  return reviewReadRefusal(request, view, options.shell ?? null) === null;
+): string | null {
+  if (onlyReads(request, view)) return ALLOWED_REASONS.safeRead;
+  if (options.readsOnly !== true) {
+    return routineRead(request, view, options, readTool(request))
+      ? ALLOWED_REASONS.routineRead
+      : null;
+  }
+  if (request.kind !== 'execute' && !readTool(request)) return null;
+  return reviewReadRefusal(request, view, options.shell ?? null) === null
+    ? ALLOWED_REASONS.safeRead
+    : null;
 }

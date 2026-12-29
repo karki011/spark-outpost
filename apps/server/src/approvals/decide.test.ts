@@ -371,10 +371,10 @@ describe('decide() for read-only commands', () => {
     });
   });
 
-  it.each(LEVELS)('asks for outside reads in %s', (level) => {
-    const options = { files: noFiles };
+  it.each(LEVELS)('allows ordinary outside reads but asks about recursive grep in %s', (level) => {
+    const options = { files: { ...noFiles, resolved: (target: string) => target } };
     if (level !== 'full_access') {
-      expect(decide(level, run('cat /etc/hosts'), NO_RUN_RULES, [], options).verdict).toBe('ask');
+      expect(decide(level, run('cat /etc/hosts'), NO_RUN_RULES, [], options).verdict).toBe('allow');
       expect(decide(level, run('grep -rn KEY .'), NO_RUN_RULES, [], options).verdict).toBe('ask');
     }
   });

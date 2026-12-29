@@ -18,6 +18,10 @@ function answering(
   };
   return {
     glob: (pattern, cwd) => lookup(`glob\0${cwd}\0${pattern}`, () => source.glob(pattern, cwd)),
+    resolved: (target) => {
+      const resolve = source.resolved;
+      return resolve ? lookup('resolved\0' + target, () => resolve(target)) : null;
+    },
     walk: (target) => lookup(`walk\0${target}`, () => source.walk(target)),
     script: (target) => lookup(`script\0${target}`, () => source.script(target)),
     hidden: (target, below) => {
