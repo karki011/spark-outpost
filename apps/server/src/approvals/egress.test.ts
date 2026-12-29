@@ -123,9 +123,19 @@ describe('commandEgress', () => {
     expect(found && egressTarget(found)).toBe('to slack.com and more');
   });
 
-  it('does not call a slackcli update a send to Slack', () => {
-    expect(egress('slackcli update')).toBeNull();
-  });
+  it.each(['slackcli update', 'slackcli auth logout', 'echo logout | xargs slackcli auth'])(
+    'does not call slackcli setup a send to Slack: %s',
+    (command) => {
+      expect(egress(command)).toBeNull();
+    },
+  );
+
+  it.each(['echo messages send | xargs slackcli', 'slackcli $CMD --message Hi'])(
+    'counts a slackcli call it cannot read as a send: %s',
+    (command) => {
+      expect(egress(command)?.hosts).toEqual(['slack.com']);
+    },
+  );
 
   it('leaves a Slack read on this computer', () => {
     expect(egress('slackcli conversations unread --json')).toBeNull();

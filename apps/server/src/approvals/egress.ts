@@ -10,7 +10,7 @@ import { readArgs } from './read-args.ts';
 import { usesNetwork } from './script-network.ts';
 import { peelSubstitutions } from './substitutions.ts';
 import { isPython, scriptRun } from './script-runs.ts';
-import { slackcliUses } from './slackcli-commands.ts';
+import { slackcliCommands, slackcliUse } from './slackcli-commands.ts';
 import {
   UNKNOWN_HOST,
   bareHost,
@@ -303,9 +303,17 @@ function asEgress(reach: Reach | null): Egress | null {
   return { via: reach.via, hosts: remoteHosts(reach.hosts ?? []) };
 }
 
+const SLACKCLI_SETUP = new Set(['auth', 'update']);
+
+function sendsToSlack(program: readonly string[]): boolean {
+  const use = slackcliUse(program);
+  if (use !== 'sign_in') return use === 'write';
+  return !program.slice(1).some((word) => SLACKCLI_SETUP.has(word.toLowerCase()));
+}
+
 function slackReach(command: string): Reach | null {
-  const changes = slackcliUses(command).includes('write');
-  return changes ? { via: quoted('slackcli'), hosts: ['slack.com'] } : null;
+  const sends = slackcliCommands(command).some(sendsToSlack);
+  return sends ? { via: quoted('slackcli'), hosts: ['slack.com'] } : null;
 }
 
 export function commandEgress(command: string, place: EgressPlace): Egress | null {
