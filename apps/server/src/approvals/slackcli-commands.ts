@@ -50,7 +50,7 @@ export function slackcliUse(program: readonly string[]): SlackcliUse {
     return group === '' || SIGN_IN_GROUPS.has(group) ? 'sign_in' : 'write';
   }
   if (group === '') return rest.length === 0 || onlyAsksForHelp(rest) ? 'read' : 'write';
-  const reads = READS[group];
+  const reads = Object.hasOwn(READS, group) ? READS[group] : undefined;
   if (reads?.has(`${verb} ${third}`) || reads?.has(verb)) return 'read';
   if (verb === '' && onlyAsksForHelp(rest)) return 'read';
   return SIGN_IN_GROUPS.has(group) ? 'sign_in' : 'write';

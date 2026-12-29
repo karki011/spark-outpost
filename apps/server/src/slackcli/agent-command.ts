@@ -20,9 +20,11 @@ const [file, dir, user, managed, anchor, ...args] = process.argv.slice(2) as [
 async function refreshAllowed() {
   const { register } = createRequire(anchor)('tsx/esm/api') as typeof Loader;
   register();
-  const { floorRulesNow } = await import('../spark-rules/rules-store.ts');
-  const { floorEffect } = await import('../spark-rules/resolve.ts');
-  return floorEffect(await floorRulesNow({ user, managed }), 'Slackcli(auth)') === 'allow';
+  const { loadSparkRules } = await import('../spark-rules/rules-store.ts');
+  const { floorRuling } = await import('../spark-rules/resolve.ts');
+  const { rules, problems } = await loadSparkRules({ user, managed });
+  const rule = floorRuling(rules, 'Slackcli(auth)');
+  return problems.length === 0 && (!rule || rule.effect === 'allow');
 }
 
 function dispatch(command: string[]) {
@@ -36,7 +38,7 @@ function dispatch(command: string[]) {
 function refused(stderr: Buffer) {
   const last = stderr.toString().trimEnd().split('\n').at(-1);
   try {
-    return last && JSON.parse(last)?.error?.code === 'auth_failed';
+    return last && ['auth_failed', 'invalid_auth'].includes(JSON.parse(last)?.error?.code);
   } catch {
     return false;
   }
@@ -107,12 +109,19 @@ async function main() {
   const { prepareSession, refreshOnce, receipt, sharedRefresh } = await import('./recovery.ts');
   const { runSlackcli } = await import('./account.ts');
   const revision = attempt ? attempt.revision : await workspaceRevision();
+  let reason = 'Slack identity could not be verified.';
   const ready = await prepareSession(
     file,
     args,
     runSlackcli,
     async (profile, workspace, account) => {
-      if (!(await refreshAllowed().catch(() => false))) throw new Error('Sign-in required');
+      if (!(await refreshAllowed().catch(() => false))) {
+        reason =
+          'Slack session expired. Automatic refresh requires Slackcli(auth) to be allowed or unset. Check Spark rules in Settings → Privacy & security.';
+        throw new Error(reason);
+      }
+      reason =
+        'Slack session expired. Spark could not verify the same workspace and account after refresh.';
       await refreshOnce(
         dir,
         async () => {
@@ -140,9 +149,7 @@ async function main() {
   ).catch(() => null);
   if (!ready) {
     if (attempt) process.stderr.write(attempt.diagnostic);
-    console.error(
-      'Slack identity could not be verified. Check your connection or sign in again in Settings → Integrations → Connectors → Slack.',
-    );
+    console.error(`${reason} Sign in again in Settings → Integrations → Connectors → Slack.`);
     return 1;
   }
   return dispatch(ready);

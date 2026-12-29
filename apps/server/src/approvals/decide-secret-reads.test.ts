@@ -159,24 +159,26 @@ describe('everything but a plain read of a secret file still asks', () => {
     expect(decide(posture, read, NO_RUN_RULES, [])).toMatchObject(SECRET_ASK);
   });
 
-  it('lets a read tool outside the project follow the mode, attached or not', () => {
+  it('allows an ordinary read outside the project, attached or not', () => {
     const attached = '/tmp/spark-attach-abc/report.xlsx';
     const withFile = (target: string) => ({ ...tool('read', target), attachedFiles: [attached] });
     expect(decide('full_access', withFile(attached), NO_RUN_RULES, []).verdict).toBe('allow');
-    expect(decide('asks', withFile(attached), NO_RUN_RULES, [])).toMatchObject(MODE_ASK);
+    expect(decide('asks', withFile(attached), NO_RUN_RULES, [])).toMatchObject({
+      verdict: 'allow',
+    });
     const other = withFile('/tmp/spark-attach-abc/other.txt');
     expect(decide('full_access', other, NO_RUN_RULES, []).verdict).toBe('allow');
-    expect(decide('asks', other, NO_RUN_RULES, [])).toMatchObject(MODE_ASK);
+    expect(decide('asks', other, NO_RUN_RULES, [])).toMatchObject({ verdict: 'allow' });
     const edit = tool('edit', attached);
     expect(decide('asks', { ...edit, attachedFiles: [attached] }, NO_RUN_RULES, [])).toEqual(
       decide('asks', edit, NO_RUN_RULES, []),
     );
   });
 
-  it('lets a read tool reach a file in the home folder as the mode allows', () => {
+  it('lets a read tool reach a file in the home folder without asking', () => {
     const read = tool('read', `${HOME}/notes/todo.md`);
     expect(decide('full_access', read, NO_RUN_RULES, []).verdict).toBe('allow');
-    expect(decide('asks', read, NO_RUN_RULES, [])).toMatchObject(MODE_ASK);
+    expect(decide('asks', read, NO_RUN_RULES, [])).toMatchObject({ verdict: 'allow' });
   });
 });
 

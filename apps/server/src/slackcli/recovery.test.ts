@@ -95,7 +95,7 @@ it('shares a browser refresh between concurrent workers and backs off', async ()
 });
 
 it.skipIf(process.platform === 'win32')(
-  'runs the approved command once even if Slack loses the send acknowledgement',
+  'runs the approved command once under default rules even if Slack loses the send acknowledgement',
   async () => {
     const dir = await mkdtemp(join(tmpdir(), "Spark's test "));
     try {
@@ -122,13 +122,19 @@ esac
         );
         await expect(
           promisify(execFile)(launcher, ['messages', 'send', '--message', '--help']),
-        ).rejects.toMatchObject({ code: 1, stderr: expect.stringContaining('Settings') });
+        ).rejects.toMatchObject({
+          code: 1,
+          stderr: expect.stringMatching(/expired.*Slackcli\(auth\).*Settings/),
+        });
         await expect(readFile(log)).rejects.toMatchObject({ code: 'ENOENT' });
       }
-      await writeFile(
-        rules.managed,
-        JSON.stringify({ permissions: { allow: ['Slackcli(auth)'] } }),
-      );
+      await writeFile(rules.managed, '{');
+      await expect(promisify(execFile)(launcher, send)).rejects.toMatchObject({
+        code: 1,
+        stderr: expect.stringContaining('Slackcli(auth)'),
+      });
+      await expect(readFile(log)).rejects.toMatchObject({ code: 'ENOENT' });
+      await rm(rules.managed);
       expect(slackcliUses(`"${launcher}" messages send --message hello`)).toEqual(['write']);
       expect(slackcliUses(`"${launcher}" auth login-auto`)).toEqual(['sign_in']);
       await expect(promisify(execFile)(launcher, send)).rejects.toMatchObject({ code: 7 });
@@ -177,10 +183,6 @@ it.skipIf(process.platform === 'win32')(
       const file = join(dir, 'cli');
       const rules = { user: join(dir, 'user'), managed: join(dir, 'managed') };
       await writeFile(
-        rules.managed,
-        JSON.stringify({ permissions: { allow: ['Slackcli(auth)'] } }),
-      );
-      await writeFile(
         file,
         `#!/bin/sh
 cd "$(dirname "$0")"
@@ -193,7 +195,7 @@ case "$1 $2" in
   "emoji get") if test -f concurrent; then echo recovered; else touch signed concurrent; echo '{"error":{"code":"auth_failed"}}' >&2; exit 5; fi ;;
   "users info") echo '{"error":{"code":"missing_scope"}}' >&2; exit 3 ;;
   "users list") echo partial; echo '{"error":{"code":"auth_failed"}}' >&2; exit 4 ;;
-  "emoji list") printf '%20000s\\n' warning >&2; echo '{"error":{"code":"auth_failed"}}' >&2; exit 5 ;;
+  "emoji list") printf '%20000s\\n' warning >&2; echo '{"error":{"code":"invalid_auth"}}' >&2; exit 5 ;;
 esac
 `,
         { mode: 0o700 },
