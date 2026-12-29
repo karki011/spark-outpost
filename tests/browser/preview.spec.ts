@@ -184,6 +184,11 @@ test('a long detected command stays inside the card and keeps its full text in t
   expect(await clipped(wide)).toBe(true);
   expect(await clipped(suggestions.getByRole('button', { name: /node server\.js/ }))).toBe(false);
   await expect(wide.locator('span')).toContainText('localhost:8083');
+  const edge = (await wide.boundingBox())!;
+  for (const part of [wide.locator('span'), wide.locator('small')]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(edge.x + edge.width + 0.5);
+  }
   await shoot(page, 'github-tidy-preview-suggestions.png');
   await wide.click();
   await expect(group.getByLabel('Dev server command')).toHaveValue(new RegExp('nvm use 22'));
