@@ -57,7 +57,7 @@ import { HOSTED_SPARK_ROWS, HostedSparkSection } from '../hosted-sparks/HostedSp
 import { NotificationsSection } from './NotificationsSection.tsx';
 import { privacyScreenRows, PrivacyScreenSection } from './PrivacyScreenSection.tsx';
 import { ProjectsSection } from './ProjectsSection.tsx';
-import { GithubSection, githubRows } from './GithubSection.tsx';
+import { GITHUB_ROWS, GithubSection } from './GithubSection.tsx';
 import { HealthSection } from './health/HealthSection.tsx';
 import { SPARK_RULES_ROWS } from './spark-rules/rule-rows.ts';
 import { SparkRulesSection } from './spark-rules/SparkRulesSection.tsx';
@@ -68,7 +68,7 @@ import { WIDE_WINDOW_LABEL } from './WideWindowSetting.tsx';
 import * as icons from './settings-icons.tsx';
 import { sectionAvailable, type SettingsPage, type SettingsSection } from './section-ids.ts';
 import { PreparedSetups } from '../setup-drafts/PreparedSetups.tsx';
-import { CONNECTOR_SETUPS, PROVIDER_SETUPS } from '../setup-drafts/setup-groups.ts';
+import { CONNECTOR_SETUPS, MCP_SETUPS, PROVIDER_SETUPS } from '../setup-drafts/setup-groups.ts';
 
 interface SectionBodyProps {
   setup: SetupState | undefined;
@@ -277,13 +277,12 @@ export const SETTINGS_SECTIONS = [
       {
         id: 'pulls',
         title: 'GitHub',
-        help: 'Choose who reviews incoming requests and how Spark follows up on your pull requests.',
+        help: 'Choose how Spark follows up on your pull requests.',
         remoteSwitch: 'settings',
-        rows: githubRows,
+        rows: () => GITHUB_ROWS,
         render: ({ setup }) => setup && <GithubSection profile={setup.profile} />,
       },
       {
-        disclosure: true,
         id: 'tools',
         title: 'Connectors',
         help: CONNECTORS_LEDE,
@@ -295,36 +294,44 @@ export const SETTINGS_SECTIONS = [
           </>
         ),
       },
-      {
-        disclosure: true,
-        id: 'mcp',
-        title: 'MCP servers',
-        remoteSwitch: 'connections',
-        render: ({ off }) => !off && <McpSection />,
-      },
-      {
-        disclosure: true,
-        id: 'hosted',
-        title: 'Hosted Spark',
-        help: 'A Spark your team runs on a server. Chats you run there work on a fresh clone of the repository and keep going when this Mac sleeps.',
-        rows: () => HOSTED_SPARK_ROWS,
-        render: () => <HostedSparkSection />,
-      },
-      {
-        disclosure: true,
-        id: 'browser',
-        title: 'Browser pane',
-        rows: () => [
-          LINKS_IN_LABEL,
-          SIGNED_IN_SITES_LABEL,
-          SIGN_OUT_ALL_LABEL,
-          SEARCH_ENGINE_LABEL,
-          ARCHIVE_LABEL,
-          CLEAR_HISTORY_LABEL,
-        ],
-        render: () => <BrowserSection />,
-      },
     ],
+  },
+  {
+    id: 'mcp',
+    label: 'MCP servers',
+    help: 'Tool servers your agents can use in chats.',
+    icon: icons.MCP_ICON,
+    remoteSwitch: 'connections',
+    render: ({ off }) =>
+      !off && (
+        <>
+          <PreparedSetups targets={MCP_SETUPS} />
+          <McpSection />
+        </>
+      ),
+  },
+  {
+    id: 'hosted',
+    label: 'Hosted Spark',
+    help: 'A Spark your team runs on a server. Chats you run there work on a fresh clone of the repository and keep going when this Mac sleeps.',
+    icon: icons.HOSTED_ICON,
+    rows: () => HOSTED_SPARK_ROWS,
+    render: () => <HostedSparkSection />,
+  },
+  {
+    id: 'browser',
+    label: 'Browser pane',
+    help: 'How links open, which sites stay signed in, the search engine and history.',
+    icon: icons.BROWSER_ICON,
+    rows: () => [
+      LINKS_IN_LABEL,
+      SIGNED_IN_SITES_LABEL,
+      SIGN_OUT_ALL_LABEL,
+      SEARCH_ENGINE_LABEL,
+      ARCHIVE_LABEL,
+      CLEAR_HISTORY_LABEL,
+    ],
+    render: () => <BrowserSection />,
   },
   {
     id: 'privacy',

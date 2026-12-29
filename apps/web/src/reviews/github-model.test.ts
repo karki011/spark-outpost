@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GithubInbox, GithubInboxItem } from '@spark-outpost/contracts';
 import { inboxItem as item } from './inbox-item-fixture.ts';
-import { ageLabel, hasUpdates, markSeen, sizeLine } from './github-model.ts';
+import { ageLabel, markSeen, sizeLine } from './github-model.ts';
 
 const NOW = Date.parse('2026-11-16T12:00:00Z');
 
@@ -28,13 +28,6 @@ describe('seen', () => {
     });
     expect(markSeen(before, 'a', 'other')!.items[0]!.unseen).toBe(true);
     expect(markSeen(undefined, 'a', 'abc')).toBeUndefined();
-  });
-
-  it('shows the rail dot only when connected with something fresh', () => {
-    expect(hasUpdates(inbox([item({ updatedSinceSeen: true })]))).toBe(true);
-    expect(hasUpdates(inbox([item()]))).toBe(false);
-    expect(hasUpdates(inbox([item({ unseen: true })], false))).toBe(false);
-    expect(hasUpdates(undefined)).toBe(false);
   });
 });
 

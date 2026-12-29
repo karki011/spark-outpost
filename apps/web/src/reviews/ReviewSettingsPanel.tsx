@@ -1,21 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { PullRequestSettings } from '../settings/PullRequestSettings.tsx';
-import { requestSettings } from '../settings/settings-request.ts';
+import { PullRequestMode } from '../settings/PullRequestMode.tsx';
 import { openSparksPage } from '../sparks-page/sparks-route.ts';
 import { GearIcon, XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { PageTabs } from '../ui/PageTabs.tsx';
+import type { GithubSettingsTab } from './github-settings-request.ts';
 import { ReviewSettings } from './ReviewSettings.tsx';
 
 export const SETTINGS_PANEL_ID = 'rv-settings-panel';
 
-const tabs = [
+const tabs: readonly { id: GithubSettingsTab; label: string }[] = [
   { id: 'incoming', label: 'Incoming reviews' },
   { id: 'own', label: 'Your pull requests' },
 ];
+
+interface ReviewSettingsPanelProps {
+  tab: GithubSettingsTab;
+  onTab: (tab: GithubSettingsTab) => void;
+  onClose: () => void;
+}
 
 function OwnPullSettings() {
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get, staleTime: 60_000 });
@@ -26,11 +33,15 @@ function OwnPullSettings() {
       </QueryWait>
     );
   }
-  return <PullRequestSettings profile={setup.data.profile} />;
+  return (
+    <>
+      <PullRequestMode profile={setup.data.profile} />
+      <PullRequestSettings profile={setup.data.profile} />
+    </>
+  );
 }
 
-export function ReviewSettingsPanel({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState('incoming');
+export function ReviewSettingsPanel({ tab, onTab, onClose }: ReviewSettingsPanelProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     titleRef.current?.focus();
@@ -40,24 +51,24 @@ export function ReviewSettingsPanel({ onClose }: { onClose: () => void }) {
       <header className="rv-insp-head">
         <GearIcon />
         <h2 id="rv-settings-title" ref={titleRef} tabIndex={-1}>
-          Review settings
+          GitHub settings
         </h2>
         <button
           type="button"
           className="icon-btn"
-          aria-label="Close review settings"
-          title="Close review settings · Esc"
+          aria-label="Close GitHub settings"
+          title="Close GitHub settings · Esc"
           onClick={onClose}
         >
           <XIcon />
         </button>
       </header>
       <PageTabs
-        ariaLabel="GitHub settings"
+        ariaLabel="GitHub settings sections"
         idBase={SETTINGS_PANEL_ID}
         options={tabs}
         value={tab}
-        onChange={setTab}
+        onChange={(id) => onTab(id === 'own' ? 'own' : 'incoming')}
       />
       {tabs.map(({ id }) => (
         <div
@@ -81,16 +92,6 @@ export function ReviewSettingsPanel({ onClose }: { onClose: () => void }) {
         </div>
       ))}
       <footer className="rv-insp-foot">
-        <button
-          type="button"
-          className="btn ghost sm"
-          onClick={() => {
-            onClose();
-            requestSettings('pulls');
-          }}
-        >
-          All GitHub settings…
-        </button>
         <button type="button" className="btn line sm" onClick={onClose}>
           Done
         </button>

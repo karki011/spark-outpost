@@ -21,10 +21,9 @@ import {
 } from './review-settings-model.ts';
 import { useReviewerGroups, useReviewSettings } from './use-review-settings.ts';
 
-export const REVIEW_AUTOMATICALLY = 'Review automatically';
-export const REVIEW_WITH = 'Review with';
-export const REPOSITORIES = 'Repositories';
-export const REVIEW_SETTING_ROWS = [REVIEW_AUTOMATICALLY, REVIEW_WITH, REPOSITORIES];
+const REVIEW_AUTOMATICALLY = 'Review automatically';
+const REVIEW_WITH = 'Review with';
+const REPOSITORIES = 'Repositories';
 
 interface ReviewSettingsProps {
   onOpenSparks?: (() => void) | undefined;

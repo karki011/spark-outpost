@@ -159,7 +159,7 @@ test('Settings clears history by range and profile', async ({ page }) => {
   await openWithPages(page);
   await openIntegration(page, 'Browser pane');
   const history = page
-    .getByRole('dialog', { name: 'Integrations' })
+    .getByRole('dialog', { name: 'Browser pane' })
     .getByRole('group', { name: 'Clear browser history' });
   await history.getByRole('button', { name: 'Profile' }).click();
   await page.getByRole('menuitemradio', { name: 'Work', exact: true }).click();
@@ -198,7 +198,7 @@ test('a typed search goes to DuckDuckGo only from its row, and Settings changes 
 
   await openIntegration(page, 'Browser pane');
   const engine = page
-    .getByRole('dialog', { name: 'Integrations' })
+    .getByRole('dialog', { name: 'Browser pane' })
     .getByRole('group', { name: 'Search engine' });
   await engine.getByRole('button', { name: 'Search engine' }).click();
   await page.getByRole('menuitemradio', { name: 'Google' }).click();

@@ -59,7 +59,7 @@ summary: What agents can look up about Spark, the confirm card they show before 
 
 [Messages](chat-messages.md) (`spark_send_to_chat`) and [splits](split-into-threads.md) (`spark_threads`) are never your message. A thread's task turn states its [report](thread-reports.md) with `spark_thread_result`. `spark_stop_chat` also [settles](threads.md#settle-a-thread) the chat's finished thread.
 
-MCP server cards show the command; fill values in **Settings → Integrations → MCP servers**.
+MCP server cards show the command; fill values in **Settings → MCP servers**.
 
 ## Ask Spark tools
 

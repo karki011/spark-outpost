@@ -78,7 +78,7 @@ function Suggestions({
           key={`${suggestion.source}:${suggestion.label}`}
           type="button"
           className="btn line sm pv-suggestion"
-          title={suggestion.label}
+          title={`${suggestion.config.command}\n${suggestion.config.url} · ${suggestion.label}`}
           onClick={() => onUse(suggestion.config)}
         >
           <code>{suggestion.config.command}</code>

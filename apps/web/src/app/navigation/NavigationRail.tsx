@@ -55,7 +55,7 @@ function RailButton({
 }
 
 function Badge({ id }: { id: AppView }) {
-  const { ticketsWaiting: w, ticketNotices: n, githubUpdates, waiting } = useNavigation();
+  const { ticketsWaiting: w, ticketNotices: n, waiting } = useNavigation();
   if (id === 'tickets' && (w || n))
     return (
       <small className="rail-count">
@@ -74,7 +74,6 @@ function Badge({ id }: { id: AppView }) {
         )}
       </small>
     );
-  if (id === 'github' && githubUpdates) return <small className="rail-count">New</small>;
   if (id === 'chats' && waiting > 0)
     return (
       <small className="rail-count">

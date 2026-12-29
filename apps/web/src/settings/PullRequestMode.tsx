@@ -1,9 +1,10 @@
+import './pull-request-mode.css';
 import { useRef } from 'react';
 import { useSettingFocus } from './setting-focus.ts';
 import type { Profile } from '@spark-outpost/contracts';
 import { useProfileSetting } from './use-profile-setting.ts';
 
-export const AUTOMATION_LABEL = 'Pull request automation';
+export const PULL_REQUEST_AUTOMATION = 'Pull request automation';
 
 const modes = [
   ['Manual', 'Track activity without making changes.'],
@@ -14,7 +15,7 @@ type Mode = (typeof modes)[number][0];
 
 export function PullRequestMode({ profile }: { profile: Profile }) {
   const ref = useRef<HTMLFieldSetElement>(null);
-  useSettingFocus(AUTOMATION_LABEL, ref, ref);
+  useSettingFocus(PULL_REQUEST_AUTOMATION, ref, ref);
   const current: Mode = !profile.prFollowUp
     ? 'Manual'
     : profile.prFollowUpAsk
@@ -27,7 +28,7 @@ export function PullRequestMode({ profile }: { profile: Profile }) {
   );
   return (
     <fieldset ref={ref} className="pr-modes">
-      <legend>{AUTOMATION_LABEL}</legend>
+      <legend>{PULL_REQUEST_AUTOMATION}</legend>
       <div>
         {modes.map(([name, description]) => (
           <button

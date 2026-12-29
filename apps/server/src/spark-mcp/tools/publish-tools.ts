@@ -179,7 +179,7 @@ export const pullRequestTool = sparkTool({
     draft: z
       .boolean()
       .optional()
-      .describe('Defaults to Settings → Integrations → GitHub → Open pull requests as.'),
+      .describe('Defaults to Open pull requests as, in the GitHub page’s settings.'),
   },
   run: (args, context) => pullRequest(context, args),
 });

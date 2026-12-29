@@ -1,5 +1,6 @@
 import { desktopBrowser, desktopMacControl, sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { desktopSpeech } from '../voice/speech-bridge.ts';
+import { rememberedRemoteClient } from '../app/connection/remote-hint.ts';
 
 export const SETTINGS_PAGE_IDS = [
   'spark',
@@ -8,6 +9,9 @@ export const SETTINGS_PAGE_IDS = [
   'ai',
   'projects',
   'integrations',
+  'mcp',
+  'hosted',
+  'browser',
   'privacy',
   'about',
 ] as const;
@@ -22,12 +26,9 @@ export const SETTINGS_PART_PAGES = {
   usage: 'ai',
   pulls: 'integrations',
   tools: 'integrations',
-  browser: 'integrations',
-  hosted: 'integrations',
   lock: 'privacy',
   rules: 'privacy',
   models: 'ai',
-  mcp: 'integrations',
   updates: 'about',
   health: 'about',
   help: 'about',
@@ -56,6 +57,7 @@ export function partOf(section: SettingsSection): SettingsPart | null {
 }
 
 const AVAILABLE: Partial<Record<SettingsSection, () => boolean>> = {
+  pulls: rememberedRemoteClient,
   voice: () => desktopSpeech() !== null,
   mac: () => desktopMacControl() !== null,
   browser: () => desktopBrowser() !== null,

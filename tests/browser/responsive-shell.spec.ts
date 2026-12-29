@@ -40,6 +40,8 @@ const SECTIONS = [
   'AI providers',
   'Camps',
   'Integrations',
+  'MCP servers',
+  'Hosted Spark',
   'Privacy & security',
   'About',
 ];

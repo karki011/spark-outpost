@@ -4,9 +4,13 @@ import {
   SETTINGS_PART_PAGES,
   pageOf,
   partOf,
+  sectionAvailable,
   type SettingsPart,
 } from './section-ids.ts';
-import { SETTINGS_SECTIONS } from './settings-sections.tsx';
+import { SETTINGS_SECTIONS, partsOf } from './settings-sections.tsx';
+import { rememberRemoteClient } from '../app/connection/remote-hint.ts';
+
+const integrations = SETTINGS_SECTIONS.find((section) => section.id === 'integrations')!;
 
 describe('settings section ids', () => {
   it('lists every settings page in the order the dialog shows them', () => {
@@ -61,4 +65,14 @@ it('keeps all pre-redesign destinations and routes every nested section to its o
     }
   }
   for (const id of legacy) expect(routes.has(id), id).toBe(true);
+});
+
+it('offers the GitHub part only on a paired device, where there is no GitHub page', () => {
+  rememberRemoteClient(false);
+  expect(sectionAvailable('pulls')).toBe(false);
+  expect(partsOf(integrations).map((part) => part.id)).not.toContain('pulls');
+  rememberRemoteClient(true);
+  expect(sectionAvailable('pulls')).toBe(true);
+  expect(partsOf(integrations).map((part) => part.id)).toContain('pulls');
+  rememberRemoteClient(false);
 });

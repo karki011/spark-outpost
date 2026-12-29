@@ -52,6 +52,14 @@ export async function openIntegration(
   page: Page,
   section: 'Connectors' | 'Hosted Spark' | 'Browser pane',
 ) {
-  await openSettingsTab(page, 'Integrations');
-  await page.locator('.set-body summary').filter({ hasText: section }).click();
+  await openSettingsTab(page, section === 'Connectors' ? 'Integrations' : section);
+}
+
+export async function openPullRequestSettings(page: Page) {
+  await openDestination(page, 'GitHub');
+  const main = page.getByRole('main', { name: 'GitHub' });
+  await main.getByRole('button', { name: 'GitHub settings' }).click();
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
+  await panel.getByRole('tab', { name: 'Your pull requests' }).click();
+  return panel;
 }

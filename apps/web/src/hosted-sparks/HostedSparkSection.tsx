@@ -10,8 +10,7 @@ import { hostedSparkKeys, hostedSparksApi } from './hosted-sparks-api.ts';
 import { useHostedSparkOptions, useHostedSparks } from './use-hosted-sparks.ts';
 import './hosted-sparks.css';
 
-export const HOSTED_SPARK_LABEL = 'Hosted Spark';
-export const HOSTED_SPARK_ROWS = [HOSTED_SPARK_LABEL, 'Connect a hosted Spark'];
+export const HOSTED_SPARK_ROWS = ['Connect a hosted Spark'];
 
 const PRIVACY =
   'Signing in opens your default browser. Spark keeps the session in the keychain and never sees your password.';

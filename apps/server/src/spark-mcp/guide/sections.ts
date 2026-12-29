@@ -128,7 +128,7 @@ In my files, new chats edit the folder directly. Such a chat has no branch of it
     id: 'ship',
     title: 'Ship: commit, push, open a PR',
     keywords: ['ship', 'commit', 'push', 'draft pr', 'pull request', 'merge', 'ready for review'],
-    text: `Ship commits a chat's changes, pushes or opens a pull request. Settings → Integrations → GitHub → Open pull requests as picks Ready for review (default) or Draft; a pull request is a draft only when that setting says so or you ask for one. Nothing merges. It never pushes a branch carrying Spark's internal snapshot commits, only its own spark/<slug>-<id> branches or an adopted PR branch.
+    text: `Ship commits a chat's changes, pushes or opens a pull request. Open pull requests as, in the GitHub page’s settings (the gear), picks Ready for review (default) or Draft; a pull request is a draft only when that setting says so or you ask for one. Nothing merges. It never pushes a branch carrying Spark's internal snapshot commits, only its own spark/<slug>-<id> branches or an adopted PR branch.
 
 A turn that changed files ends in a "Changes kept" record (files, lines, branch, PR) that needs no answer; expanded, it offers "Bring changes into <your branch>". Ship is in the Work panel's Changes tab. At Full auto → PR when the turn changed files, or when you ask for a PR, Spark sends the agent one publish prompt after its reply: spark_push (with your shell logins, so hooks pass), then gh pr create or spark_pull_request. Spark runs no checks first; hooks and CI do. Spark checks GitHub and gives the link, or says no PR was opened. A push with no reason is refused, not asked about.`,
   },
@@ -137,7 +137,7 @@ A turn that changed files ends in a "Changes kept" record (files, lines, branch,
     title: 'PR follow-up: Spark handles checks and review feedback',
     keywords: ['follow up', 'review comments', 'failing checks', 'reply', 'copilot', 'coderabbit'],
     text: `Use spark_pr_follow_up_round with action schedule for a confirmed read-only PR check. Set schedule.until to passing, approved or both. Report once in chat, optionally Lookout. For completion including failures use checksFinish:true instead of until.
-Spark watches chat PRs until merged or closed. Jev triages failures, reviews and comments (rules without Jev). Spark acts on failing checks and comments from writers and bots listed in Settings → Integrations → GitHub. Others are shown only. Disagreements go to you. A separate agent fixes or pushes back, merges the base if behind or conflicting, pushes and replies. It may request review again. A round with no changes waits for feedback or a commit. Ask before pushing and replying restores confirmation. Never force-pushes, rebases, merges the PR, approves, resolves threads, dismisses reviews or adds reviewers. Tools include spark_pr_follow_up.`,
+Spark watches chat PRs until merged or closed. Jev triages failures, reviews and comments (rules without Jev). Spark acts on failing checks and comments from writers and bots listed in the GitHub page’s settings. Others are shown only. Disagreements go to you. A separate agent fixes or pushes back, merges the base if behind or conflicting, pushes and replies. It may request review again. A round with no changes waits for feedback or a commit. Ask before pushing and replying restores confirmation. Never force-pushes, rebases, merges the PR, approves, resolves threads, dismisses reviews or adds reviewers. Tools include spark_pr_follow_up.`,
   },
   {
     id: 'tickets',
@@ -169,7 +169,7 @@ The Map builds in the worker at low priority, pauses while an agent runs, and up
     id: 'mcp-servers',
     title: 'MCP servers: user-level and repo .mcp.json',
     keywords: ['mcp', 'mcp server', 'mcp.json', 'trust'],
-    text: `Agent sessions can use MCP servers from two sources: servers you add in Settings → Integrations → MCP servers (for all chats, a camp or one chat), and a linked repo's .mcp.json. Every MCP tool call still asks for approval unless the agent's mode lets everything through. Agents list them with spark_mcp_servers and propose changes with the spark_*_mcp_server tools, by name only; you fill values in Settings.
+    text: `Agent sessions can use MCP servers from two sources: servers you add in Settings → MCP servers (for all chats, a camp or one chat), and a linked repo's .mcp.json. Every MCP tool call still asks for approval unless the agent's mode lets everything through. Agents list them with spark_mcp_servers and propose changes with the spark_*_mcp_server tools, by name only; you fill values in Settings.
 
 A repo's .mcp.json, hooks, and allow rules only load after you trust that folder (a one-time "Trust this folder?" decision); trust is fingerprinted, so a changed hooks/MCP/allow-rules set asks again. Env and header secret values live in the OS keychain, never in the database, and are redacted in the audit log.`,
   },
@@ -215,7 +215,7 @@ Spend: spark_spend, spark_analytics, spark_models. 3+ calls: spark_execute. Agen
       'switch',
       'toggle',
     ],
-    text: `Settings → General has “What should Spark call you?”, personality, appearance and notifications including Morning brief, Status companion and Spark Island. Assistant has the assistant name, provider, Voice and Mac control. Chats has How much Spark does alone, Wait before going on without your answer and context compaction. Integrations → GitHub has the default pull request type, PR follow-up and review automation by repository.
+    text: `Settings → General has “What should Spark call you?”, personality, appearance and notifications including Morning brief, Status companion and Spark Island. Assistant has the assistant name, provider, Voice and Mac control. Chats has How much Spark does alone, Wait before going on without your answer and context compaction. The GitHub page’s gear, not Settings, has the default pull request type, PR follow-up and review automation by repository; a paired device keeps the pull request ones in Settings → Integrations → GitHub.
 
 There is no switch between a Spark workflow and a direct agent: every chat goes straight to the agent you pick, and approvals and safety always apply.`,
   },
@@ -233,7 +233,7 @@ There is no switch between a Spark workflow and a direct agent: every chat goes 
       'projects',
       'connectors',
     ],
-    text: `Settings has eight pages. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations includes GitHub, Connectors, MCP servers, Hosted Spark and Browser pane. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
+    text: `Settings has eleven pages in the Mac app. General, Assistant and Chats cover personal preferences (see settings-spark). AI providers includes Models and Usage. Camps lists folders, trust and Where Spark works. Integrations has Connectors. MCP servers, Hosted Spark and Browser pane (Mac app only) are pages of their own. Privacy & security includes Spark rules and the Mac privacy screen. About includes Updates, Help, Health and Reset with “Keep my API keys”.
 
 spark_settings returns the non-secret settings, the pull request review settings included; spark_projects returns each camp's Where Spark works.`,
   },

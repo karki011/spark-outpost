@@ -49,6 +49,10 @@ import { attentionCount } from '../tickets/ticket-optimistic.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
 import { useReadyListRequests } from '../reviews/ready-request.ts';
+import {
+  forgetGithubSettingsRequest,
+  useGithubPageOpener,
+} from '../reviews/github-settings-request.ts';
 import { useTicketRequests } from '../tickets/ticket-request.ts';
 import { FullDiskAccessPrompt } from '../settings/FullDiskAccessPrompt.tsx';
 import { BackOnlineToast } from './connection/BackOnlineToast.tsx';
@@ -75,7 +79,7 @@ import {
   Today,
 } from './lazy-views.tsx';
 import { JoinShortcut } from '../calendar/JoinShortcut.tsx';
-import { useGithubUpdates } from '../reviews/use-github-inbox.ts';
+import { useGithubInboxForSearch } from '../reviews/use-github-inbox.ts';
 import type { AppView } from './Destinations.tsx';
 import { Navigation, ViewToolbar } from './Navigation.tsx';
 import { readSavedView, saveView, useShownView } from './saved-view.ts';
@@ -120,6 +124,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     setViewState(next);
     saveView(next);
     if (next !== 'docs') leaveDocs();
+    if (next !== 'github') forgetGithubSettingsRequest();
   }, []);
   useDocLinks(() => {
     setView('docs');
@@ -143,6 +148,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   useTicketRequests(openTicket);
   const openReadyList = useCallback(() => setView('github'), [setView]);
   useReadyListRequests(openReadyList);
+  useGithubPageOpener(openReadyList);
   const chats = conversations.data ?? [];
   const alerting = useAlertingChats();
   const waiting = attention(chats, [], alerting).count;
@@ -150,7 +156,7 @@ function ChatShell({ entering }: { entering: boolean }) {
   const ticketsWaiting = attentionCount(inbox.data);
   const ticketNotices = unseenNotices(inbox.data?.tickets ?? []);
   const { remote } = useRemoteClient();
-  const githubUpdates = useGithubUpdates();
+  useGithubInboxForSearch();
   const view = useShownView(storedView, remote);
   const chatsShown = view === 'chats' || view === 'threads';
   const layout = useSidebarLayoutState(waiting > 0, view === 'browser', chatsShown);
@@ -281,7 +287,6 @@ function ChatShell({ entering }: { entering: boolean }) {
           waiting={waiting}
           ticketsWaiting={ticketsWaiting}
           ticketNotices={ticketNotices}
-          githubUpdates={githubUpdates}
           mood={mood}
           onView={onNavigate}
           onSettings={openSparkSettings}

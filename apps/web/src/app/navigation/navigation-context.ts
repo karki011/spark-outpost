@@ -7,7 +7,6 @@ export interface NavigationProps {
   waiting: number;
   ticketsWaiting: number;
   ticketNotices: number;
-  githubUpdates: boolean;
   mood: ScoutMood;
   onView: (view: AppView) => void;
   onSettings: () => void;

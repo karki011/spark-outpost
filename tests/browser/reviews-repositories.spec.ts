@@ -11,9 +11,9 @@ test('review settings keep a large list stable, searchable and filterable', asyn
   }));
   const server = await stubReviewsPage(page, { settings: settings({ repos }) });
   const main = await openReviews(page);
-  const gear = main.getByRole('button', { name: 'Review settings' });
+  const gear = main.getByRole('button', { name: 'GitHub settings' });
   await gear.click();
-  const panel = main.getByRole('complementary', { name: 'Review settings' });
+  const panel = main.getByRole('complementary', { name: 'GitHub settings' });
   const rows = panel.getByRole('list', { name: 'Review repositories' }).getByRole('listitem');
   await expect(rows).toHaveCount(63);
   await expect(rows.first()).toContainText('service-60');
@@ -48,7 +48,7 @@ test('review settings keep a large list stable, searchable and filterable', asyn
   await search.fill('missing');
   await expect(panel).toContainText('No matching repositories.');
   await expect(panel).toContainText('0 shown');
-  await panel.getByRole('button', { name: 'Close review settings' }).click();
+  await panel.getByRole('button', { name: 'Close GitHub settings' }).click();
   await gear.click();
   await expect(rows.first()).toContainText('service-32');
 });
