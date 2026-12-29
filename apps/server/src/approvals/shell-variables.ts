@@ -34,7 +34,8 @@ const AFTER_SUBSTITUTION = /^[ \t]*(?:$|\n|;(?!;)|&&|\|\|)/;
 const SUBSTITUTION_ENDS = new Set([...UNCONDITIONAL_ENDS, '||']);
 const MKTEMP_REDEFINED = /\bmktemp\s*\(\s*\)|\b(?:function|alias)\s+(?:--\s+)?mktemp\b/;
 const MKTEMP_ENVIRONMENT = /^["']?(?:TMPDIR|PATH)(?:\+?=|["']?$)/;
-const CONTINUES_WORD = /^"?[^\s;&|<>()"]/;
+const WORD_STARTS = /(?:^|[\s;&|<>()])"?$/;
+const WORD_ENDS = /^"?(?:$|[\s;&|<>()])/;
 
 function assignmentOf(raw: string): { name: string; appends: boolean; value: string } | null {
   const match = ASSIGNMENT.exec(raw);
@@ -172,6 +173,10 @@ function knownValues(
   return known;
 }
 
+function wholeWord(command: string, use: VariableUse): boolean {
+  return WORD_STARTS.test(command.slice(0, use.start)) && WORD_ENDS.test(command.slice(use.end));
+}
+
 export function resolveVariables(command: string): string {
   if (!command.includes('$') || !QUICK_ASSIGNMENT.test(command)) return command;
   const scanned = shellStatements(command, heredocBodySpans(command));
@@ -185,7 +190,7 @@ export function resolveVariables(command: string): string {
   for (const use of scanned.uses) {
     const value = known.get(use.name);
     if (!value || !use.plain || use.start < value.from) continue;
-    if (value.made && CONTINUES_WORD.test(command.slice(use.end))) continue;
+    if (value.made && !wholeWord(command, use)) continue;
     resolved += command.slice(copied, use.start) + value.value;
     copied = use.end;
   }
