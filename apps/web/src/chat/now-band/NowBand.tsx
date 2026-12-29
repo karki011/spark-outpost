@@ -1,6 +1,6 @@
 import { Firefly } from '../../brand/ActivityMark.tsx';
 import './now-band.css';
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ConversationDetail, WorkflowRun } from '@spark-outpost/contracts';
 import { OpenRunViewButton } from '../../crew-flows/WorkflowRunLink.tsx';
@@ -26,6 +26,7 @@ import {
   type WorkflowFact,
 } from './band-model.ts';
 import { quietNote, settledRows } from './band-text.ts';
+import { ThreadRows, ThreadsSummary, useBandThreads } from './BandThreads.tsx';
 import { useBandInput } from './use-band-input.ts';
 import { useBandStops, type BandStops } from './use-band-stops.ts';
 
@@ -98,32 +99,59 @@ function Row({ row, stops, now, runView }: RowProps) {
   );
 }
 
-function useOpenForWorkflow(workflows: readonly WorkflowFact[], open: () => void) {
+function RunningHeadline({ rows, head, open }: { rows: BandRow[]; head: BandRow; open: boolean }) {
+  const lit = open ? rows.some((row) => row.label !== WAITING_LABEL) : head.label !== WAITING_LABEL;
+  return (
+    <>
+      {lit && <Firefly />}
+      {open ? (
+        <span className="nb-text">
+          <b>{countText(rows.length)}</b>
+        </span>
+      ) : (
+        <span className="nb-text" title={headlineText(rows)}>
+          <b>{head.label}</b>
+          <span className="nb-detail">{headlineText(rows).slice(head.label.length)}</span>
+        </span>
+      )}
+      {!open && rows.length > 1 && (
+        <span className="nb-count">
+          <span aria-hidden="true">{rows.length}</span>
+          <span className="sr-only">, {countText(rows.length)}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
+function useOpenForWorkflow(workflows: readonly WorkflowFact[], setOpen: (open: boolean) => void) {
   const focus = useWorkflowCardFocus();
   const wanted = focus?.openTurn ?? null;
   const match = wanted !== null && workflows.some((workflow) => workflow.turnRunId === wanted);
   const consume = focus?.setOpenTurn;
   useEffect(() => {
     if (!match) return;
-    open();
+    setOpen(true);
     consume?.(null);
-  }, [match, open, consume]);
+  }, [match, setOpen, consume]);
 }
 
 interface NowBandProps {
   detail: ConversationDetail;
   store: StatusStore;
   stop: StopControl;
+  onOpenChat: (conversationId: string) => void;
 }
 
-export function NowBand({ detail, store, stop }: NowBandProps) {
+export function NowBand({ detail, store, stop, onOpenChat }: NowBandProps) {
   const { input, inThread } = useBandInput(detail, store);
   const unsettled = bandRows(outOfThread(input, inThread));
   const stops = useBandStops(detail, stop);
   const [open, setOpen] = useState(false);
-  const openBand = useCallback(() => setOpen(true), []);
-  useOpenForWorkflow(input.workflows, openBand);
+  useOpenForWorkflow(input.workflows, setOpen);
   const toggle = useRef<HTMLButtonElement>(null);
+  const threads = useBandThreads(detail);
+  const liveThreads = threads.live.length > 0;
   const listId = usePaneId(`nb-${useId()}`);
   const everythingUnsettled = bandRows(input);
   const now = useNow(everythingUnsettled.length > 0);
@@ -138,7 +166,7 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
   const expand = useExpandReveal();
   const head = headlineRow(rows);
   const quickStop = collapsedStop(rows);
-  const shownOpen = open && rows.length > 0;
+  const shownOpen = open && (rows.length > 0 || liveThreads);
   const runViews = new Map<string, WorkflowRun>(
     input.workflows.flatMap((workflow) =>
       workflow.run ? [[`workflow:${workflow.workflowRunId}`, workflow.run] as const] : [],
@@ -162,7 +190,7 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
         {said}
       </p>
       <AnimatePresence initial={false}>
-        {head && (
+        {(head || liveThreads) && (
           <motion.section
             key="band"
             className="nowband"
@@ -180,24 +208,9 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
                 aria-controls={listId}
                 onClick={() => setOpen(!shownOpen)}
               >
-                {(shownOpen
-                  ? rows.some((row) => row.label !== WAITING_LABEL)
-                  : head.label !== WAITING_LABEL) && <Firefly />}
-                {shownOpen ? (
-                  <span className="nb-text">
-                    <b>{countText(rows.length)}</b>
-                  </span>
-                ) : (
-                  <span className="nb-text" title={headlineText(rows)}>
-                    <b>{head.label}</b>
-                    <span className="nb-detail">{headlineText(rows).slice(head.label.length)}</span>
-                  </span>
-                )}
-                {!shownOpen && rows.length > 1 && (
-                  <span className="nb-count">
-                    <span aria-hidden="true">{rows.length}</span>
-                    <span className="sr-only">, {countText(rows.length)}</span>
-                  </span>
+                {head && <RunningHeadline rows={rows} head={head} open={shownOpen} />}
+                {liveThreads && (
+                  <ThreadsSummary live={threads.live} alone={!head} open={shownOpen} />
                 )}
                 <span className="nb-chev" aria-hidden="true">
                   <ChevronIcon />
@@ -206,17 +219,28 @@ export function NowBand({ detail, store, stop }: NowBandProps) {
               {!shownOpen && quickStop && <StopButton stop={quickStop} stops={stops} compact />}
             </div>
             {shownOpen && (
-              <ul id={listId} className="nb-rows" aria-label="Running now">
-                {rows.map((row) => (
-                  <Row
-                    key={row.id}
-                    row={row}
-                    stops={stops}
-                    now={now}
-                    runView={runViews.get(row.id)}
+              <div id={listId} className="nb-open">
+                {rows.length > 0 && (
+                  <ul className="nb-rows" aria-label="Running now">
+                    {rows.map((row) => (
+                      <Row
+                        key={row.id}
+                        row={row}
+                        stops={stops}
+                        now={now}
+                        runView={runViews.get(row.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
+                {liveThreads && (
+                  <ThreadRows
+                    parentId={detail.conversation.id}
+                    threads={threads}
+                    onOpenChat={onOpenChat}
                   />
-                ))}
-              </ul>
+                )}
+              </div>
             )}
             {stops.error && (
               <p className="nb-error" role="alert">

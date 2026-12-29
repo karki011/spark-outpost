@@ -1,0 +1,2 @@
+change: Threads that are still going now show in the line above the message box, so you no longer scroll up to the turn that started them. While a turn runs the line adds "3 threads · 1 needs you"; with no turn it stays and names the thread that needs you. Click it for one row per thread with **Open**, or **Answer** for one that needs you. Threads ready for review fold into one line that opens the **Threads** tab, and finished ones leave.
+do: [Find a thread](threads.md#find-a-thread).

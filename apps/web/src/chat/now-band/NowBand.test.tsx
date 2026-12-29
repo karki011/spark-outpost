@@ -89,7 +89,7 @@ function show(detail: ConversationDetail, focus: WorkflowCardFocus | null = null
   render(
     <QueryClientProvider client={client}>
       <WorkflowCardFocusContext value={focus}>
-        <NowBand detail={detail} store={store} stop={stop} />
+        <NowBand detail={detail} store={store} stop={stop} onOpenChat={vi.fn()} />
       </WorkflowCardFocusContext>
     </QueryClientProvider>,
   );
@@ -432,7 +432,7 @@ describe('the band above the message box', () => {
     const tree = () => (
       <QueryClientProvider client={client}>
         <WorkflowCardFocusContext value={focus()}>
-          <NowBand detail={lane} store={store} stop={stop} />
+          <NowBand detail={lane} store={store} stop={stop} onOpenChat={vi.fn()} />
         </WorkflowCardFocusContext>
       </QueryClientProvider>
     );

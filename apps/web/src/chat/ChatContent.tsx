@@ -368,6 +368,7 @@ export function ChatContent({
                 activeRunId={running?.id ?? null}
                 stop={stop}
                 queued={queue.items.length}
+                onOpenChat={openChat}
               />
               <QueueStrip
                 queue={queue}
