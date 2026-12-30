@@ -29,6 +29,8 @@ import {
   conversationSummarySchema,
   quietTurnSchema,
   type QuietTurn,
+  serverMemorySchema,
+  type ServerMemory,
   runSchema,
   sendMessageResponseSchema,
   sendOutcomeSchema,
@@ -117,6 +119,8 @@ export function createApi(connection: PlaceConnection) {
     listHealthConversations: (): Promise<ConversationSummary[]> =>
       request(z.array(conversationSummarySchema), '/conversations?health=1'),
     listQuietTurns: (): Promise<QuietTurn[]> => request(z.array(quietTurnSchema), '/quiet-turns'),
+    serverMemory: (): Promise<ServerMemory | null> =>
+      request(serverMemorySchema.nullable(), '/memory'),
     searchConversations: (query: string, signal?: AbortSignal): Promise<ConversationSummary[]> =>
       request(
         z.array(conversationSummarySchema),
@@ -285,6 +289,8 @@ export const queryKeys = {
   olderConversations: ['older-conversations'] as const,
   healthConversations: ['conversations', 'health'] as const,
   quietTurns: ['quiet-turns'] as const,
+  serverMemory: ['memory', 'server'] as const,
+  appMemory: ['memory', 'app'] as const,
   conversation: (id: string) => ['conversations', id] as const,
   agentCommands: (id: string) => ['conversations', id, 'agent-commands'] as const,
   annotations: (id: string) => ['conversations', id, 'annotations'] as const,

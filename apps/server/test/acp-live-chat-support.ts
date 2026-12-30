@@ -5,6 +5,7 @@ import { afterAll, afterEach } from 'vitest';
 import type { SparkSessionPrefs } from '@spark-outpost/contracts';
 import { createAcpProvider } from '../src/agents/acp/acp-provider.ts';
 import type { AgentDefinition } from '../src/agents/acp/agents.ts';
+import type { IdleAgents } from '../src/agents/acp/idle-agents.ts';
 import { childEnvironment } from '../src/setup/environment.ts';
 import type {
   AgentSettings,
@@ -43,6 +44,7 @@ export function providerFor(
   log: string,
   liveIdleMs?: number,
   sparkTools?: SparkToolsAccess,
+  idleAgents?: IdleAgents,
 ): Provider {
   const provider = createAcpProvider({
     definition: { ...base, name: 'Fake', ...FAKE_AGENT_MODES },
@@ -50,6 +52,7 @@ export function providerFor(
     ...(sparkTools ? { sparkTools } : {}),
     cancelGraceMs: 2_000,
     ...(liveIdleMs ? { liveIdleMs } : {}),
+    ...(idleAgents ? { idleAgents } : {}),
     env: {
       ...childEnvironment(process.env),
       FAKE_ACP_SESSION_STORE: store,

@@ -18,6 +18,7 @@ import {
   type DesktopHelpInfo,
   type DiagnosticsExport,
 } from '@spark-outpost/contracts';
+import { appMemoryBytes } from './app-memory.ts';
 import { appLockGate } from './app-lock-gate.ts';
 import { takesFind } from './find-target.ts';
 import type { HelpActions } from './help-menu.ts';
@@ -105,6 +106,7 @@ const CHANNELS = [
   IPC.helpInfo,
   IPC.helpExportDiagnostics,
   IPC.helpShowLogs,
+  IPC.helpMemory,
   IPC.sparkRulesOpenFile,
 ];
 
@@ -125,6 +127,7 @@ export function startHelp(options: HelpOptions): Help {
   handle(IPC.helpInfo, () => info);
   handle(IPC.helpExportDiagnostics, () => saveDiagnostics(options));
   handle(IPC.helpShowLogs, () => showLogs(options.logsFolder));
+  handle(IPC.helpMemory, () => appMemoryBytes(app.getAppMetrics()));
   const rulesFile = userRulesFile(process.env, options.rulesFile);
   handle(IPC.sparkRulesOpenFile, () => openRulesFile(rulesFile, shell.openPath));
   let sidebarShown: boolean | null = true;
