@@ -29,12 +29,14 @@ function server() {
 
 function review(change: OutsideChangeView) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const shown = (current: OutsideChangeView) => (
     <QueryClientProvider client={client}>
-      <RulesOutsideNotice change={change} />
-    </QueryClientProvider>,
+      <RulesOutsideNotice change={current} />
+    </QueryClientProvider>
   );
+  const view = render(shown(change));
   fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  return (next: OutsideChangeView) => view.rerender(shown(next));
 }
 
 const useFile = () => screen.getByRole('button', { name: 'Use the changed file' });
@@ -61,6 +63,29 @@ describe('reviewing a rules file changed outside Spark', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(sent).toEqual([]);
+  });
+
+  it('returns focus to the button when the confirmation is cancelled', () => {
+    server();
+    review({ fileHash: 'h1', added: [], removed: [], neverAsk: 'on' });
+    fireEvent.click(useFile());
+    fireEvent.keyDown(screen.getByRole('alertdialog', { name: 'Never ask?' }), { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(document.activeElement).toBe(useFile());
+    fireEvent.click(useFile());
+    const dialog = screen.getByRole('alertdialog', { name: 'Never ask?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(useFile());
+  });
+
+  it('submits the file that was reviewed when the file changes under the confirmation', async () => {
+    const sent = server();
+    const change = review({ fileHash: 'h1', added: [], removed: [], neverAsk: 'on' });
+    fireEvent.click(useFile());
+    change({ fileHash: 'h9', added: [], removed: [], neverAsk: 'on' });
+    const dialog = screen.getByRole('alertdialog', { name: 'Never ask?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Turn on Never ask' }));
+    await waitFor(() => expect(sent).toEqual([{ keep: 'file', fileHash: 'h1' }]));
   });
 
   it('uses a file that turns Never ask off without a confirmation', async () => {

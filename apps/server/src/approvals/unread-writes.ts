@@ -1,5 +1,5 @@
 import { writesSomething } from './git-control-writes.ts';
-import { hereScripts, withoutHereData } from './here-text.ts';
+import { withoutHereData } from './here-text.ts';
 import { inputTargets, nestedScripts, placedPaths, redirectTargets } from './write-targets.ts';
 
 const BREAKS = new Set([' ', '\t', '\n', ';', '&', '|', '<', '>', '(', ')']);
@@ -52,7 +52,6 @@ function unreadWords(script: string): string[] {
 }
 
 export function unreadWriteTargets(command: string, cwd: string, home: string): string[] {
-  const read = [command, ...nestedScripts(command)];
-  const texts = [...read.map(withoutHereData), ...read.flatMap(hereScripts)];
+  const texts = [command, ...nestedScripts(command)].map(withoutHereData);
   return placedPaths(texts.flatMap(unreadWords), cwd, home);
 }

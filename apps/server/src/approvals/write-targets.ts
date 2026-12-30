@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
-import { hereScripts, withoutHereData } from './here-text.ts';
+import { withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
 const UNKNOWN_WORD = /\$|`/;
@@ -13,7 +13,6 @@ const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])[&\d]?>>?\|?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
 const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()`]+))/;
-const INPUT = /<\s*([^\s;&|<>()]+)/g;
 const QUOTED_OR_ESCAPED = /\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
 const DISCARDED = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 const WRITERS = new Set(['touch', 'tee', 'rm', 'rmdir', 'unlink', 'mv', 'cp', 'truncate']);
@@ -21,10 +20,6 @@ const IN_PLACE = /^-(?:i|I)|^--in-place/;
 
 function unquoted(script: string): string {
   return script.replace(QUOTED_OR_ESCAPED, (quoted) => ' '.repeat(quoted.length));
-}
-
-function inputWords(script: string): Set<string> {
-  return new Set([...unquoted(script).matchAll(INPUT)].map((match) => match[1]!));
 }
 
 function operands(args: readonly string[]): string[] {
@@ -237,11 +232,7 @@ export function nestedScripts(command: string): string[] {
 }
 
 function scripts(command: string): string[] {
-  return [command, ...nestedScripts(command).map(withoutHereData)];
-}
-
-function hereTextScripts(written: string): string[] {
-  return [written, ...nestedScripts(written)].flatMap(hereScripts);
+  return [command, ...nestedScripts(command)].map(withoutHereData);
 }
 
 function operatorWords(script: string, operator: RegExp): string[] {
@@ -274,21 +265,11 @@ interface ReadWords {
   unread: boolean;
 }
 
-function ownWords(written: string): ReadWords {
+function readWords(written: string): ReadWords {
   const command = withoutHereData(written);
   const { commands, unread } = readCommands(command);
-  const all = scripts(command);
-  const inputs = new Set(all.flatMap((script) => [...inputWords(script)]));
-  const words = [
-    ...all.flatMap(redirectWords),
-    ...commands.flatMap(programWords).filter((word) => !inputs.has(word)),
-  ].map(withTempVariable);
-  return { words, unread };
-}
-
-function readWords(written: string): ReadWords {
-  const read = [written, ...hereTextScripts(written)].map(ownWords);
-  return { words: read.flatMap((own) => own.words), unread: read.some((own) => own.unread) };
+  const words = [...scripts(command).flatMap(redirectWords), ...commands.flatMap(programWords)];
+  return { words: words.map(withTempVariable), unread };
 }
 
 function writeWords(written: string): string[] | null {
@@ -317,22 +298,25 @@ export function writeTargets(written: string, cwd: string, home: string): string
   return resolvedAll(words, cwd, home);
 }
 
-interface PlacedWrites {
+interface PlacedWords {
   known: string[];
   byLiteralPart: string[];
+}
+
+interface PlacedWrites extends PlacedWords {
   unread: boolean;
+}
+
+export function placedWords(written: readonly string[], cwd: string, home: string): PlacedWords {
+  const words = written.map(withTempVariable).map(homeWord);
+  const known = words.filter((word) => !UNKNOWN_WORD.test(word));
+  const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
+  return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
 }
 
 export function placedWriteTargets(written: string, cwd: string, home: string): PlacedWrites {
   const read = readWords(written);
-  const words = read.words.map(homeWord);
-  const known = words.filter((word) => !UNKNOWN_WORD.test(word));
-  const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
-  return {
-    known: resolvedAll(known, cwd, home),
-    byLiteralPart: resolvedAll(placed, cwd, home),
-    unread: read.unread,
-  };
+  return { ...placedWords(read.words, cwd, home), unread: read.unread };
 }
 
 export function homeWord(word: string): string {

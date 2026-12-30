@@ -46,8 +46,14 @@ describe('writeTargets', () => {
     expect(at("bash <<'EOF'\necho x > a.ts\nEOF")).toEqual(['/repo/a.ts']);
   });
 
-  it('gives up on a here-string fed to a shell', () => {
-    expect(at("sh <<< 'echo x > a.ts'")).toBeNull();
+  it('reads a here-string fed to a shell as a script', () => {
+    expect(at("sh <<< 'echo x > a.ts'")).toEqual(['/repo/a.ts']);
+    expect(at("sh <<< 'cp a /srv/x'")).toEqual(['/srv/x']);
+  });
+
+  it('keeps a write target that something else reads', () => {
+    expect(at('cp a /srv/x; cat < /srv/x')).toEqual(['/srv/x']);
+    expect(at("bash -c 'cp a /srv/x; cat < /srv/x'")).toEqual(['/srv/x']);
   });
 
   it('does not read a heredoc fed to another program', () => {

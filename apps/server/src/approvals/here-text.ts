@@ -185,17 +185,45 @@ function withoutDataDocuments(command: string): string {
   );
 }
 
+function dataStrings(command: string): Set<number> {
+  return new Set(
+    [...command.matchAll(HERESTRING)]
+      .filter((match) => stringIsData(command, match))
+      .map((match) => match.index),
+  );
+}
+
 export function withoutHereData(command: string): string {
-  return withoutDataDocuments(command).replace(HERESTRING, ' ');
+  const read = withoutDataDocuments(command);
+  const data = dataStrings(read);
+  return read.replace(HERESTRING, (match: string, ...groups: unknown[]) =>
+    data.has(groups.at(-3) as number) ? ' ' : match,
+  );
+}
+
+export interface HereScripts {
+  rest: string;
+  scripts: string[];
+}
+
+function opener(document: string): string {
+  return `${document.slice(0, document.indexOf('\n'))}\n`;
+}
+
+export function hereScriptsApart(command: string): HereScripts {
+  const fed = [...command.matchAll(HEREDOC)].filter((match) => !documentIsData(command, match));
+  const starts = new Set(fed.map((match) => match.index));
+  const rest = command.replace(HEREDOC, (match: string, ...groups: unknown[]) =>
+    starts.has(groups.at(-2) as number) ? opener(match) : match,
+  );
+  const read = withoutDataDocuments(command);
+  const data = dataStrings(read);
+  const strings = [...read.matchAll(HERESTRING)]
+    .filter((match) => !data.has(match.index))
+    .map(hereStringText);
+  return { rest, scripts: [...fed.map((match) => match[4]!), ...strings] };
 }
 
 export function hereScripts(command: string): string[] {
-  const documents = [...command.matchAll(HEREDOC)]
-    .filter((match) => !documentIsData(command, match))
-    .map((match) => match[4]!);
-  const read = withoutDataDocuments(command);
-  const strings = [...read.matchAll(HERESTRING)]
-    .filter((match) => !stringIsData(read, match))
-    .map(hereStringText);
-  return [...documents, ...strings].flatMap((script) => [script, ...hereScripts(script)]);
+  return hereScriptsApart(command).scripts.flatMap((script) => [script, ...hereScripts(script)]);
 }

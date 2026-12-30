@@ -119,9 +119,6 @@ const MORE_DATA = [
   `cat <<EOF > notes.txt${WRITES}`,
   `cat <<EOF && echo done${WRITES}`,
   `if true; then cat > notes.txt <<EOF${WRITES}\nfi`,
-  'git commit -m "$(cat <<\'EOF\'\nMove a -> /etc/x\n\nrm /etc/x is `gone`\nEOF\n)"',
-  'gh pr create --title "x" --body "$(cat <<\'EOF\'\n> quote /api/x\ntouch /etc/x\nEOF\n)"',
-  'zsh -lc "git commit -m \\"\\$(cat <<\'EOF\'\nMove a -> /etc/x\nEOF\n)\\""',
   'git commit -F - <<EOF\nMove a -> /etc/x\nEOF',
   `jq . <<< '{"a": "> /etc/x"}'`,
   'mystery-tool <<EOF\nfoo > bar\nEOF',
@@ -138,13 +135,29 @@ const OPENED_ON_AN_EARLIER_LINE = [
   `x="$(cat <<EOF${WRITES}\n)"; echo "$x" | sh`,
 ];
 
-const DATA_ON_LATER_LINES = [
+const WRITE_SHAPED_TEXT_IN_AN_UNREAD_COMMAND = [
+  'git commit -m "$(cat <<\'EOF\'\nMove a -> /etc/x\n\nrm /etc/x is `gone`\nEOF\n)"',
+  'gh pr create --title "x" --body "$(cat <<\'EOF\'\n> quote /api/x\ntouch /etc/x\nEOF\n)"',
+  'zsh -lc "git commit -m \\"\\$(cat <<\'EOF\'\nMove a -> /etc/x\nEOF\n)\\""',
   'git commit -m "$(\ncat <<\'EOF\'\nMove a -> /etc/x\nrm /etc/x\nEOF\n)"',
   'gh pr create --body "$(\n  cat <<\'EOF\'\n> /api/x\nEOF\n)"',
   "cat <<'EOF' || bash\ntouch /etc/x\nEOF",
+];
+
+const PLAIN_TEXT_IN_AN_UNREAD_COMMAND = [
+  'git commit -m "$(cat <<\'EOF\'\nMoved the notes to /etc/x and ~/notes\n\nSee /etc/x\nEOF\n)"',
+  'gh pr create --title "x" --body "$(cat <<\'EOF\'\nThe file at /etc/x is `gone`\nEOF\n)"',
+  'zsh -lc "git commit -m \\"\\$(cat <<\'EOF\'\nNotes live in ~/notes now\nEOF\n)\\""',
+  'git commit -m "$(\ncat <<\'EOF\'\nNotes live in /etc/x now\nEOF\n)"',
+  'gh pr create --body "$(\n  cat <<\'EOF\'\nSee /api/x and ~/notes\nEOF\n)"',
+  'git commit -m "moved to /etc/x on $(date)"',
+  'echo "see ~/notes $(date)"',
+];
+
+const DATA_ON_LATER_LINES = [
+  'sh <<< "echo hi \\> /etc/x"',
   `printf '%s' "sh <<< 'touch /etc/x'"`,
   "cat <<'EOF'\nsh <<< 'touch /etc/x'\nEOF",
-  'sh <<< "echo hi \\> /etc/x"',
   `(cd src && ls)\ncat > notes.txt <<EOF${WRITES}`,
   `f() {\n echo hi\n}\ncat > notes.txt <<EOF${WRITES}`,
 ];
@@ -221,7 +234,7 @@ describe('here-text whose receiver is not a known data program', () => {
 });
 
 describe('here-text fed to a data program', () => {
-  it.each([...DATA, ...MORE_DATA, ...DATA_ON_LATER_LINES])(
+  it.each([...DATA, ...MORE_DATA, ...DATA_ON_LATER_LINES, ...PLAIN_TEXT_IN_AN_UNREAD_COMMAND])(
     'is data and is not read for redirects: %s',
     async (command) => {
       for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(RUNS);
@@ -229,8 +242,18 @@ describe('here-text fed to a data program', () => {
   );
 });
 
+describe('text shaped like a write outside, in a command Spark cannot read whole', () => {
+  it.each(WRITE_SHAPED_TEXT_IN_AN_UNREAD_COMMAND)('asks by name: %s', async (command) => {
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, command);
+      expect(decision).toMatchObject({ verdict: 'ask', outsideWrite: true });
+      expect(decision).toHaveProperty('reason', expect.stringMatching(/\/etc\/x|\/api\/x/));
+    }
+  });
+});
+
 describe('a cloud delete beside a write Spark cannot place', () => {
-  const mixed = `${CLOUD_DELETE}; echo rm -rf /tmp | sh`;
+  const mixed = `${CLOUD_DELETE}; ruby "$(pwd)/gen.rb" /srv/data > out.txt`;
 
   it('gets the delete card in the most permissive mode', async () => {
     expect(await decided('full_access', mixed)).toEqual(DESTROY_CARD);

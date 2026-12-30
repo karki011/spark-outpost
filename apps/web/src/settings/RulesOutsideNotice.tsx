@@ -1,5 +1,5 @@
 import './rules-outside.css';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { OutsideChangeAnswer, OutsideChangeView } from '@spark-outpost/contracts';
 import { sparkRulesApi, sparkRulesKey } from '../api/spark-rules.ts';
@@ -44,13 +44,20 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
   const queryClient = useQueryClient();
   const { remote } = useRemoteClient();
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const useFile = () => (change.neverAsk === 'on' ? setConfirming(true) : answer.mutate('file'));
+  const [reviewedHash, setReviewedHash] = useState<string | null>(null);
+  const useFileButton = useRef<HTMLButtonElement>(null);
   const answer = useMutation({
-    mutationFn: (keep: OutsideChangeAnswer['keep']) =>
-      sparkRulesApi.answerOutside({ keep, fileHash: change.fileHash }),
+    mutationFn: (given: OutsideChangeAnswer) => sparkRulesApi.answerOutside(given),
     onSuccess: (rules) => queryClient.setQueryData(sparkRulesKey, rules),
   });
+  const keep = (kept: OutsideChangeAnswer['keep']) =>
+    answer.mutate({ keep: kept, fileHash: change.fileHash });
+  const useFile = () =>
+    change.neverAsk === 'on' ? setReviewedHash(change.fileHash) : keep('file');
+  const closeConfirmation = () => {
+    setReviewedHash(null);
+    useFileButton.current?.focus();
+  };
   return (
     <section className="rules-outside" role="status" aria-labelledby={headingId}>
       <p className="rules-outside-h" id={headingId}>
@@ -66,6 +73,7 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
           <div className="appr-acts">
             <button
               type="button"
+              ref={useFileButton}
               className="btn primary sm"
               disabled={answer.isPending}
               onClick={useFile}
@@ -76,7 +84,7 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
               type="button"
               className="btn line sm"
               disabled={answer.isPending}
-              onClick={() => answer.mutate('spark')}
+              onClick={() => keep('spark')}
             >
               Put back the accepted rules
             </button>
@@ -87,14 +95,14 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
           Review
         </button>
       )}
-      {confirming && (
+      {reviewedHash !== null && (
         <DisconnectDialog
           copy={NEVER_ASK_CONFIRM_COPY}
           confirmLabel={NEVER_ASK_CONFIRM_LABEL}
-          onCancel={() => setConfirming(false)}
+          onCancel={closeConfirmation}
           onConfirm={() => {
-            setConfirming(false);
-            answer.mutate('file');
+            closeConfirmation();
+            answer.mutate({ keep: 'file', fileHash: reviewedHash });
           }}
         />
       )}

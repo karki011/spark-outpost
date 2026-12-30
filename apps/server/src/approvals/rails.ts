@@ -21,10 +21,17 @@ import {
   placedLabel,
   secretReadAsks,
 } from './request-place.ts';
+import { rawWriteWords } from './raw-write-scan.ts';
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
 import { unreadWriteTargets } from './unread-writes.ts';
-import { movedAway, placedPaths, placedWriteTargets, writeTargets } from './write-targets.ts';
+import {
+  movedAway,
+  placedPaths,
+  placedWords,
+  placedWriteTargets,
+  writeTargets,
+} from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
 export const OUTSIDE_WRITE_REASON = UNPLACED_WRITE_REASON;
@@ -107,11 +114,12 @@ function outsideWrites(request: ApprovalRequest): OutsideWrites {
   const placed = placedWriteTargets(command, cwd, home);
   const movedRoots = movedAway(command, cwd, home).filter((target) => isRoot(request, target));
   const knownAdds = knownWorktreeAdds(command, cwd, home);
-  const known = [...unique([...placed.known, ...knownAdds]).filter(leaves), ...movedRoots];
+  const net = placedWords(placed.unread || added === null ? rawWriteWords(command) : [], cwd, home);
+  const named = unique([...placed.known, ...knownAdds, ...net.known]).filter(leaves);
+  const known = [...named, ...movedRoots];
   const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), cwd, home);
-  if ([...placed.byLiteralPart, ...addedByLiteralPart].some(leaves)) {
-    return { known, unknown: 'targeted' };
-  }
+  const byLiteralPart = [...placed.byLiteralPart, ...addedByLiteralPart, ...net.byLiteralPart];
+  if (byLiteralPart.some(leaves)) return { known, unknown: 'targeted' };
   const unread = placed.unread && unreadWriteTargets(command, cwd, home).some(leaves);
   return { known, unknown: added === null || unread ? 'untargeted' : null };
 }

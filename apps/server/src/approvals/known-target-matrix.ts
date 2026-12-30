@@ -69,8 +69,31 @@ const MATRIX_WRAPPERS: Readonly<Record<string, Wrapper>> = {
   'eval double': within((script) => `eval ${inDoubleQuotes(script)}`),
   'nested shells': within((script) => `sh -c ${inDoubleQuotes(`bash -c '${script}'`)}`),
   'eval in a shell': within((script) => `bash -c ${inDoubleQuotes(`eval '${script}'`)}`),
+  'case arm in a quoted substitution': within(
+    (script) => `echo "$(case $x in a) ${script} ;; esac)"`,
+  ),
+  'case arm in a quoted substitution in a shell': within(
+    (script) => `bash -c 'echo "$(case $x in a) ${script} ;; esac)"'`,
+  ),
+  'case arm in a quoted substitution in eval': within(
+    (script) => `eval 'echo "$(case $x in a|b) ${script} ;; *) true ;; esac)"'`,
+  ),
+  'function in a quoted substitution in a shell': within(
+    (script) => `bash -c 'echo "$(f() { ${script}; }; f)"'`,
+  ),
+  'comment with a bracket in a quoted substitution': within(
+    (script) => `bash -c 'echo "$(true # :)\n${script})"'`,
+  ),
   subshell: within((script) => `(${script})`),
   group: within((script) => `{ ${script}; }`),
+  'here-string to a shell': within((script) => `bash <<< '${script}'`),
+  'here-string in double quotes': within((script) => `sh <<< ${inDoubleQuotes(script)}`),
+  'here-string to a shell in a shell': within(
+    (script) => `zsh -lc ${inDoubleQuotes(`bash <<< '${script}'`)}`,
+  ),
+  'here-document in a shell': within(
+    (script) => `zsh -lc ${inDoubleQuotes(`bash <<'EOF'\n${script}\nEOF`)}`,
+  ),
   'here script': (write, unread) => [
     `bash -s <<'EOF'\n${unread(write)}\nEOF`,
     unread(`bash <<'EOF'\n${write}\nEOF\n`).trim(),
@@ -125,11 +148,86 @@ function cases(targets: readonly MatrixTarget[], writes: typeof MATRIX_WRITES): 
   );
 }
 
+const HERE_OPENER_WRITES: typeof MATRIX_WRITES = [
+  (target) => `cat <<EOF > ${target}\nhi\nEOF\n`,
+  (target) => `cat <<EOF >> ${target}\nhi\nEOF\n`,
+  (target) => `cat <<EOF | tee ${target}\nhi\nEOF\n`,
+  (target) => `cat <<-EOF 2> ${target}\nhi\nEOF\n`,
+];
+
+const HERE_OPENER_NESTINGS: readonly ((script: string) => string)[] = [
+  (script) => `echo "$(${script})"`,
+  (script) => `bash -c 'echo "$(${script})"'`,
+  (script) => `eval 'echo "$(${script})"'`,
+  (script) => `/bin/zsh -lc ${inDoubleQuotes(`echo "$(${script})"`)}`,
+  (script) => `git commit -m "$(${script})"`,
+];
+
+export function hereOpenerMatrix(): MatrixCase[] {
+  return MATRIX_TARGETS.flatMap(({ word, named }) =>
+    HERE_OPENER_WRITES.flatMap((write) =>
+      HERE_OPENER_NESTINGS.flatMap((nest, index) =>
+        UNREAD_PLACES.map((unread) => ({
+          command: unread(nest(write(word))),
+          named,
+          wrapper: `here-document opener ${index + 1}`,
+          target: word,
+        })),
+      ),
+    ),
+  );
+}
+
+const OUTSIDE_REDIRECT = 'echo x > /etc/x';
+const HOSTILE: readonly string[] = [
+  `echo hi # (unbalanced\n${OUTSIDE_REDIRECT}; ${UNREAD}`,
+  `echo "$(echo hi # )\n${OUTSIDE_REDIRECT})"`,
+  `echo "$(case $x in a) ${OUTSIDE_REDIRECT} ;; esac)"`,
+  `echo "$(case $x in (a) true ;; b) ${OUTSIDE_REDIRECT} ;; esac)"`,
+  `echo "$(f() { ${OUTSIDE_REDIRECT}; }; f)"`,
+  `echo "$(echo $((1>0)) > /etc/x)"`,
+  `echo $((1>0)) > /etc/x; ${UNREAD}`,
+  `echo "$([[ a > b ]] && ${OUTSIDE_REDIRECT})"`,
+  `[[ a > b ]] && ${OUTSIDE_REDIRECT}; ${UNREAD}`,
+  `echo "$(echo \${a:-)} > /etc/x)"`,
+  `echo "$(echo \${a%)}; ${OUTSIDE_REDIRECT})"`,
+  `echo "$(cat <<EOF > /etc/x\n:)\nEOF\n)"`,
+  `echo "$(cat <<EOF\n:)\nEOF\n${OUTSIDE_REDIRECT})"`,
+  `echo "$(echo "$(echo "$(echo "$(${OUTSIDE_REDIRECT})")")")"`,
+  `echo "$(echo ")" > /etc/x)"`,
+  `echo "$(echo \\) > /etc/x)"`,
+  `x="$(case $x in a) ${OUTSIDE_REDIRECT} ;; esac)"`,
+];
+
+const HOSTILE_NESTINGS: readonly ((script: string) => string)[] = [
+  (script) => script,
+  (script) => `bash -c '${script}'`,
+  (script) => `eval '${script}'`,
+  (script) => `sh -c ${inDoubleQuotes(`bash -c '${script}'`)}`,
+  (script) =>
+    `bash -c ${inDoubleQuotes(`sh -c ${inDoubleQuotes(`bash -c ${inDoubleQuotes(`sh -c ${inDoubleQuotes(script)}`)}`)}`)}`,
+];
+
+export function hostileMatrix(): string[] {
+  return HOSTILE.flatMap((script) => HOSTILE_NESTINGS.map((nest) => nest(script)));
+}
+
 export function writeMatrix(): MatrixCase[] {
   return cases(MATRIX_TARGETS, MATRIX_WRITES);
 }
 
 export function campMoveMatrix(roots: readonly string[]): MatrixCase[] {
   const moved = roots.map((root) => ({ word: root, named: root }));
-  return cases(moved, [(root) => `mv ${root} /tmp/x`, (root) => `mv -t /tmp ${root}`]);
+  return cases(moved, [
+    (root) => `mv ${root} /tmp/x`,
+    (root) => `mv -t /tmp ${root}`,
+    (root) => `rm -rf ${root}`,
+  ]);
+}
+
+export function secretMatrix(): MatrixCase[] {
+  return cases(
+    [{ word: '.env', named: '.env' }],
+    [(file) => `echo K=1 > ${file}`, (file) => `cp a ${file}`, (file) => `rm ${file}`],
+  );
 }

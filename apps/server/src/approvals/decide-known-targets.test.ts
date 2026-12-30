@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { ModePosture } from '@spark-outpost/contracts';
 import { NO_SPARK_RULES, type SparkRuleSet } from '../spark-rules/resolve.ts';
 import { NO_RULE_LISTS } from '../spark-rules/rules-file.ts';
+import { commandTree } from './command-tree.ts';
 import { NO_RUN_RULES, decide, type ApprovalRequest } from './decide.ts';
-import { campMoveMatrix, writeMatrix, type MatrixCase } from './known-target-matrix.ts';
+import {
+  campMoveMatrix,
+  hereOpenerMatrix,
+  hostileMatrix,
+  secretMatrix,
+  writeMatrix,
+  type MatrixCase,
+} from './known-target-matrix.ts';
 import { parseShell } from './shell-parse.ts';
 import { corpusCases } from './spark-rules-corpus.ts';
 
@@ -99,11 +107,15 @@ describe('a readable target outside the camp folders, beside a part Spark cannot
 
 const GENERIC_DELETE = 'Deleting outside the repo always asks';
 
-async function unasked(items: readonly MatrixCase[], roots = [ROOT]): Promise<string[]> {
+async function unasked(
+  items: readonly MatrixCase[],
+  roots = [ROOT],
+  rules = NO_SPARK_RULES,
+): Promise<string[]> {
   const missed: string[] = [];
   for (const { command, named } of items) {
     for (const posture of POSTURES) {
-      const decision = await decided(posture, request(command, roots));
+      const decision = await decided(posture, request(command, roots), rules);
       const reason = decision.verdict === 'ask' ? decision.reason : null;
       const names = named === null || reason === GENERIC_DELETE || reason?.includes(named);
       if (reason === null || !names) missed.push(`${posture}: ${command} => ${reason}`);
@@ -130,6 +142,116 @@ describe('every write form, in every construct Spark enters, beside an unread pa
 
   it.each(byWrapperAndTarget(all))('asks in every mode: %s', async (_group, items) => {
     expect(await unasked(items)).toEqual([]);
+  });
+});
+
+describe('a secret file changed in every construct Spark enters, beside an unread part', () => {
+  const rules: SparkRuleSet = {
+    ...NO_SPARK_RULES,
+    user: { ...NO_RULE_LISTS, ask: ['SecretFile(edit)'] },
+  };
+
+  it.each(byWrapperAndTarget(secretMatrix()))('asks in every mode: %s', async (_group, items) => {
+    expect(await unasked(items, [ROOT], rules)).toEqual([]);
+  });
+});
+
+describe('a directory change inside a substitution', () => {
+  it('does not move the commands after it', async () => {
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, request('echo "$(cd /etc; pwd)"; rm local.txt'));
+      expect(decision).toEqual({ verdict: 'allow', by: 'level' });
+    }
+  });
+
+  it.each(['echo "$(cd /etc; rm x)"', 'cd /etc; echo "$(rm x)"'])(
+    'still places a delete inside it: %s',
+    async (command) => {
+      for (const posture of POSTURES) {
+        expect(await decided(posture, request(command))).toMatchObject({
+          verdict: 'ask',
+          reason: 'This deletes /etc/x, which is outside the camp folders',
+        });
+      }
+    },
+  );
+});
+
+describe('a command nested deeper than Spark reads', () => {
+  it('is decided without failing, and asks when an outside path shows', async () => {
+    const deep = `${'echo "$( '.repeat(10000)}cp a /etc/x${' )"'.repeat(10000)}`;
+    const decision = await decided('full_access', request(deep));
+    expect(decision).toMatchObject({ verdict: 'ask', outsideWrite: true });
+    const plain = `${'echo "$( '.repeat(10000)}date${' )"'.repeat(10000)}`;
+    expect(commandTree(plain).opaque).toBe(true);
+    expect(await decided('full_access', request(plain))).toHaveProperty('verdict');
+  }, 120_000);
+});
+
+describe('a redirect after a here-document delimiter, inside a quoted substitution', () => {
+  it.each(byWrapperAndTarget(hereOpenerMatrix()))(
+    'asks in every mode: %s',
+    async (_group, items) => {
+      expect(await unasked(items)).toEqual([]);
+    },
+  );
+});
+
+describe('a redirect outside, in shapes that are hard to parse', () => {
+  it.each(hostileMatrix())('asks by name in every mode: %s', async (command) => {
+    expect(await unasked([{ command, named: '/etc/x', wrapper: '', target: '' }])).toEqual([]);
+  });
+});
+
+describe('text Spark cannot read as commands, with the shape of a write outside', () => {
+  it.each([
+    ['echo "cp a /etc/x" | sh', '/etc/x'],
+    [`printf 'touch ~/x\\n' | bash`, '~/x'],
+    ['echo "echo x > /etc/x" | bash -s', '/etc/x'],
+    ['echo rm -rf /etc/x | sh', '/etc/x'],
+    ['echo "run: cp a /etc/x $(date)"', '/etc/x'],
+    ['git worktree add "$DEST/x"; echo "cp a /etc/x"', '/etc/x'],
+  ])('asks by name in every mode: %s', async (command, named) => {
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, request(command));
+      expect(decision).toMatchObject({ verdict: 'ask', outsideWrite: true });
+      expect(decision).toHaveProperty('reason', expect.stringContaining(named));
+    }
+  });
+
+  it.each(['echo "cp a /opt/$NAME" | sh', 'echo "echo x > $HOME/wt/$X" | sh'])(
+    'asks without a name when the path has a variable: %s',
+    async (command) => {
+      for (const posture of POSTURES) {
+        expect(await decided(posture, request(command))).toMatchObject({
+          verdict: 'ask',
+          reason: 'Spark could not tell where this command writes, so it asks',
+        });
+      }
+    },
+  );
+
+  it.each([
+    'echo "run: cp a /etc/x"',
+    'git commit -m "moved to /etc/x"',
+    'echo "see ~/notes"',
+    'git commit -m "moved to /etc/x on $(date)"',
+    'echo "see ~/notes $(date)"',
+    'echo "cp a /tmp/x" | sh',
+    'echo "cp a b > out.txt" | sh',
+  ])('follows the mode without that shape, or in a command read whole: %s', async (command) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, request(command))).toEqual({ verdict: 'allow', by: 'level' });
+    }
+  });
+
+  it('stays quiet when a WriteOutside rule allows writing outside', async () => {
+    const rules: SparkRuleSet = {
+      ...NO_SPARK_RULES,
+      user: { ...NO_RULE_LISTS, allow: ['WriteOutside'] },
+    };
+    const decision = await decided('full_access', request('echo "cp a /etc/x" | sh'), rules);
+    expect(decision).toEqual({ verdict: 'allow', by: 'level' });
   });
 });
 

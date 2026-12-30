@@ -15,7 +15,10 @@ const UNPLACED = {
 };
 const LOWER_POSTURES = ['asks', 'edits', 'auto', 'denies', 'unknown'] as const;
 
-const UNREAD = ['python3 "$(pwd)/build.py" ~/data > out.txt', 'echo rm -rf /tmp | sh'];
+const UNREAD = [
+  'python3 "$(pwd)/build.py" ~/data > out.txt',
+  'ruby "$(pwd)/gen.rb" /srv/data > out.txt',
+];
 
 function request(command: string): ApprovalRequest {
   return {

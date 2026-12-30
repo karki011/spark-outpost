@@ -147,7 +147,7 @@ describe('decide() asks before a file command it cannot read', () => {
     'cp a "$HOME/.zshrc.$(date +%s)"',
     'cp a "$HOME/$(date +%s).bak"',
     'cp a "/etc/hosts.$(whoami)" && echo "$(date)"',
-    'echo rm -rf /tmp | sh',
+    'ruby "$(pwd)/gen.rb" /srv/data > out.txt',
   ])('asks: %s', async (command) => {
     for (const posture of ['auto', 'full_access'] as const) {
       expect(await parsed(posture, command)).toEqual({
