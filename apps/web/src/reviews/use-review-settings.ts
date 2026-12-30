@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { GithubReviewSettings } from '@spark-outpost/contracts';
 import { useWorkflows } from '../crew-flows/use-workflows.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useTeammates } from '../teammates/use-teammates.ts';
 import {
   applyChange,
@@ -10,7 +11,7 @@ import {
   type ReviewerGroups,
   type SettingsChange,
 } from './review-settings-model.ts';
-import { reviewSettingsApi, reviewSettingsKey } from './review-settings-api.ts';
+import { createReviewSettingsApi, reviewSettingsKey } from './review-settings-api.ts';
 
 const SCOPE = { id: 'github-review-settings' };
 
@@ -20,7 +21,8 @@ interface SaveContext {
 
 export function useReviewSettings() {
   const queryClient = useQueryClient();
-  const { remote, session } = useRemoteClient();
+  const reviewSettingsApi = usePlaceApi(createReviewSettingsApi);
+  const { remote, session } = usePaneRemote();
   const settings = useQuery({
     queryKey: reviewSettingsKey,
     queryFn: reviewSettingsApi.get,

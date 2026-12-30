@@ -5,8 +5,6 @@ import {
   type GithubInbox,
   type GithubInboxSeenRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const githubKeys = {
@@ -27,5 +25,3 @@ export function createGithubInboxApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const githubApi = apiFor(LOCAL_CONNECTION, createGithubInboxApi);

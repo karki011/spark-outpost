@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { PullRequestSettings } from '../settings/PullRequestSettings.tsx';
 import { PullRequestMode } from '../settings/PullRequestMode.tsx';
 import { openSparksPage } from '../sparks-page/sparks-route.ts';
@@ -25,6 +26,7 @@ interface ReviewSettingsPanelProps {
 }
 
 function OwnPullSettings() {
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get, staleTime: 60_000 });
   if (!setup.data) {
     return (

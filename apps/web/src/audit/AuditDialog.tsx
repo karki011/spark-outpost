@@ -7,7 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 import { reveal } from '../ui/transitions.tsx';
-import { auditApi, auditKeys } from './audit-api.ts';
+import { createAuditApi, auditKeys } from './audit-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { AuditExport } from './AuditExport.tsx';
 import { AuditLogs } from './AuditLogs.tsx';
 import { AuditSummaryPane } from './AuditSummaryPane.tsx';
@@ -60,6 +61,7 @@ function TabIcon({ path }: { path: string }): ReactNode {
 export function AuditDialog({ conversationId, title, onClose }: AuditDialogProps) {
   const [tab, setTab] = useState<AuditTab>('summary');
   const closeRef = useRef<HTMLButtonElement>(null);
+  const auditApi = usePlaceApi(createAuditApi);
   const summary = useQuery({
     queryKey: auditKeys.summary(conversationId),
     queryFn: () => auditApi.summary(conversationId),

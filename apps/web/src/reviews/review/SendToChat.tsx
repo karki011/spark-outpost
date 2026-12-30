@@ -1,12 +1,23 @@
 import { useState } from 'react';
 import type { GithubReview, ReviewFinding } from '@spark-outpost/contracts';
-import { api, newDraftId } from '../../api/client.ts';
+import { newDraftId, useApi } from '../../api/client.ts';
 import { queueDraftWithFiles } from '../../chat/composer/pending-draft.ts';
 import { Glyph } from '../../tickets/ticket-icons.tsx';
 import type { PullRow } from '../pull-rows.ts';
 import { chatOpening, findingNote, reviewFileName, reviewNote } from './review-share.ts';
 
-export async function draftInChat(row: PullRow, file: File): Promise<string> {
+interface ChatSettingsWriter {
+  updateChatSettings: (
+    conversationId: string,
+    update: { projectIds: string[] },
+  ) => Promise<unknown>;
+}
+
+export async function draftInChat(
+  api: ChatSettingsWriter,
+  row: PullRow,
+  file: File,
+): Promise<string> {
   const owner = row.item?.conversationId;
   if (owner) {
     queueDraftWithFiles(owner, '', [file]);
@@ -27,6 +38,7 @@ interface SendToChatProps {
 }
 
 export function SendToChat({ row, review, finding, onOpenChat }: SendToChatProps) {
+  const api = useApi();
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -39,7 +51,7 @@ export function SendToChat({ row, review, finding, onOpenChat }: SendToChatProps
       type: 'text/markdown',
     });
     try {
-      onOpenChat(await draftInChat(row, file));
+      onOpenChat(await draftInChat(api, row, file));
     } catch (error) {
       setProblem(error instanceof Error ? error.message : 'It could not go to a chat.');
     } finally {

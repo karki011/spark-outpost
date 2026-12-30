@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TEAMMATE_STARTERS, starterRequest } from '@spark-outpost/contracts';
-import { teammateKeys, teammatesApi } from '../teammates/teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi, teammateKeys } from '../teammates/teammates-api.ts';
 import type { ReviewerOption } from './review-settings-model.ts';
 
 const REVIEWER_STARTER = TEAMMATE_STARTERS.find((starter) => starter.id === 'pip');
 
 export function AddStarterReviewer({ onPicked }: { onPicked: (reviewer: ReviewerOption) => void }) {
   const client = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   const add = useMutation({
     mutationFn: () => teammatesApi.create(starterRequest(REVIEWER_STARTER!)),
     onSuccess: async (spark) => {

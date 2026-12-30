@@ -86,16 +86,7 @@
   "apps/web/src/attention/attention-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/audit/AuditDialog.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/audit/AuditExport.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/audit/AuditLogs.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/audit/ChainBadge.tsx": {
     "local-api": 1
   },
   "apps/web/src/audit/audit-api.ts": {
@@ -113,9 +104,6 @@
   },
   "apps/web/src/chat/files/ChatFiles.tsx": {
     "same-origin-path": 1
-  },
-  "apps/web/src/chat/project/adopt-api.ts": {
-    "local-api": 1
   },
   "apps/web/src/chat/project/use-agent-config.ts": {
     "local-api": 1
@@ -190,22 +178,7 @@
   "apps/web/src/crew-flows/workflows-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/diff/DiffChip.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/diff/diff-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/diff/drawer/DiffDrawer.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/diff/drawer/DiffPane.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/diff/drawer/RevertFile.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/diff/drawer/use-file-pages.ts": {
     "local-api": 1
   },
   "apps/web/src/help/HeartbeatSetting.tsx": {
@@ -393,46 +366,6 @@
   "apps/web/src/reset/reset-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/reviews/AddStarterReviewer.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/PullDetails.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/ReadyLine.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/reviews/ReviewSettingsPanel.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/StartChat.tsx": {
-    "local-api": 2,
-    "page-remote": 1
-  },
-  "apps/web/src/reviews/github-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/review-settings-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/review/SendToChat.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/review/review-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/reviews/review/use-pull-review.ts": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/reviews/use-github-inbox.ts": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/reviews/use-review-settings.ts": {
-    "local-api": 1,
-    "page-remote": 1
-  },
   "apps/web/src/sessions/SessionPalette.tsx": {
     "local-api": 1
   },
@@ -476,21 +409,6 @@
     "local-api": 1
   },
   "apps/web/src/setup-drafts/setup-drafts-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/ship/GitHubAppPanel.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/ship/GitHubCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/ship/GitHubRouteTest.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/ship/ShipControl.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/ship/ship-api.ts": {
     "local-api": 1
   },
   "apps/web/src/spark-run/SparkRunPage.tsx": {

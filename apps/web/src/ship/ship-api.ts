@@ -14,8 +14,6 @@ import {
   type ShipRequest,
   type ShipResult,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const shipKeys = {
@@ -39,8 +37,6 @@ export function createShipApi({ request }: PlaceConnection) {
       request(chatPrRouteSchema, `/conversations/${conversationId}/pr-route`),
   };
 }
-
-export const shipApi = apiFor(LOCAL_CONNECTION, createShipApi);
 
 export function createGithubConnectionApi({ request }: PlaceConnection) {
   return {
@@ -66,5 +62,3 @@ export function createGithubConnectionApi({ request }: PlaceConnection) {
       request(githubTestResultSchema, '/github/test', { method: 'POST', body: '{}' }),
   };
 }
-
-export const githubApi = apiFor(LOCAL_CONNECTION, createGithubConnectionApi);
