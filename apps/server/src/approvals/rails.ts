@@ -91,14 +91,20 @@ interface Net {
   written: PlacedWords;
   deleted: PlacedWords;
   moved: string[];
+  words: string[];
 }
 
 const NOTHING: PlacedWords = { known: [], byLiteralPart: [] };
-const NO_NET: Net = { written: NOTHING, deleted: NOTHING, moved: [] };
+const NO_NET: Net = { written: NOTHING, deleted: NOTHING, moved: [], words: [] };
 
-function netFound(request: ApprovalRequest, consulted: boolean): Net {
-  if (!consulted || !request.command) return NO_NET;
+function netFound(request: ApprovalRequest, tree: CommandTree | null): Net {
+  if (!tree || !request.command) return NO_NET;
   const cwd = commandCwd(request);
+  const unread =
+    tree.opaque ||
+    placedWriteTargets(request.command, cwd, request.home).unread ||
+    worktreeAdds(request.command, cwd, request.home) === null;
+  if (!unread) return NO_NET;
   const found = rawFindings(request.command);
   const placed = (words: readonly string[]) =>
     placedWords(words.map(workingDirWord), cwd, request.home);
@@ -106,19 +112,23 @@ function netFound(request: ApprovalRequest, consulted: boolean): Net {
     written: placed(found.written),
     deleted: placed(found.deleted),
     moved: placedMoves(found.moved, cwd, request.home),
+    words: [...found.written, ...found.deleted, ...found.moved],
   };
 }
 
-function outsideDeletes(request: ApprovalRequest, tree: CommandTree | null): string[] | null {
+function outsideDeletes(
+  request: ApprovalRequest,
+  tree: CommandTree | null,
+  net: Net,
+): string[] | null {
   const named = request.toolKind === 'delete' ? request.paths : [];
   if (!tree || !request.command) return named.filter((target) => leavesProject(request, target));
   const cwd = commandCwd(request);
   const deleted = deleteTargets(tree, cwd, request.home);
   const removed = worktreeRemoves(request.command, cwd, request.home);
   if (deleted === null || removed === null) return null;
-  const net = netFound(request, tree.opaque).deleted;
-  if (net.byLiteralPart.some((target) => leavesProject(request, target))) return null;
-  return unique([...named, ...deleted, ...removed, ...net.known]).filter((target) =>
+  if (net.deleted.byLiteralPart.some((target) => leavesProject(request, target))) return null;
+  return unique([...named, ...deleted, ...removed, ...net.deleted.known]).filter((target) =>
     leavesProject(request, target),
   );
 }
@@ -132,14 +142,13 @@ interface OutsideWrites {
   unknown: 'targeted' | 'untargeted' | null;
 }
 
-function outsideWrites(request: ApprovalRequest): OutsideWrites {
+function outsideWrites(request: ApprovalRequest, found: Net): OutsideWrites {
   if (!request.command) return { known: [], unknown: null };
   const { command, home } = request;
   const cwd = commandCwd(request);
   const leaves = outsideOf(request);
   const added = worktreeAdds(command, cwd, home);
   const placed = placedWriteTargets(command, cwd, home);
-  const found = netFound(request, placed.unread || added === null);
   const net = found.written;
   const movedRoots = unique([...movedAway(command, cwd, home), ...found.moved]).filter((target) =>
     isRoot(request, target),
@@ -173,6 +182,7 @@ function secretTargets(
   request: ApprovalRequest,
   tree: CommandTree | null,
   reading: boolean,
+  net: Net,
 ): string[] {
   const asks = secretAsks(request, reading);
   const named = request.paths.filter(asks);
@@ -191,15 +201,20 @@ function secretTargets(
       });
       return quoted.length > 0 ? quoted : [target];
     });
-  return unique([...named, ...words, ...netSecrets(request, tree, reading)]);
+  return unique([...named, ...words, ...netSecrets(request, net, reading)]);
 }
 
-function netSecrets(request: ApprovalRequest, tree: CommandTree, reading: boolean): string[] {
+function netSecrets(request: ApprovalRequest, net: Net, reading: boolean): string[] {
   if (reading) return [];
-  const net = netFound(request, tree.opaque);
-  return [...net.written.known, ...net.deleted.known, ...net.moved].filter(
-    (target) => isSecretPath(path.basename(target)) || isSecretTarget(request.roots, target),
-  );
+  const cwd = commandCwd(request);
+  return net.words
+    .filter((word) => !word.startsWith('-'))
+    .map((word) => ({ word, target: resolveCommandPath(word, cwd, request.home) }))
+    .filter(
+      ({ word, target }) =>
+        isSecretPath(path.basename(word)) || isSecretTarget(request.roots, target),
+    )
+    .map(({ target }) => target);
 }
 
 const CODE_WORD = /['"()\s]/;
@@ -298,17 +313,19 @@ function commandRail(
 ): RailAsk | null {
   const tree = request.command ? commandTree(request.command) : null;
   const secrets = wanted(railRule('secret', reading));
-  if (!wanted('WriteOutside')) return secrets ? secretRail(request, tree, files, reading) : null;
-  const deleted = outsideDeletes(request, tree);
+  const net = netFound(request, tree);
+  const secretAsked = () => (secrets ? secretRail(request, tree, { files, reading, net }) : null);
+  if (!wanted('WriteOutside')) return secretAsked();
+  const deleted = outsideDeletes(request, tree, net);
   if (deleted === null) return { rail: 'outside_delete', reason: OUTSIDE_DELETE_REASON, paths: [] };
   if (deleted.length > 0) {
     const reason = outsideDeleteReason(deleted, request.home);
     return { rail: 'outside_delete', reason, paths: deleted };
   }
-  const secret = secrets ? secretRail(request, tree, files, reading) : null;
+  const secret = secretAsked();
   if (secret) return secret;
   if (writes === 'none') return null;
-  const written = outsideWrites(request);
+  const written = outsideWrites(request, net);
   if (written.known.length > 0) {
     const reason = outsideWriteReason(written.known, request.home);
     return { rail: 'outside_write', reason, paths: written.known };
@@ -318,13 +335,18 @@ function commandRail(
   return { rail: 'outside_write', reason: OUTSIDE_WRITE_REASON, paths: [] };
 }
 
+interface SecretScan {
+  files: FileLister;
+  reading: boolean;
+  net: Net;
+}
+
 function secretRail(
   request: ApprovalRequest,
   tree: CommandTree | null,
-  files: FileLister,
-  reading: boolean,
+  { files, reading, net }: SecretScan,
 ): RailAsk | null {
-  const secrets = secretTargets(request, tree, reading);
+  const secrets = secretTargets(request, tree, reading, net);
   if (secrets.length > 0) return secretAsk(request, tree, secrets, reading);
   const reached = secretsReached(request, tree, files, reading);
   return reached ? secretAsk(request, tree, reached.targets, reading, reached.inCode) : null;

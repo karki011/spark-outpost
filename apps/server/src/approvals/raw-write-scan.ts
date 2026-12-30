@@ -1,4 +1,5 @@
 import { programBase } from './commands.ts';
+import { moveSources } from './write-targets.ts';
 
 const QUOTING = /["'\\]/g;
 const OPENERS = /[`(]/g;
@@ -11,7 +12,6 @@ const SUBSTITUTED = '$_';
 const DISCARDED = /^\/dev\/(?:null|tty|std\w+|fd\/\d+)$/;
 const WRITE_PROGRAMS = new Set(['touch', 'tee', 'cp', 'truncate', 'ln', 'install']);
 const DELETE_PROGRAMS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
-const TARGET_DIRECTORY = /^(?:-[a-zA-Z]*t|--target-directory)/;
 
 export interface RawFindings {
   written: string[];
@@ -35,23 +35,38 @@ function operand(token: string): string[] {
   return value ? [word(value[1]!)] : [];
 }
 
-function effect(tokens: readonly string[], index: number): Effect | null {
+interface Flags {
+  lastInPlace: number;
+  lastDelete: number;
+}
+
+function effect(tokens: readonly string[], index: number, flags: Flags): Effect | null {
   const name = programBase(tokens[index]!);
-  const rest = tokens.slice(index + 1);
   if (name === 'worktree') {
-    if (rest[0] === 'add') return 'write';
-    return rest[0] === 'remove' ? 'delete' : null;
+    const next = tokens[index + 1];
+    if (next === 'add') return 'write';
+    return next === 'remove' ? 'delete' : null;
   }
-  if (name === 'sed') return rest.some((token) => IN_PLACE.test(token)) ? 'write' : null;
-  if (name === 'find') return rest.includes('-delete') ? 'delete' : null;
+  if (name === 'sed') return flags.lastInPlace > index ? 'write' : null;
+  if (name === 'find') return flags.lastDelete > index ? 'delete' : null;
   if (name === 'mv') return 'move';
   if (DELETE_PROGRAMS.has(name)) return 'delete';
   return WRITE_PROGRAMS.has(name) ? 'write' : null;
 }
 
-function movedOperands(rest: readonly string[]): string[] {
-  const all = rest.flatMap(operand);
-  return rest.some((token) => TARGET_DIRECTORY.test(token)) ? all : all.slice(0, -1);
+interface Run {
+  effect: Effect;
+  tokens: string[];
+}
+
+function addAll(list: string[], words: readonly string[]): void {
+  for (const added of words) list.push(added);
+}
+
+function addRun(found: RawFindings, run: Run): void {
+  const words = run.tokens.flatMap(operand);
+  addAll(run.effect === 'delete' ? found.deleted : found.written, words);
+  if (run.effect === 'move') addAll(found.moved, moveSources(run.tokens).map(word));
 }
 
 function addSegment(found: RawFindings, segment: string): void {
@@ -60,13 +75,21 @@ function addSegment(found: RawFindings, segment: string): void {
     .replace(INPUT, ' ')
     .split(/\s+/)
     .filter((token) => token !== '' && !/[<>]/.test(token));
-  const first = tokens.findIndex((_token, index) => effect(tokens, index) !== null);
-  if (first < 0) return;
-  const rest = tokens.slice(first + 1);
-  const does = effect(tokens, first)!;
-  if (does === 'delete') found.deleted.push(...rest.flatMap(operand));
-  else found.written.push(...rest.flatMap(operand));
-  if (does === 'move') found.moved.push(...movedOperands(rest));
+  const flags: Flags = {
+    lastInPlace: tokens.findLastIndex((token) => IN_PLACE.test(token)),
+    lastDelete: tokens.lastIndexOf('-delete'),
+  };
+  let run: Run | null = null;
+  for (let index = 0; index < tokens.length; index++) {
+    const does = effect(tokens, index, flags);
+    if (does === null) {
+      run?.tokens.push(tokens[index]!);
+      continue;
+    }
+    if (run) addRun(found, run);
+    run = { effect: does, tokens: [] };
+  }
+  if (run) addRun(found, run);
 }
 
 export function rawFindings(command: string): RawFindings {

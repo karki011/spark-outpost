@@ -96,4 +96,15 @@ describe('the scan of the raw text, when the reader finds nothing in an unread c
       else expect(decision).toEqual({ verdict: 'allow', by: 'level' });
     });
   });
+
+  it.each(['rm $DIR/.env', 'rm ./$DIR/.env', 'echo K=1 > "$DIR/.env"', 'cp a $(pwd)/.env'])(
+    'asks for a secret file under a folder it cannot place: %s',
+    (command) => {
+      const asked = { verdict: 'ask', secretFiles: [expect.stringMatching(/\/\.env$/)] };
+      expect(decided('auto', command, false)).toMatchObject(asked);
+      for (const grant of [false, true]) {
+        expect(decided('full_access', command, grant)).toMatchObject(asked);
+      }
+    },
+  );
 });

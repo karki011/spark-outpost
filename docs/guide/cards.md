@@ -34,9 +34,9 @@ In a command Spark can't read whole, text shaped like a write outside (`> /etc/x
 
 Text shaped like a delete there (`rm /etc/x`) asks as a delete.
 
-By default a write target outside the camp folders, a delete outside and a secret file still ask there.
+By default a write target outside the camp folders and a delete outside still ask there. A secret file follows its `SecretFile` rule.
 
-**Allow for this session** covers later outside writes; deletes and secret files still ask. A `WriteOutside` allow rule stops the outside asks, not secret files. [Never ask](never-ask.md) stops your own rules' cards, not your company's.
+**Allow for this session** covers later outside writes; deletes still ask. A `WriteOutside` allow rule stops the outside asks, not a secret-file rule. [Never ask](never-ask.md) stops your own rules' cards, not your company's.
 
 ## Around the result
 

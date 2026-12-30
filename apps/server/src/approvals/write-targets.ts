@@ -278,12 +278,14 @@ function writeWords(written: string): string[] | null {
   return read.unread ? null : read.words;
 }
 
+export function moveSources(args: readonly string[]): string[] {
+  const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
+  return target ? operands(target.rest) : operands(args).slice(0, -1);
+}
+
 export function movedAway(written: string, cwd: string, home: string): string[] {
   const moved = readCommands(withoutHereData(written)).commands.flatMap((program) => {
-    if (programName(program) !== 'mv') return [];
-    const args = program.slice(1);
-    const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
-    return target ? operands(target.rest) : operands(args).slice(0, -1);
+    return programName(program) === 'mv' ? moveSources(program.slice(1)) : [];
   });
   return placedMoves(moved, cwd, home);
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { rawFindings } from './raw-write-scan.ts';
 
 const placed = (words: readonly string[]) =>
@@ -65,9 +65,37 @@ describe('the quote-blind scan for write shapes', () => {
     ['echo "mv /work/app /tmp/x" | sh', ['/work/app']],
     ['echo "mv . /tmp/x"', ['.']],
     ['echo "mv $PWD ~/old /tmp"', ['$PWD', '~/old']],
-    ['echo "mv -t /tmp /work/app ~/b"', ['/tmp', '/work/app', '~/b']],
+    ['echo "mv -t /tmp /work/app ~/b"', ['/work/app', '~/b']],
+    ['echo "mv -t/work/app /tmp/a"', ['/tmp/a']],
+    ['echo "mv --target-directory=/work/app /tmp/a /tmp/b"', ['/tmp/a', '/tmp/b']],
   ])('reports what mv moves away: %s', (command, words) => {
     expect(rawFindings(command).moved).toEqual(words);
+  });
+
+  it.each([
+    ["echo 'touch a $(rm /etc/x)' | sh", { written: ['a', '$'], deleted: ['/etc/x'], moved: [] }],
+    ['echo "cp a /etc/x rm /etc/y"', { written: ['a', '/etc/x'], deleted: ['/etc/y'], moved: [] }],
+    [
+      'echo "rm /etc/x mv /etc/y /tmp/z touch /etc/w"',
+      { written: ['/etc/y', '/tmp/z', '/etc/w'], deleted: ['/etc/x'], moved: ['/etc/y'] },
+    ],
+  ])('gives each word to the nearest program before it: %s', (command, found) => {
+    expect(rawFindings(command)).toEqual(found);
+  });
+
+  it('keeps a path joined to a substitution after cp', () => {
+    expect(rawFindings('echo "cp a $(echo /etc)/x"').written).toContain('$_/x');
+  });
+
+  it('does not copy the rest of a long message for each word', () => {
+    const words = Array.from({ length: 20000 }, (_value, index) => `word${index}`);
+    const command = `echo "$(date)"; git commit -m "touch ${words.join(' ')}"`;
+    const sliced = vi.spyOn(Array.prototype, 'slice');
+    const found = rawFindings(command);
+    const copies = sliced.mock.calls.length;
+    sliced.mockRestore();
+    expect(found.written).toHaveLength(20000);
+    expect(copies).toBeLessThan(10);
   });
 
   it('keeps what find lists apart from what it deletes', () => {

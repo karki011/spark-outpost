@@ -207,14 +207,81 @@ describe('a script given to a shell', () => {
   });
 
   it.each([
+    "source /dev/stdin <<< 'cd /etc'; rm x",
+    '. /dev/stdin <<EOF\ncd /etc\nEOF\nrm x',
+    ". <<< 'cd /etc'; rm x",
+    ". /dev/fd/0 <<< 'cd /etc'; rm x",
+    'source <(cat <<EOF\ncd /etc\nEOF\n); rm x',
+    'eval "$(cat <<EOF\ncd /etc\nEOF\n)"; rm x',
+    'cd /etc; eval "$(cat <<EOF\nrm x\nEOF\n)"',
+    "cd /etc; source /dev/stdin <<< 'rm x'",
+    "ssh host <<< 'cd /etc'; rm x",
+    'cd /etc | true; rm x',
+    'true | cd /etc; rm x',
+    '( cd /etc ); rm x',
+    '{ cd /etc; }; rm x',
+  ])(
+    'moves what follows when the current shell may be the one that runs it: %s',
+    async (command) => {
+      for (const posture of POSTURES) {
+        expect(await decided(posture, request(command))).toEqual(deletes('/etc/x'));
+      }
+    },
+  );
+
+  it.each([
     "bash <<< 'cd /etc'; rm x",
     "bash -c 'cd /etc'; rm x",
     'sh <<EOF\ncd /etc\nEOF\nrm x',
+    'sudo bash <<EOF\ncd /etc\nEOF\nrm x',
+    "/bin/zsh <<< 'cd /etc'; rm x",
     "bash <<< 'rm x'; cd /etc",
     "bash -c 'rm x'; cd /etc",
   ])('keeps its own directory changes, and is not moved by a later one: %s', async (command) => {
     for (const posture of POSTURES) {
       expect(await decided(posture, request(command))).toEqual({ verdict: 'allow', by: 'level' });
+    }
+  });
+});
+
+describe('a worktree at a path Spark cannot place, beside code it does not read', () => {
+  const rules: SparkRuleSet = {
+    ...NO_SPARK_RULES,
+    user: { ...NO_RULE_LISTS, ask: ['SecretFile(edit)'] },
+  };
+  const beside = (inner: string) =>
+    `git worktree add "$DEST/w"; python3 -c 'import os; os.system("${inner}")'`;
+  const deletes = (named: string) => ({
+    verdict: 'ask',
+    reason: `This deletes ${named}, which is outside the camp folders`,
+  });
+
+  it.each([
+    ['rm /etc/x', deletes('/etc/x')],
+    ['rm -rf /work/app', deletes('/work/app')],
+    ['rm -rf .', deletes('/work/app')],
+    ['git worktree remove /opt/w', deletes('/opt/w')],
+    ['rm .env', { verdict: 'ask', secretFiles: ['.env'] }],
+    ['echo K=1 > .env', { verdict: 'ask', secretFiles: ['.env'] }],
+  ])('asks in every mode, also once outside writes are allowed: %s', async (inner, asked) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, request(beside(inner)), rules)).toMatchObject(asked);
+    }
+    const granted = await decided('full_access', request(beside(inner)), rules, true);
+    expect(granted).toMatchObject(asked);
+  });
+
+  it.each([
+    ['cp a /etc/x', '/etc/x'],
+    ['mv /work/app /tmp/x', '/work/app'],
+    ['mv $PWD /tmp/x', '/work/app'],
+  ])('asks by name in every mode: %s', async (inner, named) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, request(beside(inner)), rules)).toMatchObject({
+        verdict: 'ask',
+        reason: `This changes ${named}, which is outside the camp folders`,
+        outsideWrite: true,
+      });
     }
   });
 });
