@@ -9,7 +9,7 @@ import {
   type StartThreadsAction,
   type ThreadEdit,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../../api/client.ts';
 import { modelName } from '../../tasks/model-names.ts';
 import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
 import { selectableEfforts, shortLabel, visibleModels } from '../composer/model-options.ts';
@@ -82,8 +82,9 @@ function settingsOf(piece: PlannedThread, model: string): string {
 }
 
 function PiecePickers({ piece, edit, disabled, onChange }: PieceProps) {
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(piece.provider),
+    ...capabilitiesQuery(piece.provider, api),
     staleTime: CAPABILITIES_STALE_MS,
   });
   const model = edit?.model === undefined ? piece.model : edit.model;
@@ -131,8 +132,9 @@ function PiecePickers({ piece, edit, disabled, onChange }: PieceProps) {
 }
 
 function PieceSettings({ piece, edit }: Pick<PieceProps, 'piece' | 'edit'>) {
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(piece.provider),
+    ...capabilitiesQuery(piece.provider, api),
     staleTime: CAPABILITIES_STALE_MS,
   });
   const kept = edit ? changed(piece, edit) : null;

@@ -4,8 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { teammateKeys } from '../teammates/teammates-api.ts';
-import { attentionApi, attentionKey } from './attention-api.ts';
+import { createAttentionApi, attentionKey } from './attention-api.ts';
 import { useHandledAttention, useMarkAttention, useReadChat } from './use-attention.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const attentionApi = apiFor(LOCAL_CONNECTION, createAttentionApi);
 
 const CHAT = '11111111-1111-4111-8111-111111111111';
 

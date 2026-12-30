@@ -5,8 +5,6 @@ import {
   type TaskDetail,
   type TaskLink,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const taskKeys = {
@@ -23,5 +21,3 @@ export function createTaskApi({ request }: PlaceConnection) {
     markdownUrl: (id: string, kind: 'plan') => `/api/tasks/${id}/artifacts/${kind}.md`,
   };
 }
-
-export const taskApi = apiFor(LOCAL_CONNECTION, createTaskApi);

@@ -23,8 +23,6 @@ import {
   type ReposFolders,
   type UpdateProjectRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export type ProjectSettings = Pick<UpdateProjectRequest, 'workPlace' | 'checkRecipe'>;
@@ -145,5 +143,3 @@ export function createProjectsApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const projectsApi = apiFor(LOCAL_CONNECTION, createProjectsApi);

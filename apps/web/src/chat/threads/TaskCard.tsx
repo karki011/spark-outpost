@@ -2,15 +2,16 @@ import './threads.css';
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { providerIdSchema, shownChatTitle, type ThreadRow } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../../api/client.ts';
 import { BranchIcon } from '../../ui/icons.tsx';
 import { ReviewMarkdown } from '../markdown/ReviewMarkdown.tsx';
 import { startedWithLine } from './started-with.ts';
 
 function useStartedWith(row: ThreadRow | undefined, branch: string | null): string | null {
+  const api = useApi();
   const provider = providerIdSchema.safeParse(row?.startedWith.provider);
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider.success ? provider.data : 'claude'),
+    ...capabilitiesQuery(provider.success ? provider.data : 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: provider.success,
   });

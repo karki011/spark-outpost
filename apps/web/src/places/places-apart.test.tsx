@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_CONVERSATION_USAGE, type ConversationDetail } from '@spark-outpost/contracts';
-import { api, apiOf, queryKeys, useApi } from '../api/client.ts';
+import { createApi, apiOf, queryKeys, useApi } from '../api/client.ts';
 import { useAppEvents } from '../app/live/use-app-events.ts';
 import { runStreamClient } from '../chat/use-run-stream.ts';
 import { rememberedRemoteClient } from '../app/connection/remote-hint.ts';
@@ -22,6 +22,10 @@ import {
   type FakeStream,
   type SeenRequest,
 } from './places-test-support.ts';
+import { LOCAL_CONNECTION } from './place-connection.ts';
+import { apiFor } from './place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const HERE = '0198c0de-0000-7000-8000-0000000000a1';
 const THERE = '0198c0de-0000-7000-8000-0000000000b1';

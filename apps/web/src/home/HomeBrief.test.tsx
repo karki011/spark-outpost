@@ -4,8 +4,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BriefStrip } from '../tickets/BriefStrip.tsx';
-import { homeApi } from './home-api.ts';
+import { createHomeApi } from './home-api.ts';
 import { HomeBrief } from './HomeBrief.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const homeApi = apiFor(LOCAL_CONNECTION, createHomeApi);
 
 const { pending } = vi.hoisted(() => ({
   pending: () => new Promise<never>(() => undefined),

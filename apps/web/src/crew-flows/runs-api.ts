@@ -6,8 +6,6 @@ import {
   type WorkflowRunLog,
   type WorkflowRunLogQuery,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 const runListSchema = z.object({ runs: z.array(workflowRunSchema) });
@@ -41,5 +39,3 @@ export function createWorkflowRunsApi({ request }: PlaceConnection) {
       request(workflowRunSchema, `/workflow-runs/${runId}/stop`, { method: 'POST' }),
   };
 }
-
-export const workflowRunsApi = apiFor(LOCAL_CONNECTION, createWorkflowRunsApi);

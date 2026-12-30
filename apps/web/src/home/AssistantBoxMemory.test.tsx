@@ -2,10 +2,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MemoryCommand } from '@spark-outpost/contracts';
-import { assistantApi } from '../api/assistant.ts';
+import { createAssistantApi } from '../api/assistant.ts';
 import { juniper, result, serve, withClient, workspace } from '../memory/memory-test-support.tsx';
 import { AssistantBox } from './AssistantBox.tsx';
 import { resetHomeSession } from './home-session.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const assistantApi = apiFor(LOCAL_CONNECTION, createAssistantApi);
 
 const asked = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('../ask/use-ask.ts', () => ({

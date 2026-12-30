@@ -9,7 +9,7 @@ import {
   type PrGoalEdit,
   type PrWatch,
 } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { SettingRow } from './SettingRow.tsx';
 import { useProfileSetting } from './use-profile-setting.ts';
@@ -140,7 +140,7 @@ const short = (target: string) => target.replace(/^github\.com\//, '');
 export function FollowUpGoals({ profile }: { profile: Profile }) {
   const id = useId();
   const input = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [repo, setRepo] = useState('');
   const target =
     (repo.trim().split('/').length === 2 ? 'github.com/' : '') + repo.trim().toLowerCase();
@@ -200,7 +200,7 @@ export function FollowUpGoals({ profile }: { profile: Profile }) {
 }
 
 export function PullGoal({ watch, profile }: { watch: PrWatch; profile: Profile }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const repo = (new URL(watch.url).host + '/' + watch.repo).toLowerCase();
   const target = repo + '#' + watch.number;
   const initial = goalFor(profile.prGoals ?? {}, repo, watch.number) ?? defaults;

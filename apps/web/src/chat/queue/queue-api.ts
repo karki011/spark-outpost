@@ -3,8 +3,6 @@ import {
   type AnnotationInput,
   type QueueResponse,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
-import { apiFor } from '../../places/place-queries.ts';
 import type { PlaceConnection } from '../../places/place.ts';
 
 const path = (conversationId: string, rest = '') => `/conversations/${conversationId}/queue${rest}`;
@@ -74,5 +72,3 @@ export function createQueueApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const queueApi = apiFor(LOCAL_CONNECTION, createQueueApi);

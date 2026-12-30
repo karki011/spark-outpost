@@ -2,12 +2,16 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { RemoteSession, RemoteSwitch } from '@spark-outpost/contracts';
 import { rememberRemoteClient } from '../app/connection/remote-hint.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
 import { hostWords } from '../desktop/host-words.ts';
 
 export function phoneSwitchOff(): string {
   return `Turned off for remote control on your ${hostWords().computer}`;
 }
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 export const SESSION_FRESH_MS = 60_000;
 

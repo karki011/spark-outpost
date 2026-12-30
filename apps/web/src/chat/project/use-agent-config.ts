@@ -6,19 +6,14 @@ import type {
   UpdateRedirectsRequest,
   UpdateTrustRequest,
 } from '@spark-outpost/contracts';
-import {
-  agentConfigApi,
-  agentConfigKey,
-  createAgentConfigApi,
-  projectTrustKey,
-} from '../../api/agent-config.ts';
+import { agentConfigKey, createAgentConfigApi, projectTrustKey } from '../../api/agent-config.ts';
 import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 type AgentConfigApi = ReturnType<typeof createAgentConfigApi>;
 
 const CONFIG_STALE_MS = 15_000;
 
-export function agentConfigQuery(projectId: string, from: AgentConfigApi = agentConfigApi) {
+export function agentConfigQuery(projectId: string, from: AgentConfigApi) {
   return {
     queryKey: agentConfigKey(projectId),
     queryFn: () => from.get(projectId),

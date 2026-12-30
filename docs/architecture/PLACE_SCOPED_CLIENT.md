@@ -29,7 +29,9 @@ A **place** is this computer, another paired computer or a hosted Spark (`apps/w
 | `useRemoteClient()`                                                             | `usePaneRemote()`                                                                                                                       |
 | `new QueryClient(…)` outside tests                                              | `createPlaceQueries(connection, …)`                                                                                                     |
 
-While other folders still import a feature module's object, the module keeps it as `apiFor(LOCAL_CONNECTION, createTaskApi)`, the way `api` is kept in `apps/web/src/api/client.ts`. That import of `LOCAL_CONNECTION` is counted until the object is deleted.
+No module exports an object bound to this computer any more. A file that means this computer on purpose says so with `apiFor(LOCAL_CONNECTION, createTaskApi)`, and that import of `LOCAL_CONNECTION` stays counted in the baseline as a listed exception: pairing, passkeys, push and the custom domain in `phone/`, cloud chats, hosted Sparks and the hosted pages, the voice pilot, Full Disk Access, reset, the terminal session behind the terminal socket, draft defaults, and the two page roots that make this computer's query client. A test reads the same cached object with `apiFor(LOCAL_CONNECTION, createTaskApi)`.
+
+`useRemoteClient()` stays where the question is about the page and not a pane's computer: the navigation, the command palette, the Settings shell, pairing and passkey prompts, the Spark switcher, and settings that belong to the desktop app on this Mac.
 
 A module that keeps state per server, such as an ETag store, keeps it inside the function of the connection, as `conversationDetails` in `apps/web/src/api/client.ts` does.
 

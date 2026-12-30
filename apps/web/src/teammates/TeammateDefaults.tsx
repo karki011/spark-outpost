@@ -5,7 +5,7 @@ import {
   type GatedProviderId,
   type ProviderSetup,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { effortOptions, modeChoices, modelChoices } from '../providers/ProviderDefaults.tsx';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
@@ -49,8 +49,9 @@ function ProviderModels({
   provider: ProviderSetup;
   onChange: (next: DefaultsDraft) => void;
 }) {
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider.id),
+    ...capabilitiesQuery(provider.id, api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: provider.connection?.method === 'cli',
   });

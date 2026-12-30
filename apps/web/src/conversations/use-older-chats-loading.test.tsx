@@ -12,9 +12,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { CHAT_LIST_PAGE, type ConversationSummary } from '@spark-outpost/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../api/client.ts';
+import { createApi } from '../api/client.ts';
 import { OlderChatsMore } from './OlderChatsMore.tsx';
 import { useOlderChats } from './use-older-chats.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const chat = (id: string) => ({ id, title: id }) as ConversationSummary;
 const headOf = (first: number) =>

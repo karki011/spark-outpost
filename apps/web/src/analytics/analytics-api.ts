@@ -10,8 +10,6 @@ import {
   type AnalyticsSpend,
   type ChatSuggestionsState,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 import { viewerTimeZone } from '../home/home-api.ts';
 
@@ -64,8 +62,6 @@ export function createAnalyticsApi({ request }: PlaceConnection) {
       request(analyticsInsightsSchema, `/analytics/insights?${query(choice)}`),
   };
 }
-
-export const analyticsApi = apiFor(LOCAL_CONNECTION, createAnalyticsApi);
 
 export const suggestionsKey = ['analytics', 'suggestions'] as const;
 

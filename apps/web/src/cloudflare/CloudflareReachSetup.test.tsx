@@ -3,10 +3,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CloudflareReach, RemoteAccess, SetupDraft } from '@spark-outpost/contracts';
-import { phoneApi } from '../phone/phone-api.ts';
+import { createPhoneApi } from '../phone/phone-api.ts';
 import { CloudflareReachSetup, REACH_SUMMARY } from './CloudflareReachSetup.tsx';
-import { setupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
-import { cloudflareApi } from './cloudflare-api.ts';
+import { createSetupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
+import { createCloudflareApi } from './cloudflare-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
+const setupDraftsApi = apiFor(LOCAL_CONNECTION, createSetupDraftsApi);
+const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);
 
 const step = (
   id: CloudflareReach['steps'][number]['id'],

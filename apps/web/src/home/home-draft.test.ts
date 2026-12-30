@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api } from '../api/client.ts';
+import { createApi } from '../api/client.ts';
 import { readHomeDraftId, saveHomeDraftId } from './home-draft.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const SAVED = '3f6c1a52-8a0e-4c1b-9a51-7d0f6d2b9e10';
 

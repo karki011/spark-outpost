@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgreedPlans, Approval, PlanDocument, PlanPhase } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { approval } from '../chat/approvals/test-approval.ts';
 import { PlanCardsContext } from '../chat/plans/CardPlan.tsx';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
@@ -11,6 +11,10 @@ import { StatusContext } from '../chat/status/status-context.ts';
 import { createStatusStore } from '../chat/status/status-store.ts';
 import { PlanPane } from './PlanPane.tsx';
 import { showPlan } from './plan-shown.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 afterEach(() => {
   cleanup();

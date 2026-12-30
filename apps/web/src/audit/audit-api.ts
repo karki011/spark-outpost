@@ -7,8 +7,6 @@ import {
   type ChainVerification,
   type ProtocolDirection,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export interface LogFilters {
@@ -49,5 +47,3 @@ export function createAuditApi({ request }: PlaceConnection) {
       `/api/conversations/${conversationId}/audit/export.${format}`,
   };
 }
-
-export const auditApi = apiFor(LOCAL_CONNECTION, createAuditApi);

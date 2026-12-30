@@ -9,10 +9,14 @@ import {
   type RemoteCardAnswering,
   type SparkAction,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { phoneKeys } from '../../phone/phone-api.ts';
 import { ApprovalCard } from './ApprovalCard.tsx';
 import { requestCrewReview } from './crew-review.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {

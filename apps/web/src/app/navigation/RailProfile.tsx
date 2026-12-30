@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { providerName } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { UserBlob } from '../../brand/UserBlob.tsx';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { SparkSwitcher } from '../../remote-sparks/SparkSwitcher.tsx';
@@ -22,6 +23,7 @@ export function RailProfile({
 }) {
   const { mood, onView, onSettings } = useNavigation();
   const { remote } = useRemoteClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const name = setup.data?.profile.displayName.trim() || 'You';
   const { plans, now } = usePlanUsage(

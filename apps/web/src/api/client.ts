@@ -42,10 +42,6 @@ import {
 
 export { ApiError };
 
-export function request<T>(schema: z.ZodType<T>, path: string, init?: RequestInit): Promise<T> {
-  return LOCAL_CONNECTION.request(schema, path, init);
-}
-
 const KEPT_DETAILS = 12;
 
 interface KeptDetail {
@@ -99,8 +95,6 @@ export function isDraft(conversationId: string): boolean {
   return drafts.has(conversationId);
 }
 
-export const draftDefaults = createDraftDefaults(() => api.getChatDefaults());
-
 function saved<T>(conversationId: string): (result: T) => T {
   return (result) => {
     drafts.delete(conversationId);
@@ -108,7 +102,7 @@ function saved<T>(conversationId: string): (result: T) => T {
   };
 }
 
-function createApi(connection: PlaceConnection) {
+export function createApi(connection: PlaceConnection) {
   const { request } = connection;
   const fetchConversationDetail = conversationDetails(connection);
   const api = {
@@ -246,7 +240,9 @@ function createApi(connection: PlaceConnection) {
 
 export type Api = ReturnType<typeof createApi>;
 
-export const api: Api = apiFor(LOCAL_CONNECTION, createApi);
+export const draftDefaults = createDraftDefaults(() =>
+  apiFor(LOCAL_CONNECTION, createApi).getChatDefaults(),
+);
 
 export function apiOf(client: QueryClient): Api {
   return apiFor(connectionOf(client), createApi);
@@ -302,7 +298,7 @@ export const queryKeys = {
 
 export const CAPABILITIES_STALE_MS = 60 * 60 * 1000;
 
-export function capabilitiesQuery(provider: ProviderId, from: Api = api) {
+export function capabilitiesQuery(provider: ProviderId, from: Api) {
   return {
     queryKey: queryKeys.capabilities(provider),
     queryFn: () => from.getCapabilities(provider),

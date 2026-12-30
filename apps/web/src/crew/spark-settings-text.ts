@@ -7,7 +7,7 @@ import {
   type CrewSpark,
   type SparkSettingFrom,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
 import {
   ASSIGNED_WORDS,
@@ -67,9 +67,10 @@ export function useSparkModeText(
   provider: string,
   spark: SparkSettings | undefined,
 ): string | null {
+  const api = useApi();
   const known = providerIdSchema.safeParse(provider);
   const capabilities = useQuery({
-    ...capabilitiesQuery(known.data ?? 'claude'),
+    ...capabilitiesQuery(known.data ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: known.success && Boolean(spark?.agentMode),
   });

@@ -11,8 +11,6 @@ import {
   type FileRevertQuery,
   type FileRevertResponse,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 import { taskKeys } from '../tasks/task-api.ts';
 
@@ -116,5 +114,3 @@ export function createDiffApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const diffApi = apiFor(LOCAL_CONNECTION, createDiffApi);

@@ -4,8 +4,12 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ConversationDetail, SendMessageResponse } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { createApi, queryKeys } from '../../api/client.ts';
 import { useChatSend } from './use-chat-send.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const accepted = {} as SendMessageResponse;
 const content = { content: 'Check the cache', attachments: [] };

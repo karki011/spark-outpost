@@ -10,8 +10,6 @@ import {
   type StartCloudflareReachRequest,
   type UpdateCloudflareRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const cloudflareKeys = {
@@ -59,5 +57,3 @@ export function createCloudflareApi({ request }: PlaceConnection) {
     disconnect: (): Promise<null> => request(z.null(), '/cloudflare', { method: 'DELETE' }),
   };
 }
-
-export const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);

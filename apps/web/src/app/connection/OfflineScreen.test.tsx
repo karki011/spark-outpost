@@ -3,11 +3,15 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/client.ts';
-import { phoneApi } from '../../phone/phone-api.ts';
+import { createPhoneApi } from '../../phone/phone-api.ts';
 import { useRemoteClient } from '../../phone/use-remote-client.ts';
 import { OfflineScreen } from './OfflineScreen.tsx';
 import { ReconnectBanner } from './ReconnectBanner.tsx';
 import { rememberRemoteClient, rememberedRemoteClient } from './remote-hint.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 const PAIRED_TITLE = "Can't reach your Mac";
 const MAC_TITLE = 'Taking a quick nap';

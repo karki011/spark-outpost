@@ -4,7 +4,7 @@ import type { Approval, ConversationDetail } from '@spark-outpost/contracts';
 import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { queryKeys, useApi } from '../api/client.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
-import { createIslandApi, islandApi, islandKeys } from './island-api.ts';
+import { createIslandApi, islandKeys } from './island-api.ts';
 
 function assistantQueryFor(from: ReturnType<typeof createIslandApi>) {
   return queryOptions({
@@ -13,8 +13,6 @@ function assistantQueryFor(from: ReturnType<typeof createIslandApi>) {
     staleTime: Infinity,
   });
 }
-
-export const assistantQuery = assistantQueryFor(islandApi);
 
 export function useAssistantQuery() {
   return assistantQueryFor(usePlaceApi(createIslandApi));

@@ -1,6 +1,4 @@
 import { sparkPauseSchema, type SparkPause } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
-import { apiFor } from '../../places/place-queries.ts';
 import type { PlaceConnection } from '../../places/place.ts';
 
 export const sparkPauseKey = ['spark-pause'] as const;
@@ -15,5 +13,3 @@ export function createSparkPauseApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const sparkPauseApi = apiFor(LOCAL_CONNECTION, createSparkPauseApi);

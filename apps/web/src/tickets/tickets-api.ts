@@ -31,8 +31,6 @@ import {
 } from '@spark-outpost/contracts';
 import type { QueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const ticketKeys = {
@@ -162,5 +160,3 @@ export function createTicketsApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const ticketsApi = apiFor(LOCAL_CONNECTION, createTicketsApi);

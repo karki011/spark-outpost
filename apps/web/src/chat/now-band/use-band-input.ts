@@ -12,7 +12,8 @@ import { cardTitle, titleText } from '../approvals/approval-title.ts';
 import { checkpointTitle } from '../checkpoints/checkpoint-model.ts';
 import { useLeadSteps, type LeadSteps } from '../../crew/lead-steps.ts';
 import { runAgent } from '../../crew/crew-projection.ts';
-import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
+import { createWorkflowRunsApi } from '../../crew-flows/runs-api.ts';
+import { workflowRunOfTurnQueryFor } from '../../crew-flows/use-workflow-runs.ts';
 import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
 import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
@@ -188,9 +189,10 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
   const workflowRunIds = running
     .filter((run) => run.workflowLane === true || isWorkflowTurn(detail, run))
     .map((run) => run.id);
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
   const workflowRuns = useQueries({
     queries: workflowRunIds.map((turnRunId) => ({
-      ...workflowRunOfTurnQuery(turnRunId),
+      ...workflowRunOfTurnQueryFor(workflowRunsApi, turnRunId),
       refetchInterval: WORKFLOW_POLL_MS,
     })),
   });

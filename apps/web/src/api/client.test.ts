@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, newDraftId } from './client.ts';
+import { createApi, newDraftId } from './client.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const DEFAULTS = {
   provider: 'claude',
@@ -55,6 +59,9 @@ describe('draft conversations', () => {
   it('fetches the chat when it stopped being a draft while its defaults loaded', async () => {
     vi.resetModules();
     const fresh = await import('./client.ts');
+    const freshPlaces = await import('../places/place-queries.ts');
+    const freshLocal = await import('../places/place-connection.ts');
+    const freshApi = freshPlaces.apiFor(freshLocal.LOCAL_CONNECTION, fresh.createApi);
     const calls: string[] = [];
     let answer!: () => void;
     const held = new Promise<void>((resolve) => (answer = resolve));
@@ -67,7 +74,7 @@ describe('draft conversations', () => {
       }),
     );
     const id = fresh.newDraftId();
-    const opening = fresh.api.getConversation(id).catch(() => undefined);
+    const opening = freshApi.getConversation(id).catch(() => undefined);
     fresh.forgetDraft(id);
     answer();
     await opening;
