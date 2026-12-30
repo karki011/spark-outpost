@@ -4,10 +4,13 @@ import {
   hostedAppRequestViewSchema,
   type HostedAppAnswer,
 } from '@spark-outpost/contracts';
-import { ApiError, request } from '../api/client.ts';
+import { ApiError } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
 import { signInPathFor } from './hosted-api.ts';
 import './hosted.css';
+
+const { request } = LOCAL_CONNECTION;
 
 const requestPath = (id: string) => `/hosted/app/requests/${id}`;
 

@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CloudChatPage } from '@spark-outpost/contracts';
 import { useWindowFocused } from '../hosted/use-window-focused.ts';
-import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { cloudChatKeys, createCloudChatsApi } from './cloud-chats-api.ts';
+
+const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);
 
 const WORKING_POLL_MS = 3_000;
 const IDLE_POLL_MS = 20_000;

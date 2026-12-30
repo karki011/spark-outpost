@@ -6,9 +6,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { Tag, UpdateWorkItemRequest } from '@spark-outpost/contracts';
-import { sparkRunApi, sparkRunKeys } from './spark-run-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createSparkRunApi, sparkRunKeys } from './spark-run-api.ts';
 
 export function useSparkRuns(query: string) {
+  const sparkRunApi = usePlaceApi(createSparkRunApi);
   return useInfiniteQuery({
     queryKey: sparkRunKeys.runs(query),
     queryFn: ({ pageParam }) => sparkRunApi.runs(query, pageParam),
@@ -19,6 +21,7 @@ export function useSparkRuns(query: string) {
 }
 
 export function useSparkRunSummary(query: string) {
+  const sparkRunApi = usePlaceApi(createSparkRunApi);
   return useQuery({
     queryKey: sparkRunKeys.summary(query),
     queryFn: () => sparkRunApi.summary(query),
@@ -27,6 +30,7 @@ export function useSparkRunSummary(query: string) {
 }
 
 export function useWorkItemDetail(id: string | null) {
+  const sparkRunApi = usePlaceApi(createSparkRunApi);
   return useQuery({
     queryKey: sparkRunKeys.workItem(id ?? ''),
     queryFn: () => sparkRunApi.workItem(id ?? ''),
@@ -35,6 +39,7 @@ export function useWorkItemDetail(id: string | null) {
 }
 
 export function useChatTags(conversationId: string) {
+  const sparkRunApi = usePlaceApi(createSparkRunApi);
   return useQuery({
     queryKey: sparkRunKeys.tags(conversationId),
     queryFn: () => sparkRunApi.tags(conversationId),
@@ -43,6 +48,7 @@ export function useChatTags(conversationId: string) {
 
 export function useSparkRunMutations(conversationId: string) {
   const client = useQueryClient();
+  const sparkRunApi = usePlaceApi(createSparkRunApi);
   const refresh = () => client.invalidateQueries({ queryKey: sparkRunKeys.all });
   return {
     track: useMutation({

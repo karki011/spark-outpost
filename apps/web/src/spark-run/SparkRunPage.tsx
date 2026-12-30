@@ -8,7 +8,8 @@ import {
 } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { SparkRunStatus } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { PlusIcon } from '../ui/icons.tsx';
@@ -74,6 +75,7 @@ function focusOpener(opener: HTMLElement | null, conversationId: string) {
 }
 
 export function SparkRunPage({ onOpenChat }: { onOpenChat: (conversationId: string) => void }) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
   return <SparkRunView projects={projects.data ?? []} onOpenChat={onOpenChat} />;
 }

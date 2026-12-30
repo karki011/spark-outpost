@@ -130,9 +130,6 @@
   "apps/web/src/cloud-chats/RunsOnChip.tsx": {
     "local-api": 1
   },
-  "apps/web/src/cloud-chats/cloud-chats-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/cloud-chats/use-cloud-chat.ts": {
     "local-api": 1
   },
@@ -222,18 +219,9 @@
     "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/hosted-sparks/hosted-sparks-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/hosted-sparks/use-hosted-sparks.ts": {
     "local-api": 1,
     "page-remote": 1
-  },
-  "apps/web/src/hosted/AgentAccessPage.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/hosted/AgentTokenDialog.tsx": {
-    "local-api": 1
   },
   "apps/web/src/hosted/AppConnectPage.tsx": {
     "local-api": 1
@@ -241,27 +229,8 @@
   "apps/web/src/hosted/HostedApp.tsx": {
     "local-api": 1
   },
-  "apps/web/src/hosted/HostedRunBody.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/hosted/NewRunPanel.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/hosted/ProvidersPage.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/hosted/agent-tokens-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/hosted/hosted-api.ts": {
-    "local-api": 1,
     "same-origin-path": 1
-  },
-  "apps/web/src/hosted/hosted-run-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/hosted/providers-api.ts": {
-    "local-api": 1
   },
   "apps/web/src/island/ask-assistant.ts": {
     "local-api": 1
@@ -382,15 +351,6 @@
     "local-api": 1
   },
   "apps/web/src/setup-drafts/setup-drafts-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/spark-run/SparkRunPage.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/spark-run/spark-run-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/spark-run/use-spark-run.ts": {
     "local-api": 1
   },
   "apps/web/src/sparks-page/builder-api.ts": {

@@ -1,7 +1,5 @@
 import { z } from 'zod';
 import { HOSTED_APP_CONNECT_PAGE, hostedMeSchema, type HostedMe } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const SIGN_IN_PATH = '/api/hosted/sign-in';
@@ -30,5 +28,3 @@ export function createHostedApi(connection: PlaceConnection) {
       request(z.null(), '/hosted/sign-out', { method: 'POST', body: '{}' }),
   };
 }
-
-export const hostedApi = apiFor(LOCAL_CONNECTION, createHostedApi);

@@ -14,8 +14,6 @@ import {
   type StartCloudChatRequest,
   type UpdateCloudChatRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const cloudChatKeys = {
@@ -57,5 +55,3 @@ export function createCloudChatsApi(connection: PlaceConnection) {
     remove: (id: string): Promise<null> => request(z.null(), chat(id), { method: 'DELETE' }),
   };
 }
-
-export const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);

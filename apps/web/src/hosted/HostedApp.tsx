@@ -4,10 +4,12 @@ import type { HostedMe } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { useFirstContent } from '../app/first-content.ts';
 import { SparkRunView, type NewRunProps } from '../spark-run/SparkRunPage.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import type { Target } from '../spark-run/targets.ts';
 import { AgentAccessPage } from './AgentAccessPage.tsx';
 import { AppConnectPage } from './AppConnectPage.tsx';
-import { appConnectRequestId, hostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
+import { appConnectRequestId, createHostedApi, hostedKeys, SIGN_IN_PATH } from './hosted-api.ts';
 import { HostedRunBody, useHostedCanAct } from './HostedRunBody.tsx';
 import { ManageNav, type ManageSection } from './ManageNav.tsx';
 import { NewRunPanel, type StartedRun } from './NewRunPanel.tsx';
@@ -16,6 +18,8 @@ import { useWindowFocused } from './use-window-focused.ts';
 import '../app/navigation-controls.css';
 import './hosted.css';
 import './hosted-manage.css';
+
+const hostedApi = apiFor(LOCAL_CONNECTION, createHostedApi);
 
 const NO_PROJECTS: readonly { id: string; name: string }[] = [];
 
