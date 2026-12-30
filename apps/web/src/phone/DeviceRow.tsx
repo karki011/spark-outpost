@@ -15,10 +15,12 @@ import {
   pushTestLine,
   stopsWorkingLine,
 } from './device-copy.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 function RenameForm({ device, onDone }: { device: RemoteDevice; onDone: () => void }) {
   const queryClient = useQueryClient();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const [name, setName] = useState(device.name);
   const rename = useMutation({
     mutationFn: () => phoneApi.rename(device.id, name.trim()),
@@ -95,6 +97,7 @@ interface DeviceRowProps {
 
 export function DeviceRow({ device, fresh, now }: DeviceRowProps) {
   const queryClient = useQueryClient();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const button = useRef<HTMLButtonElement>(null);
   const [renaming, setRenaming] = useState(false);
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);

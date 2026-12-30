@@ -6,7 +6,9 @@ import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
 import { passkeysSupported } from './passkey-browser.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import {
   passkeyOff,
   passkeyPurpose,
@@ -16,6 +18,8 @@ import {
   passkeyName,
 } from './phone-copy.ts';
 import { useSavePasskey } from './use-save-passkey.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 function SavedPasskeys() {
   const passkeys = useQuery({ queryKey: phoneKeys.passkeys, queryFn: phoneApi.passkeys });
