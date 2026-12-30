@@ -21,6 +21,6 @@ export function useMemoryLine(): string | null {
     refetchInterval,
   });
   const app = useQuery({ queryKey: queryKeys.appMemory, queryFn: appMemory, refetchInterval });
-  if (server.isPending || app.isPending) return null;
-  return memoryLine({ app: app.data ?? null, server: server.data ?? null });
+  if (server.data === undefined || app.data === undefined) return null;
+  return memoryLine({ app: app.data, server: server.data });
 }

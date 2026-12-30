@@ -325,12 +325,26 @@ describe('ACP providers sharing a limit on idle agents', { timeout: 60_000 }, ()
     const [first] = providersSharing(1, log.file);
     const busy = chat(first!);
     await send(busy, { prompt: 'one' });
-    const others = [chat(first!), chat(first!)];
-    const working = send(busy, { prompt: 'two' });
-    for (const target of others) await send(target);
-    const reply = await working;
+    const stop = new AbortController();
+    let words = 0;
+    const working = send(busy, {
+      prompt: '#slow',
+      signal: stop.signal,
+      onOutput: (output) => {
+        if (output.kind === 'text_delta') words += 1;
+      },
+    });
+    await waitFor(() => words > 0);
 
-    expect(reply.text).toContain('prompt=two');
+    const others = [chat(first!), chat(first!)];
+    for (const target of others) await send(target);
+    await waitFor(() => !first!.sessions?.conversations().includes(others[0]!.conversationId));
+
+    const before = words;
+    await waitFor(() => words > before);
+    expect(first!.sessions?.conversations()).toContain(busy.conversationId);
     expect(log.count('session/resume')).toBe(0);
+    stop.abort();
+    await working;
   });
 });
