@@ -179,13 +179,13 @@ export function guardDestroy(
 ): Decision {
   const protectedRead = (effect: 'ask' | 'deny') =>
     floorEffect(rules, 'SecretFile(read)') === effect &&
-    alwaysAsk(request, files, view, (id) => id === 'SecretFile(read)', false, true);
+    alwaysAsk(request, files, view, (id) => id === 'SecretFile(read)', 'all', true);
   const denied = alwaysAsk(request, files, view, railsWith(rules, 'deny')) || protectedRead('deny');
   if (denied) return { verdict: 'reject', reason: denied.reason, rule: denied.rule };
   if (
     conflicting ||
     protectedRead('ask') ||
-    alwaysAsk(request, files, view, railsWith(rules, 'ask'), outsideWriteGrant)
+    alwaysAsk(request, files, view, railsWith(rules, 'ask'), outsideWriteGrant ? 'none' : 'all')
   )
     return {
       verdict: 'reject',

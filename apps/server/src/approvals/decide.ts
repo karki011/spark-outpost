@@ -25,7 +25,7 @@ import {
   sparkRuleAsk,
   sparkRuleRefusal,
 } from './gh-rule-decisions.ts';
-import { modeAllows } from './mode-allows.ts';
+import { modeAllows, outsideWriteAsks } from './mode-allows.ts';
 import { campFilesAsEdit } from './camp-file-commands.ts';
 import { ownAgentStop, publishAllowed, publishing } from './decide-publish.ts';
 import { floorDenial, heldForce, holds, railsWith, rulesOf } from './floor-rules.ts';
@@ -418,8 +418,8 @@ function byMode(
       ? unapproved(posture)
       : { verdict: 'ask', reason: POWERSHELL_REASON };
   }
-  const asking = railsWith(rules, 'ask');
-  const always = alwaysAsk(request, files, view, asking, options.outsideWriteGrant === true);
+  const writes = outsideWriteAsks(posture, rules, options.outsideWriteGrant === true);
+  const always = alwaysAsk(request, files, view, railsWith(rules, 'ask'), writes);
   if (always) return railAsked(request, always);
   if (runRules.allow.some((rule) => matchesRule(asked, rule))) {
     return { verdict: 'allow', by: 'run_rule' };

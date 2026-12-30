@@ -26,6 +26,10 @@ These come from the agent's mode, a [protected path](protected-paths.md) or its 
 
 Spark adds no card around a build; the agent's [plan card](plan-card.md) is an approval card.
 
+In **Bypass permissions** and **Full access**, a **Run** card saying "Spark could not tell where this command writes, so it asks" is skipped unless a [rule](protected-paths.md#spark-rules) names `WriteOutside`.
+
+Known paths outside the camp folders, deletes outside and secret files still ask there.
+
 ## Around the result
 
 Kept changes are a **Changes kept** record with **Revert**, not a card.
