@@ -42,8 +42,8 @@ export function createIdleInbox(listening?: SteerRequests, rules: HoldRules = {}
     return true;
   };
   const deliver = (text: ProviderMessage, receipt?: SteerReceipt): SteerOutcome => {
-    if (!accepting) return false;
     if (receipt?.fromChat && rules.asksOpen?.() === true) return 'later';
+    if (!accepting) return false;
     if (!holding) return offer(text, receipt);
     if (rules.readsWhileWorking?.()) {
       refusedAt = null;
@@ -97,6 +97,20 @@ export function deliveringWhenIdle(
         const taken = inbox.deliver(text, receipt);
         return taken ? taken : send(text, receipt);
       }),
+    cannotSteer: () => steering.cannotSteer?.(),
+  };
+}
+
+export function holdingWhileAsked(
+  steering: SteerRequests | undefined,
+  asksOpen: (() => boolean) | undefined,
+): SteerRequests | undefined {
+  if (!steering || !asksOpen) return steering;
+  return {
+    attach: (send) =>
+      steering.attach(async (text, receipt) =>
+        receipt?.fromChat && asksOpen() ? 'later' : send(text, receipt),
+      ),
     cannotSteer: () => steering.cannotSteer?.(),
   };
 }

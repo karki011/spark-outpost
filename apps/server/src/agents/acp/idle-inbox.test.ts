@@ -5,7 +5,7 @@ import type {
   SteerReceipt,
   SteerRequests,
 } from '../../providers/provider.ts';
-import { createIdleInbox, deliveringWhenIdle } from './idle-inbox.ts';
+import { createIdleInbox, deliveringWhenIdle, holdingWhileAsked } from './idle-inbox.ts';
 
 function listener() {
   let send: ((text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>) | null =
@@ -211,5 +211,38 @@ describe('a message from one of the chat’s own threads', () => {
 
     expect(steered).toEqual(['Update']);
     expect(inbox.take()?.message).toBe('Report');
+  });
+
+  it('is not steered into a working agent while an approval or a question is open', async () => {
+    let asking = true;
+    const { steering, current } = listener();
+    const inbox = createIdleInbox(undefined, { asksOpen: () => asking });
+    const steered: ProviderMessage[] = [];
+    deliveringWhenIdle(steering, inbox)?.attach(async (text) => {
+      steered.push(text);
+      return true;
+    });
+
+    expect(await current()?.('Update', fromChat())).toBe('later');
+    expect(steered).toEqual([]);
+    asking = false;
+    expect(await current()?.('Update', fromChat())).toBe(true);
+    expect(steered).toEqual(['Update']);
+  });
+
+  it('waits on an open card in a turn with no background inbox, and the user’s message does not', async () => {
+    let asking = true;
+    const { steering, current } = listener();
+    const steered: ProviderMessage[] = [];
+    holdingWhileAsked(steering, () => asking)?.attach(async (text) => {
+      steered.push(text);
+      return true;
+    });
+
+    expect(await current()?.('Update', fromChat())).toBe('later');
+    expect(await current()?.('From the user')).toBe(true);
+    asking = false;
+    expect(await current()?.('Update', fromChat())).toBe(true);
+    expect(steered).toEqual(['From the user', 'Update']);
   });
 });
