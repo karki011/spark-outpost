@@ -45,6 +45,7 @@ export const SPEC_GROUPS = {
     'markdown-composer',
     'message-actions',
     'mid-turn-messages',
+    'new-chat-long-camp',
     'now-band',
     'phone-context-bar',
     'prompt-cache',
