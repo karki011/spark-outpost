@@ -1,9 +1,10 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
-import { phrasesApi, phrasesKey } from '../../../api/phrases.ts';
-import { setupApi, setupKey } from '../../../api/setup.ts';
-import { useRemoteClient } from '../../../phone/use-remote-client.ts';
+import { createPhrasesApi, phrasesKey } from '../../../api/phrases.ts';
+import { createSetupApi, setupKey } from '../../../api/setup.ts';
+import { usePaneRemote } from '../../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
 import { useFileSearch } from '../../project/use-file-search.ts';
 import { usePaneFocused } from '../../split/chat-pane.ts';
 import { applyEdit } from '../markdown/apply-edit.ts';
@@ -85,8 +86,10 @@ export interface SuggestionOptions {
 }
 
 export function useSuggestion({ text, input, repos, conversationId, off }: SuggestionOptions) {
+  const setupApi = usePlaceApi(createSetupApi);
+  const phrasesApi = usePlaceApi(createPhrasesApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
-  const { session } = useRemoteClient();
+  const { session } = usePaneRemote();
   const paneFocused = usePaneFocused();
   const caret = useCaret(input);
   const [dismissed, setDismissed] = useState<string | null>(null);

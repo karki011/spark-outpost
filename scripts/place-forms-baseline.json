@@ -266,10 +266,6 @@
     "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/chat/about-me/AboutMeNote.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
   "apps/web/src/chat/approvals/CrewReviewCard.tsx": {
     "local-api": 1
   },
@@ -325,15 +321,6 @@
     "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/chat/aside/AskAside.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/attachments/AttachmentChips.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/attachments/use-attachments.ts": {
-    "local-api": 2
-  },
   "apps/web/src/chat/automated/AutomatedTurn.tsx": {
     "local-api": 1
   },
@@ -362,46 +349,8 @@
   "apps/web/src/chat/commands/command-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/commands/use-agent-terminals.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/compaction/CostHandoffLine.tsx": {
     "local-api": 2
-  },
-  "apps/web/src/chat/composer/ChatPicker.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/ContextRing.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/ModelSwitchNote.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/polish/PolishButton.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/chat/composer/polish/use-polish.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/suggest/use-suggestion.ts": {
-    "local-api": 2,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/composer/use-agent-commands.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/use-chat-mcp.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/use-composer-busy.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/use-picker-command.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/composer/use-plugin-commands.ts": {
-    "local-api": 1,
-    "page-remote": 1
   },
   "apps/web/src/chat/files/ChatFiles.tsx": {
     "same-origin-path": 1,
@@ -508,23 +457,11 @@
   "apps/web/src/chat/queue/queue-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/queue/use-chat-queue.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/chat/quotes/QuoteMarks.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/rail/ChatRail.tsx": {
     "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/rows/use-turn-changes.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/send/use-chat-send.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/steer/use-steer-actions.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/subagents/AgentConversation.tsx": {

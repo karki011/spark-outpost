@@ -6,7 +6,7 @@ import {
   type ConversationSummary,
   type TaskItemState,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { TaskStateIcon } from '../../tasks/TaskIcons.tsx';
 import '../../tasks/task-list.css';
 import { FileIcon } from '../attachments/attachment-icons.tsx';
@@ -56,6 +56,7 @@ function matching(
 export function ChatPicker({ currentId, onPick, onClose }: ChatPickerProps) {
   const [query, setQuery] = useState('');
   const [wanted, setWanted] = useState(0);
+  const api = useApi();
   const chats = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const projects = useProjects();
   const listId = useId();

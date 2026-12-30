@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChatMcpServer, McpEnableRequest } from '@spark-outpost/contracts';
-import { chatMcpKey, mcpApi, userMcpKey } from '../../api/mcp.ts';
+import { chatMcpKey, createMcpApi, userMcpKey } from '../../api/mcp.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { checkLine, sourceLabel } from '../../settings/mcp/mcp-labels.ts';
 
 export type ChatMcpUserServer = Extract<ChatMcpServer, { kind: 'user' }>;
@@ -41,6 +42,7 @@ function chatEnableBody(
 }
 
 export function useChatMcp(conversationId: string) {
+  const mcpApi = usePlaceApi(createMcpApi);
   const queryClient = useQueryClient();
   const servers = useQuery({
     queryKey: chatMcpKey(conversationId),

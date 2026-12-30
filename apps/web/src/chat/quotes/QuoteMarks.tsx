@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { TextAnchor } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { resolveAnchor } from './anchor.ts';
 import { paintHighlight } from './highlight.ts';
 import { sourcesFor, userMessageElement } from './selection.ts';
@@ -90,6 +90,7 @@ function flashMessage(root: Element, messageId: string) {
 }
 
 export function QuoteMarks({ scrollerRef, conversationId, pending }: QuoteMarksProps) {
+  const api = useApi();
   const annotations = useQuery({
     queryKey: queryKeys.annotations(conversationId),
     queryFn: () => api.listAnnotations(conversationId),

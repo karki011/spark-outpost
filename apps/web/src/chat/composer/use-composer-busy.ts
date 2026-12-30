@@ -1,6 +1,6 @@
 import type { BackgroundWait, ConversationDetail } from '@spark-outpost/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { busyWait, type BusyFacts } from '../queue/busy-wording.ts';
 import { goesOn } from '../queue/queue-model.ts';
 import { sendNowStatus } from '../queue/send-choice.ts';
@@ -46,6 +46,7 @@ export function useComposerBusy(
   agent: string,
   notice: string | null,
 ): ComposerBusy {
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),
