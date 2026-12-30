@@ -9,7 +9,7 @@ import {
   terminalStartText,
   type ChatSettings,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { ComposerShell, composerRows } from '../chat/composer/ComposerShell.tsx';
 import { useChatDraft } from '../chat/composer/use-chat-draft.ts';
 import { SendButton } from '../chat/composer/SendButton.tsx';
@@ -21,7 +21,8 @@ import { useSecretGuard } from '../ui/use-secret-guard.ts';
 import type { SessionChoice } from './SessionTypePicker.tsx';
 import { TerminalAgentPicker } from './TerminalAgentPicker.tsx';
 import { CODEX_ASK_UNAVAILABLE, UNTRACKED_NOTE, terminalModeBlocked } from './terminal-agents.ts';
-import { nativeTerminalApi, terminalStartKey } from './terminal-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createNativeTerminalApi, terminalStartKey } from './terminal-api.ts';
 import type { useTerminalStart } from './use-terminal-start.ts';
 
 const PROMPT_LABEL = 'What would you like to work on?';
@@ -59,8 +60,10 @@ export function TerminalComposer({
   const repos = useLinkedProjects(projectIds);
   const folders = usePopover<HTMLButtonElement, HTMLDivElement>();
   const folderPending = useIsMutating({ mutationKey: chatReposMutationKey(conversationId) }) > 0;
+  const api = useApi();
+  const nativeTerminalApi = usePlaceApi(createNativeTerminalApi);
   const capabilities = useQuery({
-    ...capabilitiesQuery(tracked ?? 'claude'),
+    ...capabilitiesQuery(tracked ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: connected && tracked !== null,
   });

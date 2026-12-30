@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { setDraftTarget } from './draft-target.ts';
-import { nativeTerminalApi } from './terminal-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createNativeTerminalApi } from './terminal-api.ts';
 import type { LinkOpener } from './link-pointer.ts';
 import { openTerminal } from './terminal-connection.ts';
 import { terminalEnded } from './native-state.ts';
@@ -30,6 +31,7 @@ export function TerminalScreen({
   links: LinkOpener;
   draftRefusal: string | null;
 }) {
+  const nativeTerminalApi = usePlaceApi(createNativeTerminalApi);
   const screen = useRef<HTMLDivElement>(null);
   const selection = useTerminalSelection();
   const { report, attach } = selection;
@@ -91,7 +93,7 @@ export function TerminalScreen({
       attach(null);
       connection.dispose();
     };
-  }, [chatId, attempt, report, attach]);
+  }, [chatId, attempt, report, attach, nativeTerminalApi]);
   return (
     <>
       <TerminalSelectionToolbar state={selection} />

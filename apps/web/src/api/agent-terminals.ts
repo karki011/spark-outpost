@@ -7,8 +7,6 @@ import {
   type CommandOutputResponse,
   type CreateShellResponse,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const agentTerminalKeys = {
@@ -37,5 +35,3 @@ export function createAgentTerminalsApi({ request }: PlaceConnection) {
       request(agentTerminalSchema, at(conversationId, id, 'stop'), POST),
   };
 }
-
-export const agentTerminalsApi = apiFor(LOCAL_CONNECTION, createAgentTerminalsApi);

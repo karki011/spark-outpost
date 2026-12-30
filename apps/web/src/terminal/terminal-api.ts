@@ -51,21 +51,6 @@ export function createTerminalSessionApi({ request, send }: PlaceConnection) {
 
 const localSessions = apiFor(LOCAL_CONNECTION, createTerminalSessionApi);
 
-export function createTerminalSession(
-  provider: ProviderId,
-  step: TerminalStep,
-): Promise<CreateTerminalResponse> {
-  return localSessions.create(provider, step);
-}
-
-export function createShell(conversationId: string | null): Promise<CreateShellResponse> {
-  return localSessions.createShell(conversationId);
-}
-
-export function runningCommand(sessionId: string): Promise<string | null> {
-  return localSessions.runningCommand(sessionId);
-}
-
 export function streamUrl(session: TerminalTicket, cols: number, rows: number): string {
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
   const query = new URLSearchParams({
@@ -144,5 +129,3 @@ export function createNativeTerminalApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const nativeTerminalApi = apiFor(LOCAL_CONNECTION, createNativeTerminalApi);

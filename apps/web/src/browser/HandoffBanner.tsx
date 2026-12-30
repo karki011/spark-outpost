@@ -4,9 +4,10 @@ import {
   type BrowserHandoff,
   type ConversationDetail,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { queryKeys } from '../api/client.ts';
 import { mergeDecision } from '../chat/approvals/approval-events.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 interface HandoffBannerProps {
   chatId: string;
@@ -15,6 +16,7 @@ interface HandoffBannerProps {
 
 export function HandoffBanner({ chatId, handoff }: HandoffBannerProps) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const decide = useMutation({
     mutationFn: (optionId: string) =>
       approvalsApi.decide(handoff.approvalId, { optionId, scope: 'once' }),

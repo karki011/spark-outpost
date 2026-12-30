@@ -13,7 +13,7 @@ import {
   type BrowserPick,
   type BrowserSelectedText,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import type { createApprovalsApi } from '../api/approvals.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
 import type { PageFinder } from './FindBar.tsx';
 
@@ -148,7 +148,13 @@ export function sendBrowserCommand(chatId: string, command: BrowserCommand): voi
   void desktopBrowser()?.command(chatId, command);
 }
 
-export async function closeBrowserTab(chatId: string, tabId: string): Promise<void> {
+export type ApprovalsApi = ReturnType<typeof createApprovalsApi>;
+
+export async function closeBrowserTab(
+  approvalsApi: ApprovalsApi,
+  chatId: string,
+  tabId: string,
+): Promise<void> {
   const answer = await desktopBrowser()
     ?.command(chatId, { command: 'close', tabId })
     .catch(() => null);

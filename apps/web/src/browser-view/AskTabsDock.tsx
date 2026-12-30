@@ -2,7 +2,9 @@ import './ask-tabs-dock.css';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Approval, AssistantExchange } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
+import { createQueueApi } from '../chat/queue/queue-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
 import { assistantQuery, useAssistant } from '../island/ask-assistant.ts';
@@ -116,6 +118,8 @@ function Exchange({
 export function AskTabsDock({ first, onOpenAssistant, onClose }: AskTabsDockProps) {
   const ids = useId();
   const queryClient = useQueryClient();
+  const assistantApi = usePlaceApi(createAssistantApi);
+  const queueApi = usePlaceApi(createQueueApi);
   const input = useRef<HTMLTextAreaElement>(null);
   const open = useOpenTabs();
   const assistant = useAssistant();
@@ -176,7 +180,7 @@ export function AskTabsDock({ first, onOpenAssistant, onClose }: AskTabsDockProp
       tabs: PageRef[];
     }) => {
       const assistantId = await queryClient.ensureQueryData(assistantQuery);
-      await askAboutTabs(assistantId, id, question, tabs);
+      await askAboutTabs(queueApi, assistantId, id, question, tabs);
     },
     onSuccess: (_result, { id, question, tabs }) => {
       setAsked((list) => [...list, { id, question, tabs: tabs.length }]);

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import type { CreateShellResponse, ShellFolderKind } from '@spark-outpost/contracts';
-import { agentTerminalsApi } from '../../api/agent-terminals.ts';
-import { previewApi } from '../../api/preview.ts';
-import { createShell, runningCommand } from '../terminal-api.ts';
+import { createAgentTerminalsApi } from '../../api/agent-terminals.ts';
+import { createPreviewApi } from '../../api/preview.ts';
+import { apiFor } from '../../places/place-queries.ts';
+import type { PlaceConnection } from '../../places/place.ts';
+import { createTerminalSessionApi } from '../terminal-api.ts';
 import { openTerminal, type TerminalConnection } from '../terminal-connection.ts';
 import { endMessages } from '../terminal-messages.ts';
 import { findCommandTab, type MirroredCommand } from './command-tabs.ts';
@@ -103,7 +105,7 @@ function addTab(
   front: boolean,
   mirror: MirroredCommand | null = null,
   agentTerminalId: string | null = null,
-): string {
+): ShellTab {
   const id = crypto.randomUUID();
   const host = document.createElement('div');
   host.className = 'term-host';
@@ -129,9 +131,15 @@ function addTab(
     tabs: [...chat.tabs, tab],
     activeId: show ? id : chat.activeId,
   });
-  if (kind === 'command' || kind === 'agent') return id;
+  return tab;
+}
+
+function startShell(
+  chatId: string,
+  { id, host, kind }: ShellTab,
+  create: () => Promise<CreateShellResponse>,
+): void {
   const preview = kind === 'preview';
-  const create = preview ? () => previewApi.terminal(chatId) : () => createShell(chatId);
   const connection = openTerminal(create, host, {
     startEarly: true,
     onCreated: (shell) => updateTab(chatId, id, shellFields(shell)),
@@ -142,21 +150,23 @@ function addTab(
     onInputError: (notice) => updateTab(chatId, id, { notice }),
   });
   connections.set(id, connection);
-  return id;
 }
 
-export function newShell(chatId: string): string {
-  return addTab(chatId, 'shell', true);
+export function newShell(connection: PlaceConnection, chatId: string): string {
+  const tab = addTab(chatId, 'shell', true);
+  startShell(chatId, tab, () => apiFor(connection, createTerminalSessionApi).createShell(chatId));
+  return tab.id;
 }
 
-export function showPreviewShell(chatId: string, front = true): void {
+export function showPreviewShell(connection: PlaceConnection, chatId: string, front = true): void {
   const chat = chatOf(chatId);
   const existing = chat.tabs.find((tab) => tab.kind === 'preview' && tab.status !== 'ended');
   if (!existing) {
     for (const stale of chat.tabs.filter((tab) => tab.kind === 'preview')) {
       closeShell(chatId, stale.id);
     }
-    addTab(chatId, 'preview', front);
+    const tab = addTab(chatId, 'preview', front);
+    startShell(chatId, tab, () => apiFor(connection, createPreviewApi).terminal(chatId));
     return;
   }
   if (!front) return;
@@ -198,7 +208,12 @@ export function restoreAgentTabs(chatId: string, runningIds: readonly string[]):
   }
 }
 
-export function connectAgentTab(chatId: string, tabId: string, screen: HTMLElement): void {
+export function connectAgentTab(
+  connection: PlaceConnection,
+  chatId: string,
+  tabId: string,
+  screen: HTMLElement,
+): void {
   const tab = chatOf(chatId).tabs.find((other) => other.id === tabId);
   if (!tab?.agentTerminalId || connections.has(tabId)) return;
   const terminalId = tab.agentTerminalId;
@@ -207,13 +222,14 @@ export function connectAgentTab(chatId: string, tabId: string, screen: HTMLEleme
     connections.delete(tabId);
     updateTab(chatId, tabId, { sessionId: null, notice });
   };
-  const connection = openTerminal(() => agentTerminalsApi.view(chatId, terminalId), screen, {
+  const agentTerminalsApi = apiFor(connection, createAgentTerminalsApi);
+  const opened = openTerminal(() => agentTerminalsApi.view(chatId, terminalId), screen, {
     readOnly: true,
     onOpen: (created) => updateTab(chatId, tabId, { sessionId: created.id, notice: null }),
     onEnded: () => undefined,
     onError: failed,
   });
-  connections.set(tabId, connection);
+  connections.set(tabId, opened);
 }
 
 export function retryAgentTab(chatId: string, tabId: string): void {
@@ -231,11 +247,15 @@ export function syncCommandTab(
   updateTab(chatId, tabId, seen);
 }
 
-export async function shellCommand(chatId: string, tabId: string): Promise<string | null> {
+export async function shellCommand(
+  connection: PlaceConnection,
+  chatId: string,
+  tabId: string,
+): Promise<string | null> {
   const tab = chatOf(chatId).tabs.find((other) => other.id === tabId);
   if (tab?.status !== 'open' || !tab.sessionId || tab.kind === 'agent') return null;
   try {
-    return await runningCommand(tab.sessionId);
+    return await apiFor(connection, createTerminalSessionApi).runningCommand(tab.sessionId);
   } catch {
     return null;
   }
@@ -265,10 +285,10 @@ export function selectShell(chatId: string, tabId: string): void {
   setChat(chatId, { ...chat, activeId: tabId });
 }
 
-export function showShells(chatId: string): void {
+export function showShells(connection: PlaceConnection, chatId: string): void {
   const chat = chatOf(chatId);
   if (chat.tabs.length === 0) {
-    newShell(chatId);
+    newShell(connection, chatId);
     return;
   }
   focusWanted = chat.activeId;
@@ -280,9 +300,9 @@ export function hideShells(chatId: string): void {
   if (chat.open) setChat(chatId, { ...chat, open: false });
 }
 
-export function toggleShells(chatId: string): void {
+export function toggleShells(connection: PlaceConnection, chatId: string): void {
   if (chatOf(chatId).open) hideShells(chatId);
-  else showShells(chatId);
+  else showShells(connection, chatId);
 }
 
 export function attachedShell(tabId: string, host: HTMLElement): void {

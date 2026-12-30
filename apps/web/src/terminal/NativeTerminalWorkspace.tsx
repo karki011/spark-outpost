@@ -6,12 +6,13 @@ import {
   type ConversationDetail,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery, queryKeys } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, queryKeys, useApi } from '../api/client.ts';
 import { ApprovalCard } from '../chat/approvals/ApprovalCard.tsx';
 import { OpenRailFlags } from '../chat/approvals/RailFlags.tsx';
 import { useLinkedProjects } from '../chat/project/use-chat-repos.ts';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
 import type { BrowserHome } from '../browser/use-view-placement.ts';
@@ -20,8 +21,8 @@ import { ModNotice } from './ModNotice.tsx';
 import { TERMINAL_NOT_RUNNING, TERMINAL_WAITING } from './draft-target.ts';
 import { RestartNotice } from './RestartNotice.tsx';
 import { useTerminalLinks } from './use-terminal-links.tsx';
-import { nativeTerminalApi, nativeTerminalKey } from './terminal-api.ts';
-import { loadTerminalLive, sessionOf } from './terminal-live.ts';
+import { createNativeTerminalApi, nativeTerminalKey } from './terminal-api.ts';
+import { createTerminalLive, sessionOf } from './terminal-live.ts';
 import { terminalUsageKey } from './usage/terminal-usage-api.ts';
 import { shownSession, terminalEnded, terminalRelaunch } from './native-state.ts';
 import { TerminalBar, type TerminalLink } from './TerminalBar.tsx';
@@ -64,13 +65,16 @@ export function NativeTerminalWorkspace({
   browserHome?: BrowserHome | null;
 }) {
   const client = useQueryClient();
-  const { remote } = useRemoteClient();
+  const api = useApi();
+  const nativeTerminalApi = usePlaceApi(createNativeTerminalApi);
+  const terminalLive = usePlaceApi(createTerminalLive);
+  const { remote } = usePaneRemote();
   const workspace = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(workspace);
   const session = useQuery({
     queryKey: nativeTerminalKey(chat.id),
     queryFn: async () => {
-      const live = await loadTerminalLive(chat.id);
+      const live = await terminalLive.load(chat.id);
       if (live.usage) client.setQueryData(terminalUsageKey(chat.id), live.usage);
       return sessionOf(live);
     },
@@ -105,7 +109,7 @@ export function NativeTerminalWorkspace({
   const links = useTerminalLinks(browserHome, repos);
   const tracked = native && isTrackedTerminalProvider(native.provider) ? native.provider : null;
   const capabilities = useQuery({
-    ...capabilitiesQuery(tracked ?? 'claude'),
+    ...capabilitiesQuery(tracked ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: !remote && tracked !== null,
   });
