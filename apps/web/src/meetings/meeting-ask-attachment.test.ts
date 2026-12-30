@@ -2,9 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeetingLine } from '@spark-outpost/contracts';
 import { meetingAttachment, newestLines } from './meeting-ask-attachment.ts';
-import { meetingsApi } from './meetings-api.ts';
+import { createMeetingsApi } from './meetings-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { TRANSCRIPT_CHARS_MAX } from './meeting-ask.ts';
 import { MEETING_ID, detail, lines, mockFetch } from './meetings-test-support.tsx';
+
+const meetingsApi = apiFor(LOCAL_CONNECTION, createMeetingsApi);
 
 const uploads: { name: string; text: string }[] = [];
 

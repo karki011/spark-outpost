@@ -11,14 +11,21 @@ const { pending } = vi.hoisted(() => ({
   pending: () => new Promise<never>(() => undefined),
 }));
 
-vi.mock('./home-api.ts', () => ({
-  homeKeys: { digest: ['home', 'digest'] },
-  homeApi: { digest: vi.fn(pending), requestDigest: vi.fn(pending) },
-}));
-vi.mock('../tickets/tickets-api.ts', () => ({
-  ticketKeys: { attentionSettings: ['tickets', 'attention'], inbox: ['tickets', 'inbox'] },
-  ticketsApi: { attentionSettings: vi.fn(pending), updateAttentionSettings: vi.fn(pending) },
-}));
+vi.mock('./home-api.ts', () => {
+  const homeApi = { digest: vi.fn(pending), requestDigest: vi.fn(pending) };
+  return { homeKeys: { digest: ['home', 'digest'] }, homeApi, createHomeApi: () => homeApi };
+});
+vi.mock('../tickets/tickets-api.ts', () => {
+  const ticketsApi = {
+    attentionSettings: vi.fn(pending),
+    updateAttentionSettings: vi.fn(pending),
+  };
+  return {
+    ticketKeys: { attentionSettings: ['tickets', 'attention'], inbox: ['tickets', 'inbox'] },
+    ticketsApi,
+    createTicketsApi: () => ticketsApi,
+  };
+});
 vi.mock('./BriefSection.tsx', () => ({ BriefSection: () => <p>The brief</p> }));
 vi.mock('../spark/use-voice.ts', () => ({ useVoice: () => null }));
 

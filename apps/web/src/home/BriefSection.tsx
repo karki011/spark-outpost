@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ticketItemId, type ConversationSummary } from '@spark-outpost/contracts';
 import { queueDraft } from '../chat/composer/pending-draft.ts';
 import type { Voice } from '../spark/voice.ts';
-import { ticketKeys, ticketsApi } from '../tickets/tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTicketsApi, ticketKeys } from '../tickets/tickets-api.ts';
 import { BriefPanel } from './BriefPanel.tsx';
 import { HomeCard } from './HomeCards.tsx';
 import { canRefresh, refreshHint } from './digest-model.ts';
@@ -21,6 +22,7 @@ interface BriefSectionProps {
 }
 
 function useTicketTitles() {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const inbox = useQuery({ queryKey: ticketKeys.inbox, queryFn: ticketsApi.inbox, enabled: false });
   const titles = new Map(
     (inbox.data?.tickets ?? []).map((ticket) => [

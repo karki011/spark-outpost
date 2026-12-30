@@ -11,8 +11,6 @@ import {
   type WorkflowSummary,
   type WorkflowUsage,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 const workflowListSchema = z.object({ workflows: z.array(workflowSummarySchema) });
@@ -43,5 +41,3 @@ export function createWorkflowsApi({ request }: PlaceConnection) {
       request(workflowRunSchema, `/workflows/${id}/runs`, json('POST', input)),
   };
 }
-
-export const workflowsApi = apiFor(LOCAL_CONNECTION, createWorkflowsApi);

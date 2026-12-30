@@ -4,8 +4,9 @@ import { scheduleSummary } from '../crew-flows/schedule-model.ts';
 import { useWorkflowSchedules } from '../crew-flows/use-schedule.ts';
 import { useWorkflowTriggersList } from '../crew-flows/use-triggers.ts';
 import { useWorkflowRuns } from '../crew-flows/use-workflow-runs.ts';
-import { workflowKeys, workflowsApi } from '../crew-flows/workflows-api.ts';
+import { createWorkflowsApi, workflowKeys } from '../crew-flows/workflows-api.ts';
 import { hourCycle } from '../desktop/hour-cycle.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { LastResult } from '../sparks-page/SparkChecks.tsx';
 import { lastCheckResult, nextCheckLine, sparkChecks } from '../sparks-page/spark-checks-model.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
@@ -20,6 +21,7 @@ interface HomeChecksProps {
 
 function useHomeChecks(sparks: readonly TeammateView[]): HomeCheck<TeammateView>[] {
   const enabled = sparks.length > 0;
+  const workflowsApi = usePlaceApi(createWorkflowsApi);
   const workflows = useQuery({
     queryKey: workflowKeys.all,
     queryFn: workflowsApi.list,

@@ -1,11 +1,12 @@
 import { useId } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChatSuggestion, ChatSuggestionsState } from '@spark-outpost/contracts';
-import { aboutMeApi, aboutMeKey } from '../api/about-me.ts';
+import { aboutMeKey, createAboutMeApi } from '../api/about-me.ts';
 import { requestChat } from '../app/chat-request.ts';
 import { providerName } from '../chat/provider-name.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
-import { suggestionsApi, suggestionsKey } from './analytics-api.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createSuggestionsApi, suggestionsKey } from './analytics-api.ts';
 import {
   costLine,
   evidence,
@@ -47,7 +48,11 @@ function useSuggestionChange<Input>(change: (input: Input) => Promise<ChatSugges
   });
 }
 
-async function addToAboutMe(suggestion: ChatSuggestion): Promise<ChatSuggestionsState> {
+async function addToAboutMe(
+  aboutMeApi: ReturnType<typeof createAboutMeApi>,
+  suggestionsApi: ReturnType<typeof createSuggestionsApi>,
+  suggestion: ChatSuggestion,
+): Promise<ChatSuggestionsState> {
   const view = await aboutMeApi.view();
   const text = view.text.trim() ? `${view.text.trimEnd()}\n${suggestion.text}` : suggestion.text;
   await aboutMeApi.save({ text, base: view.text });
@@ -63,9 +68,13 @@ interface CardProps {
 function SuggestionCard({ suggestion, onMac, onStartChat }: CardProps) {
   const id = useId();
   const queryClient = useQueryClient();
+  const aboutMeApi = usePlaceApi(createAboutMeApi);
+  const suggestionsApi = usePlaceApi(createSuggestionsApi);
   const dismiss = useSuggestionChange(suggestionsApi.dismiss);
   const done = useSuggestionChange(suggestionsApi.done);
-  const remember = useSuggestionChange(addToAboutMe);
+  const remember = useSuggestionChange((chosen: ChatSuggestion) =>
+    addToAboutMe(aboutMeApi, suggestionsApi, chosen),
+  );
   const busy = dismiss.isPending || done.isPending || remember.isPending;
   const failure = remember.error ?? done.error ?? dismiss.error;
   const act = () => {
@@ -136,6 +145,7 @@ function SuggestionCard({ suggestion, onMac, onStartChat }: CardProps) {
 }
 
 function OffState({ state, onMac }: { state: ChatSuggestionsState; onMac: boolean }) {
+  const suggestionsApi = usePlaceApi(createSuggestionsApi);
   const turnOn = useSuggestionChange(suggestionsApi.setEnabled);
   return (
     <>
@@ -168,6 +178,7 @@ function OffState({ state, onMac }: { state: ChatSuggestionsState; onMac: boolea
 }
 
 function OnState({ state, onMac, onStartChat }: SectionBodyProps) {
+  const suggestionsApi = usePlaceApi(createSuggestionsApi);
   const refresh = useSuggestionChange(suggestionsApi.refresh);
   const turnOff = useSuggestionChange(suggestionsApi.setEnabled);
   const outcomes = outcomeLine(state);
@@ -233,7 +244,8 @@ interface SectionBodyProps {
 
 export function SuggestionsSection({ onStartChat }: { onStartChat: (text: string) => void }) {
   const id = useId();
-  const onMac = !useRemoteClient().remote;
+  const onMac = !usePaneRemote().remote;
+  const suggestionsApi = usePlaceApi(createSuggestionsApi);
   const query = useQuery({
     queryKey: suggestionsKey,
     queryFn: suggestionsApi.state,
