@@ -1,7 +1,8 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { keepPreviousData, useQueries } from '@tanstack/react-query';
 import type { Project, ProjectFile } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../../api/projects.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useDebouncedValue } from '../../ui/use-debounced-value.ts';
 import type { PendingAttachment } from '../attachments/use-attachments.ts';
 import { interleave } from './repo-list.ts';
@@ -42,6 +43,7 @@ export interface FileSearch {
 export function useFileSearch(repos: readonly Project[], query: string, enabled: boolean) {
   const debounced = useDebouncedValue(query.trim(), SEARCH_DELAY_MS);
   const [selection, setSelection] = useState({ query: debounced, index: 0 });
+  const projectsApi = usePlaceApi(createProjectsApi);
   const results = useQueries({
     queries: repos.map((repo) => ({
       queryKey: projectKeys.files(repo.id, debounced),

@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { FolderListing, Project } from '@spark-outpost/contracts';
 import { formatBytes } from '../../api/attachments.ts';
-import { projectKeys, projectsApi, type FolderPick } from '../../api/projects.ts';
+import { createProjectsApi, projectKeys, type FolderPick } from '../../api/projects.ts';
 import { Switch } from '../../ui/Switch.tsx';
 import { FileIcon } from '../attachments/attachment-icons.tsx';
 import { ClonePanel } from './clone/ClonePanel.tsx';
@@ -18,7 +18,8 @@ import { NewFolderField } from './NewFolderField.tsx';
 import { useProjects } from './use-chat-repos.ts';
 import { sparkDesktop } from '../../desktop/desktop-bridge.ts';
 import { wrapTabFocus } from '../../ui/focus-trap.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { ParentFolderIcon, PlusIcon } from '../../ui/icons.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { reveal } from '../../ui/transitions.tsx';
@@ -138,7 +139,7 @@ export function FolderDialog({
   const mode = chosenMode ?? 'browse';
   const [cloneParent, setCloneParent] = useState<string | null>(null);
   const copy = mode === 'browse' ? COPY[purpose] : cloneCopy()[mode];
-  const { remote, allows } = useRemoteClient();
+  const { remote, allows } = usePaneRemote();
   const canMakeFolder = purpose === 'project' && allows('projects');
   const remoteLede = remote && mode !== 'browse' ? cloneCopy()[mode].remoteLede : undefined;
   const lede = remoteLede ?? copy.lede;
@@ -150,6 +151,7 @@ export function FolderDialog({
   const [file, setFile] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const pick: FolderPick = { files, hidden };
+  const projectsApi = usePlaceApi(createProjectsApi);
   const listing = useQuery({
     queryKey: projectKeys.folders(path, pick),
     queryFn: () => projectsApi.folders(path, pick),

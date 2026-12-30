@@ -2,11 +2,12 @@ import './adopt-pull.css';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { OpenPull } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { PullRequestIcon } from '../rail/RailIcons.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
-import { adoptApi, adoptKeys, useAdoptPull } from './adopt-api.ts';
+import { adoptKeys, createAdoptApi, useAdoptPull } from './adopt-api.ts';
 
 export const ADOPT_LABEL = 'Work on a pull request…';
 
@@ -36,7 +37,8 @@ export function AdoptPullList({
   const open = shown ?? ownOpen;
   const toggle = onToggle ?? (() => setOwnOpen((was) => !was));
   const listId = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const adoptApi = usePlaceApi(createAdoptApi);
   const pulls = useQuery({
     queryKey: adoptKeys.open(projectId),
     queryFn: () => adoptApi.open(projectId),

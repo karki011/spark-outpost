@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Project } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { usePhone } from '../../ui/breakpoints.ts';
 import { DotsIcon } from '../../ui/icons.tsx';
 import type { usePopover } from '../../ui/use-popover.ts';
@@ -60,7 +60,7 @@ export function ContextBar({
   const workspace = useChatWorkspace(conversationId, primary !== null).data;
   const current = workspace?.current ?? null;
   const phone = usePhone();
-  const { allows } = useRemoteClient();
+  const { allows } = usePaneRemote();
   const setup = primary !== null && allows('settings');
   const attention = useSetupAttention(setup ? primary.id : null);
   const [detailsOpen, setDetailsOpen] = useState(false);
