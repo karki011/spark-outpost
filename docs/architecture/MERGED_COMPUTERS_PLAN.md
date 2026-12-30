@@ -69,15 +69,15 @@ The fix is one concept threaded through all of them: the current place, taken fr
 
 Each stage ships on its own and is useful alone.
 
-| # | Stage | What the user gets | Size |
-| --- | --- | --- | --- |
-| 0 | Place-scoped client | Nothing visible. API client, cache keys, event streams and the remote flag take a place; a source rule forbids the old forms. | Large, mechanical |
-| 1 | Host token and capabilities | Nothing visible. Pairing issues a device token; a host answers cross-origin calls from it. | Medium |
-| 2 | Merged sidebar, read-only | Other computers' chats under their camps with a tag; opening one shows the real chat view, read-only. Needs you and notifications include them. | Medium |
-| 3 | Act on a remote chat | Send, stop, queue, answer cards. New chat chooses a computer. | Medium |
-| 4 | Everywhere else | Split view, Lookout, Sessions search, island, command palette. | Medium |
-| 5 | Phone and browser | The same merged list on a paired device, connected to each computer. | Medium |
-| 6 | Hosted Spark | Cloud chats move onto the same model; the separate cloud chat view goes. | Medium |
+| #   | Stage                       | What the user gets                                                                                                                              | Size              |
+| --- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 0   | Place-scoped client         | Nothing visible. API client, cache keys, event streams and the remote flag take a place; a source rule forbids the old forms.                   | Large, mechanical |
+| 1   | Host token and capabilities | Nothing visible. Pairing issues a device token; a host answers cross-origin calls from it.                                                      | Medium            |
+| 2   | Merged sidebar, read-only   | Other computers' chats under their camps with a tag; opening one shows the real chat view, read-only. Needs you and notifications include them. | Medium            |
+| 3   | Act on a remote chat        | Send, stop, queue, answer cards. New chat chooses a computer.                                                                                   | Medium            |
+| 4   | Everywhere else             | Split view, Lookout, Sessions search, island, command palette.                                                                                  | Medium            |
+| 5   | Phone and browser           | The same merged list on a paired device, connected to each computer.                                                                            | Medium            |
+| 6   | Hosted Spark                | Cloud chats move onto the same model; the separate cloud chat view goes.                                                                        | Medium            |
 
 Later, not planned here: moving a chat to another computer with its code, and agents on one computer delegating to another.
 

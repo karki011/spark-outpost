@@ -12,10 +12,9 @@ import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { FlatSessions, GroupSessions, PinnedChats } from './SidebarSections.tsx';
 import { OnScreenChat } from './on-screen.ts';
 import { memo, useContext, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { usePrepareChat } from './use-prepare-chat.ts';
-import { queryKeys, useApi } from '../api/client.ts';
+import { useChatList } from './use-chat-list.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { isFiltering, matchesFilter, matchesTeammate } from '../categories/category-filter.ts';
@@ -98,16 +97,12 @@ export const ConversationList = memo(function ConversationList({
   allThreads,
   onAllThreads,
 }: ConversationListProps) {
-  const api = useApi();
   const { search: openCommands, waiting: count } = useNavigation();
   const selectedIds = useContext(OnScreenChat);
   const [group, setGroup] = useSessionGrouping();
   const [filters, setFilters] = useState(false);
   const layout = useSidebarLayout();
-  const conversations = useQuery({
-    queryKey: queryKeys.conversations,
-    queryFn: api.listConversations,
-  });
+  const conversations = useChatList();
   const projects = useProjects();
   const projectList = projects.data ?? [];
   const leaders = useCampLeaders();

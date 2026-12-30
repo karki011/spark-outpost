@@ -85,7 +85,7 @@ import { NativeTerminalWorkspace } from '../terminal/NativeTerminalWorkspace.tsx
 import { TerminalComposer } from '../terminal/TerminalComposer.tsx';
 import { ChatTeammate } from '../teammates/ChatTeammate.tsx';
 import { AssistantReadOnly } from '../settings/assistant/AssistantReadOnly.tsx';
-import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { invalidateChatDetail, useChatDetail } from '../api/chat-detail.ts';
 import { useCloudSend } from '../cloud-chats/use-cloud-send.ts';
 
 const NO_REPOS: string[] = [];
@@ -105,10 +105,7 @@ export function ChatContent({
 }) {
   const queryClient = useQueryClient();
   const api = useApi();
-  const detail = useQuery({
-    queryKey: queryKeys.conversation(conversationId),
-    queryFn: () => api.getConversation(conversationId),
-  });
+  const detail = useChatDetail(conversationId);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const sparkPaused = useSparkPause().paused;
   const connected = setup.data?.providers.filter((provider) => provider.connection) ?? [];
