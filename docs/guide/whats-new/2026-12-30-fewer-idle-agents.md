@@ -1,0 +1,1 @@
+change: Spark keeps at most four idle agents running between turns and closes the one idle longest, so many open chats use less memory. A chat whose agent was closed picks up where it left off; its next reply starts a little slower
