@@ -12,7 +12,8 @@ import {
 } from '@spark-outpost/contracts';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import type { Chime, ChimeHold } from '../island/island-sound.ts';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 import {
   calendarLine,
   chatStates,
@@ -205,6 +206,7 @@ const NOTES_PROBLEM_MS = 8_000;
 
 function useDismissForGood() {
   const queryClient = useQueryClient();
+  const calendarApi = usePlaceApi(createCalendarApi);
   return useCallback(
     function save(events: readonly CalendarEvent[]) {
       const saves = events.map((event) =>
@@ -219,7 +221,7 @@ function useDismissForGood() {
         if (failed.length > 0) setTimeout(() => save(failed), DISMISS_RETRY_MS);
       });
     },
-    [queryClient],
+    [queryClient, calendarApi],
   );
 }
 

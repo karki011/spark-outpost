@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
-import { api } from '../api/client.ts';
+import { useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { markMeetingChatStarted, meetingChatStart, meetingChatStarted } from './meeting-ask.ts';
 import { meetingKeys } from './meeting-keys.ts';
-import { meetingsApi } from './meetings-api.ts';
+import { createMeetingsApi } from './meetings-api.ts';
 
 export interface MeetingChatStart {
   ready: boolean;
@@ -18,6 +19,8 @@ export function useMeetingChatStart(
   detail: ConversationDetail | undefined,
 ): MeetingChatStart {
   const queryClient = useQueryClient();
+  const api = useApi();
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const [tried, setTried] = useState(() => meetingChatStarted(meetingId));
   const working = useRef<Promise<void> | null>(null);
   const untouched = detail ? detail.messages.length === 0 && detail.runs.length === 0 : null;
@@ -43,7 +46,7 @@ export function useMeetingChatStart(
     });
     working.current = attempt;
     return attempt;
-  }, [meetingId, chatId, queryClient]);
+  }, [meetingId, chatId, queryClient, api, meetingsApi]);
 
   useEffect(() => {
     if (tried || untouched === null) return;

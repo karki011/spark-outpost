@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEvent, CalendarNow } from '@spark-outpost/contracts';
-import { meetingsApi } from '../meetings/index.ts';
+import { meetingsApi } from '../meetings/meetings-api.ts';
 import { calendarApi } from './calendar-api.ts';
 import type { IslandHomePanel } from './use-island-calendar.ts';
 import { nudgeHidden, type NudgeMarks } from './nudge-marks.ts';

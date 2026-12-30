@@ -8,14 +8,16 @@ import {
   type CalendarSettingsPatch,
   type CalendarStatus,
 } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 import { todayState, type TodayState } from './today-model.ts';
 
 const NOW_EVERY_MS = 30_000;
 
 export function useJoinLeadMs(): number {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const calendarApi = usePlaceApi(createCalendarApi);
   const query = useQuery({
     queryKey: calendarKeys.status,
     queryFn: calendarApi.status,
@@ -26,7 +28,8 @@ export function useJoinLeadMs(): number {
 }
 
 export function useCalendarStatus(refetchInterval: number | false = false) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const calendarApi = usePlaceApi(createCalendarApi);
   const queryClient = useQueryClient();
   useEffect(() => {
     if (remote) return;
@@ -57,6 +60,7 @@ export function useCalendarState(): {
 }
 
 export function useCalendarNow(enabled: boolean) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   return useQuery({
     queryKey: calendarKeys.now,
     queryFn: calendarApi.now,
@@ -66,6 +70,7 @@ export function useCalendarNow(enabled: boolean) {
 }
 
 export function useCalendarDay(date: string, enabled: boolean) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   return useQuery({
     queryKey: calendarKeys.day(date),
     queryFn: () => calendarApi.day(date),
@@ -75,6 +80,7 @@ export function useCalendarDay(date: string, enabled: boolean) {
 }
 
 export function useCalendarRange(from: string, to: string) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   return useQuery({
     queryKey: calendarKeys.range(from, to),
     queryFn: () => calendarApi.range(from, to),
@@ -89,6 +95,7 @@ function wantsDetail(event: CalendarEvent): boolean {
 }
 
 export function useEventDetail(event: CalendarEvent, always = false) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const occurrence = { eventId: event.id, start: event.start, calendarKey: event.calendarKey };
   return useQuery({
     queryKey: calendarKeys.detail(occurrence),
@@ -106,6 +113,7 @@ export function localDate(at: number): string {
 }
 
 export function useCalendarActions() {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const queryClient = useQueryClient();
   const settle = (status: CalendarStatus) => {
     queryClient.setQueryData(calendarKeys.status, status);
@@ -134,5 +142,6 @@ export function useCalendarActions() {
 }
 
 export function useOpenCalendarSettings() {
+  const calendarApi = usePlaceApi(createCalendarApi);
   return useMutation({ mutationFn: calendarApi.openSettings });
 }

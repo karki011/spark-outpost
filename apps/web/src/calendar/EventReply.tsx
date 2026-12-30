@@ -6,8 +6,9 @@ import {
   type CalendarReply,
   type GoogleSignInFlow,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 import { useCalendarStatus } from './use-calendar.ts';
 import { useCloudSignIn } from './use-cloud-calendar.ts';
 
@@ -18,6 +19,7 @@ const CHOICES: readonly { reply: CalendarReply; label: string }[] = [
 ];
 
 function useReply(event: CalendarEvent) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reply: CalendarReply) =>

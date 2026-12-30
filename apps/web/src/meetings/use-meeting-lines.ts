@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { MEETING_LINES_PAGE, type MeetingLine } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { meetingKeys } from './meeting-keys.ts';
-import { meetingsApi } from './meetings-api.ts';
+import { createMeetingsApi } from './meetings-api.ts';
 
 interface LinesCache {
   lines: MeetingLine[];
@@ -15,6 +16,7 @@ function lastSeq(cache: LinesCache): number {
 
 export function useMeetingLines(id: string, lineCount: number) {
   const client = useQueryClient();
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const key = meetingKeys.lines(id);
   const [tick, setTick] = useState(0);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
@@ -58,7 +60,7 @@ export function useMeetingLines(id: string, lineCount: number) {
         busy.current = false;
       },
     );
-  }, [client, id, key, lineCount, loaded, latest, tick]);
+  }, [client, meetingsApi, id, key, lineCount, loaded, latest, tick]);
 
   const loadEarlier = useCallback(async () => {
     const current = client.getQueryData<LinesCache>(key);
@@ -79,7 +81,7 @@ export function useMeetingLines(id: string, lineCount: number) {
     } finally {
       setLoadingEarlier(false);
     }
-  }, [client, id, key, loadingEarlier]);
+  }, [client, meetingsApi, id, key, loadingEarlier]);
 
   return {
     lines: query.data?.lines ?? [],

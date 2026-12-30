@@ -1,12 +1,14 @@
 import './calendar-parts.css';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { RefreshIcon, SpinnerIcon } from '../ui/icons.tsx';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 
 const JUST_NOW_MS = 60_000;
 
 export function RefreshCalendar() {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const queryClient = useQueryClient();
   const [fresh, setFresh] = useState(false);
   const refresh = useMutation({

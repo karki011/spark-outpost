@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { assistantStateSchema, type Meeting } from '@spark-outpost/contracts';
-import { request } from '../../api/client.ts';
+import { usePlaceConnection } from '../../places/PlaceScope.tsx';
 import { Disclosure } from '../../ui/Disclosure.tsx';
 import { formatOffset } from '../meeting-format.ts';
 import './saved-answers.css';
 
 export function SavedAnswers({ meeting }: { meeting: Meeting }) {
+  const { request } = usePlaceConnection();
   const { data, isError, refetch } = useQuery({
     queryKey: ['meeting-answers', meeting.id],
     queryFn: ({ signal }) =>

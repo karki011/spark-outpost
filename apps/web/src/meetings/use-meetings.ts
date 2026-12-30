@@ -13,15 +13,18 @@ import {
 import { classifyFile, uploadAttachment } from '../api/attachments.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { meetingKeys } from './meeting-keys.ts';
-import { meetingsApi } from './meetings-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMeetingsApi } from './meetings-api.ts';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
 export function useMeetingStatus() {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   return useQuery({ queryKey: meetingKeys.status, queryFn: meetingsApi.status });
 }
 
 export function useMeetingList(query: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const search = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
   const list = useInfiniteQuery({
     queryKey: meetingKeys.list(search),
@@ -34,6 +37,7 @@ export function useMeetingList(query: string) {
 }
 
 export function useMeeting(id: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   return useQuery({ queryKey: meetingKeys.detail(id), queryFn: () => meetingsApi.detail(id) });
 }
 
@@ -44,6 +48,7 @@ function remember(client: QueryClient, detail: MeetingDetail) {
 }
 
 export function useStartMeeting() {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: (request: StartMeetingRequest) => meetingsApi.start(request),
@@ -52,6 +57,7 @@ export function useStartMeeting() {
 }
 
 export function useStopMeeting() {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => meetingsApi.stop(id),
@@ -60,6 +66,7 @@ export function useStopMeeting() {
 }
 
 export function usePatchMeeting(id: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: (patch: MeetingPatch) => meetingsApi.patch(id, patch),
@@ -68,6 +75,7 @@ export function usePatchMeeting(id: string) {
 }
 
 export function useDeleteMeeting() {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => meetingsApi.remove(id),
@@ -80,6 +88,7 @@ export function useDeleteMeeting() {
 }
 
 export function useSaveNotes(id: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: (edit: { markdown: string; base: string }) =>
@@ -89,6 +98,7 @@ export function useSaveNotes(id: string) {
 }
 
 export function useWriteNotes(id: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => meetingsApi.writeNotes(id),
@@ -97,6 +107,7 @@ export function useWriteNotes(id: string) {
 }
 
 export function useAttachFiles(id: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     scope: { id: 'meeting-files:' + id },
@@ -111,6 +122,7 @@ export function useAttachFiles(id: string) {
 }
 
 export function useDetachFile(id: string) {
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const client = useQueryClient();
   return useMutation({
     mutationFn: (attachmentId: string) => meetingsApi.detach(id, attachmentId),

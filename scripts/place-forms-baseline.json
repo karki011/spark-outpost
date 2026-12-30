@@ -150,42 +150,8 @@
   "apps/web/src/browser/use-chat-preview.ts": {
     "local-api": 1
   },
-  "apps/web/src/calendar/CalendarBriefBlock.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/calendar/EventPanel.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/EventReply.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/NewEventDialog.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/RefreshCalendar.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/calendar/calendar-api.ts": {
     "local-api": 1
-  },
-  "apps/web/src/calendar/join-at-start.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/join-meeting.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/use-calendar.ts": {
-    "local-api": 1,
-    "page-remote": 2
-  },
-  "apps/web/src/calendar/use-cloud-calendar.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/use-island-calendar.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/calendar/use-upcoming.ts": {
-    "page-remote": 1
   },
   "apps/web/src/chat/artifacts/ArtifactPane.tsx": {
     "same-origin-path": 2
@@ -447,35 +413,7 @@
   "apps/web/src/map/use-running-chats.ts": {
     "local-api": 2
   },
-  "apps/web/src/meetings/MeetingAsk.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/meetings/MeetingModelSetting.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/meetings/PrepButton.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/meetings/assistant/SavedAnswers.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/meetings/meeting-ask-attachment.ts": {
-    "local-api": 1
-  },
   "apps/web/src/meetings/meetings-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/meetings/use-meeting-chat-start.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/meetings/use-meeting-lines.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/meetings/use-meeting-live.ts": {
-    "same-origin-path": 1,
-    "own-stream": 1
-  },
-  "apps/web/src/meetings/use-meetings.ts": {
     "local-api": 1
   },
   "apps/web/src/phone/CustomDomainForm.tsx": {
