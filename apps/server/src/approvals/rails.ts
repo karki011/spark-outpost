@@ -6,7 +6,12 @@ import { resolveCommandPath } from './commands.ts';
 import type { ApprovalRequest, Decision } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
 import { readConcern } from './file-reads.ts';
-import { unplacedWorktreeAdds, worktreeAdds, worktreeRemoves } from './git-worktrees.ts';
+import {
+  knownWorktreeAdds,
+  unplacedWorktreeAdds,
+  worktreeAdds,
+  worktreeRemoves,
+} from './git-worktrees.ts';
 import {
   commandCwd,
   homeRelative,
@@ -19,7 +24,13 @@ import {
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
 import { unreadWriteTargets } from './unread-writes.ts';
-import { movedAway, placedPaths, placedWriteTargets, writeTargets } from './write-targets.ts';
+import {
+  movedAway,
+  placedPaths,
+  placedWriteTargets,
+  unreadCommandTexts,
+  writeTargets,
+} from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
 export const OUTSIDE_WRITE_REASON = UNPLACED_WRITE_REASON;
@@ -101,15 +112,15 @@ function outsideWrites(request: ApprovalRequest): OutsideWrites {
   const added = worktreeAdds(command, cwd, home);
   const placed = placedWriteTargets(command, cwd, home);
   const movedRoots = movedAway(command, cwd, home).filter((target) => isRoot(request, target));
-  const known = [
-    ...unique([...(placed?.known ?? []), ...(added ?? [])]).filter(leaves),
-    ...movedRoots,
-  ];
+  const knownAdds = [command, ...unreadCommandTexts(command)].flatMap((text) =>
+    knownWorktreeAdds(text, cwd, home),
+  );
+  const known = [...unique([...placed.known, ...knownAdds]).filter(leaves), ...movedRoots];
   const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), cwd, home);
-  if ([...(placed?.byLiteralPart ?? []), ...addedByLiteralPart].some(leaves)) {
+  if ([...placed.byLiteralPart, ...addedByLiteralPart].some(leaves)) {
     return { known, unknown: 'targeted' };
   }
-  const unread = placed === null && unreadWriteTargets(command, cwd, home).some(leaves);
+  const unread = placed.unread && unreadWriteTargets(command, cwd, home).some(leaves);
   return { known, unknown: added === null || unread ? 'untargeted' : null };
 }
 
@@ -260,13 +271,13 @@ function commandRail(
   if (secret) return secret;
   if (writes === 'none') return null;
   const written = outsideWrites(request);
-  const unknownAsks = written.unknown === 'targeted' || writes === 'all';
-  if (written.unknown && unknownAsks) {
-    return { rail: 'outside_write', reason: OUTSIDE_WRITE_REASON, paths: [] };
+  if (written.known.length > 0) {
+    const reason = outsideWriteReason(written.known, request.home);
+    return { rail: 'outside_write', reason, paths: written.known };
   }
-  if (written.known.length === 0) return null;
-  const reason = outsideWriteReason(written.known, request.home);
-  return { rail: 'outside_write', reason, paths: written.known };
+  const unknownAsks = written.unknown === 'targeted' || writes === 'all';
+  if (!written.unknown || !unknownAsks) return null;
+  return { rail: 'outside_write', reason: OUTSIDE_WRITE_REASON, paths: [] };
 }
 
 function secretRail(
@@ -295,7 +306,10 @@ function redirectRail(
 function editRail(request: ApprovalRequest, wanted: RailsWanted): RailAsk | null {
   if (!wanted('WriteOutside')) return null;
   if (request.kind !== 'edit' && request.toolKind !== 'move') return null;
-  const outside = request.paths.filter(outsideOf(request));
+  const moved = request.toolKind === 'move';
+  const outside = request.paths.filter((target) =>
+    moved ? leavesProject(request, target) : outsideOf(request)(target),
+  );
   if (outside.length === 0) return null;
   const reason = outsideWriteReason(outside, request.home);
   return { rail: 'outside_write', reason, paths: outside };

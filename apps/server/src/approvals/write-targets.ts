@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { commandTree, SHELLS } from './command-tree.ts';
-import { programName, resolveCommandPath } from './commands.ts';
+import { programName, programTokens, resolveCommandPath, splitCommandLine } from './commands.ts';
 import { hereScripts, withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
@@ -224,13 +224,43 @@ function programWords(program: readonly string[]): string[] {
   return [];
 }
 
-export function nestedScripts(command: string): string[] {
-  return commandTree(command).commands.flatMap((program) => {
-    if (!SHELLS.has(programName(program))) return [];
-    const flag = program.findIndex((token, index) => index > 0 && /^-[a-z]*c[a-z]*$/.test(token));
-    const script = flag > 0 ? program[flag + 1] : undefined;
-    return script ? [script] : [];
+const SCRIPT_FLAG = /^-[a-z]*c[a-z]*$/;
+const MAX_LOOSE_DEPTH = 3;
+
+function scriptOf(program: readonly string[]): string | undefined {
+  if (!SHELLS.has(programName(program))) return undefined;
+  const flag = program.findIndex((token, index) => index > 0 && SCRIPT_FLAG.test(token));
+  return flag > 0 ? program[flag + 1] : undefined;
+}
+
+function looseCommands(script: string, depth = 0): string[][] {
+  if (depth > MAX_LOOSE_DEPTH) return [];
+  return splitCommandLine(script).flatMap(({ tokens, redirected }) => {
+    const program = programTokens(tokens.filter((_token, index) => !redirected.includes(index)));
+    if (program.length === 0) return [];
+    const nested = scriptOf(program);
+    return [program, ...(nested === undefined ? [] : looseCommands(nested, depth + 1))];
   });
+}
+
+function readCommands(command: string): { commands: string[][]; unread: boolean } {
+  const tree = commandTree(command);
+  if (!tree.opaque) return { commands: tree.commands, unread: false };
+  return { commands: [...tree.commands, ...looseCommands(command)], unread: true };
+}
+
+function quotedWord(word: string): string {
+  return `'${word.replaceAll("'", `'\\''`)}'`;
+}
+
+export function unreadCommandTexts(command: string): string[] {
+  if (!commandTree(command).opaque) return [];
+  return looseCommands(command).map((program) => program.map(quotedWord).join(' '));
+}
+
+export function nestedScripts(command: string): string[] {
+  const nested = readCommands(command).commands.flatMap((program) => scriptOf(program) ?? []);
+  return [...new Set(nested)];
 }
 
 function scripts(command: string): string[] {
@@ -266,35 +296,42 @@ export function inputTargets(command: string): Set<string> {
   return operatorTargets(command, INPUT_OPERATOR);
 }
 
-function ownWords(written: string): string[] | null {
+interface ReadWords {
+  words: string[];
+  unread: boolean;
+}
+
+function ownWords(written: string): ReadWords {
   const command = withoutHereData(written);
-  const tree = commandTree(command);
-  if (tree.opaque) return null;
+  const { commands, unread } = readCommands(command);
   const all = scripts(command);
   const inputs = new Set(all.flatMap((script) => [...inputWords(script)]));
-  return [
+  const words = [
     ...all.flatMap(redirectWords),
-    ...tree.commands.flatMap(programWords).filter((word) => !inputs.has(word)),
+    ...commands.flatMap(programWords).filter((word) => !inputs.has(word)),
   ].map(withTempVariable);
+  return { words, unread };
+}
+
+function readWords(written: string): ReadWords {
+  const read = [written, ...hereTextScripts(written)].map(ownWords);
+  return { words: read.flatMap((own) => own.words), unread: read.some((own) => own.unread) };
 }
 
 function writeWords(written: string): string[] | null {
-  const words = [written, ...hereTextScripts(written)].map(ownWords);
-  return words.includes(null) ? null : words.flatMap((own) => own ?? []);
+  const read = readWords(written);
+  return read.unread ? null : read.words;
 }
 
 export function movedAway(written: string, cwd: string, home: string): string[] {
-  const moved = commandTree(withoutHereData(written)).commands.flatMap((program) => {
+  const moved = readCommands(withoutHereData(written)).commands.flatMap((program) => {
     if (programName(program) !== 'mv') return [];
     const args = program.slice(1);
     const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
     return target ? operands(target.rest) : operands(args).slice(0, -1);
   });
-  return resolvedAll(
-    moved.filter((word) => !UNKNOWN_WORD.test(word)),
-    cwd,
-    home,
-  );
+  const placed = moved.map(homeWord).filter((word) => !UNKNOWN_WORD.test(word));
+  return resolvedAll(placed, cwd, home);
 }
 
 function resolvedAll(words: readonly string[], cwd: string, home: string): string[] {
@@ -310,18 +347,19 @@ export function writeTargets(written: string, cwd: string, home: string): string
 interface PlacedWrites {
   known: string[];
   byLiteralPart: string[];
+  unread: boolean;
 }
 
-export function placedWriteTargets(
-  written: string,
-  cwd: string,
-  home: string,
-): PlacedWrites | null {
-  const words = writeWords(written)?.map(homeWord);
-  if (words === undefined) return null;
+export function placedWriteTargets(written: string, cwd: string, home: string): PlacedWrites {
+  const read = readWords(written);
+  const words = read.words.map(homeWord);
   const known = words.filter((word) => !UNKNOWN_WORD.test(word));
   const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
-  return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
+  return {
+    known: resolvedAll(known, cwd, home),
+    byLiteralPart: resolvedAll(placed, cwd, home),
+    unread: read.unread,
+  };
 }
 
 function homeWord(word: string): string {

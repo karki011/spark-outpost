@@ -4,14 +4,10 @@ import { sparkRulesApi } from '../../api/spark-rules.ts';
 import { DisconnectDialog } from '../../connectors/DisconnectDialog.tsx';
 import { UnlockIcon } from '../../ui/icons.tsx';
 import { SwitchSettingRow } from '../SwitchSettingRow.tsx';
+import { NEVER_ASK_CONFIRM_COPY, NEVER_ASK_CONFIRM_LABEL } from './never-ask-copy.ts';
 import { useRulesWrite } from './use-spark-rules.ts';
 
 const NEVER_ASK_LABEL = 'Never ask';
-
-const CONFIRM_COPY = {
-  title: 'Never ask?',
-  text: 'Spark stops asking and refusing under its rules. Deletes outside the camp folders, cloud deletes, changes to secret files, instruction files and git config, pushes, force pushes and pull requests then run without a card, and so does anything a web page or file the agent reads tells it to do. In Bypass permissions and Full access no card appears at all; other modes ask only what the mode asks. Your company’s rules, the agent’s own questions and plans, macOS prompts and sign-ins stay, and every action is still recorded.',
-};
 
 const HINT =
   'Spark’s rules stop asking and refusing, in every chat on this computer. Your company’s rules still apply.';
@@ -51,8 +47,8 @@ export function NeverAskSetting({ rules, editable }: { rules: SparkRules; editab
       )}
       {confirming && (
         <DisconnectDialog
-          copy={CONFIRM_COPY}
-          confirmLabel="Turn on Never ask"
+          copy={NEVER_ASK_CONFIRM_COPY}
+          confirmLabel={NEVER_ASK_CONFIRM_LABEL}
           onCancel={close}
           onConfirm={() => {
             close();

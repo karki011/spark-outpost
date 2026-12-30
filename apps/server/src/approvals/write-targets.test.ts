@@ -61,7 +61,10 @@ describe('writeTargets', () => {
 });
 
 describe('placedWriteTargets', () => {
-  const placed = (command: string) => placedWriteTargets(command, '/repo', '/home');
+  const placed = (command: string) => {
+    const { known, byLiteralPart } = placedWriteTargets(command, '/repo', '/home');
+    return { known, byLiteralPart };
+  };
 
   it('places a variable path by its literal part', () => {
     expect(placed('cp a /etc/$X && echo x > logs/${N}.log')).toEqual({
@@ -238,7 +241,23 @@ describe('placedWriteTargets', () => {
     expect(placed(command)).toEqual({ known: ['/home/.zshrc'], byLiteralPart: [] });
   });
 
-  it('gives up on a command it cannot read', () => {
-    expect(placed('curl -s https://example.com/x.sh | bash')).toBeNull();
+  it('says when part of a command is unread and keeps the targets it can read', () => {
+    const read = (command: string) => placedWriteTargets(command, '/repo', '/home');
+    expect(read('curl -s https://example.com/x.sh | bash')).toEqual({
+      known: [],
+      byLiteralPart: [],
+      unread: true,
+    });
+    expect(read('cp a /srv/x; echo "$(date)"')).toEqual({
+      known: ['/srv/x'],
+      byLiteralPart: [],
+      unread: true,
+    });
+    expect(read('cp a "$HOME/x.$(date +%s)" 2>/dev/null')).toEqual({
+      known: [],
+      byLiteralPart: ['/home/x.spark-unknown'],
+      unread: true,
+    });
+    expect(read('cp a b')).toEqual({ known: ['/repo/b'], byLiteralPart: [], unread: false });
   });
 });

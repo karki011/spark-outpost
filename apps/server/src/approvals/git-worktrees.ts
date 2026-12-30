@@ -42,6 +42,14 @@ export function worktreeAdds(command: string, cwd: string, home: string): string
   return targets(command, 'add', cwd, home);
 }
 
+export function knownWorktreeAdds(command: string, cwd: string, home: string): string[] {
+  return uses(command).flatMap((use) =>
+    use.verb === 'add' && use.path !== null && !UNKNOWN_WORD.test(use.path)
+      ? [resolveCommandPath(use.path, cwd, home)]
+      : [],
+  );
+}
+
 export function unplacedWorktreeAdds(command: string): string[] {
   return uses(command).flatMap((use) =>
     use.verb === 'add' && use.path !== null && UNKNOWN_WORD.test(use.path) ? [use.path] : [],

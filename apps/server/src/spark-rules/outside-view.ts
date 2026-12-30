@@ -8,6 +8,10 @@ function listsOf(read: RulesFileRead): RuleLists {
   return parseRulesFile(read.text).lists;
 }
 
+function neverAskOf(read: RulesFileRead): boolean {
+  return read.kind === 'text' && parseRulesFile(read.text).neverAsk;
+}
+
 export function outsideView(loaded: LoadedRules): OutsideChangeView | null {
   if (!loaded.outside) return null;
   const accepted: RulesFileRead =
@@ -15,5 +19,11 @@ export function outsideView(loaded: LoadedRules): OutsideChangeView | null {
       ? { kind: 'missing' }
       : { kind: 'text', text: loaded.outside.accepted };
   const diff = listsDiff(listsOf(accepted), listsOf(loaded.userFile));
-  return { fileHash: loaded.outside.fileHash, added: diff.add, removed: diff.remove };
+  const neverAsk = neverAskOf(loaded.userFile);
+  return {
+    fileHash: loaded.outside.fileHash,
+    added: diff.add,
+    removed: diff.remove,
+    ...(neverAsk === neverAskOf(accepted) ? {} : { neverAsk: neverAsk ? 'on' : 'off' }),
+  };
 }

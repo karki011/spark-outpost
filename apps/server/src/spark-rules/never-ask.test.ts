@@ -7,6 +7,7 @@ import { NO_SPARK_RULES } from './resolve.ts';
 import { FLOOR_RULE_IDS, GH_ANY } from './rule-ids.ts';
 import { NEVER_ASK_LISTS, neverAskText, NO_RULE_LISTS, parseRulesFile } from './rules-file.ts';
 import {
+  acceptOutsideChange,
   changeNeverAsk,
   changeSparkRules,
   loadSparkRules,
@@ -128,6 +129,32 @@ describe('turning Never ask on and off', () => {
     expect(off).toMatchObject({ neverAsk: false, outside: null });
     expect(off.rules.user.deny).toEqual(['Push']);
     expect(await userFile()).not.toHaveProperty('neverAsk');
+  });
+
+  it('is not listed as an entry the file does not use', async () => {
+    const view = sparkRulesView(await changeNeverAsk(files, true));
+    expect(view.unused).toEqual([]);
+  });
+
+  it('names the change in the review of a file edited outside Spark', async () => {
+    await changeSparkRules(files, () => ({ add: [['deny', 'Push']] }));
+    await writeUser({ neverAsk: true, permissions: { deny: ['Push'] } });
+    expect(sparkRulesView(await loadSparkRules(files)).outsideChange).toMatchObject({
+      added: [],
+      removed: [],
+      neverAsk: 'on',
+    });
+    const changed = await loadSparkRules(files);
+    await acceptOutsideChange(files, changed.outside!.fileHash);
+    expect((await loadSparkRules(files)).neverAsk).toBe(true);
+    await writeUser({ permissions: { deny: ['Push'] } });
+    expect(sparkRulesView(await loadSparkRules(files)).outsideChange).toMatchObject({
+      neverAsk: 'off',
+    });
+    await writeUser({ neverAsk: true, permissions: { deny: ['Push', 'Push(force)'] } });
+    const kept = sparkRulesView(await loadSparkRules(files)).outsideChange;
+    expect(kept).not.toHaveProperty('neverAsk');
+    expect(kept?.added).toHaveLength(1);
   });
 
   it('is never reachable from a paired device', () => {

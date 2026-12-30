@@ -48,6 +48,7 @@ const MOVES_THE_CAMP_FOLDER = [
   'mv -t /tmp/x .',
   'mv . ../elsewhere',
   "bash -c 'mv . /tmp/x'",
+  'mv . /tmp/x; echo "$(date)"',
 ];
 
 function request(command: string): ApprovalRequest {

@@ -7,16 +7,36 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { RuleDiffList } from '../chat/approvals/RulesEditFacts.tsx';
 import { hostWords } from '../desktop/host-words.ts';
+import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
+import { NEVER_ASK_CONFIRM_COPY, NEVER_ASK_CONFIRM_LABEL } from './spark-rules/never-ask-copy.ts';
 
 export const OUTSIDE_TITLE = 'Rules file changed outside Spark';
 const OUTSIDE_TEXT =
   'Spark keeps using the rules you last accepted, or its recommended rules if you never accepted any, until you choose. Something other than Spark changed settings.json, perhaps an agent in a mode Spark can’t see.';
 
+const NEVER_ASK_CHANGE = {
+  on: 'The file turns Never ask on: Spark’s rules would stop asking and refusing.',
+  off: 'The file turns Never ask off.',
+};
+
 function ChangeList({ change }: { change: OutsideChangeView }) {
-  if (change.added.length === 0 && change.removed.length === 0) {
-    return <p className="rules-outside-text">No rule changed; only the file’s text did.</p>;
-  }
-  return <RuleDiffList add={change.added} remove={change.removed} label="Changes in the file" />;
+  const rules = change.added.length > 0 || change.removed.length > 0;
+  return (
+    <>
+      {change.neverAsk && (
+        <p className="rules-outside-text rules-outside-never-ask">
+          <WarnIcon />
+          {NEVER_ASK_CHANGE[change.neverAsk]}
+        </p>
+      )}
+      {rules && (
+        <RuleDiffList add={change.added} remove={change.removed} label="Changes in the file" />
+      )}
+      {!rules && !change.neverAsk && (
+        <p className="rules-outside-text">No rule changed; only the file’s text did.</p>
+      )}
+    </>
+  );
 }
 
 export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
@@ -24,6 +44,8 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
   const queryClient = useQueryClient();
   const { remote } = useRemoteClient();
   const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const useFile = () => (change.neverAsk === 'on' ? setConfirming(true) : answer.mutate('file'));
   const answer = useMutation({
     mutationFn: (keep: OutsideChangeAnswer['keep']) =>
       sparkRulesApi.answerOutside({ keep, fileHash: change.fileHash }),
@@ -46,7 +68,7 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
               type="button"
               className="btn primary sm"
               disabled={answer.isPending}
-              onClick={() => answer.mutate('file')}
+              onClick={useFile}
             >
               Use the changed file
             </button>
@@ -64,6 +86,17 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
         <button type="button" className="btn line sm" onClick={() => setOpen(true)}>
           Review
         </button>
+      )}
+      {confirming && (
+        <DisconnectDialog
+          copy={NEVER_ASK_CONFIRM_COPY}
+          confirmLabel={NEVER_ASK_CONFIRM_LABEL}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            answer.mutate('file');
+          }}
+        />
       )}
       {answer.isError && (
         <p className="appr-err" role="alert">

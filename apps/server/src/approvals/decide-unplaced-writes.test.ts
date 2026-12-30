@@ -15,7 +15,7 @@ const UNPLACED = {
 };
 const LOWER_POSTURES = ['asks', 'edits', 'auto', 'denies', 'unknown'] as const;
 
-const UNREAD = ['cp a "$HOME/.zshrc.$(date +%s)"', 'echo rm -rf /tmp | sh'];
+const UNREAD = ['python3 "$(pwd)/build.py" ~/data > out.txt', 'echo rm -rf /tmp | sh'];
 
 function request(command: string): ApprovalRequest {
   return {
@@ -113,7 +113,7 @@ describe('the most permissive mode still asks, with no WriteOutside rule', () =>
       verdict: 'ask',
       reason: 'This deletes ~/old, which is outside the camp folders',
     });
-    expect(await decided('full_access', 'echo "$(date)" > ~/log.txt; rm -rf "$X/y"')).toEqual({
+    expect(await decided('full_access', 'echo "$(date)" > log.txt; rm -rf "$X/y"')).toEqual({
       verdict: 'ask',
       reason: 'Deleting outside the repo always asks',
     });
@@ -121,7 +121,7 @@ describe('the most permissive mode still asks, with no WriteOutside rule', () =>
 
   it('before a secret file changes in a command it cannot read', async () => {
     const rules = userRules({ ask: ['SecretFile(edit)'] });
-    const command = 'cp a "$HOME/.zshrc.$(date +%s)" && echo KEY=1 > .env';
+    const command = 'python3 "$(pwd)/build.py" ~/data > out.txt && echo KEY=1 > .env';
     expect(await decided('full_access', command, rules)).toEqual({
       verdict: 'ask',
       reason: 'Changing a secret file always asks, and so does reading one listed in .sparkignore',

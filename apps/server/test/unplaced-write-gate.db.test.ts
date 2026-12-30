@@ -8,7 +8,7 @@ import { ApprovalWaiters } from '../src/workflow/approval-waiters.ts';
 import { commandRequest, doRun, recordingAppend } from './approval-support.ts';
 import { createTestDb, eventually, type TestDb } from './support.ts';
 
-const UNREAD = 'cp notes.txt "$HOME/.zshrc.$(date +%s)"';
+const UNREAD = 'python3 "$(pwd)/build.py" ~/data > out.txt';
 const UNPLACED_REASON = 'Spark could not tell where this command writes, so it asks';
 
 let t: TestDb;

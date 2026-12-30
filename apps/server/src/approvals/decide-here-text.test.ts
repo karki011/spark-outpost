@@ -125,6 +125,28 @@ const MORE_DATA = [
   'mystery-tool <<EOF\nfoo > bar\nEOF',
 ];
 
+const OPENED_ON_AN_EARLIER_LINE = [
+  `bash -c "$(\n cat <<'EOF'${WRITES}\n)"`,
+  `eval "$(\n cat <<EOF${WRITES}\n)"`,
+  `bash <(\n cat <<EOF${WRITES}\n)`,
+  `(\n cat <<EOF${WRITES}\n) | bash`,
+  `{\n cat <<EOF${WRITES}\n} | sh`,
+  `x=$(\n cat <<EOF${WRITES}\n); eval "$x"`,
+  `x=$(cat <<EOF${WRITES}\n); bash -c "$x"`,
+  `x="$(cat <<EOF${WRITES}\n)"; echo "$x" | sh`,
+];
+
+const DATA_ON_LATER_LINES = [
+  'git commit -m "$(\ncat <<\'EOF\'\nMove a -> /etc/x\nrm /etc/x\nEOF\n)"',
+  'gh pr create --body "$(\n  cat <<\'EOF\'\n> /api/x\nEOF\n)"',
+  "cat <<'EOF' || bash\ntouch /etc/x\nEOF",
+  `printf '%s' "sh <<< 'touch /etc/x'"`,
+  "cat <<'EOF'\nsh <<< 'touch /etc/x'\nEOF",
+  'sh <<< "echo hi \\> /etc/x"',
+  `(cd src && ls)\ncat > notes.txt <<EOF${WRITES}`,
+  `f() {\n echo hi\n}\ncat > notes.txt <<EOF${WRITES}`,
+];
+
 const CLOUD_DELETE = 'aws s3 rm s3://fake/test';
 
 function request(command: string): ApprovalRequest {
@@ -162,9 +184,8 @@ describe('here-text fed to a shell', () => {
     for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(KNOWN);
   });
 
-  it.each(SHELL_STDIN)('is a write Spark cannot place when unread: %s', async (command) => {
-    expect(await decided('auto', command)).toEqual(UNPLACED);
-    expect(await decided('full_access', command)).toEqual(RUNS);
+  it.each(SHELL_STDIN)('asks by name when the shell takes it as input: %s', async (command) => {
+    for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(KNOWN);
   });
 });
 
@@ -174,14 +195,29 @@ describe('here-text whose receiver is not a known data program', () => {
   });
 
   it.each(PASSED_ON_TO_A_SHELL)('asks when it may reach a shell: %s', async (command) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, command)).toMatchObject({ verdict: 'ask', outsideWrite: true });
+    }
+  });
+
+  it('follows the mode when the script names no path Spark can read outside', async () => {
+    const command = `cat <<'EOF' | bash\npython3 "$(pwd)/build.py" ~/data > out.txt\nEOF`;
     expect(await decided('auto', command)).toEqual(UNPLACED);
+    expect(await decided('full_access', command)).toEqual({ verdict: 'allow', by: 'level' });
+  });
+
+  it.each(OPENED_ON_AN_EARLIER_LINE)('asks inside an open construct: %s', async (command) => {
+    for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(KNOWN);
   });
 });
 
 describe('here-text fed to a data program', () => {
-  it.each([...DATA, ...MORE_DATA])('is data and is not read for redirects: %s', async (command) => {
-    for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(RUNS);
-  });
+  it.each([...DATA, ...MORE_DATA, ...DATA_ON_LATER_LINES])(
+    'is data and is not read for redirects: %s',
+    async (command) => {
+      for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(RUNS);
+    },
+  );
 });
 
 describe('a cloud delete beside a write Spark cannot place', () => {

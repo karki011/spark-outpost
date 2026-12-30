@@ -6,7 +6,7 @@ order: 315
 summary: Stop Spark's rules from asking.
 ---
 
-Run agents with no card from Spark's rules. About 1 minute.
+Run agents with no card from your own Spark rules. About 1 minute.
 
 > **Important:** With **Never ask** on, a web page, ticket or file the agent reads can make it delete files, change secrets or push, and nothing stops to ask you.
 
@@ -21,22 +21,22 @@ The mark **Never ask** then shows beside the mode in every chat. To stop, turn t
 
 ## What changes
 
-| With Never ask on                                                        | What happens                                                  |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| Every [Spark rule](protected-paths.md#spark-rules), yours or the default | Follows the agent's mode: no card, no refusal.                |
-| **Bypass permissions**, **Full access**                                  | No permission card at all.                                    |
-| Other modes                                                              | Ask only what the mode asks.                                  |
-| The audit log                                                            | Says **Never ask is on** and what your rules would have done. |
+| With Never ask on                                                        | What happens                                                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Every [Spark rule](protected-paths.md#spark-rules), yours or the default | Follows the agent's mode: no card, no refusal.                                                         |
+| **Bypass permissions**, **Full access**                                  | No card from your rules; the cards under What stays remain.                                            |
+| Other modes                                                              | Ask only what the mode asks.                                                                           |
+| The audit log                                                            | Says **Never ask is on** where it let through an ask or refusal, with what your rules would have done. |
 
 It covers every chat, thread, Spark and workflow run on this computer, including turns started from a [paired device](use-your-phone.md).
 
 ## What stays
 
-- Your company's rules: what they ask or refuse still does.
+- Your company's rules: what they ask or refuse still does, in every mode.
 - What is [always refused](protected-paths.md#what-is-always-refused).
 - The agent's own questions and plan approvals, macOS prompts and sign-ins.
 - Cards for Mac control, the Browser pane, the calendar and changing Spark's rules.
 
-It can't be turned on from a paired device or on Hosted Spark.
+It can't be turned on from a paired device or on Hosted Spark. A rules file edited outside Spark to turn it on waits for **Review**, which shows the same confirmation.
 
 **Next:** [Protected paths](protected-paths.md)

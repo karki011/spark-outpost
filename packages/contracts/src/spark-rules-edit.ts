@@ -79,6 +79,7 @@ export const outsideChangeSchema = z.object({
   fileHash: z.string(),
   added: z.array(ruleLineSchema),
   removed: z.array(ruleLineSchema),
+  neverAsk: z.enum(['on', 'off']).optional(),
 });
 export type OutsideChangeView = z.infer<typeof outsideChangeSchema>;
 

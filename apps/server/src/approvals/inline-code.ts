@@ -17,7 +17,12 @@ export const HERESTRING =
 
 export function hereStringText(match: RegExpMatchArray): string {
   const { escaped, single, double, bare } = match.groups!;
-  return escaped ?? single ?? double?.replace(/\\(.)/g, '$1') ?? bare!;
+  return (
+    escaped ??
+    single ??
+    double?.replace(/\\([$`"\\\n])/g, (_escape, char: string) => (char === '\n' ? '' : char)) ??
+    bare!
+  );
 }
 const WRITE_MODE = `(['"])(?:[rbtU]*[wax+][rwabxt+U]*|\\s*(?:\\+?>|\\+<|\\|)[^'"]*)\\1`;
 const WRITE_MODE_OPEN = new RegExp(

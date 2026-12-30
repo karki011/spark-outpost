@@ -1,7 +1,7 @@
 import type { UnusedRuleEntry } from '@spark-outpost/contracts';
 import { isRecord } from '../agent-config/records.ts';
 import { recognisedRule } from './rule-ids.ts';
-import { MAX_RULE_LENGTH, MAX_RULES, RULE_EFFECTS } from './rules-file.ts';
+import { MAX_RULE_LENGTH, MAX_RULES, NEVER_ASK_KEY, RULE_EFFECTS } from './rules-file.ts';
 
 const PREVIEW = 80;
 const AGENT_TOOL_RULE =
@@ -48,7 +48,7 @@ export function unusedEntries(text: string): UnusedRuleEntry[] {
   }
   if (!isRecord(parsed)) return [];
   const unused = Object.entries(parsed)
-    .filter(([key]) => key !== 'permissions')
+    .filter(([key]) => key !== 'permissions' && key !== NEVER_ASK_KEY)
     .map(([key, value]) => keyEntry(key, value));
   const permissions = parsed.permissions;
   if (!isRecord(permissions)) return unused;
