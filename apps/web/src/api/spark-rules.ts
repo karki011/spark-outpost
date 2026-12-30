@@ -24,6 +24,11 @@ export const sparkRulesApi = {
       method: 'PUT',
       body: JSON.stringify(change),
     }),
+  setNeverAsk: (on: boolean): Promise<SparkRules> =>
+    request(sparkRulesSchema, '/spark-rules/never-ask', {
+      method: 'PUT',
+      body: JSON.stringify({ on }),
+    }),
   useRecommended: (): Promise<SparkRules> =>
     request(sparkRulesSchema, '/spark-rules/recommended', { method: 'POST' }),
   answerOutside: (answer: OutsideChangeAnswer): Promise<SparkRules> =>

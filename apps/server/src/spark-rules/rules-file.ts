@@ -1,27 +1,30 @@
 import { isRecord } from '../agent-config/records.ts';
-import { recognisedRule } from './rule-ids.ts';
+import { FLOOR_RULE_IDS, GH_ANY, recognisedRule } from './rule-ids.ts';
 
 export const RULE_EFFECTS = ['allow', 'ask', 'deny'] as const;
 export type RuleEffect = (typeof RULE_EFFECTS)[number];
 export type RuleLists = Readonly<Record<RuleEffect, readonly string[]>>;
 
 export const NO_RULE_LISTS: RuleLists = { allow: [], ask: [], deny: [] };
+export const NEVER_ASK_LISTS: RuleLists = { allow: [...FLOOR_RULE_IDS, GH_ANY], ask: [], deny: [] };
+export const NEVER_ASK_KEY = 'neverAsk';
 
 export interface ParsedRules {
   lists: RuleLists;
   problems: string[];
   malformed: boolean;
+  neverAsk: boolean;
 }
 
 export const MAX_RULES = 200;
 export const MAX_RULE_LENGTH = 512;
-const KNOWN_KEYS: ReadonlySet<string> = new Set(['permissions']);
+const KNOWN_KEYS: ReadonlySet<string> = new Set(['permissions', NEVER_ASK_KEY]);
 const KNOWN_PERMISSION_KEYS: ReadonlySet<string> = new Set(RULE_EFFECTS);
 
 export class RulesFileError extends Error {}
 
 function malformed(problem: string): ParsedRules {
-  return { lists: NO_RULE_LISTS, problems: [problem], malformed: true };
+  return { lists: NO_RULE_LISTS, problems: [problem], malformed: true, neverAsk: false };
 }
 
 function parsedJson(text: string): unknown {
@@ -68,6 +71,8 @@ export function parseRulesFile(text: string): ParsedRules {
   const parsed = parsedJson(text);
   if (!isRecord(parsed)) return malformed('The file is not a JSON object');
   const problems = unknownKeys(parsed, KNOWN_KEYS, '');
+  const neverAsk = parsed[NEVER_ASK_KEY] ?? false;
+  if (typeof neverAsk !== 'boolean') return malformed(`"${NEVER_ASK_KEY}" is not true or false`);
   const permissions = parsed.permissions ?? {};
   if (!isRecord(permissions)) return malformed('"permissions" is not an object');
   problems.push(...unknownKeys(permissions, KNOWN_PERMISSION_KEYS, 'permissions.'));
@@ -77,7 +82,7 @@ export function parseRulesFile(text: string): ParsedRules {
     if (!Array.isArray(entries)) return malformed(`"permissions.${effect}" is not a list`);
     lists[effect] = readList(entries, effect, problems);
   }
-  return { lists, problems, malformed: false };
+  return { lists, problems, malformed: false, neverAsk };
 }
 
 export interface RuleChange {
@@ -115,4 +120,10 @@ export function changedRulesText(text: string | null, change: RuleChange): strin
     permissions[effect] = kept;
   }
   return `${JSON.stringify({ ...file, permissions }, null, 2)}\n`;
+}
+
+export function neverAskText(text: string | null, on: boolean): string {
+  const file = { ...editableFile(text) };
+  delete file[NEVER_ASK_KEY];
+  return `${JSON.stringify(on ? { ...file, [NEVER_ASK_KEY]: true } : file, null, 2)}\n`;
 }

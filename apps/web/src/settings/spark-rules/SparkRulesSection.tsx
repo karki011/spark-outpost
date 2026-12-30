@@ -8,6 +8,7 @@ import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { RulesOutsideNotice } from '../RulesOutsideNotice.tsx';
 import { GhAllowedList } from './GhAllowedList.tsx';
+import { NeverAskSetting } from './NeverAskSetting.tsx';
 import { RULE_GROUPS } from './rule-rows.ts';
 import { RuleRow } from './RuleRow.tsx';
 import { RulesActions } from './RulesActions.tsx';
@@ -83,6 +84,7 @@ function RulesPage({ rules }: { rules: SparkRules }) {
       </p>
       {rules.outsideChange && <RulesOutsideNotice change={rules.outsideChange} />}
       <RulesFileProblems rules={rules} />
+      <NeverAskSetting rules={rules} editable={editable} />
       <RuleGroups rules={rules} editable={editable} />
       <UnusedEntries rules={rules} />
       <p className="rules-kept">

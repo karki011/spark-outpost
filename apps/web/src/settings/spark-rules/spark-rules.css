@@ -294,3 +294,20 @@
   align-items: center;
   gap: 4px;
 }
+
+.rules-never-ask {
+  margin-top: 18px;
+}
+
+.rules-never-ask-on {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--warn);
+}
+
+.rules-never-ask-on svg {
+  flex-shrink: 0;
+}
