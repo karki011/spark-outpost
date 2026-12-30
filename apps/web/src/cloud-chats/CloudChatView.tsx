@@ -16,7 +16,9 @@ import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { CloudChatMenu } from './CloudChatMenu.tsx';
-import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { cloudChatKeys, createCloudChatsApi } from './cloud-chats-api.ts';
 import { CloudComposer } from './CloudComposer.tsx';
 import { cloudMessageId, failCloudMessage, settleCloudMessage } from './cloud-drafts.ts';
 import { CloudWork } from './CloudWork.tsx';
@@ -25,6 +27,8 @@ import { definitelyRefused } from './use-cloud-send.ts';
 import { failedWhat, useCloudChat } from './use-cloud-chat.ts';
 import '../hosted/hosted-run.css';
 import './cloud-chats.css';
+
+const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);
 
 function lastAsked(entries: readonly HostedEntry[]): string | null {
   const asked = entries.filter((entry) => entry.kind === 'message' && entry.role === 'user');

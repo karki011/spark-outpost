@@ -3,8 +3,6 @@ import {
   type HostedProviderId,
   type HostedProviders,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const providerKeys = {
@@ -27,5 +25,3 @@ export function createProvidersApi(connection: PlaceConnection) {
       request(hostedProvidersSchema, keyPath(provider), { method: 'DELETE', body: '{}' }),
   };
 }
-
-export const providersApi = apiFor(LOCAL_CONNECTION, createProvidersApi);

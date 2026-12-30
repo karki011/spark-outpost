@@ -10,8 +10,6 @@ import {
   type HostedSparkSignOut,
   type NewRunOptions,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const hostedSparkKeys = {
@@ -43,5 +41,3 @@ export function createHostedSparksApi(connection: PlaceConnection) {
       request(hostedSparkSignOutSchema, spark(id), { method: 'DELETE' }),
   };
 }
-
-export const hostedSparksApi = apiFor(LOCAL_CONNECTION, createHostedSparksApi);

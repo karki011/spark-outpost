@@ -6,9 +6,13 @@ import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CheckIcon, ExternalLinkIcon, WarnIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { hostedSparkKeys, hostedSparksApi } from './hosted-sparks-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { createHostedSparksApi, hostedSparkKeys } from './hosted-sparks-api.ts';
 import { useHostedSparkOptions, useHostedSparks } from './use-hosted-sparks.ts';
 import './hosted-sparks.css';
+
+const hostedSparksApi = apiFor(LOCAL_CONNECTION, createHostedSparksApi);
 
 export const HOSTED_SPARK_ROWS = ['Connect a hosted Spark'];
 

@@ -4,8 +4,12 @@ import type { CloudChat } from '@spark-outpost/contracts';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { MenuItem, MenuShell, type MenuAnchor } from '../conversations/MenuShell.tsx';
 import { ArchiveIcon, DotsIcon, PenIcon, RestoreIcon, TrashIcon } from '../ui/icons.tsx';
-import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { cloudChatKeys, createCloudChatsApi } from './cloud-chats-api.ts';
 import { closeCloudChat } from './cloud-selection.ts';
+
+const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);
 
 interface CloudChatMenuProps {
   chat: CloudChat;

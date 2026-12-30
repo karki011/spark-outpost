@@ -9,8 +9,6 @@ import {
   type StartHostedRunRequest,
   type StartHostedRunResponse,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const hostedRunKeys = {
@@ -38,5 +36,3 @@ export function createHostedRunApi(connection: PlaceConnection) {
       request(hostedRunViewSchema, `${chat(id)}/publish`, post({ publish })),
   };
 }
-
-export const hostedRunApi = apiFor(LOCAL_CONNECTION, createHostedRunApi);

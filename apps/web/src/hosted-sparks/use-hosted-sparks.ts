@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { HostedSpark } from '@spark-outpost/contracts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
-import { hostedSparkKeys, hostedSparksApi } from './hosted-sparks-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { createHostedSparksApi, hostedSparkKeys } from './hosted-sparks-api.ts';
+
+const hostedSparksApi = apiFor(LOCAL_CONNECTION, createHostedSparksApi);
 
 const WAITING_POLL_MS = 1500;
 const NO_SPARKS: readonly HostedSpark[] = [];

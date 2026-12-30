@@ -6,10 +6,11 @@ import {
   type HostedPublishChoice,
   type HostedRunView,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { sparkRunKeys } from '../spark-run/spark-run-api.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { hostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
+import { createHostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
 import { PublishChoiceField } from './PublishResult.tsx';
 import { RunCards, RunConversation } from './RunConversation.tsx';
 import { useWindowFocused } from './use-window-focused.ts';
@@ -18,13 +19,15 @@ import './hosted-run.css';
 const WORKING_POLL_MS = 3_000;
 const IDLE_POLL_MS = 15_000;
 
+type HostedRunApi = ReturnType<typeof createHostedRunApi>;
+
 type Change =
   | { kind: 'send'; text: string; messageId: string }
   | { kind: 'stop' }
   | { kind: 'answer'; cardId: string; answer: 'allow' | 'deny' }
   | { kind: 'publish'; publish: HostedPublishChoice };
 
-function apply(id: string, change: Change): Promise<HostedRunView> {
+function apply(hostedRunApi: HostedRunApi, id: string, change: Change): Promise<HostedRunView> {
   if (change.kind === 'send') return hostedRunApi.send(id, change.messageId, change.text);
   if (change.kind === 'stop') return hostedRunApi.stop(id);
   if (change.kind === 'publish') return hostedRunApi.publish(id, change.publish);
@@ -81,6 +84,7 @@ function Composer({ busy, onSend }: ComposerProps) {
 }
 
 export function useHostedCanAct(conversationId: string): boolean {
+  const hostedRunApi = usePlaceApi(createHostedRunApi);
   const view = useQuery({
     queryKey: hostedRunKeys.view(conversationId),
     queryFn: () => hostedRunApi.view(conversationId),
@@ -91,6 +95,7 @@ export function useHostedCanAct(conversationId: string): boolean {
 
 export function HostedRunBody({ conversationId }: { conversationId: string }) {
   const client = useQueryClient();
+  const hostedRunApi = usePlaceApi(createHostedRunApi);
   const focused = useWindowFocused();
   const key = hostedRunKeys.view(conversationId);
   const view = useQuery({
@@ -107,7 +112,7 @@ export function HostedRunBody({ conversationId }: { conversationId: string }) {
     section.current?.closest('aside')?.querySelector<HTMLElement>('h3')?.focus();
   };
   const change = useMutation({
-    mutationFn: (next: Change) => apply(conversationId, next),
+    mutationFn: (next: Change) => apply(hostedRunApi, conversationId, next),
     onSuccess: (next) => {
       client.setQueryData(key, next);
       void client.invalidateQueries({ queryKey: sparkRunKeys.all });

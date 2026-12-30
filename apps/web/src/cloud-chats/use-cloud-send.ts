@@ -3,7 +3,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { CloudChat } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
 import { useStableCallback } from '../ui/use-stable-callback.ts';
-import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { cloudChatKeys, createCloudChatsApi } from './cloud-chats-api.ts';
 import {
   chooseCloudTarget,
   claimCloudSend,
@@ -17,6 +19,8 @@ import {
   type CloudStartBody,
   type PendingCloudStart,
 } from './cloud-selection.ts';
+
+const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);
 
 export const CLOUD_NO_ATTACHMENTS =
   'Attachments stay on this Mac. Remove them to run this chat in the cloud.';

@@ -14,8 +14,6 @@ import {
   type WorkItem,
   type WorkItemDetail,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const sparkRunKeys = {
@@ -58,5 +56,3 @@ export function createSparkRunApi(connection: PlaceConnection) {
       }),
   };
 }
-
-export const sparkRunApi = apiFor(LOCAL_CONNECTION, createSparkRunApi);
