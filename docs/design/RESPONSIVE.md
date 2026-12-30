@@ -50,7 +50,7 @@ A bottom sheet on the phone uses `usePhoneSheet` (`apps/web/src/ui/phone-sheet/`
 
 Back closes the top layer (`useBackLayer`, same folder), only in the phone layout on a touch device. Layers have a fixed order whatever order they opened in: a sheet, then Settings, then the Camps drawer, then the chat, which back leaves for the chat list (`app/use-phone-back.ts`); from the list, back leaves Spark. A sheet inside a chat is a layer only while that chat is on screen (`useChatOnScreen`).
 
-Where the browser has `CloseWatcher` there is one watcher per open layer and history is untouched. Elsewhere one guard entry (`sparkBack` in its state) sits above the entry it started on while any layer is open: back onto that entry closes the top layer and the guard is put back if layers remain, and it is taken back when the last layer closes another way. A hash navigation (Settings, Docs, providers) adds its own entry and closes nothing.
+Where the browser has `CloseWatcher` there is one watcher per open layer and history is untouched. Elsewhere one guard entry (`sparkBack` in its state) sits above the entry it started on while any layer is open: back onto that entry closes the top layer and the guard is put back if layers remain, and it is taken back when the last layer closes another way. A hash navigation (Settings, Docs, providers) adds its own entry and closes nothing. When the app then rewrites the address on the guard (closing Settings clears its hash), the stack steps back and gives the entry beneath the same address, so a later back cannot reopen what was closed.
 
 The Camps drawer follows the finger on an edge swipe (`conversations/edge-swipe.ts`) and opens or closes after 60px, as before.
 

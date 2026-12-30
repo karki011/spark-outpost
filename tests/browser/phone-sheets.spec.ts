@@ -185,6 +185,28 @@ test('after Settings opens and closes over the drawer, back closes the drawer', 
   await expect(page.locator('.chat-title')).toBeVisible();
   await goBack(page);
   await expect(list).toBeVisible();
+  await goBack(page);
+  await expect.poll(() => backMark(page)).not.toBe('guard');
+  await expect(settings).toBeHidden();
+  expect(page.url()).toBe(`${APP_ORIGIN}/`);
+  await page.context().close();
+});
+
+test('Settings opened by its hash route and closed by its button stays closed on back', async ({
+  browser,
+}) => {
+  const page = await openApp(browser);
+  const settings = await openSettingsByHash(page);
+  await expect.poll(() => backMark(page)).toBe('guard');
+  await settings.getByRole('button', { name: 'Close settings' }).tap();
+  await expect(settings).toBeHidden();
+  await expect.poll(() => backMark(page)).toBe('base');
+  expect(page.url()).toBe(`${APP_ORIGIN}/`);
+  await goBack(page);
+  await expect.poll(() => backMark(page)).toBeNull();
+  await expect(settings).toBeHidden();
+  expect(page.url()).toBe(`${APP_ORIGIN}/`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
   await page.context().close();
 });
 

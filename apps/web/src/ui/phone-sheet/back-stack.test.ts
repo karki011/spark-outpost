@@ -11,8 +11,13 @@ const DRAWER = 1;
 const SETTINGS = 2;
 const SHEET = 3;
 
+interface FakeEntry {
+  mark: EntryMark;
+  url: string;
+}
+
 function fakeHistory() {
-  const entries: EntryMark[] = [null];
+  const entries: FakeEntry[] = [{ mark: null, url: '/' }];
   let at = 0;
   let pop: () => void = () => undefined;
   const queued: Array<() => void> = [];
@@ -20,17 +25,21 @@ function fakeHistory() {
     at = Math.max(0, Math.min(entries.length - 1, at + delta));
     pop();
   };
-  const add = (mark: EntryMark) => {
+  const add = (entry: FakeEntry) => {
     entries.length = at + 1;
-    entries.push(mark);
+    entries.push(entry);
     at += 1;
   };
   const host: HistoryHost = {
-    mark: () => entries[at]!,
+    mark: () => entries[at]!.mark,
     setBase: () => {
-      entries[at] = 'base';
+      entries[at]!.mark = 'base';
     },
-    pushGuard: () => add('guard'),
+    pushGuard: () => add({ mark: 'guard', url: entries[at]!.url }),
+    url: () => entries[at]!.url,
+    setUrl: (url) => {
+      entries[at]!.url = url;
+    },
     back: () => {
       queued.push(() => traverse(-1));
     },
@@ -42,18 +51,19 @@ function fakeHistory() {
     host,
     back: () => traverse(-1),
     forward: () => traverse(1),
-    hashNavigation: () => {
-      add(null);
+    hashNavigation: (url = '/#/elsewhere') => {
+      add({ mark: null, url });
       pop();
     },
-    clearState: () => {
-      entries[at] = null;
+    clearState: (url = entries[at]!.url) => {
+      entries[at] = { mark: null, url };
     },
     flush: () => {
       while (queued.length) queued.shift()!();
     },
     length: () => entries.length,
     position: () => at,
+    urlsBelow: () => entries.slice(0, at + 1).map((entry) => entry.url),
   };
 }
 
@@ -116,6 +126,36 @@ describe('history back stack', () => {
     expect(closed).toEqual(['settings']);
     history.back();
     expect(closed).toEqual(['settings', 'drawer']);
+  });
+
+  it('leaves no hash entry behind when a hash-routed layer closes by its button', () => {
+    const history = fakeHistory();
+    const stack = createHistoryStack(history.host);
+    history.hashNavigation('/#/settings/spark');
+    const reopened = vi.fn();
+    const release = stack.open(reopened, SETTINGS);
+    history.clearState('/');
+    release();
+    history.flush();
+    expect(history.urlsBelow()).toEqual(['/', '/']);
+    history.back();
+    expect(history.urlsBelow()).toEqual(['/']);
+    expect(reopened).not.toHaveBeenCalled();
+  });
+
+  it('clears the hash entry under a layer that stays open', () => {
+    const history = fakeHistory();
+    const stack = createHistoryStack(history.host);
+    const drawer = vi.fn();
+    stack.open(drawer, DRAWER);
+    history.hashNavigation('/#/settings/spark');
+    const release = stack.open(() => undefined, SETTINGS);
+    history.clearState('/');
+    release();
+    history.flush();
+    expect(history.urlsBelow()).toEqual(['/', '/', '/', '/']);
+    history.back();
+    expect(drawer).toHaveBeenCalledOnce();
   });
 
   it('takes its entry back when a layer closes another way', () => {

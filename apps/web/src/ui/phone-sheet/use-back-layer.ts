@@ -31,6 +31,12 @@ const browserHistory: HistoryHost = {
   pushGuard() {
     window.history.pushState({ ...entryState(), [STATE_KEY]: 'guard' }, '');
   },
+  url() {
+    return window.location.href;
+  },
+  setUrl(url) {
+    window.history.replaceState(window.history.state, '', url);
+  },
   back() {
     window.history.back();
   },

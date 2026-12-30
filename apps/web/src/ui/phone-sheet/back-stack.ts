@@ -8,6 +8,8 @@ export interface HistoryHost {
   mark(): EntryMark;
   setBase(): void;
   pushGuard(): void;
+  url(): string;
+  setUrl(url: string): void;
   back(): void;
   onPop(listener: () => void): void;
 }
@@ -39,28 +41,42 @@ export function createHistoryStack(host: HistoryHost): BackStack {
   const layers: Layer[] = [];
   let unwinding = false;
   let listening = false;
+  let onGuard = false;
+  let carriedUrl: string | null = null;
+
+  const stepBack = () => {
+    unwinding = true;
+    host.back();
+  };
 
   const sync = () => {
     if (unwinding) return;
     const mark = host.mark();
+    if (mark === null && onGuard) {
+      carriedUrl = host.url();
+      stepBack();
+      return;
+    }
     if (layers.length === 0) {
-      if (mark !== 'guard') return;
-      unwinding = true;
-      host.back();
+      if (mark === 'guard') stepBack();
       return;
     }
     if (mark === 'guard') return;
     if (mark !== 'base') host.setBase();
     host.pushGuard();
+    onGuard = true;
+  };
+
+  const land = () => {
+    unwinding = false;
+    if (carriedUrl !== null) host.setUrl(carriedUrl);
+    carriedUrl = null;
   };
 
   const onPop = () => {
-    if (unwinding) {
-      unwinding = false;
-      sync();
-      return;
-    }
-    if (host.mark() === 'base') layers.pop()?.close();
+    if (unwinding) land();
+    else if (host.mark() === 'base') layers.pop()?.close();
+    onGuard = host.mark() === 'guard';
     sync();
   };
 
