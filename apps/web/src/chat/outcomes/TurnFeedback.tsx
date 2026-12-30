@@ -10,9 +10,10 @@ import {
   type SaveFeedbackRequest,
   type TurnOutcome,
 } from '@spark-outpost/contracts';
-import { outcomeKeys, outcomesApi } from '../../api/outcomes.ts';
+import { createOutcomesApi, outcomeKeys } from '../../api/outcomes.ts';
 import { CheckIcon, ThumbDownIcon, ThumbUpIcon } from '../../ui/icons.tsx';
 import type { FeedbackVariant } from './feedback-host.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 const OUTCOME_STALE_MS = 30_000;
 
@@ -58,6 +59,7 @@ function Thumb({
 
 function FeedbackRow({ outcome, variant }: { outcome: TurnOutcome; variant: FeedbackVariant }) {
   const queryClient = useQueryClient();
+  const outcomesApi = usePlaceApi(createOutcomesApi);
   const labelId = useId();
   const commentId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -205,6 +207,7 @@ function FeedbackRow({ outcome, variant }: { outcome: TurnOutcome; variant: Feed
 }
 
 export function TurnFeedback({ runId, variant }: { runId: string; variant: FeedbackVariant }) {
+  const outcomesApi = usePlaceApi(createOutcomesApi);
   const query = useQuery({
     queryKey: outcomeKeys.run(runId),
     queryFn: () => outcomesApi.get(runId),

@@ -7,15 +7,16 @@ import {
   type SparkRuleAnswer,
   type SparkRuleRefusal,
 } from '@spark-outpost/contracts';
-import { sparkRulesApi, sparkRulesKey } from '../../api/spark-rules.ts';
+import { createSparkRulesApi, sparkRulesKey } from '../../api/spark-rules.ts';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { CheckIcon, XIcon } from '../../ui/icons.tsx';
 import { Breakout } from '../breakout/Breakout.tsx';
 import { commandApproval } from '../status/pending-summary.ts';
 import { Pending } from '../status/Pending.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { hostWords } from '../../desktop/host-words.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 function answeredLine(answer: SparkRuleAnswer, rule: SparkRuleRefusal): string {
   if (answer === 'keep') return 'Kept refused.';
@@ -66,7 +67,8 @@ function Asking({
 }) {
   const headingId = useId();
   const queryClient = useQueryClient();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const rule = approval.payload.sparkRule!;
   const answer = useMutation({
     mutationFn: (chosen: SparkRuleAnswer) => sparkRulesApi.answer(approval.id, chosen),

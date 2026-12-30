@@ -1,10 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import type { BrowserHandoffAction, BrowserSignInAction } from '@spark-outpost/contracts';
-import { signInKeys, signInsApi } from '../../api/sign-ins.ts';
+import type {
+  BrowserHandoffAction,
+  BrowserSignInAction,
+  SavedSignIn,
+} from '@spark-outpost/contracts';
+import { createSignInsApi, signInKeys } from '../../api/sign-ins.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 function usernameOf(
   action: BrowserSignInAction,
-  saved: Awaited<ReturnType<typeof signInsApi.list>> | undefined,
+  saved: SavedSignIn[] | undefined,
   failed: boolean,
 ): string {
   if (failed) return 'Could not be read from the keychain';
@@ -15,6 +20,7 @@ function usernameOf(
 }
 
 export function SignInFacts({ action }: { action: BrowserSignInAction }) {
+  const signInsApi = usePlaceApi(createSignInsApi);
   const saved = useQuery({
     queryKey: signInKeys.project(action.projectId),
     queryFn: () => signInsApi.list(action.projectId),

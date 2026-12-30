@@ -6,7 +6,7 @@ import {
   type Approval,
   type ApprovalDecidedValue,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { Button } from '../../ui/Button.tsx';
 import { WarnIcon, XIcon } from '../../ui/icons.tsx';
@@ -21,6 +21,7 @@ import {
   type CrewReviewAction,
 } from './crew-review.ts';
 import { SparkActionCard } from './SparkActionCard.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface CrewReviewCardProps {
   approval: Approval;
@@ -88,6 +89,7 @@ function ReviewDialog({ approval, agent, name, onDecided, onClose }: ReviewDialo
 
 function useCrewDecide(approval: Approval, onDecided: (decided: ApprovalDecidedValue) => void) {
   const place = useCardPlace(approval);
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const decide = useMutation({
     mutationFn: async (optionId: string) => {
       await place.confirm();

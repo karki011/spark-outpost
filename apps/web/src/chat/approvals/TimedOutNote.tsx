@@ -1,6 +1,6 @@
 import './timed-out.css';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { retryMessage, timedOutText } from './timed-out.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
 
@@ -11,6 +11,7 @@ interface TimedOutNoteProps {
 
 export function TimedOutNote({ asked, conversationId }: TimedOutNoteProps) {
   const queryClient = useQueryClient();
+  const api = useApi();
   const retry = useMutation({
     mutationFn: (id: string) => api.sendMessage(id, crypto.randomUUID(), retryMessage(asked)),
     onSuccess: (_sent, id) =>

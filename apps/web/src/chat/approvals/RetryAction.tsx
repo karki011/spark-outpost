@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sparkRetryAllowed, type Approval } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { queryKeys } from '../../api/client.ts';
 import { taskKeys } from '../../tasks/task-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function RetryAction({ approval }: { approval: Approval }) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const retry = useMutation({
     mutationFn: () => approvalsApi.retry(approval.id),
     onSettled: () => {

@@ -1,13 +1,14 @@
 import { use, useContext, useSyncExternalStore } from 'react';
 import { useMutationState, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { remoteCardPlace, type Approval } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import type { ComposerProps } from '../composer/composer-props.ts';
 import { StatusContext } from '../status/status-context.ts';
 import { asksForChanges, planAwaitingReply, planReplyKey, type PlanReply } from './plan-reply.ts';
 import { PlanReviewContext } from './plan-review.ts';
+import { apiFor, connectionOf } from '../../places/place-queries.ts';
 
 type Deliver = NonNullable<ComposerProps['onQueue']>;
 
@@ -23,6 +24,7 @@ function keepPlanning(
   const sent = cache.findAll({ mutationKey }).some((mutation) => mutation.state.status !== 'error');
   if (sent) return Promise.resolve();
   const refresh = () => invalidateChatDetail(queryClient, conversationId);
+  const approvalsApi = apiFor(connectionOf(queryClient), createApprovalsApi);
   return cache
     .build(queryClient, {
       mutationKey,
@@ -44,7 +46,7 @@ export function usePlanAwaitingReply(): PlanReply | null {
     () => store?.snapshot().pending[0]?.id ?? null,
   );
   const { approvals } = useContext(PlanReviewContext);
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   const answersHere = (approval: Approval) => {
     if (!remote) return true;
     if (!session) return false;
