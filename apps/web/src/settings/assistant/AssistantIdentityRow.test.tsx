@@ -11,8 +11,8 @@ import { assistantApi, assistantKeys } from '../../api/assistant.ts';
 import { keepSettingsReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 import { AssistantIdentityRow } from './AssistantIdentityRow.tsx';
 
-vi.mock('../../phone/use-remote-client.ts', () => ({
-  useRemoteClient: () => ({ remote: false }),
+vi.mock('../../phone/use-pane-remote.ts', () => ({
+  usePaneRemote: () => ({ remote: false }),
 }));
 vi.mock('../../ui/DocLink.tsx', async () => {
   const { createContext } = await import('react');

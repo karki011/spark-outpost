@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AssistantSettingsView } from '@spark-outpost/contracts';
-import { assistantApi } from '../../api/assistant.ts';
+import { createAssistantApi } from '../../api/assistant.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { keepSettingsReply } from '../../api/assistant-cache.ts';
 import { AuditDialog } from '../../audit/AuditDialog.tsx';
 import { SettingRow } from '../SettingRow.tsx';
@@ -17,6 +18,7 @@ interface AssistantSessionRowProps {
 }
 
 export function AssistantSessionRow({ view, onOpenChat }: AssistantSessionRowProps) {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const hintId = useId();
   const confirmId = useId();
   const queryClient = useQueryClient();

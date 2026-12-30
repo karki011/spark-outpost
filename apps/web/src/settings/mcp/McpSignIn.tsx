@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { McpSignInFlow, UserMcpServer } from '@spark-outpost/contracts';
-import { mcpApi, mcpSignInKey, userMcpKey } from '../../api/mcp.ts';
+import { createMcpApi, mcpSignInKey, userMcpKey } from '../../api/mcp.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { openOutside, outsideTarget } from '../../browser/outside-link.ts';
 import { ExternalLinkIcon } from '../../ui/icons.tsx';
 import { useMcpChange } from './use-mcp.ts';
@@ -13,6 +14,7 @@ export const MCP_SIGNED_IN_LINE =
 export const MCP_SIGN_IN_NEEDED_LINE = 'This server asks you to sign in before agents can use it.';
 
 function useSignIn(serverId: string) {
+  const mcpApi = usePlaceApi(createMcpApi);
   const queryClient = useQueryClient();
   const key = mcpSignInKey(serverId);
   const flow = useQuery({
@@ -40,6 +42,7 @@ function useSignIn(serverId: string) {
 }
 
 export function McpSignIn({ server }: { server: UserMcpServer }) {
+  const mcpApi = usePlaceApi(createMcpApi);
   const { flow, start, cancel } = useSignIn(server.id);
   const signOut = useMcpChange(() => mcpApi.signOut(server.id));
   const waiting = flow?.status === 'waiting';

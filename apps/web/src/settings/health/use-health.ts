@@ -1,9 +1,10 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useInstalledAgents } from '../../api/agent-installs.ts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { useCustomAgents } from '../../api/custom-agents.ts';
-import { modelCardsApi, modelCardsKey } from '../../api/model-cards.ts';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { createModelCardsApi, modelCardsKey } from '../../api/model-cards.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useCalendarStatus } from '../../calendar/use-calendar.ts';
 import { agentConfigQuery } from '../../chat/project/use-agent-config.ts';
 import { useProjects } from '../../chat/project/use-chat-repos.ts';
@@ -12,7 +13,7 @@ import { desktopSpeech, useSpeechStatus } from '../../voice/speech-bridge.ts';
 import { useMacControlStatus } from '../mac-control-status.ts';
 import { useSparkRules } from '../spark-rules/use-spark-rules.ts';
 import { useUserPlugins } from '../use-user-plugins.ts';
-import { cloudflareApi, cloudflareKeys } from '../../cloudflare/cloudflare-api.ts';
+import { createCloudflareApi, cloudflareKeys } from '../../cloudflare/cloudflare-api.ts';
 import {
   agentsHealth,
   cloudflareHealth,
@@ -94,6 +95,7 @@ function useHelpersSource(): HealthSource {
 }
 
 function useCloudflareSource(): HealthSource {
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   const refetchInterval = usePageHidden() ? false : CLOUDFLARE_POLL_MS;
   const connection = useQuery({
     queryKey: cloudflareKeys.connection,
@@ -114,6 +116,7 @@ function useCloudflareSource(): HealthSource {
 }
 
 function useQuietTurnsSource(): HealthSource {
+  const api = useApi();
   const turns = useQuery({
     queryKey: queryKeys.quietTurns,
     queryFn: api.listQuietTurns,
@@ -131,6 +134,9 @@ function useAgentsSource(): HealthSource {
 }
 
 export function useHealth(): HealthSource[] {
+  const api = useApi();
+  const setupApi = usePlaceApi(createSetupApi);
+  const modelCardsApi = usePlaceApi(createModelCardsApi);
   const rules = useSparkRules();
   const plugins = useUserPlugins();
   const chats = useQuery({

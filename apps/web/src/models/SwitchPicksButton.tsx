@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ProviderId } from '@spark-outpost/contracts';
-import { modelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { createModelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 interface SwitchPicksButtonProps {
   provider: ProviderId;
@@ -17,6 +18,7 @@ export function SwitchPicksButton({
   label,
   className,
 }: SwitchPicksButtonProps) {
+  const modelCardsApi = usePlaceApi(createModelCardsApi);
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: () => modelCardsApi.switchPicks(provider, { from, to }),

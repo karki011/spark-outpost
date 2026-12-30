@@ -3,8 +3,9 @@ import './mcp.css';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { SaveUserMcpRequest, UserMcpServer } from '@spark-outpost/contracts';
-import { mcpApi } from '../../api/mcp.ts';
-import { projectKeys, projectsApi } from '../../api/projects.ts';
+import { createMcpApi } from '../../api/mcp.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createProjectsApi, projectKeys } from '../../api/projects.ts';
 import { ToastHost } from '../../conversations/Toast.tsx';
 import { useToast } from '../../conversations/use-toast.ts';
 import { McpServerCard } from './McpServerCard.tsx';
@@ -28,6 +29,8 @@ function SkeletonRows() {
 }
 
 export function McpSection() {
+  const mcpApi = usePlaceApi(createMcpApi);
+  const projectsApi = usePlaceApi(createProjectsApi);
   const list = useUserMcp();
   const projects = useQuery({ queryKey: projectKeys.all, queryFn: projectsApi.list });
   const toaster = useToast();

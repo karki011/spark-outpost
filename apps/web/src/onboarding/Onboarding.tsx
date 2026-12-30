@@ -5,7 +5,8 @@ import { customAgentReady, VOICE_DEFAULT_MODEL } from '@spark-outpost/contracts'
 import { slide } from '../ui/transitions.tsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCustomAgents } from '../api/custom-agents.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { BlobScout, type ScoutMood } from '../brand/BlobScout.tsx';
 import { MacAccessStep } from './MacAccessStep.tsx';
 import { fullDiskAccessQuery } from '../settings/full-disk-access-status.ts';
@@ -48,6 +49,7 @@ const paneVariants: Variants = {
 };
 
 export function Onboarding({ onFinished }: OnboardingProps) {
+  const setupApi = usePlaceApi(createSetupApi);
   const queryClient = useQueryClient();
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const fullDiskAccess = useQuery(fullDiskAccessQuery);
