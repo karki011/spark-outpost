@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { ProviderId } from '@spark-outpost/contracts';
 import { SparkleIcon } from '../../../ui/icons.tsx';
 import { usePaneFocused } from '../../split/chat-pane.ts';
-import { useRemoteClient } from '../../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../../phone/use-pane-remote.ts';
 import { isPolishKey, usePolish, type Polish } from './use-polish.ts';
 
 const POLISH_KEYS = '⌃⌘P';
@@ -139,7 +139,7 @@ function PolishPanel({ polish, focused }: { polish: Polish; focused: boolean }) 
 }
 
 export function PolishButton(props: PolishButtonProps) {
-  const { session } = useRemoteClient();
+  const { session } = usePaneRemote();
   return session && !session.remote ? <MacPolishButton {...props} /> : null;
 }
 

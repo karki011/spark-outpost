@@ -1,17 +1,28 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MemberMessage } from '@spark-outpost/contracts';
 import { queueDraftAfterTyped, requestComposerFocus } from '../composer/pending-draft.ts';
-import { queueApi } from '../queue/queue-api.ts';
+import { createQueueApi } from '../queue/queue-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
+
+type QueueApi = ReturnType<typeof createQueueApi>;
 
 type SteerAction = { kind: 'resend' | 'edit'; messages: readonly MemberMessage[] };
 
-async function resend(conversationId: string, messages: readonly MemberMessage[]) {
+async function resend(
+  queueApi: QueueApi,
+  conversationId: string,
+  messages: readonly MemberMessage[],
+) {
   for (const message of messages) await queueApi.resendSteer(conversationId, message.id);
   requestComposerFocus(conversationId);
 }
 
-async function edit(conversationId: string, messages: readonly MemberMessage[]) {
+async function edit(
+  queueApi: QueueApi,
+  conversationId: string,
+  messages: readonly MemberMessage[],
+) {
   const dropped: string[] = [];
   try {
     for (const message of messages) {
@@ -23,17 +34,22 @@ async function edit(conversationId: string, messages: readonly MemberMessage[]) 
   }
 }
 
-function applySteerAction(conversationId: string, action: SteerAction): Promise<void> {
+function applySteerAction(
+  queueApi: QueueApi,
+  conversationId: string,
+  action: SteerAction,
+): Promise<void> {
   return action.kind === 'resend'
-    ? resend(conversationId, action.messages)
-    : edit(conversationId, action.messages);
+    ? resend(queueApi, conversationId, action.messages)
+    : edit(queueApi, conversationId, action.messages);
 }
 
 export function useSteerActions(conversationId: string) {
+  const queueApi = usePlaceApi(createQueueApi);
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationKey: ['steer', conversationId],
-    mutationFn: (action: SteerAction) => applySteerAction(conversationId, action),
+    mutationFn: (action: SteerAction) => applySteerAction(queueApi, conversationId, action),
     onSettled: () => invalidateChatDetail(queryClient, conversationId),
   });
   return {
