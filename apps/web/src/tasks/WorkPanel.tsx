@@ -36,7 +36,8 @@ import { PaneResizer } from '../browser/PaneResizer.tsx';
 import { openingPaneWidth } from '../browser/pane-width.ts';
 import { formatCost, latestContext, contextPercent } from '../usage/format.ts';
 import { usePhone } from '../ui/breakpoints.ts';
-import { usePaneId } from '../chat/split/chat-pane.ts';
+import { usePhoneSheet } from '../ui/phone-sheet/use-phone-sheet.ts';
+import { usePaneFocused, usePaneId } from '../chat/split/chat-pane.ts';
 
 interface AutonomySetting {
   level: InvolvementLevel;
@@ -186,6 +187,9 @@ export function WorkPanel({
   const wideView = browsing || reading;
   const tabs = panelTabs(hasWork, browser !== null, artifact?.title ?? null);
   const phone = usePhone();
+  const sheet = useRef<HTMLElement>(null);
+  const paneFocused = usePaneFocused();
+  const handle = usePhoneSheet({ sheet, onDismiss: onClose, open: open && paneFocused });
   const { phase, remote } = useContext(PlanReviewContext);
   const shown = useShownAgents();
   const taskTabs = task
@@ -279,7 +283,8 @@ export function WorkPanel({
         <div className={open ? 'wp-scrim on' : 'wp-scrim'} aria-hidden="true" onClick={onClose} />
       )}
       <aside
-        className={`wp${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}${planFills ? ' plan-wide' : ''}`}
+        className={`wp phone-sheet${open ? ' on' : ''}${wide ? '' : ' over'}${wideView ? ' browser' : ''}${planFills ? ' plan-wide' : ''}`}
+        ref={sheet}
         id={panelId}
         aria-label="Work panel"
         data-chat-links={linksScope}
@@ -308,9 +313,9 @@ export function WorkPanel({
           <WorkPanelResizer width={sized.width} onWidth={sized.setWidth!} limits={sized.limits} />
         )}
         <div className="wp-in">
-          <span className="wp-grab" aria-hidden="true" />
+          <span className="wp-grab phone-sheet-handle" aria-hidden="true" {...handle} />
           {!wideView && (
-            <div className="wp-head">
+            <div className="wp-head" {...handle}>
               {views}
               <b ref={title} tabIndex={-1}>
                 Session

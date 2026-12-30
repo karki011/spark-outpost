@@ -100,6 +100,7 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { useChatRetention } from './chat-retention.ts';
 import { startIdleMotion } from './idle-motion.ts';
 import { useDesktopSettingsOpener } from './use-desktop-settings-opener.ts';
+import { usePhoneBack } from './use-phone-back.ts';
 import '../ui/controls.css';
 import { openTodayEvent } from '../calendar/today-request.ts';
 import { useLinksToView } from '../browser-view/view-store.ts';
@@ -247,6 +248,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     shownIds,
   });
   useEffect(() => retainProjectMenuRequest(onScreenIds), [onScreenIds]);
+  usePhoneBack(layout, onScreenIds.length > 0);
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
   const [worldChat, setWorldChat] = useState<string | null>(null);

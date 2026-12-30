@@ -171,6 +171,7 @@ export const SPEC_GROUPS = {
     'rail',
     'sidebar-layout',
     'sidebar-phone',
+    'phone-sheets',
     'sidebar-float',
     'sidebar-projects',
     'sidebar-sections',

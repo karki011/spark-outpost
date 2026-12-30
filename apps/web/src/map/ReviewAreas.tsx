@@ -3,6 +3,7 @@ import { MAP_CATEGORIES, type MapArea, type MapCategory } from '@spark-outpost/c
 import { ProviderBlob } from '../brand/ProviderBlob.tsx';
 import { XIcon } from '../ui/icons.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
+import { usePhoneSheet } from '../ui/phone-sheet/use-phone-sheet.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { Confidence } from './JevLabel.tsx';
 import { CATEGORY_LABELS, labelSource, needsCheck, reviewOrder } from './map-model.ts';
@@ -25,6 +26,8 @@ const OPTIONS = MAP_CATEGORIES.map((id) => ({ id, label: CATEGORY_LABELS[id] }))
 
 export function ReviewAreas({ items, fileCount, onClose, onShow, onCategory }: ReviewAreasProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
+  const handle = usePhoneSheet({ sheet: sheetRef, onDismiss: onClose });
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
   }, []);
@@ -32,7 +35,8 @@ export function ReviewAreas({ items, fileCount, onClose, onShow, onCategory }: R
   const sorted = order.map((area) => items.find((item) => item.area === area)!);
   return (
     <aside
-      className="map-review"
+      ref={sheetRef}
+      className="map-review phone-sheet"
       role="dialog"
       aria-modal="false"
       aria-labelledby="map-review-title"
@@ -42,7 +46,7 @@ export function ReviewAreas({ items, fileCount, onClose, onShow, onCategory }: R
         onClose();
       }}
     >
-      <header className="map-rv-head">
+      <header className="map-rv-head phone-sheet-handle" {...handle}>
         <div>
           <h2 id="map-review-title" ref={titleRef} tabIndex={-1}>
             Review areas

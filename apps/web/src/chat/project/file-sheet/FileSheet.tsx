@@ -14,11 +14,13 @@ import { useQuery } from '@tanstack/react-query';
 import { projectKeys, projectsApi } from '../../../api/projects.ts';
 import { BlobScout } from '../../../brand/BlobScout.tsx';
 import { CopyIcon } from '../../../ui/icons.tsx';
+import { usePhoneSheet } from '../../../ui/phone-sheet/use-phone-sheet.ts';
 import { Segmented } from '../../../ui/Segmented.tsx';
 import { slide } from '../../../ui/transitions.tsx';
 import { copyButtonText, useCopyFeedback } from '../../../ui/use-copy-feedback.ts';
 import { CodeBlock } from '../../markdown/CodeBlock.tsx';
 import { Markdown } from '../../markdown/Markdown.tsx';
+import { usePaneFocused } from '../../split/chat-pane.ts';
 import { isMarkdown, languageOf, splitFrontMatter } from './front-matter.ts';
 
 interface OpenFile {
@@ -123,6 +125,8 @@ function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState('preview');
   const { name, folder } = fileName(file.path);
+  const focused = usePaneFocused();
+  const handle = usePhoneSheet({ sheet: panelRef, onDismiss: onClose, open: focused });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -142,7 +146,7 @@ function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
   return (
     <motion.aside
       ref={panelRef}
-      className="fsheet"
+      className="fsheet phone-sheet phone-sheet-inset"
       role="dialog"
       aria-label={`${name} preview`}
       tabIndex={-1}
@@ -151,7 +155,7 @@ function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
       exit={{ opacity: 0, x: 32 }}
       transition={slide}
     >
-      <header className="fs-head">
+      <header className="fs-head phone-sheet-handle" {...handle}>
         <span className="fs-title">
           <b title={file.path}>{name}</b>
           {folder && <small title={folder}>{folder}</small>}

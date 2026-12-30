@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FileBody } from '../chat/project/file-sheet/FileSheet.tsx';
 import { isMarkdown } from '../chat/project/file-sheet/front-matter.ts';
 import { XIcon } from '../ui/icons.tsx';
+import { usePhoneSheet } from '../ui/phone-sheet/use-phone-sheet.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { baseName, folderOf } from './file-kind.ts';
@@ -90,6 +91,8 @@ export function FileDetailSheet({
   onCopied,
 }: FileDetailSheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
+  const handle = usePhoneSheet({ sheet: sheetRef, onDismiss: onClose });
   const [view, setView] = useState('preview');
   const now = useMinuteClock();
   const f = scene.files[file]!;
@@ -102,7 +105,8 @@ export function FileDetailSheet({
   };
   return (
     <aside
-      className="map-sheet"
+      ref={sheetRef}
+      className="map-sheet phone-sheet"
       role="dialog"
       aria-modal="false"
       aria-labelledby="map-sheet-title"
@@ -112,7 +116,7 @@ export function FileDetailSheet({
         onClose();
       }}
     >
-      <header className="map-sh-head">
+      <header className="map-sh-head phone-sheet-handle" {...handle}>
         <div>
           <h2 id="map-sheet-title" ref={titleRef} tabIndex={-1}>
             {baseName(f.path)}
