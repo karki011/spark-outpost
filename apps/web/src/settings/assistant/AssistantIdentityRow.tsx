@@ -9,7 +9,7 @@ import {
 } from '@spark-outpost/contracts';
 import { BlobScout } from '../../brand/BlobScout.tsx';
 import { hostWords } from '../../desktop/host-words.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { FacePicker } from '../../teammates/FacePicker.tsx';
 import { TeammateFace } from '../../teammates/TeammateFace.tsx';
 import { SettingsHero } from '../SettingsHero.tsx';
@@ -32,7 +32,7 @@ export function AssistantIdentityRow({ identity }: { identity: AssistantIdentity
   const nameHintId = useId();
   const faceHintId = useId();
   const pickerId = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const saves = useIdentitySaves(identity);
   const [draft, setDraft] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);

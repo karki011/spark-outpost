@@ -6,13 +6,15 @@ import {
   type ModelTier,
   type ProviderId,
 } from '@spark-outpost/contracts';
-import { modelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { createModelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ModalFrame } from '../ui/ModalFrame.tsx';
 import { RadioRow } from '../ui/RadioRow.tsx';
 import { nextSize, noteCount, SIZE_CHOICES, SIZE_PROBLEM } from './added-models.ts';
 import './added-models.css';
 
 export function useSaveAddedModel(provider: ProviderId, onSaved: () => void) {
+  const modelCardsApi = usePlaceApi(createModelCardsApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (update: AddedModelUpdate) => modelCardsApi.setAddedModel(provider, update),

@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SparkRules } from '@spark-outpost/contracts';
-import { sparkRulesApi, sparkRulesKey } from '../../api/spark-rules.ts';
+import { createSparkRulesApi, sparkRulesKey } from '../../api/spark-rules.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useSparkRules() {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const rules = useQuery({
     queryKey: sparkRulesKey,
     queryFn: sparkRulesApi.get,

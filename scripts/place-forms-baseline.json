@@ -672,38 +672,6 @@
   "apps/web/src/memory/use-memory-learning.ts": {
     "local-api": 2
   },
-  "apps/web/src/models/AddModelDialog.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/models/CheckModels.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/models/DelegationPanel.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/models/ModelList.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/models/ModelsSection.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/models/SwitchPicksButton.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/onboarding/GitCheck.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/onboarding/Onboarding.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/onboarding/done-tools.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/onboarding/git-status.ts": {
-    "local-api": 1
-  },
   "apps/web/src/phone/CustomDomainForm.tsx": {
     "local-api": 1
   },
@@ -918,53 +886,7 @@
   "apps/web/src/settings/SettingsPanes.tsx": {
     "page-remote": 1
   },
-  "apps/web/src/settings/assistant/AssistantIdentityRow.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/settings/assistant/AssistantReadOnly.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/assistant/AssistantSessionRow.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/assistant/SparkAssistantSection.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/assistant/use-identity-saves.ts": {
-    "local-api": 1
-  },
   "apps/web/src/settings/full-disk-access-status.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/health/HealthSection.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/settings/health/use-health.ts": {
-    "local-api": 4
-  },
-  "apps/web/src/settings/mcp/McpSection.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/settings/mcp/McpServerCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/mcp/McpSignIn.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/mcp/use-mcp.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/spark-rules/GhAllowedList.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/spark-rules/RulesActions.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/spark-rules/SparkRulesSection.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/settings/spark-rules/use-spark-rules.ts": {
     "local-api": 1
   },
   "apps/web/src/setup-drafts/setup-drafts-api.ts": {

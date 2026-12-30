@@ -4,11 +4,13 @@ import { ATLASSIAN_NAME, SERVICENOW_NAME, ticketSourceNames } from '@spark-outpo
 import { ConnectorMark, type ConnectorId } from '../brand/ConnectorMark.tsx';
 import { BranchIcon } from '../ui/icons.tsx';
 import { activeLine } from '../ship/GitHubCard.tsx';
-import { githubApi, shipKeys } from '../ship/ship-api.ts';
+import { createSetupApi } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createGithubConnectionApi, shipKeys } from '../ship/ship-api.ts';
 import { atlassianLine } from '../tickets/AtlassianCard.tsx';
 import { serviceNowLine } from '../tickets/ServiceNowCard.tsx';
 import { whereLine } from '../tickets/TicketSourceCard.tsx';
-import { ticketKeys, ticketsApi } from '../tickets/tickets-api.ts';
+import { createTicketsApi, ticketKeys } from '../tickets/tickets-api.ts';
 import { gitLabel, gitStatusQuery } from './git-status.ts';
 
 export interface SummaryItem {
@@ -35,6 +37,8 @@ const NO_TOOLS: SummaryItem = {
 };
 
 export function useToolItems(): SummaryItem[] {
+  const githubApi = usePlaceApi(createGithubConnectionApi);
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const github = useQuery({ queryKey: shipKeys.github, queryFn: githubApi.connection });
   const tickets = useQuery({ queryKey: ticketKeys.connections, queryFn: ticketsApi.connections });
   if (github.isPending || tickets.isPending) return [];
@@ -57,7 +61,7 @@ export function useToolItems(): SummaryItem[] {
 }
 
 export function useGitItem(): SummaryItem | null {
-  const git = useQuery(gitStatusQuery);
+  const git = useQuery(gitStatusQuery(usePlaceApi(createSetupApi)));
   if (!git.data) return null;
   const installed = git.data.installed;
   return {

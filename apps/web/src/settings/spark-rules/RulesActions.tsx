@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { DisconnectDialog } from '../../connectors/DisconnectDialog.tsx';
-import { sparkRulesApi } from '../../api/spark-rules.ts';
+import { createSparkRulesApi } from '../../api/spark-rules.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { sparkDesktop } from '../../desktop/desktop-bridge.ts';
 import { FileIcon } from '../../ui/icons.tsx';
 import { useRulesWrite } from './use-spark-rules.ts';
@@ -21,6 +22,7 @@ function useOpenFile() {
 }
 
 export function RulesActions({ malformed }: { malformed: boolean }) {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const file = useOpenFile();
   const recommended = useRulesWrite(() => sparkRulesApi.useRecommended());
   const [confirming, setConfirming] = useState(false);

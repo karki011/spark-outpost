@@ -1,8 +1,9 @@
 import { RowHelp } from '../RowHelp.tsx';
 import './spark-rules.css';
 import type { SetSparkRuleRequest, SparkRuleChoice, SparkRules } from '@spark-outpost/contracts';
-import { sparkRulesApi } from '../../api/spark-rules.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { createSparkRulesApi } from '../../api/spark-rules.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { LockIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
@@ -16,6 +17,7 @@ import { useRulesWrite, useSparkRules } from './use-spark-rules.ts';
 import { hostWords } from '../../desktop/host-words.ts';
 
 function RuleGroups({ rules, editable }: { rules: SparkRules; editable: boolean }) {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const save = useRulesWrite((change: SetSparkRuleRequest) => sparkRulesApi.setRule(change));
   const stateOf = (row: string) => rules.rows.find((state) => state.row === row);
   return (
@@ -69,7 +71,7 @@ function rulesSummary(rows: SparkRules['rows']): string {
 }
 
 function RulesPage({ rules }: { rules: SparkRules }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const editable = !remote && !rules.malformed;
   return (
     <>

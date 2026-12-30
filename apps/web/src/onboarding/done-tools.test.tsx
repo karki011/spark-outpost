@@ -13,7 +13,7 @@ import {
 import { shipKeys } from '../ship/ship-api.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useGitItem, useToolItems } from './done-tools.tsx';
-import { gitStatusQuery } from './git-status.ts';
+import { gitStatusKey } from './git-status.ts';
 
 afterEach(cleanup);
 
@@ -39,7 +39,7 @@ function seeded(github: GitHubConnectionStatus, tickets: TicketConnections, git?
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(shipKeys.github, github);
   client.setQueryData(ticketKeys.connections, tickets);
-  if (git) client.setQueryData(gitStatusQuery.queryKey, git);
+  if (git) client.setQueryData(gitStatusKey, git);
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
