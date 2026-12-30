@@ -17,6 +17,7 @@ import {
   categoryLabel,
   shownChatTitle,
   type ConversationSummary,
+  type LiveThreads,
   type TeammateTag,
 } from '@spark-outpost/contracts';
 import { ledByText } from '../projects/camp-leaders.ts';
@@ -43,7 +44,7 @@ import { pointerStart } from './sidebar-dnd-geometry.ts';
 import { spokenName } from './spoken-name.ts';
 import { ParentMark } from './ParentMark.tsx';
 import { PULL_REQUEST_LABELS, PullRequestMark } from './PullRequestMark.tsx';
-import { threadsNeedYouText } from './thread-parents.ts';
+import { asLead, liveThreadsText } from './thread-parents.ts';
 import { parentMarkText } from './thread-tree.ts';
 
 interface ChatRowProps {
@@ -55,7 +56,7 @@ interface ChatRowProps {
   flash: boolean;
   index: number;
   viewed?: boolean;
-  threadsNeedYou?: number;
+  liveThreads?: LiveThreads | undefined;
   place?: string | undefined;
   parentShown?: boolean;
   campHome?: boolean;
@@ -74,9 +75,9 @@ function useRowStatus(chat: ConversationSummary, open: boolean): string {
 }
 
 export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
-  const { chat, selected, renaming, sortable, settling, flash } = props;
+  const { selected, renaming, sortable, settling, flash } = props;
+  const chat = asLead(props.chat, props.liveThreads);
   const { parentShown = true, campHome = false, viewed = selected } = props;
-  const { threadsNeedYou = 0 } = props;
   const { onOpen, onMenu, onRename } = props;
   const history = chat.archivedAt !== null;
   const draggable = sortable && !renaming && !history;
@@ -103,8 +104,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
   const blob = chat.parent ? null : chatBlob(chat, onScreen);
   const unseen = blob === 'working' ? null : blob;
   const describedId = useId();
-  const ownMark = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
-  const markKind = threadsNeedYou > 0 ? 'needs' : ownMark;
+  const markKind = campHome ? campHomeMark(rowMark(chat, state)) : rowMark(chat, state);
   const mark = <StatusMark kind={markKind} />;
   const leader = campHome || !chat.teammate ? (props.leader ?? null) : null;
   const linked = leader ? null : chat.teammate;
@@ -170,7 +170,7 @@ export const ChatRow = memo(function ChatRow(props: ChatRowProps) {
     history && chat.autoArchivedDays ? archivedInactiveLine(chat.autoArchivedDays) : null;
   const title = shownChatTitle(chat.title);
   const note = newNote(status, unseen ? BLOB_LABELS[unseen] : null);
-  const waiting = threadsNeedYou > 0 ? threadsNeedYouText(threadsNeedYou) : null;
+  const waiting = props.liveThreads ? liveThreadsText(props.liveThreads) : null;
   const described = [status, waiting, note].filter(Boolean).join('. ') || null;
   const tooltip = [
     title,

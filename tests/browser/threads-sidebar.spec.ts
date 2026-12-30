@@ -13,9 +13,10 @@ import {
   seedChats,
   type SeedApproval,
 } from './sidebar-seed.ts';
-import { linkPieces, seedPlanApproval, type Piece } from './threads-seed.ts';
+import { linkPieces, seedChatTurn, seedPlanApproval, type Piece } from './threads-seed.ts';
 
 const SHOT = process.env.THREADS_SHOT ?? '';
+const LEAD_SHOT = process.env.THREADS_LEAD_SHOT ?? '';
 const PROJECT = 'storefront';
 const PARENT = 'Checkout rewrite';
 const SKINS = { light: 'apricot', dark: 'graphite' } as const;
@@ -186,7 +187,9 @@ test('threads have no rows of their own, and the camp conversation says one need
 test('a folded camp lists the camp conversation in place of its threads', async ({ page }) => {
   await project(page).locator('.proj-head').click();
   const busy = project(page).locator('.pbusy-row');
-  await expect(busy.filter({ hasText: PARENT })).toHaveText(`${PARENT}, 1 thread needs you`);
+  await expect(busy.filter({ hasText: PARENT })).toHaveText(
+    `${PARENT}, Needs you · 1 thread needs you, 1 thread working`,
+  );
   await expect(busy.filter({ hasText: 'Checkout UI' })).toHaveCount(0);
 });
 
@@ -362,6 +365,39 @@ test('a focused chat that turns done stays until focus leaves it, then tucks', a
   await sidebar(page).getByRole('button', { name: 'Group sessions' }).focus();
   await expect(fold).toHaveText(new RegExp(`^${tucked + 1} done`));
   await expect(payments).toHaveCount(0);
+});
+
+test('a parent reads Working while its threads work, and a held thread running a turn does too', async ({
+  page,
+}) => {
+  const parent = threadRow(page, PARENT);
+  await expect(parent.locator('.status-mark')).toHaveAttribute('data-mark', 'needs');
+  const waitingId = `(SELECT id FROM conversations WHERE title = 'Cart totals service')`;
+  await inDatabase(`UPDATE threads SET settled_at = now(), settled_by = 'user'
+    WHERE conversation_id = ${waitingId}`);
+  const db = openTestDb();
+  const held = await db.query<{ id: string }>(
+    `SELECT id FROM conversations WHERE title = 'E2E checkout tests'`,
+  );
+  await db.end();
+  const turn = await seedChatTurn(held.rows[0]!.id, 'Use the new totals.', 'On it.');
+  await inDatabase(`UPDATE runs SET status = 'running', finished_at = NULL
+    WHERE id = '${turn.runId}'`);
+  await notifyChanged('conversation', parentId);
+
+  await expect(parent.locator('.status-mark')).toHaveAttribute('data-mark', 'working');
+  const open = rowButton(page, PARENT);
+  await expect(open).toHaveAccessibleDescription(/Working\. 2 threads working/);
+  await expect(open).toHaveAttribute('title', /Working · 2 threads working/);
+  await expect(project(page).locator('.proj-roll')).toHaveText(
+    '2 working · 1 held · 1 ready for review',
+  );
+  if (LEAD_SHOT) await sidebar(page).screenshot({ path: LEAD_SHOT });
+  await search(page, 'E2E checkout');
+  await expect(rowButton(page, 'E2E checkout tests').locator('.status-mark')).toHaveAttribute(
+    'data-mark',
+    'working',
+  );
 });
 
 test('the camp conversation counts in no roll-up and is never marked for review', async ({

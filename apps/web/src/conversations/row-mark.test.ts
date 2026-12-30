@@ -196,6 +196,15 @@ describe('busyChats', () => {
       ['waiting', 'needs'],
     ]);
   });
+
+  it('lists a quiet chat as working while one of its threads works', () => {
+    const lead = sub('lead', 'done');
+    const live = new Map([['lead', { needsYou: 0, working: 2 }]]);
+    expect(busyChats([lead, sub('other', 'done')], [], live)).toEqual([
+      { chat: lead, mark: 'working', threads: { needsYou: 0, working: 2 } },
+    ]);
+    expect(busyChats([lead], [], new Map())).toEqual([]);
+  });
 });
 
 describe('rowStatusText', () => {
