@@ -6,7 +6,8 @@ import {
   type AgentModeOption,
   type NativeTerminalProvider,
 } from '@spark-outpost/contracts';
-import { nativeTerminalApi } from './terminal-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createNativeTerminalApi } from './terminal-api.ts';
 
 export const TERMINAL_AGENTS = trackedTerminalProviderSchema.options.map((id) => ({
   id,
@@ -24,6 +25,7 @@ export const UNTRACKED_NOTE =
 const TERMINAL_AGENTS_STALE_MS = 60_000;
 
 export function useOtherTerminalAgents() {
+  const nativeTerminalApi = usePlaceApi(createNativeTerminalApi);
   return useQuery({
     queryKey: ['terminal-agents'],
     queryFn: nativeTerminalApi.agents,

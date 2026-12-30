@@ -9,8 +9,6 @@ import {
   type Project,
   type ProjectPreview,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const previewKeys = {
@@ -42,5 +40,3 @@ export function createPreviewApi({ request }: PlaceConnection) {
       request(createShellResponseSchema, '/terminal/previews', post({ conversationId })),
   };
 }
-
-export const previewApi = apiFor(LOCAL_CONNECTION, createPreviewApi);

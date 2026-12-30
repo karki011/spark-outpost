@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, queryKeys } from '../../api/client.ts';
-import { commandOutputKey, fetchCommandOutput } from '../../chat/commands/command-api.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
+import { commandOutputKey, createCommandApi } from '../../chat/commands/command-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import type { CommandView } from '../../chat/commands/command-model.ts';
 import { CommandScreen } from '../../chat/commands/CommandScreen.tsx';
 import { Elapsed, stateText, StatusMark } from '../../chat/commands/CommandStatus.tsx';
@@ -61,6 +62,8 @@ function Mirror({
   mirror: MirroredCommand;
 }) {
   const queryClient = useQueryClient();
+  const api = useApi();
+  const commandApi = usePlaceApi(createCommandApi);
   const detail = useQuery({
     queryKey: queryKeys.conversation(chatId),
     queryFn: () => api.getConversation(chatId),
@@ -73,7 +76,7 @@ function Mirror({
   const running = command?.status === 'running';
   const loaded = useQuery({
     queryKey: commandOutputKey(mirror.runId, mirror.commandId, running),
-    queryFn: () => fetchCommandOutput(mirror.runId, mirror.commandId),
+    queryFn: () => commandApi.output(mirror.runId, mirror.commandId),
     staleTime: running ? 0 : Infinity,
     enabled: needsSavedOutput(command),
   });

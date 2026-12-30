@@ -1,5 +1,7 @@
 import { useEffect, type KeyboardEvent } from 'react';
 import type { BrowserPaneTab } from '@spark-outpost/contracts';
+import { createApprovalsApi } from '../api/approvals.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
 import { PinIcon, PlusIcon, UnpinIcon } from '../ui/icons.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
@@ -44,6 +46,7 @@ function PageTab({
   focusable: boolean;
   order: ReturnType<typeof useTabOrder>;
 }) {
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const label = tabLabel(tab);
   return (
     <div
@@ -99,7 +102,7 @@ function PageTab({
         className="bp-tab-x"
         aria-label={`Close ${label}`}
         aria-keyshortcuts={tab.active ? PANE_KEYS.close.aria : undefined}
-        onClick={() => void closePaneTab(chatId, tab.id)}
+        onClick={() => void closePaneTab(approvalsApi, chatId, tab.id)}
       >
         <CloseIcon />
       </button>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { BrowserPaneTab, BrowserPick, BrowserProfile } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { requestChat } from '../app/chat-request.ts';
 import { ChatView } from '../chat/ChatView.tsx';
 import { ChatPaneContext, type ChatPane } from '../chat/split/chat-pane.ts';
@@ -30,6 +30,7 @@ function usePaneFocus(pane: RefObject<HTMLElement | null>): [boolean, (focused: 
 }
 
 function useLiveChat(chat: TabChat | null): string | null {
+  const api = useApi();
   const list = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const listed = chat ? list.data?.find((candidate) => candidate.id === chat.chatId) : undefined;
   const lookUp = chat !== null && list.data !== undefined && listed === undefined;

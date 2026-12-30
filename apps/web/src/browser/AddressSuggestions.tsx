@@ -5,7 +5,8 @@ import { GlobeIcon, SearchIcon } from '../ui/icons.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { BrowserHistoryEntry, BrowserProfile } from '@spark-outpost/contracts';
-import { browserHistoryApi, browserHistoryKey } from '../api/browser-history.ts';
+import { browserHistoryKey, createBrowserHistoryApi } from '../api/browser-history.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import type { SearchRow } from './address-model.ts';
 import { SiteIcon } from './SiteIcon.tsx';
@@ -25,6 +26,7 @@ export function useAddressSuggestions(
   profile: BrowserProfile | null,
   typed: string | null,
 ): readonly BrowserHistoryEntry[] {
+  const browserHistoryApi = usePlaceApi(createBrowserHistoryApi);
   const text = (typed ?? '').trim();
   const searched = useDebouncedValue(text, HISTORY_DELAY_MS);
   const asking = profile !== null && searched !== '';

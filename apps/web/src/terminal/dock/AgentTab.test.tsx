@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentTerminal, CreateShellResponse } from '@spark-outpost/contracts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
 import type { TerminalHandlers } from '../terminal-connection.ts';
 import {
   agentTerminalFixture as terminal,
@@ -53,8 +54,10 @@ vi.mock('../../chat/commands/CommandScreen.tsx', () => ({
 }));
 
 vi.mock('../terminal-api.ts', () => ({
-  createShell: () => new Promise(() => undefined),
-  runningCommand: () => busyRoute(),
+  createTerminalSessionApi: () => ({
+    createShell: () => new Promise(() => undefined),
+    runningCommand: () => busyRoute(),
+  }),
 }));
 
 vi.mock('../terminal-connection.ts', () => ({
@@ -243,7 +246,7 @@ describe('agent tabs after a reload', () => {
     await waitFor(() => expect(tabs()[0]!.status).toBe('open'));
     expect(store.chatOf(CHAT).open).toBe(false);
     expect(opened).toHaveLength(0);
-    act(() => store.showShells(CHAT));
+    act(() => store.showShells(LOCAL_CONNECTION, CHAT));
     await waitFor(() => expect(opened).toHaveLength(1));
   });
 

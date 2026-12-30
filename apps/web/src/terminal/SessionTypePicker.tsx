@@ -1,7 +1,7 @@
 import type { NativeTerminalProvider, TrackedTerminalProvider } from '@spark-outpost/contracts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import './native-terminal.css';
 
 export interface SessionChoice<Provider extends NativeTerminalProvider = NativeTerminalProvider> {
@@ -22,7 +22,7 @@ export function SessionTypePicker({
   disabled?: boolean;
   agent?: boolean;
 }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   if (remote) return null;
   return (
     <fieldset className="session-choice" disabled={disabled} aria-label="New session">

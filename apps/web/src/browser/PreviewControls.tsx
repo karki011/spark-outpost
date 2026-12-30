@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { previewLive, type BrowserPaneTab, type ChatPreview } from '@spark-outpost/contracts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 import { showPreviewShell } from '../terminal/dock/shell-store.ts';
 import { SpinnerIcon } from '../ui/icons.tsx';
 import { sendBrowserCommand } from './browser-store.ts';
@@ -78,6 +79,7 @@ export function PreviewStart({ chatId, tab }: PreviewProps) {
 }
 
 export function PreviewBadge({ chatId }: { chatId: string }) {
+  const connection = usePlaceConnection();
   const { preview, stop } = useChatPreview(chatId);
   const server = preview?.server ?? null;
   if (!server || !previewLive(server)) return null;
@@ -87,7 +89,11 @@ export function PreviewBadge({ chatId }: { chatId: string }) {
       <span className="bp-badge" title={server.url ?? undefined}>
         {word}
       </span>
-      <button type="button" className="bp-link" onClick={() => showPreviewShell(chatId)}>
+      <button
+        type="button"
+        className="bp-link"
+        onClick={() => showPreviewShell(connection, chatId)}
+      >
         Show output
       </button>
       <button

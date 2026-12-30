@@ -5,8 +5,6 @@ import {
   type BrowserHistoryEntry,
   type BrowserProfile,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const browserHistoryKey = ['browser-history'] as const;
@@ -30,5 +28,3 @@ export function createBrowserHistoryApi({ request }: PlaceConnection) {
       }).then((result) => result.removed),
   };
 }
-
-export const browserHistoryApi = apiFor(LOCAL_CONNECTION, createBrowserHistoryApi);

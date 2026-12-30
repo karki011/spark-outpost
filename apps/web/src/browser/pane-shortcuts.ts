@@ -12,7 +12,7 @@ import { desktopBrowser } from '../desktop/desktop-bridge.ts';
 import { nextFindRequest, type FindRequest, type FindRequestKind } from '../ui/find-request.ts';
 import type { ShortcutKeys } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
-import { sendBrowserCommand } from './browser-store.ts';
+import { sendBrowserCommand, type ApprovalsApi } from './browser-store.ts';
 import { closePaneTab } from './pane-open.ts';
 
 export interface PaneKeys {
@@ -47,10 +47,10 @@ export interface PaneCommands {
   ask(command: BrowserCommand): Promise<unknown>;
 }
 
-export function chatPaneCommands(chatId: string): PaneCommands {
+export function chatPaneCommands(approvalsApi: ApprovalsApi, chatId: string): PaneCommands {
   return {
     send: (command) => sendBrowserCommand(chatId, command),
-    close: (tabId) => void closePaneTab(chatId, tabId),
+    close: (tabId) => void closePaneTab(approvalsApi, chatId, tabId),
     ask: async (command) => desktopBrowser()?.command(chatId, command),
   };
 }

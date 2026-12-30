@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ConversationDetail, Run } from '@spark-outpost/contracts';
 import { attachmentUrl } from '../api/attachments.ts';
 import { ImageLightbox } from '../chat/attachments/ImageLightbox.tsx';
-import { diffApi, diffKeys } from '../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../diff/diff-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { browserCheckOf, keptChanges, turnRequest, turnShots } from './browser-check.ts';
 import { browserAvailable } from './browser-store.ts';
 
@@ -16,6 +17,7 @@ interface BrowserCheckMetaProps {
 }
 
 export function BrowserCheckMeta({ detail, run, taskId, runIds }: BrowserCheckMetaProps) {
+  const diffApi = usePlaceApi(createDiffApi);
   const [open, setOpen] = useState(false);
   const shots = turnShots(detail, run.id);
   const paneAvailable = browserAvailable();

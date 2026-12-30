@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { previewLive, type ChatPreview } from '@spark-outpost/contracts';
-import { previewApi, previewKeys } from '../api/preview.ts';
+import { createPreviewApi, previewKeys } from '../api/preview.ts';
+import { usePlaceApi, usePlaceConnection } from '../places/PlaceScope.tsx';
 import { showPreviewShell, useChatShells } from '../terminal/dock/shell-store.ts';
 
 export function useChatPreview(chatId: string, enabled = true) {
   const queryClient = useQueryClient();
+  const previewApi = usePlaceApi(createPreviewApi);
   const query = useQuery({
     queryKey: previewKeys.chat(chatId),
     queryFn: () => previewApi.chat(chatId),
@@ -23,6 +25,7 @@ export function useChatPreview(chatId: string, enabled = true) {
 }
 
 export function usePreviewDockTab(chatId: string): void {
+  const connection = usePlaceConnection();
   const { open } = useChatShells(chatId);
   const { preview } = useChatPreview(chatId, open);
   const live = previewLive(preview?.server);
@@ -30,6 +33,6 @@ export function usePreviewDockTab(chatId: string): void {
   useEffect(() => {
     const before = seen.current;
     seen.current = { live, open };
-    if (live && open && (!before.live || !before.open)) showPreviewShell(chatId, false);
-  }, [chatId, live, open]);
+    if (live && open && (!before.live || !before.open)) showPreviewShell(connection, chatId, false);
+  }, [connection, chatId, live, open]);
 }

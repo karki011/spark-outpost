@@ -22,9 +22,6 @@
   "apps/web/src/api/agent-connectors.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/agent-terminals.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/approvals.ts": {
     "local-api": 1
   },
@@ -40,9 +37,6 @@
   "apps/web/src/api/background-tasks.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/browser-history.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/chat-ports.ts": {
     "local-api": 1
   },
@@ -50,9 +44,6 @@
     "local-api": 1
   },
   "apps/web/src/api/client.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/preview.ts": {
     "local-api": 1
   },
   "apps/web/src/api/projects.ts": {
@@ -110,39 +101,6 @@
   "apps/web/src/audit/audit-api.ts": {
     "local-api": 1,
     "same-origin-path": 1
-  },
-  "apps/web/src/browser-view/AskTabsDock.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/browser-view/CommandBar.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/browser-view/TabChatDock.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/browser-view/ask-tabs.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/browser-view/page-chat.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/browser/AddressSuggestions.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/browser/BrowserCheckMeta.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/browser/HandoffBanner.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/browser/browser-store.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/browser/use-browser-input.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/browser/use-chat-preview.ts": {
-    "local-api": 1
   },
   "apps/web/src/calendar/calendar-api.ts": {
     "local-api": 1
@@ -581,38 +539,6 @@
     "same-origin-path": 1
   },
   "apps/web/src/teammates/teammates-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/terminal/NativeTerminalWorkspace.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/terminal/SessionTypeChip.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/terminal/SessionTypePicker.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/terminal/TerminalComposer.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/terminal/TerminalScreen.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/terminal/dock/AgentTab.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/terminal/dock/CommandTab.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/terminal/dock/shell-store.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/terminal/remote/RemoteTerminalView.tsx": {
-    "local-api": 2,
-    "page-remote": 1
-  },
-  "apps/web/src/terminal/terminal-agents.ts": {
     "local-api": 1
   },
   "apps/web/src/terminal/terminal-api.ts": {

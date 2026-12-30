@@ -6,7 +6,7 @@ import {
   type InvolvementLevel,
 } from '@spark-outpost/contracts';
 import { uploadAttachment } from '../api/attachments.ts';
-import { api, newDraftId } from '../api/client.ts';
+import { newDraftId, type Api } from '../api/client.ts';
 import { evidence, pageLines, pickFiles } from '../browser/pick-files.ts';
 import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
 
@@ -52,7 +52,7 @@ async function capturePage(page: PageRef): Promise<File> {
   return new File([pageTextNote(read)], 'page-text.txt', { type: 'text/plain' });
 }
 
-export async function startPageChat(start: PageChatStart): Promise<string> {
+export async function startPageChat(api: Api, start: PageChatStart): Promise<string> {
   const files: File[] = [];
   if (start.page && start.withPageText) files.push(await capturePage(start.page));
   if (start.selection && start.page) {

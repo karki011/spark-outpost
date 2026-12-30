@@ -1,5 +1,5 @@
 import { useEffect, useId, type KeyboardEvent } from 'react';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { CheckIcon, CommentIcon, TerminalIcon } from '../ui/icons.tsx';
 import { usePopover } from '../ui/use-popover.ts';
 import type { SessionChoice } from './SessionTypePicker.tsx';
@@ -22,7 +22,7 @@ export function SessionTypeChip({
   onChange: (value: SessionChoice) => void;
   disabled?: boolean;
 }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const { open, setOpen, toggle, anchorRef, panelRef } = usePopover<
     HTMLButtonElement,
     HTMLDivElement
