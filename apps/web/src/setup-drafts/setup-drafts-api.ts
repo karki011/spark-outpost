@@ -1,10 +1,16 @@
 import { setupDraftsSchema, type SetupDrafts, type SetupTarget } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const setupDraftsKey = ['setup-drafts'] as const;
 
-export const setupDraftsApi = {
-  list: (): Promise<SetupDrafts> => request(setupDraftsSchema, '/setup-drafts'),
-  clear: (target: SetupTarget): Promise<SetupDrafts> =>
-    request(setupDraftsSchema, `/setup-drafts/${target}`, { method: 'DELETE' }),
-};
+export function createSetupDraftsApi({ request }: PlaceConnection) {
+  return {
+    list: (): Promise<SetupDrafts> => request(setupDraftsSchema, '/setup-drafts'),
+    clear: (target: SetupTarget): Promise<SetupDrafts> =>
+      request(setupDraftsSchema, `/setup-drafts/${target}`, { method: 'DELETE' }),
+  };
+}
+
+export const setupDraftsApi = apiFor(LOCAL_CONNECTION, createSetupDraftsApi);
