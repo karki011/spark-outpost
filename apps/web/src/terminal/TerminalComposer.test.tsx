@@ -48,6 +48,9 @@ vi.mock('../phone/use-remote-client.ts', () => ({
   phoneSwitchOff: () => 'Turned off for remote control on your Mac',
   useRemoteClient: () => ({ remote: false, allows: () => true }),
 }));
+vi.mock('../phone/use-pane-remote.ts', () => ({
+  usePaneRemote: () => ({ remote: false, allows: () => true }),
+}));
 vi.mock('./terminal-api.ts', () => ({
   terminalStartKey: (id: string) => ['terminal-start', id],
   nativeTerminalApi: { launch: fake.launch, startPhase: fake.phase, agents: fake.agents },

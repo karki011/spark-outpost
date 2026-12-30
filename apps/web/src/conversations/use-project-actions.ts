@@ -2,8 +2,9 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { ConversationSummary, Project, RemovedProject } from '@spark-outpost/contracts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { queryKeys } from '../api/client.ts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
 import { homeKeys } from '../home/home-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { Toaster } from './use-toast.ts';
 
 function message(error: unknown): string {
@@ -38,6 +39,7 @@ export function useProjectActions(
   onOpenChat: (conversationId: string) => void = () => {},
 ) {
   const client = useQueryClient();
+  const projectsApi = usePlaceApi(createProjectsApi);
 
   const rename = async (project: Project, name: string) => {
     patchProjects(client, (list) =>

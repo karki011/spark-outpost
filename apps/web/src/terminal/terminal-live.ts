@@ -3,8 +3,6 @@ import {
   terminalLiveSchema,
   type TerminalLive,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 const MERGE_WINDOW_MS = 40;
@@ -49,10 +47,6 @@ export function createTerminalLive({ request }: PlaceConnection) {
         schedule();
       }),
   };
-}
-
-export function loadTerminalLive(chat: string): Promise<ChatTerminalLive> {
-  return apiFor(LOCAL_CONNECTION, createTerminalLive).load(chat);
 }
 
 export function sessionOf(live: ChatTerminalLive) {

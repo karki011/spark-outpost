@@ -1,11 +1,12 @@
 import { useDeferredValue, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { parseChatFilter } from '../categories/category-filter.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { SEARCH_DELAY_MS } from './SidebarHeader.tsx';
 
 export function useChatSearch() {
+  const api = useApi();
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const filter = parseChatFilter(deferredSearch);

@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { api } from '../api/client.ts';
+import { apiOf } from '../api/client.ts';
 import { patchSummaries } from './chat-summary-cache.ts';
 
 type Named = Pick<ConversationSummary, 'title' | 'titleSource'>;
@@ -12,7 +12,7 @@ interface Renames {
   saved: Named;
 }
 
-const renames = new Map<string, Renames>();
+const renamesByPlace = new WeakMap<QueryClient, Map<string, Renames>>();
 
 const named = (chat: Named): Named => ({ title: chat.title, titleSource: chat.titleSource });
 
@@ -22,6 +22,9 @@ export function renameChat(
   title: string,
 ): Promise<void> {
   const id = chat.id;
+  const api = apiOf(client);
+  const renames = renamesByPlace.get(client) ?? new Map<string, Renames>();
+  renamesByPlace.set(client, renames);
   const state = renames.get(id) ?? {
     queue: Promise.resolve(),
     latest: 0,

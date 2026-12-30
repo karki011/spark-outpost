@@ -8,6 +8,7 @@ const gitInit = vi.hoisted(() => vi.fn());
 vi.mock('../api/projects.ts', () => ({
   projectKeys: { git: (id: string) => ['project-git', id] },
   projectsApi: { gitInit },
+  createProjectsApi: () => ({ gitInit }),
 }));
 
 const { NotGitDialog } = await import('./NotGitDialog.tsx');
