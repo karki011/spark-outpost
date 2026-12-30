@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
 import type { ConversationDetail, PlanOnCard, TaskOverview } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import type { WorkTab } from '../tasks/work-tabs.ts';
 import { showPlan } from '../tasks/plan-shown.ts';
 import { ViewChangesContext, type ViewChanges } from '../tasks/view-changes.ts';
@@ -53,7 +53,7 @@ export function ChatContexts({
     },
     [openTab, conversationId],
   );
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const planPhase = detail?.conversation.planPhase ?? null;
   const approvals = detail?.approvals;
   const planCards = detail?.plans?.onCards;

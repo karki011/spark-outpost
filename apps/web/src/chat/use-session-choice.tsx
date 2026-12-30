@@ -1,6 +1,6 @@
 import { useTerminalStart } from '../terminal/use-terminal-start.ts';
 import { useState } from 'react';
-import { api, isDraft } from '../api/client.ts';
+import { isDraft, useApi } from '../api/client.ts';
 import { UNTITLED_CONVERSATION, type ConversationDetail } from '@spark-outpost/contracts';
 import { sessionView } from './session-view.ts';
 import { SessionTypeChip } from '../terminal/SessionTypeChip.tsx';
@@ -23,6 +23,7 @@ export function useSessionChoice(
   refresh: () => Promise<unknown>,
 ) {
   const { sessionChoice, setSessionChoice, launch } = draft;
+  const api = useApi();
   const view = sessionView(data, launch.busy);
   const terminalSession = view === 'terminal';
   const assistantChat = data?.conversation.assistant === true;

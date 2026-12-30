@@ -38,7 +38,7 @@ import type { QuotesState } from './quotes/use-quotes.ts';
 import { FollowContext } from './follow-requests.ts';
 import { OutlineTicks } from './outline/OutlineTicks.tsx';
 import { CommandDockContext } from './commands/command-dock.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { usePendingArrival } from './status/status-context.ts';
 import { useRestoredAgentTabs } from '../terminal/dock/use-agent-tabs.ts';
 import { useTurnWindow } from './turn-window/use-turn-window.ts';
@@ -69,7 +69,7 @@ export const Thread = memo(function Thread({
   const voice = useVoice();
   const [shownSends] = useState<ShownSends>(() => new Map());
   usePlanTabOpens(detail);
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   useRestoredAgentTabs(remote ? null : detail.conversation.id);
   const { scrollerRef, scroller, away, follow, release, hold, jumpToLatest } = useStickToBottom();
   const turns = buildTurns(detail);

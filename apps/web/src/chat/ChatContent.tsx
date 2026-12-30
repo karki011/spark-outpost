@@ -17,7 +17,8 @@ import { AnimatePresence } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, useApi } from '../api/client.ts';
 import { invalidateLiveSoon } from '../app/live/invalidate-live.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { DiffChip } from '../diff/DiffChip.tsx';
 import { DiffDrawerHost, useDiffDrawer } from '../diff/DiffDrawerHost.tsx';
 import { AuditDialog } from '../audit/AuditDialog.tsx';
@@ -106,6 +107,7 @@ export function ChatContent({
   const queryClient = useQueryClient();
   const api = useApi();
   const detail = useChatDetail(conversationId);
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const sparkPaused = useSparkPause().paused;
   const connected = setup.data?.providers.filter((provider) => provider.connection) ?? [];

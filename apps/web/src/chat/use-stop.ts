@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi, type Api } from '../api/client.ts';
 import { activeRuns } from './turns.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 
@@ -15,7 +15,7 @@ export async function stopSent(conversationId: string): Promise<void> {
   await pendingStops.get(conversationId)?.catch(() => undefined);
 }
 
-function sendStop(conversationId: string, runIds: readonly string[]) {
+function sendStop(api: Api, conversationId: string, runIds: readonly string[]) {
   const sent = Promise.all(
     runIds.map((runId) => api.cancelRun(runId, AbortSignal.timeout(STOP_TIMEOUT_MS))),
   );
@@ -53,10 +53,11 @@ export function useStop(
   refresh: () => Promise<unknown>,
 ): StopControl {
   const queryClient = useQueryClient();
+  const api = useApi();
   const key = queryKeys.conversation(conversationId);
   const active = activeRuns(detail);
   const stop = useMutation({
-    mutationFn: (runIds: string[]) => sendStop(conversationId, runIds),
+    mutationFn: (runIds: string[]) => sendStop(api, conversationId, runIds),
     onMutate: (runIds) => {
       queryClient.setQueryData<ConversationDetail>(
         key,

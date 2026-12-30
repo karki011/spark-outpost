@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { BackgroundWait } from '@spark-outpost/contracts';
-import { api } from '../api/client.ts';
+import { useApi } from '../api/client.ts';
 import { countLabel } from '../ui/count-label.ts';
 import { sleepingLine } from './wait-label.ts';
 import { useLiveHead } from './status/status-context.ts';
@@ -53,6 +53,7 @@ export function BackgroundWork({
   children?: ReactNode;
 }) {
   const headRef = useLiveHead(runId);
+  const api = useApi();
   const stop = useMutation({ mutationFn: () => api.cancelRun(runId) });
   if (!background) return null;
   return (

@@ -1,7 +1,7 @@
 import './approvals/timed-out.css';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { providerIdSchema, shownModelName } from '@spark-outpost/contracts';
-import { api, CAPABILITIES_STALE_MS, capabilitiesQuery, queryKeys } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, queryKeys, useApi } from '../api/client.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { limitSwitchChoices, reachedLimit } from './limit-switch.ts';
 
@@ -20,8 +20,9 @@ export function LimitSwitch(props: LimitSwitchProps) {
   const provider = providerIdSchema.safeParse(props.provider);
   const limited =
     reachedLimit(props.error) && provider.success && props.chatProvider === props.provider;
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider.data ?? 'claude'),
+    ...capabilitiesQuery(provider.data ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: limited,
   });

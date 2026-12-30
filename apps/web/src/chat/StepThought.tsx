@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { reasoningTextSchema } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { thoughtText } from './thought-text.ts';
@@ -15,6 +15,7 @@ interface StepThoughtProps {
 }
 
 export function StepThought({ id, runId, reasoningId, live, streaming }: StepThoughtProps) {
+  const { request } = usePlaceConnection();
   const saved = useQuery({
     queryKey: ['reasoning', runId, reasoningId],
     queryFn: () => request(reasoningTextSchema, `/runs/${runId}/reasoning/${reasoningId}`),

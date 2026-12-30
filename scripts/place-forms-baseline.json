@@ -232,40 +232,6 @@
   "apps/web/src/calendar/use-upcoming.ts": {
     "page-remote": 1
   },
-  "apps/web/src/chat/BackgroundWork.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/ChatContent.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/ChatContexts.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/chat/ChatHeadTools.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/chat/LimitSwitch.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/NewChat.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/RetryTurn.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/SoloTurn.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/StepThought.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/Thread.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/chat/UsageHandoff.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
   "apps/web/src/chat/about-me/AboutMeNote.tsx": {
     "local-api": 1,
     "page-remote": 1
@@ -553,12 +519,6 @@
     "page-remote": 1
   },
   "apps/web/src/chat/turn/use-line-stops.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/use-session-choice.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/use-stop.ts": {
     "local-api": 1
   },
   "apps/web/src/cloud-chats/CloudChatMenu.tsx": {
