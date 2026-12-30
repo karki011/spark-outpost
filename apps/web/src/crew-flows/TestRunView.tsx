@@ -9,12 +9,13 @@ import {
   type WorkflowStepState,
   type WorkflowTestRun,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ResumeIcon, ShieldIcon, TrashIcon, WarnIcon } from '../ui/icons.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { SparkDot } from './StagePreview.tsx';
 import { StepState } from './StepState.tsx';
-import { testRunApi, testRunKeys } from './test-run-api.ts';
+import { createTestRunApi, testRunKeys } from './test-run-api.ts';
 import {
   cardAnswers,
   cardStep,
@@ -55,6 +56,7 @@ function useNow(ticking: boolean): number {
 
 function WaitingCard({ card, step, runId }: { card: Approval; step: string; runId: string }) {
   const client = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const answer = useMutation({
     mutationFn: (optionId: string) =>
       approvalsApi.decide(card.id, { optionId, payloadHash: card.payloadHash }),
@@ -90,6 +92,7 @@ function WaitingCard({ card, step, runId }: { card: Approval; step: string; runI
 export function TestRunView(props: TestRunViewProps) {
   const { runId, steps, labels, sparkById } = props;
   const [selected, setSelected] = useState<string | null>(null);
+  const testRunApi = usePlaceApi(createTestRunApi);
   const query = useQuery({
     queryKey: testRunKeys.one(runId),
     queryFn: () => testRunApi.get(runId),

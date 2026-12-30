@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BRANCH_GLOB_MAX } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { FieldProblem } from './FieldProblem.tsx';
 import { FoldRow } from './FoldRow.tsx';
 import { ScheduleRow } from './ScheduleRow.tsx';
@@ -58,6 +58,7 @@ interface WhenStartsProps {
 
 function BranchPattern({ triggers, problems, onTriggers }: WhenStartsProps) {
   const id = useId();
+  const api = useApi();
   const chats = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const problem = problemOf(problems, 'branch');
   const matches = matchingBranches(

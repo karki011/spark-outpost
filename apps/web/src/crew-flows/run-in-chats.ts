@@ -1,6 +1,5 @@
 import { shownChatTitle, type ConversationSummary } from '@spark-outpost/contracts';
 import { inChatLists } from '../conversations/run-chats.ts';
-import { workflowsApi } from './workflows-api.ts';
 
 export const PICKABLE_MAX = 50;
 
@@ -30,13 +29,7 @@ export type ChatStart = { chatId: string; ok: true } | { chatId: string; ok: fal
 
 type Start = (chatId: string) => Promise<unknown>;
 
-export async function startInChats(
-  workflowId: string,
-  chatIds: readonly string[],
-  message: string,
-  start: Start = (conversationId) =>
-    workflowsApi.startRun(workflowId, { conversationId, message: message.trim() }),
-): Promise<ChatStart[]> {
+export async function startInChats(chatIds: readonly string[], start: Start): Promise<ChatStart[]> {
   const settled = await Promise.allSettled(chatIds.map((chatId) => start(chatId)));
   return settled.map((result, index): ChatStart => {
     const chatId = chatIds[index]!;

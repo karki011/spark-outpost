@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkflowRun, WorkflowRunLogQuery } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
-import { workflowRunKeys, workflowRunsApi } from './runs-api.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createWorkflowRunsApi, workflowRunKeys, workflowRunsApi } from './runs-api.ts';
 
 const TICK_MS = 1_000;
 
+type WorkflowRunsApi = ReturnType<typeof createWorkflowRunsApi>;
+
 export function useWorkflowRuns(workflowId: string | null) {
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
   return useQuery({
     queryKey: workflowRunKeys.list(workflowId ?? ''),
     queryFn: () => workflowRunsApi.list(workflowId!),
@@ -15,6 +19,7 @@ export function useWorkflowRuns(workflowId: string | null) {
 }
 
 export function useRunLog(filters: WorkflowRunLogQuery) {
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
   return useInfiniteQuery({
     queryKey: workflowRunKeys.log(filters),
     queryFn: ({ pageParam }) =>
@@ -27,19 +32,25 @@ export function useRunLog(filters: WorkflowRunLogQuery) {
   });
 }
 
-export function workflowRunOfTurnQuery(turnRunId: string) {
+export function workflowRunOfTurnQueryFor(from: WorkflowRunsApi, turnRunId: string) {
   return {
     queryKey: workflowRunKeys.ofTurn(turnRunId),
-    queryFn: () => workflowRunsApi.ofTurn(turnRunId),
+    queryFn: () => from.ofTurn(turnRunId),
     retry: false,
   };
 }
 
+export function workflowRunOfTurnQuery(turnRunId: string) {
+  return workflowRunOfTurnQueryFor(workflowRunsApi, turnRunId);
+}
+
 export function useWorkflowRunOfTurn(turnRunId: string, enabled: boolean) {
-  return useQuery({ ...workflowRunOfTurnQuery(turnRunId), enabled });
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
+  return useQuery({ ...workflowRunOfTurnQueryFor(workflowRunsApi, turnRunId), enabled });
 }
 
 export function useWorkflowRun(runId: string, seed?: WorkflowRun) {
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
   return useQuery({
     queryKey: workflowRunKeys.one(runId),
     queryFn: () => workflowRunsApi.get(runId),
@@ -49,6 +60,7 @@ export function useWorkflowRun(runId: string, seed?: WorkflowRun) {
 
 export function useStopWorkflowRun() {
   const client = useQueryClient();
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
   return useMutation({
     mutationFn: (runId: string) => workflowRunsApi.stop(runId),
     onSuccess: (run) => {
@@ -58,6 +70,7 @@ export function useStopWorkflowRun() {
 }
 
 export function useRunChat(conversationId: string | null) {
+  const api = useApi();
   return useQuery({
     queryKey: queryKeys.conversation(conversationId ?? ''),
     queryFn: () => api.getConversation(conversationId!),

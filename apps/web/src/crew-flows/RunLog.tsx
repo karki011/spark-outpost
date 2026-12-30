@@ -5,7 +5,7 @@ import './run-log.css';
 import { useMemo, useState } from 'react';
 import type { HistoryFilter } from '../sparks-page/sparks-route.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { SparkDot } from './StagePreview.tsx';
 import {
@@ -198,7 +198,7 @@ export function RunLog({ initialFilter }: { initialFilter?: HistoryFilter | unde
   const q = useDebouncedValue(filters.q?.trim() || undefined, 250);
   const [open, setOpen] = useState<RunLogRow | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const crew = useCrewSparks();
   const workflows = useWorkflows();
   const log = useRunLog({ ...filters, q });

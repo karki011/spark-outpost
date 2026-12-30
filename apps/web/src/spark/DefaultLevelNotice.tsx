@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { usePanelAnchor } from '../app/connection/use-panel-anchor.ts';
 import { useSparkPaused } from '../app/pause/use-spark-pause.ts';
 import { XIcon } from '../ui/icons.tsx';
@@ -7,6 +8,7 @@ import './default-level-notice.css';
 
 export function DefaultLevelNotice({ onSettings }: { onSettings: () => void }) {
   const queryClient = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get, retry: false });
   const dismiss = useMutation({
     mutationFn: () => setupApi.updateProfile({ defaultLevelNotice: false }),

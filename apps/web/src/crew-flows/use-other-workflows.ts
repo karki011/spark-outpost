@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { usedWorkflowIds, type Workflow } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useWorkflows } from './use-workflows.ts';
-import { workflowKeys, workflowsApi } from './workflows-api.ts';
+import { createWorkflowsApi, workflowKeys } from './workflows-api.ts';
 import type { SparkName } from './workflow-model.ts';
 
 export interface OtherWorkflows {
@@ -14,6 +15,7 @@ export interface OtherWorkflows {
 
 export function useOtherWorkflows(selfId: string): OtherWorkflows {
   const list = useWorkflows();
+  const workflowsApi = usePlaceApi(createWorkflowsApi);
   const names = useMemo(
     () =>
       (list.data ?? [])
