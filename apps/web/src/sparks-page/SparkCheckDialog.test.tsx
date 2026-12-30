@@ -18,38 +18,50 @@ const api = vi.hoisted(() => ({
   failSchedule: false,
 }));
 
-vi.mock('../crew-flows/workflows-api.ts', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  workflowsApi: {
+vi.mock('../crew-flows/workflows-api.ts', async (original) => {
+  const workflowsApi = {
     list: async () => api.saved,
     save: async (input: SaveWorkflow) => {
       api.calls.push('workflow');
       api.workflow = input;
       return { workflow: input.workflow, hash: 'hash-1' };
     },
-  },
-}));
-vi.mock('../crew-flows/schedule-api.ts', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  scheduleApi: {
+  };
+  return {
+    ...(await original<Record<string, unknown>>()),
+    workflowsApi,
+    createWorkflowsApi: () => workflowsApi,
+  };
+});
+vi.mock('../crew-flows/schedule-api.ts', async (original) => {
+  const scheduleApi = {
     save: async (id: string, schedule: WorkflowSchedule) => {
       api.calls.push(`schedule:${id}`);
       if (api.failSchedule) throw new Error('That project is not in Spark');
       api.schedule = schedule;
       return {};
     },
-  },
-}));
-vi.mock('../crew-flows/triggers-api.ts', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
-  triggersApi: {
+  };
+  return {
+    ...(await original<Record<string, unknown>>()),
+    scheduleApi,
+    createScheduleApi: () => scheduleApi,
+  };
+});
+vi.mock('../crew-flows/triggers-api.ts', async (original) => {
+  const triggersApi = {
     save: async (id: string, triggers: WorkflowTriggers) => {
       api.calls.push(`triggers:${id}`);
       api.triggers = triggers;
       return {};
     },
-  },
-}));
+  };
+  return {
+    ...(await original<Record<string, unknown>>()),
+    triggersApi,
+    createTriggersApi: () => triggersApi,
+  };
+});
 vi.mock('../chat/project/use-chat-repos.ts', () => ({ useProjects: () => ({ data: [] }) }));
 vi.mock('../projects/use-add-folder.tsx', () => ({
   useAddFolder: () => ({
