@@ -5,7 +5,8 @@ import {
   type BackgroundOutput,
   type BackgroundTask,
 } from '@spark-outpost/contracts';
-import { backgroundTaskKeys, backgroundTasksApi } from '../../api/background-tasks.ts';
+import { backgroundTaskKeys, createBackgroundTasksApi } from '../../api/background-tasks.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { ChevronIcon, ClockIcon } from '../../ui/icons.tsx';
 import { LiveElapsed } from '../../ui/LiveElapsed.tsx';
 import { hostWords } from '../../desktop/host-words.ts';
@@ -67,6 +68,7 @@ function TaskOutput({
   task: BackgroundTask;
   running: boolean;
 }) {
+  const backgroundTasksApi = usePlaceApi(createBackgroundTasksApi);
   const output = useQuery({
     queryKey: backgroundTaskKeys.output(runId, task.id),
     queryFn: ({ signal }) => backgroundTasksApi.output(runId, task.id, signal),
@@ -98,6 +100,7 @@ function TaskOutput({
 }
 
 function StopTask({ runId, task }: { runId: string; task: BackgroundTask }) {
+  const backgroundTasksApi = usePlaceApi(createBackgroundTasksApi);
   const stop = useMutation({ mutationFn: () => backgroundTasksApi.stop(runId, task.id) });
   return (
     <div className="bgt-acts">

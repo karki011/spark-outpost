@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
-import { backgroundTasksApi } from '../../api/background-tasks.ts';
+import { useApi } from '../../api/client.ts';
+import { createBackgroundTasksApi } from '../../api/background-tasks.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useStopWorkflowRun } from '../../crew-flows/use-workflow-runs.ts';
 import { STOP_TIMEOUT_MS, stopErrorText, type StopControl } from '../use-stop.ts';
 import type { StopTarget } from './band-model.ts';
@@ -20,6 +21,8 @@ interface TaskStop {
 
 export function useBandStops(detail: ConversationDetail, turn: StopControl): BandStops {
   const queryClient = useQueryClient();
+  const api = useApi();
+  const backgroundTasksApi = usePlaceApi(createBackgroundTasksApi);
   const refresh = () => invalidateChatDetail(queryClient, detail.conversation.id);
   const cancel = useMutation({
     mutationFn: (runId: string) => api.cancelRun(runId, AbortSignal.timeout(STOP_TIMEOUT_MS)),

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, Run } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
+import { useApi, type Api } from '../../api/client.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
 import { workingSparkMembers } from '../../crew/conversation-crew.ts';
 import { STOP_TIMEOUT_MS, stopErrorText } from '../use-stop.ts';
@@ -29,7 +29,7 @@ interface Cancelled {
   failure: Error | null;
 }
 
-async function cancelEach(runIds: readonly string[]): Promise<Cancelled> {
+async function cancelEach(api: Api, runIds: readonly string[]): Promise<Cancelled> {
   const results = await Promise.allSettled(
     runIds.map((runId) => api.cancelRun(runId, AbortSignal.timeout(STOP_TIMEOUT_MS))),
   );
@@ -42,11 +42,12 @@ async function cancelEach(runIds: readonly string[]): Promise<Cancelled> {
 
 export function useLineStops(detail: ConversationDetail, run: Run): LineStops {
   const queryClient = useQueryClient();
+  const api = useApi();
   const conversationId = detail.conversation.id;
   const [accepted, setAccepted] = useState<ReadonlySet<string>>(new Set());
   const cancel = useMutation({
     mutationFn: async (runIds: string[]) => {
-      const { done, failure } = await cancelEach(runIds);
+      const { done, failure } = await cancelEach(api, runIds);
       setAccepted((before) => new Set([...before, ...done]));
       if (failure) throw failure;
     },

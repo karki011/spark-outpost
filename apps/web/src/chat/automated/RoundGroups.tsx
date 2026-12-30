@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isTerminalRunStatus, type ConversationDetail, type Run } from '@spark-outpost/contracts';
 import { ChevronIcon, RefreshIcon } from '../../ui/icons.tsx';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 import { turnSteers } from '../steer/steer-model.ts';
 import { turnRunIds } from '../turn-props.ts';
@@ -68,7 +69,7 @@ interface RoundGroupsProps {
 
 export function RoundGroups({ detail, runs, render }: RoundGroupsProps) {
   const watches = useQuery({
-    ...prWatchesQuery(detail.conversation.id),
+    ...prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), detail.conversation.id),
     select: (list) => list.watches,
   }).data;
   const members = runs.map((run) => ({ runId: run.id, found: roundOfTurn(watches ?? [], run.id) }));

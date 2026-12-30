@@ -334,16 +334,6 @@
   "apps/web/src/chat/attachments/use-attachments.ts": {
     "local-api": 2
   },
-  "apps/web/src/chat/automated/AutomatedTurn.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/background/BackgroundStrip.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/background/BackgroundTaskRow.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/camp-move/CampMoveOffer.tsx": {
     "local-api": 1
   },
@@ -364,9 +354,6 @@
   },
   "apps/web/src/chat/commands/use-agent-terminals.ts": {
     "local-api": 1
-  },
-  "apps/web/src/chat/compaction/CostHandoffLine.tsx": {
-    "local-api": 2
   },
   "apps/web/src/chat/composer/ChatPicker.tsx": {
     "local-api": 1
@@ -410,13 +397,7 @@
   "apps/web/src/chat/interruption/InterruptedCard.tsx": {
     "local-api": 2
   },
-  "apps/web/src/chat/now-band/use-band-stops.ts": {
-    "local-api": 2
-  },
   "apps/web/src/chat/outcomes/TurnFeedback.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/outline/OutlineTicks.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/plans/use-plan-reply.ts": {
@@ -514,27 +495,10 @@
   "apps/web/src/chat/quotes/QuoteMarks.tsx": {
     "local-api": 1
   },
-  "apps/web/src/chat/rail/ChatRail.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/rows/use-turn-changes.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/send/use-chat-send.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/steer/use-steer-actions.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/subagents/AgentConversation.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/subagents/StopAgent.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/threads/use-reply-threads.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/tickets/chat-tickets-api.ts": {
@@ -543,17 +507,11 @@
   "apps/web/src/chat/tickets/use-chat-tickets.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/today/TodaySoFar.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/tools/ProjectTools.tsx": {
     "page-remote": 1
   },
   "apps/web/src/chat/tools/ToolsGroups.tsx": {
     "page-remote": 1
-  },
-  "apps/web/src/chat/turn/use-line-stops.ts": {
-    "local-api": 1
   },
   "apps/web/src/chat/use-session-choice.tsx": {
     "local-api": 1

@@ -6,10 +6,11 @@ import {
   type ConversationDetail,
   type CostHandoffChoice,
 } from '@spark-outpost/contracts';
-import { queryKeys, request } from '../../api/client.ts';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { queryKeys } from '../../api/client.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
+import { usePlaceApi, usePlaceConnection } from '../../places/PlaceScope.tsx';
 import { compactCost } from '../../usage/format.ts';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 
 interface Props {
   detail: ConversationDetail;
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function CostHandoffLine({ detail, onOpenChat }: Props) {
+  const setupApi = usePlaceApi(createSetupApi);
   const threshold = useQuery({
     queryKey: setupKey,
     queryFn: setupApi.get,
@@ -39,9 +41,11 @@ export function CostHandoffLine({ detail, onOpenChat }: Props) {
 
 function Suggestion({ detail, runId, onOpenChat }: Props & { runId: string }) {
   const client = useQueryClient();
+  const { request } = usePlaceConnection();
+  const prFollowUpApi = usePlaceApi(createPrFollowUpApi);
   const chat = detail.conversation.id;
   const merged = useQuery({
-    ...prWatchesQuery(chat),
+    ...prWatchesQueryFor(prFollowUpApi, chat),
     select: (list) =>
       list.watches.filter((watch) => watch.prState === 'merged').map((watch) => watch.id),
   }).data;

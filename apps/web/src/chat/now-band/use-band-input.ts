@@ -14,7 +14,8 @@ import { useLeadSteps, type LeadSteps } from '../../crew/lead-steps.ts';
 import { runAgent } from '../../crew/crew-projection.ts';
 import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
 import { roundOfTurn, roundTitle } from '../automated/round-card-model.ts';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 import { checkpointSummary } from '../status/pending-summary.ts';
 import { hideSecrets } from '../status/status-text.ts';
 import { usageWaitLine } from '../wait-label.ts';
@@ -194,7 +195,7 @@ export function useBandInput(detail: ConversationDetail, store: StatusStore): Ba
     })),
   });
   const watches = useQuery({
-    ...prWatchesQuery(detail.conversation.id),
+    ...prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), detail.conversation.id),
     enabled: rounds.length > 0,
   }).data?.watches;
   const sparks = sparksOf(detail, running);

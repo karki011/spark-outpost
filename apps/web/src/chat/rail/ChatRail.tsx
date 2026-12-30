@@ -20,9 +20,10 @@ import {
   type TaskOverview,
 } from '@spark-outpost/contracts';
 import { desktopBrowser } from '../../desktop/desktop-bridge.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { storedCrew } from '../../crew/conversation-crew.ts';
-import { diffApi, diffKeys } from '../../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../../diff/diff-api.ts';
 import type { WorkTab } from '../../tasks/work-tabs.ts';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { contextPercent, latestContext } from '../../usage/format.ts';
@@ -33,7 +34,7 @@ import { permissionState } from '../composer/mode-summary.ts';
 import { requestProjectMenu } from '../project/project-menu-request.ts';
 import { useChatWorkspace } from '../project/use-chat-workspace.ts';
 import { providerName } from '../provider-name.ts';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 import { primaryPull } from '../pull-request/pull-request-model.ts';
 import { openArtifact } from '../artifacts/artifact-pane-store.ts';
 import { RailArtifacts } from './RailArtifacts.tsx';
@@ -189,7 +190,7 @@ function OpenRail({
   const conversationId = detail.conversation.id;
   const railRef = useRef<HTMLElement>(null);
   const railId = usePaneId(RAIL_ID);
-  const { remote, allows } = useRemoteClient();
+  const { remote, allows } = usePaneRemote();
   useFloatingClose(railRef, overlay, onClose);
   useLayoutEffect(() => {
     if (overlay) railRef.current?.focus({ preventScroll: true });
@@ -197,12 +198,13 @@ function OpenRail({
   const { settings } = detail;
   const provider = settings.provider ?? '';
   const agent = useChatAgent(settings);
+  const diffApi = usePlaceApi(createDiffApi);
   const changes = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),
     enabled: taskId !== null,
   });
-  const watches = useQuery(prWatchesQuery(conversationId));
+  const watches = useQuery(prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), conversationId));
   const workspace = useChatWorkspace(conversationId, Boolean(detail.conversation.branch));
 
   const list = watches.data?.watches ?? [];
