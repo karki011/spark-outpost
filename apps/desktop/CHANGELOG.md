@@ -4,6 +4,12 @@ Newest first. Each release adds a section before packaging; the release script t
 
 Changes awaiting a release: [Unreleased notes](../../docs/UNRELEASED.md).
 
+## 0.1.10
+
+- **See running threads without scrolling.** Threads that are still going show in the line above the message box. Click it for one row per thread with **Open**, or **Answer** for one that needs you.
+- **Send to Slack without a card in Auto and Bypass permissions.** Slack sends, edits and reactions through slackcli now follow your agent mode unless a Spark rule asks or refuses. To be asked every time, set **Send, edit, delete or react in Slack** to **Ask** under Settings → Privacy & security → Spark rules.
+- **Keep the new chat message box on one line.** A long camp name no longer pushes **Send** onto a second line; the box is a little wider and the name takes the room that is free.
+
 ## 0.1.9
 
 - **Find GitHub settings on the GitHub page.** Click the gear to set reviews and **Pull request automation**. Settings no longer has a GitHub section on the Mac, and GitHub no longer shows **New**.
