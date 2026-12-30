@@ -15,7 +15,7 @@ import { memo, useContext, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { usePrepareChat } from './use-prepare-chat.ts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { isFiltering, matchesFilter, matchesTeammate } from '../categories/category-filter.ts';
@@ -66,7 +66,7 @@ import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
 import { leaderOfChat, useCampLeaders } from '../projects/camp-leaders.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 
 const HOVER_OPEN_MS = 550;
 const NO_THREADS: ReadonlySet<string> = new Set();
@@ -98,6 +98,7 @@ export const ConversationList = memo(function ConversationList({
   allThreads,
   onAllThreads,
 }: ConversationListProps) {
+  const api = useApi();
   const { search: openCommands, waiting: count } = useNavigation();
   const selectedIds = useContext(OnScreenChat);
   const [group, setGroup] = useSessionGrouping();
@@ -111,7 +112,7 @@ export const ConversationList = memo(function ConversationList({
   const projectList = projects.data ?? [];
   const leaders = useCampLeaders();
   const { teammates: sparks, state: sparksState } = useTeammates();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [listing, setTab] = useState<SidebarTab>('active');
   const { search, setSearch, filter, query, results } = useChatSearch();
   const toaster = useToast();

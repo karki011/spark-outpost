@@ -13,6 +13,7 @@ import { RunStreamClient } from './run-stream-client.ts';
 import { initialRunProjection, type RunProjection } from './run-projection.ts';
 import { RunProjections } from './run-projections.ts';
 import { invalidateLive } from '../app/live/invalidate-live.ts';
+import { connectionOf } from '../places/place-queries.ts';
 
 const COALESCE_MS = 150;
 
@@ -81,8 +82,9 @@ export function refreshAfter(
 export function runStreamClient(queryClient: QueryClient): RunStreamClient {
   let client = clients.get(queryClient);
   if (!client) {
-    client = new RunStreamClient((conversationId, event) =>
-      refreshAfter(queryClient, conversationId, event),
+    client = new RunStreamClient(
+      (conversationId, event) => refreshAfter(queryClient, conversationId, event),
+      connectionOf(queryClient).openStream,
     );
     clients.set(queryClient, client);
   }

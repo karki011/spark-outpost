@@ -15,7 +15,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { invalidateLiveSoon } from '../app/live/invalidate-live.ts';
 import { setupApi, setupKey } from '../api/setup.ts';
 import { DiffChip } from '../diff/DiffChip.tsx';
@@ -31,7 +31,7 @@ import { useArtifactPane } from './artifacts/artifact-pane-store.ts';
 import { artifactTab } from './artifacts/artifact-tab.tsx';
 import { useBrowserInput } from '../browser/use-browser-input.ts';
 import { TerminalDock } from '../terminal/dock/TerminalDock.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { PanelOpenContext } from '../tasks/panel-open.ts';
 import { useTaskPanel } from '../tasks/work-panel-state.ts';
 import type { WorkTab } from '../tasks/work-tabs.ts';
@@ -104,6 +104,7 @@ export function ChatContent({
   draft: ReturnType<typeof useSessionDraft>;
 }) {
   const queryClient = useQueryClient();
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),
@@ -156,7 +157,7 @@ export function ChatContent({
     repos.length > 0 && settings && detail.data?.conversation.sessionType !== 'terminal'
       ? (settings.level ?? DEFAULT_INVOLVEMENT_LEVEL)
       : null;
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const browserPane = useBrowserPane(conversationId);
   const artifactPane = useArtifactPane(conversationId);
   const artifactPage = detail.data?.artifactPages?.find(

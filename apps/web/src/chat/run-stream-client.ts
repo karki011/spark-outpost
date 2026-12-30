@@ -6,6 +6,7 @@ import {
   type RunEvent,
   type RunStreamFrame,
 } from '@spark-outpost/contracts';
+import type { PlaceStream } from '../places/place.ts';
 
 const RETRY_BASE_MS = 1_000;
 const RETRY_MAX_MS = 15_000;
@@ -33,12 +34,15 @@ type Timer = ReturnType<typeof setTimeout>;
 export class RunStreamClient {
   private readonly runs = new Map<string, Watched>();
   private readonly carried = new Map<string, number>();
-  private source: EventSource | null = null;
+  private source: PlaceStream | null = null;
   private planned = false;
   private retry: Timer | undefined;
   private attempts = 0;
 
-  constructor(private readonly effect: RunEffect) {}
+  constructor(
+    private readonly effect: RunEffect,
+    private readonly openStream: (pathname: string) => PlaceStream,
+  ) {}
 
   subscribe(runId: string, conversationId: string, listener: RunListener): () => void {
     const watched = this.runs.get(runId) ?? {
@@ -103,7 +107,7 @@ export class RunStreamClient {
 
   private connect(cursors: Map<string, number>): void {
     this.close();
-    const source = new EventSource(`${RUN_STREAM_PATH}?runs=${runCursorsParam(cursors)}`);
+    const source = this.openStream(`${RUN_STREAM_PATH}?runs=${runCursorsParam(cursors)}`);
     this.source = source;
     for (const [runId, cursor] of cursors) this.carried.set(runId, cursor);
     source.onmessage = (message: MessageEvent<string>) => {

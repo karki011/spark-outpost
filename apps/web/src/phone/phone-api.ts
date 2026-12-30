@@ -37,6 +37,8 @@ import {
   type UpdateRemoteAccessRequest,
 } from '@spark-outpost/contracts';
 import { request } from '../api/client.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const phoneKeys = {
   all: ['phone'] as const,
@@ -54,8 +56,12 @@ export const phoneKeys = {
 
 const post = { method: 'POST', body: '{}' };
 
+export function remoteSession(connection: PlaceConnection): Promise<RemoteSession> {
+  return connection.request(remoteSessionSchema, '/remote/session');
+}
+
 export const phoneApi = {
-  session: (): Promise<RemoteSession> => request(remoteSessionSchema, '/remote/session'),
+  session: (): Promise<RemoteSession> => remoteSession(LOCAL_CONNECTION),
   tailscale: (): Promise<TailscaleState> => request(tailscaleStateSchema, '/remote/tailscale'),
   access: (): Promise<RemoteAccess> => request(remoteAccessSchema, '/remote/access'),
   setAccess: (body: UpdateRemoteAccessRequest): Promise<RemoteAccess> =>

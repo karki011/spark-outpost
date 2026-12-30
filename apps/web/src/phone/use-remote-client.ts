@@ -9,7 +9,7 @@ export function phoneSwitchOff(): string {
   return `Turned off for remote control on your ${hostWords().computer}`;
 }
 
-const SESSION_FRESH_MS = 60_000;
+export const SESSION_FRESH_MS = 60_000;
 
 export interface RemoteClient {
   remote: boolean;
