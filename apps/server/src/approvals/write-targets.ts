@@ -14,12 +14,13 @@ const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
 const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()]+))/;
 const INPUT = /<\s*([^\s;&|<>()]+)/g;
+const QUOTED_OR_ESCAPED = /\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
 const DISCARDED = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 const WRITERS = new Set(['touch', 'tee', 'rm', 'rmdir', 'unlink', 'mv', 'cp', 'truncate']);
 const IN_PLACE = /^-(?:i|I)|^--in-place/;
 
 function unquoted(script: string): string {
-  return script.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (quoted) => ' '.repeat(quoted.length));
+  return script.replace(QUOTED_OR_ESCAPED, (quoted) => ' '.repeat(quoted.length));
 }
 
 function inputWords(script: string): Set<string> {
@@ -230,7 +231,7 @@ function scripts(command: string): string[] {
     const script = flag > 0 ? program[flag + 1] : undefined;
     return script ? [script] : [];
   });
-  return [command, ...nested];
+  return [command, ...nested.map(withoutHereText)];
 }
 
 function operatorWords(script: string, operator: RegExp): string[] {

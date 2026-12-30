@@ -11,6 +11,7 @@ import {
   commandCwd,
   homeRelative,
   isSecretTarget,
+  isRoot,
   outsideRoots,
   placedLabel,
   secretReadAsks,
@@ -83,8 +84,8 @@ function outsideDeletes(request: ApprovalRequest, tree: CommandTree | null): str
   );
 }
 
-function outside(request: ApprovalRequest) {
-  return (target: string) => leavesProject(request, target);
+function outsideOf(request: ApprovalRequest) {
+  return (target: string) => leavesProject(request, target) && !isRoot(request, target);
 }
 
 interface OutsideWrites {
@@ -96,7 +97,7 @@ function outsideWrites(request: ApprovalRequest): OutsideWrites {
   if (!request.command) return { known: [], unknown: null };
   const { command, home } = request;
   const cwd = commandCwd(request);
-  const leaves = outside(request);
+  const leaves = outsideOf(request);
   const added = worktreeAdds(command, cwd, home);
   const placed = placedWriteTargets(command, cwd, home);
   const known = unique([...(placed?.known ?? []), ...(added ?? [])]).filter(leaves);
@@ -290,7 +291,7 @@ function redirectRail(
 function editRail(request: ApprovalRequest, wanted: RailsWanted): RailAsk | null {
   if (!wanted('WriteOutside')) return null;
   if (request.kind !== 'edit' && request.toolKind !== 'move') return null;
-  const outside = request.paths.filter((target) => leavesProject(request, target));
+  const outside = request.paths.filter(outsideOf(request));
   if (outside.length === 0) return null;
   const reason = outsideWriteReason(outside, request.home);
   return { rail: 'outside_write', reason, paths: outside };
