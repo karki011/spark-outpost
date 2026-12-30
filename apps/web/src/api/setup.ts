@@ -13,7 +13,9 @@ import {
   type VerifyEvent,
   type VerifyRequest,
 } from '@spark-outpost/contracts';
-import { ApiError, request } from './client.ts';
+import { ApiError, LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const setupKey = ['setup'] as const;
 
@@ -21,31 +23,35 @@ export function jevConnected(setup: SetupState | undefined): boolean {
   return setup?.advisors.some((advisor) => advisor.id === 'jev' && !!advisor.connection) ?? false;
 }
 
-export const setupApi = {
-  get: (): Promise<SetupState> => request(setupStateSchema, '/setup'),
-  git: (): Promise<GitStatus> => request(gitStatusSchema, '/setup/git'),
-  fullDiskAccess: (): Promise<FullDiskAccessStatus> =>
-    request(fullDiskAccessSchema, '/setup/full-disk-access'),
-  installGit: (): Promise<GitStatus> =>
-    request(gitStatusSchema, '/setup/git/install', { method: 'POST', body: '{}' }),
-  updateProfile: (update: UpdateProfileRequest): Promise<SetupState> =>
-    request(setupStateSchema, '/profile', { method: 'PATCH', body: JSON.stringify(update) }),
-  updateDefaults: (
-    provider: ProviderId,
-    update: UpdateProviderDefaultsRequest,
-  ): Promise<SetupState> =>
-    request(setupStateSchema, `/providers/${provider}/defaults`, {
-      method: 'PATCH',
-      body: JSON.stringify(update),
-    }),
-  sendTestMessage: (provider: ProviderId): Promise<SetupState> =>
-    request(setupStateSchema, `/providers/${provider}/test`, { method: 'POST', body: '{}' }),
-  disconnect: (provider: ConnectableId): Promise<SetupState> =>
-    request(setupStateSchema, `/providers/${provider}/connection`, {
-      method: 'DELETE',
-      body: '{}',
-    }),
-};
+export function createSetupApi({ request }: PlaceConnection) {
+  return {
+    get: (): Promise<SetupState> => request(setupStateSchema, '/setup'),
+    git: (): Promise<GitStatus> => request(gitStatusSchema, '/setup/git'),
+    fullDiskAccess: (): Promise<FullDiskAccessStatus> =>
+      request(fullDiskAccessSchema, '/setup/full-disk-access'),
+    installGit: (): Promise<GitStatus> =>
+      request(gitStatusSchema, '/setup/git/install', { method: 'POST', body: '{}' }),
+    updateProfile: (update: UpdateProfileRequest): Promise<SetupState> =>
+      request(setupStateSchema, '/profile', { method: 'PATCH', body: JSON.stringify(update) }),
+    updateDefaults: (
+      provider: ProviderId,
+      update: UpdateProviderDefaultsRequest,
+    ): Promise<SetupState> =>
+      request(setupStateSchema, `/providers/${provider}/defaults`, {
+        method: 'PATCH',
+        body: JSON.stringify(update),
+      }),
+    sendTestMessage: (provider: ProviderId): Promise<SetupState> =>
+      request(setupStateSchema, `/providers/${provider}/test`, { method: 'POST', body: '{}' }),
+    disconnect: (provider: ConnectableId): Promise<SetupState> =>
+      request(setupStateSchema, `/providers/${provider}/connection`, {
+        method: 'DELETE',
+        body: '{}',
+      }),
+  };
+}
+
+export const setupApi = apiFor(LOCAL_CONNECTION, createSetupApi);
 
 export async function verifyProvider(
   provider: ConnectableId,
