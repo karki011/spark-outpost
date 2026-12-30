@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CHAT_LIST_PAGE, type ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { useThreads, useThreadsOf } from '../../tasks/use-threads.ts';
 import { replyThreads, type ReplyThread, type StartedThread } from './reply-threads.ts';
 
@@ -13,6 +13,7 @@ export interface ReplyThreads {
 }
 
 export function useReplyThreads(parentId: string, started: readonly StartedThread[]): ReplyThreads {
+  const api = useApi();
   const own = useThreads(parentId);
   const list = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const chats = list.data ?? NO_CHATS;

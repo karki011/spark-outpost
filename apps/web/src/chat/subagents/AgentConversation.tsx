@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { workerPresentation } from '../../crew/worker-identity.ts';
-import { backgroundTasksApi } from '../../api/background-tasks.ts';
+import { createBackgroundTasksApi } from '../../api/background-tasks.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { SecretWarning } from '../../ui/SecretWarning.tsx';
 import { useSecretGuard } from '../../ui/use-secret-guard.ts';
 import { ArrowUpIcon, ChevronIcon } from '../../ui/icons.tsx';
@@ -26,7 +27,9 @@ interface Session {
 
 const empty: Session = { draft: '', pending: false, requests: [], error: null };
 
-export function AgentConversation({ agents, send = backgroundTasksApi.message }: Props) {
+export function AgentConversation({ agents, send: sendGiven }: Props) {
+  const backgroundTasksApi = usePlaceApi(createBackgroundTasksApi);
+  const send = sendGiven ?? backgroundTasksApi.message;
   const { selection, board, close } = agents;
   const entry = useSyncExternalStore(
     board.subscribe,

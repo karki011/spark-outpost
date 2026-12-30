@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { SubagentRow } from '@spark-outpost/contracts';
-import { backgroundTasksApi } from '../../api/background-tasks.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { createBackgroundTasksApi } from '../../api/background-tasks.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 const RETRY_AFTER_MS = 10_000;
 
 export function StopAgent({ runId, row }: { runId: string; row: SubagentRow }) {
+  const backgroundTasksApi = usePlaceApi(createBackgroundTasksApi);
   const stop = useMutation({ mutationFn: () => backgroundTasksApi.stopSubagent(runId, row.id) });
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const { isSuccess, reset } = stop;
   useEffect(() => {
     if (!isSuccess) return;

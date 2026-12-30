@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ChangeEntry } from '@spark-outpost/contracts';
-import { diffApi, diffKeys } from '../../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../../diff/diff-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useViewChanges } from '../../tasks/view-changes.ts';
 import { runTotals } from '../changes/change-rules.ts';
 import { baseName } from './turn-rows.ts';
@@ -30,6 +31,7 @@ export function useTurnChanges(
   taskId: string | null,
   runIds: readonly string[],
 ): TurnChanges | null {
+  const diffApi = usePlaceApi(createDiffApi);
   const viewChanges = useViewChanges();
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),

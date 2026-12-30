@@ -2,12 +2,13 @@ import './automated-turn.css';
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isTerminalRunStatus, type ConversationDetail, type Run } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
+import { useApi } from '../../api/client.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { openPullRequestSettings } from '../../reviews/github-settings-request.ts';
 import { ChevronIcon, ExternalLinkIcon, RefreshIcon } from '../../ui/icons.tsx';
 import { ReviewMarkdown } from '../markdown/ReviewMarkdown.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 import { turnRunIds } from '../turn-props.ts';
 import { turnSteers } from '../steer/steer-model.ts';
 import { opensOnItsOwn, sentForDisplay, waitsOnYou } from './automated-model.ts';
@@ -90,8 +91,9 @@ interface AutomatedTurnProps {
 export function AutomatedTurn({ run, detail, message, children }: AutomatedTurnProps) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const [stepsChosen, setStepsChosen] = useState<boolean | null>(null);
+  const api = useApi();
   const found = useQuery({
-    ...prWatchesQuery(detail.conversation.id),
+    ...prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), detail.conversation.id),
     select: (list) => roundOfTurn(list.watches, run.id),
     notifyOnChangeProps: ['data'],
   }).data;

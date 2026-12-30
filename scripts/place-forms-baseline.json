@@ -235,30 +235,11 @@
   "apps/web/src/chat/artifacts/ArtifactPane.tsx": {
     "same-origin-path": 2
   },
-  "apps/web/src/chat/automated/AutomatedTurn.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/background/BackgroundStrip.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/background/BackgroundTaskRow.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/commands/command-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/compaction/CostHandoffLine.tsx": {
-    "local-api": 2
-  },
   "apps/web/src/chat/files/ChatFiles.tsx": {
     "same-origin-path": 1
-  },
-  "apps/web/src/chat/now-band/use-band-stops.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/chat/outline/OutlineTicks.tsx": {
-    "local-api": 1
   },
   "apps/web/src/chat/project/adopt-api.ts": {
     "local-api": 1
@@ -278,30 +259,7 @@
   "apps/web/src/chat/queue/queue-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/rail/ChatRail.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/rows/use-turn-changes.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/subagents/AgentConversation.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/subagents/StopAgent.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/threads/use-reply-threads.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/tickets/chat-tickets-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/today/TodaySoFar.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/turn/use-line-stops.ts": {
     "local-api": 1
   },
   "apps/web/src/cloud-chats/CloudChatMenu.tsx": {
