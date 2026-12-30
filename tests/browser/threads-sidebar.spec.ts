@@ -187,7 +187,9 @@ test('threads have no rows of their own, and the camp conversation says one need
 test('a folded camp lists the camp conversation in place of its threads', async ({ page }) => {
   await project(page).locator('.proj-head').click();
   const busy = project(page).locator('.pbusy-row');
-  await expect(busy.filter({ hasText: PARENT })).toHaveText(`${PARENT}, 1 thread needs you`);
+  await expect(busy.filter({ hasText: PARENT })).toHaveText(
+    `${PARENT}, Needs you · 1 thread needs you, 1 thread working`,
+  );
   await expect(busy.filter({ hasText: 'Checkout UI' })).toHaveCount(0);
 });
 
