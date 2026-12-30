@@ -124,8 +124,8 @@ describe('the most permissive mode still asks, with no WriteOutside rule', () =>
     const command = 'python3 "$(pwd)/build.py" ~/data > out.txt && echo KEY=1 > .env';
     expect(await decided('full_access', command, rules)).toEqual({
       verdict: 'ask',
-      reason: 'Changing a secret file always asks, and so does reading one listed in .sparkignore',
-      secretFiles: [],
+      reason: 'This uses .env, a secret file, in a command that does more than read it',
+      secretFiles: ['.env'],
     });
   });
 });

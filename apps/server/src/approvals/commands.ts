@@ -154,6 +154,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       if (started && !awaitsTarget && FD_NUMBER.test(current)) redirected.push(tokens.length);
       endToken();
       awaitsTarget = true;
+      if (char === '>' && command[index + 1] === '|') index++;
     } else if (/\s/.test(char)) {
       endToken();
     } else {

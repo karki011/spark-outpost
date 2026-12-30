@@ -1,4 +1,5 @@
 import { programName, resolveCommandPath, splitCommandLine, unwrapCommand } from './commands.ts';
+import { HEREDOC } from './inline-code.ts';
 import { withTempVariable } from './temp-dirs.ts';
 import { homeExpanded } from './word-shapes.ts';
 
@@ -10,9 +11,10 @@ export interface CommandTree {
   stdinFrom: Map<string[], string[] | null>;
   fragments: string[][];
   redirected: Map<string[], ReadonlySet<number>>;
+  scripts: string[];
 }
 
-const MAX_NESTING = 3;
+const MAX_NESTING = 8;
 const MAX_DIRS = 16;
 export const SHELLS: ReadonlySet<string> = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
 const DELETERS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
@@ -39,6 +41,56 @@ function hidesCommands(script: string): boolean {
     }
   }
   return quote !== null;
+}
+
+function quotedEnd(script: string, start: number): number {
+  let index = start;
+  while (index < script.length && script[index] !== '"') {
+    if (script[index] === '\\') index += 2;
+    else if (script.startsWith('$(', index)) index = substitutionEnd(script, index + 2) + 1;
+    else index += 1;
+  }
+  return index;
+}
+
+function substitutionEnd(script: string, start: number): number {
+  let depth = 0;
+  let index = start;
+  while (index < script.length) {
+    const char = script[index]!;
+    if (char === ')' && depth === 0) return index;
+    if (char === '\\') index += 1;
+    else if (char === "'") index = Math.max(script.indexOf("'", index + 1), index);
+    else if (char === '"') index = quotedEnd(script, index + 1);
+    else if (char === '(') depth += 1;
+    else if (char === ')') depth -= 1;
+    index += 1;
+  }
+  return script.length;
+}
+
+function backtickEnd(script: string, start: number): number {
+  let index = start;
+  while (index < script.length && script[index] !== '`') index += script[index] === '\\' ? 2 : 1;
+  return index;
+}
+
+function hiddenScripts(script: string): string[] {
+  const hidden: string[] = [];
+  let quoted = false;
+  for (let index = 0; index < script.length; index++) {
+    const char = script[index]!;
+    if (char === '\\') index += 1;
+    else if (char === '"') quoted = !quoted;
+    else if (!quoted && char === "'") index = Math.max(script.indexOf("'", index + 1), index);
+    else if (quoted && (char === '`' || script.startsWith('$(', index))) {
+      const start = index + (char === '`' ? 1 : 2);
+      const end = char === '`' ? backtickEnd(script, start) : substitutionEnd(script, start);
+      hidden.push(script.slice(start, end).replace(HEREDOC, ''));
+      index = end;
+    }
+  }
+  return hidden;
 }
 
 export function findRoots(args: readonly string[]): string[] {
@@ -123,9 +175,14 @@ function addCommand(
 }
 
 function addScript(tree: CommandTree, script: string, depth: number): void {
-  if (depth > MAX_NESTING || hidesCommands(script)) {
+  if (depth > 0) tree.scripts.push(script);
+  if (depth > MAX_NESTING) {
     tree.opaque = true;
     return;
+  }
+  if (hidesCommands(script)) {
+    tree.opaque = true;
+    for (const hidden of hiddenScripts(script)) addScript(tree, hidden, depth + 1);
   }
   let previous: string[] | null = null;
   for (const { tokens, stdin, fragment, redirected } of splitCommandLine(script)) {
@@ -145,6 +202,7 @@ export function commandTree(command: string, literalFind?: Set<string[]>): Comma
     stdinFrom: new Map(),
     fragments: [],
     redirected: new Map(),
+    scripts: [],
   };
   addScript(tree, command, 0);
   return tree;

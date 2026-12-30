@@ -3,6 +3,7 @@ import type { ModePosture } from '@spark-outpost/contracts';
 import { NO_SPARK_RULES, type SparkRuleSet } from '../spark-rules/resolve.ts';
 import { NO_RULE_LISTS } from '../spark-rules/rules-file.ts';
 import { NO_RUN_RULES, decide, type ApprovalRequest } from './decide.ts';
+import { campMoveMatrix, writeMatrix, type MatrixCase } from './known-target-matrix.ts';
 import { parseShell } from './shell-parse.ts';
 import { corpusCases } from './spark-rules-corpus.ts';
 
@@ -93,6 +94,64 @@ describe('a readable target outside the camp folders, beside a part Spark cannot
       verdict: 'allow',
       by: 'level',
     });
+  });
+});
+
+const GENERIC_DELETE = 'Deleting outside the repo always asks';
+
+async function unasked(items: readonly MatrixCase[], roots = [ROOT]): Promise<string[]> {
+  const missed: string[] = [];
+  for (const { command, named } of items) {
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, request(command, roots));
+      const reason = decision.verdict === 'ask' ? decision.reason : null;
+      const names = named === null || reason === GENERIC_DELETE || reason?.includes(named);
+      if (reason === null || !names) missed.push(`${posture}: ${command} => ${reason}`);
+    }
+  }
+  return missed;
+}
+
+function byWrapperAndTarget(items: readonly MatrixCase[]): [string, MatrixCase[]][] {
+  const groups = new Map<string, MatrixCase[]>();
+  for (const item of items) {
+    const key = `${item.wrapper}, ${item.target}`;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return [...groups];
+}
+
+describe('every write form, in every construct Spark enters, beside an unread part', () => {
+  const all = writeMatrix();
+
+  it('covers the whole matrix', () => {
+    expect(all.length).toBeGreaterThan(30000);
+  });
+
+  it.each(byWrapperAndTarget(all))('asks in every mode: %s', async (_group, items) => {
+    expect(await unasked(items)).toEqual([]);
+  });
+});
+
+describe('a write four shells deep, beside an unread part', () => {
+  it('asks by name in every mode', async () => {
+    const deep = `bash -c 'sh -c "bash -c \\"sh -c \\\\\\"cp a /etc/x\\\\\\"\\""'; echo "$(date)"`;
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, request(deep));
+      expect(decision).toMatchObject({ verdict: 'ask', outsideWrite: true });
+      expect(decision).toHaveProperty('reason', expect.stringContaining('/etc/x'));
+    }
+  });
+});
+
+describe('a camp folder moved in every construct Spark enters, beside an unread part', () => {
+  const roots = [ROOT, OTHER_ROOT];
+  const moves = campMoveMatrix([ROOT, '"$HOME/repo"']).map((item) =>
+    item.named === ROOT ? item : { ...item, named: '~/repo' },
+  );
+
+  it.each(byWrapperAndTarget(moves))('asks by name in every mode: %s', async (_group, items) => {
+    expect(await unasked(items, roots)).toEqual([]);
   });
 });
 

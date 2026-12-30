@@ -3,6 +3,7 @@ import type { ModePosture } from '@spark-outpost/contracts';
 import { NO_SPARK_RULES, type SparkRuleSet } from '../spark-rules/resolve.ts';
 import { NEVER_ASK_LISTS, NO_RULE_LISTS } from '../spark-rules/rules-file.ts';
 import { NO_RUN_RULES, decide, type ApprovalRequest } from './decide.ts';
+import { HERESTRING, hereStringText } from './inline-code.ts';
 import { parseShell } from './shell-parse.ts';
 
 const ROOT = '/work/app';
@@ -42,6 +43,7 @@ const SHELL_SCRIPTS = [
 const SHELL_STDIN = [
   'bash -s <<EOF\necho x > /etc/x\nEOF',
   "sh <<< 'echo x > /etc/x'",
+  'sh <<< "echo x \\\n > /etc/x"',
   'cat <<EOF | bash\necho x > /etc/x\nEOF',
   'cat <<EOF | bash\ntouch /etc/x\nEOF',
   'zsh -lc "bash -s <<EOF\necho x > /etc/x\nEOF"',
@@ -186,6 +188,13 @@ describe('here-text fed to a shell', () => {
 
   it.each(SHELL_STDIN)('asks by name when the shell takes it as input: %s', async (command) => {
     for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(KNOWN);
+  });
+});
+
+describe('a double-quoted here-string continued across lines', () => {
+  it('is read whole, without the escaped line break', () => {
+    const [found] = [...'sh <<< "echo\\\n hi" && ls'.matchAll(HERESTRING)];
+    expect(hereStringText(found!)).toBe('echo hi');
   });
 });
 

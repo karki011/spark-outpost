@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { commandTree, SHELLS } from './command-tree.ts';
-import { programName, programTokens, resolveCommandPath, splitCommandLine } from './commands.ts';
+import { argumentWords, commandTree } from './command-tree.ts';
+import { programName, resolveCommandPath } from './commands.ts';
 import { hereScripts, withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
@@ -10,9 +10,9 @@ const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
 const UNKNOWN_SEGMENT = 'spark-unknown';
 const ABOVE_UNKNOWN = `/${UNKNOWN_SEGMENT}-parent`;
 const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
-const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
+const REDIRECT_OPERATOR = /(?:^|[^<>&\d])[&\d]?>>?\|?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
-const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()]+))/;
+const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()`]+))/;
 const INPUT = /<\s*([^\s;&|<>()]+)/g;
 const QUOTED_OR_ESCAPED = /\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
 const DISCARDED = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
@@ -224,43 +224,16 @@ function programWords(program: readonly string[]): string[] {
   return [];
 }
 
-const SCRIPT_FLAG = /^-[a-z]*c[a-z]*$/;
-const MAX_LOOSE_DEPTH = 3;
-
-function scriptOf(program: readonly string[]): string | undefined {
-  if (!SHELLS.has(programName(program))) return undefined;
-  const flag = program.findIndex((token, index) => index > 0 && SCRIPT_FLAG.test(token));
-  return flag > 0 ? program[flag + 1] : undefined;
-}
-
-function looseCommands(script: string, depth = 0): string[][] {
-  if (depth > MAX_LOOSE_DEPTH) return [];
-  return splitCommandLine(script).flatMap(({ tokens, redirected }) => {
-    const program = programTokens(tokens.filter((_token, index) => !redirected.includes(index)));
-    if (program.length === 0) return [];
-    const nested = scriptOf(program);
-    return [program, ...(nested === undefined ? [] : looseCommands(nested, depth + 1))];
-  });
-}
-
 function readCommands(command: string): { commands: string[][]; unread: boolean } {
   const tree = commandTree(command);
-  if (!tree.opaque) return { commands: tree.commands, unread: false };
-  return { commands: [...tree.commands, ...looseCommands(command)], unread: true };
-}
-
-function quotedWord(word: string): string {
-  return `'${word.replaceAll("'", `'\\''`)}'`;
-}
-
-export function unreadCommandTexts(command: string): string[] {
-  if (!commandTree(command).opaque) return [];
-  return looseCommands(command).map((program) => program.map(quotedWord).join(' '));
+  return {
+    commands: tree.commands.map((program) => argumentWords(tree, program)),
+    unread: tree.opaque,
+  };
 }
 
 export function nestedScripts(command: string): string[] {
-  const nested = readCommands(command).commands.flatMap((program) => scriptOf(program) ?? []);
-  return [...new Set(nested)];
+  return [...new Set(commandTree(command).scripts)];
 }
 
 function scripts(command: string): string[] {
@@ -362,7 +335,7 @@ export function placedWriteTargets(written: string, cwd: string, home: string): 
   };
 }
 
-function homeWord(word: string): string {
+export function homeWord(word: string): string {
   return word.replace(HOME_START, '~');
 }
 

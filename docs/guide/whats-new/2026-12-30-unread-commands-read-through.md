@@ -1,0 +1,1 @@
+change: A command with a part Spark can't read is now read with the same rules as any other, so a path outside the camp folders asks wherever it sits: in an `eval` script, inside a quoted `$(…)`, behind `>|` or `&>`, or as a `git worktree add` path whose fixed part is outside. A double-quoted here-string continued across lines is read whole.

@@ -13,7 +13,7 @@ const COMPUTED_GETLINE = /\bgetline\b[^<;}\n]*<\s*[^"'\s]/;
 export const HEREDOC =
   /<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?:\n|$)/g;
 export const HERESTRING =
-  /<<<\s*(?:'\\''(?<escaped>[^']*)'\\''|'(?<single>[^']*)'|"(?<double>(?:[^"\\]|\\.)*)"|(?<bare>[^\s;&|<>()]+))/g;
+  /<<<\s*(?:'\\''(?<escaped>[^']*)'\\''|'(?<single>[^']*)'|"(?<double>(?:[^"\\]|\\[\s\S])*)"|(?<bare>[^\s;&|<>()]+))/g;
 
 export function hereStringText(match: RegExpMatchArray): string {
   const { escaped, single, double, bare } = match.groups!;
