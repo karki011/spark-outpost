@@ -5,7 +5,8 @@ import type { MapNeighbor } from '@spark-outpost/contracts';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { baseName, FILE_KIND_LABELS, folderOf } from '../file-kind.ts';
 import { KindDot } from '../JevLabel.tsx';
-import { mapApi, mapKeys } from '../map-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createMapApi, mapKeys } from '../map-api.ts';
 import { CATEGORY_LABELS } from '../map-model.ts';
 import { areaKey, type Scene } from '../scene.ts';
 import { byArea, impactSummary, type NeighborGroup } from './focus-model.ts';
@@ -138,6 +139,7 @@ function Skeleton() {
 
 export function FocusView({ scene, target, versions, onFocus, onDetails }: FocusViewProps) {
   const [hops, setHops] = useState(1);
+  const mapApi = usePlaceApi(createMapApi);
   const query = useQuery({
     queryKey: mapKeys.neighbors(
       target?.projectId ?? '',

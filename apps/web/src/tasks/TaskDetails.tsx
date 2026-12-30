@@ -22,7 +22,8 @@ import { PlanPane } from './PlanPane.tsx';
 import { cardPlanAsked, usePlanAsked } from './plan-shown.ts';
 import { ThreadsPane } from './ThreadsPane.tsx';
 import { TodoPane } from './TodoPane.tsx';
-import { taskApi, taskKeys } from './task-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTaskApi, taskKeys } from './task-api.ts';
 import { TerminalCost } from '../terminal/usage/TerminalCost.tsx';
 import { TerminalSteps } from '../terminal/usage/TerminalSteps.tsx';
 import { WaitingItems, type PlanWaits } from './TaskList.tsx';
@@ -138,6 +139,7 @@ export function TaskDetails({
   onOpenChat,
 }: TaskDetailsProps) {
   const { idSuffix } = useChatPane();
+  const taskApi = usePlaceApi(createTaskApi);
   const detail = useQuery({
     queryKey: taskKeys.task(task.id),
     queryFn: () => taskApi.get(task.id),

@@ -2,13 +2,14 @@ import './changes-pane.css';
 import { useState } from 'react';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
-import { prWatchesQuery } from '../chat/pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../chat/pull-request/pr-follow-up-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { LocalFiles, PullFilesPane } from './ChangeFiles.tsx';
 import { useQuery } from '@tanstack/react-query';
 import { isTerminalRunStatus, type ChangeRunSummary, type TaskRun } from '@spark-outpost/contracts';
 import { filesLabel } from '../chat/changes/change-rules.ts';
 import { Counts, DiffStat, FileChangeList } from '../chat/changes/FileChangeList.tsx';
-import { diffApi, diffKeys } from '../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../diff/diff-api.ts';
 import { CoreImpactNote } from '../map/CoreImpactNote.tsx';
 import { OutsideChanges, useOutsidePaths } from './OutsideChanges.tsx';
 import { ShipControl } from '../ship/ShipControl.tsx';
@@ -50,7 +51,7 @@ export function ChangesPane(props: ChangesPaneProps) {
 
 function ChatChanges(props: ChangesPaneProps) {
   const [source, setSource] = useState('local');
-  const query = useQuery(prWatchesQuery(props.conversationId));
+  const query = useQuery(prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), props.conversationId));
   const watches = query.data?.watches ?? [];
   const selected = watches.find((w) => w.id === source);
   return (
@@ -94,6 +95,7 @@ function ChatChanges(props: ChangesPaneProps) {
 
 function LocalChanges({ taskId, conversationId, runs }: ChangesPaneProps) {
   const viewChanges = useViewChanges();
+  const diffApi = usePlaceApi(createDiffApi);
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId),
     queryFn: () => diffApi.summary(taskId),

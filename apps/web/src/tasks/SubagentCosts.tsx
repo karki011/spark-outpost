@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { subagentUsageParts, type SubagentRow } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { workerModelLabel } from '../crew/worker-identity.ts';
 
 interface SubagentCostsProps {
@@ -19,6 +19,7 @@ function usageLine(row: SubagentRow): string {
 }
 
 export function SubagentCosts({ conversationId, runIds }: SubagentCostsProps) {
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),

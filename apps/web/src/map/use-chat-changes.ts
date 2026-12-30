@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { approvalKeys, approvalsApi } from '../api/approvals.ts';
-import { api, queryKeys } from '../api/client.ts';
+import { approvalKeys, createApprovalsApi } from '../api/approvals.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 export interface ChatChanges {
   chat: ConversationSummary | null;
@@ -27,6 +28,8 @@ export function latestChatFor(
 }
 
 export function useChatChanges(projectIds: readonly string[], enabled: boolean): ChatChanges {
+  const api = useApi();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const conversations = useQuery({
     queryKey: queryKeys.conversations,
     queryFn: api.listConversations,
