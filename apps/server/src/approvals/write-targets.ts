@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { commandTree, SHELLS } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
-import { shellHereStrings, withoutHereData } from './inline-code.ts';
+import { hereScripts, withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
 const UNKNOWN_WORD = /\$|`/;
@@ -237,8 +237,8 @@ function scripts(command: string): string[] {
   return [command, ...nestedScripts(command).map(withoutHereData)];
 }
 
-function hereStringScripts(written: string): string[] {
-  return [written, ...nestedScripts(written)].flatMap(shellHereStrings);
+function hereTextScripts(written: string): string[] {
+  return [written, ...nestedScripts(written)].flatMap(hereScripts);
 }
 
 function operatorWords(script: string, operator: RegExp): string[] {
@@ -279,7 +279,7 @@ function ownWords(written: string): string[] | null {
 }
 
 function writeWords(written: string): string[] | null {
-  const words = [written, ...hereStringScripts(written)].map(ownWords);
+  const words = [written, ...hereTextScripts(written)].map(ownWords);
   return words.includes(null) ? null : words.flatMap((own) => own ?? []);
 }
 

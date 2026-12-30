@@ -10,11 +10,12 @@ const LITERAL_PATH_READ = /Path\(\s*(['"])[^'"$`{}*?]*\1\s*\)\.read_(?:text|byte
 const LISTING =
   /\b(?:listdir|readdirSync|readdir|scandir|os\.walk|glob|iglob|iterdir|rglob|opendir|Dir\.glob|Dir\.entries)\b|\bDir\[/;
 const COMPUTED_GETLINE = /\bgetline\b[^<;}\n]*<\s*[^"'\s]/;
-const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?:\n|$)/g;
-const HERESTRING =
+export const HEREDOC =
+  /<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?:\n|$)/g;
+export const HERESTRING =
   /<<<\s*(?:'\\''(?<escaped>[^']*)'\\''|'(?<single>[^']*)'|"(?<double>(?:[^"\\]|\\.)*)"|(?<bare>[^\s;&|<>()]+))/g;
 
-function hereStringText(match: RegExpMatchArray): string {
+export function hereStringText(match: RegExpMatchArray): string {
   const { escaped, single, double, bare } = match.groups!;
   return escaped ?? single ?? double?.replace(/\\(.)/g, '$1') ?? bare!;
 }
@@ -135,62 +136,6 @@ export function withoutDataHeredocs(command: string): string {
     const offset = groups.at(-2) as number;
     const line = command.slice(command.lastIndexOf('\n', offset) + 1, offset);
     return RUNS_HERE_TEXT.test(line) ? match : ` ${String(groups[2])}\n`;
-  });
-}
-
-const SHELL_NAMES = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
-const SHELL_WRAPPERS = new Set(['sudo', 'env', 'command', 'exec', 'nohup', 'time']);
-const PIPED_TO_SHELL = /\|\s*(?:sudo\s+)?(?:\S*\/)?(?:sh|bash|zsh|dash|ksh|fish)\b/;
-const COMMAND_BREAKS = ';&|(';
-
-function lastCommand(line: string): string {
-  let start = 0;
-  let quote: string | null = null;
-  let opened = 0;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index]!;
-    if (char === '\\' && quote !== "'") index += 1;
-    else if (quote !== null) quote = char === quote ? null : quote;
-    else if (char === "'" || char === '"') {
-      quote = char;
-      opened = index + 1;
-    } else if (COMMAND_BREAKS.includes(char)) start = index + 1;
-  }
-  return quote === null ? line.slice(start) : lastCommand(line.slice(opened));
-}
-
-function fedToShell(before: string, after: string): boolean {
-  if (PIPED_TO_SHELL.test(after)) return true;
-  const words = lastCommand(before).trim().split(/\s+/);
-  const program = words.find((word) => !/^\w+=/.test(word) && !SHELL_WRAPPERS.has(word));
-  if (!program || /^[$`]/.test(program)) return true;
-  return SHELL_NAMES.has(program.slice(program.lastIndexOf('/') + 1));
-}
-
-function lineBefore(command: string, offset: number): string {
-  return command.slice(command.lastIndexOf('\n', offset) + 1, offset);
-}
-
-function lineAfter(command: string, offset: number): string {
-  const end = command.indexOf('\n', offset);
-  return command.slice(offset, end < 0 ? command.length : end);
-}
-
-export function withoutHereData(command: string): string {
-  return command
-    .replace(HEREDOC, (match: string, ...groups: unknown[]) => {
-      const offset = groups.at(-2) as number;
-      const rest = String(groups[2]);
-      return fedToShell(lineBefore(command, offset), rest) ? match : ` ${rest}\n`;
-    })
-    .replace(HERESTRING, ' ');
-}
-
-export function shellHereStrings(command: string): string[] {
-  return [...command.matchAll(HERESTRING)].flatMap((match) => {
-    const after = lineAfter(command, match.index + match[0].length);
-    if (!fedToShell(lineBefore(command, match.index), after)) return [];
-    return [hereStringText(match)];
   });
 }
 

@@ -60,6 +60,71 @@ const DATA = [
   `zsh -lc "cat <<< 'a > /etc/x'"`,
 ];
 
+const WRITES = '\necho x > /etc/x\nEOF';
+
+const SHELL_BY_ANOTHER_NAME = [
+  `/usr/bin/env bash <<EOF${WRITES}`,
+  `/bin/bash <<EOF${WRITES}`,
+  `/usr/bin/sudo bash <<EOF${WRITES}`,
+  `sudo -n bash <<EOF${WRITES}`,
+  `sudo -u x bash <<EOF${WRITES}`,
+  `env -i bash <<EOF${WRITES}`,
+  `env FOO=1 bash <<EOF${WRITES}`,
+  `command bash <<EOF${WRITES}`,
+  `exec bash <<EOF${WRITES}`,
+  `nohup bash <<EOF${WRITES}`,
+  `time bash <<EOF${WRITES}`,
+  `nice bash <<EOF${WRITES}`,
+  `<<EOF bash${WRITES}`,
+  `2>/dev/null bash <<EOF${WRITES}`,
+  `if true; then bash <<EOF${WRITES}\nfi`,
+  `while true; do sh <<EOF${WRITES}\ndone`,
+  `{ bash <<EOF${WRITES}\n}`,
+  `( bash <<EOF${WRITES}\n)`,
+  `! bash <<EOF${WRITES}`,
+  `source /dev/stdin <<EOF${WRITES}`,
+  `. /dev/stdin <<EOF${WRITES}`,
+  `mystery-tool <<EOF${WRITES}`,
+  `zsh -lc "/usr/bin/env bash <<EOF${WRITES}"`,
+];
+
+const PASSED_ON_TO_A_SHELL = [
+  `xargs sh -c <<EOF${WRITES}`,
+  `cat <<EOF |& bash${WRITES}`,
+  `cat <<EOF | sudo -n bash${WRITES}`,
+  `cat <<EOF | env bash${WRITES}`,
+  `cat <<EOF | /bin/sh${WRITES}`,
+  `cat <<EOF | \\${WRITES}\nbash`,
+  `cat <<EOF |${WRITES}\nbash`,
+  `cat <<EOF | tee x | bash${WRITES}`,
+  `cat <<EOF | xargs -0 sh -c${WRITES}`,
+  `bash <(cat <<EOF${WRITES}\n)`,
+  `eval "$(cat <<EOF${WRITES}\n)"`,
+  `bash -c "$(cat <<EOF${WRITES}\n)"`,
+  `echo "$(cat <<EOF${WRITES}\n)" | bash`,
+  `$SHELL <<EOF${WRITES}`,
+  `eval "$(cat <<< 'echo x > /etc/x')"`,
+  `/bin/sh <<< 'echo x > /etc/x'`,
+  `cat <<< 'echo x > /etc/x' | bash`,
+  `zsh -lc "cat <<EOF | sudo -n bash${WRITES}"`,
+  `zsh -lc "eval \\"\\$(cat <<EOF${WRITES}\n)\\""`,
+];
+
+const MORE_DATA = [
+  `/usr/bin/python3.12 - <<EOF${WRITES}`,
+  `sudo tee notes.txt <<EOF${WRITES}`,
+  `cat <<EOF | grep x | wc -l${WRITES}`,
+  `cat <<EOF > notes.txt${WRITES}`,
+  `cat <<EOF && echo done${WRITES}`,
+  `if true; then cat > notes.txt <<EOF${WRITES}\nfi`,
+  'git commit -m "$(cat <<\'EOF\'\nMove a -> /etc/x\n\nrm /etc/x is `gone`\nEOF\n)"',
+  'gh pr create --title "x" --body "$(cat <<\'EOF\'\n> quote /api/x\ntouch /etc/x\nEOF\n)"',
+  'zsh -lc "git commit -m \\"\\$(cat <<\'EOF\'\nMove a -> /etc/x\nEOF\n)\\""',
+  'git commit -F - <<EOF\nMove a -> /etc/x\nEOF',
+  `jq . <<< '{"a": "> /etc/x"}'`,
+  'mystery-tool <<EOF\nfoo > bar\nEOF',
+];
+
 const CLOUD_DELETE = 'aws s3 rm s3://fake/test';
 
 function request(command: string): ApprovalRequest {
@@ -103,8 +168,18 @@ describe('here-text fed to a shell', () => {
   });
 });
 
-describe('here-text fed to another program', () => {
-  it.each(DATA)('is data and is not read for redirects: %s', async (command) => {
+describe('here-text whose receiver is not a known data program', () => {
+  it.each(SHELL_BY_ANOTHER_NAME)('is read as a script: %s', async (command) => {
+    for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(KNOWN);
+  });
+
+  it.each(PASSED_ON_TO_A_SHELL)('asks when it may reach a shell: %s', async (command) => {
+    expect(await decided('auto', command)).toEqual(UNPLACED);
+  });
+});
+
+describe('here-text fed to a data program', () => {
+  it.each([...DATA, ...MORE_DATA])('is data and is not read for redirects: %s', async (command) => {
     for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(RUNS);
   });
 });
