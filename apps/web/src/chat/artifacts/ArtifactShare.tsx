@@ -5,7 +5,7 @@ import {
   type ArtifactPage,
 } from '@spark-outpost/contracts';
 import { formatBytes } from '../../api/attachments.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { ShareButton } from './ShareButton.tsx';
 
 interface ArtifactShareProps {
@@ -16,7 +16,7 @@ interface ArtifactShareProps {
 const MARKDOWN_REASON = 'Markdown artifacts can’t be shared yet. Use Copy or Save as… instead.';
 
 export function ArtifactShare({ page, version: shown }: ArtifactShareProps) {
-  const { allows } = useRemoteClient();
+  const { allows } = usePaneRemote();
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(shown);
   const version = open ? pinned : shown;
