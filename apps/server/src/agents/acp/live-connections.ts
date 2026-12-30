@@ -1,4 +1,5 @@
 import type { LiveSessions } from '../../providers/provider.ts';
+import { createIdleAgents, type IdleAgents } from './idle-agents.ts';
 import type { LiveConnection } from './live-connection.ts';
 
 export const LIVE_IDLE_MS = 30 * 60_000;
@@ -20,13 +21,17 @@ interface Entry {
   timer: NodeJS.Timeout | null;
 }
 
-export function createLivePool(idleMs = liveIdleMs()): LivePool {
+export function createLivePool(
+  idleMs = liveIdleMs(),
+  idleAgents: IdleAgents = createIdleAgents(),
+): LivePool {
   const entries = new Map<string, Entry>();
   const listeners = new Set<(conversationId: string) => void>();
 
   const stopTimer = (entry: Entry) => {
     if (entry.timer) clearTimeout(entry.timer);
     entry.timer = null;
+    idleAgents.left(entry);
   };
   const drop = (conversationId: string, connection: LiveConnection) => {
     const entry = entries.get(conversationId);
@@ -65,13 +70,15 @@ export function createLivePool(idleMs = liveIdleMs()): LivePool {
       if (!entry) return;
       stopTimer(entry);
       if (!quiet(entry.connection)) return;
-      entry.timer = setTimeout(() => {
-        entry.timer = null;
+      const closeIfStillQuiet = () => {
+        stopTimer(entry);
         if (entries.get(conversationId) === entry && quiet(entry.connection)) {
           void close(conversationId);
         }
-      }, idleMs);
+      };
+      entry.timer = setTimeout(closeIfStillQuiet, idleMs);
       entry.timer.unref();
+      idleAgents.rested(entry, closeIfStillQuiet);
     },
     async closeSession(sessionId) {
       for (const [conversationId, entry] of entries) {

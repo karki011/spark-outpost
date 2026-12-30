@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { LOST_CYCLE } from '../src/agents/acp/acp-provider.ts';
 import { agentDefinitions } from '../src/agents/acp/agents.ts';
+import { createIdleAgents } from '../src/agents/acp/idle-agents.ts';
 import type { SparkToolsAccess } from '../src/agents/acp/spark-tools.ts';
 import type { PermissionGate } from '../src/providers/provider.ts';
 import type { SparkScope } from '../src/spark-mcp/deps.ts';
@@ -271,5 +272,79 @@ describe('ACP provider with one live session per chat', { timeout: 30_000 }, () 
 
     expect(log.count('session/close')).toBe(2);
     expect(provider.sessions?.conversations()).toEqual([]);
+  });
+});
+
+describe('ACP providers sharing a limit on idle agents', { timeout: 60_000 }, () => {
+  const codex = agentDefinitions.codex;
+  const alive = (pid: string) => {
+    try {
+      process.kill(Number(pid), 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  function providersSharing(max: number, log: string) {
+    const idleAgents = createIdleAgents(max);
+    return [claude, codex].map((definition) =>
+      providerFor(definition, log, undefined, undefined, idleAgents),
+    );
+  }
+
+  it('keeps the newest idle agents across providers and closes the one idle longest', async () => {
+    const log = methodLog(store);
+    const [first, second] = providersSharing(2, log.file);
+    const chats = [chat(first!), chat(second!), chat(first!), chat(second!)];
+    for (const target of chats) await send(target);
+
+    await waitFor(() => [...log.pids()].filter(alive).length === 2);
+    expect(first!.sessions?.conversations()).toEqual([chats[2]!.conversationId]);
+    expect(second!.sessions?.conversations()).toEqual([chats[3]!.conversationId]);
+  });
+
+  it('resumes the session of a chat whose idle agent was closed', async () => {
+    const log = methodLog(store);
+    const [first] = providersSharing(1, log.file);
+    const early = chat(first!);
+    const late = chat(first!);
+    await send(early, { prompt: 'one' });
+    const id = early.session?.sessionId;
+    await send(late, { prompt: 'two' });
+    await waitFor(() => first!.sessions?.conversations().length === 1);
+
+    const again = await send(early, { prompt: 'three' });
+    expect(again.text).toContain('prompt=three');
+    expect(early.session?.sessionId).toBe(id);
+    expect(log.count('session/resume')).toBe(1);
+  });
+
+  it('never closes an agent in the middle of a turn', async () => {
+    const log = methodLog(store);
+    const [first] = providersSharing(1, log.file);
+    const busy = chat(first!);
+    await send(busy, { prompt: 'one' });
+    const stop = new AbortController();
+    let words = 0;
+    const working = send(busy, {
+      prompt: '#slow',
+      signal: stop.signal,
+      onOutput: (output) => {
+        if (output.kind === 'text_delta') words += 1;
+      },
+    });
+    await waitFor(() => words > 0);
+
+    const others = [chat(first!), chat(first!)];
+    for (const target of others) await send(target);
+    await waitFor(() => !first!.sessions?.conversations().includes(others[0]!.conversationId));
+
+    const before = words;
+    await waitFor(() => words > before);
+    expect(first!.sessions?.conversations()).toContain(busy.conversationId);
+    expect(log.count('session/resume')).toBe(0);
+    stop.abort();
+    await working;
   });
 });

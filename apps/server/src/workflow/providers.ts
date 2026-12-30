@@ -1,4 +1,5 @@
 import { createAcpProvider } from '../agents/acp/acp-provider.ts';
+import { createIdleAgents, type IdleAgents } from '../agents/acp/idle-agents.ts';
 import { agentDefinitions, type AgentDefinition } from '../agents/acp/agents.ts';
 import { ZAI_MODELS } from '../agents/acp/zai.ts';
 import { FAKE_PROVIDER_NAME, createFakeProvider } from '../providers/fake.ts';
@@ -33,11 +34,13 @@ function fakeKeyEnvironment(definition: AgentDefinition): Partial<AgentDefinitio
 function fakeAcpProvider(
   definition: AgentDefinition,
   script: string,
+  idleAgents: IdleAgents,
   secrets?: Secrets,
   sparkTools?: SparkToolsAccess,
   mcpBearer?: McpBearer,
 ): Provider {
   return createAcpProvider({
+    idleAgents,
     definition: {
       ...definition,
       ...fakeKeyEnvironment(definition),
@@ -79,12 +82,14 @@ export function createProviders(
 ): Map<string, Provider> {
   const fake = createFakeProvider();
   const providers = new Map<string, Provider>([[FAKE_PROVIDER_NAME, fake]]);
+  const idleAgents = createIdleAgents();
   for (const definition of Object.values(agentDefinitions)) {
     if (runtime === 'acp') {
       providers.set(
         definition.id,
         createAcpProvider({
           definition,
+          idleAgents,
           signedIn: () => signedInTo(definition.cli, locateCli),
           ...(locateCli ? { locateCli } : {}),
           ...(loginEnv ? { loginEnv } : {}),
@@ -97,7 +102,14 @@ export function createProviders(
     } else if (!fakeAcpAgent) {
       providers.set(definition.id, fake);
     } else {
-      const acp = fakeAcpProvider(definition, fakeAcpAgent, secrets, sparkTools, mcpBearer);
+      const acp = fakeAcpProvider(
+        definition,
+        fakeAcpAgent,
+        idleAgents,
+        secrets,
+        sparkTools,
+        mcpBearer,
+      );
       providers.set(definition.id, crewFake(fake, acp));
     }
   }

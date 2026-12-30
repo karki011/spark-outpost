@@ -253,6 +253,7 @@ export interface SparkDesktop {
     info(): Promise<DesktopHelpInfo | null>;
     exportDiagnostics(): Promise<DiagnosticsExport | null>;
     showLogs(): Promise<void>;
+    memory?(): Promise<unknown>;
   };
   privacy?: {
     openFullDiskAccess(): Promise<void>;

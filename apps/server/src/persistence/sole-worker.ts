@@ -3,6 +3,7 @@ import { searchPathOptions, type Queryable } from './db.ts';
 
 const RETRY_MS = 1_000;
 const KEY = `hashtext('spark-worker'), hashtext(current_schema())`;
+const PRESENCE_NAME = 'spark-worker';
 
 export interface WorkerPresence {
   close(): Promise<void>;
@@ -32,6 +33,22 @@ async function actIfAlone(client: pg.Client, whenAlone: () => Promise<unknown>):
   return true;
 }
 
+export async function workerProcessIds(db: Queryable): Promise<number[]> {
+  const { rows } = await db.query<{ name: string }>(
+    `SELECT a.application_name AS name
+     FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+     WHERE l.locktype = 'advisory' AND l.granted AND l.objsubid = 2
+       AND l.database = (SELECT oid FROM pg_database WHERE datname = current_database())
+       AND l.classid = hashtext('spark-worker')::oid
+       AND l.objid = hashtext(current_schema())::oid`,
+  );
+  const pids = rows.flatMap((row) => {
+    const [name, pid] = row.name.split(' ');
+    return name === PRESENCE_NAME && /^\d+$/.test(pid ?? '') ? [Number(pid)] : [];
+  });
+  return [...new Set(pids)];
+}
+
 export async function registerWorker(
   connectionString: string,
   { whenAlone, searchPath }: WorkerPresenceOptions,
@@ -44,6 +61,7 @@ export async function registerWorker(
     const next = new pg.Client({
       connectionString,
       keepAlive: true,
+      application_name: `${PRESENCE_NAME} ${process.pid}`,
       ...searchPathOptions(searchPath),
     });
     next.on('error', () => undefined);

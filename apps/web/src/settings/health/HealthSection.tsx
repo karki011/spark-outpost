@@ -7,6 +7,7 @@ import { requestSettings } from '../settings-request.ts';
 import { healthSummary } from './health-summary.ts';
 import type { HealthFix, HealthItem } from './health-model.ts';
 import { useHealth, type HealthSource } from './use-health.ts';
+import { useMemoryLine } from './use-memory.ts';
 import { hostWords } from '../../desktop/host-words.ts';
 import { SwitchPicksButton } from '../../models/SwitchPicksButton.tsx';
 
@@ -107,6 +108,18 @@ function SummaryLine({ sources }: { sources: readonly HealthSource[] }) {
   );
 }
 
+function MemoryBlock() {
+  const titleId = useId();
+  const line = useMemoryLine();
+  if (line === null) return null;
+  return (
+    <section className="health-source" aria-labelledby={titleId}>
+      <h4 id={titleId}>Memory</h4>
+      <p className="set-hint">{line}</p>
+    </section>
+  );
+}
+
 function HealthReport({ onOpenChat }: OpenChat) {
   const sources = useHealth();
   const shown = sources.filter((source) => source.state !== 'ready' || source.items.length > 0);
@@ -116,6 +129,7 @@ function HealthReport({ onOpenChat }: OpenChat) {
       {shown.map((source) => (
         <SourceBlock key={source.id} source={source} onOpenChat={onOpenChat} />
       ))}
+      <MemoryBlock />
     </>
   );
 }

@@ -18,6 +18,7 @@ import { exitCause, type SignInCheck } from './exit-cause.ts';
 import { failureError, namesCause } from './errors.ts';
 import { asReported } from './reported-output.ts';
 import { createTurnMapper, type TurnMapper } from './subagent-updates.ts';
+import type { IdleAgents } from './idle-agents.ts';
 import { createLivePool, type LivePool } from './live-connections.ts';
 import type { LiveConnection } from './live-connection.ts';
 import { liveTools } from './live-tools.ts';
@@ -41,6 +42,7 @@ export interface AcpProviderOptions {
   sparkTools?: SparkToolsAccess;
   signedIn?: SignInCheck;
   liveIdleMs?: number;
+  idleAgents?: IdleAgents;
   writeUpMs?: number;
   holdCeilingMs?: number;
   customAgentLaunch?: (agentId: string | null) => Promise<AgentLaunch & { agentName?: string }>;
@@ -50,7 +52,7 @@ const DEFAULT_CANCEL_GRACE_MS = 5_000;
 const EXIT_WAIT_MS = 500;
 
 export function createAcpProvider(options: AcpProviderOptions): Provider {
-  const pool = createLivePool(options.liveIdleMs);
+  const pool = createLivePool(options.liveIdleMs, options.idleAgents);
   const warm = createPilotWarm(options.liveIdleMs);
   return {
     name: options.definition.id,

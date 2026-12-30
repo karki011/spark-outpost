@@ -24,6 +24,7 @@ import {
 import { getConversationRuns } from '../persistence/conversation-runs.ts';
 import { listHealthConversations } from '../persistence/health-chats.ts';
 import { listQuietTurns } from '../persistence/quiet-turns.ts';
+import { readServerMemory } from '../diagnostics/server-memory.ts';
 import { AnnotationError, listAnnotations } from '../persistence/annotations.ts';
 import { reasoningText } from '../persistence/run-events.ts';
 import { countActiveRuns, getRun } from '../persistence/runs.ts';
@@ -123,6 +124,10 @@ export function apiRoutes(deps: RouteDeps): Router {
 
   router.get('/quiet-turns', async (_req, res) => {
     res.json(await listQuietTurns(db, workspaceId));
+  });
+
+  router.get('/memory', async (_req, res) => {
+    res.json(await readServerMemory(db));
   });
 
   router.post('/conversations', async (req, res) => {

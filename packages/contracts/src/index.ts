@@ -118,6 +118,7 @@ export * from './ticket-keys.ts';
 export * from './chat-tickets.ts';
 export * from './reset.ts';
 export * from './crew-messages.ts';
+export * from './memory-report.ts';
 export * from './turn-watch.ts';
 export * from './tool-repeat.ts';
 export * from './prompt-sent.ts';
