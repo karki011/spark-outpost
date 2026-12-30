@@ -18,7 +18,10 @@ export function startsReply(output: ProviderOutput): boolean {
   return AGENT_OUTPUT.has(output.kind);
 }
 
-export function createStartClock(now: () => number = () => performance.now()): StartClock {
+export function createStartClock(
+  now: () => number = () => performance.now(),
+  queuedMs: number | null = null,
+): StartClock {
   const phases: string[] = [];
   const began = now();
   let last = began;
@@ -44,7 +47,8 @@ export function createStartClock(now: () => number = () => performance.now()): S
       if (reported) return null;
       mark('first output');
       reported = true;
-      return `${phases.join(', ')}; total ${Math.round(last - began)} ms`;
+      const queued = queuedMs === null ? '' : `, after ${Math.round(queuedMs)} ms in the queue`;
+      return `${phases.join(', ')}; total ${Math.round(last - began)} ms${queued}`;
     },
   };
 }

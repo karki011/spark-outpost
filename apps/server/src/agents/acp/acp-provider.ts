@@ -213,6 +213,7 @@ async function runSession(
       mapper,
       push,
       tools: connected.tools,
+      earlierClosed: turn.live ? pool.closing(turn.live.conversationId) : null,
       ...(options.writeUpMs === undefined ? {} : { writeUpMs: options.writeUpMs }),
       ...(options.holdCeilingMs === undefined ? {} : { holdCeilingMs: options.holdCeilingMs }),
     });

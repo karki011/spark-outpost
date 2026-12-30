@@ -44,6 +44,15 @@ async function sequence(kinds: readonly TurnKind[], level: Level): Promise<TurnM
   return measured;
 }
 
+it('closes the earlier session before the new agent process resumes it', async () => {
+  await sequence(['user', 'chat'], 'hands-off');
+
+  const methods = harness.log.methods();
+  expect(methods.filter((method) => method === 'initialize')).toHaveLength(2);
+  expect(methods.indexOf('session/close')).toBeGreaterThan(-1);
+  expect(methods.indexOf('session/close')).toBeLessThan(methods.lastIndexOf('session/resume'));
+});
+
 const reused = (turns: readonly TurnMeasure[]) => turns.map((turn) => turn.reused);
 
 describe.each(['hands-off', 'full-auto'] as const)(

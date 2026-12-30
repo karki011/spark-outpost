@@ -7,6 +7,7 @@ export interface Lease {
   runId: string;
   token: string;
   attempt: number;
+  queuedMs?: number;
 }
 
 function waitsForTurn(run: string, ahead: string): string {
@@ -44,6 +45,7 @@ export async function claimNextJob(db: Queryable, leaseSeconds: number): Promise
     run_id: string;
     lease_token: string;
     attempts: number;
+    queued_ms: number;
   }>(
     `UPDATE jobs SET
        status = 'leased',
@@ -59,12 +61,19 @@ export async function claimNextJob(db: Queryable, leaseSeconds: number): Promise
        FOR UPDATE OF j SKIP LOCKED
        LIMIT 1
      )
-     RETURNING id, run_id, lease_token, attempts`,
+     RETURNING id, run_id, lease_token, attempts,
+       (EXTRACT(EPOCH FROM now() - GREATEST(created_at, available_at)) * 1000)::float8 AS queued_ms`,
     [newId(), leaseSeconds],
   );
   const row = rows[0];
   return row
-    ? { jobId: row.id, runId: row.run_id, token: row.lease_token, attempt: row.attempts }
+    ? {
+        jobId: row.id,
+        runId: row.run_id,
+        token: row.lease_token,
+        attempt: row.attempts,
+        queuedMs: Math.max(0, row.queued_ms),
+      }
     : null;
 }
 

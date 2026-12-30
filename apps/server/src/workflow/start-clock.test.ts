@@ -31,6 +31,11 @@ describe('the turn start clock', () => {
     expect(clock.firstOutput()).toBeNull();
   });
 
+  it('adds the wait in the queue after the total, which still starts at the claim', () => {
+    const clock = createStartClock(() => 100, 2400.4);
+    expect(clock.firstOutput()).toBe('first output 0 ms; total 0 ms, after 2400 ms in the queue');
+  });
+
   it('counts text, thinking and tool calls as the start of a reply, not session notes', () => {
     expect(startsReply({ kind: 'thought_delta', delta: 'hm' })).toBe(true);
     expect(startsReply({ kind: 'tool_started', id: '1', name: 'Read' })).toBe(true);

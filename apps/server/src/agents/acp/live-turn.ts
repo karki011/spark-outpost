@@ -25,6 +25,12 @@ function reopenReason(live: LiveConnection, turn: ProviderTurn, plan: LaunchPlan
   return changed.length > 0 ? changed : null;
 }
 
+function closeBehind(pool: LivePool, conversationId: string): void {
+  pool.close(conversationId).catch((error: unknown) => {
+    console.error(`Could not close the earlier agent session of chat ${conversationId}`, error);
+  });
+}
+
 const reserved = new WeakSet<LiveConnection>();
 
 export function releaseReserved(connection: LiveConnection): void {
@@ -67,7 +73,7 @@ export async function liveReuse(
   const changed = reopenReason(live, turn, plan);
   if (changed) {
     console.log(`Reopening the agent session of chat ${conversationId}: ${changed.join(', ')}`);
-    await pool.close(conversationId);
+    closeBehind(pool, conversationId);
     return null;
   }
   if (!live.tools) {
@@ -76,14 +82,14 @@ export async function liveReuse(
     return { connection: live, tools: null };
   }
   if (!rebinds(options.sparkTools) || !turn.sparkScope) {
-    await pool.close(conversationId);
+    closeBehind(pool, conversationId);
     return null;
   }
   reserved.add(live);
   const tools = await orRelease(live, regrant(options.sparkTools, live.tools, turn.sparkScope));
   if ((tools.grant.offered ?? null) !== live.tools.offered) {
     console.log(`Reopening the agent session of chat ${conversationId}: spark tools`);
-    await pool.close(conversationId);
+    closeBehind(pool, conversationId);
     return null;
   }
   await orRelease(live, applyPushing(live, turn, plan));

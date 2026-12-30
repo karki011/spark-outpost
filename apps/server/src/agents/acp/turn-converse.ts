@@ -70,6 +70,7 @@ export interface TurnContext {
   mapper: TurnMapper;
   push: (outputs: ProviderOutput[]) => void;
   tools: SparkTools | null;
+  earlierClosed?: Promise<void> | null;
   writeUpMs?: number;
   holdCeilingMs?: number;
 }
@@ -143,6 +144,10 @@ async function startSession(context: TurnContext, gates: TurnGates): Promise<Ses
   turn.clock?.mark('initialize');
   await assertSignedIn(ctx, init, definition.name);
   turn.clock?.mark('sign-in check');
+  if (context.earlierClosed) {
+    await context.earlierClosed;
+    turn.clock?.mark('earlier session closed');
+  }
   const plan = sessionRequest(context, gates, init);
   const opened = await openSession(
     ctx,

@@ -61,41 +61,50 @@ export function startWorker(given: WorkerOptions): Worker {
     console.error('Could not resume preparing dependencies', error),
   );
 
+  const recover = async () => {
+    const done = options.activeWork?.begin('recovery sweep');
+    try {
+      await recoverExpiredLeases(options.db);
+      await settleStrandedRuns(options.db);
+      await sweepRunCheckouts(options.db).catch((error: unknown) => {
+        console.error('Could not remove workflow pull request checkouts', error);
+      });
+      await sweepRoundCheckouts(options.db).catch((error: unknown) => {
+        console.error('Could not remove pull request follow-up checkouts', error);
+      });
+      if (options.researchCopies) {
+        await sweepReviewStepCopies(options.db, options.researchCopies).catch((error: unknown) =>
+          console.error('Could not remove review step repo copies', error),
+        );
+      }
+      await cleanOrphanedCopies(options.db);
+      await live.sweep();
+      await resumeDue(options.db).catch((e: unknown) => console.error('Usage resume failed', e));
+      await sweepSessions(options.db, options.sessionLimits, live.workdirs());
+      await assistantIdle.sweep();
+      await beforeExpiry.sweep();
+      await answerWaitingPlans(options.db);
+      await drainWaiting(options.db, queueTarget(options));
+    } finally {
+      done?.();
+    }
+  };
+  let recovering: Promise<void> | null = null;
+  const recoverBeside = () => {
+    if (recovering || Date.now() - lastRecovery < (options.recoveryEveryMs ?? 5000)) return;
+    lastRecovery = Date.now();
+    recovering = recover()
+      .catch((error: unknown) => console.error('Worker recovery sweep error', error))
+      .finally(() => {
+        recovering = null;
+        wake();
+      });
+  };
+
   const loop = (async () => {
     while (!stopped) {
+      recoverBeside();
       try {
-        if (Date.now() - lastRecovery >= (options.recoveryEveryMs ?? 5000)) {
-          lastRecovery = Date.now();
-          const done = options.activeWork?.begin('recovery sweep');
-          try {
-            await recoverExpiredLeases(options.db);
-            await settleStrandedRuns(options.db);
-            await sweepRunCheckouts(options.db).catch((error: unknown) => {
-              console.error('Could not remove workflow pull request checkouts', error);
-            });
-            await sweepRoundCheckouts(options.db).catch((error: unknown) => {
-              console.error('Could not remove pull request follow-up checkouts', error);
-            });
-            if (options.researchCopies) {
-              await sweepReviewStepCopies(options.db, options.researchCopies).catch(
-                (error: unknown) =>
-                  console.error('Could not remove review step repo copies', error),
-              );
-            }
-            await cleanOrphanedCopies(options.db);
-            await live.sweep();
-            await resumeDue(options.db).catch((e: unknown) =>
-              console.error('Usage resume failed', e),
-            );
-            await sweepSessions(options.db, options.sessionLimits, live.workdirs());
-            await assistantIdle.sweep();
-            await beforeExpiry.sweep();
-            await answerWaitingPlans(options.db);
-            await drainWaiting(options.db, queueTarget(options));
-          } finally {
-            done?.();
-          }
-        }
         await executor.startQueued(() => stopped);
       } catch (error) {
         console.error('Worker loop error', error);
@@ -110,6 +119,7 @@ export function startWorker(given: WorkerOptions): Worker {
       stopped = true;
       wake();
       await loop;
+      await recovering;
       await sweeper.stop();
       await beforeExpiry.stop();
       options.parked?.quit();
