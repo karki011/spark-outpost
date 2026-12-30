@@ -17,6 +17,8 @@ import {
 import type { SparkRuleSet } from './resolve.ts';
 import {
   changedRulesText,
+  NEVER_ASK_LISTS,
+  neverAskText,
   NO_RULE_LISTS,
   parseRulesFile,
   RulesFileError,
@@ -36,6 +38,8 @@ export interface RuleProblem {
 
 export interface LoadedRules {
   rules: SparkRuleSet;
+  fileRules: SparkRuleSet;
+  neverAsk: boolean;
   problems: RuleProblem[];
   userFile: RulesFileRead;
   userFailedSafe: boolean;
@@ -96,19 +100,36 @@ interface Tier {
   lists: RuleLists;
   problems: string[];
   failedSafe: boolean;
+  neverAsk: boolean;
+}
+
+export function neverAskOffered(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.SPARK_DEPLOYMENT !== 'hosted';
 }
 
 function failSafe(problem: string): Tier {
   const lists = RECOMMENDED_RULES.user;
-  return { lists, problems: [`${problem}, so Spark uses its recommended rules`], failedSafe: true };
+  return {
+    lists,
+    problems: [`${problem}, so Spark uses its recommended rules`],
+    failedSafe: true,
+    neverAsk: false,
+  };
 }
 
 function tierFrom(read: RulesFileRead): Tier {
   if (read.kind === 'unreadable') return failSafe("The file can't be read");
-  if (read.kind === 'missing') return { lists: NO_RULE_LISTS, problems: [], failedSafe: false };
+  if (read.kind === 'missing') {
+    return { lists: NO_RULE_LISTS, problems: [], failedSafe: false, neverAsk: false };
+  }
   const parsed = parseRulesFile(read.text);
   if (parsed.malformed) return failSafe(parsed.problems[0] ?? 'The file is malformed');
-  return { lists: parsed.lists, problems: parsed.problems, failedSafe: false };
+  return {
+    lists: parsed.lists,
+    problems: parsed.problems,
+    failedSafe: false,
+    neverAsk: parsed.neverAsk,
+  };
 }
 
 export const OUTSIDE_CHANGE_PROBLEM =
@@ -143,8 +164,12 @@ export async function loadSparkRules(
   const managed = tierFrom(managedRead);
   const user = tierFrom(outside && accepted ? acceptedRead(accepted) : userRead);
   const userProblems = outside ? [OUTSIDE_CHANGE_PROBLEM, ...user.problems] : user.problems;
+  const fileRules = { managed: managed.lists, user: user.lists };
+  const neverAsk = user.neverAsk && neverAskOffered();
   return {
-    rules: { managed: managed.lists, user: user.lists },
+    rules: neverAsk ? { ...fileRules, user: NEVER_ASK_LISTS } : fileRules,
+    fileRules,
+    neverAsk,
     problems: [
       ...managed.problems.map((message) => ({ file: 'managed' as const, message })),
       ...userProblems.map((message) => ({ file: 'user' as const, message })),
@@ -222,9 +247,9 @@ function currentText(read: RulesFileRead, name: string): string | null {
   return read.kind === 'text' ? read.text : null;
 }
 
-export function changeSparkRules(
+function rewriteUserRules(
   files: SparkRulesFiles,
-  change: (loaded: LoadedRules) => RuleChange,
+  rewrite: (text: string | null, loaded: LoadedRules) => string,
   expectedHash?: string,
 ): Promise<LoadedRules> {
   return serialized(async () => {
@@ -232,11 +257,25 @@ export function changeSparkRules(
     const loaded = await loadSparkRules(files);
     if (loaded.outside) throw new RulesFileError(OUTSIDE_CHANGE_REFUSAL);
     checkedHash(loaded.userFile, expectedHash, USER_RULES_NAME);
-    const text = changedRulesText(currentText(loaded.userFile, USER_RULES_NAME), change(loaded));
+    const text = rewrite(currentText(loaded.userFile, USER_RULES_NAME), loaded);
     await writeAtomically(files.user, text);
     await recordAccepted(files, acceptedOf({ kind: 'text', text }));
     return loadSparkRules(files);
   });
+}
+
+export function changeSparkRules(
+  files: SparkRulesFiles,
+  change: (loaded: LoadedRules) => RuleChange,
+  expectedHash?: string,
+): Promise<LoadedRules> {
+  const rewrite = (text: string | null, loaded: LoadedRules) =>
+    changedRulesText(text, change(loaded));
+  return rewriteUserRules(files, rewrite, expectedHash);
+}
+
+export function changeNeverAsk(files: SparkRulesFiles, on: boolean): Promise<LoadedRules> {
+  return rewriteUserRules(files, (text) => neverAskText(text, on));
 }
 
 export type ManagedWrite = (file: string, text: string, previousHash: string) => Promise<void>;

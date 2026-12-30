@@ -21,7 +21,7 @@ Any chat in a camp starts them: [ask it to split](split-into-threads.md). A chat
 
 | Where                                             | What you see                                                                                                               |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Camps** side panel                              | No thread rows; a parent chat's row says when a thread needs you                                                           |
+| **Camps** side panel                              | No thread rows; a parent's row says when one needs you or works                                                            |
 | Camp line                                         | Its name, [leader](glossary.md#camp-leader), chat count and what chats and threads do, such as **1 needs you · 2 working** |
 | **N done**                                        | Finished chats in one row per camp; **Show** lists them, remembered per camp                                               |
 | Under the turn that started threads               | Their count and status; click to list them                                                                                 |
@@ -64,7 +64,7 @@ The parent chat's agent may settle its own **Ready for review** or **Done** thre
 | -------------------- | --------------------------------------------------------------- |
 | **Needs you**        | A card or question waits, or its last turn failed               |
 | **Working**          | A turn is running, about to start, or waiting for a usage limit |
-| **Held**             | Not started yet; see [when it starts](thread-reports.md)        |
+| **Held**             | Idle, not started; see [when it starts](thread-reports.md)      |
 | **Ready for review** | Finished with an open pull request or kept changes              |
 | **Done**             | Finished with nothing left to review, settled or archived       |
 

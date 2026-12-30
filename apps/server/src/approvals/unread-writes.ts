@@ -1,6 +1,6 @@
 import { writesSomething } from './git-control-writes.ts';
-import { withoutHereText } from './inline-code.ts';
-import { inputTargets, placedPaths, redirectTargets } from './write-targets.ts';
+import { withoutHereData } from './here-text.ts';
+import { inputTargets, nestedScripts, placedPaths, redirectTargets } from './write-targets.ts';
 
 const BREAKS = new Set([' ', '\t', '\n', ';', '&', '|', '<', '>', '(', ')']);
 const QUOTES = new Set(['"', "'", '`']);
@@ -42,13 +42,16 @@ function shellWords(script: string): string[] {
   return words;
 }
 
-export function unreadWriteTargets(command: string, cwd: string, home: string): string[] {
-  const script = withoutHereText(command);
+function unreadWords(script: string): string[] {
   if (!writesSomething(script, [...redirectTargets(script)])) return [];
   const read = inputTargets(script);
-  const words = shellWords(script)
+  return shellWords(script)
     .filter((word) => !read.has(word))
     .map((word) => word.replace(/["']/g, ''))
     .filter((word) => word !== '' && !NOT_A_PATH.test(word) && !DISCARDED.has(word));
-  return placedPaths(words, cwd, home);
+}
+
+export function unreadWriteTargets(command: string, cwd: string, home: string): string[] {
+  const texts = [command, ...nestedScripts(command)].map(withoutHereData);
+  return placedPaths(texts.flatMap(unreadWords), cwd, home);
 }

@@ -84,14 +84,26 @@ export function liveThreadCounts(statuses: readonly ThreadStatus[]): ThreadCount
 const ENDED_BADLY: ReadonlySet<RunStatus> = new Set(['failed', 'cancelled', 'outcome_unknown']);
 const IN_PROGRESS: ReadonlySet<RunStatus> = new Set(['queued', 'running']);
 
+function waitsOnUser(facts: ThreadFacts): boolean {
+  return facts.needsInput || facts.runStatus === 'awaiting_approval';
+}
+
+function turnInProgress(facts: ThreadFacts): boolean {
+  return facts.runStatus !== null && IN_PROGRESS.has(facts.runStatus);
+}
+
 function needsUser(facts: ThreadFacts): boolean {
-  if (facts.needsInput || facts.runStatus === 'awaiting_approval') return true;
+  if (waitsOnUser(facts)) return true;
   return facts.runStatus !== null && ENDED_BADLY.has(facts.runStatus);
 }
 
 function isWorking(facts: ThreadFacts): boolean {
-  if (facts.taskQueued || facts.checking === true) return true;
-  return facts.runStatus !== null && IN_PROGRESS.has(facts.runStatus);
+  return facts.taskQueued || facts.checking === true || turnInProgress(facts);
+}
+
+function statusBeforeStart(facts: ThreadFacts): ThreadStatus {
+  if (waitsOnUser(facts)) return 'needs_you';
+  return turnInProgress(facts) ? 'working' : 'held';
 }
 
 function hasWorkToReview(facts: ThreadFacts): boolean {
@@ -102,11 +114,24 @@ function hasWorkToReview(facts: ThreadFacts): boolean {
 
 export function threadStatus(facts: ThreadFacts): ThreadStatus {
   if (facts.settled === true) return 'done';
-  if (!facts.started) return 'held';
+  if (!facts.started) return statusBeforeStart(facts);
   if (needsUser(facts)) return 'needs_you';
   if (isWorking(facts)) return 'working';
   if (facts.archived) return 'done';
   if (facts.blocked) return 'needs_you';
   if (hasWorkToReview(facts)) return 'ready_for_review';
   return 'done';
+}
+
+export interface LiveThreads {
+  needsYou: number;
+  working: number;
+}
+
+export const NO_LIVE_THREADS: LiveThreads = { needsYou: 0, working: 0 };
+
+export function leadStatus(own: ThreadStatus, threads: LiveThreads): ThreadStatus {
+  if (own === 'needs_you' || threads.needsYou > 0) return 'needs_you';
+  if (own === 'working' || threads.working > 0) return 'working';
+  return own;
 }

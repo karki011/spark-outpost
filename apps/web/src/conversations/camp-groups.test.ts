@@ -184,8 +184,9 @@ describe('campView', () => {
     expect(listed(result)).toEqual(['lead']);
     expect(shown?.count).toBe(1);
     expect(rollUp(shown?.threads ?? [], [])).toContain('1 needs you');
-    expect(busyChats(shown?.rows ?? [], [], new Map([['lead', 1]]))).toMatchObject([
-      { chat: { id: 'lead' }, mark: 'needs', threadsNeedYou: 1 },
+    const live = new Map([['lead', { needsYou: 1, working: 0 }]]);
+    expect(busyChats(shown?.rows ?? [], [], live)).toMatchObject([
+      { chat: { id: 'lead' }, mark: 'needs', threads: { needsYou: 1 } },
     ]);
   });
 

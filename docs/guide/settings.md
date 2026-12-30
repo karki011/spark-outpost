@@ -123,6 +123,7 @@ Mac app: **Open links in**, signed-in sites, **Sign out of everything**, **Searc
 | ------------------------------------------- | ----------------- | --------------------------------------- |
 | Publishing, GitHub commands, Files, Sending | Recommended rules | [Rules](protected-paths.md#spark-rules) |
 | **Allowed gh commands**                     | None              | [Rules](protected-paths.md#spark-rules) |
+| [**Never ask**](never-ask.md)               | Off               |                                         |
 
 ## About
 

@@ -3,10 +3,12 @@ import {
   THREAD_STATUS_WORDS,
   campThreadStatus,
   type ConversationSummary,
+  type LiveThreads,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
 import type { StatusMarkKind } from '../ui/status-marks.tsx';
 import { finishedAt, rowLine, waitingAge } from './row-line.ts';
+import { asLead } from './thread-parents.ts';
 import { FINISHED_UNREAD, NOT_OPENED, rowState, type RowState, type RowTone } from './row-state.ts';
 
 export type RowMark = StatusMarkKind;
@@ -77,19 +79,19 @@ export function rollUp(chats: readonly ConversationSummary[], openIds: readonly 
 export interface BusyChat {
   chat: ConversationSummary;
   mark: 'needs' | 'working';
-  threadsNeedYou?: number;
+  threads?: LiveThreads;
 }
 
 export function busyChats(
   chats: readonly ConversationSummary[],
   openIds: readonly string[],
-  waitingThreads: ReadonlyMap<string, number> = new Map(),
+  liveThreads: ReadonlyMap<string, LiveThreads> = new Map(),
 ): BusyChat[] {
   return chats.flatMap((chat) => {
-    const threadsNeedYou = waitingThreads.get(chat.id) ?? 0;
-    if (threadsNeedYou > 0) return [{ chat, mark: 'needs', threadsNeedYou }];
-    const mark = markOf(chat, openIds.includes(chat.id));
-    return mark === 'needs' || mark === 'working' ? [{ chat, mark }] : [];
+    const threads = liveThreads.get(chat.id);
+    const mark = markOf(asLead(chat, threads), openIds.includes(chat.id));
+    if (mark !== 'needs' && mark !== 'working') return [];
+    return [threads ? { chat, mark, threads } : { chat, mark }];
   });
 }
 

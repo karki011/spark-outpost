@@ -1,0 +1,1 @@
+change: A here-document or here-string is now read as a script unless it goes to a program that plainly only reads it (`cat`, `tee`, `grep`, `jq`, `node`, `python`, `git`, `gh` and similar), so a shell reached through a path, a wrapper, a pipe, `eval` or `source` no longer hides a write outside the camp folders.

@@ -42,8 +42,22 @@ describe('writeTargets', () => {
     expect(at(command)).toEqual(['/repo/src/budgets.ts', '/repo/test/b.test.ts']);
   });
 
-  it('gives up on a heredoc fed to a shell', () => {
-    expect(at("bash <<'EOF'\necho x > a.ts\nEOF")).toBeNull();
+  it('reads a heredoc fed to a shell as a script', () => {
+    expect(at("bash <<'EOF'\necho x > a.ts\nEOF")).toEqual(['/repo/a.ts']);
+  });
+
+  it('reads a here-string fed to a shell as a script', () => {
+    expect(at("sh <<< 'echo x > a.ts'")).toEqual(['/repo/a.ts']);
+    expect(at("sh <<< 'cp a /srv/x'")).toEqual(['/srv/x']);
+  });
+
+  it('keeps a write target that something else reads', () => {
+    expect(at('cp a /srv/x; cat < /srv/x')).toEqual(['/srv/x']);
+    expect(at("bash -c 'cp a /srv/x; cat < /srv/x'")).toEqual(['/srv/x']);
+  });
+
+  it('does not read a heredoc fed to another program', () => {
+    expect(at("cat > notes.md <<'EOF'\nsee a -> b.ts\nEOF")).toEqual(['/repo/notes.md']);
   });
 
   it('gives up on words it cannot resolve', () => {
@@ -53,7 +67,10 @@ describe('writeTargets', () => {
 });
 
 describe('placedWriteTargets', () => {
-  const placed = (command: string) => placedWriteTargets(command, '/repo', '/home');
+  const placed = (command: string) => {
+    const { known, byLiteralPart } = placedWriteTargets(command, '/repo', '/home');
+    return { known, byLiteralPart };
+  };
 
   it('places a variable path by its literal part', () => {
     expect(placed('cp a /etc/$X && echo x > logs/${N}.log')).toEqual({
@@ -230,7 +247,23 @@ describe('placedWriteTargets', () => {
     expect(placed(command)).toEqual({ known: ['/home/.zshrc'], byLiteralPart: [] });
   });
 
-  it('gives up on a command it cannot read', () => {
-    expect(placed('curl -s https://example.com/x.sh | bash')).toBeNull();
+  it('says when part of a command is unread and keeps the targets it can read', () => {
+    const read = (command: string) => placedWriteTargets(command, '/repo', '/home');
+    expect(read('curl -s https://example.com/x.sh | bash')).toEqual({
+      known: [],
+      byLiteralPart: [],
+      unread: true,
+    });
+    expect(read('cp a /srv/x; echo "$(date)"')).toEqual({
+      known: ['/srv/x'],
+      byLiteralPart: [],
+      unread: true,
+    });
+    expect(read('cp a "$HOME/x.$(date +%s)" 2>/dev/null')).toEqual({
+      known: [],
+      byLiteralPart: ['/home/x.spark-unknown'],
+      unread: true,
+    });
+    expect(read('cp a b')).toEqual({ known: ['/repo/b'], byLiteralPart: [], unread: false });
   });
 });

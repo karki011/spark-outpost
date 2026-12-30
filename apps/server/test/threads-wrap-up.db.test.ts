@@ -140,6 +140,19 @@ describe('the wrap-up Spark sends a parent', () => {
     );
   });
 
+  it('still says Held, and why, of a thread answering a message before it started', async () => {
+    const page = await addThread(t, parent, 'Orders page', { stackedOn: api.id });
+    await endTask(t, api, 'cancelled', '');
+    await turnIn(t, page, 'running');
+
+    await pass();
+
+    const [wrapUp] = await wrapUps();
+    expect(wrapUp!.body).toContain(
+      '“Orders page”: Held (Held: “Orders API” did not finish. Start anyway starts it.) · stacked on “Orders API”',
+    );
+  });
+
   it('waits while a Held thread can still start by itself', async () => {
     await addThread(t, parent, 'Orders page', { startsAfter: [api.id] });
     await endTask(t, api);

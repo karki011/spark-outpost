@@ -26,6 +26,16 @@ These come from the agent's mode, a [protected path](protected-paths.md) or its 
 
 Spark adds no card around a build; the agent's [plan card](plan-card.md) is an approval card.
 
+In **Bypass permissions** and **Full access**, the **Run** card "Spark could not tell where this command writes, so it asks" is skipped when Spark finds no write target outside the camp folders and no [rule](protected-paths.md#spark-rules) names `WriteOutside`.
+
+A `WriteOutside` rule set to **allow** skips that card in every mode, **ask** keeps it and **deny** refuses the command.
+
+In a command Spark can't read whole, text shaped like a write outside (`> /etc/x`, or `cp`, `mv`, `rm` and similar before such a path) asks too, even inside quotes or a commit message.
+
+By default a write target outside the camp folders, a delete outside and a secret file still ask there.
+
+**Allow for this session** covers later outside writes; deletes and secret files still ask. A `WriteOutside` allow rule stops the outside asks, not secret files. [Never ask](never-ask.md) stops your own rules' cards, not your company's.
+
 ## Around the result
 
 Kept changes are a **Changes kept** record with **Revert**, not a card.

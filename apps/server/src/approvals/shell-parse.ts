@@ -104,6 +104,29 @@ function unescaped(text: string): string {
   return text.replace(/\\(.)/gs, '$1');
 }
 
+function unescapedInQuotes(text: string): string {
+  return text.replace(/\\([$`"\\\n])/g, (_escape, char: string) => (char === '\n' ? '' : char));
+}
+
+function betweenQuotes(node: Node, from: number, to: number): string {
+  return node.text.slice(from - node.startIndex, to - node.startIndex);
+}
+
+function joined(node: Node, between: (node: Node, from: number, to: number) => string): ShellWord {
+  const word: ShellWord = { text: '', dynamic: false, glob: false };
+  let at = node.startIndex + 1;
+  for (const child of node.namedChildren) {
+    if (!child) continue;
+    const part = wordOf(child);
+    word.text += between(node, at, child.startIndex) + part.text;
+    word.dynamic ||= part.dynamic;
+    word.glob ||= part.glob;
+    at = child.endIndex;
+  }
+  word.text += between(node, at, node.endIndex - 1);
+  return word;
+}
+
 function wordOf(node: Node): ShellWord {
   switch (node.type) {
     case 'word':
@@ -113,16 +136,11 @@ function wordOf(node: Node): ShellWord {
     case 'raw_string':
       return { text: node.text.slice(1, -1), dynamic: false, glob: false };
     case 'string':
-    case 'concatenation': {
-      const parts = node.namedChildren.flatMap((child) => (child ? [wordOf(child)] : []));
-      return {
-        text: parts.map((part) => part.text).join(''),
-        dynamic: parts.some((part) => part.dynamic),
-        glob: parts.some((part) => part.glob),
-      };
-    }
+      return joined(node, betweenQuotes);
+    case 'concatenation':
+      return joined(node, () => '');
     case 'string_content':
-      return { text: node.text, dynamic: false, glob: false };
+      return { text: unescapedInQuotes(node.text), dynamic: false, glob: false };
     default:
       if (isTempVariable(node.text)) return { text: tmpdir(), dynamic: false, glob: false };
       return {

@@ -261,3 +261,5 @@ export const revertRunResponseSchema = z.object({
   revertedAt: z.string(),
 });
 export type RevertRunResponse = z.infer<typeof revertRunResponseSchema>;
+
+export const UNPLACED_WRITE_REASON = 'Spark could not tell where this command writes, so it asks';

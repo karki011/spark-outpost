@@ -42,6 +42,8 @@ const ACP_SETTINGS: ChatSettings = {
   agentMode: 'default',
 };
 
+const NO_RULES = { rows: [], ghAllowed: [], unused: [], problems: [], malformed: false };
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -61,6 +63,7 @@ function server(agents = [GEMINI, OPENCODE_SIGNED_OUT]) {
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/custom-agents')) return json({ agents });
       if (url.includes('/capabilities')) return json(CLAUDE_CAPABILITIES);
+      if (url.endsWith('/spark-rules')) return json(NO_RULES);
       const change = JSON.parse(String(init?.body ?? '{}')) as Partial<ChatSettings>;
       changes.push(change);
       return json({ ...ACP_SETTINGS, ...change });

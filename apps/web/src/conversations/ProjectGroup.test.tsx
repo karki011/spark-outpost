@@ -109,10 +109,27 @@ describe('ProjectGroup busy chats', () => {
   });
 
   it('says how many threads of a listed chat need you', () => {
-    const waiting: BusyChat = { chat: chat('Orders'), mark: 'needs', threadsNeedYou: 2 };
+    const waiting: BusyChat = {
+      chat: chat('Orders'),
+      mark: 'needs',
+      threads: { needsYou: 2, working: 0 },
+    };
     render(<Group busyIds={[]} entries={[waiting]} />);
     expect(screen.getByRole('button', { name: 'Orders, 2 threads need you' })).toBeTruthy();
     expect(screen.getByTitle('Orders · 2 threads need you')).toBeTruthy();
+  });
+
+  it('says how many threads of a listed chat are working', () => {
+    const working: BusyChat = {
+      chat: chat('Orders'),
+      mark: 'working',
+      threads: { needsYou: 0, working: 2 },
+    };
+    render(<Group busyIds={[]} entries={[working]} />);
+    expect(
+      screen.getByRole('button', { name: 'Orders, Working · 2 threads working' }),
+    ).toBeTruthy();
+    expect(screen.getByTitle('Orders · Working · 2 threads working')).toBeTruthy();
   });
 
   it('shows the number hint on a busy row while the numbers are held', () => {

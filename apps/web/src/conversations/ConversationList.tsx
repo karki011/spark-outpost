@@ -55,7 +55,7 @@ import { useRowFocus } from './use-row-focus.ts';
 import { useSidebarDnd, type Point } from './use-sidebar-dnd.ts';
 import { useSidebarFolds, useSessionGrouping } from './use-sidebar-folds.ts';
 import { useSidebarShortcuts } from './use-sidebar-shortcuts.ts';
-import { currentRowIds, hiddenThreadIds, threadsNeedingYou } from './thread-parents.ts';
+import { currentRowIds, hiddenThreadIds, liveThreadsByParent } from './thread-parents.ts';
 import { leavingDeletedParents } from './thread-tree.ts';
 import { asCampThread } from './row-mark.ts';
 import { campDoneKey, campFamilyIds, campRows, campView } from './camp-groups.ts';
@@ -140,7 +140,7 @@ export const ConversationList = memo(function ConversationList({
   const searching = query !== '' || isFiltering(filter);
   const everyRow = searching || listing === 'history';
   const hiddenThreads = everyRow ? NO_THREADS : hiddenThreadIds(chats);
-  const waitingThreads = threadsNeedingYou(chats);
+  const liveThreads = liveThreadsByParent(chats);
   const currentIds = everyRow ? selectedIds : currentRowIds(chats, selectedIds);
   const hasCloudChats = useHasCloudChats(false);
   const hasCloudMatches = useHasCloudChats(listing !== 'active', searching ? search : '');
@@ -168,7 +168,7 @@ export const ConversationList = memo(function ConversationList({
   const focusedChat = useFocusedChat(listRef);
   const keptOpen = [
     ...currentRowIds(chats, openIds),
-    ...waitingThreads.keys(),
+    ...liveThreads.keys(),
     ...(focusedChat ? [focusedChat] : []),
   ];
   const { groups: grouped, camps } = campView(activeGroups(remaining, projectList), {
@@ -260,7 +260,7 @@ export const ConversationList = memo(function ConversationList({
       chat={chat.projectIds.length && !chat.archivedAt ? asCampThread(chat, index) : chat}
       selected={currentIds.includes(chat.id)}
       viewed={selectedIds.includes(chat.id)}
-      threadsNeedYou={waitingThreads.get(chat.id) ?? 0}
+      liveThreads={liveThreads.get(chat.id)}
       renaming={chat.id === renamingId}
       sortable={sortable}
       settling={dnd.busy}
@@ -415,7 +415,7 @@ export const ConversationList = memo(function ConversationList({
                       camps={camps}
                       leaders={leaders.byCamp}
                       openIds={keptOpen}
-                      waitingThreads={waitingThreads}
+                      liveThreads={liveThreads}
                       onToggleDone={(projectId) => folds.toggle(campDoneKey(projectId))}
                       onOpenChat={onSelect}
                       renderRows={renderRows}

@@ -10,8 +10,20 @@ const LITERAL_PATH_READ = /Path\(\s*(['"])[^'"$`{}*?]*\1\s*\)\.read_(?:text|byte
 const LISTING =
   /\b(?:listdir|readdirSync|readdir|scandir|os\.walk|glob|iglob|iterdir|rglob|opendir|Dir\.glob|Dir\.entries)\b|\bDir\[/;
 const COMPUTED_GETLINE = /\bgetline\b[^<;}\n]*<\s*[^"'\s]/;
-const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?:\n|$)/g;
-const HERESTRING = /<<<\s*(?:'([^']*)'|"((?:[^"\\]|\\.)*)"|([^\s;&|<>()]+))/g;
+export const HEREDOC =
+  /<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?:\n|$)/g;
+export const HERESTRING =
+  /<<<\s*(?:'\\''(?<escaped>[^']*)'\\''|'(?<single>[^']*)'|"(?<double>(?:[^"\\]|\\[\s\S])*)"|(?<bare>[^\s;&|<>()]+))/g;
+
+export function hereStringText(match: RegExpMatchArray): string {
+  const { escaped, single, double, bare } = match.groups!;
+  return (
+    escaped ??
+    single ??
+    double?.replace(/\\([$`"\\\n])/g, (_escape, char: string) => (char === '\n' ? '' : char)) ??
+    bare!
+  );
+}
 const WRITE_MODE = `(['"])(?:[rbtU]*[wax+][rwabxt+U]*|\\s*(?:\\+?>|\\+<|\\|)[^'"]*)\\1`;
 const WRITE_MODE_OPEN = new RegExp(
   `\\b(?:f?open(?:Sync)?|os\\.open)\\s*\\([^)]*?,\\s*(?:mode\\s*=\\s*)?${WRITE_MODE}`,
@@ -133,7 +145,5 @@ export function withoutDataHeredocs(command: string): string {
 }
 
 export function herestrings(command: string): string[] {
-  return [...command.matchAll(HERESTRING)].map(
-    (match) => match[1] ?? match[2]?.replace(/\\(.)/g, '$1') ?? match[3]!,
-  );
+  return [...command.matchAll(HERESTRING)].map(hereStringText);
 }

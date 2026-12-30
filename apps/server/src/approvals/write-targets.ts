@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { commandTree, SHELLS } from './command-tree.ts';
+import { argumentWords, commandTree } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
-import { withoutHereText } from './inline-code.ts';
+import { withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
 const UNKNOWN_WORD = /\$|`/;
@@ -10,20 +10,16 @@ const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
 const UNKNOWN_SEGMENT = 'spark-unknown';
 const ABOVE_UNKNOWN = `/${UNKNOWN_SEGMENT}-parent`;
 const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
-const REDIRECT_OPERATOR = /(?:^|[^<>&\d])\d?>>?(?!&)/g;
+const REDIRECT_OPERATOR = /(?:^|[^<>&\d])[&\d]?>>?\|?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
-const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()]+))/;
-const INPUT = /<\s*([^\s;&|<>()]+)/g;
+const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()`]+))/;
+const QUOTED_OR_ESCAPED = /\\[\s\S]|'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
 const DISCARDED = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 const WRITERS = new Set(['touch', 'tee', 'rm', 'rmdir', 'unlink', 'mv', 'cp', 'truncate']);
 const IN_PLACE = /^-(?:i|I)|^--in-place/;
 
 function unquoted(script: string): string {
-  return script.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (quoted) => ' '.repeat(quoted.length));
-}
-
-function inputWords(script: string): Set<string> {
-  return new Set([...unquoted(script).matchAll(INPUT)].map((match) => match[1]!));
+  return script.replace(QUOTED_OR_ESCAPED, (quoted) => ' '.repeat(quoted.length));
 }
 
 function operands(args: readonly string[]): string[] {
@@ -223,14 +219,20 @@ function programWords(program: readonly string[]): string[] {
   return [];
 }
 
+function readCommands(command: string): { commands: string[][]; unread: boolean } {
+  const tree = commandTree(command);
+  return {
+    commands: tree.commands.map((program) => argumentWords(tree, program)),
+    unread: tree.opaque,
+  };
+}
+
+export function nestedScripts(command: string): string[] {
+  return [...new Set(commandTree(command).scripts)];
+}
+
 function scripts(command: string): string[] {
-  const nested = commandTree(command).commands.flatMap((program) => {
-    if (!SHELLS.has(programName(program))) return [];
-    const flag = program.findIndex((token, index) => index > 0 && /^-[a-z]*c[a-z]*$/.test(token));
-    const script = flag > 0 ? program[flag + 1] : undefined;
-    return script ? [script] : [];
-  });
-  return [command, ...nested];
+  return [command, ...nestedScripts(command)].map(withoutHereData);
 }
 
 function operatorWords(script: string, operator: RegExp): string[] {
@@ -258,16 +260,32 @@ export function inputTargets(command: string): Set<string> {
   return operatorTargets(command, INPUT_OPERATOR);
 }
 
+interface ReadWords {
+  words: string[];
+  unread: boolean;
+}
+
+function readWords(written: string): ReadWords {
+  const command = withoutHereData(written);
+  const { commands, unread } = readCommands(command);
+  const words = [...scripts(command).flatMap(redirectWords), ...commands.flatMap(programWords)];
+  return { words: words.map(withTempVariable), unread };
+}
+
 function writeWords(written: string): string[] | null {
-  const command = withoutHereText(written);
-  const tree = commandTree(command);
-  if (tree.opaque) return null;
-  const all = scripts(command);
-  const inputs = new Set(all.flatMap((script) => [...inputWords(script)]));
-  return [
-    ...all.flatMap(redirectWords),
-    ...tree.commands.flatMap(programWords).filter((word) => !inputs.has(word)),
-  ].map(withTempVariable);
+  const read = readWords(written);
+  return read.unread ? null : read.words;
+}
+
+export function movedAway(written: string, cwd: string, home: string): string[] {
+  const moved = readCommands(withoutHereData(written)).commands.flatMap((program) => {
+    if (programName(program) !== 'mv') return [];
+    const args = program.slice(1);
+    const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
+    return target ? operands(target.rest) : operands(args).slice(0, -1);
+  });
+  const placed = moved.map(homeWord).filter((word) => !UNKNOWN_WORD.test(word));
+  return resolvedAll(placed, cwd, home);
 }
 
 function resolvedAll(words: readonly string[], cwd: string, home: string): string[] {
@@ -280,24 +298,28 @@ export function writeTargets(written: string, cwd: string, home: string): string
   return resolvedAll(words, cwd, home);
 }
 
-interface PlacedWrites {
+interface PlacedWords {
   known: string[];
   byLiteralPart: string[];
 }
 
-export function placedWriteTargets(
-  written: string,
-  cwd: string,
-  home: string,
-): PlacedWrites | null {
-  const words = writeWords(written)?.map(homeWord);
-  if (words === undefined) return null;
+interface PlacedWrites extends PlacedWords {
+  unread: boolean;
+}
+
+export function placedWords(written: readonly string[], cwd: string, home: string): PlacedWords {
+  const words = written.map(withTempVariable).map(homeWord);
   const known = words.filter((word) => !UNKNOWN_WORD.test(word));
   const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
   return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
 }
 
-function homeWord(word: string): string {
+export function placedWriteTargets(written: string, cwd: string, home: string): PlacedWrites {
+  const read = readWords(written);
+  return { ...placedWords(read.words, cwd, home), unread: read.unread };
+}
+
+export function homeWord(word: string): string {
   return word.replace(HOME_START, '~');
 }
 

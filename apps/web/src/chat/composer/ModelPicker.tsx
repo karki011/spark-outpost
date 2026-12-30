@@ -48,6 +48,7 @@ import {
 import { useChatSettingsUpdate, type PickerRequest } from './use-picker-command.ts';
 import { permissionState } from './mode-summary.ts';
 import { pickedModelName, unlistedPinName } from './shown-model.ts';
+import { NeverAskMark } from './NeverAskMark.tsx';
 import { PermissionChip } from './PermissionChip.tsx';
 import './model-picker.css';
 import { FreezeWhileHidden } from '../../ui/FreezeWhileHidden.tsx';
@@ -279,6 +280,7 @@ export function ModelPicker({
                 onClick={openPermissions}
               />
             )}
+            <NeverAskMark />
             {custom && <NotReviewedTag />}
           </>,
           chipSlot,
