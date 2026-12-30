@@ -302,9 +302,9 @@ export const queryKeys = {
 
 export const CAPABILITIES_STALE_MS = 60 * 60 * 1000;
 
-export function capabilitiesQuery(provider: ProviderId) {
+export function capabilitiesQuery(provider: ProviderId, from: Api = api) {
   return {
     queryKey: queryKeys.capabilities(provider),
-    queryFn: () => api.getCapabilities(provider),
+    queryFn: () => from.getCapabilities(provider),
   };
 }
