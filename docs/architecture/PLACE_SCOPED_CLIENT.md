@@ -18,15 +18,18 @@ A **place** is this computer, another paired computer or a hosted Spark (`apps/w
 
 `pnpm check:source` counts the forms that assume this computer, per file, against `scripts/place-forms-baseline.json`, and fails when a count rises. After converting, run `pnpm check:source --lower-places`.
 
-| Old form                                                       | New form                                                                                                            |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `import { api } from '…/api/client.ts'` in a component or hook | `const api = useApi()`                                                                                              |
-| The same in a function that is given a `QueryClient`           | `apiOf(client)`                                                                                                     |
-| A feature module built on the shared `request`                 | A function of the connection, read with `usePlaceApi(createThing)` or `placeApi(connectionOf(client), createThing)` |
-| A `/api…` path written out, `fetch` of one                     | `connection.request`, `connection.send`                                                                             |
-| `new EventSource(…)`, `new WebSocket(…)`                       | `connection.openStream(…)`                                                                                          |
-| `useRemoteClient()`                                            | `usePaneRemote()`                                                                                                   |
-| `new QueryClient(…)` outside tests                             | `createPlaceQueries(connection, …)`                                                                                 |
+| Old form                                                                        | New form                                                                                                                                |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `import { api } from '…/api/client.ts'` in a component or hook                  | `const api = useApi()`                                                                                                                  |
+| The same in a function that is given a `QueryClient`                            | `apiOf(client)`                                                                                                                         |
+| A feature module built on the shared `request` (`export const taskApi = { … }`) | A function of the connection (`createTaskApi`), read with `usePlaceApi(createTaskApi)` or `apiFor(connectionOf(client), createTaskApi)` |
+| An import of such an object (`taskApi`, any lower-case name ending in `Api`)    | The hook or the function above                                                                                                          |
+| A `/api…` path written out, `fetch` of one                                      | `connection.request`, `connection.send`                                                                                                 |
+| `new EventSource(…)`, `new WebSocket(…)`                                        | `connection.openStream(…)`                                                                                                              |
+| `useRemoteClient()`                                                             | `usePaneRemote()`                                                                                                                       |
+| `new QueryClient(…)` outside tests                                              | `createPlaceQueries(connection, …)`                                                                                                     |
+
+While other folders still import a feature module's object, the module keeps it as `apiFor(LOCAL_CONNECTION, createTaskApi)`, the way `api` is kept in `apps/web/src/api/client.ts`. That import of `LOCAL_CONNECTION` is counted until the object is deleted.
 
 A module that keeps state per server, such as an ETag store, keeps it inside the function of the connection, as `conversationDetails` in `apps/web/src/api/client.ts` does.
 

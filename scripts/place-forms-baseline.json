@@ -1,25 +1,118 @@
 {
+  "apps/web/src/analytics/Analytics.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/analytics/MemoryImpactSection.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/analytics/SuggestionsSection.tsx": {
+    "local-api": 2,
     "page-remote": 1
   },
   "apps/web/src/analytics/analytics-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/api/about-me.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/agent-config.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/agent-connectors.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/agent-installs.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/agent-terminals.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/approvals.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/assistant-identity.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/assistant.ts": {
+    "local-api": 1
+  },
   "apps/web/src/api/attachments.ts": {
     "same-origin-path": 2
   },
+  "apps/web/src/api/background-tasks.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/browser-history.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/camp-memory.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/chat-ports.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/chat-share.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/client.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/custom-agents.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/mcp.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/memory-history.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/memory-learning.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/memory-suggested.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/memory-suggestions.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/model-cards.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/outcomes.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/phrases.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/polish.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/preview.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/projects.ts": {
+    "local-api": 1
+  },
   "apps/web/src/api/setup.ts": {
+    "local-api": 1,
     "same-origin-path": 1
   },
+  "apps/web/src/api/sign-ins.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/spark-rules.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/user-plugins.ts": {
+    "local-api": 1
+  },
   "apps/web/src/app/App.tsx": {
-    "local-api": 1,
+    "local-api": 2,
     "page-remote": 1
   },
   "apps/web/src/app/CommandPalette.tsx": {
-    "local-api": 1,
+    "local-api": 2,
     "page-remote": 1
   },
   "apps/web/src/app/Navigation.tsx": {
@@ -38,40 +131,114 @@
     "page-remote": 1
   },
   "apps/web/src/app/navigation/RailProfile.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/app/pause/spark-pause-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/ask/use-ask.ts": {
+  "apps/web/src/app/pause/use-spark-pause.ts": {
     "local-api": 1
   },
+  "apps/web/src/ask/use-ask.ts": {
+    "local-api": 3
+  },
   "apps/web/src/attention/attention-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/attention/use-attention.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/audit/AuditDialog.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/audit/AuditExport.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/audit/AuditLogs.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/audit/ChainBadge.tsx": {
     "local-api": 1
   },
   "apps/web/src/audit/audit-api.ts": {
     "local-api": 1,
     "same-origin-path": 1
   },
+  "apps/web/src/browser-view/AskTabsDock.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/browser-view/CommandBar.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/browser-view/TabChatDock.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/browser-view/ask-tabs.ts": {
     "local-api": 1
   },
   "apps/web/src/browser-view/page-chat.ts": {
     "local-api": 1
   },
+  "apps/web/src/browser/AddressSuggestions.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/browser/BrowserCheckMeta.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/browser/HandoffBanner.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/browser/browser-store.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/browser/use-browser-input.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/browser/use-chat-preview.ts": {
+    "local-api": 1
+  },
   "apps/web/src/calendar/CalendarBriefBlock.tsx": {
     "page-remote": 1
+  },
+  "apps/web/src/calendar/EventPanel.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/calendar/EventReply.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/calendar/NewEventDialog.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/calendar/RefreshCalendar.tsx": {
+    "local-api": 1
   },
   "apps/web/src/calendar/calendar-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/calendar/join-at-start.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/calendar/join-meeting.ts": {
+    "local-api": 1
+  },
   "apps/web/src/calendar/use-calendar.ts": {
+    "local-api": 1,
     "page-remote": 2
+  },
+  "apps/web/src/calendar/use-cloud-calendar.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/calendar/use-island-calendar.ts": {
+    "local-api": 1
   },
   "apps/web/src/calendar/use-upcoming.ts": {
     "page-remote": 1
   },
   "apps/web/src/chat/BackgroundWork.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/ChatContent.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/ChatContexts.tsx": {
@@ -89,6 +256,9 @@
   "apps/web/src/chat/RetryTurn.tsx": {
     "local-api": 1
   },
+  "apps/web/src/chat/SoloTurn.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/StepThought.tsx": {
     "local-api": 1
   },
@@ -100,22 +270,51 @@
     "page-remote": 1
   },
   "apps/web/src/chat/about-me/AboutMeNote.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/chat/approvals/CrewReviewCard.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/approvals/OpenAddressCard.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/approvals/RestoreDiscard.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/chat/approvals/RetryAction.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/approvals/RevertChanged.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/approvals/RevertRun.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/approvals/SignInFacts.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/approvals/SparkActionCard.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/approvals/SparkRuleCard.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/approvals/TimedOutNote.tsx": {
     "local-api": 1
   },
+  "apps/web/src/chat/approvals/use-approval-answer.ts": {
+    "local-api": 1
+  },
   "apps/web/src/chat/approvals/use-card-place.ts": {
+    "local-api": 1,
     "page-remote": 1
+  },
+  "apps/web/src/chat/approvals/use-decide-flags.ts": {
+    "local-api": 1
   },
   "apps/web/src/chat/artifacts/ArtifactPane.tsx": {
     "local-api": 1,
@@ -135,6 +334,9 @@
   "apps/web/src/chat/attachments/AttachmentChips.tsx": {
     "local-api": 1
   },
+  "apps/web/src/chat/attachments/use-attachments.ts": {
+    "local-api": 2
+  },
   "apps/web/src/chat/automated/AutomatedTurn.tsx": {
     "local-api": 1
   },
@@ -142,28 +344,56 @@
     "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/chat/background/BackgroundTaskRow.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/camp-move/CampMoveOffer.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/camp-move/HeaderCampMove.tsx": {
     "local-api": 1
   },
+  "apps/web/src/chat/changes/FilesChanged.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/checkpoints/CheckpointCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/checkpoints/use-auto-continue.ts": {
+    "local-api": 1
+  },
   "apps/web/src/chat/commands/command-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/compaction/CostHandoffLine.tsx": {
+  "apps/web/src/chat/commands/use-agent-terminals.ts": {
     "local-api": 1
   },
+  "apps/web/src/chat/compaction/CostHandoffLine.tsx": {
+    "local-api": 2
+  },
   "apps/web/src/chat/composer/ChatPicker.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/composer/ContextRing.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/composer/ModelSwitchNote.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/composer/polish/PolishButton.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/chat/composer/polish/use-polish.ts": {
+    "local-api": 1
+  },
   "apps/web/src/chat/composer/suggest/use-suggestion.ts": {
+    "local-api": 2,
     "page-remote": 1
   },
   "apps/web/src/chat/composer/use-agent-commands.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/composer/use-chat-mcp.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/composer/use-composer-busy.ts": {
@@ -173,6 +403,7 @@
     "local-api": 1
   },
   "apps/web/src/chat/composer/use-plugin-commands.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/files/ChatFiles.tsx": {
@@ -180,28 +411,44 @@
     "page-remote": 1
   },
   "apps/web/src/chat/interruption/InterruptedCard.tsx": {
-    "local-api": 1
+    "local-api": 2
   },
   "apps/web/src/chat/now-band/use-band-stops.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/chat/outcomes/TurnFeedback.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/outline/OutlineTicks.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/plans/use-plan-reply.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/project/AdoptPullList.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/project/AgentSetup.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/chat/project/AllowlistEditor.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/project/ChatBranch.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/project/ContextBar.tsx": {
     "page-remote": 1
   },
   "apps/web/src/chat/project/FolderDialog.tsx": {
+    "local-api": 1,
     "page-remote": 1
+  },
+  "apps/web/src/chat/project/NewFolderField.tsx": {
+    "local-api": 1
   },
   "apps/web/src/chat/project/adopt-api.ts": {
     "local-api": 1
@@ -209,16 +456,35 @@
   "apps/web/src/chat/project/chat-cache.ts": {
     "local-api": 1
   },
+  "apps/web/src/chat/project/clone/ClonePanel.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/project/clone/clone-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/project/use-chat-repos.ts": {
+  "apps/web/src/chat/project/clone/use-clone-jobs.ts": {
     "local-api": 1
+  },
+  "apps/web/src/chat/project/file-sheet/FileSheet.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/project/use-agent-config.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/project/use-chat-repos.ts": {
+    "local-api": 2
   },
   "apps/web/src/chat/project/use-chat-workspace.ts": {
     "local-api": 1
   },
+  "apps/web/src/chat/project/use-file-search.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/pull-request/OpenedPullRequests.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/pull-request/PrCheckIn.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/pull-request/PullOpenedLines.tsx": {
@@ -236,31 +502,54 @@
   "apps/web/src/chat/pull-request/pr-follow-up-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/pull-request/use-watch-context.ts": {
+  "apps/web/src/chat/pull-request/use-pull-refresh.ts": {
     "local-api": 1
+  },
+  "apps/web/src/chat/pull-request/use-pull-request-refresh.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/pull-request/use-watch-context.ts": {
+    "local-api": 2
   },
   "apps/web/src/chat/queue/queue-api.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/queue/use-chat-queue.ts": {
-    "local-api": 1
+    "local-api": 2
   },
   "apps/web/src/chat/quotes/QuoteMarks.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/rail/ChatRail.tsx": {
+    "local-api": 1,
     "page-remote": 1
+  },
+  "apps/web/src/chat/rows/use-turn-changes.ts": {
+    "local-api": 1
   },
   "apps/web/src/chat/send/use-chat-send.ts": {
     "local-api": 1
   },
+  "apps/web/src/chat/steer/use-steer-actions.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/subagents/AgentConversation.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/chat/subagents/StopAgent.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/chat/threads/use-reply-threads.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/tickets/chat-tickets-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/tickets/use-chat-tickets.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/chat/today/TodaySoFar.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/tools/ProjectTools.tsx": {
@@ -278,28 +567,71 @@
   "apps/web/src/chat/use-stop.ts": {
     "local-api": 1
   },
+  "apps/web/src/cloud-chats/CloudChatMenu.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/cloud-chats/CloudChatRows.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/cloud-chats/CloudChatView.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/RunsOnChip.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/cloud-chats/cloud-chats-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/use-cloud-chat.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/use-cloud-send.ts": {
     "local-api": 1
   },
   "apps/web/src/cloudflare/CloudflareCard.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/cloudflare/CloudflareReachSetup.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/cloudflare/CloudflareSetup.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/cloudflare/CloudflareTunnelLine.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/cloudflare/cloudflare-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/cloudflare/use-cloudflare-reach.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/cloudflare/use-cloudflare.ts": {
     "local-api": 1
   },
   "apps/web/src/conversations/rename-chat.ts": {
     "local-api": 1
   },
   "apps/web/src/conversations/use-chat-actions.ts": {
-    "local-api": 1
+    "local-api": 2
   },
   "apps/web/src/conversations/use-chat-search.ts": {
     "local-api": 1
   },
+  "apps/web/src/conversations/use-copy-chat-link.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/conversations/use-mark-seen.ts": {
+    "local-api": 1
+  },
   "apps/web/src/conversations/use-move-chat.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/conversations/use-project-actions.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/AgentFields.tsx": {
     "local-api": 1
   },
   "apps/web/src/crew-flows/RunInChats.tsx": {
@@ -308,11 +640,26 @@
   "apps/web/src/crew-flows/RunLog.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/crew-flows/TestRun.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/TestRunView.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/crew-flows/TrySpark.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/crew-flows/WhenStarts.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/WorkflowEditor.tsx": {
     "local-api": 1
   },
   "apps/web/src/crew-flows/harness/main.tsx": {
     "unplaced-cache": 1
+  },
+  "apps/web/src/crew-flows/run-in-chats.ts": {
+    "local-api": 1
   },
   "apps/web/src/crew-flows/runs-api.ts": {
     "local-api": 1
@@ -326,7 +673,25 @@
   "apps/web/src/crew-flows/triggers-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/crew-flows/use-activity.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/crew-flows/use-mention-workflows.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/use-other-workflows.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/use-schedule.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/use-triggers.ts": {
+    "local-api": 1
+  },
   "apps/web/src/crew-flows/use-workflow-runs.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/crew-flows/use-workflows.ts": {
     "local-api": 1
   },
   "apps/web/src/crew-flows/workflows-api.ts": {
@@ -338,31 +703,91 @@
   "apps/web/src/desktop/use-attention-report.ts": {
     "local-api": 1
   },
+  "apps/web/src/diff/DiffChip.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/diff/diff-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/diff/drawer/DiffDrawer.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/diff/drawer/DiffPane.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/diff/drawer/RevertFile.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/diff/drawer/use-file-pages.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/help/HeartbeatSetting.tsx": {
     "local-api": 1
   },
   "apps/web/src/help/HelpSection.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/home/BriefSection.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/home/Home.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/home/HomeComposer.tsx": {
+  "apps/web/src/home/HomeChecks.tsx": {
     "local-api": 1
+  },
+  "apps/web/src/home/HomeComposer.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/home/ProviderNotice.tsx": {
+    "local-api": 2
   },
   "apps/web/src/home/home-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/home/use-answer-card.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/home/use-brief.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/home/use-home-handoff.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/home/use-meeting-lead.ts": {
+    "local-api": 1
+  },
   "apps/web/src/hosted-sparks/HostedSparkSection.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/hosted-sparks/hosted-sparks-api.ts": {
     "local-api": 1
   },
   "apps/web/src/hosted-sparks/use-hosted-sparks.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/hosted/AgentAccessPage.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/hosted/AgentTokenDialog.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/hosted/AppConnectPage.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted/HostedApp.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted/HostedRunBody.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted/NewRunPanel.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted/ProvidersPage.tsx": {
     "local-api": 1
   },
   "apps/web/src/hosted/agent-tokens-api.ts": {
@@ -378,14 +803,35 @@
   "apps/web/src/hosted/providers-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/island/AskCard.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/island/AskSpark.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/island/IslandApp.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/island/IslandHome.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/island/PilotControls.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/island/PilotVoiceApproval.tsx": {
     "local-api": 1
   },
   "apps/web/src/island/QuickChat.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/island/ScreenCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/island/SparkTiles.tsx": {
     "local-api": 1
   },
   "apps/web/src/island/ask-assistant.ts": {
-    "local-api": 1
+    "local-api": 3
   },
   "apps/web/src/island/island-api.ts": {
     "local-api": 1
@@ -393,25 +839,55 @@
   "apps/web/src/island/island-requests.ts": {
     "local-api": 1
   },
+  "apps/web/src/island/use-decide.ts": {
+    "local-api": 1
+  },
   "apps/web/src/island/use-island-data.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/main.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/map/MapPage.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/map/RepoPicker.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/map/focus/FocusView.tsx": {
     "local-api": 1
   },
   "apps/web/src/map/map-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/map/use-area-review.ts": {
+    "local-api": 1
+  },
   "apps/web/src/map/use-chat-changes.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/map/use-locate.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/map/use-map-data.ts": {
     "local-api": 1
   },
   "apps/web/src/map/use-running-chats.ts": {
-    "local-api": 1
+    "local-api": 2
   },
   "apps/web/src/meetings/MeetingAsk.tsx": {
-    "local-api": 1
+    "local-api": 2
+  },
+  "apps/web/src/meetings/MeetingModelSetting.tsx": {
+    "local-api": 2
   },
   "apps/web/src/meetings/PrepButton.tsx": {
     "local-api": 1
   },
   "apps/web/src/meetings/assistant/SavedAnswers.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/meetings/meeting-ask-attachment.ts": {
     "local-api": 1
   },
   "apps/web/src/meetings/meetings-api.ts": {
@@ -421,84 +897,273 @@
     "local-api": 1
   },
   "apps/web/src/meetings/use-meeting-chat-start.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/meetings/use-meeting-lines.ts": {
     "local-api": 1
   },
   "apps/web/src/meetings/use-meeting-live.ts": {
     "same-origin-path": 1,
     "own-stream": 1
   },
+  "apps/web/src/meetings/use-meetings.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/LearnedLine.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/memory/MemoryPage.tsx": {
     "page-remote": 1
   },
   "apps/web/src/memory/MemoryReceipt.tsx": {
+    "local-api": 1,
     "page-remote": 1
+  },
+  "apps/web/src/memory/about-me/AboutMe.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/about-me/use-about-me.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/camp/BriefingAdd.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/camp/CampBriefing.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/camp/LineEditor.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/camp/sign-ins/BriefingSignIns.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/camp/sign-ins/SignInForm.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/camp/use-camp-briefing.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/history/HistoryPreview.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/history/PreviewChooser.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/history/PreviewResult.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/history/use-memory-history.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/learning/MemoryLearning.tsx": {
+    "local-api": 1
   },
   "apps/web/src/memory/memory-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/memory/suggested/use-suggested.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/suggestions/MemorySuggestions.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/suggestions/SuggestionCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/memory/suggestions/use-memory-suggestions.ts": {
+    "local-api": 1
+  },
   "apps/web/src/memory/use-memory-command.ts": {
-    "local-api": 1,
+    "local-api": 3,
     "page-remote": 1
+  },
+  "apps/web/src/memory/use-memory-learning.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/models/AddModelDialog.tsx": {
+    "local-api": 1
   },
   "apps/web/src/models/CheckModels.tsx": {
     "local-api": 1
   },
   "apps/web/src/models/DelegationPanel.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/models/ModelList.tsx": {
     "page-remote": 1
   },
   "apps/web/src/models/ModelsSection.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/models/SwitchPicksButton.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/onboarding/GitCheck.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/onboarding/Onboarding.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/onboarding/done-tools.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/onboarding/git-status.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/CustomDomainForm.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/CustomDomainSetup.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/DeviceRow.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/MacPhonePage.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/phone/PairPhone.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/phone/PairingPrompt.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/phone/PasskeyOffer.tsx": {
+    "local-api": 2,
     "page-remote": 1
   },
+  "apps/web/src/phone/PhoneCardAnswering.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PhonePage.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PhonePasskey.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PhoneRail.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/phone/PhoneSwitches.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PushContact.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/phone/phone-api.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/phone/use-device-push.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/use-pane-remote.ts": {
     "local-api": 1
   },
   "apps/web/src/phone/use-presence.ts": {
     "local-api": 1
   },
+  "apps/web/src/phone/use-save-passkey.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/projects/NotGitDialog.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/projects/use-add-folder.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/projects/use-locate-folder.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/providers/ConnectSection.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/providers/DangerZone.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/DefaultsSection.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/providers/ProviderDefaults.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/providers/ProviderSetupView.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/agents/AgentTestSection.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/agents/FoundOnMac.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/agents/InstallConfirm.tsx": {
     "local-api": 1
   },
   "apps/web/src/providers/agents/start-agent-chat.ts": {
     "local-api": 1
   },
+  "apps/web/src/providers/agents/use-agent-actions.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/agents/use-agent-installs.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/agents/use-registry-agents.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/providers/test-message.ts": {
+    "local-api": 1
+  },
   "apps/web/src/providers/use-provider-connect.ts": {
     "local-api": 1
   },
+  "apps/web/src/remote-sparks/AddSparkDialog.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/remote-sparks/LocalSparkRow.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/remote-sparks/OtherSparks.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/remote-sparks/SparkRow.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/remote-sparks/SparkSwitcher.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/remote-sparks/remote-sparks-api.ts": {
     "local-api": 1
   },
   "apps/web/src/remote-sparks/use-computer-links.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/remote-sparks/use-spark-icon.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/reset/reset-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/reviews/AddStarterReviewer.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/reviews/PullDetails.tsx": {
     "local-api": 1
   },
   "apps/web/src/reviews/ReadyLine.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/reviews/ReviewSettingsPanel.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/reviews/StartChat.tsx": {
-    "local-api": 1,
+    "local-api": 2,
     "page-remote": 1
   },
   "apps/web/src/reviews/github-api.ts": {
@@ -514,12 +1179,15 @@
     "local-api": 1
   },
   "apps/web/src/reviews/review/use-pull-review.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/reviews/use-github-inbox.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/reviews/use-review-settings.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/sessions/SessionPalette.tsx": {
@@ -530,6 +1198,9 @@
   },
   "apps/web/src/sessions/use-session-line.ts": {
     "page-remote": 1
+  },
+  "apps/web/src/settings/BrowserHistorySetting.tsx": {
+    "local-api": 1
   },
   "apps/web/src/settings/BrowserSection.tsx": {
     "page-remote": 1
@@ -543,53 +1214,174 @@
   "apps/web/src/settings/FullDiskAccessPrompt.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/settings/PluginDetails.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/settings/PrivacyScreenSection.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/settings/ProjectCheckRecipe.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/ProjectPreview.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/settings/ProjectRow.tsx": {
     "page-remote": 1
+  },
+  "apps/web/src/settings/ProjectWorkPlace.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/ProjectsSection.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/ReposFoldersSetting.tsx": {
+    "local-api": 1
   },
   "apps/web/src/settings/ReviewBotsSetting.tsx": {
     "page-remote": 1
   },
   "apps/web/src/settings/RulesOutsideNotice.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/settings/SettingsPageBody.tsx": {
     "page-remote": 1
   },
   "apps/web/src/settings/SettingsPanes.tsx": {
+    "local-api": 1,
     "page-remote": 1
+  },
+  "apps/web/src/settings/VoiceSection.tsx": {
+    "local-api": 1
   },
   "apps/web/src/settings/assistant/AssistantIdentityRow.tsx": {
     "page-remote": 1
+  },
+  "apps/web/src/settings/assistant/AssistantReadOnly.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/assistant/AssistantSessionRow.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/assistant/SparkAssistantSection.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/assistant/use-identity-saves.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/full-disk-access-status.ts": {
+    "local-api": 1
   },
   "apps/web/src/settings/health/HealthSection.tsx": {
     "page-remote": 1
   },
   "apps/web/src/settings/health/use-health.ts": {
+    "local-api": 4
+  },
+  "apps/web/src/settings/mcp/McpSection.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/settings/mcp/McpServerCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/mcp/McpSignIn.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/mcp/use-mcp.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/spark-rules/GhAllowedList.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/spark-rules/RulesActions.tsx": {
     "local-api": 1
   },
   "apps/web/src/settings/spark-rules/SparkRulesSection.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/settings/spark-rules/use-spark-rules.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/use-profile-setting.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/use-user-plugins.ts": {
+    "local-api": 1
+  },
   "apps/web/src/setup-drafts/setup-drafts-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/setup-drafts/use-setup-drafts.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/ship/GitHubAppPanel.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/ship/GitHubCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/ship/GitHubRouteTest.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/ship/ShipControl.tsx": {
     "local-api": 1
   },
   "apps/web/src/ship/ship-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/slackcli/SlackcliCard.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/slackcli/slackcli-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/spark-run/SparkRunPage.tsx": {
     "local-api": 1
   },
   "apps/web/src/spark-run/spark-run-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/spark-run/use-spark-run.ts": {
+    "local-api": 1
+  },
   "apps/web/src/spark/AgentInstructionsSetting.tsx": {
+    "local-api": 1,
     "page-remote": 1
+  },
+  "apps/web/src/spark/DefaultLevelNotice.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/spark/use-display-name.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/spark/use-voice.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/BuilderDock.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/BuilderDrafts.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/SparkChecks.tsx": {
+    "local-api": 1
   },
   "apps/web/src/sparks-page/SparkFiles.tsx": {
     "page-remote": 1
+  },
+  "apps/web/src/sparks-page/SparkMemory.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/SparkMemoryRow.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/SparkRunsOn.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/SparkWho.tsx": {
+    "local-api": 1
   },
   "apps/web/src/sparks-page/SparksPage.tsx": {
     "page-remote": 1
@@ -600,20 +1392,46 @@
   "apps/web/src/sparks-page/crew-files-api.ts": {
     "local-api": 1
   },
+  "apps/web/src/sparks-page/ongoing-builder.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/use-crew-files.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/sparks-page/use-spark-check.ts": {
+    "local-api": 3
+  },
   "apps/web/src/sparks-page/use-spark-memory.ts": {
+    "local-api": 1,
     "page-remote": 1
   },
+  "apps/web/src/sparks-page/use-spark-save.ts": {
+    "local-api": 1
+  },
   "apps/web/src/tasks/ChangeFiles.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/tasks/ChangesPane.tsx": {
     "local-api": 1
   },
   "apps/web/src/tasks/LinksPane.tsx": {
+    "local-api": 1,
     "same-origin-path": 1,
     "page-remote": 2
   },
   "apps/web/src/tasks/OutsideChanges.tsx": {
     "local-api": 1
   },
+  "apps/web/src/tasks/PullLinkActions.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/tasks/SubagentCosts.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tasks/TaskDetails.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tasks/TodoHistory.tsx": {
     "local-api": 1
   },
   "apps/web/src/tasks/ToolUsage.tsx": {
@@ -626,19 +1444,38 @@
   "apps/web/src/tasks/use-threads.ts": {
     "local-api": 1
   },
+  "apps/web/src/teammates/StarterSuggestions.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/teammates/TalkToChip.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/teammates/TeammateFields.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/teammates/TeammateHost.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/teammates/TeammateInstructions.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/teammates/TeammateSheet.tsx": {
     "local-api": 1
   },
   "apps/web/src/teammates/teammates-api.ts": {
     "local-api": 1
   },
   "apps/web/src/teammates/use-default-spark.ts": {
-    "local-api": 1
+    "local-api": 2
   },
   "apps/web/src/teammates/use-mention-sparks.ts": {
     "local-api": 1
   },
+  "apps/web/src/teammates/use-teammates.ts": {
+    "local-api": 1
+  },
   "apps/web/src/terminal/NativeTerminalWorkspace.tsx": {
+    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/terminal/SessionTypeChip.tsx": {
@@ -647,11 +1484,27 @@
   "apps/web/src/terminal/SessionTypePicker.tsx": {
     "page-remote": 1
   },
+  "apps/web/src/terminal/TerminalComposer.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/terminal/TerminalScreen.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/terminal/dock/AgentTab.tsx": {
+    "local-api": 1
+  },
   "apps/web/src/terminal/dock/CommandTab.tsx": {
     "local-api": 1
   },
+  "apps/web/src/terminal/dock/shell-store.ts": {
+    "local-api": 2
+  },
   "apps/web/src/terminal/remote/RemoteTerminalView.tsx": {
+    "local-api": 2,
     "page-remote": 1
+  },
+  "apps/web/src/terminal/terminal-agents.ts": {
+    "local-api": 1
   },
   "apps/web/src/terminal/terminal-api.ts": {
     "local-api": 1,
@@ -661,7 +1514,7 @@
     "local-api": 1
   },
   "apps/web/src/terminal/use-terminal-start.ts": {
-    "local-api": 1
+    "local-api": 2
   },
   "apps/web/src/terminal/xterm-terminal.ts": {
     "own-stream": 1
@@ -669,19 +1522,91 @@
   "apps/web/src/threads/use-all-threads.ts": {
     "local-api": 1
   },
+  "apps/web/src/tickets/AtlassianCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/MoveMenu.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/ParentRow.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/ServiceNowCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/ServiceNowNotes.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/SnoozeControl.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/StartTicketDialog.tsx": {
+    "local-api": 2
+  },
+  "apps/web/src/tickets/TicketComment.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/TicketConnectForm.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/TicketDetail.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/TicketSourceCard.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/TicketSyncSettings.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/ticket-ancestors.ts": {
+    "local-api": 1
+  },
   "apps/web/src/tickets/tickets-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/use-assign.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/use-dismiss.ts": {
     "local-api": 1
   },
   "apps/web/src/tickets/use-live-tickets.ts": {
     "local-api": 1
   },
-  "apps/web/src/usage/UsageSection.tsx": {
+  "apps/web/src/tickets/use-notice-seen.ts": {
     "local-api": 1
+  },
+  "apps/web/src/tickets/use-ticket-inbox.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/use-ticket-search.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/tickets/use-ticket-trail.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/usage/UsageSection.tsx": {
+    "local-api": 2
   },
   "apps/web/src/usage/plan-usage.ts": {
     "local-api": 1
   },
+  "apps/web/src/voice/TerminalDictation.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/voice/speech-tickets.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/voice/use-pilot-session.ts": {
+    "local-api": 1
+  },
   "apps/web/src/voice/use-pilot.ts": {
+    "local-api": 2
+  },
+  "apps/web/src/voice/use-speech-lists.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/zoom/use-zoom.ts": {
     "local-api": 1
   },
   "apps/web/src/zoom/zoom-api.ts": {

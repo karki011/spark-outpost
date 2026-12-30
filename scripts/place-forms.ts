@@ -16,8 +16,8 @@ const WEB_SOURCE = /^apps\/web\/src\/.*\.tsx?$/;
 const EXEMPT =
   /^apps\/web\/src\/(places\/|test\/|phone\/use-remote-client\.ts$)|\.test\.|test-support|test-kit/;
 const PLAN = 'docs/architecture/PLACE_SCOPED_CLIENT.md';
-const CLIENT_IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'[^']*\/api\/client\.ts'/g;
-const SINGLETONS = new Set(['api', 'request']);
+const RELATIVE_IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'\.[^']*'/g;
+const LOCAL_BINDING = /^(?:api|request|LOCAL_CONNECTION|(?!use[A-Z]|create[A-Z])[a-z]\w*Api)$/;
 
 function lineOf(text: string, index: number): number {
   return text.slice(0, index).split('\n').length;
@@ -27,10 +27,12 @@ function matchLines(pattern: RegExp): (text: string) => number[] {
   return (text) => [...text.matchAll(pattern)].map((match) => lineOf(text, match.index));
 }
 
-function singletonImports(text: string): number[] {
-  return [...text.matchAll(CLIENT_IMPORT)]
+function localBindingImports(text: string): number[] {
+  return [...text.matchAll(RELATIVE_IMPORT)]
     .filter((match) =>
-      (match[1] ?? '').split(',').some((name) => SINGLETONS.has(name.trim().split(/\s+/)[0] ?? '')),
+      (match[1] ?? '')
+        .split(',')
+        .some((name) => LOCAL_BINDING.test(name.trim().split(/\s+/)[0] ?? '')),
     )
     .map((match) => lineOf(text, match.index));
 }
@@ -40,7 +42,7 @@ export const PLACE_FORMS: readonly PlaceForm[] = [
     id: 'local-api',
     message:
       'api or request imported from api/client.ts; use useApi(), apiOf(client) or the place connection',
-    lines: singletonImports,
+    lines: localBindingImports,
   },
   {
     id: 'same-origin-path',

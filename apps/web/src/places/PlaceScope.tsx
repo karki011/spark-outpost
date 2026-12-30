@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { QueryClientContext, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { LOCAL_CONNECTION } from './place-connection.ts';
-import { connectionOf, placeApi } from './place-queries.ts';
+import { connectionOf, apiFor } from './place-queries.ts';
 import type { Place, PlaceConnection } from './place.ts';
 
 const NO_OTHER_PLACES: readonly QueryClient[] = [];
@@ -18,7 +18,7 @@ export function usePlace(): Place {
 }
 
 export function usePlaceApi<T>(create: (connection: PlaceConnection) => T): T {
-  return placeApi(usePlaceConnection(), create);
+  return apiFor(usePlaceConnection(), create);
 }
 
 interface PlaceScopeProps {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { QueryClient } from '@tanstack/react-query';
 import { ApiError, LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { connectionOf, placeApi } from '../places/place-queries.ts';
+import { connectionOf, apiFor } from '../places/place-queries.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { PlaceConnection } from '../places/place.ts';
 import { createDraftDefaults } from './draft-defaults.ts';
@@ -246,10 +246,10 @@ function createApi(connection: PlaceConnection) {
 
 export type Api = ReturnType<typeof createApi>;
 
-export const api: Api = placeApi(LOCAL_CONNECTION, createApi);
+export const api: Api = apiFor(LOCAL_CONNECTION, createApi);
 
 export function apiOf(client: QueryClient): Api {
-  return placeApi(connectionOf(client), createApi);
+  return apiFor(connectionOf(client), createApi);
 }
 
 export function useApi(): Api {

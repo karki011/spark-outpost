@@ -390,6 +390,7 @@ export const RUN_ALL_PREFIXES = [
   'apps/web/src/app/',
   'apps/web/src/ui/',
   'apps/web/src/api/',
+  'apps/web/src/places/',
   'apps/web/src/theme/',
   'apps/web/src/brand/',
   'apps/server/migrations/',

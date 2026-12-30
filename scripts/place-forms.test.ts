@@ -30,17 +30,30 @@ describe('placeFormLines', () => {
     });
   });
 
-  it('finds the shared request and a renamed or multi-line import', () => {
-    const one = "import { request } from '../api/client.ts';\n";
-    const renamed = "import {\n  type Api,\n  api as chatApi,\n} from '../../api/client.ts';\n";
-    expect(placeFormLines(FILE, one)).toEqual({ 'local-api': [1] });
-    expect(placeFormLines(FILE, renamed)).toEqual({ 'local-api': [1] });
+  it('finds every binding that reaches only this computer, one count per import', () => {
+    const lines = (text: string) => placeFormLines(FILE, text)['local-api'];
+    expect(lines("import { request } from '../api/client.ts';\n")).toEqual([1]);
+    expect(lines("import { request } from './client.ts';\n")).toEqual([1]);
+    expect(
+      lines("import {\n  type Api,\n  api as chatApi,\n} from '../../api/client.ts';\n"),
+    ).toEqual([1]);
+    expect(lines("import { taskApi, taskKeys } from './task-api.ts';\n")).toEqual([1]);
+    expect(lines("import { LOCAL_CONNECTION } from '../places/place-connection.ts';\n")).toEqual([
+      1,
+    ]);
+    expect(
+      lines(
+        "import { api } from '../api/client.ts';\nimport { phoneApi } from './phone-api.ts';\n",
+      ),
+    ).toEqual([1, 2]);
   });
 
   it('accepts the place-aware forms', () => {
     const text = [
       "import { ApiError, apiOf, queryKeys, useApi, type Api } from '../api/client.ts';",
       "import { usePaneRemote } from '../phone/use-pane-remote.ts';",
+      "import { createTaskApi, taskKeys, useTaskApi, type TaskApi } from './task-api.ts';",
+      "import { someApi } from 'some-package';",
       'const api = useApi();',
       "const stream = connection.openStream('/events');",
       "const docs = '/apidocs';",

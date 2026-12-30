@@ -18,7 +18,7 @@ export function connectionOf(client: QueryClient): PlaceConnection {
   return connections.get(client) ?? LOCAL_CONNECTION;
 }
 
-export function placeApi<T>(
+export function apiFor<T>(
   connection: PlaceConnection,
   create: (connection: PlaceConnection) => T,
 ): T {
