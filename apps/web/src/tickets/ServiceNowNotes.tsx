@@ -9,7 +9,8 @@ import {
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { LockIcon, PeopleIcon } from '../ui/icons.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 const VISIBILITY_WORDS: Record<TicketCommentVisibility, string> = {
   internal: 'Internal',
@@ -39,6 +40,7 @@ function confirmCopy(ticket: TicketDetail) {
 }
 
 export function ServiceNowNotes({ ticket }: { ticket: TicketDetail }) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const fieldId = useId();
   const [kind, setKind] = useState<TicketCommentVisibility>('internal');

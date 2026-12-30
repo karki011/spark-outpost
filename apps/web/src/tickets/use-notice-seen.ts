@@ -1,9 +1,11 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { InboxTicket, TicketInbox } from '@spark-outpost/contracts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 export function useNoticeSeen() {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   return useCallback(
     (ticket: InboxTicket) => {
@@ -25,6 +27,6 @@ export function useNoticeSeen() {
         .noticeSeen(ticket.source, ticket.key, notice.id)
         .catch(() => queryClient.invalidateQueries({ queryKey: ticketKeys.inbox, exact: true }));
     },
-    [queryClient],
+    [queryClient, ticketsApi],
   );
 }

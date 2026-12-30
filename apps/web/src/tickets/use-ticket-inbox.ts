@@ -1,11 +1,13 @@
 import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ticketsFlowFrom } from '@spark-outpost/contracts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 const INBOX_STALE_MS = 60_000;
 
 export function useTicketInbox() {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const connections = useQuery({
     queryKey: ticketKeys.connections,
     queryFn: ticketsApi.connections,

@@ -6,7 +6,8 @@ import {
   type TicketMove,
   type UpdateTicketSettingsRequest,
 } from '@spark-outpost/contracts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 import { AUTOMATIC, moveChoices, moveNotes, withMove } from './move-status-model.ts';
 import { Switch } from '../ui/Switch.tsx';
 import { SettingRow } from '../settings/SettingRow.tsx';
@@ -48,6 +49,7 @@ const ROWS: MoveRow[] = [
 
 export function TicketSyncSettings({ connection }: { connection: TicketConnection }) {
   const id = useId();
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const source = ticketSourceNames[connection.source];
   const options = useQuery({

@@ -4,10 +4,12 @@ import type { ToastSpec } from '../conversations/use-toast.ts';
 import { keepListFocus } from './keep-list-focus.ts';
 import { withoutAttention } from './ticket-optimistic.ts';
 import { ticketId } from './ticket-model.ts';
-import { ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTicketsApi } from './tickets-api.ts';
 import { useInboxMarks } from './use-inbox-marks.ts';
 
 export function useDismiss(ticket: InboxTicket | null, showToast: (toast: ToastSpec) => void) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const marks = useInboxMarks();
   const restore = useMutation({
     mutationKey: marks.key,

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { TicketParentRef, TicketSourceId } from '@spark-outpost/contracts';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { doneCount } from './ticket-tree.ts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 interface ParentRowProps {
   source: TicketSourceId;
@@ -13,6 +14,7 @@ interface ParentRowProps {
 }
 
 export function ParentRow({ source, parent, open, onToggle, onOpen }: ParentRowProps) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const cached = useQuery({
     queryKey: ticketKeys.view(source, parent.key),
     queryFn: () => ticketsApi.view(source, parent.key),
