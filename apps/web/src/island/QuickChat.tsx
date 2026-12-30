@@ -9,7 +9,8 @@ import {
   type InvolvementLevel,
   type Project,
 } from '@spark-outpost/contracts';
-import { api, capabilitiesQuery } from '../api/client.ts';
+import { capabilitiesQuery, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { shortLabel } from '../chat/composer/model-options.ts';
 import { prettyModelId } from '../tasks/model-names.ts';
 import { permissionState } from '../chat/composer/mode-summary.ts';
@@ -22,7 +23,7 @@ import { ProjectMenu } from './ProjectMenu.tsx';
 import { AttachmentChips } from '../chat/attachments/AttachmentChips.tsx';
 import type { AttachmentsState } from '../chat/attachments/use-attachments.ts';
 import type { AddFolder } from '../projects/use-add-folder.tsx';
-import { ticketsApi } from '../tickets/tickets-api.ts';
+import { createTicketsApi } from '../tickets/tickets-api.ts';
 import type { TicketRef } from '../voice/commands.ts';
 import { MicButton } from '../voice/MicButton.tsx';
 import { useSeed } from '../voice/speech-seed.tsx';
@@ -56,10 +57,11 @@ interface QuickChatProps {
 }
 
 function useDefaults() {
+  const api = useApi();
   const defaults = useQuery({ queryKey: ['chat-defaults'], queryFn: api.getChatDefaults });
   const provider = defaults.data?.provider ?? null;
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider ?? 'claude'),
+    ...capabilitiesQuery(provider ?? 'claude', api),
     enabled: provider !== null,
   });
   const modelId = defaults.data?.model ?? capabilities.data?.defaultModel ?? null;
@@ -89,6 +91,8 @@ export function QuickChat(props: QuickChatProps) {
   const setMenu = (open: boolean) => setMenuAt(open ? (added?.signal ?? 0) : null);
   const secrets = useSecretGuard(draft.text);
   const defaults = useDefaults();
+  const api = useApi();
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const [ticket, setTicket] = useState<TicketRef | null>(null);
   const [moveTicket, setMoveTicket] = useState(true);
   const level = draft.level ?? defaults.level ?? DEFAULT_INVOLVEMENT_LEVEL;

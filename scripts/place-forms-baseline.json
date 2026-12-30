@@ -92,13 +92,7 @@
   "apps/web/src/app/pause/use-spark-pause.ts": {
     "local-api": 1
   },
-  "apps/web/src/ask/use-ask.ts": {
-    "local-api": 3
-  },
   "apps/web/src/attention/attention-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/attention/use-attention.ts": {
     "local-api": 1
   },
   "apps/web/src/audit/AuditDialog.tsx": {
@@ -238,9 +232,6 @@
   "apps/web/src/crew-flows/workflows-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/desktop/use-attention-report.ts": {
-    "local-api": 1
-  },
   "apps/web/src/diff/DiffChip.tsx": {
     "local-api": 1
   },
@@ -341,47 +332,14 @@
   "apps/web/src/hosted/providers-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/island/AskCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/island/AskSpark.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/island/IslandApp.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/island/IslandHome.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/island/PilotControls.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/island/PilotVoiceApproval.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/island/QuickChat.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/island/ScreenCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/island/SparkTiles.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/island/ask-assistant.ts": {
-    "local-api": 3
+    "local-api": 1
   },
   "apps/web/src/island/island-api.ts": {
     "local-api": 1
   },
   "apps/web/src/island/island-requests.ts": {
     "local-api": 1
-  },
-  "apps/web/src/island/use-decide.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/island/use-island-data.ts": {
-    "local-api": 2
   },
   "apps/web/src/main.tsx": {
     "local-api": 1
@@ -675,19 +633,10 @@
   "apps/web/src/usage/plan-usage.ts": {
     "local-api": 1
   },
-  "apps/web/src/voice/TerminalDictation.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/voice/speech-tickets.ts": {
-    "local-api": 1
-  },
   "apps/web/src/voice/use-pilot-session.ts": {
     "local-api": 1
   },
   "apps/web/src/voice/use-pilot.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/voice/use-speech-lists.ts": {
     "local-api": 1
   }
 }

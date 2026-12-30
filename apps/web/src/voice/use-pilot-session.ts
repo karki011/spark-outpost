@@ -10,10 +10,14 @@ import {
   type PilotRequest,
 } from '@spark-outpost/contracts';
 
-import { assistantApi } from '../api/assistant.ts';
+import { createAssistantApi } from '../api/assistant.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const thisComputer = apiFor(LOCAL_CONNECTION, createAssistantApi);
 
 function revoke(id: string, delay = 500) {
-  void assistantApi.endPilot(id).catch(() => {
+  void thisComputer.endPilot(id).catch(() => {
     if (delay <= 16000) setTimeout(() => revoke(id, delay * 2), delay);
     else console.warn('Could not confirm End Pilot. The original deadline still applies.');
   });

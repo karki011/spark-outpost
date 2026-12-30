@@ -1,7 +1,8 @@
 import './speech.css';
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { terminalRemoteApi } from '../terminal/terminal-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTerminalRemoteApi } from '../terminal/terminal-api.ts';
 import { MicButton } from './MicButton.tsx';
 import { useDictationDraft } from './use-dictation-draft.ts';
 
@@ -20,6 +21,7 @@ export function TerminalDictation({ chatId, agentName }: TerminalDictationProps)
     voice.dictation.cancel();
     setText(null);
   };
+  const terminalRemoteApi = usePlaceApi(createTerminalRemoteApi);
   const send = useMutation({
     mutationFn: (message: string) => terminalRemoteApi.message(chatId, message),
     onSuccess: () => setText(null),

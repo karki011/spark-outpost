@@ -6,8 +6,9 @@ import {
   type AttentionList,
   type AttentionMark,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { teammateKeys } from '../teammates/teammates-api.ts';
-import { attentionApi, attentionKey } from './attention-api.ts';
+import { attentionKey, createAttentionApi } from './attention-api.ts';
 
 const NO_ITEMS: AttentionItem[] = [];
 
@@ -19,6 +20,7 @@ export function refreshAttention(client: QueryClient): Promise<unknown> {
 }
 
 export function useAttentionItems(): { items: readonly AttentionItem[]; loaded: boolean } {
+  const attentionApi = usePlaceApi(createAttentionApi);
   const query = useQuery({ queryKey: attentionKey, queryFn: attentionApi.list });
   return {
     items: query.data?.items ?? NO_ITEMS,
@@ -67,6 +69,7 @@ export function useHandledAttention() {
 
 export function useReadChat() {
   const client = useQueryClient();
+  const attentionApi = usePlaceApi(createAttentionApi);
   const mutation = useMutation({
     mutationFn: attentionApi.readChat,
     onMutate: async (conversationId: string) => {
@@ -87,6 +90,7 @@ export function useReadChat() {
 
 export function useMarkAttention() {
   const client = useQueryClient();
+  const attentionApi = usePlaceApi(createAttentionApi);
   const mutation = useMutation({
     mutationFn: ({ keys, mark }: MarkInput) =>
       Promise.all(keys.map((key) => attentionApi.mark(key, mark))),

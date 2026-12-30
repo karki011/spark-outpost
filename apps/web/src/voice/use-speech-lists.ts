@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
+import { apiFor, connectionOf } from '../places/place-queries.ts';
 import { useMemo } from 'react';
 import { ticketsFlowFrom, type ConversationSummary, type Project } from '@spark-outpost/contracts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
@@ -45,7 +46,7 @@ export const refreshProjects = async (
   const fresh = queryClient
     .fetchQuery({
       queryKey: projectKeys.all,
-      queryFn: projectsApi.list,
+      queryFn: apiFor(connectionOf(queryClient), createProjectsApi).list,
       staleTime: 0,
       retry: false,
     })

@@ -22,23 +22,23 @@ import { homeSession, resetHomeSession } from './home-session.ts';
 
 vi.mock('../api/assistant.ts', async (original) => {
   const actual = await original<typeof AssistantModule>();
-  return {
-    ...actual,
-    assistantApi: {
-      ...actual.assistantApi,
-      history: vi.fn(async () => ({ exchanges: [], topics: [], older: null })),
-      settings: vi.fn(async () => ({ conversationId: null })),
-      handoff: vi.fn(),
-    },
+  const assistantApi = {
+    ...actual.assistantApi,
+    history: vi.fn(async () => ({ exchanges: [], topics: [], older: null })),
+    settings: vi.fn(async () => ({ conversationId: null })),
+    handoff: vi.fn(),
   };
+  return { ...actual, assistantApi, createAssistantApi: () => assistantApi };
 });
 vi.mock('../island/island-api.ts', async (original) => {
   const actual = await original<typeof IslandModule>();
-  return { ...actual, islandApi: { ...actual.islandApi, assistant: vi.fn(async () => ASSISTANT) } };
+  const islandApi = { ...actual.islandApi, assistant: vi.fn(async () => ASSISTANT) };
+  return { ...actual, islandApi, createIslandApi: () => islandApi };
 });
 vi.mock('../api/client.ts', async (original) => {
   const actual = await original<typeof ClientModule>();
-  return { ...actual, api: { ...actual.api, getConversation: vi.fn() } };
+  const api = { ...actual.api, getConversation: vi.fn() };
+  return { ...actual, api, useApi: () => api };
 });
 const heard = vi.hoisted(() => ({ spoken: () => undefined as void }));
 vi.mock('../voice/use-dictation-draft.ts', async (original) => {
@@ -64,7 +64,10 @@ vi.mock('../projects/use-add-folder.tsx', () => ({
   }),
 }));
 vi.mock('../crew-flows/run-route.ts', () => ({ openWorkflowRun: vi.fn() }));
-vi.mock('../chat/queue/queue-api.ts', () => ({ queueApi: { add: vi.fn(async () => null) } }));
+vi.mock('../chat/queue/queue-api.ts', () => {
+  const queueApi = { add: vi.fn(async () => null) };
+  return { queueApi, createQueueApi: () => queueApi };
+});
 vi.mock('../api/chat-detail.ts', () => ({ invalidateChatDetail: vi.fn(async () => undefined) }));
 
 const ASSISTANT = '00000000-0000-4000-8000-00000000a551';
