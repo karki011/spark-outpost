@@ -7,7 +7,8 @@ import { usePhone } from '../ui/breakpoints.ts';
 import { useLayoutEffect, useEffect, useRef, useMemo, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
+import { jevConnected, createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useCalendarStatus } from '../calendar/use-calendar.ts';
 import { openMemoryPage } from '../memory/memory-route.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
@@ -63,6 +64,7 @@ export function SettingsPanes({
   onOpenChat,
   closeButton,
 }: SettingsPanesProps) {
+  const setupApi = usePlaceApi(createSetupApi);
   const phone = useRemoteClient();
   const [sections] = useState(availableSections);
   const calendar = useCalendarStatus().data?.supported === true;

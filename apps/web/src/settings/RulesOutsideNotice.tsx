@@ -2,7 +2,8 @@ import './rules-outside.css';
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { OutsideChangeAnswer, OutsideChangeView } from '@spark-outpost/contracts';
-import { sparkRulesApi, sparkRulesKey } from '../api/spark-rules.ts';
+import { createSparkRulesApi, sparkRulesKey } from '../api/spark-rules.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { RuleDiffList } from '../chat/approvals/RulesEditFacts.tsx';
@@ -20,6 +21,7 @@ function ChangeList({ change }: { change: OutsideChangeView }) {
 }
 
 export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const headingId = useId();
   const queryClient = useQueryClient();
   const { remote } = useRemoteClient();

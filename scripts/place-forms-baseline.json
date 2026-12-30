@@ -888,9 +888,6 @@
   "apps/web/src/sessions/use-session-line.ts": {
     "page-remote": 1
   },
-  "apps/web/src/settings/BrowserHistorySetting.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/settings/BrowserSection.tsx": {
     "page-remote": 1
   },
@@ -903,46 +900,23 @@
   "apps/web/src/settings/FullDiskAccessPrompt.tsx": {
     "page-remote": 1
   },
-  "apps/web/src/settings/PluginDetails.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/settings/PrivacyScreenSection.tsx": {
     "page-remote": 1
   },
-  "apps/web/src/settings/ProjectCheckRecipe.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/ProjectPreview.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/settings/ProjectRow.tsx": {
     "page-remote": 1
-  },
-  "apps/web/src/settings/ProjectWorkPlace.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/ProjectsSection.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/ReposFoldersSetting.tsx": {
-    "local-api": 1
   },
   "apps/web/src/settings/ReviewBotsSetting.tsx": {
     "page-remote": 1
   },
   "apps/web/src/settings/RulesOutsideNotice.tsx": {
-    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/settings/SettingsPageBody.tsx": {
     "page-remote": 1
   },
   "apps/web/src/settings/SettingsPanes.tsx": {
-    "local-api": 1,
     "page-remote": 1
-  },
-  "apps/web/src/settings/VoiceSection.tsx": {
-    "local-api": 1
   },
   "apps/web/src/settings/assistant/AssistantIdentityRow.tsx": {
     "page-remote": 1
@@ -991,12 +965,6 @@
     "page-remote": 1
   },
   "apps/web/src/settings/spark-rules/use-spark-rules.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/use-profile-setting.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/settings/use-user-plugins.ts": {
     "local-api": 1
   },
   "apps/web/src/setup-drafts/setup-drafts-api.ts": {
