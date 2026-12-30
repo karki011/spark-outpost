@@ -306,6 +306,11 @@ function whyNeedsUser(summary: ConversationSummary): string | null {
   return run?.error ?? TURN_FAILED;
 }
 
+function whyOf(summary: ConversationSummary, heldReason: string | null): string | null {
+  const own = whyNeedsUser(summary) ?? summary.thread?.stage ?? null;
+  return own ?? (summary.thread?.status === 'held' ? heldReason : null);
+}
+
 function refsTo(ids: readonly string[], chats: Map<string, ConversationSummary>): ChatRef[] {
   return ids.flatMap((id) => {
     const chat = chats.get(id);
@@ -394,7 +399,7 @@ async function rowsOf(
         title: chat.title,
         position: piece.position,
         status: chat.thread.status,
-        why: whyNeedsUser(chat) ?? chat.thread.stage ?? held.get(piece.conversationId) ?? null,
+        why: whyOf(chat, held.get(piece.conversationId) ?? null),
         task: piece.task,
         branch: chat.branch ?? null,
         pullRequest: pulls.get(piece.conversationId) ?? null,

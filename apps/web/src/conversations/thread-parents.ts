@@ -1,4 +1,10 @@
-import type { ConversationSummary } from '@spark-outpost/contracts';
+import {
+  NO_LIVE_THREADS,
+  campThreadStatus,
+  leadStatus,
+  type ConversationSummary,
+  type LiveThreads,
+} from '@spark-outpost/contracts';
 import { inChatLists } from './run-chats.ts';
 
 type ById = ReadonlyMap<string, ConversationSummary>;
@@ -22,17 +28,33 @@ export function hiddenThreadIds(chats: readonly ConversationSummary[]): Readonly
   return new Set(chats.filter((chat) => rowParent(chat, listed) !== null).map((chat) => chat.id));
 }
 
-export function threadsNeedingYou(
+export function liveThreadsByParent(
   chats: readonly ConversationSummary[],
-): ReadonlyMap<string, number> {
+): ReadonlyMap<string, LiveThreads> {
   const listed = listedById(chats);
-  const counts = new Map<string, number>();
+  const live = new Map<string, LiveThreads>();
   for (const chat of chats) {
     const parentId = rowParent(chat, listed);
-    if (parentId === null || chat.thread?.status !== 'needs_you') continue;
-    counts.set(parentId, (counts.get(parentId) ?? 0) + 1);
+    const status = chat.thread?.status;
+    if (parentId === null || (status !== 'needs_you' && status !== 'working')) continue;
+    const known = live.get(parentId) ?? NO_LIVE_THREADS;
+    live.set(parentId, {
+      needsYou: known.needsYou + (status === 'needs_you' ? 1 : 0),
+      working: known.working + (status === 'working' ? 1 : 0),
+    });
   }
-  return counts;
+  return live;
+}
+
+export function asLead(
+  chat: ConversationSummary,
+  threads: LiveThreads | undefined,
+): ConversationSummary {
+  if (!threads) return chat;
+  const own = campThreadStatus(chat);
+  const status = leadStatus(own, threads);
+  if (status === own) return chat;
+  return { ...chat, thread: { position: 0, ...chat.thread, status } };
 }
 
 export function currentRowIds(
@@ -45,4 +67,16 @@ export function currentRowIds(
 
 export function threadsNeedYouText(count: number): string {
   return count === 1 ? '1 thread needs you' : `${count} threads need you`;
+}
+
+export function threadsWorkingText(count: number): string {
+  return count === 1 ? '1 thread working' : `${count} threads working`;
+}
+
+export function liveThreadsText(threads: LiveThreads): string | null {
+  const parts = [
+    ...(threads.needsYou > 0 ? [threadsNeedYouText(threads.needsYou)] : []),
+    ...(threads.working > 0 ? [threadsWorkingText(threads.working)] : []),
+  ];
+  return parts.length > 0 ? parts.join(', ') : null;
 }

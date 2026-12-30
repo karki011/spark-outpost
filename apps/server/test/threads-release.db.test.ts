@@ -91,6 +91,24 @@ describe('releasing Held threads', () => {
     expect(await turnsOf(t, docs.conversation_id)).toHaveLength(1);
   });
 
+  it('reads Working while a turn runs in one that still waits, and Held again after', async () => {
+    const row = async () =>
+      (await threadRows(t.db, parent.id)).find((r) => r.id === page.conversation_id);
+    expect(await row()).toMatchObject({ status: 'held', why: 'Waits for “Orders API”.' });
+
+    const messageTurn = await turnIn(t, page.conversation_id, 'running');
+    await pass();
+
+    expect(await row()).toMatchObject({ status: 'working', why: null, startedAt: null });
+    expect(await started()).toEqual(['Orders API']);
+
+    await finishTurn(t, messageTurn, 'succeeded', 'Noted.');
+    await pass();
+
+    expect(await row()).toMatchObject({ status: 'held', why: 'Waits for “Orders API”.' });
+    expect(await started()).toEqual(['Orders API']);
+  });
+
   it('keeps one Held while the thread it waits for works on a later message', async () => {
     await endTask(t, await taskOf(t, api.conversation_id));
     const followUp = await turnIn(t, api.conversation_id, 'running');

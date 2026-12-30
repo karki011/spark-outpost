@@ -1,7 +1,12 @@
 import { OnScreenChat } from './on-screen.ts';
 import { useContext } from 'react';
 import { SortableContext } from '@dnd-kit/sortable';
-import type { ConversationSummary, Project, TeammateView } from '@spark-outpost/contracts';
+import type {
+  ConversationSummary,
+  LiveThreads,
+  Project,
+  TeammateView,
+} from '@spark-outpost/contracts';
 import type { Camp } from './camp-groups.ts';
 import { CampDoneFold } from './CampRows.tsx';
 import { LooseChats, type RenderRows } from './LooseChats.tsx';
@@ -27,7 +32,7 @@ interface ActiveChatsProps {
   camps: ReadonlyMap<string, Camp>;
   leaders: ReadonlyMap<string, TeammateView>;
   openIds: readonly string[];
-  waitingThreads: ReadonlyMap<string, number>;
+  liveThreads: ReadonlyMap<string, LiveThreads>;
   renderRows: RenderRows;
   onOpenChat: (id: string) => void;
   onToggleDone: (projectId: string) => void;
@@ -51,7 +56,7 @@ export function ActiveChats({
   camps,
   leaders,
   openIds,
-  waitingThreads,
+  liveThreads,
   renderRows,
   onOpenChat,
   onToggleDone,
@@ -110,7 +115,7 @@ export function ActiveChats({
               count={camp.count}
               leader={leaders.get(project.id) ?? null}
               rollUp={rollUp(camp.threads, onScreen)}
-              busy={open ? [] : busyChats(rows, onScreen, waitingThreads)}
+              busy={open ? [] : busyChats(rows, onScreen, liveThreads)}
               open={open}
               over={over === project.id}
               landed={dnd.landed?.group === project.id}

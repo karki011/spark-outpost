@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { ConversationSummary, ThreadStatus } from '@spark-outpost/contracts';
 import { chat } from '../test/chat-fixtures.ts';
 import {
+  asLead,
   currentRowIds,
   hiddenThreadIds,
-  threadsNeedingYou,
+  liveThreadsByParent,
+  liveThreadsText,
   threadsNeedYouText,
 } from './thread-parents.ts';
 
@@ -61,8 +63,8 @@ describe('hiddenThreadIds', () => {
   });
 });
 
-describe('threadsNeedingYou', () => {
-  it('counts the hidden threads that need the user, per camp conversation', () => {
+describe('liveThreadsByParent', () => {
+  it('counts the hidden threads that need the user or work, per camp conversation', () => {
     const chats = [
       chat('orders'),
       thread('page', 'orders', 'needs_you'),
@@ -70,18 +72,54 @@ describe('threadsNeedingYou', () => {
       thread('api', 'orders', 'working'),
       chat('search'),
       thread('index', 'search', 'ready_for_review'),
+      thread('later', 'search', 'held'),
+      chat('billing'),
+      thread('tax', 'billing', 'working'),
     ];
-    expect([...threadsNeedingYou(chats)]).toEqual([['orders', 2]]);
+    expect([...liveThreadsByParent(chats)]).toEqual([
+      ['orders', { needsYou: 2, working: 1 }],
+      ['billing', { needsYou: 0, working: 1 }],
+    ]);
   });
 
   it('leaves out a thread with a row of its own', () => {
     const pinned = thread('page', 'orders', 'needs_you', { pinnedAt: ARCHIVED });
-    expect(threadsNeedingYou([chat('orders'), pinned]).size).toBe(0);
+    expect(liveThreadsByParent([chat('orders'), pinned]).size).toBe(0);
   });
 
-  it('says how many need the user', () => {
+  it('says how many need the user and how many work', () => {
     expect(threadsNeedYouText(1)).toBe('1 thread needs you');
     expect(threadsNeedYouText(3)).toBe('3 threads need you');
+    expect(liveThreadsText({ needsYou: 0, working: 1 })).toBe('1 thread working');
+    expect(liveThreadsText({ needsYou: 1, working: 2 })).toBe(
+      '1 thread needs you, 2 threads working',
+    );
+    expect(liveThreadsText({ needsYou: 0, working: 0 })).toBeNull();
+  });
+});
+
+describe('asLead', () => {
+  const done = chat('orders', { thread: { position: 2, status: 'done' } });
+
+  it('reads Working while one of its threads works', () => {
+    expect(asLead(done, { needsYou: 0, working: 1 }).thread).toEqual({
+      position: 2,
+      status: 'working',
+    });
+  });
+
+  it('reads Needs you while one of its threads waits for the user', () => {
+    expect(asLead(done, { needsYou: 1, working: 1 }).thread?.status).toBe('needs_you');
+  });
+
+  it('keeps its own word while it runs itself', () => {
+    const running = chat('orders', { thread: { position: 0, status: 'working' } });
+    expect(asLead(running, { needsYou: 0, working: 2 })).toBe(running);
+  });
+
+  it('is left as it is once every thread settles', () => {
+    expect(asLead(done, undefined)).toBe(done);
+    expect(asLead(done, { needsYou: 0, working: 0 })).toBe(done);
   });
 });
 

@@ -109,7 +109,11 @@ describe('ProjectGroup busy chats', () => {
   });
 
   it('says how many threads of a listed chat need you', () => {
-    const waiting: BusyChat = { chat: chat('Orders'), mark: 'needs', threadsNeedYou: 2 };
+    const waiting: BusyChat = {
+      chat: chat('Orders'),
+      mark: 'needs',
+      threads: { needsYou: 2, working: 0 },
+    };
     render(<Group busyIds={[]} entries={[waiting]} />);
     expect(screen.getByRole('button', { name: 'Orders, 2 threads need you' })).toBeTruthy();
     expect(screen.getByTitle('Orders · 2 threads need you')).toBeTruthy();

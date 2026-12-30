@@ -39,8 +39,9 @@ interface ProjectGroupProps {
 
 const BUSY_WORDS = { needs: 'Needs you', working: 'Working' };
 
-function busyWords({ mark, threadsNeedYou = 0 }: BusyChat): string {
-  return threadsNeedYou > 0 ? threadsNeedYouText(threadsNeedYou) : BUSY_WORDS[mark];
+function busyWords({ mark, threads }: BusyChat): string {
+  const waiting = threads?.needsYou ?? 0;
+  return waiting > 0 ? threadsNeedYouText(waiting) : BUSY_WORDS[mark];
 }
 
 export function ProjectGroup({
