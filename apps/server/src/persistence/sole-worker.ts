@@ -42,10 +42,11 @@ export async function workerProcessIds(db: Queryable): Promise<number[]> {
        AND l.classid = hashtext('spark-worker')::oid
        AND l.objid = hashtext(current_schema())::oid`,
   );
-  return rows.flatMap((row) => {
+  const pids = rows.flatMap((row) => {
     const [name, pid] = row.name.split(' ');
     return name === PRESENCE_NAME && /^\d+$/.test(pid ?? '') ? [Number(pid)] : [];
   });
+  return [...new Set(pids)];
 }
 
 export async function registerWorker(

@@ -44,7 +44,7 @@ test('Health ends with how much memory Spark is using, and it is not a problem',
   const health = await openHealth(page);
   const memory = health.getByRole('region', { name: 'Memory' });
   await expect(memory).toContainText(
-    /Spark is using about \d+(\.\d)? (MB|GB): the server \d+(\.\d)? (MB|GB), the database \d+(\.\d)? (MB|GB) and /,
+    /Spark is using about \d+(\.\d)? (MB|GB): the server \d+(\.\d)? (MB|GB)(, the database \d+(\.\d)? (MB|GB))? and /,
   );
   await expect(
     health.getByRole('status').filter({ hasText: 'Everything looks fine' }),

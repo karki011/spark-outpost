@@ -41,6 +41,12 @@ describe('memoryLine', () => {
     expect(memoryLine({ app: null, server: one })).toContain('and 1 agent process 300 MB.');
   });
 
+  it('leaves the database out when it runs on another computer', () => {
+    expect(memoryLine({ app: null, server: { ...server, database: 0 } })).toBe(
+      'Spark is using about 1.7 GB: the server 410 MB and 5 agent processes 1.3 GB.',
+    );
+  });
+
   it('shows the app alone when the server cannot measure itself', () => {
     expect(memoryLine({ app: 620 * MB, server: null })).toBe(
       'Spark is using about 620 MB: the app 620 MB.',

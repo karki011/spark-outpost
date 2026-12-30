@@ -54,12 +54,11 @@ describe('workerProcessIds', () => {
 });
 
 describe.skipIf(process.platform === 'win32')('GET /api/memory', () => {
-  it('reports the memory of this process and of the database', async () => {
+  it('reports the memory of this process, and no agents while no worker runs', async () => {
     const response = await localClient(createTestApp(t)).get('/api/memory');
     expect(response.status).toBe(200);
     const memory = serverMemorySchema.parse(response.body);
     expect(memory.server).toBeGreaterThan(0);
-    expect(memory.database).toBeGreaterThan(0);
     expect(memory.agents).toEqual({ count: 0, bytes: 0 });
   });
 });

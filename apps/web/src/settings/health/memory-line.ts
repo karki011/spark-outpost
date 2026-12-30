@@ -32,7 +32,7 @@ export function memoryLine({ app, server }: MemoryParts): string | null {
       ? []
       : [
           `the server ${memorySize(server.server)}`,
-          `the database ${memorySize(server.database)}`,
+          ...(server.database === 0 ? [] : [`the database ${memorySize(server.database)}`]),
           agentsPart(server.agents),
         ]),
   ];
