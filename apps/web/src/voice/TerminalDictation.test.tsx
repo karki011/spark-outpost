@@ -25,7 +25,10 @@ vi.mock('./speech-bridge.ts', () => ({
     }, [callback]);
   },
 }));
-vi.mock('../terminal/terminal-api.ts', () => ({ terminalRemoteApi: { message: fake.message } }));
+vi.mock('../terminal/terminal-api.ts', () => {
+  const terminalRemoteApi = { message: fake.message };
+  return { terminalRemoteApi, createTerminalRemoteApi: () => terminalRemoteApi };
+});
 afterEach(cleanup);
 
 function emit(event: VoiceEvent) {

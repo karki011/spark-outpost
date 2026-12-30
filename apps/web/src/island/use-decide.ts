@@ -5,8 +5,9 @@ import type {
   ApprovalScope,
   QuestionAnswerInput,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { shownOptions } from '../chat/approvals/approval-outcome.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 export interface Decided {
   title: string;
@@ -22,6 +23,7 @@ export function useDecide(
   onDecided: (decided: Decided) => void,
   who: string,
 ) {
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   return useMutation({
     mutationFn: ({
       option,

@@ -7,7 +7,8 @@ import type { Approval, ConversationDetail, ConversationSummary } from '@spark-o
 import { useAssistantSpeaker } from '../api/assistant-identity.ts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
 import { BlobScout } from '../brand/BlobScout.tsx';
-import { homeApi, homeKeys } from '../home/home-api.ts';
+import { createHomeApi, homeKeys } from '../home/home-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { AskCard } from './AskCard.tsx';
 import { FocusCard } from './FocusCard.tsx';
 import { homeFocus, pageOf, soonMeeting } from './home-model.ts';
@@ -41,6 +42,7 @@ interface IslandHomeProps {
 }
 
 function GitHubNote({ onConnectors }: { onConnectors: (() => void) | null }) {
+  const homeApi = usePlaceApi(createHomeApi);
   const health = useQuery({ queryKey: homeKeys.health, queryFn: homeApi.health });
   if (!health.data?.githubSignInNeeded) return null;
   return (

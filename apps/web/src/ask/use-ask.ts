@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
-import { api, queryKeys } from '../api/client.ts';
-import { queueApi } from '../chat/queue/queue-api.ts';
-import { assistantQuery } from '../island/ask-assistant.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { createQueueApi } from '../chat/queue/queue-api.ts';
+import { useAssistantQuery } from '../island/ask-assistant.ts';
 import type { PendingAsk } from '../island/ask-history-model.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 interface PendingQuestion {
   id: string;
@@ -14,6 +15,7 @@ interface PendingQuestion {
 }
 
 function useAskHistory() {
+  const assistantApi = usePlaceApi(createAssistantApi);
   return useInfiniteQuery({
     queryKey: assistantKeys.history,
     queryFn: ({ pageParam }) => assistantApi.history(pageParam),
@@ -23,6 +25,8 @@ function useAskHistory() {
 }
 
 export function useAssistantChat() {
+  const api = useApi();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const view = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const id = view.data?.conversationId ?? null;
   const detail = useQuery({
@@ -45,6 +49,8 @@ function useHistoryFollowsChat() {
 
 export function useAsk() {
   const queryClient = useQueryClient();
+  const queueApi = usePlaceApi(createQueueApi);
+  const assistantQuery = useAssistantQuery();
   const history = useAskHistory();
   useHistoryFollowsChat();
   const [asks, setAsks] = useState<PendingAsk[]>([]);

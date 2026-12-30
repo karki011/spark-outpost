@@ -14,11 +14,13 @@ import {
   refersToApp,
   type PilotRequest,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
-import { api } from '../api/client.ts';
+import { useApi } from '../api/client.ts';
 import { useAssistantChat } from '../ask/use-ask.ts';
 import { islandKeys } from '../island/island-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { voiceApproval } from './pilot-approval.ts';
 import { usePilotSession } from './use-pilot-session.ts';
 import { desktopSpeech } from './speech-bridge.ts';
@@ -36,6 +38,8 @@ export function wakeTranscript(text: string) {
     : text;
 }
 
+const thisComputer = apiFor(LOCAL_CONNECTION, createAssistantApi);
+
 export type PilotModel = ReturnType<typeof usePilot>;
 
 export function usePilot(
@@ -51,6 +55,7 @@ export function usePilot(
   voiceName: string | null = null,
 ) {
   const client = useQueryClient();
+  const api = useApi();
   const { id, detail } = useAssistantChat();
   const session = usePilotSession(detail, wakeEnabled);
   const submitted = useRef<string | null>(null);
@@ -73,7 +78,7 @@ export function usePilot(
     },
   });
   const start = useMutation({
-    mutationFn: assistantApi.pilot,
+    mutationFn: thisComputer.pilot,
     retry: false,
     networkMode: 'always',
     onError: session.end,

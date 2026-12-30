@@ -6,10 +6,11 @@ import type {
   ConversationSummary,
   Project,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
 import { providerName } from '../chat/provider-name.ts';
 import { runStep } from '../chat/wait-label.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { conversationCrew, crewOrchestration } from '../crew/conversation-crew.ts';
 import type { CrewAgent } from '../crew/crew-model.ts';
 import { isRunning } from '../conversations/row-state.ts';
@@ -76,6 +77,8 @@ function dataOf(results: UseQueryResult<ConversationDetail>[]) {
 }
 
 export function useIslandData(hidden: ReadonlySet<string>, extraIds: readonly string[]) {
+  const api = useApi();
+  const projectsApi = usePlaceApi(createProjectsApi);
   const query = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const all = query.data ?? NO_CHATS;
   const chats = useMemo(() => all.filter((chat) => !hidden.has(chat.id)), [all, hidden]);
