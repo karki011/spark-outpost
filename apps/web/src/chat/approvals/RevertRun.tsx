@@ -2,13 +2,14 @@ import './revert-run.css';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Run, RunChange } from '@spark-outpost/contracts';
-import { approvalKeys, approvalsApi } from '../../api/approvals.ts';
+import { approvalKeys, createApprovalsApi } from '../../api/approvals.ts';
 import { queryKeys } from '../../api/client.ts';
 import { outcomeKeys } from '../../api/outcomes.ts';
 import { taskKeys } from '../../tasks/task-api.ts';
 import { InfoIcon, RestoreIcon } from '../../ui/icons.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { QuietLine } from './QuietLine.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 const CHANGE_LABELS = { added: 'added', modified: 'changed', deleted: 'deleted' } as const;
 
@@ -61,6 +62,7 @@ function doneLead(restored: number | null, skipped: readonly RunChange[]): strin
 
 export function RevertRun({ run, compact = false }: { run: Run; compact?: boolean }) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const [confirming, setConfirming] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const check = useQuery({

@@ -270,49 +270,6 @@
     "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/chat/approvals/CrewReviewCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/OpenAddressCard.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/approvals/RestoreDiscard.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/approvals/RetryAction.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/RevertChanged.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/RevertRun.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/SignInFacts.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/SparkActionCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/SparkRuleCard.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/approvals/TimedOutNote.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/use-approval-answer.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/approvals/use-card-place.ts": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/approvals/use-decide-flags.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/artifacts/ArtifactPane.tsx": {
     "local-api": 1,
     "same-origin-path": 2,
@@ -348,15 +305,6 @@
     "local-api": 1
   },
   "apps/web/src/chat/camp-move/HeaderCampMove.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/changes/FilesChanged.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/checkpoints/CheckpointCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/checkpoints/use-auto-continue.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/commands/command-api.ts": {
@@ -407,21 +355,11 @@
     "same-origin-path": 1,
     "page-remote": 1
   },
-  "apps/web/src/chat/interruption/InterruptedCard.tsx": {
-    "local-api": 2
-  },
   "apps/web/src/chat/now-band/use-band-stops.ts": {
     "local-api": 2
   },
-  "apps/web/src/chat/outcomes/TurnFeedback.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/outline/OutlineTicks.tsx": {
     "local-api": 1
-  },
-  "apps/web/src/chat/plans/use-plan-reply.ts": {
-    "local-api": 1,
-    "page-remote": 1
   },
   "apps/web/src/chat/project/AdoptPullList.tsx": {
     "local-api": 1,

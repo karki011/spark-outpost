@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Run } from '@spark-outpost/contracts';
-import { diffApi, diffKeys } from '../../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../../diff/diff-api.ts';
 import { RevertRun } from './RevertRun.tsx';
 import { offersRevert } from './revert-offer.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface RevertChangedProps {
   run: Run;
@@ -11,6 +12,7 @@ interface RevertChangedProps {
 }
 
 export function RevertChanged({ run, taskId, runIds }: RevertChangedProps) {
+  const diffApi = usePlaceApi(createDiffApi);
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),

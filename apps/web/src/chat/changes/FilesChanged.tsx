@@ -3,9 +3,10 @@ import type { RevertedFile, TaskOverview } from '@spark-outpost/contracts';
 import { RestoreIcon } from '../../ui/icons.tsx';
 import { CoreImpactNote } from '../../map/CoreImpactNote.tsx';
 import { useViewChanges } from '../../tasks/view-changes.ts';
-import { diffApi, diffKeys } from '../../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../../diff/diff-api.ts';
 import { filesLabel, runTotals } from './change-rules.ts';
 import { Counts, FileChangeList } from './FileChangeList.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 const FIRST_FILES = 6;
 
@@ -37,6 +38,7 @@ interface FilesChangedProps {
 
 export function FilesChanged({ taskId, runIds, listed = runIds }: FilesChangedProps) {
   const viewChanges = useViewChanges();
+  const diffApi = usePlaceApi(createDiffApi);
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId),
     queryFn: () => diffApi.summary(taskId),

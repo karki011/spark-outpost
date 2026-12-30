@@ -9,7 +9,7 @@ import {
   type CheckpointPayload,
   type QuestionAnswerInput,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { queryKeys } from '../../api/client.ts';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
 import { AskIcon, CheckIcon, XIcon } from '../../ui/icons.tsx';
@@ -33,6 +33,7 @@ import {
   type CheckpointApproval,
 } from './checkpoint-model.ts';
 import { useAutoContinue } from './use-auto-continue.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 function PlanBody({ approval, decide }: { approval: CheckpointApproval; decide: Decide }) {
   const [revising, setRevising] = useState(false);
@@ -219,6 +220,7 @@ function lead(approval: CheckpointApproval): string | null {
 
 export function CheckpointCard({ approval: incoming }: { approval: CheckpointApproval }) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const headingId = useId();
   const [local, setLocal] = useState<ApprovalDecidedValue | null>(null);
   const mutation = useMutation({

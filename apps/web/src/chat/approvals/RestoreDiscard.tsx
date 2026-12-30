@@ -1,11 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import type { Approval } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { RestoreIcon } from '../../ui/icons.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function RestoreDiscard({ approval }: { approval: Approval }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const restore = useMutation({ mutationFn: () => approvalsApi.restore(approval.id) });
   const saved = approval.payload.recovery!;
   const restored = saved.restored || restore.isSuccess;
