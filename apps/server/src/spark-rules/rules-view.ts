@@ -11,7 +11,7 @@ import { RECOMMENDED_RULES, WORKFLOW_RULES } from './recommended.ts';
 import { floorDefault, ghCommandRuling, NO_SPARK_RULES, type SparkRuleSet } from './resolve.ts';
 import { ghPrefixOfRule, ghRuleId, isFloorRuleId } from './rule-ids.ts';
 import { namesOneEntry, RULE_EFFECTS, type RuleChange, type RuleLists } from './rules-file.ts';
-import type { LoadedRules } from './rules-store.ts';
+import { neverAskOffered, type LoadedRules } from './rules-store.ts';
 import { unusedEntries } from './unused-entries.ts';
 
 type Pair = readonly [(typeof RULE_EFFECTS)[number], string];
@@ -74,7 +74,7 @@ function allowedEntries(rules: SparkRuleSet): GhAllowedEntry[] {
 }
 
 export function sparkRulesView(loaded: LoadedRules): SparkRules {
-  const { rules, userFile } = loaded;
+  const { fileRules: rules, userFile } = loaded;
   const outside = outsideView(loaded);
   return {
     rows: sparkRuleRowSchema.options.map((row) => rowState(rules, row)),
@@ -85,6 +85,8 @@ export function sparkRulesView(loaded: LoadedRules): SparkRules {
         problem.file === 'managed' || loaded.userFailedSafe || !namesOneEntry(problem.message),
     ),
     malformed: loaded.userFailedSafe,
+    neverAsk: loaded.neverAsk,
+    neverAskOffered: neverAskOffered(),
     ...(outside ? { outsideChange: outside } : {}),
   };
 }

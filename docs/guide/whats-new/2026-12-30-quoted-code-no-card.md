@@ -1,0 +1,1 @@
+change: A command that passes code in quotes to `node -e`, `python -c` or a similar program no longer gets a card saying it changes the camp folder, which Spark had called outside the camp folders. Spark read `=>` and `>` inside the quoted code as file redirects. A redirect outside the quotes still asks.

@@ -114,3 +114,31 @@ test('a rules file changed outside Spark waits for review in Settings', async ({
   await expect(notice).toHaveCount(0);
   expect(await allowedPrefixes(page)).toEqual(['gh release create']);
 });
+
+test('a rules file that turns Never ask on outside Spark is confirmed before it is used', async ({
+  page,
+}) => {
+  await page.request.put('/api/spark-rules/rule', { data: { row: 'workflows', choice: 'mode' } });
+  const file = JSON.parse(readFileSync(SPARK_RULES_FILE, 'utf8'));
+  writeFileSync(SPARK_RULES_FILE, JSON.stringify({ ...file, neverAsk: true }));
+  const neverAsk = async () => (await (await page.request.get('/api/spark-rules')).json()).neverAsk;
+  expect(await neverAsk()).toBe(false);
+
+  await page.goto('/');
+  await clickSettings(page);
+  await page
+    .getByRole('dialog', { name: 'General' })
+    .getByRole('tab', { name: 'Privacy & security' })
+    .click();
+  const notice = page.getByRole('status').filter({ hasText: 'Rules file changed outside Spark' });
+  await notice.getByRole('button', { name: 'Review' }).click();
+  await expect(notice).toContainText('The file turns Never ask on');
+  await expect(notice).not.toContainText('No rule changed');
+  await notice.getByRole('button', { name: 'Use the changed file' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'Never ask?' });
+  await expect(confirm).toContainText('Deletes outside the camp folders');
+  expect(await neverAsk()).toBe(false);
+  await confirm.getByRole('button', { name: 'Turn on Never ask' }).click();
+  await expect(notice).toHaveCount(0);
+  expect(await neverAsk()).toBe(true);
+});

@@ -49,6 +49,10 @@ export function commandCwd(request: ApprovalRequest): string {
   return request.cwd ?? request.roots[0]?.path ?? request.home;
 }
 
+export function isRoot(request: ApprovalRequest, target: string): boolean {
+  return request.roots.some((root) => root.path === target);
+}
+
 export function outsideRoots(request: ApprovalRequest, target: string): boolean {
   return place(request.roots, target).relative === null;
 }
@@ -64,7 +68,7 @@ export function partPlace(request: ApprovalRequest): PartPlace {
     cwd: commandCwd(request),
     home: request.home,
     inside: (target) =>
-      request.roots.some((root) => root.path === target) ||
+      isRoot(request, target) ||
       !outsideRoots(request, target) ||
       inReadable(request.readable ?? [], target),
     isSecret: (target) => isSecretTarget(request.roots, target),

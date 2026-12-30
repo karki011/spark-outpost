@@ -14,6 +14,7 @@ import { forcePushDefault } from './force-push-default.ts';
 import { baseUpdateRoot } from '../approvals/base-update.ts';
 import type { PublishGrant } from '../approvals/publish-policy.ts';
 import { diskFiles } from '../approvals/file-lister.ts';
+import { decideNeverAsking } from '../approvals/never-ask.ts';
 import { PLAIN_AGENT_ASK } from '../approvals/camp-file-commands.ts';
 import { HELD_REASON, heldCommand, type Held } from '../crew-flows/held-sends.ts';
 import { withPrefetchedFiles } from '../approvals/prefetched-files.ts';
@@ -59,6 +60,7 @@ interface Weighed {
   rule: string | null;
   secretReads: string[];
   held?: Held;
+  skipped?: string | null;
 }
 
 const UNDECIDED: Weighed = {
@@ -422,7 +424,9 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
           };
         }
         return {
-          ...decideRuled(postureOf(request), request, runRules, allowlist, { ...options, files }),
+          ...decideNeverAsking({ ...options, files }, (using) =>
+            decideRuled(postureOf(request), request, runRules, allowlist, using),
+          ),
           secretReads: secretReadLabels(judged, files, options.shell ?? null),
         };
       },
@@ -451,7 +455,7 @@ export function createApprovalGate(deps: GateDeps): ApprovalGate {
       return policyBlocked(reject(request, note, denied.id), policyDenial(what, decision.reason));
     }
     const option = allowOption(request.options);
-    const recorded = await store.insertCard(newApproval(request, null), {
+    const recorded = await store.insertCard(newApproval(request, weighed.skipped ?? null), {
       status: option ? 'allowed' : 'denied',
       decidedBy: decision.by,
       optionId: option?.optionId ?? null,

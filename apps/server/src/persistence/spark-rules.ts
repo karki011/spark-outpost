@@ -9,9 +9,11 @@ import { normalizeCommand } from '../approvals/commands.ts';
 import type { SparkRuleContext } from '../approvals/gh-rules.ts';
 import {
   acceptOutsideChange,
+  changeNeverAsk,
   changeSparkRules,
   loadSparkRules,
   managedRulesFile,
+  neverAskOffered,
   restoreAcceptedRules,
   sparkRulesFiles,
   type LoadedRules,
@@ -74,7 +76,7 @@ export async function setGhAllowed(
   files: SparkRulesFiles = sparkRulesFiles(),
 ): Promise<SparkRules> {
   const saved = await changeSparkRules(files, (loaded) => {
-    const current = allowedGhPrefixes(loaded.rules);
+    const current = allowedGhPrefixes(loaded.fileRules);
     const full = allowed && !current.includes(prefix) && current.length >= GH_ALLOWED_MAX;
     if (full) throw new SparkRulesInputError(FULL);
     return ghAllowedChange(prefix, allowed);
@@ -86,6 +88,16 @@ export async function useRecommendedRules(
   files: SparkRulesFiles = sparkRulesFiles(),
 ): Promise<SparkRules> {
   return rulesViewWithAcl(await changeSparkRules(files, () => recommendedChange()), files);
+}
+
+export const NEVER_ASK_NOT_OFFERED = 'Never ask is not available on Hosted Spark.';
+
+export async function setNeverAsk(
+  on: boolean,
+  files: SparkRulesFiles = sparkRulesFiles(),
+): Promise<SparkRules> {
+  if (on && !neverAskOffered()) throw new SparkRulesInputError(NEVER_ASK_NOT_OFFERED);
+  return rulesViewWithAcl(await changeNeverAsk(files, on), files);
 }
 
 export async function answerOutsideChange(
@@ -124,6 +136,7 @@ export async function sparkRulesForRun(
   const loaded = await loadSparkRules(files);
   return {
     rules: loaded.rules,
+    ...(loaded.neverAsk ? { withoutNeverAsk: loaded.fileRules } : {}),
     once: (row?.once ?? []).flatMap((command) => (command ? [normalizeCommand(command)] : [])),
   };
 }

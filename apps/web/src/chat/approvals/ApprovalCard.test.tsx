@@ -156,6 +156,22 @@ describe('ApprovalCard', () => {
     expect(buttonNames(card)).toEqual(['Allow once', 'Allow for this session', 'Deny', 'Details']);
   });
 
+  it('does not say "whatever your permissions" on a write Spark could not place', () => {
+    const command = 'cp a "$HOME/.zshrc.$(date +%s)"';
+    const card = show(
+      {
+        ...approval,
+        title: command,
+        payload: { ...approval.payload, command },
+        reason: 'Spark could not tell where this command writes, so it asks',
+      },
+      /^Run cp a/,
+    );
+    expect(card.querySelector('.appr-caution')?.textContent).toBe(
+      'Spark could not tell where this command writes, so it asks.',
+    );
+  });
+
   it('answers from the keyboard: Enter allows and Escape denies', async () => {
     const decided: string[] = [];
     vi.stubGlobal(

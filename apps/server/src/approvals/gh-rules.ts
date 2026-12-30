@@ -20,6 +20,7 @@ import {
 export interface SparkRuleContext {
   rules: SparkRuleSet;
   once: readonly string[];
+  withoutNeverAsk?: SparkRuleSet;
 }
 
 export const DEFAULT_RULE_CONTEXT: SparkRuleContext = { rules: WORKFLOWS_REFUSED_RULES, once: [] };

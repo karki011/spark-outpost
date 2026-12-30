@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   ghAllowedRequestSchema,
+  neverAskRequestSchema,
   setSparkRuleRequestSchema,
   outsideChangeAnswerSchema,
   sparkRuleAnswerRequestSchema,
@@ -9,6 +10,7 @@ import type { Db } from '../persistence/db.ts';
 import {
   answerOutsideChange,
   setGhAllowed,
+  setNeverAsk,
   setSparkRule,
   sparkRules,
   SparkRulesInputError,
@@ -49,6 +51,11 @@ export function sparkRulesRoutes({ db, workspaceId, fixedRunProvider }: SparkRul
   router.put('/spark-rules/gh-allowed', async (req, res) => {
     const { prefix, allowed } = parseBody(ghAllowedRequestSchema, req);
     res.json(await setGhAllowed(prefix, allowed));
+  });
+
+  router.put('/spark-rules/never-ask', async (req, res) => {
+    const { on } = parseBody(neverAskRequestSchema, req);
+    res.json(await setNeverAsk(on));
   });
 
   router.post('/spark-rules/recommended', async (_req, res) => {

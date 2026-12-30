@@ -132,8 +132,8 @@ describe('slackcli commands in a command line', () => {
   });
 
   it('never calls a call a read when its words are cut short', () => {
-    expect(slackcliUses('echo "$(slackcli $GROUP logout)"')).toEqual(['sign_in']);
-    expect(slackcliUses('echo "$(slackcli conversations $VERB C1)"')).toEqual(['write']);
+    expect(slackcliUses('echo "$(slackcli $GROUP logout)"')).toEqual(['write', 'sign_in']);
+    expect(slackcliUses('echo "$(slackcli conversations $VERB C1)"')).toEqual(['write', 'write']);
   });
 
   it('sees a command run from an unquoted heredoc and not text in a quoted one', () => {

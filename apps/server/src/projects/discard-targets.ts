@@ -42,6 +42,7 @@ export async function targets(request: ApprovalRequest): Promise<Target[]> {
     return sub && discards(sub.name, sub.rest);
   });
   if (!expected.length && !/clean|restore|checkout|reset|stash/.test(normalized)) return [];
+  if (tree.opaque) throw new Error('Unknown discard scope');
   const expectedNested = expected.filter((program) => fromFind.has(program)).length;
   const nested = new Set<Target>();
   const targets: Target[] = [];

@@ -1,6 +1,7 @@
 import { resolveCommandPath } from './commands.ts';
 import { gitSubcommands, type GitSub } from './git-commands.ts';
 import { withTempVariable } from './temp-dirs.ts';
+import { homeWord } from './write-targets.ts';
 
 const ADD_VALUE_FLAGS = new Set(['-b', '-B', '--reason']);
 const UNKNOWN_WORD = /\$|`/;
@@ -25,7 +26,7 @@ function worktreeUse(sub: GitSub): WorktreeUse | null {
   const [verb, ...args] = sub.rest;
   if (!verb) return null;
   const [target] = operands(args);
-  return { verb, path: target === undefined ? null : withTempVariable(target) };
+  return { verb, path: target === undefined ? null : withTempVariable(homeWord(target)) };
 }
 
 function uses(command: string): WorktreeUse[] {
@@ -40,6 +41,20 @@ function targets(command: string, verb: string, cwd: string, home: string): stri
 
 export function worktreeAdds(command: string, cwd: string, home: string): string[] | null {
   return targets(command, 'add', cwd, home);
+}
+
+export function knownWorktreeAdds(command: string, cwd: string, home: string): string[] {
+  return uses(command).flatMap((use) =>
+    use.verb === 'add' && use.path !== null && !UNKNOWN_WORD.test(use.path)
+      ? [resolveCommandPath(use.path, cwd, home)]
+      : [],
+  );
+}
+
+export function unplacedWorktreeAdds(command: string): string[] {
+  return uses(command).flatMap((use) =>
+    use.verb === 'add' && use.path !== null && UNKNOWN_WORD.test(use.path) ? [use.path] : [],
+  );
 }
 
 export function worktreeRemoves(command: string, cwd: string, home: string): string[] | null {

@@ -1,3 +1,4 @@
+import { UNPLACED_WRITE_REASON } from '@spark-outpost/contracts';
 import { gatePaths as path } from './gate-path.ts';
 import { isSecretPath } from '../projects/path-policy.ts';
 import { commandTree, deleteTargets, treeWords, type CommandTree } from './command-tree.ts';
@@ -5,22 +6,35 @@ import { resolveCommandPath } from './commands.ts';
 import type { ApprovalRequest, Decision } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
 import { readConcern } from './file-reads.ts';
-import { worktreeAdds, worktreeRemoves } from './git-worktrees.ts';
+import {
+  knownWorktreeAdds,
+  unplacedWorktreeAdds,
+  worktreeAdds,
+  worktreeRemoves,
+} from './git-worktrees.ts';
 import {
   commandCwd,
   homeRelative,
   isSecretTarget,
+  isRoot,
   outsideRoots,
   placedLabel,
   secretReadAsks,
 } from './request-place.ts';
+import { rawWriteWords } from './raw-write-scan.ts';
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
 import { unreadWriteTargets } from './unread-writes.ts';
-import { placedWriteTargets, writeTargets } from './write-targets.ts';
+import {
+  movedAway,
+  placedPaths,
+  placedWords,
+  placedWriteTargets,
+  writeTargets,
+} from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
-export const OUTSIDE_WRITE_REASON = 'Spark could not tell where this command writes, so it asks';
+export const OUTSIDE_WRITE_REASON = UNPLACED_WRITE_REASON;
 export const SECRET_REASON =
   'Changing a secret file always asks, and so does reading one listed in .sparkignore';
 
@@ -34,6 +48,8 @@ export type RailRuleId = 'WriteOutside' | 'SecretFile(edit)' | 'SecretFile(read)
 export type RailsWanted = (rule: RailRuleId) => boolean;
 
 export const EVERY_RAIL: RailsWanted = () => true;
+
+export type OutsideWriteAsks = 'all' | 'targeted' | 'none';
 
 export function railRule(rail: RailAsk['rail'], reading: boolean): RailRuleId {
   if (rail !== 'secret') return 'WriteOutside';
@@ -80,19 +96,32 @@ function outsideDeletes(request: ApprovalRequest, tree: CommandTree | null): str
   );
 }
 
-function outside(request: ApprovalRequest) {
-  return (target: string) => leavesProject(request, target);
+function outsideOf(request: ApprovalRequest) {
+  return (target: string) => leavesProject(request, target) && !isRoot(request, target);
 }
 
-function outsideWrites(request: ApprovalRequest): string[] | null {
-  if (!request.command) return [];
+interface OutsideWrites {
+  known: string[];
+  unknown: 'targeted' | 'untargeted' | null;
+}
+
+function outsideWrites(request: ApprovalRequest): OutsideWrites {
+  if (!request.command) return { known: [], unknown: null };
+  const { command, home } = request;
   const cwd = commandCwd(request);
-  const added = worktreeAdds(request.command, cwd, request.home);
-  if (added === null) return null;
-  const placed = placedWriteTargets(request.command, cwd, request.home);
-  const unknown = placed?.byLiteralPart ?? unreadWriteTargets(request.command, cwd, request.home);
-  if (unknown.some(outside(request))) return null;
-  return unique([...(placed?.known ?? []), ...added]).filter(outside(request));
+  const leaves = outsideOf(request);
+  const added = worktreeAdds(command, cwd, home);
+  const placed = placedWriteTargets(command, cwd, home);
+  const movedRoots = movedAway(command, cwd, home).filter((target) => isRoot(request, target));
+  const knownAdds = knownWorktreeAdds(command, cwd, home);
+  const net = placedWords(placed.unread || added === null ? rawWriteWords(command) : [], cwd, home);
+  const named = unique([...placed.known, ...knownAdds, ...net.known]).filter(leaves);
+  const known = [...named, ...movedRoots];
+  const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), cwd, home);
+  const byLiteralPart = [...placed.byLiteralPart, ...addedByLiteralPart, ...net.byLiteralPart];
+  if (byLiteralPart.some(leaves)) return { known, unknown: 'targeted' };
+  const unread = placed.unread && unreadWriteTargets(command, cwd, home).some(leaves);
+  return { known, unknown: added === null || unread ? 'untargeted' : null };
 }
 
 const READ_TOOL_KINDS = new Set(['read', 'search']);
@@ -227,6 +256,7 @@ function commandRail(
   files: FileLister,
   reading: boolean,
   wanted: RailsWanted,
+  writes: OutsideWriteAsks,
 ): RailAsk | null {
   const tree = request.command ? commandTree(request.command) : null;
   const secrets = wanted(railRule('secret', reading));
@@ -239,11 +269,15 @@ function commandRail(
   }
   const secret = secrets ? secretRail(request, tree, files, reading) : null;
   if (secret) return secret;
+  if (writes === 'none') return null;
   const written = outsideWrites(request);
-  if (written === null) return { rail: 'outside_write', reason: OUTSIDE_WRITE_REASON, paths: [] };
-  if (written.length === 0) return null;
-  const reason = outsideWriteReason(written, request.home);
-  return { rail: 'outside_write', reason, paths: written };
+  if (written.known.length > 0) {
+    const reason = outsideWriteReason(written.known, request.home);
+    return { rail: 'outside_write', reason, paths: written.known };
+  }
+  const unknownAsks = written.unknown === 'targeted' || writes === 'all';
+  if (!written.unknown || !unknownAsks) return null;
+  return { rail: 'outside_write', reason: OUTSIDE_WRITE_REASON, paths: [] };
 }
 
 function secretRail(
@@ -272,7 +306,10 @@ function redirectRail(
 function editRail(request: ApprovalRequest, wanted: RailsWanted): RailAsk | null {
   if (!wanted('WriteOutside')) return null;
   if (request.kind !== 'edit' && request.toolKind !== 'move') return null;
-  const outside = request.paths.filter((target) => leavesProject(request, target));
+  const moved = request.toolKind === 'move';
+  const outside = request.paths.filter((target) =>
+    moved ? leavesProject(request, target) : outsideOf(request)(target),
+  );
   if (outside.length === 0) return null;
   const reason = outsideWriteReason(outside, request.home);
   return { rail: 'outside_write', reason, paths: outside };
@@ -287,16 +324,16 @@ export function alwaysAsk(
   files: FileLister,
   view: ShellView | null,
   wanted: RailsWanted = EVERY_RAIL,
-  writesGranted = false,
+  writes: OutsideWriteAsks = 'all',
   reading = readsWithoutChanging(request, view),
 ): RailFound | null {
   const parts = view ? [request, ...partRequests(request, view)] : [request];
   const kept = (asked: RailAsk | null) =>
-    asked && !(writesGranted && asked.rail === 'outside_write') ? asked : null;
+    asked && !(writes === 'none' && asked.rail === 'outside_write') ? asked : null;
   const found = (asked: RailAsk | null) =>
     asked ? { ...asked, rule: railRule(asked.rail, reading) } : null;
   for (const part of parts) {
-    const asked = kept(commandRail(part, files, reading, wanted));
+    const asked = commandRail(part, files, reading, wanted, writes);
     if (asked) return found(asked);
   }
   return found(kept(redirectRail(view, reading, wanted)) ?? kept(editRail(request, wanted)));

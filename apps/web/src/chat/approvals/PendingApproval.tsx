@@ -5,6 +5,7 @@ import {
   isCheckApproval,
   isWebToolTitle,
   parseMcpTool,
+  UNPLACED_WRITE_REASON,
   type Approval,
   type ApprovalDecidedValue,
   type Project,
@@ -90,6 +91,11 @@ function releasedHint(approval: Approval): string {
   if (approval.payload.gitControl) return 'Released early. Nothing was changed.';
   if (approval.payload.forcePush) return 'Released early. Nothing was pushed.';
   return 'Released early. Nothing was sent.';
+}
+
+function cautionText(reason: string): string {
+  if (reason === UNPLACED_WRITE_REASON) return `${reason}.`;
+  return `${reason}, whatever your permissions.`;
 }
 
 function CautionLine({ children }: { children: ReactNode }) {
@@ -209,9 +215,7 @@ export function PendingApproval({ approval, agent, repo, onDecided }: PendingApp
         )}
         {isEdit && <EditDiffs approval={approval} single={singleDiff !== null} />}
         {approval.payload.truncated && <p>The diff was cut to 64 KB.</p>}
-        {approval.reason !== null && (
-          <CautionLine>{approval.reason}, whatever your permissions.</CautionLine>
-        )}
+        {approval.reason !== null && <CautionLine>{cautionText(approval.reason)}</CautionLine>}
         <ObservedNote observed={approval.payload.observed} sendsTo={approval.payload.sendsTo} />
         {approval.payload.gitControl && (
           <CautionLine>

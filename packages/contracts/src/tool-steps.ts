@@ -266,6 +266,7 @@ export const ALLOWED_REASONS = {
   publishFollowUp: "a fix for this chat's open pull request",
   rerequestReview: "re-requesting review from this pull request's own reviewers",
   askAuto: 'Automatic in an Ask turn',
+  neverAsk: 'Never ask is on',
 } as const;
 const STORED_REASONS = ['on the project allowlist', 'a read-only command inside the project'];
 const GATE_REASONS: ReadonlySet<string> = new Set([

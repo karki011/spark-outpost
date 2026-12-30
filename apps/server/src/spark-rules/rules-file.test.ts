@@ -41,6 +41,7 @@ describe('parseRulesFile', () => {
       lists: { allow: [], ask: [], deny: [] },
       problems: [],
       malformed: false,
+      neverAsk: false,
     });
   });
 
