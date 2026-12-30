@@ -1051,15 +1051,12 @@
     "local-api": 1
   },
   "apps/web/src/phone/phone-api.ts": {
-    "local-api": 2
+    "local-api": 1
   },
   "apps/web/src/phone/use-device-push.ts": {
     "local-api": 1
   },
   "apps/web/src/phone/use-pane-remote.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/phone/use-presence.ts": {
     "local-api": 1
   },
   "apps/web/src/phone/use-save-passkey.ts": {

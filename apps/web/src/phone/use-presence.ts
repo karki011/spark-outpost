@@ -1,19 +1,21 @@
 import { useEffect } from 'react';
 import { z } from 'zod';
-import { request } from '../api/client.ts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
+import type { PlaceConnection } from '../places/place.ts';
 
 const HEARTBEAT_MS = 30_000;
 const CLIENT_ID = crypto.randomUUID();
 
 const focusedNow = () => document.visibilityState === 'visible' && document.hasFocus();
 
-const reportPresence = (focused: boolean): Promise<null> =>
-  request(z.null(), '/presence', {
+const reportPresence = (connection: PlaceConnection, focused: boolean): Promise<null> =>
+  connection.request(z.null(), '/presence', {
     method: 'POST',
     body: JSON.stringify({ focused, clientId: CLIENT_ID }),
   });
 
 export function usePresence(wanted: boolean): void {
+  const connection = usePlaceConnection();
   useEffect(() => {
     if (!wanted) return;
     let last: boolean | null = null;
@@ -21,7 +23,7 @@ export function usePresence(wanted: boolean): void {
       const focused = focusedNow();
       if (!force && focused === last) return;
       last = focused;
-      void reportPresence(focused).catch(() => undefined);
+      void reportPresence(connection, focused).catch(() => undefined);
     };
     const changed = () => report(false);
     const beat = setInterval(() => {
@@ -37,5 +39,5 @@ export function usePresence(wanted: boolean): void {
       window.removeEventListener('blur', changed);
       document.removeEventListener('visibilitychange', changed);
     };
-  }, [wanted]);
+  }, [connection, wanted]);
 }

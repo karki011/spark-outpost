@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { HOSTED_APP_CONNECT_PAGE, hostedMeSchema, type HostedMe } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const SIGN_IN_PATH = '/api/hosted/sign-in';
 const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;
@@ -20,8 +22,13 @@ export const hostedKeys = {
   me: ['hosted', 'me'] as const,
 };
 
-export const hostedApi = {
-  me: (): Promise<HostedMe> => request(hostedMeSchema, '/hosted/me'),
-  signOut: (): Promise<null> =>
-    request(z.null(), '/hosted/sign-out', { method: 'POST', body: '{}' }),
-};
+export function createHostedApi(connection: PlaceConnection) {
+  const { request } = connection;
+  return {
+    me: (): Promise<HostedMe> => request(hostedMeSchema, '/hosted/me'),
+    signOut: (): Promise<null> =>
+      request(z.null(), '/hosted/sign-out', { method: 'POST', body: '{}' }),
+  };
+}
+
+export const hostedApi = apiFor(LOCAL_CONNECTION, createHostedApi);
