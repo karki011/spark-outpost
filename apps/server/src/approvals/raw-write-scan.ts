@@ -5,18 +5,20 @@ const QUOTING = /["'\\]/g;
 const OPENERS = /[`(]/g;
 const CONTINUED_LINE = /\\\n/g;
 const REDIRECT = /(?<![<>&])[&\d]?>>?\|?[ \t]*([^\s;&|<>]+)/g;
-const INPUT = /<[ \t]*([^\s;&|<>]+)/g;
+const INPUT = /(?<!<)<(?!<)[ \t]*([^\s;&|<>]+)/g;
 const IN_PLACE = /^-(?:i|I)|^--in-place/;
 const SEGMENT_BREAK = /[;|&\n]+/;
 const SUBSTITUTED = '$_';
 const DISCARDED = /^\/dev\/(?:null|tty|std\w+|fd\/\d+)$/;
 const WRITE_PROGRAMS = new Set(['touch', 'tee', 'cp', 'truncate', 'ln', 'install']);
+const DIRECTORY_PROGRAMS = new Set(['cd', 'pushd']);
 const DELETE_PROGRAMS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
 
 export interface RawFindings {
   written: string[];
   deleted: string[];
   moved: string[];
+  entered: string[];
 }
 
 type Effect = 'write' | 'delete' | 'move';
@@ -42,10 +44,9 @@ interface Flags {
 
 function effect(tokens: readonly string[], index: number, flags: Flags): Effect | null {
   const name = programBase(tokens[index]!);
-  if (name === 'worktree') {
-    const next = tokens[index + 1];
-    if (next === 'add') return 'write';
-    return next === 'remove' ? 'delete' : null;
+  if (index > 0 && programBase(tokens[index - 1]!) === 'worktree') {
+    if (name === 'add') return 'write';
+    if (name === 'remove') return 'delete';
   }
   if (name === 'sed') return flags.lastInPlace > index ? 'write' : null;
   if (name === 'find') return flags.lastDelete > index ? 'delete' : null;
@@ -63,10 +64,15 @@ function addAll(list: string[], words: readonly string[]): void {
   for (const added of words) list.push(added);
 }
 
+function enteredWord(tokens: readonly string[], from: number): string {
+  for (let index = from; index < tokens.length; index++) {
+    if (tokens[index] === '-' || !tokens[index]!.startsWith('-')) return word(tokens[index]!);
+  }
+  return '~';
+}
+
 function addRun(found: RawFindings, run: Run): void {
-  const words = run.tokens.flatMap(operand);
-  addAll(run.effect === 'delete' ? found.deleted : found.written, words);
-  if (run.effect === 'move') addAll(found.moved, moveSources(run.tokens).map(word));
+  if (run.effect !== 'delete') addAll(found.written, run.tokens.flatMap(operand));
 }
 
 function addSegment(found: RawFindings, segment: string): void {
@@ -79,22 +85,27 @@ function addSegment(found: RawFindings, segment: string): void {
     lastInPlace: tokens.findLastIndex((token) => IN_PLACE.test(token)),
     lastDelete: tokens.lastIndexOf('-delete'),
   };
+  const first: Record<Effect, number> = { write: -1, delete: -1, move: -1 };
   let run: Run | null = null;
   for (let index = 0; index < tokens.length; index++) {
-    const does = effect(tokens, index, flags);
-    if (does === null) {
-      run?.tokens.push(tokens[index]!);
-      continue;
+    if (DIRECTORY_PROGRAMS.has(programBase(tokens[index]!))) {
+      found.entered.push(enteredWord(tokens, index + 1));
     }
+    run?.tokens.push(tokens[index]!);
+    const does = effect(tokens, index, flags);
+    if (does === null) continue;
     if (run) addRun(found, run);
     run = { effect: does, tokens: [] };
+    if (first[does] < 0) first[does] = index;
   }
   if (run) addRun(found, run);
+  if (first.delete >= 0) addAll(found.deleted, tokens.slice(first.delete + 1).flatMap(operand));
+  if (first.move >= 0) addAll(found.moved, moveSources(tokens.slice(first.move + 1)).map(word));
 }
 
 export function rawFindings(command: string): RawFindings {
   const text = bare(command);
-  const found: RawFindings = { written: [], deleted: [], moved: [] };
+  const found: RawFindings = { written: [], deleted: [], moved: [], entered: [] };
   for (const match of text.matchAll(REDIRECT)) {
     const target = word(match[1]!);
     if (!DISCARDED.test(target)) found.written.push(target);
@@ -104,5 +115,6 @@ export function rawFindings(command: string): RawFindings {
     written: [...new Set(found.written)],
     deleted: [...new Set(found.deleted)],
     moved: [...new Set(found.moved)],
+    entered: found.entered,
   };
 }

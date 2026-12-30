@@ -1,3 +1,4 @@
+import { commandTree, treeDirs } from './command-tree.ts';
 import { writesSomething } from './git-control-writes.ts';
 import { withoutHereData } from './here-text.ts';
 import { inputTargets, nestedScripts, placedPaths, redirectTargets } from './write-targets.ts';
@@ -53,5 +54,6 @@ function unreadWords(script: string): string[] {
 
 export function unreadWriteTargets(command: string, cwd: string, home: string): string[] {
   const texts = [command, ...nestedScripts(command)].map(withoutHereData);
-  return placedPaths(texts.flatMap(unreadWords), cwd, home);
+  const dirs = treeDirs(commandTree(command), cwd, home).all;
+  return placedPaths(texts.flatMap(unreadWords), dirs, home);
 }

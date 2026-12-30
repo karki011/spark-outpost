@@ -73,14 +73,20 @@ describe('the quote-blind scan for write shapes', () => {
   });
 
   it.each([
-    ["echo 'touch a $(rm /etc/x)' | sh", { written: ['a', '$'], deleted: ['/etc/x'], moved: [] }],
-    ['echo "cp a /etc/x rm /etc/y"', { written: ['a', '/etc/x'], deleted: ['/etc/y'], moved: [] }],
+    ["echo 'touch a $(rm /etc/x)' | sh", { written: ['a', '$', 'rm'], deleted: ['/etc/x'] }],
+    ['echo "cp a /etc/x rm /etc/y"', { written: ['a', '/etc/x', 'rm'], deleted: ['/etc/y'] }],
+    ["echo 'rm /home/me/touch' | sh", { written: [], deleted: ['/home/me/touch'] }],
+    ["echo 'touch /etc/rm' | sh", { written: ['/etc/rm'], deleted: [] }],
     [
       'echo "rm /etc/x mv /etc/y /tmp/z touch /etc/w"',
-      { written: ['/etc/y', '/tmp/z', '/etc/w'], deleted: ['/etc/x'], moved: ['/etc/y'] },
+      {
+        written: ['/etc/y', '/tmp/z', 'touch', '/etc/w'],
+        deleted: ['/etc/x', 'mv', '/etc/y', '/tmp/z', 'touch', '/etc/w'],
+        moved: ['/etc/y', '/tmp/z', 'touch'],
+      },
     ],
-  ])('gives each word to the nearest program before it: %s', (command, found) => {
-    expect(rawFindings(command)).toEqual(found);
+  ])('keeps a word that may be a program or a path under both readings: %s', (command, found) => {
+    expect(rawFindings(command)).toMatchObject(found);
   });
 
   it('keeps a path joined to a substitution after cp', () => {
@@ -103,6 +109,30 @@ describe('the quote-blind scan for write shapes', () => {
       written: [],
       deleted: [],
       moved: [],
+      entered: [],
     });
+  });
+
+  it.each([
+    ['echo "mv -- -t /work/app /tmp/x"', ['/work/app']],
+    ['echo "mv -t /tmp/x -- /work/app"', ['/work/app']],
+  ])('reads nothing after -- as an option of mv: %s', (command, words) => {
+    expect(rawFindings(command).moved).toEqual(words);
+  });
+
+  it.each([
+    ["echo 'cd /etc; rm x' | sh", ['/etc']],
+    ['echo "cd sub && pushd -n ../other; cd"', ['sub', '../other', '~']],
+    [`echo 'cd -P "$D"; cd -'`, ['$D', '-']],
+  ])('reports every directory the text changes to: %s', (command, words) => {
+    expect(rawFindings(command).entered).toEqual(words);
+  });
+
+  it.each([
+    [`echo "bash <<< 'touch /etc/x'" | sh`, ['/etc/x']],
+    ['echo "sh <<EOF\ntouch /etc/x\nEOF" | sh', ['/etc/x']],
+    ['echo "tee /etc/x < in.txt"', ['/etc/x']],
+  ])('keeps what here-text starts with, and drops a file read as input: %s', (command, words) => {
+    expect(rawFindings(command).written).toEqual(words);
   });
 });

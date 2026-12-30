@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { argumentWords, commandTree } from './command-tree.ts';
+import { argumentWords, commandTree, treeDirs, type Dirs } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
 import { withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
@@ -126,6 +126,10 @@ function targetDirectory(args: readonly string[], options: ShortOptions): Target
   let sure = true;
   const rest: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === '--') {
+      rest.push(...args.slice(index));
+      break;
+    }
     const flag = targetFlag(args[index]!, args[index + 1], options);
     if (!flag) {
       rest.push(args[index]!);
@@ -220,14 +224,6 @@ function programWords(program: readonly string[]): string[] {
   return [];
 }
 
-function readCommands(command: string): { commands: string[][]; unread: boolean } {
-  const tree = commandTree(command);
-  return {
-    commands: tree.commands.map((program) => argumentWords(tree, program)),
-    unread: tree.opaque,
-  };
-}
-
 export function nestedScripts(command: string): string[] {
   return [...new Set(commandTree(command).scripts)];
 }
@@ -261,21 +257,49 @@ export function inputTargets(command: string): Set<string> {
   return operatorTargets(command, INPUT_OPERATOR);
 }
 
+export interface SitedWord {
+  word: string;
+  dirs: Dirs;
+}
+
 interface ReadWords {
-  words: string[];
+  words: SitedWord[];
+  moved: SitedWord[];
   unread: boolean;
 }
 
-function readWords(written: string): ReadWords {
-  const command = withoutHereData(written);
-  const { commands, unread } = readCommands(command);
-  const words = [...scripts(command).flatMap(redirectWords), ...commands.flatMap(programWords)];
-  return { words: words.map(withTempVariable), unread };
+export function sitedIn(words: readonly string[], dirs: Dirs): SitedWord[] {
+  return words.map((word) => ({ word, dirs }));
 }
 
-function writeWords(written: string): string[] | null {
-  const read = readWords(written);
-  return read.unread ? null : read.words;
+function readWords(written: string, cwd: string, home: string): ReadWords {
+  const command = withoutHereData(written);
+  const tree = commandTree(command);
+  const dirs = treeDirs(tree, cwd, home);
+  const programs = tree.commands.map((program) => ({
+    args: argumentWords(tree, program),
+    dirs: dirs.of(program),
+  }));
+  const targeted = new Map<string, Dirs[]>();
+  for (const program of tree.commands) {
+    for (const index of tree.redirected.get(program) ?? []) {
+      const word = program[index];
+      if (word !== undefined) targeted.set(word, [...(targeted.get(word) ?? []), dirs.of(program)]);
+    }
+  }
+  const redirected = scripts(command)
+    .flatMap(redirectWords)
+    .flatMap((word) => (targeted.get(word) ?? [dirs.all]).map((sited) => ({ word, dirs: sited })));
+  return {
+    words: [
+      ...redirected,
+      ...programs.flatMap((program) => sitedIn(programWords(program.args), program.dirs)),
+    ].map(({ word, dirs: sited }) => ({ word: withTempVariable(word), dirs: sited })),
+    moved: programs.flatMap(({ args, dirs: sited }) =>
+      programName(args) === 'mv' ? sitedIn(moveSources(args.slice(1)), sited) : [],
+    ),
+    unread: tree.opaque,
+  };
 }
 
 export function moveSources(args: readonly string[]): string[] {
@@ -284,53 +308,71 @@ export function moveSources(args: readonly string[]): string[] {
 }
 
 export function movedAway(written: string, cwd: string, home: string): string[] {
-  const moved = readCommands(withoutHereData(written)).commands.flatMap((program) => {
-    return programName(program) === 'mv' ? moveSources(program.slice(1)) : [];
-  });
-  return placedMoves(moved, cwd, home);
+  return placedMoves(readWords(written, cwd, home).moved, home);
 }
 
 export function workingDirWord(word: string): string {
   return word.replace(WORKING_DIR_START, '.');
 }
 
-export function placedMoves(moved: readonly string[], cwd: string, home: string): string[] {
+export function placedMoves(moved: readonly SitedWord[], home: string): string[] {
   const placed = moved
-    .map(homeWord)
-    .map(workingDirWord)
-    .filter((word) => !UNKNOWN_WORD.test(word));
-  return resolvedAll(placed, cwd, home);
+    .map(({ word, dirs }) => ({ word: workingDirWord(homeWord(word)), dirs }))
+    .filter(({ word }) => !UNKNOWN_WORD.test(word));
+  return unique(placed.flatMap((sited) => resolvedAt(sited, home)));
 }
 
-function resolvedAll(words: readonly string[], cwd: string, home: string): string[] {
-  return [...new Set(words.map((word) => resolveCommandPath(word, cwd, home)))];
+function anchored(word: string): boolean {
+  return word.startsWith('/') || word === '~' || word.startsWith('~/');
+}
+
+function unique(targets: readonly string[]): string[] {
+  return [...new Set(targets)];
+}
+
+function resolvedAt({ word, dirs }: SitedWord, home: string): string[] {
+  if (anchored(word)) return [resolveCommandPath(word, '/', home)];
+  return dirs.known.map((dir) => resolveCommandPath(word, dir, home));
+}
+
+function unplaced(sited: readonly SitedWord[]): boolean {
+  return sited.some(({ word, dirs }) => dirs.unknown && !anchored(word));
 }
 
 export function writeTargets(written: string, cwd: string, home: string): string[] | null {
-  const words = writeWords(written);
-  if (words === null || words.some((word) => UNKNOWN_WORD.test(word))) return null;
-  return resolvedAll(words, cwd, home);
+  const read = readWords(written, cwd, home);
+  if (read.unread || unplaced(read.words)) return null;
+  if (read.words.some(({ word }) => UNKNOWN_WORD.test(word))) return null;
+  return unique(read.words.flatMap((sited) => resolvedAt(sited, home)));
 }
 
 export interface PlacedWords {
   known: string[];
   byLiteralPart: string[];
+  unplaced: boolean;
+  unknown: boolean;
 }
 
 interface PlacedWrites extends PlacedWords {
   unread: boolean;
 }
 
-export function placedWords(written: readonly string[], cwd: string, home: string): PlacedWords {
-  const words = written.map(withTempVariable).map(homeWord);
-  const known = words.filter((word) => !UNKNOWN_WORD.test(word));
-  const placed = words.filter((word) => UNKNOWN_WORD.test(word)).flatMap(placedWord);
-  return { known: resolvedAll(known, cwd, home), byLiteralPart: resolvedAll(placed, cwd, home) };
+export function placedWords(written: readonly SitedWord[], home: string): PlacedWords {
+  const words = written.map(({ word, dirs }) => ({ word: homeWord(withTempVariable(word)), dirs }));
+  const known = words.filter(({ word }) => !UNKNOWN_WORD.test(word));
+  const unknown = words.filter(({ word }) => UNKNOWN_WORD.test(word));
+  const placed = unknown.flatMap(({ word, dirs }) => sitedIn(placedWord(word), dirs));
+  return {
+    known: unique(known.flatMap((sited) => resolvedAt(sited, home))),
+    byLiteralPart: unique(placed.flatMap((sited) => resolvedAt(sited, home))),
+    unplaced: unplaced([...known, ...placed]),
+    unknown: unknown.length > 0,
+  };
 }
 
 export function placedWriteTargets(written: string, cwd: string, home: string): PlacedWrites {
-  const read = readWords(written);
-  return { ...placedWords(read.words, cwd, home), unread: read.unread };
+  const read = readWords(written, cwd, home);
+  return { ...placedWords(read.words, home), unread: read.unread };
 }
 
 export function homeWord(word: string): string {
@@ -350,6 +392,8 @@ function placedWord(word: string): string[] {
   return climbsAboveStart(placed) ? [ABOVE_UNKNOWN] : [];
 }
 
-export function placedPaths(words: readonly string[], cwd: string, home: string): string[] {
-  return resolvedAll(words.map(homeWord).flatMap(placedWord), cwd, home);
+export function placedPaths(words: readonly string[], dirs: Dirs, home: string): string[] {
+  const sited = sitedIn(words.map(homeWord).flatMap(placedWord), dirs);
+  const placed = sited.flatMap((word) => resolvedAt(word, home));
+  return unique(unplaced(sited) ? [...placed, ABOVE_UNKNOWN] : placed);
 }

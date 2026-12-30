@@ -1,7 +1,14 @@
 import { UNPLACED_WRITE_REASON } from '@spark-outpost/contracts';
 import { gatePaths as path } from './gate-path.ts';
 import { isSecretPath } from '../projects/path-policy.ts';
-import { commandTree, deleteTargets, treeWords, type CommandTree } from './command-tree.ts';
+import {
+  commandTree,
+  deleteTargets,
+  treeDirs,
+  treeWords,
+  withRawMoves,
+  type CommandTree,
+} from './command-tree.ts';
 import { resolveCommandPath } from './commands.ts';
 import type { ApprovalRequest, Decision } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
@@ -31,6 +38,7 @@ import {
   placedPaths,
   placedWords,
   placedWriteTargets,
+  sitedIn,
   workingDirWord,
   writeTargets,
   type PlacedWords,
@@ -94,7 +102,7 @@ interface Net {
   words: string[];
 }
 
-const NOTHING: PlacedWords = { known: [], byLiteralPart: [] };
+const NOTHING: PlacedWords = { known: [], byLiteralPart: [], unplaced: false, unknown: false };
 const NO_NET: Net = { written: NOTHING, deleted: NOTHING, moved: [], words: [] };
 
 function netFound(request: ApprovalRequest, tree: CommandTree | null): Net {
@@ -106,12 +114,14 @@ function netFound(request: ApprovalRequest, tree: CommandTree | null): Net {
     worktreeAdds(request.command, cwd, request.home) === null;
   if (!unread) return NO_NET;
   const found = rawFindings(request.command);
+  const place = { cwd, home: request.home };
+  const dirs = withRawMoves(treeDirs(tree, cwd, request.home).all, found.entered, place);
   const placed = (words: readonly string[]) =>
-    placedWords(words.map(workingDirWord), cwd, request.home);
+    placedWords(sitedIn(words.map(workingDirWord), dirs), request.home);
   return {
     written: placed(found.written),
     deleted: placed(found.deleted),
-    moved: placedMoves(found.moved, cwd, request.home),
+    moved: placedMoves(sitedIn(found.moved, dirs), request.home),
     words: [...found.written, ...found.deleted, ...found.moved],
   };
 }
@@ -127,7 +137,7 @@ function outsideDeletes(
   const deleted = deleteTargets(tree, cwd, request.home);
   const removed = worktreeRemoves(request.command, cwd, request.home);
   if (deleted === null || removed === null) return null;
-  if (net.deleted.byLiteralPart.some((target) => leavesProject(request, target))) return null;
+  if (net.deleted.unplaced || net.deleted.unknown) return null;
   return unique([...named, ...deleted, ...removed, ...net.deleted.known]).filter((target) =>
     leavesProject(request, target),
   );
@@ -156,11 +166,13 @@ function outsideWrites(request: ApprovalRequest, found: Net): OutsideWrites {
   const knownAdds = knownWorktreeAdds(command, cwd, home);
   const named = unique([...placed.known, ...knownAdds, ...net.known]).filter(leaves);
   const known = [...named, ...movedRoots];
-  const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), cwd, home);
+  const here = { known: [cwd], unknown: false };
+  const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), here, home);
   const byLiteralPart = [...placed.byLiteralPart, ...addedByLiteralPart, ...net.byLiteralPart];
   if (byLiteralPart.some(leaves)) return { known, unknown: 'targeted' };
   const unread = placed.unread && unreadWriteTargets(command, cwd, home).some(leaves);
-  return { known, unknown: added === null || unread ? 'untargeted' : null };
+  const unplaced = placed.unplaced || net.unplaced;
+  return { known, unknown: added === null || unread || unplaced ? 'untargeted' : null };
 }
 
 const READ_TOOL_KINDS = new Set(['read', 'search']);
@@ -207,14 +219,16 @@ function secretTargets(
 function netSecrets(request: ApprovalRequest, net: Net, reading: boolean): string[] {
   if (reading) return [];
   const cwd = commandCwd(request);
-  return net.words
-    .filter((word) => !word.startsWith('-'))
-    .map((word) => ({ word, target: resolveCommandPath(word, cwd, request.home) }))
-    .filter(
-      ({ word, target }) =>
-        isSecretPath(path.basename(word)) || isSecretTarget(request.roots, target),
-    )
-    .map(({ target }) => target);
+  const named = net.words
+    .filter((word) => !word.startsWith('-') && isSecretPath(path.basename(word)))
+    .map((word) => resolveCommandPath(word, cwd, request.home));
+  const placed = [net.written, net.deleted].flatMap((found) => [
+    ...found.known,
+    ...found.byLiteralPart,
+  ]);
+  const listed = (target: string) =>
+    !isSecretPath(path.basename(target)) && isSecretTarget(request.roots, target);
+  return unique([...named, ...[...placed, ...net.moved].filter(listed)]);
 }
 
 const CODE_WORD = /['"()\s]/;

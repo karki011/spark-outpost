@@ -49,6 +49,7 @@ export interface SimpleCommand {
   stdin: StdinFrom;
   fragment: boolean;
   redirected: number[];
+  chained: boolean;
 }
 
 function joinContinuedLines(command: string): string {
@@ -81,6 +82,10 @@ export function splitCommandLine(command: string): SimpleCommand[] {
   let fragment = false;
   let redirected: number[] = [];
   let awaitsTarget = false;
+  let joined = false;
+  let grouped = false;
+  let depth = 0;
+  let commented = false;
   const endToken = () => {
     if (started) {
       if (awaitsTarget) redirected.push(tokens.length);
@@ -102,7 +107,10 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       );
     }
     if (tokens.length > 0) {
-      commands.push({ tokens, stdin: piped, fragment, redirected });
+      const chained = joined && !grouped && depth === 0 && !commented;
+      commands.push({ tokens, stdin: piped, fragment, redirected, chained });
+      joined = false;
+      grouped = false;
       piped = null;
       closedGroup = false;
       fragment = false;
@@ -137,11 +145,15 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       endCommand();
       closedGroup = !opens;
       fragment = !opens;
+      joined = false;
+      grouped ||= !opens;
+      depth = Math.max(0, depth + (opens ? 1 : -1));
     } else if (char === '&' && isRedirectAmpersand(command, index)) {
       endToken();
     } else if (char === '|') {
       endCommand();
       fragment = false;
+      joined = false;
       if (command[index + 1] === '|') {
         index++;
         piped = null;
@@ -150,6 +162,12 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       endCommand();
       closedGroup = char === ')';
       fragment = char === ')';
+      grouped ||= char === ')';
+      if (char === '(') depth++;
+      if (char === ')') depth = Math.max(0, depth - 1);
+      if (char === '\n') commented = false;
+      joined = char === '&' && command[index + 1] === '&';
+      if (joined) index++;
     } else if (REDIRECTS.has(char)) {
       if (started && !awaitsTarget && FD_NUMBER.test(current)) redirected.push(tokens.length);
       endToken();
@@ -158,6 +176,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
     } else if (/\s/.test(char)) {
       endToken();
     } else {
+      commented ||= char === '#' && !started;
       current += char;
       started = true;
     }
