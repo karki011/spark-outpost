@@ -11,6 +11,8 @@ import { CacheRebuildNote } from '../../usage/CacheRebuildNote.tsx';
 import { cacheHitText } from '../../usage/cache-view.ts';
 import { formatCost } from '../../usage/format.ts';
 import { TerminalLimits } from './TerminalLimits.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createTerminalLive } from '../terminal-live.ts';
 import { terminalUsageQuery } from './terminal-usage-api.ts';
 import { durationText } from './step-rows.ts';
 import { estimateTotal, turnsCacheHit, turnUsageText } from './turn-usage-text.ts';
@@ -56,7 +58,8 @@ function ReportedTotal({ usage }: { usage: NativeTerminalUsage }) {
 }
 
 export function TerminalCost({ conversationId }: { conversationId: string }) {
-  const usage = useQuery(terminalUsageQuery(conversationId));
+  const terminalLive = usePlaceApi(createTerminalLive);
+  const usage = useQuery(terminalUsageQuery(terminalLive, conversationId));
   if (!usage.data) return null;
   const { turns, provider } = usage.data;
   const estimate = estimateTotal(turns);

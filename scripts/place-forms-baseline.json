@@ -26,9 +26,6 @@
   "apps/web/src/api/chat-ports.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/chat-share.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/client.ts": {
     "local-api": 1
   },
@@ -122,27 +119,6 @@
   "apps/web/src/cloudflare/cloudflare-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/conversations/rename-chat.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/conversations/use-chat-actions.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/conversations/use-chat-search.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/conversations/use-copy-chat-link.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/conversations/use-mark-seen.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/conversations/use-move-chat.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/conversations/use-project-actions.ts": {
-    "local-api": 1
-  },
   "apps/web/src/crew-flows/harness/main.tsx": {
     "unplaced-cache": 1
   },
@@ -228,17 +204,6 @@
   "apps/web/src/phone/use-save-passkey.ts": {
     "local-api": 1
   },
-  "apps/web/src/projects/NotGitDialog.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/projects/use-add-folder.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/projects/use-locate-folder.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
   "apps/web/src/providers/agents/start-agent-chat.ts": {
     "local-api": 1
   },
@@ -250,15 +215,6 @@
   },
   "apps/web/src/reset/reset-api.ts": {
     "local-api": 1
-  },
-  "apps/web/src/sessions/SessionPalette.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sessions/switcher/ChatSwitcherHost.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sessions/use-session-line.ts": {
-    "page-remote": 1
   },
   "apps/web/src/settings/BrowserSection.tsx": {
     "page-remote": 1
@@ -313,9 +269,6 @@
     "local-api": 1
   },
   "apps/web/src/terminal/terminal-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/terminal/terminal-live.ts": {
     "local-api": 1
   },
   "apps/web/src/terminal/xterm-terminal.ts": {

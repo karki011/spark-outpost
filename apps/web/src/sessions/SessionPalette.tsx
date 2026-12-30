@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { inChatLists } from '../conversations/run-chats.ts';
 import { SEARCH_DELAY_MS } from '../conversations/SidebarHeader.tsx';
@@ -34,6 +34,7 @@ interface SessionPaletteProps {
 
 export function SessionPalette({ onOpenChat, onClose }: SessionPaletteProps) {
   const id = useId();
+  const api = useApi();
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
