@@ -93,8 +93,6 @@ export function createTerminalRemoteApi({ request }: PlaceConnection) {
   };
 }
 
-export const terminalRemoteApi = apiFor(LOCAL_CONNECTION, createTerminalRemoteApi);
-
 export function createNativeTerminalApi({ request }: PlaceConnection) {
   return {
     agents: () => request(z.array(terminalAgentSchema), '/terminal-agents'),
