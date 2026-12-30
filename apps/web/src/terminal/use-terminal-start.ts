@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { conversationSummarySchema, isTrackedTerminalProvider } from '@spark-outpost/contracts';
-import { api, forgetDraft, queryKeys, request } from '../api/client.ts';
-import { nativeTerminalApi } from './terminal-api.ts';
+import { forgetDraft, queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi, usePlaceConnection } from '../places/PlaceScope.tsx';
+import { createNativeTerminalApi } from './terminal-api.ts';
 import type { SessionChoice } from './SessionTypePicker.tsx';
 
 interface TerminalStartRequest {
@@ -17,6 +18,9 @@ interface TerminalStartRequest {
 
 export function useTerminalStart() {
   const client = useQueryClient();
+  const api = useApi();
+  const { request } = usePlaceConnection();
+  const nativeTerminalApi = usePlaceApi(createNativeTerminalApi);
   const [modes, setModes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -13,7 +13,7 @@ const fake = vi.hoisted(() => ({
 }));
 vi.mock('../api/client.ts', () => ({
   api: { updateChatSettings: fake.settings },
-  request: fake.create,
+  useApi: () => ({ updateChatSettings: fake.settings }),
   forgetDraft: vi.fn(),
   queryKeys: {
     conversation: (id: string) => ['conversations', id],
@@ -32,6 +32,13 @@ vi.mock('../api/client.ts', () => ({
     }),
   }),
 }));
+vi.mock(import('../places/PlaceScope.tsx'), async (original) => {
+  const { LOCAL_CONNECTION } = await import('../places/place-connection.ts');
+  return {
+    ...(await original()),
+    usePlaceConnection: () => ({ ...LOCAL_CONNECTION, request: fake.create }),
+  };
+});
 vi.mock('../api/projects.ts', () => ({
   projectKeys: { all: ['projects'] },
   projectsApi: { list: async () => [] },
@@ -43,6 +50,11 @@ vi.mock('../phone/use-remote-client.ts', () => ({
 vi.mock('./terminal-api.ts', () => ({
   terminalStartKey: (id: string) => ['terminal-start', id],
   nativeTerminalApi: { launch: fake.launch, startPhase: fake.phase, agents: fake.agents },
+  createNativeTerminalApi: () => ({
+    launch: fake.launch,
+    startPhase: fake.phase,
+    agents: fake.agents,
+  }),
 }));
 const { TerminalComposer: Composer } = await import('./TerminalComposer.tsx');
 const { useTerminalStart } = await import('./use-terminal-start.ts');

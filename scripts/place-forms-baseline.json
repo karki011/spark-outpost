@@ -471,9 +471,6 @@
   "apps/web/src/chat/project/use-chat-repos.ts": {
     "local-api": 2
   },
-  "apps/web/src/chat/project/use-chat-workspace.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/project/use-file-search.ts": {
     "local-api": 1
   },
@@ -1438,9 +1435,6 @@
     "local-api": 1,
     "same-origin-path": 1
   },
-  "apps/web/src/tasks/use-threads.ts": {
-    "local-api": 1
-  },
   "apps/web/src/teammates/StarterSuggestions.tsx": {
     "local-api": 1
   },
@@ -1504,20 +1498,13 @@
     "local-api": 1
   },
   "apps/web/src/terminal/terminal-api.ts": {
-    "local-api": 1,
-    "same-origin-path": 1
+    "local-api": 1
   },
   "apps/web/src/terminal/terminal-live.ts": {
     "local-api": 1
   },
-  "apps/web/src/terminal/use-terminal-start.ts": {
-    "local-api": 2
-  },
   "apps/web/src/terminal/xterm-terminal.ts": {
     "own-stream": 1
-  },
-  "apps/web/src/threads/use-all-threads.ts": {
-    "local-api": 1
   },
   "apps/web/src/tickets/AtlassianCard.tsx": {
     "local-api": 1

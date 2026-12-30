@@ -11,7 +11,9 @@ import {
   type ProjectBranches,
   type UpdateChatWorkspaceRequest,
 } from '@spark-outpost/contracts';
-import { queryKeys, request } from '../../api/client.ts';
+import { queryKeys } from '../../api/client.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import type { PlaceConnection } from '../../places/place.ts';
 import { projectKeys } from '../../api/projects.ts';
 
 export const workspaceKeys = {
@@ -21,50 +23,55 @@ export const workspaceKeys = {
     ['conversations', conversationId, 'workspace', 'bring'] as const,
 };
 
-export const workspaceApi = {
-  get: (conversationId: string): Promise<ChatWorkspace> =>
-    request(chatWorkspaceSchema, `/conversations/${conversationId}/workspace`),
-  update: (conversationId: string, body: UpdateChatWorkspaceRequest): Promise<ChatWorkspace> =>
-    request(chatWorkspaceSchema, `/conversations/${conversationId}/workspace`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    }),
-  open: (conversationId: string): Promise<null> =>
-    request(z.null(), `/conversations/${conversationId}/workspace/open`, {
-      method: 'POST',
-      body: '{}',
-    }),
-  bringReadiness: (conversationId: string): Promise<BringReadiness> =>
-    request(bringReadinessSchema, `/conversations/${conversationId}/workspace/bring`),
-  bring: (conversationId: string): Promise<BringChangesResult> =>
-    request(bringChangesResultSchema, `/conversations/${conversationId}/workspace/bring`, {
-      method: 'POST',
-      body: '{}',
-    }),
-  branches: (projectId: string, fetch = false): Promise<ProjectBranches> =>
-    request(projectBranchesSchema, `/projects/${projectId}/branches${fetch ? '?fetch=1' : ''}`),
-};
+function createWorkspaceApi({ request }: PlaceConnection) {
+  return {
+    get: (conversationId: string): Promise<ChatWorkspace> =>
+      request(chatWorkspaceSchema, `/conversations/${conversationId}/workspace`),
+    update: (conversationId: string, body: UpdateChatWorkspaceRequest): Promise<ChatWorkspace> =>
+      request(chatWorkspaceSchema, `/conversations/${conversationId}/workspace`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+    open: (conversationId: string): Promise<null> =>
+      request(z.null(), `/conversations/${conversationId}/workspace/open`, {
+        method: 'POST',
+        body: '{}',
+      }),
+    bringReadiness: (conversationId: string): Promise<BringReadiness> =>
+      request(bringReadinessSchema, `/conversations/${conversationId}/workspace/bring`),
+    bring: (conversationId: string): Promise<BringChangesResult> =>
+      request(bringChangesResultSchema, `/conversations/${conversationId}/workspace/bring`, {
+        method: 'POST',
+        body: '{}',
+      }),
+    branches: (projectId: string, fetch = false): Promise<ProjectBranches> =>
+      request(projectBranchesSchema, `/projects/${projectId}/branches${fetch ? '?fetch=1' : ''}`),
+  };
+}
 
 export function useChatWorkspace(conversationId: string, enabled = true) {
+  const api = usePlaceApi(createWorkspaceApi);
   return useQuery({
     queryKey: workspaceKeys.chat(conversationId),
-    queryFn: () => workspaceApi.get(conversationId),
+    queryFn: () => api.get(conversationId),
     enabled,
   });
 }
 
 export function useProjectBranches(projectId: string | null, enabled: boolean) {
+  const api = usePlaceApi(createWorkspaceApi);
   return useQuery({
     queryKey: workspaceKeys.branches(projectId ?? ''),
-    queryFn: () => workspaceApi.branches(projectId ?? ''),
+    queryFn: () => api.branches(projectId ?? ''),
     enabled: enabled && projectId !== null,
   });
 }
 
 export function useFetchBranches(projectId: string | null) {
+  const api = usePlaceApi(createWorkspaceApi);
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => workspaceApi.branches(projectId ?? '', true),
+    mutationFn: () => api.branches(projectId ?? '', true),
     onSuccess: (branches) => {
       queryClient.setQueryData(workspaceKeys.branches(projectId ?? ''), branches);
     },
@@ -72,9 +79,10 @@ export function useFetchBranches(projectId: string | null) {
 }
 
 export function useUpdateWorkspace(conversationId: string) {
+  const api = usePlaceApi(createWorkspaceApi);
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: UpdateChatWorkspaceRequest) => workspaceApi.update(conversationId, body),
+    mutationFn: (body: UpdateChatWorkspaceRequest) => api.update(conversationId, body),
     onSuccess: (workspace, body) => {
       queryClient.setQueryData(workspaceKeys.chat(conversationId), workspace);
       if (body.place) void queryClient.invalidateQueries({ queryKey: projectKeys.all });
@@ -83,21 +91,24 @@ export function useUpdateWorkspace(conversationId: string) {
 }
 
 export function useOpenWorktree(conversationId: string) {
-  return useMutation({ mutationFn: () => workspaceApi.open(conversationId) });
+  const api = usePlaceApi(createWorkspaceApi);
+  return useMutation({ mutationFn: () => api.open(conversationId) });
 }
 
 export function useBringReadiness(conversationId: string) {
+  const api = usePlaceApi(createWorkspaceApi);
   return useQuery({
     queryKey: workspaceKeys.bring(conversationId),
-    queryFn: () => workspaceApi.bringReadiness(conversationId),
+    queryFn: () => api.bringReadiness(conversationId),
     staleTime: 0,
   });
 }
 
 export function useBringChanges(conversationId: string) {
+  const api = usePlaceApi(createWorkspaceApi);
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => workspaceApi.bring(conversationId),
+    mutationFn: () => api.bring(conversationId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.conversation(conversationId) }),
   });

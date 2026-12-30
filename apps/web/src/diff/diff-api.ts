@@ -11,7 +11,9 @@ import {
   type FileRevertQuery,
   type FileRevertResponse,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import type { PlaceConnection } from '../places/place.ts';
 import { taskKeys } from '../tasks/task-api.ts';
 
 export const FILE_PAGE_SIZE = 200;
@@ -75,37 +77,44 @@ function query(values: Record<string, string | number | undefined>): string {
   return params.toString();
 }
 
-export const diffApi = {
-  summary: (taskId: string): Promise<ChangeSummary> =>
-    request(changeSummarySchema, `/tasks/${taskId}/changes/summary`),
-  page: (taskId: string, params: PageParams): Promise<ChangePage> =>
-    request(
-      changePageSchema,
-      `/tasks/${taskId}/changes/files?${query({
-        version: params.version,
-        offset: params.page * FILE_PAGE_SIZE,
-        limit: FILE_PAGE_SIZE,
-        q: params.q,
-        runs: params.runs?.join(','),
-        repo: params.repo ?? undefined,
-      })}`,
-    ),
-  file: (taskId: string, params: DiffParams): Promise<ChangeDiff> =>
-    request(
-      changeDiffSchema,
-      `/tasks/${taskId}/changes/diff?${query({
-        version: params.version,
-        runId: params.runId,
-        repo: params.repo,
-        path: params.path,
-        lines: params.lines ?? undefined,
-      })}`,
-    ),
-  revertCheck: (taskId: string, params: FileRevertQuery): Promise<FileRevertCheck> =>
-    request(fileRevertCheckSchema, `/tasks/${taskId}/changes/revert-file?${query({ ...params })}`),
-  revertFile: (taskId: string, params: FileRevertQuery): Promise<FileRevertResponse> =>
-    request(fileRevertResponseSchema, `/tasks/${taskId}/changes/revert-file`, {
-      method: 'POST',
-      body: JSON.stringify(params),
-    }),
-};
+export function createDiffApi({ request }: PlaceConnection) {
+  return {
+    summary: (taskId: string): Promise<ChangeSummary> =>
+      request(changeSummarySchema, `/tasks/${taskId}/changes/summary`),
+    page: (taskId: string, params: PageParams): Promise<ChangePage> =>
+      request(
+        changePageSchema,
+        `/tasks/${taskId}/changes/files?${query({
+          version: params.version,
+          offset: params.page * FILE_PAGE_SIZE,
+          limit: FILE_PAGE_SIZE,
+          q: params.q,
+          runs: params.runs?.join(','),
+          repo: params.repo ?? undefined,
+        })}`,
+      ),
+    file: (taskId: string, params: DiffParams): Promise<ChangeDiff> =>
+      request(
+        changeDiffSchema,
+        `/tasks/${taskId}/changes/diff?${query({
+          version: params.version,
+          runId: params.runId,
+          repo: params.repo,
+          path: params.path,
+          lines: params.lines ?? undefined,
+        })}`,
+      ),
+    revertCheck: (taskId: string, params: FileRevertQuery): Promise<FileRevertCheck> =>
+      request(
+        fileRevertCheckSchema,
+        `/tasks/${taskId}/changes/revert-file?${query({ ...params })}`,
+      ),
+    revertFile: (taskId: string, params: FileRevertQuery): Promise<FileRevertResponse> =>
+      request(fileRevertResponseSchema, `/tasks/${taskId}/changes/revert-file`, {
+        method: 'POST',
+        body: JSON.stringify(params),
+      }),
+  };
+}
+
+export const diffApi = apiFor(LOCAL_CONNECTION, createDiffApi);

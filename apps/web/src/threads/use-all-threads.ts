@@ -4,7 +4,7 @@ import {
   allThreadsResponseSchema,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 import { threadKeys } from '../tasks/use-threads.ts';
 
 export function allThreadsPath(camp: string | null, statuses: readonly ThreadStatus[]): string {
@@ -18,6 +18,7 @@ export function allThreadsPath(camp: string | null, statuses: readonly ThreadSta
 
 export function useAllThreads(camp: string | null, statuses: readonly ThreadStatus[]) {
   const path = allThreadsPath(camp, statuses);
+  const { request } = usePlaceConnection();
   return useQuery({
     queryKey: [...threadKeys.all, 'all', path],
     queryFn: () => request(allThreadsResponseSchema, path),
