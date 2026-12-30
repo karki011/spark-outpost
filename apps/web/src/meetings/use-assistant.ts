@@ -6,7 +6,8 @@ import {
   type AssistantAction,
 } from '@spark-outpost/contracts';
 import { z } from 'zod';
-import { ApiError, request } from '../api/client.ts';
+import { ApiError } from '../api/client.ts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 import { useKeptDraft } from './use-kept-draft.ts';
 
 const path = '/meeting-assistant';
@@ -18,6 +19,7 @@ function refused(error: unknown): boolean {
 
 export function useLiveView(meetingId?: string, enabled = true) {
   const client = useQueryClient();
+  const { request } = usePlaceConnection();
   const queryKey = ['meeting-assistant', meetingId ?? 'current'];
   return useQuery({
     enabled,
@@ -40,6 +42,7 @@ export function useLiveView(meetingId?: string, enabled = true) {
 }
 export function useAssistant(meetingId?: string) {
   const client = useQueryClient();
+  const { request } = usePlaceConnection();
   const view = useLiveView(meetingId);
   const data = refused(view.error) || (view.isError && !view.data) ? null : view.data;
   const shown = data ? `${data.id}:${data.entries.at(-1)?.id ?? ''}` : null;
@@ -77,6 +80,7 @@ export function useMeetingWake(
   failed: () => void,
 ) {
   const client = useQueryClient();
+  const { request } = usePlaceConnection();
   useSpeechEvents((event) => {
     if (
       event.kind !== 'wake' ||

@@ -890,9 +890,6 @@
   "apps/web/src/meetings/meetings-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/meetings/use-assistant.ts": {
-    "local-api": 1
-  },
   "apps/web/src/meetings/use-meeting-chat-start.ts": {
     "local-api": 2
   },
