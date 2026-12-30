@@ -1,6 +1,6 @@
 import './approvals/timed-out.css';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 
 interface RetryTurnProps {
@@ -10,6 +10,7 @@ interface RetryTurnProps {
 
 export function RetryTurn({ conversationId, content }: RetryTurnProps) {
   const queryClient = useQueryClient();
+  const api = useApi();
   const retry = useMutation({
     mutationFn: () => api.sendMessage(conversationId, crypto.randomUUID(), content),
     onSuccess: () =>

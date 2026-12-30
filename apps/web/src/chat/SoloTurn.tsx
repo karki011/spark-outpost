@@ -9,7 +9,8 @@ import {
   type Project,
   type Run,
 } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { CacheRebuildNote } from '../usage/CacheRebuildNote.tsx';
 import { RunUsageMeta } from '../usage/RunUsageMeta.tsx';
 import { waitLabel } from './wait-label.ts';
@@ -105,6 +106,7 @@ const NO_RUNS: readonly string[] = [];
 const NO_OPTIONS: readonly string[] = [];
 
 function useCollapseFinishedTurns(): boolean {
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   return setup.data?.profile.collapseFinishedTurns ?? true;
 }

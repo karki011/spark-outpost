@@ -6,7 +6,7 @@ import { useBrowserShortcut } from '../browser/browser-shortcut.ts';
 import { useAgentTv } from '../crew/agent-tv-store.ts';
 import type { CrewAgent } from '../crew/crew-model.ts';
 import { tvMenuPane } from '../crew/tv-menu-pane.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { useTerminalPane } from '../terminal/dock/terminal-pane.tsx';
 import { ThemePicker } from '../theme/ThemePicker.tsx';
@@ -44,7 +44,7 @@ export function ChatHeadTools({
 }: ChatHeadToolsProps) {
   const phone = usePhone();
   const themeInMenu = compact || phone;
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const aside = useAside(remote || !terminalDock ? undefined : asideSource);
   const tv = useAgentTv();
   const menuButton = useRef<HTMLButtonElement>(null);
