@@ -1,7 +1,8 @@
 import '../history/history.css';
 import './suggestions.css';
 import { useId, useRef, useState } from 'react';
-import { memorySuggestionsApi } from '../../api/memory-suggestions.ts';
+import { createMemorySuggestionsApi } from '../../api/memory-suggestions.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { MemoryReceipt, type ReceiptFacts } from '../MemoryReceipt.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
@@ -28,6 +29,7 @@ export function MemorySuggestions({
   const listHeading = useRef<HTMLHeadingElement>(null);
   const [receipts, setReceipts] = useState<ReceiptFacts[]>([]);
   const state = useMemorySuggestions();
+  const memorySuggestionsApi = usePlaceApi(createMemorySuggestionsApi);
   const setEnabled = useSuggestionsChange(memorySuggestionsApi.setEnabled);
   const review = useSuggestionsChange(memorySuggestionsApi.review);
   const offer = useSuggestionsChange(memorySuggestionsApi.offerDismissed);

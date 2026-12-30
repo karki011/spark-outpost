@@ -1,6 +1,7 @@
 import './history.css';
 import { useId } from 'react';
-import { memoryHistoryApi } from '../../api/memory-history.ts';
+import { createMemoryHistoryApi } from '../../api/memory-history.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { SwitchSettingRow } from '../../settings/SwitchSettingRow.tsx';
@@ -12,6 +13,7 @@ import { useHistoryChange, useMemoryHistory } from './use-memory-history.ts';
 export function HistoryPreview({ onOpenChat }: { onOpenChat: (conversationId: string) => void }) {
   const headingId = useId();
   const state = useMemoryHistory();
+  const memoryHistoryApi = usePlaceApi(createMemoryHistoryApi);
   const setEnabled = useHistoryChange(memoryHistoryApi.setEnabled);
   const data = state.data;
   return (

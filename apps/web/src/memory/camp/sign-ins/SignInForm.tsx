@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SavedSignIn } from '@spark-outpost/contracts';
-import { signInKeys, signInsApi } from '../../../api/sign-ins.ts';
+import { createSignInsApi, signInKeys } from '../../../api/sign-ins.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
 import { HoldToConfirm } from '../../../ui/HoldToConfirm.tsx';
 import { checkedSignIn, draftOf, type SignInField } from './sign-in-draft.ts';
 
@@ -58,6 +59,7 @@ interface SignInFormProps {
 export function SignInForm({ camp, saved, onDone }: SignInFormProps) {
   const ids = useId();
   const queryClient = useQueryClient();
+  const signInsApi = usePlaceApi(createSignInsApi);
   const first = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(() => draftOf(saved));
   const [submitted, setSubmitted] = useState(false);

@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { MemoryLearnedEntry, MemoryLearningState } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../api/about-me.ts';
-import { memoryLearningApi, memoryLearningKey } from '../api/memory-learning.ts';
+import { createMemoryLearningApi, memoryLearningKey } from '../api/memory-learning.ts';
 import { memorySuggestionsKey } from '../api/memory-suggestions.ts';
-import { memoryApi } from './memory-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMemoryApi } from './memory-api.ts';
 
 const SPARK_MEMORIES = ['teammates', 'memory'] as const;
 
 export function useMemoryLearning() {
+  const memoryLearningApi = usePlaceApi(createMemoryLearningApi);
   return useQuery({ queryKey: memoryLearningKey, queryFn: memoryLearningApi.state });
 }
 
@@ -36,6 +38,7 @@ interface Keep {
 }
 
 export function useKeepLearned() {
+  const memoryLearningApi = usePlaceApi(createMemoryLearningApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ entry, operationId, text }: Keep) =>
@@ -45,6 +48,7 @@ export function useKeepLearned() {
 }
 
 export function useUndoLearned() {
+  const memoryApi = usePlaceApi(createMemoryApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (operationId: string) => memoryApi.undo(operationId),

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { CampMemoryLine, CampSection } from '@spark-outpost/contracts';
-import { campMemoryApi } from '../../api/camp-memory.ts';
+import { createCampMemoryApi } from '../../api/camp-memory.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useKeptDraft } from '../use-kept-draft.ts';
 import { editProblem } from './briefing-words.ts';
 import { SectionPicker } from './SectionPicker.tsx';
@@ -37,6 +38,7 @@ export function LineEditor({ campId, lineId, maxLength, onSaved, onCancel }: Lin
   const field = useRef<HTMLTextAreaElement>(null);
   const [draft, keepDraft] = useKeptDraft<LineDraft>(lineDraftKey(lineId));
   const keepView = useKeepBriefing(campId);
+  const campMemoryApi = usePlaceApi(createCampMemoryApi);
   useEffect(() => field.current?.focus({ preventScroll: true }), []);
 
   const save = useMutation({
