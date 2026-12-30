@@ -1,6 +1,4 @@
 import { slackcliStatusSchema, type SlackcliStatus } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const slackcliKeys = { status: ['slackcli', 'status'] as const };
@@ -18,5 +16,3 @@ export function createSlackcliApi({ request }: PlaceConnection) {
       request(slackcliStatusSchema, '/slackcli', { method: 'DELETE' }),
   };
 }
-
-export const slackcliApi = apiFor(LOCAL_CONNECTION, createSlackcliApi);

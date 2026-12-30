@@ -22,9 +22,6 @@
   "apps/web/src/api/agent-connectors.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/agent-installs.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/agent-terminals.ts": {
     "local-api": 1
   },
@@ -56,9 +53,6 @@
     "local-api": 1
   },
   "apps/web/src/api/client.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/custom-agents.ts": {
     "local-api": 1
   },
   "apps/web/src/api/memory-history.ts": {
@@ -257,25 +251,7 @@
   "apps/web/src/cloud-chats/use-cloud-send.ts": {
     "local-api": 1
   },
-  "apps/web/src/cloudflare/CloudflareCard.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/cloudflare/CloudflareReachSetup.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/cloudflare/CloudflareSetup.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/cloudflare/CloudflareTunnelLine.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/cloudflare/cloudflare-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/cloudflare/use-cloudflare-reach.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/cloudflare/use-cloudflare.ts": {
     "local-api": 1
   },
   "apps/web/src/conversations/rename-chat.ts": {
@@ -578,46 +554,7 @@
     "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/providers/ConnectSection.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/providers/DangerZone.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/DefaultsSection.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/ProviderDefaults.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/providers/ProviderSetupView.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/agents/AgentTestSection.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/agents/FoundOnMac.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/agents/InstallConfirm.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/providers/agents/start-agent-chat.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/agents/use-agent-actions.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/agents/use-agent-installs.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/agents/use-registry-agents.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/test-message.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/providers/use-provider-connect.ts": {
     "local-api": 1
   },
   "apps/web/src/remote-sparks/SparkSwitcher.tsx": {
@@ -717,9 +654,6 @@
   "apps/web/src/setup-drafts/setup-drafts-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/setup-drafts/use-setup-drafts.ts": {
-    "local-api": 1
-  },
   "apps/web/src/ship/GitHubAppPanel.tsx": {
     "local-api": 1
   },
@@ -733,12 +667,6 @@
     "local-api": 1
   },
   "apps/web/src/ship/ship-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/slackcli/SlackcliCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/slackcli/slackcli-api.ts": {
     "local-api": 1
   },
   "apps/web/src/spark-run/SparkRunPage.tsx": {
@@ -925,12 +853,6 @@
     "local-api": 2
   },
   "apps/web/src/voice/use-speech-lists.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/zoom/use-zoom.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/zoom/zoom-api.ts": {
     "local-api": 1
   }
 }

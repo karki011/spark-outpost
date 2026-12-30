@@ -6,7 +6,7 @@ import {
   type ConfirmedAgent,
 } from '@spark-outpost/contracts';
 import {
-  agentInstallsApi,
+  createAgentInstallsApi,
   agentInstallsKey,
   installedAgentsKey,
   installPreviewKey,
@@ -15,6 +15,8 @@ import {
 } from '../../api/agent-installs.ts';
 import { ApiError } from '../../api/client.ts';
 import { customAgentsKey } from '../../api/custom-agents.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { apiFor, connectionOf } from '../../places/place-queries.ts';
 
 const POLL_MS = 1000;
 const NO_INSTALLS: readonly AgentInstall[] = [];
@@ -59,6 +61,7 @@ export function refreshAgents(queryClient: QueryClient): Promise<void> {
 
 export function useAgentInstalls(enabled = true): readonly AgentInstall[] {
   const queryClient = useQueryClient();
+  const agentInstallsApi = usePlaceApi(createAgentInstallsApi);
   const query = useQuery({
     queryKey: agentInstallsKey,
     queryFn: async () => {
@@ -73,6 +76,7 @@ export function useAgentInstalls(enabled = true): readonly AgentInstall[] {
 }
 
 function startInstall(queryClient: QueryClient, start: InstallStart): Promise<AgentInstall> {
+  const agentInstallsApi = apiFor(connectionOf(queryClient), createAgentInstallsApi);
   if (start.kind === 'reinstall') return agentInstallsApi.reinstall(start.agentId);
   if (start.kind === 'update') return agentInstallsApi.update(start.agentId, start.confirmed);
   const icon = queryClient.getQueryData<string>(registryIconKey(start.registryId)) ?? null;
@@ -83,6 +87,7 @@ export type InstallActions = ReturnType<typeof useInstallActions>;
 
 export function useInstallActions() {
   const queryClient = useQueryClient();
+  const agentInstallsApi = usePlaceApi(createAgentInstallsApi);
   const replace = async (change: (installs: readonly AgentInstall[]) => AgentInstall[]) => {
     await queryClient.cancelQueries({ queryKey: agentInstallsKey });
     queryClient.setQueryData<AgentInstallList>(agentInstallsKey, {

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FoundAgent } from '@spark-outpost/contracts';
-import { customAgentsApi, foundAgentsKey } from '../../api/custom-agents.ts';
+import { createCustomAgentsApi, foundAgentsKey } from '../../api/custom-agents.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { AgentIcon } from './AgentIcon.tsx';
 
 interface FoundOnMacProps {
@@ -12,6 +13,7 @@ interface FoundOnMacProps {
 const FOUND_STALE_MS = 5 * 60 * 1000;
 
 export function FoundOnMac({ chosen, disabled, onUse }: FoundOnMacProps) {
+  const customAgentsApi = usePlaceApi(createCustomAgentsApi);
   const found = useQuery({
     queryKey: foundAgentsKey,
     queryFn: customAgentsApi.found,

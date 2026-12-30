@@ -11,7 +11,7 @@ import {
   type VerifyFailureCode,
   type VerifyRequest,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { setupKey, verifyProvider } from '../api/setup.ts';
 import { usePreparedSetup } from '../setup-drafts/use-setup-drafts.ts';
 import type { BlobExpression } from '../brand/blob-expression.ts';
@@ -65,6 +65,7 @@ export function useProviderConnect(
   callbacks: ConnectCallbacks,
 ) {
   const queryClient = useQueryClient();
+  const api = useApi();
   const connection = provider.connection;
   const [method, setMethod] = useState<ConnectionMethod>(
     connection?.method ?? provider.methods[0] ?? 'cli',

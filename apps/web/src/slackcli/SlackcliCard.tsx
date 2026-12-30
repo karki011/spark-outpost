@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SlackcliStatus } from '@spark-outpost/contracts';
 import { ConnectorCard } from '../connectors/ConnectorCard.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
-import { slackcliApi, slackcliKeys } from './slackcli-api.ts';
+import { createSlackcliApi, slackcliKeys } from './slackcli-api.ts';
 import {
   SLACKCLI_DESCRIPTION,
   signInCommand,
@@ -23,6 +24,7 @@ const ABOUT_SIGN_IN =
 function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean }) {
   const { state, copy } = useCopyFeedback();
   const queryClient = useQueryClient();
+  const slackcliApi = usePlaceApi(createSlackcliApi);
   const signIn = useMutation({
     mutationFn: slackcliApi.signIn,
     onSuccess: (next) => queryClient.setQueryData(slackcliKeys.status, next),
@@ -76,6 +78,7 @@ function SignInSteps({ status, again }: { status: SlackcliStatus; again: boolean
 
 function UpdateNotice({ status }: { status: SlackcliStatus }) {
   const queryClient = useQueryClient();
+  const slackcliApi = usePlaceApi(createSlackcliApi);
   const update = useMutation({
     mutationFn: slackcliApi.update,
     onSuccess: (next) => queryClient.setQueryData(slackcliKeys.status, next),
@@ -130,6 +133,7 @@ function workspaceNames(status: SlackcliStatus): string {
 
 function Body({ status }: { status: SlackcliStatus }) {
   const queryClient = useQueryClient();
+  const slackcliApi = usePlaceApi(createSlackcliApi);
   const store = (next: SlackcliStatus) => queryClient.setQueryData(slackcliKeys.status, next);
   const install = useMutation({ mutationFn: slackcliApi.install, onSuccess: store });
   const remove = useMutation({ mutationFn: slackcliApi.remove, onSuccess: store });
@@ -199,6 +203,7 @@ export function SlackcliCard({
   open: boolean;
   onToggle: () => void;
 }) {
+  const slackcliApi = usePlaceApi(createSlackcliApi);
   const status = useQuery({
     queryKey: slackcliKeys.status,
     queryFn: slackcliApi.status,

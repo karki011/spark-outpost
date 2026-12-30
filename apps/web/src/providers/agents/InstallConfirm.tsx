@@ -1,8 +1,9 @@
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { AgentInstallPreview, ConfirmedAgent } from '@spark-outpost/contracts';
-import { agentInstallsApi, installPreviewKey } from '../../api/agent-installs.ts';
+import { createAgentInstallsApi, installPreviewKey } from '../../api/agent-installs.ts';
 import { formatBytes } from '../../api/attachments.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { DownloadIcon } from '../../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../../ui/use-copy-feedback.ts';
 import { formatArgs } from './command-line.ts';
@@ -122,6 +123,7 @@ export function InstallConfirm({
   onCancel,
 }: InstallConfirmProps) {
   const titleId = useId();
+  const agentInstallsApi = usePlaceApi(createAgentInstallsApi);
   const query = useQuery({
     queryKey: installPreviewKey(registryId),
     queryFn: () => agentInstallsApi.preview(registryId),

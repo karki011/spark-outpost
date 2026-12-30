@@ -9,7 +9,8 @@ import type {
 } from '@spark-outpost/contracts';
 import { parseCustomDomain, REPLACES_TAILSCALE } from '../phone/custom-domain.ts';
 import { OptionCard } from '../phone/OptionCard.tsx';
-import { phoneApi } from '../phone/phone-api.ts';
+import { createPhoneApi } from '../phone/phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
 import {
   OutsideLink,
@@ -99,6 +100,7 @@ export function CloudflareReachSetup({ replacesTailscale, onSaved }: CloudflareR
     setEmail((current) => current || (prepared.fields?.email ?? ''));
   }
   const turnedOn = useRef(false);
+  const phoneApi = usePlaceApi(createPhoneApi);
   const turnOn = useMutation({
     mutationFn: (hostname: string) => phoneApi.setAccess({ hostname, confirmed: true }),
     onSuccess: onSaved,

@@ -16,8 +16,6 @@ import {
   type RegistryIcon,
   type StartAgentInstallRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { PlaceConnection } from '../places/place.ts';
 
@@ -60,8 +58,6 @@ export function createAgentInstallsApi({ request }: PlaceConnection) {
       request(agentInstallSchema, `/custom-agents/${agentId}/reinstall`, post()),
   };
 }
-
-export const agentInstallsApi = apiFor(LOCAL_CONNECTION, createAgentInstallsApi);
 
 export function useInstalledAgents(enabled = true) {
   const api = usePlaceApi(createAgentInstallsApi);
