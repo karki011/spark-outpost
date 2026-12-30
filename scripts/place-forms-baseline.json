@@ -299,35 +299,8 @@
   "apps/web/src/conversations/use-project-actions.ts": {
     "local-api": 1
   },
-  "apps/web/src/crew-flows/AgentFields.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/RunInChats.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/RunLog.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/crew-flows/TestRun.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/TestRunView.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/crew-flows/TrySpark.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/WhenStarts.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/WorkflowEditor.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/crew-flows/harness/main.tsx": {
     "unplaced-cache": 1
-  },
-  "apps/web/src/crew-flows/run-in-chats.ts": {
-    "local-api": 1
   },
   "apps/web/src/crew-flows/runs-api.ts": {
     "local-api": 1
@@ -341,31 +314,10 @@
   "apps/web/src/crew-flows/triggers-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/crew-flows/use-activity.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/crew-flows/use-mention-workflows.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/use-other-workflows.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/use-schedule.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/use-triggers.ts": {
-    "local-api": 1
-  },
   "apps/web/src/crew-flows/use-workflow-runs.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/crew-flows/use-workflows.ts": {
     "local-api": 1
   },
   "apps/web/src/crew-flows/workflows-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/crew/AgentTvHost.tsx": {
     "local-api": 1
   },
   "apps/web/src/desktop/use-attention-report.ts": {
@@ -796,19 +748,6 @@
     "local-api": 1
   },
   "apps/web/src/spark-run/use-spark-run.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/spark/AgentInstructionsSetting.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/spark/DefaultLevelNotice.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/spark/use-display-name.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/spark/use-voice.ts": {
     "local-api": 1
   },
   "apps/web/src/sparks-page/BuilderDock.tsx": {

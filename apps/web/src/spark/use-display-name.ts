@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 const SAVE_DELAY_MS = 350;
 
 export function useDisplayNameSave() {
   const queryClient = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pending = useRef<string | null>(null);
   const save = useMutation({
@@ -23,7 +25,7 @@ export function useDisplayNameSave() {
         .updateProfile({ displayName: unsaved.current })
         .then((state) => queryClient.setQueryData(setupKey, state));
     };
-  }, [queryClient]);
+  }, [queryClient, setupApi]);
 
   const schedule = (value: string) => {
     clearTimeout(timer.current);

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ProviderSetup, WorkflowAgent } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { effortOptions, modeChoices, modelChoices } from '../providers/ProviderDefaults.tsx';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
 import { modelName } from '../tasks/model-names.ts';
@@ -34,15 +35,17 @@ interface AgentFieldsProps {
 }
 
 export function useProviderSetups(): readonly ProviderSetup[] {
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   return setup.data?.providers ?? [];
 }
 
 function useReadyCapabilities(provider: string | null) {
+  const api = useApi();
   const providers = useProviderSetups();
   const ready = providers.find((entry) => entry.id === provider && entry.connection);
   return useQuery({
-    ...capabilitiesQuery(ready?.id ?? 'claude'),
+    ...capabilitiesQuery(ready?.id ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: ready?.connection?.method === 'cli',
   });

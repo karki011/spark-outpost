@@ -22,7 +22,7 @@ describe('chats you can pick', () => {
 describe('starting in several chats', () => {
   it('starts every chat at once and reports each failure on its own', async () => {
     const started: string[] = [];
-    const results = await startInChats('flow', ['a', 'b', 'c'], 'go', async (chatId) => {
+    const results = await startInChats(['a', 'b', 'c'], async (chatId) => {
       started.push(chatId);
       if (chatId === 'b') throw new Error('Chat not found.');
     });

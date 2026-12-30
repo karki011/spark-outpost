@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { ExpandedStep, WorkflowRun, WorkflowTestRun } from '@spark-outpost/contracts';
 import type { CrewSpark } from './spark-lookup.ts';
-import { testRunApi, type TestRunStart as Start } from './test-run-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTestRunApi, type TestRunStart as Start } from './test-run-api.ts';
 import { TestRunStart } from './TestRunStart.tsx';
 import { TestRunView } from './TestRunView.tsx';
 
@@ -19,6 +20,7 @@ interface TestRunProps {
 }
 
 function useDiscardOnLeave(runId: string | null) {
+  const testRunApi = usePlaceApi(createTestRunApi);
   const live = useRef<string | null>(null);
   useEffect(() => {
     live.current = runId;
@@ -31,7 +33,7 @@ function useDiscardOnLeave(runId: string | null) {
       window.removeEventListener('pagehide', leave);
       leave();
     };
-  }, [runId]);
+  }, [runId, testRunApi]);
   return () => {
     live.current = null;
   };
@@ -39,6 +41,7 @@ function useDiscardOnLeave(runId: string | null) {
 
 export function TestRun(props: TestRunProps) {
   const [runId, setRunId] = useState<string | null>(null);
+  const testRunApi = usePlaceApi(createTestRunApi);
   const forget = useDiscardOnLeave(runId);
   const start = useMutation({
     mutationFn: props.start,
