@@ -7,7 +7,7 @@ import { createQueueApi } from '../chat/queue/queue-api.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
-import { assistantQuery, useAssistant } from '../island/ask-assistant.ts';
+import { useAssistant, useAssistantQuery } from '../island/ask-assistant.ts';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
 import { EyeIcon, SparkleIcon, WarnIcon } from '../ui/icons.tsx';
 import { askAboutTabs } from './ask-tabs.ts';
@@ -123,6 +123,7 @@ export function AskTabsDock({ first, onOpenAssistant, onClose }: AskTabsDockProp
   const input = useRef<HTMLTextAreaElement>(null);
   const open = useOpenTabs();
   const assistant = useAssistant();
+  const assistantQuery = useAssistantQuery();
   const settings = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const [mentions, setMentions] = useState<PageRef[]>(first ? [first] : []);
   const [asked, setAsked] = useState<Asked[]>([]);

@@ -4,11 +4,13 @@ import {
   assistantSpeaker,
   type AssistantIdentity,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from './assistant.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { assistantKeys, createAssistantApi } from './assistant.ts';
 
 const IDENTITY_FRESH_MS = 30_000;
 
 export function useAssistantIdentity(enabled = true): AssistantIdentity {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const view = useQuery({
     queryKey: assistantKeys.settings,
     queryFn: assistantApi.settings,

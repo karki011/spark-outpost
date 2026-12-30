@@ -4,17 +4,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MapEmpty, MapUnreachable, projectListView } from './MapEmpty.tsx';
 
-vi.mock('../api/projects.ts', () => ({
-  projectKeys: { all: ['projects'], folders: (path: string | null) => ['folders', path] },
-  projectsApi: {
+vi.mock('../api/projects.ts', () => {
+  const projectsApi = {
     create: vi.fn(),
     folders: vi.fn(() => new Promise(() => {})),
-  },
-}));
-vi.mock('../api/setup.ts', () => ({
-  setupKey: ['setup'],
-  setupApi: { get: vi.fn(() => new Promise(() => {})) },
-}));
+  };
+  return {
+    projectKeys: { all: ['projects'], folders: (path: string | null) => ['folders', path] },
+    createProjectsApi: () => projectsApi,
+  };
+});
+vi.mock('../api/setup.ts', () => {
+  const setupApi = { get: vi.fn(() => new Promise(() => {})) };
+  return { setupKey: ['setup'], createSetupApi: () => setupApi };
+});
 
 afterEach(cleanup);
 

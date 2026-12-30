@@ -9,8 +9,6 @@ import {
   type UpdateRedirectsRequest,
   type UpdateTrustRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const agentConfigKey = (projectId: string) => ['agent-config', projectId] as const;
@@ -49,5 +47,3 @@ export function createAgentConfigApi({ request }: PlaceConnection) {
       request(z.array(projectTrustSchema), '/agent-config/trust'),
   };
 }
-
-export const agentConfigApi = apiFor(LOCAL_CONNECTION, createAgentConfigApi);

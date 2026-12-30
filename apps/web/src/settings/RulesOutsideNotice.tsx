@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { OutsideChangeAnswer, OutsideChangeView } from '@spark-outpost/contracts';
 import { createSparkRulesApi, sparkRulesKey } from '../api/spark-rules.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { RuleDiffList } from '../chat/approvals/RulesEditFacts.tsx';
 import { hostWords } from '../desktop/host-words.ts';
@@ -24,7 +24,7 @@ export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
   const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const headingId = useId();
   const queryClient = useQueryClient();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [open, setOpen] = useState(false);
   const answer = useMutation({
     mutationFn: (keep: OutsideChangeAnswer['keep']) =>

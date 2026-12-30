@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { chatPortsKey, fetchChatPorts } from '../../api/chat-ports.ts';
+import { chatPortsKey, createChatPortsApi } from '../../api/chat-ports.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { queuePaneUrl } from '../../browser/pending-pane-url.ts';
 import { GlobeIcon } from '../../ui/icons.tsx';
 
@@ -10,9 +11,10 @@ function portUrl(port: number): string {
 }
 
 function useChatPorts(chatId: string): readonly number[] {
+  const chatPortsApi = usePlaceApi(createChatPortsApi);
   const ports = useQuery({
     queryKey: chatPortsKey,
-    queryFn: fetchChatPorts,
+    queryFn: chatPortsApi.fetch,
     select: (data) => data.ports[chatId] ?? NONE,
   });
   return ports.data ?? NONE;

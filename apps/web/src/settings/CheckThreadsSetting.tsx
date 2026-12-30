@@ -6,7 +6,7 @@ import type {
   ProviderSetup,
   ThreadReviewer,
 } from '@spark-outpost/contracts';
-import { capabilitiesQuery } from '../api/client.ts';
+import { capabilitiesQuery, useApi } from '../api/client.ts';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import { ProfileSwitchSetting } from './ProfileSwitchSetting.tsx';
 import { SettingRow } from './SettingRow.tsx';
@@ -73,10 +73,13 @@ function ReviewerSetting({
   saved: ThreadReviewer | null;
   providers: readonly ProviderSetup[];
 }) {
+  const api = useApi();
   const hintId = useId();
   const setting = useProfileSetting(saved, (value) => ({ threadReviewer: value }));
   const cli = providers.filter((provider) => provider.connection?.method === 'cli');
-  const loaded = useQueries({ queries: cli.map((provider) => capabilitiesQuery(provider.id)) });
+  const loaded = useQueries({
+    queries: cli.map((provider) => capabilitiesQuery(provider.id, api)),
+  });
   const capabilities = new Map(cli.map((provider, index) => [provider.id, loaded[index]?.data]));
   const listed = reviewerChoices(providers, capabilities);
   const current = setting.value ? choiceId(setting.value) : AUTOMATIC;

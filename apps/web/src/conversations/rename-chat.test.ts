@@ -1,8 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { createApi, queryKeys } from '../api/client.ts';
 import { renameChat } from './rename-chat.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const CHAT: ConversationSummary = {
   id: 'c0000000-0000-4000-8000-000000000001',

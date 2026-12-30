@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { modeLabel } from '../chat/composer/mode-summary.ts';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
@@ -145,8 +145,9 @@ export function SparkIdentity({ spark, onDeleted }: SparkIdentityProps) {
 }
 
 function useAgentLine(spark: TeammateView): string {
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(spark.provider ?? 'claude'),
+    ...capabilitiesQuery(spark.provider ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: spark.provider !== null && spark.agentMode !== null,
   });

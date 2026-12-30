@@ -3,9 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Approval, SparkAction } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { ApprovalCard } from './ApprovalCard.tsx';
 import { useSettingsRequests } from '../../settings/settings-request.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 afterEach(() => {
   cleanup();

@@ -2,8 +2,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
-import { diffApi, diffKeys } from '../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../diff/diff-api.ts';
 import { ChangesPane } from './ChangesPane.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const diffApi = apiFor(LOCAL_CONNECTION, createDiffApi);
 
 afterEach(() => {
   cleanup();

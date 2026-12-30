@@ -4,8 +4,6 @@ import {
   type AttentionList,
   type AttentionMark,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const attentionKey = ['attention'] as const;
@@ -22,5 +20,3 @@ export function createAttentionApi({ request }: PlaceConnection) {
       request(z.null(), `/attention/chats/${conversationId}/read`, { method: 'POST', body: '{}' }),
   };
 }
-
-export const attentionApi = apiFor(LOCAL_CONNECTION, createAttentionApi);

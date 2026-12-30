@@ -8,10 +8,15 @@ import type {
   ProviderCapabilities,
   StartThreadsAction,
 } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApi } from '../../api/client.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { ApprovalCard } from './ApprovalCard.tsx';
 import { threadsPlanEdits } from './ThreadsPlanFacts.tsx';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 const API_PIECE = '0a100000-0000-4000-8000-000000000001';
 const UI_PIECE = '0a100000-0000-4000-8000-000000000002';

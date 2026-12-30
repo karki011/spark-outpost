@@ -3,12 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { faceFromName } from '@spark-outpost/contracts';
-import { api } from '../api/client.ts';
+import { createApi } from '../api/client.ts';
 import { setupKey } from '../api/setup.ts';
 import { customAgentsKey } from '../api/custom-agents.ts';
 import type { CrewSpark } from './spark-lookup.ts';
 import { defaultTriggers } from './triggers-model.ts';
 import { MoreSettings } from './WhenSide.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 afterEach(() => {
   cleanup();

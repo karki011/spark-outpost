@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Project, ProjectTrust } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { ProjectCheckRecipe } from './ProjectCheckRecipe.tsx';
 import { ProjectPreview } from './ProjectPreview.tsx';
@@ -23,7 +23,7 @@ interface ProjectRowProps {
 
 export function ProjectRow({ project, trust, open, busy, onToggle, onRevoke }: ProjectRowProps) {
   const bodyId = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   return (
     <li className={open ? 'set-project open' : 'set-project'}>
       <div className="set-project-head">

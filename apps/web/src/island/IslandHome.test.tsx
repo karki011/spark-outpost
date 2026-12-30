@@ -9,15 +9,20 @@ import {
   type ConversationDetail,
 } from '@spark-outpost/contracts';
 import { checkpoint } from '../crew/test-orchestration.ts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { at, event, link } from '../calendar/test-fixtures.ts';
 import type { IslandCalendar } from '../calendar/use-island-calendar.ts';
-import { homeApi } from '../home/home-api.ts';
+import { createHomeApi } from '../home/home-api.ts';
 import { ARMING_MS } from './island-parts.tsx';
 import { IslandHome, type HomeBundle } from './IslandHome.tsx';
 import { cardHeading } from './CardView.tsx';
 import { pendingCards } from './island-model.ts';
 import { approval, card, chat, CHAT_B, run } from './inbox-test-fixtures.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
+const homeApi = apiFor(LOCAL_CONNECTION, createHomeApi);
 
 const standup = event('Standup', at(10, 8), at(10, 23), { link: link('zoom') });
 

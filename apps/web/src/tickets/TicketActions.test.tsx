@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MoveMenu } from './MoveMenu.tsx';
 import { TicketComment } from './TicketComment.tsx';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const ticketsApi = apiFor(LOCAL_CONNECTION, createTicketsApi);
 
 afterEach(() => {
   cleanup();

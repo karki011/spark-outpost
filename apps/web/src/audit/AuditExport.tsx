@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { AuditSummary } from '@spark-outpost/contracts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { auditApi } from './audit-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createAuditApi } from './audit-api.ts';
 import { ExportButton } from '../ui/ExportButton.tsx';
 
 const PREVIEW_LINES = 6;
@@ -22,6 +23,7 @@ export function AuditExport({
   conversationId: string;
   summary: AuditSummary;
 }) {
+  const auditApi = usePlaceApi(createAuditApi);
   const csvUrl = auditApi.exportUrl(conversationId, 'csv');
   const jsonlUrl = auditApi.exportUrl(conversationId, 'jsonl');
   const preview = useQuery({

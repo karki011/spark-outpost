@@ -6,8 +6,6 @@ import {
   type PrWatchList,
 } from '@spark-outpost/contracts';
 import { queryKeys } from '../../api/client.ts';
-import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
-import { apiFor } from '../../places/place-queries.ts';
 import type { PlaceConnection } from '../../places/place.ts';
 
 export const prWatchesKey = (conversationId: string) =>
@@ -40,8 +38,6 @@ export function createPrFollowUpApi({ request }: PlaceConnection) {
   };
 }
 
-export const prFollowUpApi = apiFor(LOCAL_CONNECTION, createPrFollowUpApi);
-
 export const prWatchesQueryFor = (
   api: ReturnType<typeof createPrFollowUpApi>,
   conversationId: string,
@@ -49,6 +45,3 @@ export const prWatchesQueryFor = (
   queryKey: prWatchesKey(conversationId),
   queryFn: () => api.get(conversationId),
 });
-
-export const prWatchesQuery = (conversationId: string) =>
-  prWatchesQueryFor(prFollowUpApi, conversationId);

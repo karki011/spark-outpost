@@ -5,8 +5,6 @@ import {
   type BuilderChat,
   type CrewDraft,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
@@ -34,5 +32,3 @@ export function createBuilderApi({ request }: PlaceConnection) {
       (await request(crewDraftsSchema, '/crew/drafts')).drafts,
   };
 }
-
-export const builderApi = apiFor(LOCAL_CONNECTION, createBuilderApi);

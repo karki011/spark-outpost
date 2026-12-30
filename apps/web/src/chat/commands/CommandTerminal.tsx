@@ -6,7 +6,8 @@ import { CheckIcon, ChevronIcon, CopyIcon, TerminalIcon } from '../../ui/icons.t
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { useCopyFeedback } from '../../ui/use-copy-feedback.ts';
-import { commandOutputKey, fetchCommandOutput } from './command-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { commandOutputKey, createCommandApi } from './command-api.ts';
 import { CommandDockContext } from './command-dock.ts';
 import type { CommandAnswer } from './command-answers.ts';
 import { commandOutcome, type CommandView } from './command-model.ts';
@@ -101,10 +102,11 @@ export const CommandTerminal = memo(function CommandTerminal({
   const { open, tall, toggleRef, touch, toggle, setTall, focus } = useTerminalUi(command);
   const { state: copyState, copy } = useCopyFeedback();
   const queryClient = useQueryClient();
+  const commandApi = usePlaceApi(createCommandApi);
   const running = command.status === 'running';
   const saved = {
     queryKey: commandOutputKey(command.runId, command.id, running),
-    queryFn: () => fetchCommandOutput(command.runId, command.id),
+    queryFn: () => commandApi.output(command.runId, command.id),
     staleTime: running ? 0 : Infinity,
   };
   const loaded = useQuery({ ...saved, enabled: open && command.output === null });

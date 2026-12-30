@@ -6,8 +6,6 @@ import {
   type WorkflowTriggersList,
   type WorkflowTriggersView,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const triggerKeys = {
@@ -31,5 +29,3 @@ export function createTriggersApi({ request }: PlaceConnection) {
     },
   };
 }
-
-export const triggersApi = apiFor(LOCAL_CONNECTION, createTriggersApi);

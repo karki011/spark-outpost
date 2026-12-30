@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { rememberRemoteClient } from '../app/connection/remote-hint.ts';
-import { usePlaceConnection } from '../places/PlaceScope.tsx';
-import { phoneApi, phoneKeys, remoteSession } from './phone-api.ts';
+import { usePlaceApi, usePlaceConnection } from '../places/PlaceScope.tsx';
+import { createPhoneApi, phoneKeys, remoteSession } from './phone-api.ts';
 import { SESSION_FRESH_MS, type RemoteClient } from './use-remote-client.ts';
 
 export function usePaneRemote(): RemoteClient {
   const connection = usePlaceConnection();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const local = connection.place.kind === 'local';
   const session = useQuery({
     queryKey: phoneKeys.session,

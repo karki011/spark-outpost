@@ -6,8 +6,6 @@ import {
   type IslandRequest,
   type IslandRequestKind,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { PlaceConnection } from '../places/place.ts';
 
@@ -20,8 +18,6 @@ export function createIslandRequestsApi({ request }: PlaceConnection) {
       request(islandRequestSchema, `/island/requests/${id}/claim`, { method: 'POST', body: '{}' }),
   };
 }
-
-export const islandRequestsApi = apiFor(LOCAL_CONNECTION, createIslandRequestsApi);
 
 export type IslandRequestHandler = (request: IslandRequest) => (() => void) | null;
 

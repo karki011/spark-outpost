@@ -3,11 +3,15 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Approval } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { StatusContext } from '../status/status-context.ts';
 import { createStatusStore } from '../status/status-store.ts';
 import { ApprovalCard } from './ApprovalCard.tsx';
 import { approval, buttonNames } from './test-approval.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 afterEach(() => {
   cleanup();

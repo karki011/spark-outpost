@@ -4,8 +4,12 @@ import type {
   ProviderSetup,
   UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { api, ApiError, newDraftId } from '../api/client.ts';
+import { createApi, ApiError, newDraftId } from '../api/client.ts';
 import { applyCarry, carriedSettings, isStartedChat } from './carried-settings.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const PROJECT = '0b8e7f4c-1d2a-4e5b-8c9d-0a1b2c3d4e5f';
 const AGENT = '00000000-0000-4000-8000-0000000000a1';

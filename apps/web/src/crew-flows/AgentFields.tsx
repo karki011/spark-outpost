@@ -67,12 +67,13 @@ function withKeep(label: string, choices: readonly PickerChoice[]): PickerChoice
 
 export function AgentFields(props: AgentFieldsProps) {
   const { agent, below, empty, name, showMode, onChange } = props;
+  const api = useApi();
   const providers = useProviderSetups();
   const { agents: custom } = useCustomAgents();
   const providerId = agent?.provider ?? below;
   const provider = providers.find((entry) => entry.id === providerId && entry.connection) ?? null;
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider?.id ?? 'claude'),
+    ...capabilitiesQuery(provider?.id ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: provider?.connection?.method === 'cli',
   });

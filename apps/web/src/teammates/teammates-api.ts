@@ -13,8 +13,6 @@ import {
   type UpdateTeammateRequest,
 } from '@spark-outpost/contracts';
 import { forgetDraft } from '../api/client.ts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const teammateKeys = {
@@ -65,5 +63,3 @@ export function createTeammatesApi({ request }: PlaceConnection) {
       request(z.null(), `/teammate-starters/${starter}/dismiss`, json('POST', {})),
   };
 }
-
-export const teammatesApi = apiFor(LOCAL_CONNECTION, createTeammatesApi);

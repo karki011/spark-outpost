@@ -5,8 +5,6 @@ import {
   type ChatUpdate,
   type FileViewResponse,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const islandKeys = {
@@ -30,5 +28,3 @@ export function createIslandApi({ request }: PlaceConnection) {
       ),
   };
 }
-
-export const islandApi = apiFor(LOCAL_CONNECTION, createIslandApi);

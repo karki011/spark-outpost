@@ -1,4 +1,5 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { createAgentConfigApi } from '../../api/agent-config.ts';
 import { useInstalledAgents } from '../../api/agent-installs.ts';
 import { queryKeys, useApi } from '../../api/client.ts';
 import { useCustomAgents } from '../../api/custom-agents.ts';
@@ -61,9 +62,10 @@ function source<T>(
 
 function useProjectsSource(): HealthSource {
   const projects = useProjects();
+  const configApi = usePlaceApi(createAgentConfigApi);
   const list = projects.data ?? [];
   const configs = useQueries({
-    queries: list.map((project) => agentConfigQuery(project.id)),
+    queries: list.map((project) => agentConfigQuery(project.id, configApi)),
   });
   const items = projectsHealth(
     list.map((project, index) => ({

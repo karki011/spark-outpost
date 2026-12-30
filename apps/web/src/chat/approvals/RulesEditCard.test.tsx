@@ -7,9 +7,13 @@ import {
   type Approval,
   type RulesEditAction,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { phoneKeys } from '../../phone/phone-api.ts';
 import { ApprovalCard } from './ApprovalCard.tsx';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 afterEach(() => {
   cleanup();

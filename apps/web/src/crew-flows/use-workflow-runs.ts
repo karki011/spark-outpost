@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { WorkflowRun, WorkflowRunLogQuery } from '@spark-outpost/contracts';
 import { queryKeys, useApi } from '../api/client.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
-import { createWorkflowRunsApi, workflowRunKeys, workflowRunsApi } from './runs-api.ts';
+import { createWorkflowRunsApi, workflowRunKeys } from './runs-api.ts';
 
 const TICK_MS = 1_000;
 
@@ -38,10 +38,6 @@ export function workflowRunOfTurnQueryFor(from: WorkflowRunsApi, turnRunId: stri
     queryFn: () => from.ofTurn(turnRunId),
     retry: false,
   };
-}
-
-export function workflowRunOfTurnQuery(turnRunId: string) {
-  return workflowRunOfTurnQueryFor(workflowRunsApi, turnRunId);
 }
 
 export function useWorkflowRunOfTurn(turnRunId: string, enabled: boolean) {

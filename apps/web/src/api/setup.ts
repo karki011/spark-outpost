@@ -13,8 +13,7 @@ import {
   type VerifyEvent,
   type VerifyRequest,
 } from '@spark-outpost/contracts';
-import { ApiError, LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
+import { ApiError } from '../places/place-connection.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const setupKey = ['setup'] as const;
@@ -50,8 +49,6 @@ export function createSetupApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const setupApi = apiFor(LOCAL_CONNECTION, createSetupApi);
 
 export async function verifyProvider(
   provider: ConnectableId,

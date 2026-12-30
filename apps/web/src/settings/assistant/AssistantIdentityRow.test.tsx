@@ -7,9 +7,13 @@ import type {
   AssistantIdentityPatch,
   AssistantSettingsView,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { createAssistantApi, assistantKeys } from '../../api/assistant.ts';
 import { keepSettingsReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 import { AssistantIdentityRow } from './AssistantIdentityRow.tsx';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const assistantApi = apiFor(LOCAL_CONNECTION, createAssistantApi);
 
 vi.mock('../../phone/use-pane-remote.ts', () => ({
   usePaneRemote: () => ({ remote: false }),

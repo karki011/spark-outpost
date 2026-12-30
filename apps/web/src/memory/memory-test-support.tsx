@@ -9,10 +9,16 @@ import type {
   SparkMemoryView,
   TeammateList,
 } from '@spark-outpost/contracts';
-import { assistantApi } from '../api/assistant.ts';
-import { phoneApi } from '../phone/phone-api.ts';
+import { createAssistantApi } from '../api/assistant.ts';
+import { createPhoneApi } from '../phone/phone-api.ts';
 import { sparkView, uuid } from '../sparks-page/spark-test-support.ts';
-import { teammatesApi } from '../teammates/teammates-api.ts';
+import { createTeammatesApi } from '../teammates/teammates-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const assistantApi = apiFor(LOCAL_CONNECTION, createAssistantApi);
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
+const teammatesApi = apiFor(LOCAL_CONNECTION, createTeammatesApi);
 
 export const juniper = sparkView('Juniper');
 export const atlas = sparkView('Atlas');

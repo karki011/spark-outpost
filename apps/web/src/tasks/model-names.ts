@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { providerIdSchema, type CapabilityOption } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { AGENT_DEFAULT, shortLabel } from '../chat/composer/model-options.ts';
 
 const CLAUDE_ID = /^(?:claude-)?(opus|sonnet|haiku|fable)(?:-(\d+))?(?:-(\d+))?/i;
@@ -40,13 +40,14 @@ export function modelName(
 }
 
 export function useModelNamer(providers: readonly string[]): ModelNamer {
+  const api = useApi();
   const known = [...new Set(providers)].flatMap((provider) => {
     const parsed = providerIdSchema.safeParse(provider);
     return parsed.success ? [parsed.data] : [];
   });
   const queries = useQueries({
     queries: known.map((provider) => ({
-      ...capabilitiesQuery(provider),
+      ...capabilitiesQuery(provider, api),
       staleTime: CAPABILITIES_STALE_MS,
     })),
   });

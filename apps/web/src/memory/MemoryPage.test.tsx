@@ -10,8 +10,12 @@ import {
   type RemoteSession,
 } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../api/about-me.ts';
-import { phoneApi } from '../phone/phone-api.ts';
+import { createPhoneApi } from '../phone/phone-api.ts';
 import { MemoryPage } from './MemoryPage.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 interface Call {
   method: string;
