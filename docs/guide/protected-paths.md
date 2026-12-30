@@ -28,7 +28,7 @@ The recommended rules also refuse other branches than the chat's or its [adopted
 
 ## What is always refused
 
-Even with no rules:
+Even with [Never ask](never-ask.md):
 
 - Reading, copying or changing Spark's data folder and browser data (**Personal** included) or other chats' folders.
 - Your ChatGPT account's apps, and [claude.ai connectors](claude-connectors.md) unless turned on.

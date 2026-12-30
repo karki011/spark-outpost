@@ -1,0 +1,15 @@
+.never-ask-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+.never-ask-mark svg {
+  flex-shrink: 0;
+}

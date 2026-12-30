@@ -118,9 +118,14 @@ export const sparkRulesSchema = z.object({
   unused: z.array(unusedRuleEntrySchema),
   problems: z.array(sparkRulesProblemSchema),
   malformed: z.boolean(),
+  neverAsk: z.boolean().optional(),
+  neverAskOffered: z.boolean().optional(),
   outsideChange: outsideChangeSchema.optional(),
 });
 export type SparkRules = z.infer<typeof sparkRulesSchema>;
+
+export const neverAskRequestSchema = z.object({ on: z.boolean() });
+export type NeverAskRequest = z.infer<typeof neverAskRequestSchema>;
 
 export const setSparkRuleRequestSchema = z.object({
   row: sparkRuleRowSchema,

@@ -152,7 +152,7 @@ test('a rule the company file sets is locked', async ({ page }) => {
   writeRules(SPARK_MANAGED_RULES_FILE, { permissions: { deny: ['WriteOutside'] } });
   await page.goto('/');
   const settings = await openSparkRules(page);
-  await expect(settings.getByText('Your company')).toBeVisible();
+  await expect(settings.getByText('Your company', { exact: true })).toBeVisible();
   await expect(
     settings.getByRole('button', { name: 'Write outside the camp folders', exact: true }),
   ).toHaveCount(0);
