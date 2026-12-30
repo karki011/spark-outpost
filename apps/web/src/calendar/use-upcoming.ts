@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { CalendarEvent } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { eventEnds, stillOn, useEventClock } from './event-clock.ts';
 import { useCalendarNow, useCalendarState } from './use-calendar.ts';
 
@@ -16,7 +16,7 @@ export interface Upcoming {
 const NONE: readonly CalendarEvent[] = [];
 
 export function useUpcoming(now: number): Upcoming {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const { state, failed } = useCalendarState();
   const ready = !remote && state === 'ready';
   const query = useCalendarNow(ready);

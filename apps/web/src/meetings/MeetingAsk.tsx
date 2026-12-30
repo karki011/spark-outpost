@@ -8,20 +8,22 @@ import {
   type Message,
 } from '@spark-outpost/contracts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
-import { api, queryKeys } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
 import { useAttachments } from '../chat/attachments/use-attachments.ts';
 import { Composer } from '../chat/Composer.tsx';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
 import { activeRuns } from '../chat/turns.ts';
 import { useRunStream } from '../chat/use-run-stream.ts';
 import { useStop } from '../chat/use-stop.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { SparkleIcon } from '../ui/icons.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
 import { SavedAnswers } from './assistant/SavedAnswers.tsx';
 import { askPresets, meetingChatId } from './meeting-ask.ts';
 import { meetingAttachment } from './meeting-ask-attachment.ts';
 import { askEntries, liveAnswer, repins } from './meeting-ask-live.ts';
+import { createMeetingsApi } from './meetings-api.ts';
 import { useMeetingChatStart } from './use-meeting-chat-start.ts';
 
 interface MeetingAskProps {
@@ -94,6 +96,9 @@ function Entry({ message }: { message: Message }) {
 export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   const ids = useId();
   const queryClient = useQueryClient();
+  const api = useApi();
+  const setupApi = usePlaceApi(createSetupApi);
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const [chatId] = useState(() => meetingChatId(meeting.id));
   const thread = useRef<HTMLOListElement>(null);
   const pinned = useRef(true);
@@ -117,7 +122,7 @@ export function MeetingAsk({ meeting, onOpenChat }: MeetingAskProps) {
   const send = useMutation({
     mutationFn: async ({ content, files }: Outgoing) => {
       await chatStart.ensure();
-      const note = await meetingAttachment(meeting.id);
+      const note = await meetingAttachment(meetingsApi, meeting.id);
       await api.sendMessage(chatId, crypto.randomUUID(), content, [
         note.id,
         ...files.map((file) => file.id),

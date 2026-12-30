@@ -1,9 +1,14 @@
 import { MEETING_LINES_PAGE, type Attachment, type MeetingLine } from '@spark-outpost/contracts';
 import { uploadAttachment } from '../api/attachments.ts';
 import { meetingAskNote, transcriptText } from './meeting-ask.ts';
-import { meetingsApi } from './meetings-api.ts';
+import type { createMeetingsApi } from './meetings-api.ts';
 
-export async function newestLines(meetingId: string): Promise<MeetingLine[]> {
+type MeetingsApi = ReturnType<typeof createMeetingsApi>;
+
+export async function newestLines(
+  meetingsApi: MeetingsApi,
+  meetingId: string,
+): Promise<MeetingLine[]> {
   let lines = (await meetingsApi.linesTail(meetingId)).lines;
   for (;;) {
     const first = lines[0]?.seq;
@@ -16,10 +21,13 @@ export async function newestLines(meetingId: string): Promise<MeetingLine[]> {
   }
 }
 
-export async function meetingAttachment(meetingId: string): Promise<Attachment> {
+export async function meetingAttachment(
+  meetingsApi: MeetingsApi,
+  meetingId: string,
+): Promise<Attachment> {
   const [detail, lines] = await Promise.all([
     meetingsApi.detail(meetingId),
-    newestLines(meetingId),
+    newestLines(meetingsApi, meetingId),
   ]);
   const file = new File([meetingAskNote(detail, lines)], 'meeting.txt', { type: 'text/plain' });
   return uploadAttachment(file, { mediaType: 'text/plain' });
