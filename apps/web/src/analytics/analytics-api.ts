@@ -85,5 +85,3 @@ export function createSuggestionsApi({ request }: PlaceConnection) {
     dismiss: (id: string) => post(`/${encodeURIComponent(id)}/dismiss`),
   };
 }
-
-export const suggestionsApi = apiFor(LOCAL_CONNECTION, createSuggestionsApi);

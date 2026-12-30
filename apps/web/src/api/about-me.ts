@@ -1,6 +1,4 @@
 import { aboutMeViewSchema, type AboutMeView } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const aboutMeKey = ['about-me'] as const;
@@ -14,5 +12,3 @@ export function createAboutMeApi({ request }: PlaceConnection) {
       request(aboutMeViewSchema, `/about-me/${id}?forget=${forget}`, { method: 'DELETE' }),
   };
 }
-
-export const aboutMeApi = apiFor(LOCAL_CONNECTION, createAboutMeApi);

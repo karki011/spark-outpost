@@ -4,10 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEvent, CalendarNow, MeetingAlertPayload } from '@spark-outpost/contracts';
-import { calendarApi } from './calendar-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { createCalendarApi } from './calendar-api.ts';
 import type { IslandHomePanel } from './use-island-calendar.ts';
 import { useMeetingAlert } from './use-meeting-alert.ts';
 import { at, event, link, status } from './test-fixtures.ts';
+
+const calendarApi = apiFor(LOCAL_CONNECTION, createCalendarApi);
 
 const calendarState = vi.hoisted(() => ({ now: null as CalendarNow | null, updatedAt: 0 }));
 

@@ -1,19 +1,5 @@
 {
-  "apps/web/src/analytics/Analytics.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/analytics/MemoryImpactSection.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/analytics/SuggestionsSection.tsx": {
-    "local-api": 2,
-    "page-remote": 1
-  },
   "apps/web/src/analytics/analytics-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/about-me.ts": {
     "local-api": 1
   },
   "apps/web/src/api/agent-config.ts": {
@@ -93,9 +79,6 @@
     "local-api": 1,
     "same-origin-path": 1
   },
-  "apps/web/src/calendar/calendar-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/artifacts/ArtifactPane.tsx": {
     "same-origin-path": 2
   },
@@ -172,47 +155,10 @@
   "apps/web/src/crew-flows/use-workflow-runs.ts": {
     "local-api": 1
   },
-  "apps/web/src/crew-flows/workflows-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/diff/diff-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/help/HeartbeatSetting.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/help/HelpSection.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/home/BriefSection.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/home/Home.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/home/HomeChecks.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/home/HomeComposer.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/home/ProviderNotice.tsx": {
-    "local-api": 2
-  },
   "apps/web/src/home/home-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/home/use-answer-card.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/home/use-brief.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/home/use-home-handoff.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/home/use-meeting-lead.ts": {
     "local-api": 1
   },
   "apps/web/src/hosted-sparks/HostedSparkSection.tsx": {
@@ -242,9 +188,6 @@
     "local-api": 1
   },
   "apps/web/src/main.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/meetings/meetings-api.ts": {
     "local-api": 1
   },
   "apps/web/src/phone/CustomDomainForm.tsx": {
@@ -379,12 +322,6 @@
     "own-stream": 1
   },
   "apps/web/src/tickets/tickets-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/usage/UsageSection.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/usage/plan-usage.ts": {
     "local-api": 1
   },
   "apps/web/src/voice/use-pilot-session.ts": {

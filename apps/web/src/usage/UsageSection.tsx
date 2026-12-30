@@ -8,13 +8,14 @@ import {
   type ProviderTotals,
   type UsageSummary,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { categoryName } from '../categories/category-usage.ts';
 import { AgentMark } from '../brand/ProviderMark.tsx';
 import { providerName } from '../chat/provider-name.ts';
 import { formatTokens } from '../chat/composer/model-options.ts';
 import { Segmented } from '../ui/Segmented.tsx';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { CostText } from './CostText.tsx';
 import './usage.css';
 import { EmptyScene } from '../brand/EmptyScene.tsx';
@@ -108,6 +109,8 @@ const SCOPES: { id: Scope; label: string }[] = [
 export function UsageSection() {
   const [range, setRange] = useState<Range>('last30Days');
   const [scope, setScope] = useState<Scope>('all');
+  const api = useApi();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const summary = useQuery<UsageSummary>({
     queryKey: scope === 'assistant' ? assistantKeys.usage : queryKeys.usageSummary,
     queryFn: scope === 'assistant' ? assistantApi.usage : api.getUsageSummary,

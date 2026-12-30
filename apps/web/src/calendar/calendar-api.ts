@@ -23,8 +23,6 @@ import {
   type CalendarStatus,
   type GoogleSignInFlow,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const calendarKeys = {
@@ -109,5 +107,3 @@ export function createCalendarApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const calendarApi = apiFor(LOCAL_CONNECTION, createCalendarApi);

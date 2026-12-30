@@ -4,9 +4,10 @@ import './insights.css';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { RANGE_DAYS } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import {
-  analyticsApi,
   analyticsKeys,
+  createAnalyticsApi,
   type AnalyticsTab,
   type RangeChoice,
 } from './analytics-api.ts';
@@ -54,6 +55,7 @@ export function Analytics({ onStartChat }: { onStartChat: (text: string) => void
     const to = localToday();
     return { range: '30d', from: addIsoDays(to, 1 - RANGE_DAYS['30d']), to };
   });
+  const analyticsApi = usePlaceApi(createAnalyticsApi);
   const enabled = (id: AnalyticsTab) => tab === id && usable(choice);
   const options = { placeholderData: keepPreviousData, staleTime: 30_000 } as const;
   const overview = useQuery({
