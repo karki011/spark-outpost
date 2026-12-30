@@ -5,6 +5,7 @@ POST /api/approvals/:id/restore
 GET /api/conversations/:id/pull-requests/:watchId/files
 GET /api/analytics/memory-impact
 GET /api/quiet-turns
+GET /api/memory
 PUT /api/spark-assistant/identity
 POST /api/spark-assistant/pilot
 DELETE /api/spark-assistant/pilot/:id

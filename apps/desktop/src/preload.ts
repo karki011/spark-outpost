@@ -241,6 +241,7 @@ contextBridge.exposeInMainWorld('sparkDesktop', {
     info: () => ipcRenderer.invoke(IPC.helpInfo),
     exportDiagnostics: () => ipcRenderer.invoke(IPC.helpExportDiagnostics),
     showLogs: () => ipcRenderer.invoke(IPC.helpShowLogs),
+    memory: () => ipcRenderer.invoke(IPC.helpMemory),
   },
   menu: {
     onCommand: (callback: (command: unknown) => void) => listen(IPC.menuCommand, callback),

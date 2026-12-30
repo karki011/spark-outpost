@@ -38,6 +38,19 @@ test('a clean profile says everything looks fine', async ({ page }) => {
   await expect(health.getByRole('list')).toHaveCount(0);
 });
 
+test('Health ends with how much memory Spark is using, and it is not a problem', async ({
+  page,
+}) => {
+  const health = await openHealth(page);
+  const memory = health.getByRole('region', { name: 'Memory' });
+  await expect(memory).toContainText(
+    /Spark is using about \d+(\.\d)? (MB|GB): the server \d+(\.\d)? (MB|GB), the database \d+(\.\d)? (MB|GB) and /,
+  );
+  await expect(
+    health.getByRole('status').filter({ hasText: 'Everything looks fine' }),
+  ).toBeVisible();
+});
+
 test('a broken rules file shows as Broken and its fix opens Spark rules', async ({ page }) => {
   writeBrokenRules();
   const health = await openHealth(page);

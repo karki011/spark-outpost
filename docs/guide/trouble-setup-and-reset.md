@@ -24,7 +24,9 @@ summary: Fix startup problems, export diagnostics and reset Spark.
 
 ## Check Health
 
-**Settings → About → Health** lists what's **Broken**, **Failed**, **Ignored**, **Quiet** or **Retiring**, with fixes: rules problems, skipped repo settings, unloadable plugins and Terminal mods, failed and quiet turns, provider checks, Cloudflare problems, missing helpers and agents, retiring models.
+**Settings → About → Health** lists what's **Broken**, **Failed**, **Ignored**, **Quiet** or **Retiring**, with fixes: rules, repo settings, plugins, Terminal mods, failed and quiet turns, providers, Cloudflare, helpers, agents, retiring models.
+
+**Memory** shows what Spark uses: app, server, database, agents.
 
 ## Run setup again
 

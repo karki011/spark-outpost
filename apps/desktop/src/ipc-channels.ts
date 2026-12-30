@@ -71,6 +71,7 @@ export const IPC = {
   helpInfo: 'help:info',
   helpExportDiagnostics: 'help:export-diagnostics',
   helpShowLogs: 'help:show-logs',
+  helpMemory: 'help:memory',
   menuCommand: 'menu:command',
   menuSettingsShown: 'menu:settings-shown',
   menuSidebarShown: 'menu:sidebar-shown',
