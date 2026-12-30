@@ -1,8 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { RemotePasskey } from '@spark-outpost/contracts';
 import { createPasskey, saveProblemOf } from './passkey-browser.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { PASSKEY_EXISTS, PASSKEY_NOT_SAVED } from './phone-copy.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 class PasskeyPromptError extends Error {}
 

@@ -8,7 +8,8 @@ import { GearIcon, PlusIcon } from '../ui/icons.tsx';
 import { usePageHidden } from '../ui/use-page-hidden.ts';
 import { requestAddSpark } from './add-spark-request.ts';
 import { requestRemoteTab } from '../phone/devices-tab.ts';
-import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createRemoteSparksApi, remoteSparkKeys } from './remote-sparks-api.ts';
 import {
   ADD_SPARK_ITEM,
   MANAGE_SPARKS_ITEM,
@@ -24,6 +25,7 @@ const MENU_ICON_SIZE = 20;
 
 export function SparkSwitcher({ onManage }: { onManage: () => void }) {
   const queryClient = useQueryClient();
+  const remoteSparksApi = usePlaceApi(createRemoteSparksApi);
   const hidden = usePageHidden();
   const { remote, session } = useRemoteClient();
   const toaster = useToast();

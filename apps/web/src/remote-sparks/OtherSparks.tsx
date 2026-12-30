@@ -12,7 +12,8 @@ import { PlusIcon } from '../ui/icons.tsx';
 import { LocalSparkRow } from './LocalSparkRow.tsx';
 import { AddSparkDialog } from './AddSparkDialog.tsx';
 import { useAddSparkRequest } from './add-spark-request.ts';
-import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createRemoteSparksApi, remoteSparkKeys } from './remote-sparks-api.ts';
 import {
   ADD_SPARK,
   OTHER_SPARKS_EMPTY,
@@ -31,6 +32,7 @@ interface Removal {
 
 export function OtherSparks({ ownHostname }: { ownHostname: string | null }) {
   const queryClient = useQueryClient();
+  const remoteSparksApi = usePlaceApi(createRemoteSparksApi);
   const hidden = usePageHidden();
   const now = useMinuteClock();
   const addButton = useRef<HTMLButtonElement>(null);

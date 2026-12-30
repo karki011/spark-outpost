@@ -8,7 +8,8 @@ import {
   type RemoteSwitches,
 } from '@spark-outpost/contracts';
 import { Switch } from '../ui/Switch.tsx';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { PhoneGroup, PhoneSection } from './PhoneSection.tsx';
 import {
   groupCount,
@@ -40,6 +41,7 @@ export function SwitchRow({
   note,
 }: SwitchRowProps) {
   const queryClient = useQueryClient();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const switchId = useId();
   const noteId = useId();
   const change = useMutation({

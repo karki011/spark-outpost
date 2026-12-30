@@ -4,7 +4,11 @@ import type { PairingStart, PendingPairing, TailscaleState } from '@spark-outpos
 import { usePageHidden } from '../ui/use-page-hidden.ts';
 import { ENDING_REASONS, pairStage, type Activation, type PairEnding } from './pair-flow.ts';
 import { PairScene } from './PairScene.tsx';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 const POLL_MS = 1500;
 const TICK_MS = 1000;

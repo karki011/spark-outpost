@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { RemoteSpark, RemoteSparkPlace } from '@spark-outpost/contracts';
 import { MenuItem } from '../conversations/MenuShell.tsx';
 import { ActionsMenu, useActionsButton } from './ActionsMenu.tsx';
-import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createRemoteSparksApi, remoteSparkKeys } from './remote-sparks-api.ts';
 import {
   CHANGE_ICON_ITEM,
   OPEN_IN_WINDOW_ITEM,
@@ -26,6 +27,7 @@ interface SparkRowProps {
 
 export function SparkRow({ spark, now, onRemove }: SparkRowProps) {
   const queryClient = useQueryClient();
+  const remoteSparksApi = usePlaceApi(createRemoteSparksApi);
   const actions = useActionsButton();
   const icon = useSparkIcon(spark.id, spark.name);
   const [renaming, setRenaming] = useState(false);

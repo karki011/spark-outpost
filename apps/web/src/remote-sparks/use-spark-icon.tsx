@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createRemoteSparksApi, remoteSparkKeys } from './remote-sparks-api.ts';
 import { SPARK_ICON_ACCEPT, sparkIconPng } from './spark-icon-image.ts';
 
 interface SparkIconControls {
@@ -12,6 +13,7 @@ interface SparkIconControls {
 
 export function useSparkIcon(id: string, name: string): SparkIconControls {
   const queryClient = useQueryClient();
+  const remoteSparksApi = usePlaceApi(createRemoteSparksApi);
   const input = useRef<HTMLInputElement>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: remoteSparkKeys.all });
   const set = useMutation({

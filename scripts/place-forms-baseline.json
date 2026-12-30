@@ -583,11 +583,8 @@
   "apps/web/src/phone/CustomDomainSetup.tsx": {
     "local-api": 1
   },
-  "apps/web/src/phone/DeviceRow.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/phone/MacPhonePage.tsx": {
-    "local-api": 2
+    "local-api": 1
   },
   "apps/web/src/phone/PairPhone.tsx": {
     "local-api": 1
@@ -597,22 +594,10 @@
     "page-remote": 1
   },
   "apps/web/src/phone/PasskeyOffer.tsx": {
-    "local-api": 2,
+    "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/phone/PhoneCardAnswering.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/phone/PhonePage.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/phone/PhonePasskey.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/phone/PhoneRail.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/phone/PhoneSwitches.tsx": {
     "local-api": 1
   },
   "apps/web/src/phone/PushContact.tsx": {
@@ -683,31 +668,14 @@
   "apps/web/src/providers/use-provider-connect.ts": {
     "local-api": 1
   },
-  "apps/web/src/remote-sparks/AddSparkDialog.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/remote-sparks/LocalSparkRow.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/remote-sparks/OtherSparks.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/remote-sparks/SparkRow.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/remote-sparks/SparkSwitcher.tsx": {
-    "local-api": 1,
     "page-remote": 1
   },
   "apps/web/src/remote-sparks/remote-sparks-api.ts": {
     "local-api": 1
   },
   "apps/web/src/remote-sparks/use-computer-links.ts": {
-    "local-api": 1,
     "page-remote": 1
-  },
-  "apps/web/src/remote-sparks/use-spark-icon.tsx": {
-    "local-api": 1
   },
   "apps/web/src/reset/reset-api.ts": {
     "local-api": 1

@@ -2,10 +2,14 @@ import { useId, type ReactNode } from 'react';
 import type { RemoteAccess } from '@spark-outpost/contracts';
 import { CloudflareReachSetup } from '../cloudflare/CloudflareReachSetup.tsx';
 import { useQuery } from '@tanstack/react-query';
-import { cloudflareApi, cloudflareKeys } from '../cloudflare/cloudflare-api.ts';
+import { createCloudflareApi, cloudflareKeys } from '../cloudflare/cloudflare-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { CUSTOM_SETUP_NOTE, MANUAL_LEDE, MANUAL_TITLE } from './custom-domain.ts';
 import { CustomDomainForm } from './CustomDomainForm.tsx';
 import { OptionCard } from './OptionCard.tsx';
+
+const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);
 
 interface CustomDomainSetupProps {
   choice: ReactNode;
