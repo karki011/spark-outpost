@@ -7,7 +7,7 @@ import { watch } from './watch-fixture.ts';
 
 const api = vi.hoisted(() => ({ refreshOne: vi.fn() }));
 vi.mock('./pr-follow-up-api.ts', () => ({
-  prFollowUpApi: { refreshOne: api.refreshOne },
+  createPrFollowUpApi: () => ({ refreshOne: api.refreshOne }),
   prWatchesKey: (conversationId: string) => ['conversation', conversationId, 'pull-requests'],
 }));
 const { RefreshPullButton } = await import('./RefreshPullButton.tsx');

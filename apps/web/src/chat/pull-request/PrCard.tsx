@@ -8,7 +8,8 @@ import { DockItem } from '../dock/DockItem.tsx';
 import { useDismissed } from '../dock/use-dismissed.ts';
 import { LineTotals } from '../changes/FileChangeList.tsx';
 import { PullRequestIcon } from '../rail/RailIcons.tsx';
-import { prWatchesQuery } from './pr-follow-up-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createPrFollowUpApi, prWatchesQueryFor } from './pr-follow-up-api.ts';
 import {
   dismissKey,
   GROUP_OVER,
@@ -165,7 +166,8 @@ interface PrCardProps {
 }
 
 export function PrCard({ conversationId, onOpenLinks }: PrCardProps) {
-  const watches = useQuery(prWatchesQuery(conversationId)).data?.watches;
+  const prFollowUp = usePlaceApi(createPrFollowUpApi);
+  const watches = useQuery(prWatchesQueryFor(prFollowUp, conversationId)).data?.watches;
   const [dismissed, dismiss] = useDismissed(PR_DISMISSED, conversationId);
   const shown = shownPulls(watches ?? [], dismissed);
   const latest = watches

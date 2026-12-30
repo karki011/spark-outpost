@@ -1,8 +1,9 @@
 import './pull-requests.css';
 import { useQuery } from '@tanstack/react-query';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { PullRequestIcon } from '../rail/RailIcons.tsx';
-import { prWatchesQuery } from './pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from './pr-follow-up-api.ts';
 import { openedSummary } from './post-open-model.ts';
 import { PostOpenLines } from './PullOpenedLines.tsx';
 import { openedIn } from './pull-request-model.ts';
@@ -16,12 +17,14 @@ interface OpenedPullRequestsProps {
 }
 
 export function OpenedPullRequests({ conversationId, runIds }: OpenedPullRequestsProps) {
+  const prFollowUp = usePlaceApi(createPrFollowUpApi);
+  const setup = usePlaceApi(createSetupApi);
   const watches = useQuery({
-    ...prWatchesQuery(conversationId),
+    ...prWatchesQueryFor(prFollowUp, conversationId),
     select: (list) => openedIn(list.watches, runIds),
     notifyOnChangeProps: ['data'],
   });
-  const profile = useQuery({ queryKey: setupKey, queryFn: setupApi.get }).data?.profile ?? null;
+  const profile = useQuery({ queryKey: setupKey, queryFn: setup.get }).data?.profile ?? null;
   const [dismissed, dismiss] = useDismissed(PR_DISMISSED, conversationId);
   const opened = watches.data ?? [];
   if (opened.length === 0) return null;

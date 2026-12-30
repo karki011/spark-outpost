@@ -1,18 +1,20 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { prFollowUpApi, prWatchesKey } from './pr-follow-up-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createPrFollowUpApi, prWatchesKey } from './pr-follow-up-api.ts';
 
 const FIRST_WAIT_MS = 60_000;
 const LONGEST_WAIT_MS = 10 * 60_000;
 
 export function usePullRequestRefresh(conversationId: string, busy: boolean): void {
   const queryClient = useQueryClient();
+  const prFollowUp = usePlaceApi(createPrFollowUpApi);
   useEffect(() => {
     let wait = FIRST_WAIT_MS;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
     const refresh = () => {
-      prFollowUpApi
+      prFollowUp
         .refresh(conversationId)
         .then((list) => {
           if (!stopped) queryClient.setQueryData(prWatchesKey(conversationId), list);
@@ -40,5 +42,5 @@ export function usePullRequestRefresh(conversationId: string, busy: boolean): vo
       if (timer) clearTimeout(timer);
       window.removeEventListener('focus', onFocus);
     };
-  }, [conversationId, busy, queryClient]);
+  }, [conversationId, busy, queryClient, prFollowUp]);
 }

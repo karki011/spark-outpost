@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChatTicket, ChatTickets } from '@spark-outpost/contracts';
-import { chatTicketsApi, chatTicketsKey } from './chat-tickets-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createChatTicketsApi, chatTicketsKey } from './chat-tickets-api.ts';
 
 const UNDO_MS = 10_000;
 
@@ -9,10 +10,11 @@ export type ChatTicketsState = ReturnType<typeof useChatTickets>;
 
 export function useChatTickets(conversationId: string, enabled: boolean) {
   const queryClient = useQueryClient();
+  const chatTickets = usePlaceApi(createChatTicketsApi);
   const key = chatTicketsKey(conversationId);
   const tickets = useQuery({
     queryKey: key,
-    queryFn: () => chatTicketsApi.get(conversationId),
+    queryFn: () => chatTickets.get(conversationId),
     enabled,
   });
   const [unlinked, setUnlinked] = useState<ChatTicket | null>(null);
@@ -26,21 +28,21 @@ export function useChatTickets(conversationId: string, enabled: boolean) {
 
   const save = (data: ChatTickets) => queryClient.setQueryData(key, data);
   const link = useMutation({
-    mutationFn: (ticket: ChatTicket) => chatTicketsApi.link(conversationId, ticket),
+    mutationFn: (ticket: ChatTicket) => chatTickets.link(conversationId, ticket),
     onSuccess: (data) => {
       save(data);
       setUnlinked(null);
     },
   });
   const unlink = useMutation({
-    mutationFn: (ticket: ChatTicket) => chatTicketsApi.unlink(conversationId, ticket),
+    mutationFn: (ticket: ChatTicket) => chatTickets.unlink(conversationId, ticket),
     onSuccess: (data, ticket) => {
       save(data);
       setUnlinked(ticket);
     },
   });
   const dismiss = useMutation({
-    mutationFn: () => chatTicketsApi.dismiss(conversationId),
+    mutationFn: () => chatTickets.dismiss(conversationId),
     onSuccess: save,
   });
 

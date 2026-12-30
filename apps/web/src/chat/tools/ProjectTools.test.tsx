@@ -12,8 +12,8 @@ vi.mock('../project/use-agent-config.ts', () => ({
   useAgentConfig: () => ({ data: state.config }),
   useAgentConfigChange: () => ({ mutate: state.mutate, isPending: false, isError: false }),
 }));
-vi.mock('../../phone/use-remote-client.ts', () => ({
-  useRemoteClient: () => ({ allows: () => state.allowed }),
+vi.mock('../../phone/use-pane-remote.ts', () => ({
+  usePaneRemote: () => ({ allows: () => state.allowed }),
 }));
 
 const { ProjectTools } = await import('./ProjectTools.tsx');

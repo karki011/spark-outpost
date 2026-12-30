@@ -10,8 +10,9 @@ import {
   type ArtifactPage,
   type ArtifactView,
 } from '@spark-outpost/contracts';
-import { request } from '../../api/client.ts';
-import { phoneSwitchOff, useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { phoneSwitchOff } from '../../phone/use-remote-client.ts';
+import { usePlaceConnection } from '../../places/PlaceScope.tsx';
 import { copyButtonText, useCopyFeedback } from '../../ui/use-copy-feedback.ts';
 import { ChoicePicker } from '../../ui/ChoicePicker.tsx';
 import { ExportButton } from '../../ui/ExportButton.tsx';
@@ -33,7 +34,7 @@ function SvgImage({ view }: { view: ArtifactView }) {
 }
 
 function HtmlFrame({ view }: { view: ArtifactView }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const src = remote ? `/api${artifactPath(view.id, view.version, 'page')}` : view.viewUrl;
   if (!src) return <p className="art-note">This page can't be shown right now.</p>;
   return (
@@ -62,8 +63,9 @@ export function ArtifactPane({ page, choice, lead, trail }: ArtifactPaneProps) {
   const latest = page.versions.at(-1)?.version ?? 1;
   const version = choice.current.version ?? latest;
   const copied = useCopyFeedback();
-  const { remote, allows } = useRemoteClient();
+  const { remote, allows } = usePaneRemote();
   const switchedOff = remote && !allows('artifacts');
+  const { request } = usePlaceConnection();
   const titleRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (choice.takeFocus()) titleRef.current?.focus({ preventScroll: true });
