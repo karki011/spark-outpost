@@ -52,7 +52,7 @@ describe('ACP steering', () => {
     expect(send).toBeNull();
   });
 
-  it('never steers a message that may only reach a parked agent', async () => {
+  it('steers a message from one of the chat’s own threads like the user’s own', async () => {
     const calls: string[] = [];
     const ctx = {
       request: (method: string) => {
@@ -68,15 +68,15 @@ describe('ACP steering', () => {
       },
     };
     attachSteering(ctx, init({ steering: { supported: true } }), 's1', steering, prompt());
-    const parkedOnly = {
-      parkedOnly: true,
+    const fromThread = {
+      fromChat: true,
       stored: () => undefined,
       prompted: () => true,
       promptFailed: () => undefined,
     };
 
-    expect(await send!('Report from a thread', parkedOnly)).toBe(false);
-    expect(calls).toEqual([]);
+    expect(await send!('Report from a thread', fromThread)).toBe(true);
+    expect(calls).toEqual([STEER_METHOD]);
   });
 
   it('does not send a message whose turn was stopped while it waited', async () => {

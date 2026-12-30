@@ -110,7 +110,7 @@ export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
   const requested = taken.steeringAfter(turn.steering);
   const inbox = createIdleInbox(background && !steers ? requested : undefined, {
     ...(readsWhileWorking ? { readsWhileWorking } : {}),
-    parkedOnBackgroundWork: () => background?.busy() === true && asksOpen?.() !== true,
+    ...(asksOpen ? { asksOpen } : {}),
     ...(holdCeilingMs === undefined ? {} : { ceilingMs: holdCeilingMs }),
   });
   const steering = background ? deliveringWhenIdle(requested, inbox) : requested;
