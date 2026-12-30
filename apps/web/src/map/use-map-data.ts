@@ -4,7 +4,8 @@ import type { Project, ProjectMap } from '@spark-outpost/contracts';
 import { aggregateBridges } from './bridges.ts';
 import { AreaLoader, type LoadedArea } from './area-loader.ts';
 import type { LoadCandidate } from './lod.ts';
-import { mapApi, mapKeys } from './map-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMapApi, mapKeys } from './map-api.ts';
 import { buildScene, type ProjectInput } from './scene.ts';
 
 const BUILDING_POLL_MS = 3000;
@@ -21,6 +22,7 @@ function splitKey(key: string): [string, string] {
 
 function useAreaLoader(maps: readonly ProjectMap[]) {
   const queryClient = useQueryClient();
+  const mapApi = usePlaceApi(createMapApi);
   const [loaded, setLoaded] = useState<ReadonlyMap<string, LoadedArea>>(new Map());
   const [loader] = useState(
     () =>
@@ -75,6 +77,7 @@ export function useMapData(projects: readonly Project[], selected: readonly stri
         .filter((p) => p !== undefined),
     [projects, selected],
   );
+  const mapApi = usePlaceApi(createMapApi);
   const { maps, pending, error } = useQueries({
     queries: chosen.map((project) => ({
       queryKey: mapKeys.project(project.id),

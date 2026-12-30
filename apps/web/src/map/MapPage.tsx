@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MAP_CATEGORIES, type MapUnmatchedEndpoint } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { RepoFile } from '../chat/project/use-file-search.ts';
 import { ToastHost } from '../conversations/Toast.tsx';
 import { useToast } from '../conversations/use-toast.ts';
@@ -61,6 +62,7 @@ const WIDE = 900;
 const RETRY_MS = 5_000;
 
 export function MapPage({ onOpenInChat, onOpenChat }: MapPageProps) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const projectList = useQuery({
     queryKey: projectKeys.all,
     queryFn: projectsApi.list,

@@ -1,7 +1,8 @@
 import { useEffect, useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { ChevronIcon, PlusIcon } from '../ui/icons.tsx';
 import { usePopover } from '../ui/use-popover.ts';
@@ -34,6 +35,7 @@ export function RepoPicker({ projects, selected, onChange }: RepoPickerProps) {
     .map((id) => projects.find((project) => project.id === id))
     .filter((project) => project !== undefined);
   const single = chosen.length === 1 ? chosen[0]! : null;
+  const projectsApi = usePlaceApi(createProjectsApi);
   const git = useQuery({
     queryKey: projectKeys.git(single?.id ?? ''),
     queryFn: () => projectsApi.git(single!.id),

@@ -8,7 +8,7 @@ import { areaKey, buildScene } from './scene.ts';
 
 const locate = vi.hoisted(() => vi.fn());
 vi.mock('./map-api.ts', () => ({
-  mapApi: { locate },
+  createMapApi: () => ({ locate }),
   mapKeys: {
     locate: (projectId: string, paths: readonly string[]) => ['locate', projectId, ...paths],
   },

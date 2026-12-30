@@ -17,8 +17,6 @@ import {
   type MapUnmatched,
   type ProjectMap,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const FIRST_PAGE = 120;
@@ -105,5 +103,3 @@ export function createMapApi({ request }: PlaceConnection) {
   };
   return api;
 }
-
-export const mapApi = apiFor(LOCAL_CONNECTION, createMapApi);

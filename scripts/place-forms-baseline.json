@@ -275,33 +275,6 @@
   "apps/web/src/main.tsx": {
     "local-api": 1
   },
-  "apps/web/src/map/MapPage.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/map/RepoPicker.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/map/focus/FocusView.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/map/map-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/map/use-area-review.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/map/use-chat-changes.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/map/use-locate.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/map/use-map-data.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/map/use-running-chats.ts": {
-    "local-api": 2
-  },
   "apps/web/src/meetings/meetings-api.ts": {
     "local-api": 1
   },
@@ -423,33 +396,10 @@
   "apps/web/src/sparks-page/builder-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/tasks/ChangeFiles.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/tasks/ChangesPane.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/tasks/LinksPane.tsx": {
-    "local-api": 1,
-    "same-origin-path": 1,
-    "page-remote": 2
-  },
-  "apps/web/src/tasks/OutsideChanges.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tasks/PullLinkActions.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tasks/SubagentCosts.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tasks/TaskDetails.tsx": {
-    "local-api": 1
+    "same-origin-path": 1
   },
   "apps/web/src/tasks/TodoHistory.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tasks/ToolUsage.tsx": {
     "local-api": 1
   },
   "apps/web/src/tasks/task-api.ts": {
