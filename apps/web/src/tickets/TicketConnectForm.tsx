@@ -34,7 +34,8 @@ import {
   type ConnectField,
 } from './connect-check.ts';
 import { jiraSiteHost, jiraSiteUrl } from './jira-site.ts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 import './connect.css';
 import { usePreparedSetup } from '../setup-drafts/use-setup-drafts.ts';
 
@@ -207,6 +208,7 @@ const SETUP_TARGETS: Record<TicketSourceId, SetupTarget> = {
 
 export function TicketConnectForm({ source, onConnected, onCancel }: TicketConnectFormProps) {
   const id = useId();
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const firstRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<Record<string, string>>({});

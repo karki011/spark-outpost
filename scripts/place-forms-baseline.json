@@ -1023,67 +1023,7 @@
   "apps/web/src/terminal/xterm-terminal.ts": {
     "own-stream": 1
   },
-  "apps/web/src/tickets/AtlassianCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/MoveMenu.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/ParentRow.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/ServiceNowCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/ServiceNowNotes.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/SnoozeControl.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/StartTicketDialog.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/tickets/TicketComment.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/TicketConnectForm.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/TicketDetail.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/TicketSourceCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/TicketSyncSettings.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/ticket-ancestors.ts": {
-    "local-api": 1
-  },
   "apps/web/src/tickets/tickets-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-assign.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-dismiss.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-live-tickets.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-notice-seen.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-ticket-inbox.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-ticket-search.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/tickets/use-ticket-trail.ts": {
     "local-api": 1
   },
   "apps/web/src/usage/UsageSection.tsx": {

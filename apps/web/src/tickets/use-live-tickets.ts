@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InboxTicket } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { chatLookup, liveTickets, staleChats, type LiveTicket } from './ticket-flow.ts';
 import { ticketKeys } from './tickets-api.ts';
 
 export function useLiveTickets(tickets: readonly InboxTicket[]): readonly LiveTicket[] {
+  const api = useApi();
   const queryClient = useQueryClient();
   const conversations = useQuery({
     queryKey: queryKeys.conversations,

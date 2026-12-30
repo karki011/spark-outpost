@@ -9,7 +9,8 @@ import { Glyph } from './ticket-icons.tsx';
 import { keepListFocus } from './keep-list-focus.ts';
 import { morningOf, snoozeChoices, snoozeTime, ticketId } from './ticket-model.ts';
 import { snoozedTicket, wokenTicket } from './ticket-optimistic.ts';
-import { ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTicketsApi } from './tickets-api.ts';
 import { useInboxMarks } from './use-inbox-marks.ts';
 
 function addDays(day: Date, days: number): Date {
@@ -19,6 +20,7 @@ function addDays(day: Date, days: number): Date {
 }
 
 export function useSnooze(ticket: InboxTicket | null) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const marks = useInboxMarks();
   const snooze = useMutation({
     mutationKey: marks.key,

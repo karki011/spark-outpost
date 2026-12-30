@@ -8,7 +8,8 @@ import {
 } from '@spark-outpost/contracts';
 import type { ToastSpec } from '../conversations/use-toast.ts';
 import { ticketId } from './ticket-model.ts';
-import { refreshTicket, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { refreshTicket, createTicketsApi } from './tickets-api.ts';
 
 export interface AssignableTicket {
   source: TicketSourceId;
@@ -30,6 +31,7 @@ function undoText(key: string, previous: TicketPerson | null): string {
 }
 
 export function useAssign(showToast: (toast: ToastSpec) => void) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const [state, setState] = useState<AssignState>({
     pending: null,
@@ -72,7 +74,7 @@ export function useAssign(showToast: (toast: ToastSpec) => void) {
       }
       await refresh(ticket);
     },
-    [refresh, settle, showToast],
+    [refresh, settle, showToast, ticketsApi],
   );
 
   const assign = useCallback(
@@ -95,7 +97,7 @@ export function useAssign(showToast: (toast: ToastSpec) => void) {
       }
       await refresh(ticket);
     },
-    [refresh, settle, showToast, undo],
+    [refresh, settle, showToast, undo, ticketsApi],
   );
 
   const request = useCallback(

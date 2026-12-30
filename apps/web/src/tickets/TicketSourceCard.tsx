@@ -13,7 +13,8 @@ import { GracePeriodBar } from '../ui/GracePeriodBar.tsx';
 import { jiraSiteHost } from './jira-site.ts';
 import { TicketConnectForm } from './TicketConnectForm.tsx';
 import { TicketSyncSettings } from './TicketSyncSettings.tsx';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 const GRACE_SECONDS = 5;
 
@@ -38,6 +39,7 @@ function disconnected(queryClient: QueryClient, connections: TicketConnections):
 }
 
 function useGracefulDisconnect(source: TicketSourceId) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const [waiting, setWaiting] = useState(false);
   const waitingRef = useRef(false);
@@ -57,7 +59,7 @@ function useGracefulDisconnect(source: TicketSourceId) {
         .disconnect(source)
         .then((connections) => disconnected(queryClient, connections));
     },
-    [source, queryClient],
+    [source, queryClient, ticketsApi],
   );
 
   return {
@@ -130,6 +132,7 @@ export function TicketSourceCard({
   open,
   onToggle,
 }: TicketSourceCardProps) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const status = useQuery({ queryKey: ticketKeys.connections, queryFn: ticketsApi.connections });
   const leave = useGracefulDisconnect(source);
   const name = ticketSourceNames[source];
