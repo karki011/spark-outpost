@@ -7,7 +7,8 @@ import {
 } from '@spark-outpost/contracts';
 import { XIcon } from '../ui/icons.tsx';
 import { TeammateFace } from './TeammateFace.tsx';
-import { teammateKeys, teammatesApi } from './teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi, teammateKeys } from './teammates-api.ts';
 
 interface StarterSuggestionsProps {
   starters: readonly TeammateStarterId[];
@@ -15,6 +16,7 @@ interface StarterSuggestionsProps {
 
 function StarterCard({ starter }: { starter: TeammateStarter }) {
   const client = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   const refresh = () => client.invalidateQueries({ queryKey: teammateKeys.all });
   const add = useMutation({
     mutationFn: () => teammatesApi.create(starterRequest(starter)),

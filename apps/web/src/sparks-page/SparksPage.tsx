@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { CrewDraft, Teammate } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
 import { requestCrewReview } from '../chat/approvals/crew-review.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { openTeammateSheet, useTeammateCreated } from '../teammates/teammate-store.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
 import { DocLink } from '../ui/DocLink.tsx';
@@ -55,7 +55,7 @@ function WithBuilder({ open, chatId, spark = null, onChat, onClose, children }: 
 
 export function SparksPage() {
   const { loading, error, teammates, starters } = useTeammates();
-  const locked = !useRemoteClient().allows('settings');
+  const locked = !usePaneRemote().allows('settings');
   const workflows = useWorkflowCount();
   const [tab, setTab] = useState<SparksPageTab>('crew');
   const [history, setHistory] = useState<SparksPageRequest['history']>();

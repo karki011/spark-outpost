@@ -1,7 +1,7 @@
 import './spark-files.css';
 import { useState } from 'react';
 import { SKILLS_FOLDER, SPARK_INSTRUCTIONS_FILE } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { PlusIcon, WarnIcon } from '../ui/icons.tsx';
 import { FileEditor } from './FileEditor.tsx';
@@ -31,7 +31,7 @@ export function inSkillsScope(path: string): boolean {
 
 export function SparkFiles({ sparkId, sparkName, scope, start = null }: SparkFilesProps) {
   const folder = useSparkFolder(sparkId);
-  const locked = !useRemoteClient().allows('settings');
+  const locked = !usePaneRemote().allows('settings');
   const edited = useEditedPaths(sparkId);
   const [pane, setPane] = useState<Pane>(start ?? FIRST);
   const [lastPath, setLastPath] = useState(

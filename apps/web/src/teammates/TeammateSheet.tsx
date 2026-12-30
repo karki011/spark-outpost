@@ -28,7 +28,8 @@ import {
   type SheetRequest,
 } from './teammate-store.ts';
 import { DeleteUsedIn } from '../sparks-page/SparkUsedIn.tsx';
-import { teammateKeys, teammatesApi } from './teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi, teammateKeys } from './teammates-api.ts';
 
 const FOCUSABLE = 'button:not(:disabled), input, textarea, [tabindex="0"]';
 
@@ -39,6 +40,7 @@ interface TeammateSheetProps {
 
 function useSave(editing: Teammate | null) {
   const client = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   return useMutation({
     mutationFn: (draft: TeammateDraft) =>
       editing

@@ -9,7 +9,8 @@ import { scheduleSummary } from '../crew-flows/schedule-model.ts';
 import { useWorkflowSchedules } from '../crew-flows/use-schedule.ts';
 import { useWorkflowTriggersList } from '../crew-flows/use-triggers.ts';
 import { useWorkflowRuns } from '../crew-flows/use-workflow-runs.ts';
-import { workflowsApi } from '../crew-flows/workflows-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createWorkflowsApi } from '../crew-flows/workflows-api.ts';
 import { hourCycle } from '../desktop/hour-cycle.ts';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import { CheckIcon, ClockIcon, MinusIcon, ResumeIcon, WarnIcon, XIcon } from '../ui/icons.tsx';
@@ -59,6 +60,7 @@ type CheckNowMark = string | null;
 
 export function useCheckNow(check: SparkCheck, runs: readonly WorkflowRun[] | undefined) {
   const client = useQueryClient();
+  const workflowsApi = usePlaceApi(createWorkflowsApi);
   const key = checkNowKey(check.workflowId);
   const mark =
     useQuery<CheckNowMark>({ queryKey: key, queryFn: () => null, enabled: false }).data ?? null;

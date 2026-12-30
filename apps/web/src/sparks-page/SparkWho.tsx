@@ -7,7 +7,8 @@ import { requestChat } from '../app/chat-request.ts';
 import { useWorkflowRuns } from '../crew-flows/use-workflow-runs.ts';
 import { useModelNamer } from '../tasks/model-names.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
-import { teammatesApi } from '../teammates/teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi } from '../teammates/teammates-api.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { useCheckNow, useSparkChecks } from './SparkChecks.tsx';
 import { SparkStatePill, SparkStateSaid } from './SparkNow.tsx';
@@ -18,6 +19,7 @@ const FACE_SIZE = 52;
 
 function useTalkTo(spark: TeammateView) {
   const client = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   return useMutation({
     mutationFn: () => teammatesApi.openHome(spark.id),
     onSuccess: (chat) => {
