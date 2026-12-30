@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { GithubInbox } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
-import { githubApi, githubKeys } from './github-api.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createGithubInboxApi, githubKeys } from './github-api.ts';
 import { markSeen } from './github-model.ts';
 export function useGithubInboxQuery(enabled = true) {
+  const githubApi = usePlaceApi(createGithubInboxApi);
   return useQuery({
     queryKey: githubKeys.inbox,
     queryFn: () => githubApi.inbox(),
@@ -22,12 +24,13 @@ export function useGithubInboxQuery(enabled = true) {
 }
 
 export function useGithubInboxForSearch(): void {
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   useGithubInboxQuery(session !== undefined && !remote);
 }
 
 export function useGithubInbox() {
   const queryClient = useQueryClient();
+  const githubApi = usePlaceApi(createGithubInboxApi);
   const inbox = useGithubInboxQuery();
 
   const refresh = useMutation({

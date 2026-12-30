@@ -8,7 +8,8 @@ import type {
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
-import { auditApi, auditKeys, type LogFilters } from './audit-api.ts';
+import { createAuditApi, auditKeys, type LogFilters } from './audit-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import {
   clockTime,
   entrySubagent,
@@ -140,6 +141,7 @@ export function AuditLogs({
     q,
     subagent: subagent || null,
   };
+  const auditApi = usePlaceApi(createAuditApi);
   const spawned = useQuery({
     queryKey: auditKeys.log(runId, SPAWNS),
     queryFn: () => auditApi.log(runId, 0, SPAWNS),

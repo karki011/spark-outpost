@@ -6,7 +6,8 @@ import type { ChangeEntry, FileRevertCheck } from '@spark-outpost/contracts';
 import { taskKeys } from '../../tasks/task-api.ts';
 import { RestoreIcon } from '../../ui/icons.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
-import { diffApi, diffKeys } from '../diff-api.ts';
+import { createDiffApi, diffKeys } from '../diff-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface RevertFileButtonProps {
   open: boolean;
@@ -75,6 +76,7 @@ export function RevertFileConfirm({
     ...(entry.repo ? { repo: entry.repo } : {}),
     ...(version ? { version } : {}),
   };
+  const diffApi = usePlaceApi(createDiffApi);
   const check = useQuery({
     queryKey: diffKeys.revertCheck(taskId, params),
     queryFn: () => diffApi.revertCheck(taskId, params),

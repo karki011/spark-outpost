@@ -6,10 +6,11 @@ import type {
   GitHubConnectionStatus,
 } from '@spark-outpost/contracts';
 import { homeKeys } from '../home/home-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
-import { githubApi, shipKeys } from './ship-api.ts';
+import { createGithubConnectionApi, shipKeys } from './ship-api.ts';
 import { outsideTarget } from '../browser/outside-link.ts';
 
 const POLL_MS = 2000;
@@ -22,6 +23,7 @@ const inProgress = (flow: GitHubAppSignIn | undefined) =>
 
 export function useGitHubSignIn(available: boolean) {
   const queryClient = useQueryClient();
+  const githubApi = usePlaceApi(createGithubConnectionApi);
   const flow = useQuery({
     queryKey: shipKeys.githubSignIn,
     queryFn: githubApi.signIn,
@@ -158,6 +160,7 @@ interface AppPanelProps {
 
 export function GitHubAppPanel({ app, flow, onUseToken }: AppPanelProps) {
   const queryClient = useQueryClient();
+  const githubApi = usePlaceApi(createGithubConnectionApi);
   const setFlow = (next: GitHubAppSignIn) => queryClient.setQueryData(shipKeys.githubSignIn, next);
   const setStatus = (next: GitHubConnectionStatus) => {
     queryClient.setQueryData(shipKeys.github, next);

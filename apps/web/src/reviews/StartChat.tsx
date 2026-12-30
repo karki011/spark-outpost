@@ -1,11 +1,12 @@
 import { useId, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { conversationSummarySchema, type GithubInboxItem } from '@spark-outpost/contracts';
 import type { PullRow } from './pull-rows.ts';
-import { api, newDraftId, queryKeys, request } from '../api/client.ts';
+import { apiOf, newDraftId, queryKeys } from '../api/client.ts';
 import { queueDraft } from '../chat/composer/pending-draft.ts';
-import { adoptApi } from '../chat/project/adopt-api.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { createAdoptApi } from '../chat/project/adopt-api.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { apiFor, connectionOf } from '../places/place-queries.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { githubKeys } from './github-api.ts';
 import { chatOpening } from './review/review-share.ts';
@@ -32,9 +33,14 @@ function chatTitle(item: GithubInboxItem): string {
   return `PR #${item.number}: ${item.title}`.slice(0, TITLE_LIMIT);
 }
 
-async function startOnBranch(item: GithubInboxItem, projectId: string): Promise<string> {
+async function startOnBranch(
+  client: QueryClient,
+  item: GithubInboxItem,
+  projectId: string,
+): Promise<string> {
+  const connection = connectionOf(client);
   const id = crypto.randomUUID();
-  await request(conversationSummarySchema, '/conversations', {
+  await connection.request(conversationSummarySchema, '/conversations', {
     method: 'POST',
     body: JSON.stringify({
       id,
@@ -44,12 +50,18 @@ async function startOnBranch(item: GithubInboxItem, projectId: string): Promise<
     }),
   });
   try {
-    await adoptApi.adopt(id, { projectId, number: item.number, url: item.url });
+    await apiFor(connection, createAdoptApi).adopt(id, {
+      projectId,
+      number: item.number,
+      url: item.url,
+    });
   } catch (error) {
-    const removed = await api.deleteConversation(id).then(
-      () => true,
-      () => false,
-    );
+    const removed = await apiOf(client)
+      .deleteConversation(id)
+      .then(
+        () => true,
+        () => false,
+      );
     const reason = error instanceof Error ? error.message : 'The chat could not start.';
     throw removed
       ? new StartChatError(reason, null, error)
@@ -72,7 +84,7 @@ interface StartChatProps {
 export function StartChat({ row, onOpenChat }: StartChatProps) {
   const item = row.item;
   const queryClient = useQueryClient();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const noteId = useId();
@@ -87,7 +99,7 @@ export function StartChat({ row, onOpenChat }: StartChatProps) {
     setBusy(true);
     setProblem(null);
     try {
-      const id = await startOnBranch(item, projectId);
+      const id = await startOnBranch(queryClient, item, projectId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.conversations }),
         queryClient.invalidateQueries({ queryKey: githubKeys.inbox }),

@@ -15,7 +15,8 @@ import { filesLabel } from '../../chat/changes/change-rules.ts';
 import { EmptyScene } from '../../brand/EmptyScene.tsx';
 import { CloseIcon } from '../../tasks/TaskIcons.tsx';
 import { CommentIcon } from '../../ui/icons.tsx';
-import { diffApi, diffKeys } from '../diff-api.ts';
+import { createDiffApi, diffKeys } from '../diff-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import type { DiffMode } from './code-view.ts';
 import { DiffPane } from './DiffPane.tsx';
 import { usePaneFocused } from '../../chat/split/chat-pane.ts';
@@ -50,6 +51,7 @@ export function DiffDrawer({
   onClose,
   onComment,
 }: DiffDrawerProps) {
+  const diffApi = usePlaceApi(createDiffApi);
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),

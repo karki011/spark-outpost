@@ -8,8 +8,6 @@ import {
   type GithubReviewLive,
   type GithubReviewRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
-import { apiFor } from '../../places/place-queries.ts';
 import type { PlaceConnection } from '../../places/place.ts';
 
 export const reviewKeys = {
@@ -41,5 +39,3 @@ export function createReviewApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const reviewApi = apiFor(LOCAL_CONNECTION, createReviewApi);

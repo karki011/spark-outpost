@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { PR_ROUTE_LABELS, type GitHubConnectionStatus } from '@spark-outpost/contracts';
 import { homeKeys } from '../home/home-api.ts';
-import { githubApi, shipKeys } from './ship-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createGithubConnectionApi, shipKeys } from './ship-api.ts';
 
 export function activeRouteLine(status: GitHubConnectionStatus): string {
   if (status.active === 'app') return `${PR_ROUTE_LABELS.app} for the repositories you picked`;
@@ -14,6 +15,7 @@ const REACH_TONES = { git: 'ok', app: 'ok', token: 'ok', failed: 'warn', none: '
 
 export function GitHubRouteTest({ status }: { status: GitHubConnectionStatus }) {
   const queryClient = useQueryClient();
+  const githubApi = usePlaceApi(createGithubConnectionApi);
   const test = useMutation({
     mutationFn: githubApi.test,
     onSettled: () => {

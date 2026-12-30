@@ -5,8 +5,6 @@ import {
   type AdoptPullResult,
   type OpenPulls,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
-import { apiFor } from '../../places/place-queries.ts';
 import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import type { PlaceConnection } from '../../places/place.ts';
 import { prWatchesKey } from '../pull-request/pr-follow-up-api.ts';
@@ -30,8 +28,6 @@ export function createAdoptApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const adoptApi = apiFor(LOCAL_CONNECTION, createAdoptApi);
 
 export function useAdoptPull(conversationId: string, projectId: string) {
   const queryClient = useQueryClient();
