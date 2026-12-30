@@ -3,6 +3,7 @@ import {
   THREAD_GROUP_ORDER,
   THREAD_STATUS_WORDS,
   byThreadUrgency,
+  leadStatus,
   liveThreadCounts,
   threadStatus,
   type ThreadFacts,
@@ -31,8 +32,22 @@ describe('thread status', () => {
     expect(statusOf({ settled: true, pullRequest: 'open' })).toBe('done');
   });
 
-  it('is Held until the thread starts', () => {
+  it('is Held while a thread that has not started is idle', () => {
     expect(statusOf({ started: false, runStatus: null })).toBe('held');
+    expect(statusOf({ started: false, runStatus: 'succeeded' })).toBe('held');
+    expect(statusOf({ started: false, runStatus: 'failed' })).toBe('held');
+    expect(statusOf({ started: false, runStatus: 'cancelled' })).toBe('held');
+    expect(statusOf({ started: false, runStatus: null, taskQueued: true })).toBe('held');
+  });
+
+  it('is Working while a turn runs in a thread that still waits to start', () => {
+    expect(statusOf({ started: false, runStatus: 'running' })).toBe('working');
+    expect(statusOf({ started: false, runStatus: 'queued' })).toBe('working');
+  });
+
+  it('is Needs you when a thread that still waits to start asks the user', () => {
+    expect(statusOf({ started: false, runStatus: 'awaiting_approval' })).toBe('needs_you');
+    expect(statusOf({ started: false, needsInput: true, runStatus: 'running' })).toBe('needs_you');
   });
 
   it('is Needs you for a waiting card or question', () => {
@@ -85,8 +100,7 @@ describe('thread status', () => {
     expect(statusOf({ blocked: true, archived: true })).toBe('done');
   });
 
-  it('takes the first match: Held, then Needs you, then Working', () => {
-    expect(statusOf({ started: false, needsInput: true, runStatus: 'failed' })).toBe('held');
+  it('takes the first match: Needs you, then Working, with Held for one not started', () => {
     expect(statusOf({ started: false, archived: true })).toBe('held');
     expect(statusOf({ runStatus: 'failed', taskQueued: true, pullRequest: 'open' })).toBe(
       'needs_you',
@@ -131,5 +145,28 @@ describe('threads in order of urgency', () => {
       { id: 'd', status: 'needs_you', position: 2 },
     ] as const;
     expect(byThreadUrgency(rows).map((row) => row.id)).toEqual(['d', 'c', 'b', 'a']);
+  });
+});
+
+describe('a chat with threads', () => {
+  it('is Working while one of its threads works', () => {
+    expect(leadStatus('done', { needsYou: 0, working: 2 })).toBe('working');
+    expect(leadStatus('ready_for_review', { needsYou: 0, working: 1 })).toBe('working');
+  });
+
+  it('is Needs you while one of its threads waits for the user', () => {
+    expect(leadStatus('done', { needsYou: 1, working: 3 })).toBe('needs_you');
+    expect(leadStatus('working', { needsYou: 1, working: 0 })).toBe('needs_you');
+  });
+
+  it('keeps its own word while it runs or waits itself', () => {
+    expect(leadStatus('working', { needsYou: 0, working: 0 })).toBe('working');
+    expect(leadStatus('needs_you', { needsYou: 0, working: 2 })).toBe('needs_you');
+  });
+
+  it('goes back to its own word once every thread settles', () => {
+    expect(leadStatus('done', { needsYou: 0, working: 0 })).toBe('done');
+    expect(leadStatus('ready_for_review', { needsYou: 0, working: 0 })).toBe('ready_for_review');
+    expect(leadStatus('held', { needsYou: 0, working: 0 })).toBe('held');
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ConversationSummary } from '@spark-outpost/contracts';
+import type { ConversationSummary, LiveThreads } from '@spark-outpost/contracts';
 import { ChatRow } from './ChatRow.tsx';
 import { OnScreenChat } from './on-screen.ts';
 
@@ -44,7 +44,7 @@ function renderRow(
   selected = false,
   onScreenId: string | null = null,
   onPrepare?: (id: string) => void,
-  extra: { viewed?: boolean; threadsNeedYou?: number; campHome?: boolean } = {},
+  extra: { viewed?: boolean; liveThreads?: LiveThreads; campHome?: boolean } = {},
 ) {
   render(
     <OnScreenChat.Provider value={onScreenId ? [onScreenId] : []}>
@@ -96,12 +96,31 @@ describe('a camp conversation with threads', () => {
   it.each([
     [1, '1 thread needs you'],
     [2, '2 threads need you'],
-  ])('is marked and described when %i of them need the user', (threadsNeedYou, words) => {
-    renderRow(chat, false, null, undefined, { threadsNeedYou, campHome: true });
+  ])('is marked and described when %i of them need the user', (needsYou, words) => {
+    renderRow(chat, false, null, undefined, {
+      liveThreads: { needsYou, working: 0 },
+      campHome: true,
+    });
     expect(row().querySelector('.status-mark')?.getAttribute('data-mark')).toBe('needs');
     expect(row().title).toContain(words);
     const described = document.getElementById(row().getAttribute('aria-describedby')!);
     expect(described?.textContent).toContain(words);
+  });
+
+  it('reads Working, not Done, while its threads work after its own turn ended', () => {
+    const lead = { ...finished, unread: false, thread: { position: 0, status: 'done' as const } };
+    renderRow(lead, false, null, undefined, { liveThreads: { needsYou: 0, working: 2 } });
+    expect(row().querySelector('.status-mark')?.getAttribute('data-mark')).toBe('working');
+    expect(row().title).toContain('Working · 2 threads working');
+    const described = document.getElementById(row().getAttribute('aria-describedby')!);
+    expect(described?.textContent).toContain('Working. 2 threads working');
+  });
+
+  it('goes back to Done once every thread settles', () => {
+    const lead = { ...finished, unread: false, thread: { position: 0, status: 'done' as const } };
+    renderRow(lead);
+    expect(row().querySelector('.status-mark')?.getAttribute('data-mark')).toBe('done');
+    expect(row().title).not.toContain('Working');
   });
 
   it('reads as current for its open thread and still shows its own unread result', () => {
