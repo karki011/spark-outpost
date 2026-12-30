@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { agentConfigApi, agentConfigKey, projectTrustKey } from '../api/agent-config.ts';
+import { createAgentConfigApi, agentConfigKey, projectTrustKey } from '../api/agent-config.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { SettingsHero } from './SettingsHero.tsx';
@@ -12,6 +13,7 @@ import { ReposFoldersSetting } from './ReposFoldersSetting.tsx';
 const FILTER_FROM = 6;
 
 export function ProjectsSection() {
+  const agentConfigApi = usePlaceApi(createAgentConfigApi);
   const queryClient = useQueryClient();
   const projects = useProjects();
   const trust = useQuery({ queryKey: projectTrustKey, queryFn: agentConfigApi.trustList });

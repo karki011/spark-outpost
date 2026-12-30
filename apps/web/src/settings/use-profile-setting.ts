@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UpdateProfileRequest } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 export function useProfileSetting<T>(saved: T, toUpdate: (value: T) => UpdateProfileRequest) {
+  const setupApi = usePlaceApi(createSetupApi);
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (value: T) => setupApi.updateProfile(toUpdate(value)),

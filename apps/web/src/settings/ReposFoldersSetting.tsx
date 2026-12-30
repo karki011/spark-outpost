@@ -2,7 +2,8 @@ import './repos-folders.css';
 import { useId, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { projectKeys, createProjectsApi } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { FolderDialog } from '../chat/project/FolderDialog.tsx';
 import { PlusIcon, XIcon } from '../ui/icons.tsx';
 import { SettingRow } from './SettingRow.tsx';
@@ -13,6 +14,7 @@ const HINT =
   'Where you clone repos. Agents find a repo here and ask before linking it. A wider folder, even home, finds more.';
 
 export function ReposFoldersSetting() {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const hintId = useId();
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
