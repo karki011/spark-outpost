@@ -318,7 +318,7 @@ function refsTo(ids: readonly string[], chats: Map<string, ConversationSummary>)
   });
 }
 
-async function heldReasons(
+export async function heldReasons(
   db: Queryable,
   parentConversationId: string | null,
 ): Promise<Map<string, string>> {

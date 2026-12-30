@@ -5,12 +5,13 @@ import {
   shownChatTitle,
   THREAD_STATUS_WORDS,
   type ConversationSummary,
+  type LiveThreads,
 } from '@spark-outpost/contracts';
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { RowFace } from '../conversations/RowFace.tsx';
 import { leaderOfChat, useCampLeaders, type CampLeaders } from '../projects/camp-leaders.ts';
 import { inChatLists } from '../conversations/run-chats.ts';
-import { asLead, liveThreadsByParent } from '../conversations/thread-parents.ts';
+import { asLead, liveThreadsByParent, liveThreadsText } from '../conversations/thread-parents.ts';
 import { recentChats } from '../sessions/switcher/recent-chats.ts';
 import { switcherChats } from '../sessions/switcher/switcher-model.ts';
 import { VIEWS } from './Destinations.tsx';
@@ -54,6 +55,7 @@ export function RecentChats({
           current
           active={inChat}
           chat={current && asLead(current, liveThreads.get(current.id))}
+          threads={current && liveThreads.get(current.id)}
           leaders={leaders}
           onReturn={onReturn}
         />
@@ -62,6 +64,7 @@ export function RecentChats({
         <ReturnToChat
           key={chat.id}
           chat={asLead(chat, liveThreads.get(chat.id))}
+          threads={liveThreads.get(chat.id)}
           leaders={leaders}
           onReturn={() => onOpen(chat.id)}
         />
@@ -74,12 +77,14 @@ function ReturnToChat({
   current = false,
   active = false,
   chat,
+  threads,
   leaders,
   onReturn,
 }: {
   current?: boolean;
   active?: boolean;
   chat: ConversationSummary | undefined;
+  threads?: LiveThreads | undefined;
   leaders: CampLeaders;
   onReturn: () => void;
 }) {
@@ -88,9 +93,13 @@ function ReturnToChat({
       ? leaderOfChat(leaders, chat)
       : null;
   const status = chat && campThreadStatus(chat);
+  const counts = threads ? liveThreadsText(threads) : null;
+  const words = status
+    ? [THREAD_STATUS_WORDS[status], ...(counts ? [counts] : [])].join(' · ')
+    : '';
   const label =
     chat && status
-      ? `${active ? 'Current chat' : current ? 'Back to' : 'Open'} ${shownChatTitle(chat.title)} · ${THREAD_STATUS_WORDS[status]}`
+      ? `${active ? 'Current chat' : current ? 'Back to' : 'Open'} ${shownChatTitle(chat.title)} · ${words}`
       : 'Back to Camps';
   const { triggerProps, tooltip } = useRailTooltip(label);
   return (

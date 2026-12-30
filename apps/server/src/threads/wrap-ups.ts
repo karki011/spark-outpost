@@ -3,19 +3,25 @@ import { insertChatAsk, latestReportAskFrom, workedSinceAsk } from '../persisten
 import { withTransaction, type Db } from '../persistence/db.ts';
 import { newId } from '../persistence/ids.ts';
 import { openPlans, type PlanRow } from '../persistence/thread-plans.ts';
-import { claimWrapUp, threadRows } from '../persistence/threads.ts';
+import { claimWrapUp, heldReasons, threadRows } from '../persistence/threads.ts';
 import { storedMessage } from './asks.ts';
 import { reportFacts, type ReadBranchWork } from './report-facts.ts';
 import { WRAP_UP_FROM, wrapUpBody, type WrapUpPiece } from './wrap-up.ts';
 
-async function wrapUpPiece(db: Db, row: ThreadRow, read?: ReadBranchWork): Promise<WrapUpPiece> {
+interface Told {
+  held: ReadonlyMap<string, string>;
+  read: ReadBranchWork | undefined;
+}
+
+async function wrapUpPiece(db: Db, row: ThreadRow, told: Told): Promise<WrapUpPiece> {
+  const notStarted = row.startedAt === null;
   return {
     id: row.id,
     title: row.title,
     position: row.position,
-    status: row.status,
-    reason: row.why,
-    record: row.status === 'held' ? null : await reportFacts(db, row, read),
+    status: notStarted ? 'held' : row.status,
+    reason: notStarted ? (told.held.get(row.id) ?? row.why) : row.why,
+    record: notStarted ? null : await reportFacts(db, row, told.read),
     stackedOn: row.stackedOn?.id ?? null,
     proof: row.report?.proof ?? null,
     check: row.report?.check,
@@ -27,8 +33,9 @@ async function writeWrapUp(db: Db, pieces: readonly PlanRow[], read?: ReadBranch
   if (!parent) return false;
   const seen = new Set(pieces.map((piece) => piece.id));
   const rows = (await threadRows(db, parent.parentId)).filter((row) => seen.has(row.id));
+  const held = await heldReasons(db, parent.parentId);
   const told: WrapUpPiece[] = [];
-  for (const row of rows) told.push(await wrapUpPiece(db, row, read));
+  for (const row of rows) told.push(await wrapUpPiece(db, row, { held, read }));
   const body = storedMessage(wrapUpBody(told));
   return withTransaction(db, async (client) => {
     if (!(await claimWrapUp(client, parent.parentId, [...seen]))) return false;

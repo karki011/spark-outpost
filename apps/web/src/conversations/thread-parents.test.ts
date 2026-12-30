@@ -117,6 +117,15 @@ describe('asLead', () => {
     expect(asLead(running, { needsYou: 0, working: 2 })).toBe(running);
   });
 
+  it('carries Needs you on a chat outside a camp that needs the user itself', () => {
+    const plain = chat('orders', { needsInput: true });
+    expect(plain.thread).toBeUndefined();
+    expect(asLead(plain, { needsYou: 1, working: 0 }).thread).toEqual({
+      position: 0,
+      status: 'needs_you',
+    });
+  });
+
   it('is left as it is once every thread settles', () => {
     expect(asLead(done, undefined)).toBe(done);
     expect(asLead(done, { needsYou: 0, working: 0 })).toBe(done);

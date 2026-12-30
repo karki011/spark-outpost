@@ -11,7 +11,7 @@ import { StatusMark } from '../ui/status-marks.tsx';
 import { RenameInput } from './RenameInput.tsx';
 import { ChatNumbers } from './chat-number-keys.ts';
 import type { BusyChat } from './row-mark.ts';
-import { threadsNeedYouText } from './thread-parents.ts';
+import { liveThreadsText } from './thread-parents.ts';
 import { useBusyFocus } from './use-busy-focus.ts';
 import { useSortableMotion } from './use-sortable-motion.ts';
 import { chatCountLabel } from './thread-tree.ts';
@@ -40,8 +40,9 @@ interface ProjectGroupProps {
 const BUSY_WORDS = { needs: 'Needs you', working: 'Working' };
 
 function busyWords({ mark, threads }: BusyChat): string {
-  const waiting = threads?.needsYou ?? 0;
-  return waiting > 0 ? threadsNeedYouText(waiting) : BUSY_WORDS[mark];
+  const counts = threads ? liveThreadsText(threads) : null;
+  if (counts === null) return BUSY_WORDS[mark];
+  return threads?.working === 0 ? counts : `${BUSY_WORDS[mark]} · ${counts}`;
 }
 
 export function ProjectGroup({

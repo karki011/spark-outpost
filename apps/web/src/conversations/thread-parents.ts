@@ -50,10 +50,10 @@ export function asLead(
   chat: ConversationSummary,
   threads: LiveThreads | undefined,
 ): ConversationSummary {
-  if (!threads) return chat;
+  if (!threads || threads.needsYou + threads.working === 0) return chat;
   const own = campThreadStatus(chat);
   const status = leadStatus(own, threads);
-  if (status === own) return chat;
+  if (chat.thread?.status === status) return chat;
   return { ...chat, thread: { position: 0, ...chat.thread, status } };
 }
 
