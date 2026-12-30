@@ -30,7 +30,9 @@ In **Bypass permissions** and **Full access**, the **Run** card "Spark could not
 
 A `WriteOutside` rule set to **allow** skips that card in every mode, **ask** keeps it and **deny** refuses the command.
 
-In a command Spark can't read whole, text shaped like a write outside (`> /etc/x`, or `cp`, `mv`, `rm` and similar before such a path) asks too, even inside quotes or a commit message.
+In a command Spark can't read whole, text shaped like a write outside (`> /etc/x`, or `cp`, `mv` and similar before such a path) asks too, even inside quotes or a commit message.
+
+Text shaped like a delete there (`rm /etc/x`) asks as a delete.
 
 By default a write target outside the camp folders, a delete outside and a secret file still ask there.
 

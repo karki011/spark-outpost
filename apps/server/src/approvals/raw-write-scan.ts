@@ -9,18 +9,17 @@ const IN_PLACE = /^-(?:i|I)|^--in-place/;
 const SEGMENT_BREAK = /[;|&\n]+/;
 const SUBSTITUTED = '$_';
 const DISCARDED = /^\/dev\/(?:null|tty|std\w+|fd\/\d+)$/;
-const WRITE_PROGRAMS = new Set([
-  'touch',
-  'tee',
-  'rm',
-  'rmdir',
-  'unlink',
-  'mv',
-  'cp',
-  'truncate',
-  'ln',
-  'install',
-]);
+const WRITE_PROGRAMS = new Set(['touch', 'tee', 'cp', 'truncate', 'ln', 'install']);
+const DELETE_PROGRAMS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
+const TARGET_DIRECTORY = /^(?:-[a-zA-Z]*t|--target-directory)/;
+
+export interface RawFindings {
+  written: string[];
+  deleted: string[];
+  moved: string[];
+}
+
+type Effect = 'write' | 'delete' | 'move';
 
 function bare(command: string): string {
   return command.replace(CONTINUED_LINE, ' ').replace(QUOTING, '').replace(OPENERS, ' ');
@@ -36,27 +35,51 @@ function operand(token: string): string[] {
   return value ? [word(value[1]!)] : [];
 }
 
-function writes(tokens: readonly string[], index: number): boolean {
+function effect(tokens: readonly string[], index: number): Effect | null {
   const name = programBase(tokens[index]!);
-  if (name === 'worktree') return tokens[index + 1] === 'add';
-  if (name === 'sed') return tokens.slice(index + 1).some((token) => IN_PLACE.test(token));
-  return WRITE_PROGRAMS.has(name);
+  const rest = tokens.slice(index + 1);
+  if (name === 'worktree') {
+    if (rest[0] === 'add') return 'write';
+    return rest[0] === 'remove' ? 'delete' : null;
+  }
+  if (name === 'sed') return rest.some((token) => IN_PLACE.test(token)) ? 'write' : null;
+  if (name === 'find') return rest.includes('-delete') ? 'delete' : null;
+  if (name === 'mv') return 'move';
+  if (DELETE_PROGRAMS.has(name)) return 'delete';
+  return WRITE_PROGRAMS.has(name) ? 'write' : null;
 }
 
-function segmentWords(segment: string): string[] {
+function movedOperands(rest: readonly string[]): string[] {
+  const all = rest.flatMap(operand);
+  return rest.some((token) => TARGET_DIRECTORY.test(token)) ? all : all.slice(0, -1);
+}
+
+function addSegment(found: RawFindings, segment: string): void {
   const tokens = segment
     .replace(REDIRECT, ' ')
     .replace(INPUT, ' ')
     .split(/\s+/)
     .filter((token) => token !== '' && !/[<>]/.test(token));
-  const first = tokens.findIndex((_token, index) => writes(tokens, index));
-  return first < 0 ? [] : tokens.slice(first + 1).flatMap(operand);
+  const first = tokens.findIndex((_token, index) => effect(tokens, index) !== null);
+  if (first < 0) return;
+  const rest = tokens.slice(first + 1);
+  const does = effect(tokens, first)!;
+  if (does === 'delete') found.deleted.push(...rest.flatMap(operand));
+  else found.written.push(...rest.flatMap(operand));
+  if (does === 'move') found.moved.push(...movedOperands(rest));
 }
 
-export function rawWriteWords(command: string): string[] {
+export function rawFindings(command: string): RawFindings {
   const text = bare(command);
-  const redirected = [...text.matchAll(REDIRECT)]
-    .map((match) => word(match[1]!))
-    .filter((target) => !DISCARDED.test(target));
-  return [...new Set([...redirected, ...text.split(SEGMENT_BREAK).flatMap(segmentWords)])];
+  const found: RawFindings = { written: [], deleted: [], moved: [] };
+  for (const match of text.matchAll(REDIRECT)) {
+    const target = word(match[1]!);
+    if (!DISCARDED.test(target)) found.written.push(target);
+  }
+  for (const segment of text.split(SEGMENT_BREAK)) addSegment(found, segment);
+  return {
+    written: [...new Set(found.written)],
+    deleted: [...new Set(found.deleted)],
+    moved: [...new Set(found.moved)],
+  };
 }

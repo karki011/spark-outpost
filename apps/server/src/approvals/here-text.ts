@@ -201,29 +201,68 @@ export function withoutHereData(command: string): string {
   );
 }
 
-export interface HereScripts {
-  rest: string;
-  scripts: string[];
+export interface FedScript {
+  script: string;
+  before: string;
 }
 
-function opener(document: string): string {
-  return `${document.slice(0, document.indexOf('\n'))}\n`;
+export interface HereScripts {
+  rest: string;
+  scripts: FedScript[];
+}
+
+interface SharedText {
+  plain: number;
+  rest: number;
+  length: number;
+}
+
+interface Apart {
+  rest: string;
+  plain: string;
+  shared: SharedText[];
+  scripts: FedScript[];
+}
+
+function share(apart: Apart, text: string): void {
+  apart.shared.push({ plain: apart.plain.length, rest: apart.rest.length, length: text.length });
+  apart.rest += text;
+  apart.plain += text;
+}
+
+function documentsApart(command: string): Apart {
+  const apart: Apart = { rest: '', plain: '', shared: [], scripts: [] };
+  let last = 0;
+  for (const match of command.matchAll(HEREDOC)) {
+    share(apart, command.slice(last, match.index));
+    const document = match[0];
+    const tail = `${match[3]!}\n`;
+    const operator = document.slice(0, document.indexOf('\n') + 1 - tail.length);
+    const data = documentIsData(command, match);
+    if (!data) apart.scripts.push({ script: match[4]!, before: apart.rest });
+    apart.rest += operator;
+    apart.plain += ' ';
+    share(apart, tail);
+    if (data) apart.rest += document.slice(operator.length + tail.length);
+    last = match.index + document.length;
+  }
+  share(apart, command.slice(last));
+  return apart;
+}
+
+function restOffset(apart: Apart, plain: number): number {
+  const within = apart.shared.findLast((text) => text.plain <= plain);
+  return within ? within.rest + Math.min(plain - within.plain, within.length) : 0;
 }
 
 export function hereScriptsApart(command: string): HereScripts {
-  const fed = [...command.matchAll(HEREDOC)].filter((match) => !documentIsData(command, match));
-  const starts = new Set(fed.map((match) => match.index));
-  const rest = command.replace(HEREDOC, (match: string, ...groups: unknown[]) =>
-    starts.has(groups.at(-2) as number) ? opener(match) : match,
-  );
-  const read = withoutDataDocuments(command);
-  const data = dataStrings(read);
-  const strings = [...read.matchAll(HERESTRING)]
+  const apart = documentsApart(command);
+  const data = dataStrings(apart.plain);
+  const strings = [...apart.plain.matchAll(HERESTRING)]
     .filter((match) => !data.has(match.index))
-    .map(hereStringText);
-  return { rest, scripts: [...fed.map((match) => match[4]!), ...strings] };
-}
-
-export function hereScripts(command: string): string[] {
-  return hereScriptsApart(command).scripts.flatMap((script) => [script, ...hereScripts(script)]);
+    .map((match) => ({
+      script: hereStringText(match),
+      before: apart.rest.slice(0, restOffset(apart, match.index)),
+    }));
+  return { rest: apart.rest, scripts: [...apart.scripts, ...strings] };
 }

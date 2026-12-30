@@ -8,9 +8,11 @@ import {
   campMoveMatrix,
   hereOpenerMatrix,
   hostileMatrix,
+  railMatrix,
   secretMatrix,
   writeMatrix,
   type MatrixCase,
+  type RailCase,
 } from './known-target-matrix.ts';
 import { parseShell } from './shell-parse.ts';
 import { corpusCases } from './spark-rules-corpus.ts';
@@ -67,12 +69,18 @@ function request(command: string, roots = [ROOT]): ApprovalRequest {
   };
 }
 
-async function decided(posture: ModePosture, asked: ApprovalRequest, rules = NO_SPARK_RULES) {
+async function decided(
+  posture: ModePosture,
+  asked: ApprovalRequest,
+  rules = NO_SPARK_RULES,
+  outsideWriteGrant = false,
+) {
   return decide(posture, asked, NO_RUN_RULES, [], {
     files: NO_FILES,
     shell: asked.command ? await parseShell(asked.command) : null,
     browserData: null,
     sparkRules: { rules, once: [] },
+    outsideWriteGrant,
   });
 }
 
@@ -177,6 +185,83 @@ describe('a directory change inside a substitution', () => {
   );
 });
 
+describe('a script given to a shell', () => {
+  const deletes = (named: string) => ({
+    verdict: 'ask',
+    reason: `This deletes ${named}, which is outside the camp folders`,
+  });
+
+  it.each([
+    "cd /etc; bash <<< 'rm -rf x'",
+    'cd /etc && sh <<EOF\nrm x\nEOF',
+    "cd /etc; bash -c 'rm x'",
+    "cd /etc; echo hi; bash <<< 'rm x'; cd /srv",
+    "eval 'cd /etc'; rm x",
+    "eval 'cd /etc'; bash <<< 'rm x'",
+    "bash <<< 'cd /etc; rm x'",
+    `bash -c "cd /etc; bash <<< 'rm x'"`,
+  ])('starts in the directory the command before it moved to: %s', async (command) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, request(command))).toEqual(deletes('/etc/x'));
+    }
+  });
+
+  it.each([
+    "bash <<< 'cd /etc'; rm x",
+    "bash -c 'cd /etc'; rm x",
+    'sh <<EOF\ncd /etc\nEOF\nrm x',
+    "bash <<< 'rm x'; cd /etc",
+    "bash -c 'rm x'; cd /etc",
+  ])('keeps its own directory changes, and is not moved by a later one: %s', async (command) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, request(command))).toEqual({ verdict: 'allow', by: 'level' });
+    }
+  });
+});
+
+describe('a write target that another command reads', () => {
+  it.each(["bash -c 'cp a /etc/x; cat < /etc/x'", 'cp a /etc/x; cat < /etc/x'])(
+    'still asks in every mode: %s',
+    async (command) => {
+      for (const posture of POSTURES) {
+        expect(await decided(posture, request(command))).toEqual({
+          verdict: 'ask',
+          reason: 'This changes /etc/x, which is outside the camp folders',
+          outsideWrite: true,
+        });
+      }
+    },
+  );
+});
+
+describe('each rail, read from a command Spark reads whole', () => {
+  const rules: SparkRuleSet = {
+    ...NO_SPARK_RULES,
+    user: { ...NO_RULE_LISTS, ask: ['SecretFile(edit)'] },
+  };
+  const asked = (item: RailCase) =>
+    item.reason === null
+      ? { verdict: 'ask', secretFiles: [item.secretFile] }
+      : { verdict: 'ask', reason: item.reason };
+  const roots = [ROOT, OTHER_ROOT];
+
+  it.each(railMatrix(ROOT, '~/repo'))('$rail asks in every mode: $command', async (item) => {
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, request(item.command, roots), rules);
+      expect(decision).toMatchObject(asked(item));
+    }
+  });
+
+  it.each(railMatrix(ROOT, '~/repo'))(
+    '$rail $afterGrant once outside writes are allowed: $command',
+    async (item) => {
+      const decision = await decided('full_access', request(item.command, roots), rules, true);
+      if (item.afterGrant === 'asks') expect(decision).toMatchObject(asked(item));
+      else expect(decision).toEqual({ verdict: 'allow', by: 'level' });
+    },
+  );
+});
+
 describe('a command nested deeper than Spark reads', () => {
   it('is decided without failing, and asks when an outside path shows', async () => {
     const deep = `${'echo "$( '.repeat(10000)}cp a /etc/x${' )"'.repeat(10000)}`;
@@ -208,7 +293,6 @@ describe('text Spark cannot read as commands, with the shape of a write outside'
     ['echo "cp a /etc/x" | sh', '/etc/x'],
     [`printf 'touch ~/x\\n' | bash`, '~/x'],
     ['echo "echo x > /etc/x" | bash -s', '/etc/x'],
-    ['echo rm -rf /etc/x | sh', '/etc/x'],
     ['echo "run: cp a /etc/x $(date)"', '/etc/x'],
     ['git worktree add "$DEST/x"; echo "cp a /etc/x"', '/etc/x'],
   ])('asks by name in every mode: %s', async (command, named) => {

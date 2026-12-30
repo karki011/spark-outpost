@@ -10,6 +10,7 @@ const UNKNOWN_PART = /\$\{[^}]*\}|\$\([^)]*\)|\$\w+|\$.|`[^`]*`|[$`].*/g;
 const UNKNOWN_SEGMENT = 'spark-unknown';
 const ABOVE_UNKNOWN = `/${UNKNOWN_SEGMENT}-parent`;
 const HOME_START = /^(?:\$HOME|\$\{HOME\})(?=\/|$)/;
+const WORKING_DIR_START = /^(?:\$PWD|\$\{PWD\})(?=\/|$)/;
 const REDIRECT_OPERATOR = /(?:^|[^<>&\d])[&\d]?>>?\|?(?!&)/g;
 const INPUT_OPERATOR = /(?:^|[^<])\d?<(?![<(&>])/g;
 const REDIRECT_TARGET = /^\s*(?:"([^"]*)"|'([^']*)'|([^\s;&|<>()`]+))/;
@@ -284,7 +285,18 @@ export function movedAway(written: string, cwd: string, home: string): string[] 
     const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
     return target ? operands(target.rest) : operands(args).slice(0, -1);
   });
-  const placed = moved.map(homeWord).filter((word) => !UNKNOWN_WORD.test(word));
+  return placedMoves(moved, cwd, home);
+}
+
+export function workingDirWord(word: string): string {
+  return word.replace(WORKING_DIR_START, '.');
+}
+
+export function placedMoves(moved: readonly string[], cwd: string, home: string): string[] {
+  const placed = moved
+    .map(homeWord)
+    .map(workingDirWord)
+    .filter((word) => !UNKNOWN_WORD.test(word));
   return resolvedAll(placed, cwd, home);
 }
 
@@ -298,7 +310,7 @@ export function writeTargets(written: string, cwd: string, home: string): string
   return resolvedAll(words, cwd, home);
 }
 
-interface PlacedWords {
+export interface PlacedWords {
   known: string[];
   byLiteralPart: string[];
 }

@@ -14,7 +14,12 @@ export interface CommandTree {
   redirected: Map<string[], ReadonlySet<number>>;
   scripts: string[];
   scopeOf: Map<string[], number>;
-  scopeParents: number[];
+  scopes: Scope[];
+}
+
+interface Scope {
+  parent: number;
+  entered: number;
 }
 
 const MAX_NESTING = 8;
@@ -161,7 +166,7 @@ function addShell(
   if (flag > 0) {
     const script = program[flag + 1];
     if (script === undefined) tree.opaque = true;
-    else addScript(tree, script, depth + 1, scope);
+    else addScript(tree, script, depth + 1, ownScope(tree, scope));
     return;
   }
   const readsStdin = program.some((token, index) => index > 0 && STDIN_SCRIPT_FLAG.test(token));
@@ -207,8 +212,8 @@ function addCommand(
   return program;
 }
 
-function ownScope(tree: CommandTree, parent: number): number {
-  return tree.scopeParents.push(parent) - 1;
+function ownScope(tree: CommandTree, parent: number, entered = tree.commands.length): number {
+  return tree.scopes.push({ parent, entered }) - 1;
 }
 
 function addScript(tree: CommandTree, script: string, depth: number, scope: number): void {
@@ -218,20 +223,31 @@ function addScript(tree: CommandTree, script: string, depth: number, scope: numb
     return;
   }
   const here = hereScriptsApart(script);
-  for (const fed of here.scripts) addScript(tree, fed, depth + 1, scope);
   if (hidesCommands(here.rest)) {
     tree.opaque = true;
     for (const hidden of hiddenScripts(here.rest)) {
-      addScript(tree, hidden, depth + 1, ownScope(tree, scope));
+      addScript(tree, hidden, depth + 1, ownScope(tree, scope, Infinity));
     }
   }
+  const lines = splitCommandLine(here.rest);
+  const fed = here.scripts.map(({ script: text, before }) => ({
+    text,
+    after: Math.min(splitCommandLine(before).length, lines.length),
+  }));
+  const enterFed = (after: number) => {
+    for (const given of fed) {
+      if (given.after === after) addScript(tree, given.text, depth + 1, ownScope(tree, scope));
+    }
+  };
+  enterFed(0);
   let previous: string[] | null = null;
-  for (const { tokens, stdin, fragment, redirected } of splitCommandLine(here.rest)) {
+  lines.forEach(({ tokens, stdin, fragment, redirected }, index) => {
     const program = addCommand(tree, tokens, depth, scope, redirected);
     if (program && stdin) tree.stdinFrom.set(program, stdin === 'pipe' ? previous : null);
     if (program && fragment) tree.fragments.push(program);
     previous = program;
-  }
+    enterFed(index + 1);
+  });
 }
 
 export function commandTree(command: string, literalFind?: Set<string[]>): CommandTree {
@@ -245,7 +261,7 @@ export function commandTree(command: string, literalFind?: Set<string[]>): Comma
     redirected: new Map(),
     scripts: [],
     scopeOf: new Map(),
-    scopeParents: [-1],
+    scopes: [{ parent: -1, entered: 0 }],
   };
   addScript(tree, command, 0, 0);
   return tree;
@@ -283,33 +299,37 @@ function moves(program: readonly string[]): boolean {
   return name === 'cd' || name === 'pushd';
 }
 
-function scopeStarts(tree: CommandTree, cwd: string, home: string): (string[] | null)[] {
-  const starts: (string[] | null)[] = [];
-  const ends: (string[] | null)[] = [];
-  tree.scopeParents.forEach((parent, scope) => {
-    const start = parent < 0 ? [cwd] : ends[parent]!;
-    starts.push(start);
-    ends.push(
-      tree.commands
-        .filter((program) => tree.scopeOf.get(program) === scope && moves(program))
-        .reduce<string[] | null>(
-          (dirs, program) => (dirs === null ? null : changedDirs(program, dirs, home)),
-          start,
-        ),
-    );
-  });
-  return starts;
+interface Place {
+  cwd: string;
+  home: string;
+}
+
+function dirsBefore(
+  tree: CommandTree,
+  scope: number,
+  limit: number,
+  place: Place,
+): string[] | null {
+  let dirs = scopeStart(tree, scope, place);
+  const end = Math.min(limit, tree.commands.length);
+  for (let index = 0; index < end && dirs !== null; index++) {
+    const program = tree.commands[index]!;
+    if (tree.scopeOf.get(program) === scope && moves(program)) {
+      dirs = changedDirs(program, dirs, place.home);
+    }
+  }
+  return dirs;
+}
+
+function scopeStart(tree: CommandTree, scope: number, place: Place): string[] | null {
+  const { parent, entered } = tree.scopes[scope]!;
+  return parent < 0 ? [place.cwd] : dirsBefore(tree, parent, entered, place);
 }
 
 export function commandDirs(tree: CommandTree, cwd: string, home: string): string[] | null {
-  const dirs = scopeStarts(tree, cwd, home);
-  for (const program of tree.commands) {
-    const scope = tree.scopeOf.get(program) ?? 0;
-    const current = dirs[scope]!;
-    if (moves(program)) dirs[scope] = current === null ? null : changedDirs(program, current, home);
-  }
-  if (dirs.includes(null)) return null;
-  const all = [...new Set(dirs.flatMap((scoped) => scoped ?? []))];
+  const ends = tree.scopes.map((_scope, scope) => dirsBefore(tree, scope, Infinity, { cwd, home }));
+  if (ends.includes(null)) return null;
+  const all = [...new Set(ends.flatMap((dirs) => dirs ?? []))];
   return all.length > MAX_DIRS ? null : all;
 }
 
@@ -318,13 +338,14 @@ function anchored(word: string): boolean {
 }
 
 export function deleteTargets(tree: CommandTree, cwd: string, home: string): string[] | null {
-  const scoped = scopeStarts(tree, cwd, home);
+  const scoped = new Map<number, string[] | null>();
   const targets: string[] = [];
   for (const program of tree.commands) {
     const scope = tree.scopeOf.get(program) ?? 0;
-    const dirs = scoped[scope]!;
+    if (!scoped.has(scope)) scoped.set(scope, scopeStart(tree, scope, { cwd, home }));
+    const dirs = scoped.get(scope)!;
     if (moves(program)) {
-      scoped[scope] = dirs === null ? null : changedDirs(program, dirs, home);
+      scoped.set(scope, dirs === null ? null : changedDirs(program, dirs, home));
       continue;
     }
     if (DELETERS.has(programName(program)) && tree.fedByXargs.includes(program)) return null;

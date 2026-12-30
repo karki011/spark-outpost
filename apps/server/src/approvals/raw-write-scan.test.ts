@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { rawWriteWords } from './raw-write-scan.ts';
+import { rawFindings } from './raw-write-scan.ts';
 
-const pathWords = (command: string) =>
-  rawWriteWords(command).filter((word) => /^(?:\/|~|\$HOME|\.\.)/.test(word));
+const placed = (words: readonly string[]) =>
+  words.filter((word) => /^(?:\/|~|\$HOME|\.\.)/.test(word));
+const pathWords = (command: string) => placed(rawFindings(command).written);
 
 describe('the quote-blind scan for write shapes', () => {
   it.each([
@@ -15,14 +16,14 @@ describe('the quote-blind scan for write shapes', () => {
     ['echo x > ../../x', ['../../x']],
     ['a=>/etc/x', ['/etc/x']],
   ])('finds the target of a redirect anywhere in the text: %s', (command, words) => {
-    expect(rawWriteWords(command)).toEqual(words);
+    expect(rawFindings(command).written).toEqual(words);
   });
 
   it.each([
     ['echo "cp a /etc/x" | sh', ['/etc/x']],
     ['echo "run: /bin/cp -t /etc/x a b"', ['/etc/x']],
     ["printf 'touch /etc/x ~/y' | bash", ['/etc/x', '~/y']],
-    ['echo "mv a /etc/x; rm -rf ~/old"', ['/etc/x', '~/old']],
+    ['echo "mv a /etc/x; rm -rf ~/old"', ['/etc/x']],
     ['echo "tee /etc/x < ~/in"', ['/etc/x']],
     ['echo "ln -s a /etc/x && install -m 644 a /etc/y"', ['/etc/x', '/etc/y']],
     ['echo "sed -i s/a/b/ /etc/x"', ['/etc/x']],
@@ -47,5 +48,33 @@ describe('the quote-blind scan for write shapes', () => {
     'echo $((1>0)); [[ a > b ]]',
   ])('finds nothing outside in text with no write shape before a path: %s', (command) => {
     expect(pathWords(command)).toEqual([]);
+  });
+
+  it.each([
+    ['echo "rm -rf /etc/x ~/old" | sh', ['/etc/x', '~/old']],
+    ['echo "rmdir /etc/x; unlink /etc/y"', ['/etc/x', '/etc/y']],
+    ['echo "git worktree remove --force /opt/w"', ['/opt/w']],
+    ['echo "find /etc/x -name a -delete"', ['/etc/x']],
+    ['echo "shred -u /etc/x"', ['/etc/x']],
+  ])('reports what a delete program names as deleted, not written: %s', (command, words) => {
+    expect(placed(rawFindings(command).deleted)).toEqual(words);
+    expect(pathWords(command)).toEqual([]);
+  });
+
+  it.each([
+    ['echo "mv /work/app /tmp/x" | sh', ['/work/app']],
+    ['echo "mv . /tmp/x"', ['.']],
+    ['echo "mv $PWD ~/old /tmp"', ['$PWD', '~/old']],
+    ['echo "mv -t /tmp /work/app ~/b"', ['/tmp', '/work/app', '~/b']],
+  ])('reports what mv moves away: %s', (command, words) => {
+    expect(rawFindings(command).moved).toEqual(words);
+  });
+
+  it('keeps what find lists apart from what it deletes', () => {
+    expect(rawFindings('echo "find /etc/x -name a"')).toEqual({
+      written: [],
+      deleted: [],
+      moved: [],
+    });
   });
 });

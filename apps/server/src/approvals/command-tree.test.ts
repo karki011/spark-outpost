@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandTree, deleteTargets } from './command-tree.ts';
+import { commandDirs, commandTree, deleteTargets } from './command-tree.ts';
 import { splitSimpleCommands } from './commands.ts';
 
 const programs = (command: string) => commandTree(command).commands.map((words) => words.join(' '));
@@ -74,6 +74,36 @@ describe('here-text fed to a shell', () => {
 
   it('is not entered when it goes to a program that only reads it', () => {
     expect(programs("cat <<< 'rm -rf /etc/x'")).not.toContain('rm -rf /etc/x');
+  });
+});
+
+describe('a script given to a shell with -c or as here-text', () => {
+  const deleted = (command: string) => deleteTargets(commandTree(command), '/work/app', '/home');
+
+  it.each([
+    "cd /etc; bash <<< 'rm x'",
+    'cd /etc && sh <<EOF\nrm x\nEOF',
+    "cd /etc; bash -c 'rm x'",
+    "cat <<EOF\nnote\nEOF\ncd /etc; bash <<< 'rm x'",
+  ])('starts where the commands before it left the shell: %s', (command) => {
+    expect(deleted(command)).toContain('/etc/x');
+  });
+
+  it.each(["bash <<< 'rm x'; cd /etc", "bash -c 'rm x'; cd /etc", "bash <<< 'cd /etc'; rm x"])(
+    'is not moved by a later change, and does not move what follows: %s',
+    (command) => {
+      expect(deleted(command)).toEqual(['/work/app/x']);
+    },
+  );
+
+  it('lets eval move the shell it runs in', () => {
+    expect(deleted("eval 'cd /etc'; rm x")).toContain('/etc/x');
+  });
+
+  it('still reports every directory a nested script moves to', () => {
+    expect(commandDirs(commandTree("bash -c 'cd /etc && ls'"), '/work/app', '/home')).toEqual(
+      expect.arrayContaining(['/work/app', '/etc']),
+    );
   });
 });
 

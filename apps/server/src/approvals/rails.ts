@@ -21,16 +21,19 @@ import {
   placedLabel,
   secretReadAsks,
 } from './request-place.ts';
-import { rawWriteWords } from './raw-write-scan.ts';
+import { rawFindings } from './raw-write-scan.ts';
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
 import { unreadWriteTargets } from './unread-writes.ts';
 import {
   movedAway,
+  placedMoves,
   placedPaths,
   placedWords,
   placedWriteTargets,
+  workingDirWord,
   writeTargets,
+  type PlacedWords,
 } from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
@@ -84,6 +87,28 @@ function unique(paths: readonly string[]): string[] {
   return [...new Set(paths)];
 }
 
+interface Net {
+  written: PlacedWords;
+  deleted: PlacedWords;
+  moved: string[];
+}
+
+const NOTHING: PlacedWords = { known: [], byLiteralPart: [] };
+const NO_NET: Net = { written: NOTHING, deleted: NOTHING, moved: [] };
+
+function netFound(request: ApprovalRequest, consulted: boolean): Net {
+  if (!consulted || !request.command) return NO_NET;
+  const cwd = commandCwd(request);
+  const found = rawFindings(request.command);
+  const placed = (words: readonly string[]) =>
+    placedWords(words.map(workingDirWord), cwd, request.home);
+  return {
+    written: placed(found.written),
+    deleted: placed(found.deleted),
+    moved: placedMoves(found.moved, cwd, request.home),
+  };
+}
+
 function outsideDeletes(request: ApprovalRequest, tree: CommandTree | null): string[] | null {
   const named = request.toolKind === 'delete' ? request.paths : [];
   if (!tree || !request.command) return named.filter((target) => leavesProject(request, target));
@@ -91,7 +116,9 @@ function outsideDeletes(request: ApprovalRequest, tree: CommandTree | null): str
   const deleted = deleteTargets(tree, cwd, request.home);
   const removed = worktreeRemoves(request.command, cwd, request.home);
   if (deleted === null || removed === null) return null;
-  return unique([...named, ...deleted, ...removed]).filter((target) =>
+  const net = netFound(request, tree.opaque).deleted;
+  if (net.byLiteralPart.some((target) => leavesProject(request, target))) return null;
+  return unique([...named, ...deleted, ...removed, ...net.known]).filter((target) =>
     leavesProject(request, target),
   );
 }
@@ -112,9 +139,12 @@ function outsideWrites(request: ApprovalRequest): OutsideWrites {
   const leaves = outsideOf(request);
   const added = worktreeAdds(command, cwd, home);
   const placed = placedWriteTargets(command, cwd, home);
-  const movedRoots = movedAway(command, cwd, home).filter((target) => isRoot(request, target));
+  const found = netFound(request, placed.unread || added === null);
+  const net = found.written;
+  const movedRoots = unique([...movedAway(command, cwd, home), ...found.moved]).filter((target) =>
+    isRoot(request, target),
+  );
   const knownAdds = knownWorktreeAdds(command, cwd, home);
-  const net = placedWords(placed.unread || added === null ? rawWriteWords(command) : [], cwd, home);
   const named = unique([...placed.known, ...knownAdds, ...net.known]).filter(leaves);
   const known = [...named, ...movedRoots];
   const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), cwd, home);
@@ -161,7 +191,15 @@ function secretTargets(
       });
       return quoted.length > 0 ? quoted : [target];
     });
-  return unique([...named, ...words]);
+  return unique([...named, ...words, ...netSecrets(request, tree, reading)]);
+}
+
+function netSecrets(request: ApprovalRequest, tree: CommandTree, reading: boolean): string[] {
+  if (reading) return [];
+  const net = netFound(request, tree.opaque);
+  return [...net.written.known, ...net.deleted.known, ...net.moved].filter(
+    (target) => isSecretPath(path.basename(target)) || isSecretTarget(request.roots, target),
+  );
 }
 
 const CODE_WORD = /['"()\s]/;
