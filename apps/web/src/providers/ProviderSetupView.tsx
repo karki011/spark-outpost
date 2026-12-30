@@ -7,9 +7,10 @@ import type {
   ProviderId,
   ProviderSetup,
 } from '@spark-outpost/contracts';
-import { capabilitiesQuery } from '../api/client.ts';
+import { capabilitiesQuery, useApi } from '../api/client.ts';
 import { useCustomAgents } from '../api/custom-agents.ts';
-import { homeApi, homeKeys } from '../home/home-api.ts';
+import { createHomeApi, homeKeys } from '../home/home-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { modelLabel } from '../home/provider-status.ts';
 import { useReducedMotion } from '../ui/motion.ts';
 import { relativeTime } from '../ui/relative-time.ts';
@@ -57,8 +58,12 @@ interface ProviderSetupViewProps {
 
 function useModelLabels(providers: ProviderSetup[]) {
   const connected = providers.filter((provider) => provider.connection);
+  const api = useApi();
   const capabilities = useQueries({
-    queries: connected.map((provider) => ({ ...capabilitiesQuery(provider.id), retry: false })),
+    queries: connected.map((provider) => ({
+      ...capabilitiesQuery(provider.id, api),
+      retry: false,
+    })),
   });
   return new Map(
     connected.map((provider, index) => {
@@ -94,6 +99,7 @@ export function ProviderSetupView({
   }
   const [direction, setDirection] = useState<1 | -1>(1);
   const reduced = useReducedMotion();
+  const homeApi = usePlaceApi(createHomeApi);
   const health = useQuery({
     queryKey: homeKeys.health,
     queryFn: homeApi.health,

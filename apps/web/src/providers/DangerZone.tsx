@@ -3,7 +3,8 @@ import { AnimatePresence } from 'motion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ConnectableId, ConnectionMethod } from '@spark-outpost/contracts';
 import { ApiError, queryKeys } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { GracePeriodBar } from '../ui/GracePeriodBar.tsx';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 
@@ -11,6 +12,7 @@ const GRACE_SECONDS = 10;
 
 function useGracefulDisconnect(providerId: ConnectableId, onRefused: () => void) {
   const queryClient = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const waitingRef = useRef(false);

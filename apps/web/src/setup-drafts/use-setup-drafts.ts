@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SetupDraft, SetupFields, SetupTarget } from '@spark-outpost/contracts';
-import { setupDraftsApi, setupDraftsKey } from './setup-drafts-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createSetupDraftsApi, setupDraftsKey } from './setup-drafts-api.ts';
 
 export interface PreparedSetup {
   fields: SetupFields | null;
@@ -12,6 +13,7 @@ export function useSetupDrafts(): {
   clear: (target: SetupTarget) => void;
 } {
   const queryClient = useQueryClient();
+  const setupDraftsApi = usePlaceApi(createSetupDraftsApi);
   const drafts = useQuery({ queryKey: setupDraftsKey, queryFn: setupDraftsApi.list });
   const clear = useMutation({
     mutationFn: setupDraftsApi.clear,

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { RegistryAgentList } from '@spark-outpost/contracts';
 import {
-  agentInstallsApi,
+  createAgentInstallsApi,
   installedAgentsKey,
   registryAgentsKey,
   registryIconKey,
 } from '../../api/agent-installs.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { registryIconPng } from './registry-icon-canvas.ts';
 
 const REGISTRY_STALE_MS = 60 * 1000;
@@ -23,6 +24,7 @@ async function loadRegistry(
 
 export function useRegistryAgents() {
   const queryClient = useQueryClient();
+  const agentInstallsApi = usePlaceApi(createAgentInstallsApi);
   const list = useQuery({
     queryKey: registryAgentsKey,
     queryFn: () => loadRegistry(queryClient, agentInstallsApi.registry),
@@ -36,6 +38,7 @@ export function useRegistryAgents() {
 }
 
 export function useRegistryIcon(registryId: string, enabled: boolean): string | null {
+  const agentInstallsApi = usePlaceApi(createAgentInstallsApi);
   const icon = useQuery({
     queryKey: registryIconKey(registryId),
     queryFn: async () => registryIconPng(await agentInstallsApi.icon(registryId)),
