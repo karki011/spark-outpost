@@ -50,8 +50,8 @@ function connect(place: Place, access: PlaceAccess | null): PlaceConnection {
     send: sendTo,
     read: (schema, response, path) => read(schema, response, apiUrl(path)),
     request: async (schema, path, init) => read(schema, await sendTo(path, init), apiUrl(path)),
-    openStream: (pathname) =>
-      access ? access.openStream(`${place.origin}${pathname}`) : new EventSource(pathname),
+    openStream: (path) =>
+      access ? access.openStream(apiUrl(path)) : new EventSource(apiUrl(path)),
   };
 }
 

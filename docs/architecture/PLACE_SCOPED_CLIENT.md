@@ -25,7 +25,7 @@ A **place** is this computer, another paired computer or a hosted Spark (`apps/w
 | A feature module built on the shared `request` (`export const taskApi = { … }`) | A function of the connection (`createTaskApi`), read with `usePlaceApi(createTaskApi)` or `apiFor(connectionOf(client), createTaskApi)` |
 | An import of such an object (`taskApi`, any lower-case name ending in `Api`)    | The hook or the function above                                                                                                          |
 | A `/api…` path written out, `fetch` of one                                      | `connection.request`, `connection.send`                                                                                                 |
-| `new EventSource(…)`, `new WebSocket(…)`                                        | `connection.openStream(…)`                                                                                                              |
+| `new EventSource(…)`, `new WebSocket(…)`                                        | `connection.openStream('/events')`, a path under `/api` like `request`                                                                  |
 | `useRemoteClient()`                                                             | `usePaneRemote()`                                                                                                                       |
 | `new QueryClient(…)` outside tests                                              | `createPlaceQueries(connection, …)`                                                                                                     |
 

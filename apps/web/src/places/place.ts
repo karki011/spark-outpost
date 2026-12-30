@@ -33,5 +33,5 @@ export interface PlaceConnection {
   send: (path: string, init?: RequestInit) => Promise<Response>;
   read: <T>(schema: z.ZodType<T>, response: Response, path: string) => Promise<T>;
   request: <T>(schema: z.ZodType<T>, path: string, init?: RequestInit) => Promise<T>;
-  openStream: (pathname: string) => PlaceStream;
+  openStream: (path: string) => PlaceStream;
 }

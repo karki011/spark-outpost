@@ -43,7 +43,7 @@ describe('this computer', () => {
 
   it('opens an event stream on the page origin', () => {
     const streams = stubLocalStreams();
-    LOCAL_CONNECTION.openStream('/api/events');
+    LOCAL_CONNECTION.openStream('/events');
     expect(streams.map((stream) => stream.url)).toEqual(['/api/events']);
   });
 });
@@ -81,7 +81,7 @@ describe('another computer', () => {
   it('opens its event stream through its access, never a same-origin EventSource', () => {
     const local = stubLocalStreams();
     const studio = fakeStudio();
-    studio.connection.openStream('/api/events');
+    studio.connection.openStream('/events');
     expect(studio.streams.map((stream) => stream.url)).toEqual([
       'https://studio.example/api/events',
     ]);

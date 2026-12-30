@@ -94,7 +94,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
     };
 
     const connect = () => {
-      const next = connectionOf(queryClient).openStream('/api/events');
+      const next = connectionOf(queryClient).openStream('/events');
       source = next;
       next.onopen = () => {
         attempts = 0;

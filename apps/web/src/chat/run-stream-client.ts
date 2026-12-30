@@ -8,6 +8,7 @@ import {
 } from '@spark-outpost/contracts';
 import type { PlaceStream } from '../places/place.ts';
 
+const RUN_STREAM = RUN_STREAM_PATH.replace(/^\/api/, '');
 const RETRY_BASE_MS = 1_000;
 const RETRY_MAX_MS = 15_000;
 
@@ -41,7 +42,7 @@ export class RunStreamClient {
 
   constructor(
     private readonly effect: RunEffect,
-    private readonly openStream: (pathname: string) => PlaceStream,
+    private readonly openStream: (path: string) => PlaceStream,
   ) {}
 
   subscribe(runId: string, conversationId: string, listener: RunListener): () => void {
@@ -107,7 +108,7 @@ export class RunStreamClient {
 
   private connect(cursors: Map<string, number>): void {
     this.close();
-    const source = this.openStream(`${RUN_STREAM_PATH}?runs=${runCursorsParam(cursors)}`);
+    const source = this.openStream(`${RUN_STREAM}?runs=${runCursorsParam(cursors)}`);
     this.source = source;
     for (const [runId, cursor] of cursors) this.carried.set(runId, cursor);
     source.onmessage = (message: MessageEvent<string>) => {
