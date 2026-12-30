@@ -22,9 +22,6 @@
   "apps/web/src/api/agent-connectors.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/agent-installs.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/agent-terminals.ts": {
     "local-api": 1
   },
@@ -56,9 +53,6 @@
     "local-api": 1
   },
   "apps/web/src/api/client.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/custom-agents.ts": {
     "local-api": 1
   },
   "apps/web/src/api/memory-history.ts": {
@@ -723,9 +717,6 @@
   "apps/web/src/ship/ship-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/slackcli/slackcli-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/spark-run/SparkRunPage.tsx": {
     "local-api": 1
   },
@@ -923,9 +914,6 @@
     "local-api": 2
   },
   "apps/web/src/voice/use-speech-lists.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/zoom/zoom-api.ts": {
     "local-api": 1
   }
 }

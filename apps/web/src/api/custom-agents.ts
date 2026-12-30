@@ -13,8 +13,6 @@ import {
   type FoundAgentList,
   type UpdateCustomAgentRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { PlaceConnection } from '../places/place.ts';
 
@@ -60,8 +58,6 @@ export function createCustomAgentsApi({ request }: PlaceConnection) {
       ),
   };
 }
-
-export const customAgentsApi = apiFor(LOCAL_CONNECTION, createCustomAgentsApi);
 
 export function useCustomAgents(enabled = true) {
   const api = usePlaceApi(createCustomAgentsApi);
