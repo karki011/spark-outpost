@@ -344,12 +344,6 @@
   "apps/web/src/chat/background/BackgroundTaskRow.tsx": {
     "local-api": 1
   },
-  "apps/web/src/chat/camp-move/CampMoveOffer.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/camp-move/HeaderCampMove.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/changes/FilesChanged.tsx": {
     "local-api": 1
   },
@@ -423,55 +417,13 @@
     "local-api": 1,
     "page-remote": 1
   },
-  "apps/web/src/chat/project/AdoptPullList.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/project/AgentSetup.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/chat/project/AllowlistEditor.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/project/ChatBranch.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/project/ContextBar.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/chat/project/FolderDialog.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/chat/project/NewFolderField.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/project/adopt-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/project/chat-cache.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/project/clone/ClonePanel.tsx": {
     "local-api": 1
   },
   "apps/web/src/chat/project/clone/clone-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/project/clone/use-clone-jobs.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/project/file-sheet/FileSheet.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/chat/project/use-agent-config.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/project/use-chat-repos.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/chat/project/use-file-search.ts": {
     "local-api": 1
   },
   "apps/web/src/chat/pull-request/OpenedPullRequests.tsx": {

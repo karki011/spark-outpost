@@ -2,11 +2,12 @@ import './chat-branch.css';
 import { useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PR_ROUTE_LABELS, type ChatBranch as Branch } from '@spark-outpost/contracts';
-import { shipApi, shipKeys } from '../../ship/ship-api.ts';
+import { createShipApi, shipKeys } from '../../ship/ship-api.ts';
 import { BranchIcon, CopyIcon, FolderIcon } from '../../ui/icons.tsx';
 import { usePopover } from '../../ui/use-popover.ts';
 import { useTooltip } from '../../ui/Tooltip.tsx';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useCopyFeedback } from '../../ui/use-copy-feedback.ts';
 import { adoptedLabel, branchTip } from './place-picker-model.ts';
 import { useBringChanges, useOpenWorktree } from './use-chat-workspace.ts';
@@ -20,6 +21,7 @@ interface ChatBranchProps {
 const ROUTE_STALE_MS = 5 * 60_000;
 
 function usePrRouteLabel(conversationId: string): string | null {
+  const shipApi = usePlaceApi(createShipApi);
   const route = useQuery({
     queryKey: shipKeys.prRoute(conversationId),
     queryFn: () => shipApi.prRoute(conversationId),
@@ -44,7 +46,7 @@ export function ChatBranch({ conversationId, branch, checkoutBranch }: ChatBranc
   >();
   const panelId = useId();
   const openFolder = useOpenWorktree(conversationId);
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const bring = useBringChanges(conversationId);
   const copy = useCopyFeedback();
   const routeLabel = usePrRouteLabel(conversationId);

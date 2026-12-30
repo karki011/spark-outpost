@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CloneJob, CloneJobs } from '@spark-outpost/contracts';
-import { cloneApi, cloneKeys } from './clone-api.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
+import { cloneKeys, createCloneApi } from './clone-api.ts';
 
 const POLL_MS = 500;
 
@@ -11,6 +12,7 @@ function withJob(list: CloneJobs | undefined, job: CloneJob): CloneJobs {
 
 export function useCloneJobs(enabled: boolean) {
   const queryClient = useQueryClient();
+  const cloneApi = usePlaceApi(createCloneApi);
   const jobs = useQuery({
     queryKey: cloneKeys.jobs,
     queryFn: cloneApi.jobs,
@@ -30,6 +32,7 @@ export function useCloneJobs(enabled: boolean) {
 }
 
 export function useCloneNeedsAttention(enabled: boolean): boolean {
+  const cloneApi = usePlaceApi(createCloneApi);
   const jobs = useQuery({ queryKey: cloneKeys.jobs, queryFn: cloneApi.jobs, enabled });
   return jobs.data?.jobs.some((job) => job.status !== 'cancelled') ?? false;
 }
