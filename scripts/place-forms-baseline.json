@@ -263,9 +263,6 @@
   "apps/web/src/crew-flows/runs-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/crew-flows/schedule-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/crew-flows/triggers-api.ts": {
     "local-api": 1
   },
@@ -481,9 +478,6 @@
   "apps/web/src/meetings/use-meetings.ts": {
     "local-api": 1
   },
-  "apps/web/src/memory/memory-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/phone/CustomDomainForm.tsx": {
     "local-api": 1
   },
@@ -654,53 +648,7 @@
   "apps/web/src/spark-run/use-spark-run.ts": {
     "local-api": 1
   },
-  "apps/web/src/sparks-page/BuilderDock.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/BuilderDrafts.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/SparkChecks.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/SparkFiles.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/sparks-page/SparkMemory.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/SparkMemoryRow.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/SparkRunsOn.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/SparkWho.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/SparksPage.tsx": {
-    "page-remote": 1
-  },
   "apps/web/src/sparks-page/builder-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/crew-files-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/ongoing-builder.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/use-crew-files.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/sparks-page/use-spark-check.ts": {
-    "local-api": 3
-  },
-  "apps/web/src/sparks-page/use-spark-memory.ts": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/sparks-page/use-spark-save.ts": {
     "local-api": 1
   },
   "apps/web/src/tasks/ChangeFiles.tsx": {
@@ -736,34 +684,7 @@
     "local-api": 1,
     "same-origin-path": 1
   },
-  "apps/web/src/teammates/StarterSuggestions.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/teammates/TalkToChip.tsx": {
-    "local-api": 2
-  },
-  "apps/web/src/teammates/TeammateFields.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/teammates/TeammateHost.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/teammates/TeammateInstructions.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/teammates/TeammateSheet.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/teammates/teammates-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/teammates/use-default-spark.ts": {
-    "local-api": 2
-  },
-  "apps/web/src/teammates/use-mention-sparks.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/teammates/use-teammates.ts": {
     "local-api": 1
   },
   "apps/web/src/terminal/NativeTerminalWorkspace.tsx": {

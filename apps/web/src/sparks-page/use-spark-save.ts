@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateTeammateRequest } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
-import { teammateKeys, teammatesApi } from '../teammates/teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi, teammateKeys } from '../teammates/teammates-api.ts';
 
 const saveKey = (sparkId: string) => ['spark-save', sparkId] as const;
 
@@ -17,6 +18,7 @@ function useRefreshSparks() {
 
 export function useSparkSave(sparkId: string) {
   const refresh = useRefreshSparks();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   return useMutation({
     mutationKey: saveKey(sparkId),
     mutationFn: (update: UpdateTeammateRequest) => teammatesApi.update(sparkId, update),
@@ -43,6 +45,7 @@ export function useSparkSaveState(sparkId: string): SaveState {
 
 export function useSetDefaultSpark() {
   const refresh = useRefreshSparks();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   return useMutation({
     mutationFn: (sparkId: string | null) => teammatesApi.setDefault(sparkId),
     onSuccess: refresh,
@@ -50,6 +53,7 @@ export function useSetDefaultSpark() {
 }
 
 export function useSparkUsage(sparkId: string, enabled = true) {
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   return useQuery({
     queryKey: teammateKeys.usage(sparkId),
     queryFn: () => teammatesApi.usage(sparkId),

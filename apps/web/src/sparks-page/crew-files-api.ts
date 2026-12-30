@@ -6,8 +6,6 @@ import {
   type SaveCrewFile,
   type SparkFolder,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 const folderRoute = (sparkId: string) => `/teammates/${sparkId}/folder`;
@@ -34,5 +32,3 @@ export function createCrewFilesApi({ request }: PlaceConnection) {
       request(z.null(), fileRoute(sparkId, path), { method: 'DELETE' }),
   };
 }
-
-export const crewFilesApi = apiFor(LOCAL_CONNECTION, createCrewFilesApi);

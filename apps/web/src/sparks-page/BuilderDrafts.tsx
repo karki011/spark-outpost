@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { CrewDraft } from '@spark-outpost/contracts';
 import { ClockIcon } from '../ui/icons.tsx';
-import { builderApi, builderKeys } from './builder-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { builderKeys, createBuilderApi } from './builder-api.ts';
 
 const OPEN_POLL_MS = 4_000;
 const CLOSED_POLL_MS = 30_000;
@@ -17,6 +18,7 @@ interface BuilderDraftsProps {
 }
 
 export function BuilderDrafts({ builderOpen, onReview }: BuilderDraftsProps) {
+  const builderApi = usePlaceApi(createBuilderApi);
   const drafts = useQuery({
     queryKey: builderKeys.drafts,
     queryFn: builderApi.drafts,

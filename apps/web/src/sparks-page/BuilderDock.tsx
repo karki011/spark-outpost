@@ -10,7 +10,8 @@ import { CheckIcon, PlusIcon, XIcon } from '../ui/icons.tsx';
 import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
 import { PanelResizer } from '../ui/PanelResizer.tsx';
 import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts';
-import { builderApi, builderKeys } from './builder-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { builderKeys, createBuilderApi } from './builder-api.ts';
 
 const DONE_POLL_MS = 10_000;
 const DOCK_WIDTH: PanelWidthLimits = {
@@ -37,6 +38,7 @@ function useBuilderChat(
   onChat: (id: string | null) => void,
 ) {
   const client = useQueryClient();
+  const builderApi = usePlaceApi(createBuilderApi);
   const current = useQuery({
     queryKey: builderKeys.current(chatId, sparkId),
     queryFn: () => builderApi.current(chatId, sparkId),

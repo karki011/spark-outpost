@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationDetail, TeammateView } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { useTeammates } from './use-teammates.ts';
 
 const chatSparkId = (detail: ConversationDetail) => detail.conversation.teammate?.id ?? null;
 
 export function useMentionSparks(conversationId: string): TeammateView[] {
+  const api = useApi();
   const { teammates } = useTeammates();
   const own = useQuery({
     queryKey: queryKeys.conversation(conversationId),

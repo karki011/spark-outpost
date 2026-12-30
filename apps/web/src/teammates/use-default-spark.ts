@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
-import { api, queryKeys } from '../api/client.ts';
-import { teammatesApi } from './teammates-api.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi } from './teammates-api.ts';
 import { useTeammates } from './use-teammates.ts';
 
 const offered = new Set<string>();
@@ -13,6 +14,8 @@ const untouched = (detail: ConversationDetail) =>
 
 export function useDefaultSpark(conversationId: string): void {
   const client = useQueryClient();
+  const api = useApi();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   const { defaultTeammateId } = useTeammates();
   const chat = useQuery({
     queryKey: queryKeys.conversation(conversationId),
@@ -33,5 +36,5 @@ export function useDefaultSpark(conversationId: string): void {
         offered.delete(conversationId);
       },
     );
-  }, [client, conversationId, wanted]);
+  }, [client, conversationId, teammatesApi, wanted]);
 }

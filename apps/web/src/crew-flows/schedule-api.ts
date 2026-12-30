@@ -7,8 +7,6 @@ import {
   type WorkflowScheduleView,
   type WorkflowSchedules,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const scheduleKeys = {
@@ -32,5 +30,3 @@ export function createScheduleApi({ request }: PlaceConnection) {
       (await request(scheduleSlotsSchema, `/workflows/${id}/schedule/slots`)).slots,
   };
 }
-
-export const scheduleApi = apiFor(LOCAL_CONNECTION, createScheduleApi);

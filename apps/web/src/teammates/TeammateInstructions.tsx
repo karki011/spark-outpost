@@ -3,7 +3,8 @@ import { AnimatePresence } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
 import { TEAMMATE_INSTRUCTIONS_MAX } from '@spark-outpost/contracts';
 import { formatBytes } from '../api/attachments.ts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
 import { FileIcon } from '../chat/attachments/attachment-icons.tsx';
 import { FolderDialog } from '../chat/project/FolderDialog.tsx';
 import { XIcon } from '../ui/icons.tsx';
@@ -27,6 +28,7 @@ function folderOf(path: string | null): string | null {
 }
 
 function InstructionsFileCard({ path, onRemove }: { path: string; onRemove: () => void }) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const file = useQuery({
     queryKey: projectKeys.instructionsFile(path),
     queryFn: () => projectsApi.instructionsFile(path),

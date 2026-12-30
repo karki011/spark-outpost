@@ -11,8 +11,6 @@ import {
   type MemoryUndoResult,
   type SparkMemoryView,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const sparkMemoryKey = (sparkId: string) => ['teammates', 'memory', sparkId] as const;
@@ -52,5 +50,3 @@ export function createMemoryApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const memoryApi = apiFor(LOCAL_CONNECTION, createMemoryApi);
