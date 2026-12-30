@@ -23,12 +23,11 @@ export function dragOffset(distance: number, locked: boolean): number {
   return locked ? distance * LOCKED_RESISTANCE : distance;
 }
 
-export function dragVelocity(samples: readonly DragSample[]): number {
-  const last = samples.at(-1);
-  if (!last) return 0;
-  const first = samples.find((sample) => last.time - sample.time <= VELOCITY_WINDOW_MS) ?? last;
-  const elapsed = last.time - first.time;
-  return elapsed > 0 ? (last.y - first.y) / elapsed : 0;
+export function dragVelocity(samples: readonly DragSample[], release: DragSample): number {
+  const first = samples.find((sample) => release.time - sample.time <= VELOCITY_WINDOW_MS);
+  if (!first) return 0;
+  const elapsed = release.time - first.time;
+  return elapsed > 0 ? (release.y - first.y) / elapsed : 0;
 }
 
 export function dragOutcome({

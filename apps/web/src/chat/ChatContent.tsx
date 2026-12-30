@@ -283,7 +283,7 @@ export function ChatContent({
       openAgents={panel.available ? openAgents : null}
       conversationId={conversationId}
     >
-      <FileSheetProvider>
+      <FileSheetProvider chatId={conversationId}>
         <Landmark
           ref={mainRef}
           {...landmarkProps}

@@ -11,6 +11,8 @@ import {
 
 const STATE_KEY = 'sparkBack';
 
+export const BACK_RANK = { chat: 0, drawer: 1, settings: 2, sheet: 3 } as const;
+
 type WatcherWindow = Window & { CloseWatcher?: new () => CloseWatcherLike };
 
 function entryState(): Record<string, unknown> {
@@ -19,15 +21,18 @@ function entryState(): Record<string, unknown> {
 }
 
 const browserHistory: HistoryHost = {
-  depth() {
-    const depth = entryState()[STATE_KEY];
-    return typeof depth === 'number' ? depth : 0;
+  mark() {
+    const mark = entryState()[STATE_KEY];
+    return mark === 'guard' || mark === 'base' ? mark : null;
   },
-  push(depth) {
-    window.history.pushState({ ...entryState(), [STATE_KEY]: depth }, '');
+  setBase() {
+    window.history.replaceState({ ...entryState(), [STATE_KEY]: 'base' }, '');
   },
-  go(delta) {
-    window.history.go(delta);
+  pushGuard() {
+    window.history.pushState({ ...entryState(), [STATE_KEY]: 'guard' }, '');
+  },
+  back() {
+    window.history.back();
   },
   onPop(listener) {
     window.addEventListener('popstate', listener);
@@ -43,13 +48,17 @@ function backStack(): BackStack {
   return shared;
 }
 
-export function useBackLayer(open: boolean, close: () => void): void {
+export function useBackLayer(
+  open: boolean,
+  close: () => void,
+  rank: number = BACK_RANK.sheet,
+): void {
   const phone = useMediaQuery(PHONE_QUERY);
   const touch = useMediaQuery(TOUCH_QUERY);
   const onBack = useStableCallback(close);
   const active = open && phone && touch;
   useEffect(() => {
     if (!active) return;
-    return backStack().open(onBack);
-  }, [active, onBack]);
+    return backStack().open(onBack, rank);
+  }, [active, onBack, rank]);
 }

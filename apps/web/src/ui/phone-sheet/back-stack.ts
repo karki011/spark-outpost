@@ -1,11 +1,14 @@
 export interface BackStack {
-  open(close: () => void): () => void;
+  open(close: () => void, rank: number): () => void;
 }
 
+export type EntryMark = 'guard' | 'base' | null;
+
 export interface HistoryHost {
-  depth(): number;
-  push(depth: number): void;
-  go(delta: number): void;
+  mark(): EntryMark;
+  setBase(): void;
+  pushGuard(): void;
+  back(): void;
   onPop(listener: () => void): void;
 }
 
@@ -16,6 +19,20 @@ export interface CloseWatcherLike {
 
 interface Layer {
   close: () => void;
+  rank: number;
+}
+
+function addByRank(layers: Layer[], layer: Layer): void {
+  const above = layers.findIndex((other) => other.rank > layer.rank);
+  if (above < 0) layers.push(layer);
+  else layers.splice(above, 0, layer);
+}
+
+function removeLayer(layers: Layer[], layer: Layer): boolean {
+  const index = layers.indexOf(layer);
+  if (index < 0) return false;
+  layers.splice(index, 1);
+  return true;
 }
 
 export function createHistoryStack(host: HistoryHost): BackStack {
@@ -25,13 +42,16 @@ export function createHistoryStack(host: HistoryHost): BackStack {
 
   const sync = () => {
     if (unwinding) return;
-    const depth = host.depth();
-    if (depth > layers.length) {
+    const mark = host.mark();
+    if (layers.length === 0) {
+      if (mark !== 'guard') return;
       unwinding = true;
-      host.go(layers.length - depth);
+      host.back();
       return;
     }
-    for (let next = depth + 1; next <= layers.length; next += 1) host.push(next);
+    if (mark === 'guard') return;
+    if (mark !== 'base') host.setBase();
+    host.pushGuard();
   };
 
   const onPop = () => {
@@ -40,38 +60,45 @@ export function createHistoryStack(host: HistoryHost): BackStack {
       sync();
       return;
     }
-    const depth = host.depth();
-    while (layers.length > depth) layers.pop()!.close();
+    if (host.mark() === 'base') layers.pop()?.close();
     sync();
   };
 
   return {
-    open(close) {
-      const layer = { close };
-      layers.push(layer);
+    open(close, rank) {
+      const layer = { close, rank };
+      addByRank(layers, layer);
       if (!listening) {
         listening = true;
         host.onPop(onPop);
       }
       sync();
       return () => {
-        const index = layers.indexOf(layer);
-        if (index < 0) return;
-        layers.splice(index, 1);
-        sync();
+        if (removeLayer(layers, layer)) sync();
       };
     },
   };
 }
 
 export function createWatcherStack(watch: () => CloseWatcherLike): BackStack {
+  const layers: Layer[] = [];
+  const watchers: CloseWatcherLike[] = [];
   return {
-    open(close) {
+    open(close, rank) {
+      const layer = { close, rank };
+      addByRank(layers, layer);
       const watcher = watch();
-      watcher.onclose = close;
+      watcher.onclose = () => {
+        watchers.splice(watchers.indexOf(watcher), 1);
+        layers.pop()?.close();
+      };
+      watchers.push(watcher);
       return () => {
-        watcher.onclose = null;
-        watcher.destroy();
+        if (!removeLayer(layers, layer)) return;
+        const spare = watchers.pop();
+        if (!spare) return;
+        spare.onclose = null;
+        spare.destroy();
       };
     },
   };

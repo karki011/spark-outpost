@@ -29,6 +29,7 @@ import { planTabShows } from '../chat/plans/plan-card.ts';
 import { PlanReviewContext } from '../chat/plans/plan-review.ts';
 import { CloseIcon, PanelIcon } from './TaskIcons.tsx';
 import { useStoredPanelWidth, type PanelWidthLimits } from '../ui/panel-width.ts';
+import { useChatOnScreen } from '../conversations/on-screen.ts';
 import { SIDEBAR_DEFAULT_WIDTH, useSidebarLayout } from '../conversations/sidebar-layout.tsx';
 import { WORK_PANEL_LIMITS, type PanelView } from './work-panel-state.ts';
 import { WorkPanelResizer } from './WorkPanelResizer.tsx';
@@ -189,7 +190,8 @@ export function WorkPanel({
   const phone = usePhone();
   const sheet = useRef<HTMLElement>(null);
   const paneFocused = usePaneFocused();
-  const handle = usePhoneSheet({ sheet, onDismiss: onClose, open: open && paneFocused });
+  const onScreen = useChatOnScreen(conversationId) && paneFocused;
+  const handle = usePhoneSheet({ sheet, onDismiss: onClose, open: open && onScreen });
   const { phase, remote } = useContext(PlanReviewContext);
   const shown = useShownAgents();
   const taskTabs = task

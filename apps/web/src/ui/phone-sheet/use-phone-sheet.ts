@@ -84,7 +84,7 @@ export function usePhoneSheet({
       ? 'settle'
       : dragOutcome({
           offset: current.offset,
-          velocity: dragVelocity(current.samples),
+          velocity: dragVelocity(current.samples, { y: event.clientY, time: event.timeStamp }),
           height,
           locked,
         });

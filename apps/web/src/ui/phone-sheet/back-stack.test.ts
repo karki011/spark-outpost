@@ -1,8 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createHistoryStack, createWatcherStack, type HistoryHost } from './back-stack.ts';
+import {
+  createHistoryStack,
+  createWatcherStack,
+  type EntryMark,
+  type HistoryHost,
+} from './back-stack.ts';
+
+const CHAT = 0;
+const DRAWER = 1;
+const SETTINGS = 2;
+const SHEET = 3;
 
 function fakeHistory() {
-  const entries = [0];
+  const entries: EntryMark[] = [null];
   let at = 0;
   let pop: () => void = () => undefined;
   const queued: Array<() => void> = [];
@@ -10,15 +20,19 @@ function fakeHistory() {
     at = Math.max(0, Math.min(entries.length - 1, at + delta));
     pop();
   };
+  const add = (mark: EntryMark) => {
+    entries.length = at + 1;
+    entries.push(mark);
+    at += 1;
+  };
   const host: HistoryHost = {
-    depth: () => entries[at]!,
-    push: (depth) => {
-      entries.length = at + 1;
-      entries.push(depth);
-      at += 1;
+    mark: () => entries[at]!,
+    setBase: () => {
+      entries[at] = 'base';
     },
-    go: (delta) => {
-      queued.push(() => traverse(delta));
+    pushGuard: () => add('guard'),
+    back: () => {
+      queued.push(() => traverse(-1));
     },
     onPop: (listener) => {
       pop = listener;
@@ -28,7 +42,13 @@ function fakeHistory() {
     host,
     back: () => traverse(-1),
     forward: () => traverse(1),
-    navigate: () => host.push(0),
+    hashNavigation: () => {
+      add(null);
+      pop();
+    },
+    clearState: () => {
+      entries[at] = null;
+    },
     flush: () => {
       while (queued.length) queued.shift()!();
     },
@@ -38,27 +58,71 @@ function fakeHistory() {
 }
 
 describe('history back stack', () => {
-  it('closes the top layer on back and stays one entry above the start for the next', () => {
+  it('closes one layer per back press, top first, and ends on the starting entry', () => {
+    const history = fakeHistory();
+    const stack = createHistoryStack(history.host);
+    const closed: string[] = [];
+    stack.open(() => closed.push('chat'), CHAT);
+    stack.open(() => closed.push('drawer'), DRAWER);
+    stack.open(() => closed.push('sheet'), SHEET);
+    history.back();
+    expect(closed).toEqual(['sheet']);
+    history.back();
+    expect(closed).toEqual(['sheet', 'drawer']);
+    history.back();
+    expect(closed).toEqual(['sheet', 'drawer', 'chat']);
+    expect(history.position()).toBe(0);
+    expect(history.length()).toBe(2);
+  });
+
+  it('orders layers by rank, not by when they opened', () => {
+    const history = fakeHistory();
+    const stack = createHistoryStack(history.host);
+    const closed: string[] = [];
+    const chat = () => closed.push('chat');
+    const leaveChat = stack.open(chat, CHAT);
+    stack.open(() => closed.push('drawer'), DRAWER);
+    leaveChat();
+    stack.open(chat, CHAT);
+    history.flush();
+    history.back();
+    expect(closed).toEqual(['drawer']);
+    history.back();
+    expect(closed).toEqual(['drawer', 'chat']);
+  });
+
+  it('keeps layers open when a hash navigation adds an entry', () => {
     const history = fakeHistory();
     const stack = createHistoryStack(history.host);
     const drawer = vi.fn();
-    const sheet = vi.fn();
-    stack.open(drawer);
-    stack.open(sheet);
-    expect(history.position()).toBe(2);
-    history.back();
-    expect(sheet).toHaveBeenCalledOnce();
+    stack.open(drawer, DRAWER);
+    history.hashNavigation();
     expect(drawer).not.toHaveBeenCalled();
     history.back();
     expect(drawer).toHaveBeenCalledOnce();
-    expect(history.position()).toBe(0);
+  });
+
+  it('closes a hash-routed layer once and then the layer beneath it', () => {
+    const history = fakeHistory();
+    const stack = createHistoryStack(history.host);
+    const closed: string[] = [];
+    stack.open(() => closed.push('drawer'), DRAWER);
+    history.hashNavigation();
+    stack.open(() => {
+      closed.push('settings');
+      history.clearState();
+    }, SETTINGS);
+    history.back();
+    expect(closed).toEqual(['settings']);
+    history.back();
+    expect(closed).toEqual(['settings', 'drawer']);
   });
 
   it('takes its entry back when a layer closes another way', () => {
     const history = fakeHistory();
     const stack = createHistoryStack(history.host);
     const close = vi.fn();
-    const release = stack.open(close);
+    const release = stack.open(close, SHEET);
     release();
     history.flush();
     expect(history.position()).toBe(0);
@@ -71,12 +135,13 @@ describe('history back stack', () => {
   it('does not grow history when layers open and close many times', () => {
     const history = fakeHistory();
     const stack = createHistoryStack(history.host);
+    stack.open(() => undefined, CHAT);
     for (let round = 0; round < 5; round += 1) {
-      stack.open(() => undefined)();
+      stack.open(() => undefined, SHEET)();
       history.flush();
     }
     expect(history.length()).toBe(2);
-    expect(history.position()).toBe(0);
+    expect(history.position()).toBe(1);
   });
 
   it('keeps one entry when a layer is replaced before the traversal lands', () => {
@@ -84,8 +149,8 @@ describe('history back stack', () => {
     const stack = createHistoryStack(history.host);
     const first = vi.fn();
     const second = vi.fn();
-    stack.open(first)();
-    stack.open(second);
+    stack.open(first, SHEET)();
+    stack.open(second, SHEET);
     history.flush();
     expect(history.position()).toBe(1);
     expect(first).not.toHaveBeenCalled();
@@ -94,57 +159,63 @@ describe('history back stack', () => {
     expect(history.position()).toBe(0);
   });
 
-  it('closes every layer above the entry a long back lands on', () => {
-    const history = fakeHistory();
-    const stack = createHistoryStack(history.host);
-    const closed: string[] = [];
-    stack.open(() => closed.push('chat'));
-    stack.open(() => closed.push('drawer'));
-    stack.open(() => closed.push('sheet'));
-    history.host.go(-3);
-    history.flush();
-    expect(closed).toEqual(['sheet', 'drawer', 'chat']);
-  });
-
-  it('steps back off a stale entry reached with forward', () => {
+  it('steps back off its spent entry when forward reaches it', () => {
     const history = fakeHistory();
     const stack = createHistoryStack(history.host);
     const close = vi.fn();
-    stack.open(close);
+    stack.open(close, SHEET);
     history.back();
     history.forward();
     history.flush();
     expect(history.position()).toBe(0);
     expect(close).toHaveBeenCalledOnce();
   });
-
-  it('leaves an entry made by another navigation alone', () => {
-    const history = fakeHistory();
-    const stack = createHistoryStack(history.host);
-    const close = vi.fn();
-    const release = stack.open(close);
-    history.navigate();
-    release();
-    history.flush();
-    expect(history.position()).toBe(2);
-    expect(close).not.toHaveBeenCalled();
-  });
 });
 
 describe('close watcher back stack', () => {
-  it('gives each layer a watcher and destroys it when the layer closes another way', () => {
-    const watchers: Array<{ onclose: (() => void) | null; destroy: () => void }> = [];
-    const stack = createWatcherStack(() => {
-      const watcher = { onclose: null, destroy: vi.fn() };
-      watchers.push(watcher);
+  function fakeWatchers() {
+    const live: Array<{ onclose: (() => void) | null; destroy: () => void }> = [];
+    const watch = () => {
+      const watcher = {
+        onclose: null as (() => void) | null,
+        destroy: () => {
+          live.splice(live.indexOf(watcher), 1);
+        },
+      };
+      live.push(watcher);
       return watcher;
-    });
+    };
+    const back = () => {
+      const newest = live.pop();
+      newest?.onclose?.();
+    };
+    return { watch, back, count: () => live.length };
+  }
+
+  it('closes the top-ranked layer whichever watcher the browser fires', () => {
+    const watchers = fakeWatchers();
+    const stack = createWatcherStack(watchers.watch);
+    const closed: string[] = [];
+    const chat = () => closed.push('chat');
+    const leaveChat = stack.open(chat, CHAT);
+    stack.open(() => closed.push('drawer'), DRAWER);
+    leaveChat();
+    stack.open(chat, CHAT);
+    watchers.back();
+    expect(closed).toEqual(['drawer']);
+    watchers.back();
+    expect(closed).toEqual(['drawer', 'chat']);
+    expect(watchers.count()).toBe(0);
+  });
+
+  it('destroys one watcher when a layer closes another way', () => {
+    const watchers = fakeWatchers();
+    const stack = createWatcherStack(watchers.watch);
     const close = vi.fn();
-    const release = stack.open(close);
-    watchers[0]!.onclose?.();
-    expect(close).toHaveBeenCalledOnce();
+    const release = stack.open(close, SHEET);
     release();
-    expect(watchers[0]!.destroy).toHaveBeenCalledOnce();
-    expect(watchers[0]!.onclose).toBeNull();
+    release();
+    expect(watchers.count()).toBe(0);
+    expect(close).not.toHaveBeenCalled();
   });
 });

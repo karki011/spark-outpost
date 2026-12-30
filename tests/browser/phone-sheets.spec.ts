@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openCommands } from './command-menu.ts';
+import { editedChat } from './edited-chat.ts';
+import { chatRepo } from './project-chat-kit.ts';
 import { resetTestDatabase } from './database.ts';
 import { DESKTOP, PHONE, type Size } from './responsive-kit.ts';
 import { seedChats } from './sidebar-seed.ts';
@@ -42,8 +44,8 @@ async function openApp(browser: Browser, options: OpenOptions = {}): Promise<Pag
   return page;
 }
 
-const backDepth = (page: Page) =>
-  page.evaluate(() => (window.history.state as { sparkBack?: number } | null)?.sparkBack ?? 0);
+const backMark = (page: Page) =>
+  page.evaluate(() => (window.history.state as { sparkBack?: string } | null)?.sparkBack ?? null);
 const historyLength = (page: Page) => page.evaluate(() => window.history.length);
 const goBack = (page: Page) => page.evaluate(() => window.history.back());
 
@@ -86,12 +88,12 @@ test.beforeEach(async () => {
 test('back closes a phone sheet and stays in the app', async ({ browser }) => {
   const page = await openApp(browser);
   const sheet = await openNewSpark(page);
-  expect(await backDepth(page)).toBe(1);
+  expect(await backMark(page)).toBe('guard');
   await goBack(page);
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
   expect(page.url()).toBe(`${APP_ORIGIN}/`);
-  expect(await backDepth(page)).toBe(0);
+  expect(await backMark(page)).not.toBe('guard');
 
   const commands = await openCommands(page);
   await goBack(page);
@@ -105,10 +107,10 @@ test('closing a phone sheet by its button leaves history clean', async ({ browse
   const before = await historyLength(page);
   for (let round = 0; round < 3; round += 1) {
     const sheet = await openNewSpark(page);
-    await expect.poll(() => backDepth(page)).toBe(1);
+    await expect.poll(() => backMark(page)).toBe('guard');
     await sheet.getByRole('button', { name: 'Close' }).tap();
     await expect(sheet).toBeHidden();
-    await expect.poll(() => backDepth(page)).toBe(0);
+    await expect.poll(() => backMark(page)).not.toBe('guard');
   }
   expect(await historyLength(page)).toBe(before + 1);
   await expect(page.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
@@ -120,20 +122,101 @@ test('back closes the drawer, then leaves the chat for the list', async ({ brows
   const page = await openApp(browser, { view: 'chats' });
   const list = page.getByRole('navigation', { name: 'Camps' });
   await expect(page.locator('.chat-title')).toHaveText('Fix the login redirect loop');
-  await expect.poll(() => backDepth(page)).toBe(1);
+  await expect.poll(() => backMark(page)).toBe('guard');
   await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).tap();
   await expect(list).toBeVisible();
-  await expect.poll(() => backDepth(page)).toBe(2);
+  await expect.poll(() => backMark(page)).toBe('guard');
   await goBack(page);
   await expect(list).toHaveCount(0);
   await expect(page.locator('.chat-title')).toBeVisible();
   await goBack(page);
   await expect(list).toBeVisible();
-  expect(await backDepth(page)).toBe(0);
+  expect(await backMark(page)).not.toBe('guard');
   await list.getByText('Fix the login redirect loop', { exact: true }).tap();
   await expect(list).toHaveCount(0);
-  await expect.poll(() => backDepth(page)).toBe(1);
+  await expect.poll(() => backMark(page)).toBe('guard');
   await page.context().close();
+});
+
+async function openChatWithList(browser: Browser) {
+  await seedChats([{ title: 'Fix the login redirect loop', run: { status: 'succeeded' } }]);
+  const page = await openApp(browser, { view: 'chats' });
+  const list = page.getByRole('navigation', { name: 'Camps' });
+  await expect(page.locator('.chat-title')).toHaveText('Fix the login redirect loop');
+  await page.getByRole('button', { name: /^(Show|Open) sidebar/ }).tap();
+  await expect(list).toBeVisible();
+  return { page, list };
+}
+
+async function openSettingsByHash(page: Page) {
+  await page.evaluate(() => {
+    window.location.hash = '#/settings/spark';
+  });
+  const settings = page.getByRole('dialog', { name: 'General' });
+  await expect(settings).toBeVisible();
+  return settings;
+}
+
+test('a Settings hash route keeps the drawer, and back closes Settings once', async ({
+  browser,
+}) => {
+  const { page, list } = await openChatWithList(browser);
+  const settings = await openSettingsByHash(page);
+  await goBack(page);
+  await expect(settings).toBeHidden();
+  await expect(list).toBeVisible();
+  expect(page.url()).toBe(`${APP_ORIGIN}/`);
+  await goBack(page);
+  await expect(list).toHaveCount(0);
+  await expect(page.locator('.chat-title')).toBeVisible();
+  await page.context().close();
+});
+
+test('after Settings opens and closes over the drawer, back closes the drawer', async ({
+  browser,
+}) => {
+  const { page, list } = await openChatWithList(browser);
+  const settings = await openSettingsByHash(page);
+  await settings.getByRole('button', { name: 'Close settings' }).tap();
+  await expect(settings).toBeHidden();
+  await expect(list).toBeVisible();
+  await goBack(page);
+  await expect(list).toHaveCount(0);
+  await expect(page.locator('.chat-title')).toBeVisible();
+  await goBack(page);
+  await expect(list).toBeVisible();
+  await page.context().close();
+});
+
+test('back leaves a Work panel alone while its chat is off screen', async ({ browser, page }) => {
+  const repo = chatRepo();
+  await page.setViewportSize(DESKTOP);
+  await editedChat(page, repo.root);
+  await page.close();
+  const phone = await openApp(browser, { view: 'chats' });
+  const panel = phone.locator('#work-panel');
+  const show = phone.getByRole('button', { name: 'Show work panel' });
+  await show.tap();
+  await expect(panel).toHaveClass(/\bon\b/);
+  const settings = await openSettingsByHash(phone);
+  await goBack(phone);
+  await expect(settings).toBeHidden();
+  await expect(panel).toHaveClass(/\bon\b/);
+  await goBack(phone);
+  await expect(panel).not.toHaveClass(/\bon\b/);
+  await expect(phone.locator('.chat-title')).toBeVisible();
+
+  await show.tap();
+  await expect(panel).toHaveClass(/\bon\b/);
+  await expect.poll(() => backMark(phone)).toBe('guard');
+  const workspace = phone.getByRole('navigation', { name: 'Workspace' });
+  await workspace.getByRole('button', { name: /^Sparks/ }).dispatchEvent('click');
+  await expect(phone.getByRole('heading', { level: 1, name: 'Sparks' })).toBeVisible();
+  await expect.poll(() => backMark(phone)).not.toBe('guard');
+  await workspace.getByRole('button', { name: /^Camps/ }).dispatchEvent('click');
+  await expect(panel).toHaveClass(/\bon\b/);
+  await phone.context().close();
+  repo.remove();
 });
 
 test('a close watcher closes the sheet without history entries', async ({ browser }) => {
@@ -141,7 +224,7 @@ test('a close watcher closes the sheet without history entries', async ({ browse
   const before = await historyLength(page);
   const sheet = await openNewSpark(page);
   expect(await historyLength(page)).toBe(before);
-  expect(await backDepth(page)).toBe(0);
+  expect(await backMark(page)).not.toBe('guard');
   await sheet.getByRole('button', { name: 'Close' }).tap();
   await expect(sheet).toBeHidden();
   expect(await historyLength(page)).toBe(before);
@@ -181,7 +264,7 @@ test('a drag past the threshold dismisses a phone sheet and a short drag springs
   const long = await dragHeader(page, 320);
   await long.release();
   await expect(sheet).toBeHidden();
-  await expect.poll(() => backDepth(page)).toBe(0);
+  await expect.poll(() => backMark(page)).not.toBe('guard');
   await page.context().close();
 });
 
@@ -199,7 +282,7 @@ test('the desktop layout keeps its sheet and its history', async ({ browser }) =
   const before = await historyLength(page);
   const sheet = await openNewSpark(page);
   expect(await historyLength(page)).toBe(before);
-  expect(await backDepth(page)).toBe(0);
+  expect(await backMark(page)).not.toBe('guard');
   const header = page.locator('.tm-sheet-h');
   expect(await header.evaluate((node) => getComputedStyle(node, '::before').content)).toBe('none');
   const top = await sheetTop(page);

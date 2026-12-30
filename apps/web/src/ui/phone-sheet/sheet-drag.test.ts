@@ -18,35 +18,35 @@ describe('dragOffset', () => {
 });
 
 describe('dragVelocity', () => {
-  it('is the speed over the last tenth of a second', () => {
-    const samples = [
+  it('is the speed over the last tenth of a second before release', () => {
+    const moves = [
       { y: 0, time: 0 },
       { y: 10, time: 400 },
       { y: 60, time: 450 },
-      { y: 110, time: 500 },
     ];
-    expect(dragVelocity(samples)).toBe(1);
+    expect(dragVelocity(moves, { y: 110, time: 500 })).toBe(1);
   });
 
-  it('is zero after a pause, for one sample and for none', () => {
-    expect(
-      dragVelocity([
-        { y: 0, time: 0 },
-        { y: 300, time: 50 },
-        { y: 300, time: 900 },
-      ]),
-    ).toBe(0);
-    expect(dragVelocity([{ y: 5, time: 5 }])).toBe(0);
-    expect(dragVelocity([])).toBe(0);
+  it('is zero when the finger rested before letting go', () => {
+    const flick = [
+      { y: 0, time: 0 },
+      { y: 60, time: 50 },
+    ];
+    expect(dragVelocity(flick, { y: 60, time: 1050 })).toBe(0);
+    expect(dragOutcome({ offset: 60, velocity: 0, height: 600, locked: false })).toBe('settle');
   });
 
-  it('is negative when the finger turns back up', () => {
-    expect(
-      dragVelocity([
-        { y: 200, time: 0 },
-        { y: 150, time: 50 },
-      ]),
-    ).toBe(-1);
+  it('counts a release right after a fast move as a flick', () => {
+    const flick = [
+      { y: 0, time: 0 },
+      { y: 60, time: 50 },
+    ];
+    expect(dragVelocity(flick, { y: 60, time: 58 })).toBeGreaterThan(1);
+  });
+
+  it('is zero with no moves and negative when the finger turns back up', () => {
+    expect(dragVelocity([], { y: 5, time: 5 })).toBe(0);
+    expect(dragVelocity([{ y: 200, time: 0 }], { y: 150, time: 50 })).toBe(-1);
   });
 });
 

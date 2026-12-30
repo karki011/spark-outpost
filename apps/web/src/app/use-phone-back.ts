@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import type { SidebarLayout } from '../conversations/sidebar-layout.tsx';
-import { useBackLayer } from '../ui/phone-sheet/use-back-layer.ts';
+import { BACK_RANK, useBackLayer } from '../ui/phone-sheet/use-back-layer.ts';
 
-export function usePhoneBack(layout: SidebarLayout, inChat: boolean): void {
+export function usePhoneBack(
+  layout: SidebarLayout,
+  inChat: boolean,
+  settingsOpen: boolean,
+  setSettings: (next: null) => void,
+): void {
   const [listByBack, setListByBack] = useState(false);
   if (listByBack && !layout.drawer) setListByBack(false);
-  useBackLayer(layout.narrow && inChat && !listByBack, () => {
+  const leaveChat = () => {
     setListByBack(true);
     layout.reveal();
-  });
-  useBackLayer(layout.narrow && layout.drawer && !listByBack, layout.closeDrawer);
+  };
+  useBackLayer(layout.narrow && inChat && !listByBack, leaveChat, BACK_RANK.chat);
+  useBackLayer(layout.narrow && layout.drawer && !listByBack, layout.closeDrawer, BACK_RANK.drawer);
+  useBackLayer(layout.narrow && settingsOpen, () => setSettings(null), BACK_RANK.settings);
 }
