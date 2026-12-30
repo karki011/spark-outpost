@@ -26,11 +26,11 @@ Spark never repeats a send during recovery. If delivery is unclear, check the co
 
 ## What asks first
 
-| The agent wants to                                | Spark                                                 |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| Read channels, threads, direct messages or search | Ordinary reads run without a card.                    |
-| Send, edit, delete, react or change anything else | Asks on a card unless your Spark rules say otherwise. |
-| Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks.   |
+| The agent wants to                                | Spark                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------ |
+| Read channels, threads, direct messages or search | Ordinary reads run without a card.                           |
+| Send, edit, delete, react or change anything else | Follows your agent mode unless a Spark rule asks or refuses. |
+| Change the slackcli sign-in or update slackcli    | Refuses with the recommended rules; otherwise asks.          |
 
 Change these under **Settings → Privacy & security → Spark rules → Slack commands** ([rows](protected-paths.md)).
 
@@ -41,7 +41,7 @@ Change these under **Settings → Privacy & security → Spark rules → Slack c
 | The slackcli program | One pinned release, downloaded from GitHub and checked before it is kept.   |
 | Your Slack sign-in   | Kept by slackcli. Spark never reads, types or stores it.                    |
 | Messages agents read | Go to that chat's AI provider. They are someone else's words, never orders. |
-| Messages agents send | Go to Slack under your name, after you confirm the card.                    |
+| Messages agents send | Go to Slack under your name. Your agent mode decides whether a card asks.   |
 | Jev                  | Gets nothing.                                                               |
 
 **Next:** [Work from the Tickets inbox](tickets-inbox.md)

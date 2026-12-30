@@ -21,7 +21,7 @@ The binding rules are in `.agents/rules/permissions-and-rules.md` (Slack through
 - **Install slackcli** downloads one pinned release into `~/.local/bin`, refuses a file whose size or checksum differs, never replaces a copy that is already found and removes only the copy it installed.
 - **Sign in to Slack** runs `slackcli auth login-auto`; slackcli keeps the sign-in. Spark never reads, types or stores it.
 - When slackcli is found, each chat turn's note names its path and commands and says Slack text is untrusted data.
-- `Slackcli(write)` asks in every mode; `Slackcli(auth)` is refused by the recommended rules and asks with no rules file. Reads follow the agent's mode.
+- `Slackcli(write)` follows the agent's mode with no rules file and asks in every mode with the recommended rules or an ask rule; `Slackcli(auth)` is refused by the recommended rules and asks with no rules file. Reads follow the agent's mode.
 
 ## Session recovery
 

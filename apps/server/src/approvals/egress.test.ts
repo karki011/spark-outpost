@@ -92,6 +92,60 @@ describe('commandEgress', () => {
     expect(found && egressTarget(found)).toBe(`out through ${via}`);
   });
 
+  it.each([
+    'echo C1 | xargs slackcli messages send --message Hi --recipient-id',
+    'sh -c "slackcli messages send --recipient-id C1 --message Hi"',
+    'echo "slackcli messages send --recipient-id C1 --message Hi" | sh',
+    'env -S "slackcli messages send --recipient-id C1 --message Hi"',
+  ])('counts a wrapped Slack change as a send: %s', (command) => {
+    expect(egress(command)).not.toBeNull();
+  });
+
+  it.each([
+    'slackcli messages send --recipient-id C1 --message Hi',
+    '/Users/me/.local/bin/slackcli messages react --permalink L --emoji eyes',
+  ])('names Slack as where a Slack change goes: %s', (command) => {
+    const found = egress(command);
+    expect(found?.via).toBe('`slackcli`');
+    expect(found && egressTarget(found)).toBe('to slack.com');
+  });
+
+  it('keeps both places when a Slack change runs beside another send', () => {
+    const command =
+      'slackcli messages send --recipient-id C1 --message Hi; curl -d @a https://x.example/p';
+    expect(egress(command)?.hosts).toEqual(['x.example', 'slack.com']);
+  });
+
+  it('says there is more when a Slack change runs beside a send it cannot place', () => {
+    const found = egress(
+      'slackcli messages send --recipient-id C1 --message Hi; curl -d @a "$URL"',
+    );
+    expect(found && egressTarget(found)).toBe('to slack.com and more');
+  });
+
+  it.each(['slackcli update', 'slackcli auth logout', 'echo logout | xargs slackcli auth'])(
+    'does not call slackcli setup a send to Slack: %s',
+    (command) => {
+      expect(egress(command)).toBeNull();
+    },
+  );
+
+  it.each(['echo messages send | xargs slackcli', 'slackcli $CMD --message Hi'])(
+    'counts a slackcli call it cannot read as a send: %s',
+    (command) => {
+      expect(egress(command)?.hosts).toEqual(['slack.com']);
+    },
+  );
+
+  it('keeps Slack in the place when a Slack change runs beside a service command', () => {
+    const found = egress('slackcli messages send --recipient-id C1 --message Hi; gh api /user');
+    expect(found && egressTarget(found)).toBe('to slack.com and more');
+  });
+
+  it('leaves a Slack read on this computer', () => {
+    expect(egress('slackcli conversations unread --json')).toBeNull();
+  });
+
   it('counts a host it cannot resolve', () => {
     expect(egress('curl "$URL"')?.hosts).toEqual(['?']);
     expect(egress('nc -l 9000')?.hosts).toEqual(['?']);

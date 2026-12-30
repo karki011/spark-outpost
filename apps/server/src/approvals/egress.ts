@@ -10,6 +10,7 @@ import { readArgs } from './read-args.ts';
 import { usesNetwork } from './script-network.ts';
 import { peelSubstitutions } from './substitutions.ts';
 import { isPython, scriptRun } from './script-runs.ts';
+import { slackcliCommands, slackcliUse } from './slackcli-commands.ts';
 import {
   UNKNOWN_HOST,
   bareHost,
@@ -302,8 +303,24 @@ function asEgress(reach: Reach | null): Egress | null {
   return { via: reach.via, hosts: remoteHosts(reach.hosts ?? []) };
 }
 
+const SLACKCLI_SETUP = new Set(['auth', 'update']);
+
+function sendsToSlack(program: readonly string[]): boolean {
+  const use = slackcliUse(program);
+  if (use !== 'sign_in') return use === 'write';
+  return !program.slice(1).some((word) => SLACKCLI_SETUP.has(word.toLowerCase()));
+}
+
+function slackReach(command: string): Reach | null {
+  const sends = slackcliCommands(command).some(sendsToSlack);
+  return sends ? { via: quoted('slackcli'), hosts: ['slack.com'] } : null;
+}
+
 export function commandEgress(command: string, place: EgressPlace): Egress | null {
-  return asEgress(commandReach(command, place, 0));
+  const slack = slackReach(command);
+  const other = commandReach(command, place, 0);
+  if (!slack || !other) return asEgress(other ?? slack);
+  return asEgress(merge([{ ...other, hosts: other.hosts ?? [UNKNOWN_HOST] }, slack]));
 }
 
 export function egressOf(
@@ -328,5 +345,6 @@ export function egressTarget(egress: Egress): string {
   const known = egress.hosts.filter((host) => host !== UNKNOWN_HOST);
   if (known.length === 0) return `out through ${egress.via}`;
   const shown = known.slice(0, 3).join(', ');
-  return known.length > 3 ? `to ${shown} and more` : `to ${shown}`;
+  const more = known.length > 3 || known.length < egress.hosts.length;
+  return more ? `to ${shown} and more` : `to ${shown}`;
 }

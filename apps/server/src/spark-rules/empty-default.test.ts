@@ -78,7 +78,6 @@ const EXAMPLES: Example[] = [
     rule: 'Slackcli(write)',
     asked: request('slackcli messages send --recipient-id=C1 --message=Hi'),
     manual: 'ask',
-    unseen: 'ask',
   },
   { rule: 'Slackcli(auth)', asked: request('slackcli auth logout'), manual: 'ask', unseen: 'ask' },
   {
