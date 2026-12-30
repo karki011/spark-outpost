@@ -601,76 +601,8 @@
   "apps/web/src/meetings/use-meetings.ts": {
     "local-api": 1
   },
-  "apps/web/src/memory/LearnedLine.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/MemoryPage.tsx": {
-    "page-remote": 1
-  },
-  "apps/web/src/memory/MemoryReceipt.tsx": {
-    "local-api": 1,
-    "page-remote": 1
-  },
-  "apps/web/src/memory/about-me/AboutMe.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/about-me/use-about-me.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/camp/BriefingAdd.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/camp/CampBriefing.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/camp/LineEditor.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/camp/sign-ins/BriefingSignIns.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/camp/sign-ins/SignInForm.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/camp/use-camp-briefing.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/history/HistoryPreview.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/history/PreviewChooser.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/history/PreviewResult.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/history/use-memory-history.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/learning/MemoryLearning.tsx": {
-    "local-api": 1
-  },
   "apps/web/src/memory/memory-api.ts": {
     "local-api": 1
-  },
-  "apps/web/src/memory/suggested/use-suggested.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/suggestions/MemorySuggestions.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/suggestions/SuggestionCard.tsx": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/suggestions/use-memory-suggestions.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/memory/use-memory-command.ts": {
-    "local-api": 3,
-    "page-remote": 1
-  },
-  "apps/web/src/memory/use-memory-learning.ts": {
-    "local-api": 2
   },
   "apps/web/src/phone/CustomDomainForm.tsx": {
     "local-api": 1

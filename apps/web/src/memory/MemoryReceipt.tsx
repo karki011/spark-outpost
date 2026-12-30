@@ -8,11 +8,12 @@ import type {
 } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../api/about-me.ts';
 import { queryKeys } from '../api/client.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { BookIcon, WarnIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { campBriefingKey } from '../api/camp-memory.ts';
-import { memoryApi, sparkMemoryKey } from './memory-api.ts';
+import { createMemoryApi, sparkMemoryKey } from './memory-api.ts';
 import {
   fullWords,
   memoryNameOf,
@@ -78,6 +79,7 @@ function viewWords(target: MemoryDestination, full: boolean): { text: string; la
 
 function useUndo(receipt: ReceiptFacts, conversationId: string | null, onDone: () => void) {
   const queryClient = useQueryClient();
+  const memoryApi = usePlaceApi(createMemoryApi);
   return useMutation({
     mutationFn: () => memoryApi.undo(receipt.operationId),
     onSuccess: () => {
@@ -101,7 +103,7 @@ interface MemoryReceiptProps {
 
 export function MemoryReceipt({ receipt, conversationId }: MemoryReceiptProps) {
   const note = useRef<HTMLParagraphElement>(null);
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   const now = useMinuteClock();
   const undo = useUndo(receipt, conversationId, () => note.current?.focus());
   const canAct = session !== undefined && !remote;

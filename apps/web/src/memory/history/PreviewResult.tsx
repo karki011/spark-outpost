@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { MemoryPreview, MemoryPreviewCandidate } from '@spark-outpost/contracts';
-import { memoryHistoryApi } from '../../api/memory-history.ts';
+import { createMemoryHistoryApi } from '../../api/memory-history.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { countLabel } from '../../ui/count-label.ts';
 import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
 import {
@@ -106,6 +107,7 @@ interface Props {
 }
 
 export function PreviewResult({ preview, onOpenChat, canRead }: Props & { canRead: boolean }) {
+  const memoryHistoryApi = usePlaceApi(createMemoryHistoryApi);
   const stop = useHistoryChange(memoryHistoryApi.stop);
   const resume = useHistoryChange(memoryHistoryApi.resume);
   const clear = useHistoryChange(memoryHistoryApi.clear);

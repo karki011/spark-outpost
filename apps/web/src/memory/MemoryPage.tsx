@@ -1,6 +1,6 @@
 import './memory-page.css';
 import { hostWords } from '../desktop/host-words.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { CompactHelp } from '../settings/RowHelp.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
@@ -39,7 +39,7 @@ function MemoryOnThisComputer({ onOpenChat }: MemoryPageProps) {
 }
 
 export function MemoryPage({ onOpenChat }: MemoryPageProps) {
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   const campId = useShownCamp();
   if (campId && session && !remote) {
     return (

@@ -2,7 +2,8 @@ import { useId, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { CampBriefing } from '@spark-outpost/contracts';
 import { ApiError } from '../../api/client.ts';
-import { campMemoryApi } from '../../api/camp-memory.ts';
+import { createCampMemoryApi } from '../../api/camp-memory.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { countLabel } from '../../ui/count-label.ts';
 import { WarnIcon } from '../../ui/icons.tsx';
 import { useKeptDraft } from '../use-kept-draft.ts';
@@ -55,6 +56,7 @@ export function BriefingAdd({ view, fieldId, onSaved }: BriefingAddProps) {
   const { campId, lineMaxLength } = view;
   const [kept, keepDraft] = useKeptDraft<AddDraft>(`camp-memory-add:${campId}`);
   const keepView = useKeepBriefing(campId);
+  const campMemoryApi = usePlaceApi(createCampMemoryApi);
   const draft = kept ?? EMPTY_DRAFT;
   const lines = typedLines(draft);
   const ready = lines.filter((line) => !line.blocked);

@@ -1,7 +1,8 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { MEMORY_LINE_MAX_LENGTH, type MemorySuggestion } from '@spark-outpost/contracts';
 import { ApiError } from '../../api/client.ts';
-import { memorySuggestionsApi } from '../../api/memory-suggestions.ts';
+import { createMemorySuggestionsApi } from '../../api/memory-suggestions.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import type { ReceiptFacts } from '../MemoryReceipt.tsx';
 import { RefreshIcon, WarnIcon } from '../../ui/icons.tsx';
 import { targetName } from '../history/history-words.ts';
@@ -23,7 +24,7 @@ export function SuggestionCard({ suggestion, onOpenChat, onSaved, onGone }: Sugg
   const [problem, setProblem] = useState<string | null>(null);
   const attempt = useRef<{ text: string; operationId: string } | null>(null);
   const accept = useAcceptSuggestion();
-  const dismiss = useSuggestionsChange(memorySuggestionsApi.dismiss);
+  const dismiss = useSuggestionsChange(usePlaceApi(createMemorySuggestionsApi).dismiss);
   const busy = accept.isPending || dismiss.isPending;
   const conflict = conflictWords(suggestion);
   const replaces = replacesWords(suggestion);
