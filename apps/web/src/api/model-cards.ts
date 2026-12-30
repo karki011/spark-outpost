@@ -6,8 +6,6 @@ import {
   type ProviderId,
   type SwitchPicksRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const modelCardsKey = ['model-cards'] as const;
@@ -35,5 +33,3 @@ export function createModelCardsApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const modelCardsApi = apiFor(LOCAL_CONNECTION, createModelCardsApi);

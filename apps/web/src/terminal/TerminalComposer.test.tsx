@@ -42,6 +42,7 @@ vi.mock(import('../places/PlaceScope.tsx'), async (original) => {
 vi.mock('../api/projects.ts', () => ({
   projectKeys: { all: ['projects'] },
   projectsApi: { list: async () => [] },
+  createProjectsApi: () => ({ list: async () => [] }),
 }));
 vi.mock('../phone/use-remote-client.ts', () => ({
   phoneSwitchOff: () => 'Turned off for remote control on your Mac',

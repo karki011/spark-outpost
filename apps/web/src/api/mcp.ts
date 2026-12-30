@@ -8,8 +8,6 @@ import {
   type SaveUserMcpRequest,
   type UserMcpList,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const userMcpKey = ['mcp', 'servers'] as const;
@@ -44,5 +42,3 @@ export function createMcpApi({ request }: PlaceConnection) {
       request(chatMcpListSchema, `/conversations/${conversationId}/mcp`),
   };
 }
-
-export const mcpApi = apiFor(LOCAL_CONNECTION, createMcpApi);

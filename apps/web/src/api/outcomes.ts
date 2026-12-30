@@ -3,8 +3,6 @@ import {
   type OutcomeResponse,
   type SaveFeedbackRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const outcomeKeys = {
@@ -23,5 +21,3 @@ export function createOutcomesApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const outcomesApi = apiFor(LOCAL_CONNECTION, createOutcomesApi);

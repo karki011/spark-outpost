@@ -26,19 +26,23 @@ const stopRoute = vi.fn<(chatId: string, id: string) => Promise<AgentTerminal>>(
 const outputRoute = vi.fn(() => Promise.resolve({ output: 'saved tail\n', outputChars: 11 }));
 const busyRoute = vi.fn(() => Promise.resolve('pnpm dev'));
 
-vi.mock('../../api/agent-terminals.ts', () => ({
-  agentTerminalKeys: {
-    all: ['agent-terminals'],
-    chat: (chatId: string) => ['agent-terminals', 'chat', chatId],
-    output: (chatId: string, id: string) => ['agent-terminals', 'output', chatId, id],
-  },
-  agentTerminalsApi: {
+vi.mock('../../api/agent-terminals.ts', () => {
+  const agentTerminalsApi = {
     list: () => Promise.resolve(listed),
     output: () => outputRoute(),
     view: (chatId: string, id: string) => viewRoute(chatId, id) as Promise<CreateShellResponse>,
     stop: (chatId: string, id: string) => stopRoute(chatId, id),
-  },
-}));
+  };
+  return {
+    agentTerminalKeys: {
+      all: ['agent-terminals'],
+      chat: (chatId: string) => ['agent-terminals', 'chat', chatId],
+      output: (chatId: string, id: string) => ['agent-terminals', 'output', chatId, id],
+    },
+    agentTerminalsApi,
+    createAgentTerminalsApi: () => agentTerminalsApi,
+  };
+});
 
 vi.mock('../../chat/commands/CommandScreen.tsx', () => ({
   CommandScreen: ({ text }: { text: string }) => (

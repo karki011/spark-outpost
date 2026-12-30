@@ -8,8 +8,6 @@ import {
   type SparkRuleAnswer,
   type SparkRules,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const sparkRulesKey = ['spark-rules'] as const;
@@ -41,5 +39,3 @@ export function createSparkRulesApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const sparkRulesApi = apiFor(LOCAL_CONNECTION, createSparkRulesApi);

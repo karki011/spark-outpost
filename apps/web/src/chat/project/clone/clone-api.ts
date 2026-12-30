@@ -7,8 +7,6 @@ import {
   type CloneOptions,
   type StartCloneRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../../../places/place-connection.ts';
-import { apiFor } from '../../../places/place-queries.ts';
 import type { PlaceConnection } from '../../../places/place.ts';
 
 export const cloneKeys = {
@@ -28,5 +26,3 @@ export function createCloneApi({ request }: PlaceConnection) {
       request(cloneJobsSchema, `/project-clones/${id}`, { method: 'DELETE', body: '{}' }),
   };
 }
-
-export const cloneApi = apiFor(LOCAL_CONNECTION, createCloneApi);

@@ -3,8 +3,6 @@ import {
   type PolishRequest,
   type PolishResult,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export function createPolishApi({ request }: PlaceConnection) {
@@ -17,5 +15,3 @@ export function createPolishApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const polishApi = apiFor(LOCAL_CONNECTION, createPolishApi);

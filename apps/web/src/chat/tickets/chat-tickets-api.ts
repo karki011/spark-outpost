@@ -1,7 +1,5 @@
 import { chatTicketsSchema, type ChatTicket, type ChatTickets } from '@spark-outpost/contracts';
 import { queryKeys } from '../../api/client.ts';
-import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
-import { apiFor } from '../../places/place-queries.ts';
 import type { PlaceConnection } from '../../places/place.ts';
 
 export const chatTicketsKey = (conversationId: string) =>
@@ -31,5 +29,3 @@ export function createChatTicketsApi({ request }: PlaceConnection) {
       request(chatTicketsSchema, path(conversationId, '/dismiss'), { method: 'POST', body: '{}' }),
   };
 }
-
-export const chatTicketsApi = apiFor(LOCAL_CONNECTION, createChatTicketsApi);
