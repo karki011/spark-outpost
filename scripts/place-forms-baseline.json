@@ -61,9 +61,6 @@
   "apps/web/src/api/custom-agents.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/mcp.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/memory-history.ts": {
     "local-api": 1
   },
@@ -74,18 +71,6 @@
     "local-api": 1
   },
   "apps/web/src/api/memory-suggestions.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/model-cards.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/outcomes.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/phrases.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/polish.ts": {
     "local-api": 1
   },
   "apps/web/src/api/preview.ts": {
@@ -99,12 +84,6 @@
     "same-origin-path": 1
   },
   "apps/web/src/api/sign-ins.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/spark-rules.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/user-plugins.ts": {
     "local-api": 1
   },
   "apps/web/src/app/App.tsx": {
@@ -244,9 +223,6 @@
   "apps/web/src/chat/project/adopt-api.ts": {
     "local-api": 1
   },
-  "apps/web/src/chat/project/clone/clone-api.ts": {
-    "local-api": 1
-  },
   "apps/web/src/chat/project/use-agent-config.ts": {
     "local-api": 1
   },
@@ -257,9 +233,6 @@
     "local-api": 1
   },
   "apps/web/src/chat/queue/queue-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/chat/tickets/chat-tickets-api.ts": {
     "local-api": 1
   },
   "apps/web/src/cloud-chats/CloudChatMenu.tsx": {
