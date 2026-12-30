@@ -5,8 +5,6 @@ import {
   type AcceptMemorySuggestionResponse,
   type MemorySuggestionsState,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const memorySuggestionsKey = ['memory-suggestions'] as const;
@@ -32,5 +30,3 @@ export function createMemorySuggestionsApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const memorySuggestionsApi = apiFor(LOCAL_CONNECTION, createMemorySuggestionsApi);

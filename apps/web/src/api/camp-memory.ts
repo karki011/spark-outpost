@@ -7,8 +7,6 @@ import {
   type CampFoundChoice,
   type EditCampMemoryRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 const path = '/memory/camps';
@@ -38,5 +36,3 @@ export function createCampMemoryApi({ request }: PlaceConnection) {
       request(campBriefingSchema, `${path}/${campId}/found`, json('POST', choice)),
   };
 }
-
-export const campMemoryApi = apiFor(LOCAL_CONNECTION, createCampMemoryApi);

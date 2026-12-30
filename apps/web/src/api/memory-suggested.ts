@@ -6,8 +6,6 @@ import {
   type SuggestedLine,
 } from '@spark-outpost/contracts';
 import { aboutMeKey } from './about-me.ts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const aboutMeSuggestedKey = [...aboutMeKey, 'suggested'] as const;
@@ -36,5 +34,3 @@ export function createMemorySuggestedApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const memorySuggestedApi = apiFor(LOCAL_CONNECTION, createMemorySuggestedApi);

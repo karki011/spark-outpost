@@ -5,8 +5,6 @@ import {
   type MemoryInventory,
   type MemoryPreviewChoice,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const memoryHistoryKey = ['memory-history'] as const;
@@ -35,5 +33,3 @@ export function createMemoryHistoryApi({ request }: PlaceConnection) {
     clear: () => change('/preview', 'DELETE'),
   };
 }
-
-export const memoryHistoryApi = apiFor(LOCAL_CONNECTION, createMemoryHistoryApi);

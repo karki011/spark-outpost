@@ -43,9 +43,6 @@
   "apps/web/src/api/browser-history.ts": {
     "local-api": 1
   },
-  "apps/web/src/api/camp-memory.ts": {
-    "local-api": 1
-  },
   "apps/web/src/api/chat-ports.ts": {
     "local-api": 1
   },
@@ -53,18 +50,6 @@
     "local-api": 1
   },
   "apps/web/src/api/client.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/memory-history.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/memory-learning.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/memory-suggested.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/api/memory-suggestions.ts": {
     "local-api": 1
   },
   "apps/web/src/api/preview.ts": {
@@ -76,9 +61,6 @@
   "apps/web/src/api/setup.ts": {
     "local-api": 1,
     "same-origin-path": 1
-  },
-  "apps/web/src/api/sign-ins.ts": {
-    "local-api": 1
   },
   "apps/web/src/app/App.tsx": {
     "local-api": 2,
@@ -282,9 +264,6 @@
     "local-api": 1
   },
   "apps/web/src/crew-flows/schedule-api.ts": {
-    "local-api": 1
-  },
-  "apps/web/src/crew-flows/test-run-api.ts": {
     "local-api": 1
   },
   "apps/web/src/crew-flows/triggers-api.ts": {
@@ -559,9 +538,6 @@
   },
   "apps/web/src/remote-sparks/SparkSwitcher.tsx": {
     "page-remote": 1
-  },
-  "apps/web/src/remote-sparks/remote-sparks-api.ts": {
-    "local-api": 1
   },
   "apps/web/src/remote-sparks/use-computer-links.ts": {
     "page-remote": 1

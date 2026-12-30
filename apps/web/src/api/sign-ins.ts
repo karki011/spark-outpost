@@ -6,8 +6,6 @@ import {
   type SavedSignIn,
   type UpdateSignInRequest,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const signInKeys = {
@@ -31,5 +29,3 @@ export function createSignInsApi({ request }: PlaceConnection) {
       request(z.null(), path(projectId, id), { method: 'DELETE' }),
   };
 }
-
-export const signInsApi = apiFor(LOCAL_CONNECTION, createSignInsApi);

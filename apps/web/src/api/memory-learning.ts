@@ -6,8 +6,6 @@ import {
   type MemoryLearningSetting,
   type MemoryLearningState,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const memoryLearningKey = ['memory-learning'] as const;
@@ -32,5 +30,3 @@ export function createMemoryLearningApi({ request }: PlaceConnection) {
       }),
   };
 }
-
-export const memoryLearningApi = apiFor(LOCAL_CONNECTION, createMemoryLearningApi);

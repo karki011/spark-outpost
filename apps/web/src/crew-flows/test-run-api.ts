@@ -6,8 +6,6 @@ import {
   type WorkflowRun,
   type WorkflowTestRun,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export interface TestRunStart {
@@ -35,5 +33,3 @@ export function createTestRunApi({ request }: PlaceConnection) {
       request(z.null(), `/workflow-runs/${id}`, { method: 'DELETE', keepalive: true }),
   };
 }
-
-export const testRunApi = apiFor(LOCAL_CONNECTION, createTestRunApi);

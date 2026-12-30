@@ -9,8 +9,6 @@ import {
   type RemoteSparkList,
   type RemoteSparkPlace,
 } from '@spark-outpost/contracts';
-import { LOCAL_CONNECTION } from '../places/place-connection.ts';
-import { apiFor } from '../places/place-queries.ts';
 import type { PlaceConnection } from '../places/place.ts';
 
 export const remoteSparkKeys = {
@@ -57,5 +55,3 @@ export function createRemoteSparksApi(connection: PlaceConnection) {
     },
   };
 }
-
-export const remoteSparksApi = apiFor(LOCAL_CONNECTION, createRemoteSparksApi);
