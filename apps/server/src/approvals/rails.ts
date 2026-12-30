@@ -19,7 +19,7 @@ import {
 import { changesNothing, partRequests, type ShellView } from './shell-view.ts';
 import { inTempDir } from './temp-dirs.ts';
 import { unreadWriteTargets } from './unread-writes.ts';
-import { placedPaths, placedWriteTargets, writeTargets } from './write-targets.ts';
+import { movedAway, placedPaths, placedWriteTargets, writeTargets } from './write-targets.ts';
 
 export const OUTSIDE_DELETE_REASON = 'Deleting outside the repo always asks';
 export const OUTSIDE_WRITE_REASON = UNPLACED_WRITE_REASON;
@@ -100,7 +100,11 @@ function outsideWrites(request: ApprovalRequest): OutsideWrites {
   const leaves = outsideOf(request);
   const added = worktreeAdds(command, cwd, home);
   const placed = placedWriteTargets(command, cwd, home);
-  const known = unique([...(placed?.known ?? []), ...(added ?? [])]).filter(leaves);
+  const movedRoots = movedAway(command, cwd, home).filter((target) => isRoot(request, target));
+  const known = [
+    ...unique([...(placed?.known ?? []), ...(added ?? [])]).filter(leaves),
+    ...movedRoots,
+  ];
   const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), cwd, home);
   if ([...(placed?.byLiteralPart ?? []), ...addedByLiteralPart].some(leaves)) {
     return { known, unknown: 'targeted' };

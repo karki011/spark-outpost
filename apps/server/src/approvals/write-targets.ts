@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { commandTree, SHELLS } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
-import { withoutHereText } from './inline-code.ts';
+import { shellHereStrings, withoutHereData } from './inline-code.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
 const UNKNOWN_WORD = /\$|`/;
@@ -224,14 +224,21 @@ function programWords(program: readonly string[]): string[] {
   return [];
 }
 
-function scripts(command: string): string[] {
-  const nested = commandTree(command).commands.flatMap((program) => {
+export function nestedScripts(command: string): string[] {
+  return commandTree(command).commands.flatMap((program) => {
     if (!SHELLS.has(programName(program))) return [];
     const flag = program.findIndex((token, index) => index > 0 && /^-[a-z]*c[a-z]*$/.test(token));
     const script = flag > 0 ? program[flag + 1] : undefined;
     return script ? [script] : [];
   });
-  return [command, ...nested.map(withoutHereText)];
+}
+
+function scripts(command: string): string[] {
+  return [command, ...nestedScripts(command).map(withoutHereData)];
+}
+
+function hereStringScripts(written: string): string[] {
+  return [written, ...nestedScripts(written)].flatMap(shellHereStrings);
 }
 
 function operatorWords(script: string, operator: RegExp): string[] {
@@ -259,8 +266,8 @@ export function inputTargets(command: string): Set<string> {
   return operatorTargets(command, INPUT_OPERATOR);
 }
 
-function writeWords(written: string): string[] | null {
-  const command = withoutHereText(written);
+function ownWords(written: string): string[] | null {
+  const command = withoutHereData(written);
   const tree = commandTree(command);
   if (tree.opaque) return null;
   const all = scripts(command);
@@ -269,6 +276,25 @@ function writeWords(written: string): string[] | null {
     ...all.flatMap(redirectWords),
     ...tree.commands.flatMap(programWords).filter((word) => !inputs.has(word)),
   ].map(withTempVariable);
+}
+
+function writeWords(written: string): string[] | null {
+  const words = [written, ...hereStringScripts(written)].map(ownWords);
+  return words.includes(null) ? null : words.flatMap((own) => own ?? []);
+}
+
+export function movedAway(written: string, cwd: string, home: string): string[] {
+  const moved = commandTree(withoutHereData(written)).commands.flatMap((program) => {
+    if (programName(program) !== 'mv') return [];
+    const args = program.slice(1);
+    const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
+    return target ? operands(target.rest) : operands(args).slice(0, -1);
+  });
+  return resolvedAll(
+    moved.filter((word) => !UNKNOWN_WORD.test(word)),
+    cwd,
+    home,
+  );
 }
 
 function resolvedAll(words: readonly string[], cwd: string, home: string): string[] {

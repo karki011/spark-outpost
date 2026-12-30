@@ -367,7 +367,8 @@ function ruledDecide(
   if (destroy) {
     const other = stopped || slack || ghAsked || push || found;
     const mixed = !!other || writes.gitControl.length > 0 || writes.instructions.length > 0;
-    return guardDestroy(destroy, mixed, request, files, view, rules, options.outsideWriteGrant);
+    const unplaced = outsideWriteAsks(posture, rules, options.outsideWriteGrant === true);
+    return guardDestroy(destroy, mixed, request, files, view, rules, unplaced);
   }
   if (slack) return slackAsked(slack, found, request, files, view, rules);
   if (ghAsked?.verdict === 'ask') {

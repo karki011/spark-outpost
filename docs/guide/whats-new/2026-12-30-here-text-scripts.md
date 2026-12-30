@@ -1,0 +1,1 @@
+change: A script handed to a shell as a here-document (`bash <<EOF`) is now read like any other script, so a write outside the camp folders inside it asks. Moving a camp folder itself with `mv` asks. In **Bypass permissions** and **Full access**, a cloud delete in the same command as a write Spark cannot place shows the delete card instead of being refused.

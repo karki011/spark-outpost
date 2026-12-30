@@ -42,6 +42,14 @@ const UNREADABLE_CODE = [
 
 const INTO_THE_CAMP_FOLDER = ['mv x .', 'touch .', 'echo hi > .', `touch ${ROOT}/`, 'tee . < a'];
 
+const MOVES_THE_CAMP_FOLDER = [
+  'mv . /tmp/x',
+  `mv ${ROOT} /tmp/x`,
+  'mv -t /tmp/x .',
+  'mv . ../elsewhere',
+  "bash -c 'mv . /tmp/x'",
+];
+
 function request(command: string): ApprovalRequest {
   return {
     toolCallId: 't1',
@@ -114,6 +122,14 @@ describe('a double-quoted word', () => {
 describe('a write to a camp folder itself', () => {
   it.each(INTO_THE_CAMP_FOLDER)('is not outside the camp folders: %s', async (command) => {
     for (const posture of POSTURES) expect(await decided(posture, command)).toEqual(RUNS);
+  });
+
+  it.each(MOVES_THE_CAMP_FOLDER)('asks when the folder is moved away: %s', async (command) => {
+    for (const posture of POSTURES) {
+      const decision = await decided(posture, command);
+      expect(decision).toMatchObject({ verdict: 'ask', outsideWrite: true });
+      expect(decision).toHaveProperty('reason', expect.stringContaining(ROOT));
+    }
   });
 
   it('still asks before deleting the camp folder', async () => {

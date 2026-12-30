@@ -2,7 +2,7 @@ import { floorEffect, floorRuling, type SparkRuleSet } from '../spark-rules/reso
 import { argumentWords, commandTree } from './command-tree.ts';
 import { programName } from './commands.ts';
 import { railsWith } from './floor-rules.ts';
-import { alwaysAsk } from './rails.ts';
+import { alwaysAsk, type OutsideWriteAsks } from './rails.ts';
 import type { FileLister } from './file-lister.ts';
 import type { ShellView } from './shell-view.ts';
 import type { ApprovalRequest, Decision } from './decide.ts';
@@ -175,7 +175,7 @@ export function guardDestroy(
   files: FileLister,
   view: ShellView | null,
   rules: SparkRuleSet,
-  outsideWriteGrant = false,
+  writes: OutsideWriteAsks = 'all',
 ): Decision {
   const protectedRead = (effect: 'ask' | 'deny') =>
     floorEffect(rules, 'SecretFile(read)') === effect &&
@@ -185,7 +185,7 @@ export function guardDestroy(
   if (
     conflicting ||
     protectedRead('ask') ||
-    alwaysAsk(request, files, view, railsWith(rules, 'ask'), outsideWriteGrant ? 'none' : 'all')
+    alwaysAsk(request, files, view, railsWith(rules, 'ask'), writes)
   )
     return {
       verdict: 'reject',

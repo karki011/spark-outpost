@@ -42,8 +42,16 @@ describe('writeTargets', () => {
     expect(at(command)).toEqual(['/repo/src/budgets.ts', '/repo/test/b.test.ts']);
   });
 
-  it('gives up on a heredoc fed to a shell', () => {
-    expect(at("bash <<'EOF'\necho x > a.ts\nEOF")).toBeNull();
+  it('reads a heredoc fed to a shell as a script', () => {
+    expect(at("bash <<'EOF'\necho x > a.ts\nEOF")).toEqual(['/repo/a.ts']);
+  });
+
+  it('gives up on a here-string fed to a shell', () => {
+    expect(at("sh <<< 'echo x > a.ts'")).toBeNull();
+  });
+
+  it('does not read a heredoc fed to another program', () => {
+    expect(at("cat > notes.md <<'EOF'\nsee a -> b.ts\nEOF")).toEqual(['/repo/notes.md']);
   });
 
   it('gives up on words it cannot resolve', () => {
