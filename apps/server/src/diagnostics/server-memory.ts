@@ -3,20 +3,19 @@ import type { Queryable } from '../persistence/db.ts';
 import { workerProcessIds } from '../persistence/sole-worker.ts';
 import { listProcesses, serverMemory } from './process-memory.ts';
 
-async function localDatabaseBackend(db: Queryable): Promise<number | null> {
-  const { rows } = await db.query<{ pid: number; local: boolean }>(
-    `SELECT pg_backend_pid() AS pid,
-       inet_server_addr() IS NULL OR host(inet_server_addr()) IN ('127.0.0.1', '::1') AS local`,
+async function databaseProcessIds(db: Queryable): Promise<number[]> {
+  const { rows } = await db.query<{ pid: number }>(
+    `SELECT pg_backend_pid() AS pid
+     UNION
+     SELECT pid FROM pg_stat_activity
+     WHERE backend_type IN ('checkpointer', 'background writer', 'walwriter')`,
   );
-  return rows[0]?.local ? rows[0].pid : null;
+  return rows.map((row) => row.pid);
 }
 
 export async function readServerMemory(db: Queryable): Promise<ServerMemory | null> {
-  const [rows, workers, backend] = await Promise.all([
-    listProcesses(),
-    workerProcessIds(db),
-    localDatabaseBackend(db),
-  ]);
+  const [workers, database] = await Promise.all([workerProcessIds(db), databaseProcessIds(db)]);
+  const rows = await listProcesses();
   if (!rows) return null;
-  return serverMemory(rows, { api: process.pid, workers, databaseBackend: backend });
+  return serverMemory(rows, { api: process.pid, workers, database });
 }

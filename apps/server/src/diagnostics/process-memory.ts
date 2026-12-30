@@ -5,6 +5,7 @@ import type { ServerMemory } from '@spark-outpost/contracts';
 const PS_TIMEOUT_MS = 5_000;
 const PS_MAX_BUFFER = 8 * 1024 * 1024;
 const WORKER_HELPERS: ReadonlySet<string> = new Set(['esbuild']);
+const MIN_DATABASE_PROCESSES = 3;
 const ROW = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.*)$/;
 
 export interface ProcessRow {
@@ -17,7 +18,7 @@ export interface ProcessRow {
 export interface SparkProcesses {
   api: number;
   workers: readonly number[];
-  databaseBackend: number | null;
+  database: readonly number[];
 }
 
 export function parseProcessList(output: string): ProcessRow[] {
@@ -71,11 +72,15 @@ function sharedHost(api: ProcessRow | undefined, workers: readonly ProcessRow[])
 
 function postmaster(
   byPid: ReadonlyMap<number, ProcessRow>,
-  backend: number | null,
+  database: readonly number[],
 ): ProcessRow | null {
-  const backendRow = backend === null ? undefined : byPid.get(backend);
-  const parent = backendRow ? byPid.get(backendRow.parent) : undefined;
-  return parent && /postgres/i.test(parent.command) ? parent : null;
+  const parents = new Set(database.map((pid) => byPid.get(pid)?.parent));
+  const [parent] = parents;
+  if (database.length < MIN_DATABASE_PROCESSES || parents.size !== 1 || parent === undefined) {
+    return null;
+  }
+  const row = byPid.get(parent);
+  return row && /postgres/i.test(row.command) ? row : null;
 }
 
 function startedForAgents(row: ProcessRow): boolean {
@@ -91,7 +96,7 @@ export function serverMemory(rows: readonly ProcessRow[], spark: SparkProcesses)
   const started = workers.flatMap((worker) => children.get(worker.pid) ?? []);
   const agents = started.filter(startedForAgents);
   const helpers = started.filter((row) => !startedForAgents(row));
-  const database = postmaster(byPid, spark.databaseBackend);
+  const database = postmaster(byPid, spark.database);
   return {
     server: totalBytes([api, ...workers, ...helpers, host === null ? undefined : byPid.get(host)]),
     database: database ? largestBytes(tree(database, children)) : 0,

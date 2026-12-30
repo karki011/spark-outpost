@@ -15,10 +15,13 @@ const LIST = `
    40    10  8000 /opt/pg/bin/postgres
    41    40   900 postgres
    42    40   800 postgres
+   43    40   700 postgres
+   60     1  6500 /opt/other/bin/postgres
+   61    60   600 postgres
    50     1  9999 /usr/bin/other
 `;
 
-const spark = { api: 20, workers: [21], databaseBackend: 41 };
+const spark = { api: 20, workers: [21], database: [41, 42, 43] };
 
 describe('parseProcessList', () => {
   it('reads the pid, parent, resident size and a command with spaces', () => {
@@ -58,10 +61,13 @@ describe('serverMemory', () => {
     expect(serverMemory(apart, spark).server).toBe((3000 + 4000 + 500) * KB);
   });
 
-  it('reports no database when the connection is not served by a local postgres', () => {
-    expect(serverMemory(rows, { ...spark, databaseBackend: 31 }).database).toBe(0);
-    expect(serverMemory(rows, { ...spark, databaseBackend: 777 }).database).toBe(0);
-    expect(serverMemory(rows, { ...spark, databaseBackend: null }).database).toBe(0);
+  it('reports no database unless every process it names runs under one local postgres', () => {
+    const database = (pids: number[]) => serverMemory(rows, { ...spark, database: pids }).database;
+    expect(database([])).toBe(0);
+    expect(database([41, 42])).toBe(0);
+    expect(database([41, 42, 777])).toBe(0);
+    expect(database([41, 42, 61])).toBe(0);
+    expect(database([30, 32, 33])).toBe(0);
   });
 
   it('reports no agents when no worker is running', () => {
@@ -72,8 +78,6 @@ describe('serverMemory', () => {
 
   it('survives a process list in which two processes name each other as parent', () => {
     const loop = parseProcessList('5 6 10 a\n6 5 10 b\n7 5 10 worker\n');
-    expect(serverMemory(loop, { api: 1, workers: [7], databaseBackend: null }).agents.count).toBe(
-      0,
-    );
+    expect(serverMemory(loop, { api: 1, workers: [7], database: [] }).agents.count).toBe(0);
   });
 });
