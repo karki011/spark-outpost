@@ -1,4 +1,5 @@
-import { commandTree, treeDirs } from './command-tree.ts';
+import { treeDirs } from './command-dirs.ts';
+import { commandTree } from './command-tree.ts';
 import { writesSomething } from './git-control-writes.ts';
 import { withoutHereData } from './here-text.ts';
 import { inputTargets, nestedScripts, placedPaths, redirectTargets } from './write-targets.ts';

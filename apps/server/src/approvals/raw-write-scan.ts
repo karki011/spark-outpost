@@ -11,7 +11,7 @@ const SEGMENT_BREAK = /[;|&\n]+/;
 const SUBSTITUTED = '$_';
 const DISCARDED = /^\/dev\/(?:null|tty|std\w+|fd\/\d+)$/;
 const WRITE_PROGRAMS = new Set(['touch', 'tee', 'cp', 'truncate', 'ln', 'install']);
-const DIRECTORY_PROGRAMS = new Set(['cd', 'pushd']);
+const DIRECTORY_PROGRAMS = new Set(['cd', 'pushd', 'chdir']);
 const DELETE_PROGRAMS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
 
 export interface RawFindings {
@@ -71,8 +71,14 @@ function enteredWord(tokens: readonly string[], from: number): string {
   return '~';
 }
 
+function operandsOf(tokens: readonly string[]): string[] {
+  const end = tokens.indexOf('--');
+  if (end < 0) return tokens.flatMap(operand);
+  return [...tokens.slice(0, end).flatMap(operand), ...tokens.slice(end + 1).map(word)];
+}
+
 function addRun(found: RawFindings, run: Run): void {
-  if (run.effect !== 'delete') addAll(found.written, run.tokens.flatMap(operand));
+  if (run.effect !== 'delete') addAll(found.written, operandsOf(run.tokens));
 }
 
 function addSegment(found: RawFindings, segment: string): void {
@@ -99,7 +105,7 @@ function addSegment(found: RawFindings, segment: string): void {
     if (first[does] < 0) first[does] = index;
   }
   if (run) addRun(found, run);
-  if (first.delete >= 0) addAll(found.deleted, tokens.slice(first.delete + 1).flatMap(operand));
+  if (first.delete >= 0) addAll(found.deleted, operandsOf(tokens.slice(first.delete + 1)));
   if (first.move >= 0) addAll(found.moved, moveSources(tokens.slice(first.move + 1)).map(word));
 }
 

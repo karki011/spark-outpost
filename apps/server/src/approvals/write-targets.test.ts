@@ -254,6 +254,7 @@ describe('placedWriteTargets', () => {
       byLiteralPart: [],
       unplaced: false,
       unknown: false,
+      overflowed: false,
       unread: true,
     });
     expect(read('cp a /srv/x; echo "$(date)"')).toEqual({
@@ -261,6 +262,7 @@ describe('placedWriteTargets', () => {
       byLiteralPart: [],
       unplaced: false,
       unknown: false,
+      overflowed: false,
       unread: true,
     });
     expect(read('cp a "$HOME/x.$(date +%s)" 2>/dev/null')).toEqual({
@@ -268,6 +270,7 @@ describe('placedWriteTargets', () => {
       byLiteralPart: ['/home/x.spark-unknown'],
       unplaced: false,
       unknown: true,
+      overflowed: false,
       unread: true,
     });
     expect(read('cp a b')).toMatchObject({ known: ['/repo/b'], byLiteralPart: [], unread: false });

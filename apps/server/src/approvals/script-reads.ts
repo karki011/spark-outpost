@@ -1,4 +1,5 @@
-import { commandDirs, commandTree, type CommandTree } from './command-tree.ts';
+import { commandDirs } from './command-dirs.ts';
+import { commandTree, type CommandTree } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
 import { heredocBodies, herestrings, withoutHereText } from './inline-code.ts';
 import { readArgs } from './read-args.ts';

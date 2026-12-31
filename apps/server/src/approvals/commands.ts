@@ -11,6 +11,8 @@ const WRAPPER_VALUE_FLAGS = new Map<string, ReadonlySet<string>>([
   ],
   ['doas', new Set(['-u', '-C'])],
   ['command', new Set()],
+  ['repeat', new Set()],
+  ['builtin', new Set()],
   ['exec', new Set(['-a'])],
   ['nohup', new Set()],
   ['time', new Set()],
@@ -22,7 +24,10 @@ const WRAPPER_VALUE_FLAGS = new Map<string, ReadonlySet<string>>([
   ['caffeinate', new Set(['-t', '-w'])],
   ['xargs', new Set(['-I', '-n', '-P', '-L', '-s', '-d', '-E', '-a', '--max-args', '--max-procs'])],
 ]);
-const WRAPPER_OPERANDS = new Map([['timeout', 1]]);
+const WRAPPER_OPERANDS = new Map([
+  ['timeout', 1],
+  ['repeat', 1],
+]);
 const ENV_SPLIT = /^(?:-S|--split-string)/;
 export const COMMAND_WRAPPERS: ReadonlySet<string> = new Set(WRAPPER_VALUE_FLAGS.keys());
 const SUBSTITUTION = '$(';
@@ -50,6 +55,7 @@ export interface SimpleCommand {
   fragment: boolean;
   redirected: number[];
   chained: boolean;
+  afterOr: boolean;
 }
 
 function joinContinuedLines(command: string): string {
@@ -86,6 +92,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
   let grouped = false;
   let depth = 0;
   let commented = false;
+  let alternated = false;
   const endToken = () => {
     if (started) {
       if (awaitsTarget) redirected.push(tokens.length);
@@ -108,7 +115,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
     }
     if (tokens.length > 0) {
       const chained = joined && !grouped && depth === 0 && !commented;
-      commands.push({ tokens, stdin: piped, fragment, redirected, chained });
+      commands.push({ tokens, stdin: piped, fragment, redirected, chained, afterOr: alternated });
       joined = false;
       grouped = false;
       piped = null;
@@ -157,6 +164,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       if (command[index + 1] === '|') {
         index++;
         piped = null;
+        alternated = true;
       } else piped = closedGroup ? 'group' : 'pipe';
     } else if (SEPARATORS.has(char) || char === '(' || char === ')') {
       endCommand();
@@ -168,6 +176,7 @@ export function splitCommandLine(command: string): SimpleCommand[] {
       if (char === '\n') commented = false;
       joined = char === '&' && command[index + 1] === '&';
       if (joined) index++;
+      else if (SEPARATORS.has(char)) alternated = false;
     } else if (REDIRECTS.has(char)) {
       if (started && !awaitsTarget && FD_NUMBER.test(current)) redirected.push(tokens.length);
       endToken();
@@ -200,6 +209,13 @@ export interface Unwrapped {
   directories: string[];
 }
 
+export function operandWords(args: readonly string[]): string[] {
+  const end = args.indexOf('--');
+  const options = end < 0 ? args : args.slice(0, end);
+  const named = options.filter((arg) => !arg.startsWith('-'));
+  return end < 0 ? named : [...named, ...args.slice(end + 1)];
+}
+
 export function unwrapCommand(tokens: readonly string[]): Unwrapped {
   const wrappers: string[] = [];
   let splitsString = false;
@@ -211,6 +227,10 @@ export function unwrapCommand(tokens: readonly string[]): Unwrapped {
     const valueFlags = WRAPPER_VALUE_FLAGS.get(wrapper);
     if (ASSIGNMENT.test(token) || SHELL_KEYWORDS.has(token)) {
       index++;
+      continue;
+    }
+    if (token === 'function' && tokens[index + 2] === '{') {
+      index += 2;
       continue;
     }
     if (!valueFlags) break;

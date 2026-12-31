@@ -26,7 +26,7 @@ export const HERE_DATA_PROGRAMS: ReadonlySet<string> = new Set([
   'echo',
   'printf',
 ]);
-const PLAIN_WRAPPERS = new Set(['sudo', 'env', 'command', 'nohup', 'time', 'nice']);
+const PLAIN_WRAPPERS = new Set(['sudo', 'env', 'command', 'builtin', 'nohup', 'time', 'nice']);
 const SCRIPT_HOLDERS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh']);
 const SCRIPT_FLAG = /^-[a-z]*c[a-z]*$/;
 const CODE_PROGRAMS = new Set(['node', 'python', 'ruby', 'perl', 'awk', 'sed']);

@@ -1,8 +1,6 @@
-import { programName, resolveCommandPath, splitCommandLine, unwrapCommand } from './commands.ts';
+import { programName, splitCommandLine, unwrapCommand, type SimpleCommand } from './commands.ts';
 import { hereScriptsApart } from './here-text.ts';
 import { HEREDOC } from './inline-code.ts';
-import { withTempVariable } from './temp-dirs.ts';
-import { homeExpanded } from './word-shapes.ts';
 
 export interface CommandTree {
   commands: string[][];
@@ -18,11 +16,16 @@ export interface CommandTree {
   shellScripts: Map<string[], number>;
   chainStarts: { scope: number; at: number }[];
   heldMoves: Set<string[]>;
+  trustsMoves: boolean;
+  definesCode: boolean;
+  openLoops: number;
+  loopedMoves: Set<string[]>;
+  searchPath: boolean;
 }
 
 type Runner = 'child' | 'substitution' | 'caller';
 
-interface Scope {
+export interface Scope {
   parent: number;
   entered: number;
   runner: Runner;
@@ -30,16 +33,16 @@ interface Scope {
 }
 
 const MAX_NESTING = 8;
-const MAX_DIRS = 16;
 const MAX_PLACED_SCRIPTS = 32;
 export const SHELLS: ReadonlySet<string> = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
-const DELETERS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
+export const MOVERS = new Set(['cd', 'pushd', 'chdir']);
+export const DELETERS = new Set(['rm', 'rmdir', 'unlink', 'shred', 'srm', 'trash']);
 const FIND_EXECS = new Set(['-exec', '-execdir', '-ok', '-okdir']);
 const FIND_EXEC_ENDS = new Set([';', '+']);
 const FIND_LEADING_OPTION = /^-(?:[HLP]|O\d*)$/;
 const SHELL_SCRIPT_FLAG = /^-[a-z]*c[a-z]*$/;
 const STDIN_SCRIPT_FLAG = /^-[a-z]*s[a-z]*$/;
-const UNKNOWN_WORD = /\$|`/;
+export const UNKNOWN_WORD = /\$|`/;
 
 function hidesCommands(script: string): boolean {
   let quote: '"' | "'" | null = null;
@@ -203,9 +206,14 @@ function addCommand(
   if (UNKNOWN_WORD.test(program[0]!)) tree.opaque = true;
   const runsCode = DELETERS.has(name) || SHELLS.has(name) || name === 'eval';
   if (wrappers.includes('xargs') && runsCode) tree.opaque = true;
+  if (MOVERS.has(name) && tree.openLoops > 0) tree.loopedMoves.add(program);
   if (SHELLS.has(name)) addShell(tree, program, depth, scope);
   else if (name === 'eval') addScript(tree, program.slice(1).join(' '), depth + 1, scope);
-  else if (name === 'find') {
+  else if (name === 'trap') {
+    tree.definesCode = true;
+    const handler = program.slice(1).find((arg) => !arg.startsWith('-'));
+    if (handler !== undefined) addScript(tree, handler, depth + 1, scope);
+  } else if (name === 'find') {
     if (tree.literalFind) {
       const start = tree.commands.length;
       for (const action of findActions(program.slice(1))) {
@@ -233,6 +241,25 @@ function fedRunner(receiver: readonly string[] | undefined): Runner {
   return receiver && SHELLS.has(programName(unwrapCommand(receiver).program)) ? 'child' : 'caller';
 }
 
+const PLAIN_DIR = /^[A-Za-z0-9_./+@%,:=][A-Za-z0-9_./+@%,:=-]*$/;
+const SEARCH_PATH = /cdpath/i;
+const CHANGES_CD =
+  /\balias\b|\benable\b|\bunset\b|\bpopd\b|\bcdable_?vars\b|\bauto_?cd\b|\bsetopt\b|\bchpwd\b/i;
+const DEFINES_FUNCTION = /\(\s*\)|\bfunction\b/;
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
+const LOOP_STARTS = new Set(['for', 'while', 'until', 'select', 'repeat']);
+
+function bare(command: string): string {
+  return command.replace(/["'\\]/g, '');
+}
+
+function holdsMove(line: SimpleCommand, next: SimpleCommand | undefined): boolean {
+  const { tokens, stdin, fragment, redirected, afterOr } = line;
+  if (tokens[0] !== 'cd' || tokens.length > 2 || redirected.length > 0) return false;
+  if (stdin !== null || fragment || afterOr || !next?.chained) return false;
+  return tokens.length === 1 || PLAIN_DIR.test(tokens[1]!);
+}
+
 function addScript(tree: CommandTree, script: string, depth: number, scope: number): void {
   if (depth > 0) tree.scripts.push(script);
   if (depth > MAX_NESTING) {
@@ -246,6 +273,7 @@ function addScript(tree: CommandTree, script: string, depth: number, scope: numb
       addScript(tree, hidden, depth + 1, ownScope(tree, scope, 'substitution'));
     }
   }
+  if (DEFINES_FUNCTION.test(here.rest.replace(QUOTED, ''))) tree.definesCode = true;
   const lines = splitCommandLine(here.rest);
   const placed = here.scripts.length <= MAX_PLACED_SCRIPTS;
   const fed = new Map<number, string[]>();
@@ -270,9 +298,10 @@ function addScript(tree: CommandTree, script: string, depth: number, scope: numb
   let previous: string[] | null = null;
   lines.forEach(({ tokens, stdin, fragment, redirected, chained }, index) => {
     if (!chained) tree.chainStarts.push({ scope, at: tree.commands.length });
+    if (tokens.some((token) => LOOP_STARTS.has(token))) tree.openLoops += 1;
+    if (tokens[0] === 'done') tree.openLoops = Math.max(0, tree.openLoops - 1);
     const program = addCommand(tree, tokens, depth, scope, redirected);
-    const alone = program?.length === tokens.length && stdin === null && !fragment;
-    if (program && alone && moves(program) && lines[index + 1]?.chained) {
+    if (program && tree.trustsMoves && holdsMove(lines[index]!, lines[index + 1])) {
       tree.heldMoves.add(program);
     }
     if (program && stdin) tree.stdinFrom.set(program, stdin === 'pipe' ? previous : null);
@@ -297,6 +326,11 @@ export function commandTree(command: string, literalFind?: Set<string[]>): Comma
     shellScripts: new Map(),
     chainStarts: [],
     heldMoves: new Set(),
+    trustsMoves: !CHANGES_CD.test(bare(command)),
+    definesCode: false,
+    openLoops: 0,
+    loopedMoves: new Set(),
+    searchPath: SEARCH_PATH.test(command),
   };
   addScript(tree, command, 0, 0);
   return tree;
@@ -309,190 +343,4 @@ export function argumentWords(tree: CommandTree, program: string[]): string[] {
 
 export function treeWords(tree: CommandTree): string[] {
   return tree.commands.flat();
-}
-
-function deletedWords(program: readonly string[]): string[] {
-  const name = programName(program);
-  const args = program.slice(1);
-  if (DELETERS.has(name)) return args.filter((arg) => !arg.startsWith('-'));
-  if (name === 'find' && args.includes('-delete')) return findRoots(args);
-  return [];
-}
-
-function anchored(word: string): boolean {
-  return word.startsWith('/') || word === '~' || word.startsWith('~/');
-}
-
-export interface Dirs {
-  known: readonly string[];
-  unknown: boolean;
-}
-
-function enteredDirs(program: readonly string[], dirs: Dirs, home: string): Dirs {
-  const given = program.slice(1).find((arg) => arg === '-' || !arg.startsWith('-'));
-  const target = given === undefined ? '~' : homeExpanded(given, home);
-  if (target === '-' || UNKNOWN_WORD.test(target)) return { known: dirs.known, unknown: true };
-  const next = dirs.known.map((dir) => resolveCommandPath(target, dir, home));
-  return { known: [...new Set(next)], unknown: dirs.unknown };
-}
-
-function eitherDirs(first: Dirs, second: Dirs): Dirs {
-  const known = [...new Set([...first.known, ...second.known])];
-  const unknown = first.unknown || second.unknown;
-  return known.length > MAX_DIRS ? { known: first.known, unknown: true } : { known, unknown };
-}
-
-function changedDirs(program: readonly string[], dirs: Dirs, home: string): Dirs {
-  return eitherDirs(dirs, enteredDirs(program, dirs, home));
-}
-
-export function withRawMoves(dirs: Dirs, entered: readonly string[], place: Place): Dirs {
-  let raw: Dirs = { known: [place.cwd], unknown: false };
-  for (const target of entered) raw = changedDirs(['cd', target], raw, place.home);
-  return eitherDirs(dirs, raw);
-}
-
-function moves(program: readonly string[]): boolean {
-  const name = programName(program);
-  return name === 'cd' || name === 'pushd';
-}
-
-interface Place {
-  cwd: string;
-  home: string;
-}
-
-interface Mover {
-  index: number;
-  floatedFrom: number;
-  own: boolean;
-}
-
-interface ScopeMoves {
-  at: number[];
-  dirs: Dirs[];
-  all: Dirs;
-}
-
-function addMover(tree: CommandTree, movers: Mover[][], index: number, from: number): void {
-  let floatedFrom = -1;
-  for (let scope = from; scope >= 0; scope = tree.scopes[scope]!.parent) {
-    movers[scope]!.push({ index, floatedFrom, own: scope === from });
-    const { runner, anywhere } = tree.scopes[scope]!;
-    if (scope === from ? runner !== 'caller' : runner === 'child') return;
-    if (floatedFrom < 0 && anywhere) floatedFrom = scope;
-  }
-}
-
-function dirsAt(moves: ScopeMoves, index: number): Dirs {
-  let low = 0;
-  let high = moves.at.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (moves.at[middle]! < index) low = middle + 1;
-    else high = middle;
-  }
-  return moves.dirs[low]!;
-}
-
-interface ScopeRun {
-  start: Dirs;
-  movers: readonly Mover[];
-  chainStarts: readonly number[];
-}
-
-function anyOrder(tree: CommandTree, run: ScopeRun, home: string): ScopeMoves {
-  const floated = run.movers.filter((mover) => mover.floatedFrom >= 0);
-  const own = run.movers.filter((mover) => mover.floatedFrom < 0);
-  let reached = run.start;
-  for (const { index } of [...own, ...floated, ...own]) {
-    reached = changedDirs(tree.commands[index]!, reached, home);
-  }
-  const unordered = new Set(floated.map((mover) => mover.floatedFrom)).size > 1;
-  const all = { known: reached.known, unknown: reached.unknown || unordered };
-  return { at: [], dirs: [all], all };
-}
-
-function inOrder(tree: CommandTree, run: ScopeRun, home: string): ScopeMoves {
-  const steps = [
-    ...run.movers.map((mover) => ({ at: mover.index, mover })),
-    ...run.chainStarts.map((at) => ({ at: at - 0.5, mover: null })),
-  ].sort((first, second) => first.at - second.at);
-  let all = run.start;
-  let now = run.start;
-  const dirs = [now];
-  for (const { mover } of steps) {
-    if (mover === null) now = all;
-    else {
-      const program = tree.commands[mover.index]!;
-      const entered = enteredDirs(program, now, home);
-      now = mover.own && tree.heldMoves.has(program) ? entered : eitherDirs(now, entered);
-      all = eitherDirs(all, now);
-    }
-    dirs.push(now);
-  }
-  return { at: steps.map((step) => step.at), dirs, all };
-}
-
-function scopeDirs(tree: CommandTree, place: Place): ScopeMoves[] {
-  const movers: Mover[][] = tree.scopes.map(() => []);
-  const chainStarts: number[][] = tree.scopes.map(() => []);
-  for (const { scope, at } of tree.chainStarts) chainStarts[scope]!.push(at);
-  tree.commands.forEach((program, index) => {
-    if (moves(program)) addMover(tree, movers, index, tree.scopeOf.get(program) ?? 0);
-  });
-  const scoped: ScopeMoves[] = [];
-  tree.scopes.forEach(({ parent, entered }, scope) => {
-    const start =
-      parent < 0 ? { known: [place.cwd], unknown: false } : dirsAt(scoped[parent]!, entered);
-    const run = { start, movers: movers[scope]!, chainStarts: chainStarts[scope]! };
-    const floats = run.movers.some((mover) => mover.floatedFrom >= 0);
-    scoped.push(floats ? anyOrder(tree, run, place.home) : inOrder(tree, run, place.home));
-  });
-  return scoped;
-}
-
-function allDirs(scoped: readonly ScopeMoves[]): Dirs {
-  const ends = scoped.map((scope) => scope.all);
-  const known = [...new Set(ends.flatMap((dirs) => dirs.known))];
-  const unknown = ends.some((dirs) => dirs.unknown) || known.length > MAX_DIRS;
-  return { known: known.slice(0, MAX_DIRS), unknown };
-}
-
-export function commandDirs(tree: CommandTree, cwd: string, home: string): string[] | null {
-  const all = allDirs(scopeDirs(tree, { cwd, home }));
-  return all.unknown ? null : [...all.known];
-}
-
-export interface TreeDirs {
-  all: Dirs;
-  of: (program: string[]) => Dirs;
-}
-
-export function treeDirs(tree: CommandTree, cwd: string, home: string): TreeDirs {
-  const scoped = scopeDirs(tree, { cwd, home });
-  const indexes = new Map(tree.commands.map((program, index) => [program, index]));
-  return {
-    all: allDirs(scoped),
-    of: (program) => dirsAt(scoped[tree.scopeOf.get(program) ?? 0]!, indexes.get(program) ?? 0),
-  };
-}
-
-export function deleteTargets(tree: CommandTree, cwd: string, home: string): string[] | null {
-  const targets: string[] = [];
-  let scoped: ScopeMoves[] | null = null;
-  for (const [index, program] of tree.commands.entries()) {
-    if (moves(program)) continue;
-    if (DELETERS.has(programName(program)) && tree.fedByXargs.includes(program)) return null;
-    const words = deletedWords(program).map(withTempVariable);
-    if (words.length === 0) continue;
-    if (words.some((word) => UNKNOWN_WORD.test(word))) return null;
-    scoped ??= scopeDirs(tree, { cwd, home });
-    const dirs = dirsAt(scoped[tree.scopeOf.get(program) ?? 0]!, index);
-    if (dirs.unknown && !words.every(anchored)) return null;
-    for (const word of words) {
-      for (const dir of dirs.known) targets.push(resolveCommandPath(word, dir, home));
-    }
-  }
-  return targets;
 }

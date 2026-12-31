@@ -1,6 +1,7 @@
 import path from 'node:path';
-import { argumentWords, commandTree, treeDirs, type Dirs } from './command-tree.ts';
-import { programName, resolveCommandPath } from './commands.ts';
+import { treeDirs, type Dirs } from './command-dirs.ts';
+import { argumentWords, commandTree } from './command-tree.ts';
+import { operandWords, programName, resolveCommandPath } from './commands.ts';
 import { withoutHereData } from './here-text.ts';
 import { withTempVariable } from './temp-dirs.ts';
 
@@ -21,10 +22,6 @@ const IN_PLACE = /^-(?:i|I)|^--in-place/;
 
 function unquoted(script: string): string {
   return script.replace(QUOTED_OR_ESCAPED, (quoted) => ' '.repeat(quoted.length));
-}
-
-function operands(args: readonly string[]): string[] {
-  return args.filter((arg) => !arg.startsWith('-'));
 }
 
 function sedFiles(args: readonly string[]): string[] {
@@ -143,7 +140,7 @@ function targetDirectory(args: readonly string[], options: ShortOptions): Target
 }
 
 function withTarget(name: string, target: TargetDirectory): string[] {
-  const named = operands(target.rest);
+  const named = operandWords(target.rest);
   if (name === 'mv') return [target.dir, ...named];
   return target.sure ? [target.dir] : [target.dir, ...named.slice(-1)];
 }
@@ -219,8 +216,8 @@ function programWords(program: readonly string[]): string[] {
   if (name === 'install') return installWords(args);
   const target = options ? targetDirectory(args, options) : null;
   if (target) return withTarget(name, target);
-  if (LAST_OPERAND_WRITERS.has(name)) return operands(args).slice(-1);
-  if (WRITERS.has(name)) return operands(args);
+  if (LAST_OPERAND_WRITERS.has(name)) return operandWords(args).slice(-1);
+  if (WRITERS.has(name)) return operandWords(args);
   return [];
 }
 
@@ -287,9 +284,9 @@ function readWords(written: string, cwd: string, home: string): ReadWords {
       if (word !== undefined) targeted.set(word, [...(targeted.get(word) ?? []), dirs.of(program)]);
     }
   }
-  const redirected = scripts(command)
-    .flatMap(redirectWords)
-    .flatMap((word) => (targeted.get(word) ?? [dirs.all]).map((sited) => ({ word, dirs: sited })));
+  const redirected = unique(scripts(command).flatMap(redirectWords)).flatMap((word) =>
+    [...new Set(targeted.get(word) ?? [dirs.all])].map((sited) => ({ word, dirs: sited })),
+  );
   return {
     words: [
       ...redirected,
@@ -304,7 +301,7 @@ function readWords(written: string, cwd: string, home: string): ReadWords {
 
 export function moveSources(args: readonly string[]): string[] {
   const target = targetDirectory(args, TARGET_DIRECTORY_PROGRAMS.get('mv')!);
-  return target ? operands(target.rest) : operands(args).slice(0, -1);
+  return target ? operandWords(target.rest) : operandWords(args).slice(0, -1);
 }
 
 export function movedAway(written: string, cwd: string, home: string): string[] {
@@ -339,6 +336,10 @@ function unplaced(sited: readonly SitedWord[]): boolean {
   return sited.some(({ word, dirs }) => dirs.unknown && !anchored(word));
 }
 
+export function overflowed(sited: readonly SitedWord[]): boolean {
+  return sited.some(({ word, dirs }) => dirs.overflowed && !anchored(homeWord(word)));
+}
+
 export function writeTargets(written: string, cwd: string, home: string): string[] | null {
   const read = readWords(written, cwd, home);
   if (read.unread || unplaced(read.words)) return null;
@@ -351,6 +352,7 @@ export interface PlacedWords {
   byLiteralPart: string[];
   unplaced: boolean;
   unknown: boolean;
+  overflowed: boolean;
 }
 
 interface PlacedWrites extends PlacedWords {
@@ -367,12 +369,18 @@ export function placedWords(written: readonly SitedWord[], home: string): Placed
     byLiteralPart: unique(placed.flatMap((sited) => resolvedAt(sited, home))),
     unplaced: unplaced([...known, ...placed]),
     unknown: unknown.length > 0,
+    overflowed: overflowed(words),
   };
 }
 
 export function placedWriteTargets(written: string, cwd: string, home: string): PlacedWrites {
   const read = readWords(written, cwd, home);
-  return { ...placedWords(read.words, home), unread: read.unread };
+  const placed = placedWords(read.words, home);
+  return {
+    ...placed,
+    overflowed: placed.overflowed || overflowed(read.moved),
+    unread: read.unread,
+  };
 }
 
 export function homeWord(word: string): string {

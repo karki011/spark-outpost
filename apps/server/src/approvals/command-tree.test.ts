@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { commandDirs, commandTree, deleteTargets } from './command-tree.ts';
+import { commandDirs, deleteTargets } from './command-dirs.ts';
+import { commandTree } from './command-tree.ts';
 import { splitSimpleCommands } from './commands.ts';
 
 const programs = (command: string) => commandTree(command).commands.map((words) => words.join(' '));

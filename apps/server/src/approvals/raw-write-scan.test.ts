@@ -114,9 +114,9 @@ describe('the quote-blind scan for write shapes', () => {
   });
 
   it.each([
-    ['echo "mv -- -t /work/app /tmp/x"', ['/work/app']],
+    ['echo "mv -- -t /work/app /tmp/x"', ['-t', '/work/app']],
     ['echo "mv -t /tmp/x -- /work/app"', ['/work/app']],
-  ])('reads nothing after -- as an option of mv: %s', (command, words) => {
+  ])('reads every word after -- as a name for mv: %s', (command, words) => {
     expect(rawFindings(command).moved).toEqual(words);
   });
 

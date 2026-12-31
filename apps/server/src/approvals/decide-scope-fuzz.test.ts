@@ -37,7 +37,7 @@ describe('a directory change and a delete, write or move, carried by every shell
       });
       if (decision.verdict === 'allow') allowed.push(command);
     }
-    expect(cases.length).toBeGreaterThan(6000);
+    expect(cases.length).toBeGreaterThan(7500);
     expect(allowed).toEqual([]);
   }, 30_000);
 });

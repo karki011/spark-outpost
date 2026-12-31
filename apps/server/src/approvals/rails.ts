@@ -1,14 +1,8 @@
 import { UNPLACED_WRITE_REASON } from '@spark-outpost/contracts';
 import { gatePaths as path } from './gate-path.ts';
 import { isSecretPath } from '../projects/path-policy.ts';
-import {
-  commandTree,
-  deleteTargets,
-  treeDirs,
-  treeWords,
-  withRawMoves,
-  type CommandTree,
-} from './command-tree.ts';
+import { deleteTargets, dirsAt, treeDirs, withRawMoves } from './command-dirs.ts';
+import { commandTree, treeWords, type CommandTree } from './command-tree.ts';
 import { resolveCommandPath } from './commands.ts';
 import type { ApprovalRequest, Decision } from './decide.ts';
 import type { FileLister } from './file-lister.ts';
@@ -26,6 +20,7 @@ import {
   isRoot,
   outsideRoots,
   placedLabel,
+  secretPlaces,
   secretReadAsks,
 } from './request-place.ts';
 import { rawFindings } from './raw-write-scan.ts';
@@ -100,10 +95,17 @@ interface Net {
   deleted: PlacedWords;
   moved: string[];
   words: string[];
+  overflowed: boolean;
 }
 
-const NOTHING: PlacedWords = { known: [], byLiteralPart: [], unplaced: false, unknown: false };
-const NO_NET: Net = { written: NOTHING, deleted: NOTHING, moved: [], words: [] };
+const NOTHING: PlacedWords = {
+  known: [],
+  byLiteralPart: [],
+  unplaced: false,
+  unknown: false,
+  overflowed: false,
+};
+const NO_NET: Net = { written: NOTHING, deleted: NOTHING, moved: [], words: [], overflowed: false };
 
 function netFound(request: ApprovalRequest, tree: CommandTree | null): Net {
   if (!tree || !request.command) return NO_NET;
@@ -115,7 +117,7 @@ function netFound(request: ApprovalRequest, tree: CommandTree | null): Net {
   if (!unread) return NO_NET;
   const found = rawFindings(request.command);
   const place = { cwd, home: request.home };
-  const dirs = withRawMoves(treeDirs(tree, cwd, request.home).all, found.entered, place);
+  const dirs = withRawMoves(tree, treeDirs(tree, cwd, request.home).all, found.entered, place);
   const placed = (words: readonly string[]) =>
     placedWords(sitedIn(words.map(workingDirWord), dirs), request.home);
   return {
@@ -123,6 +125,7 @@ function netFound(request: ApprovalRequest, tree: CommandTree | null): Net {
     deleted: placed(found.deleted),
     moved: placedMoves(sitedIn(found.moved, dirs), request.home),
     words: [...found.written, ...found.deleted, ...found.moved],
+    overflowed: dirs.overflowed,
   };
 }
 
@@ -166,10 +169,11 @@ function outsideWrites(request: ApprovalRequest, found: Net): OutsideWrites {
   const knownAdds = knownWorktreeAdds(command, cwd, home);
   const named = unique([...placed.known, ...knownAdds, ...net.known]).filter(leaves);
   const known = [...named, ...movedRoots];
-  const here = { known: [cwd], unknown: false };
+  const here = dirsAt(cwd);
   const addedByLiteralPart = placedPaths(unplacedWorktreeAdds(command), here, home);
   const byLiteralPart = [...placed.byLiteralPart, ...addedByLiteralPart, ...net.byLiteralPart];
-  if (byLiteralPart.some(leaves)) return { known, unknown: 'targeted' };
+  const lost = placed.overflowed || net.overflowed || (found.overflowed && found.moved.length > 0);
+  if (lost || byLiteralPart.some(leaves)) return { known, unknown: 'targeted' };
   const unread = placed.unread && unreadWriteTargets(command, cwd, home).some(leaves);
   const unplaced = placed.unplaced || net.unplaced;
   return { known, unknown: added === null || unread || unplaced ? 'untargeted' : null };
@@ -200,20 +204,33 @@ function secretTargets(
   const named = request.paths.filter(asks);
   if (!tree) return named;
   const cwd = commandCwd(request);
-  const words = treeWords(tree)
-    .filter((word) => word !== '' && !word.startsWith('-') && !word.startsWith('!'))
-    .flatMap((word) => {
-      const target = resolveCommandPath(word, cwd, request.home);
-      const secret = (!reading && isSecretPath(path.basename(word))) || asks(target);
-      if (!secret) return [];
-      if (!CODE_WORD.test(word)) return [target];
-      const quoted = quotedSecrets(word, (literal) => {
-        const inner = resolveCommandPath(literal, cwd, request.home);
-        return (!reading && isSecretPath(path.basename(literal))) || asks(inner) ? inner : null;
-      });
-      return quoted.length > 0 ? quoted : [target];
+  const dirs = treeDirs(tree, cwd, request.home);
+  const secretAt = (word: string, dir: string): string[] => {
+    const target = resolveCommandPath(word, dir, request.home);
+    const secret = (!reading && isSecretPath(path.basename(word))) || asks(target);
+    if (!secret) return [];
+    if (!CODE_WORD.test(word)) return [target];
+    const quoted = quotedSecrets(word, (literal) => {
+      const inner = resolveCommandPath(literal, dir, request.home);
+      return (!reading && isSecretPath(path.basename(literal))) || asks(inner) ? inner : null;
     });
-  return unique([...named, ...words, ...netSecrets(request, net, reading)]);
+    return quoted.length > 0 ? quoted : [target];
+  };
+  const words = tree.commands.flatMap((program) => {
+    const places = unique([cwd, ...dirs.of(program).known]);
+    return program
+      .filter((word) => word !== '' && !word.startsWith('-') && !word.startsWith('!'))
+      .flatMap((word) => places.flatMap((dir) => secretAt(word, dir)));
+  });
+  const lost = net.overflowed || dirs.all.overflowed;
+  const anywhere = lost ? secretsAnywhere(request, [...treeWords(tree), ...net.words], asks) : [];
+  return unique([...named, ...words, ...netSecrets(request, net, reading), ...anywhere]);
+}
+
+function secretsAnywhere(request: ApprovalRequest, words: string[], asks: SecretTest): string[] {
+  return unique(words)
+    .filter((word) => PLAIN_RELATIVE.test(word))
+    .flatMap((word) => secretPlaces(request.roots, word, asks));
 }
 
 function netSecrets(request: ApprovalRequest, net: Net, reading: boolean): string[] {
@@ -231,6 +248,7 @@ function netSecrets(request: ApprovalRequest, net: Net, reading: boolean): strin
   return unique([...named, ...[...placed, ...net.moved].filter(listed)]);
 }
 
+const PLAIN_RELATIVE = /^[^-!/~$`'"()\s][^$`'"()\s]*$/;
 const CODE_WORD = /['"()\s]/;
 const QUOTED_LITERAL = /(['"])([^'"\n]+)\1/g;
 

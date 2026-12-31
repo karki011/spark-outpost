@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitCommandLine } from './commands.ts';
+import { operandWords, splitCommandLine } from './commands.ts';
 
 const chained = (command: string) =>
   splitCommandLine(command).map(
@@ -33,4 +33,40 @@ describe('which commands run only when the one before them succeeded', () => {
       expect(chained(command)).toEqual(expected);
     },
   );
+});
+
+describe('a command after ||', () => {
+  const afterOr = (command: string) =>
+    splitCommandLine(command).map(({ tokens, afterOr: after }) => `${tokens[0]}:${after}`);
+
+  it.each([
+    ['a || b && c', ['a:false', 'b:true', 'c:true']],
+    ['a || b; c && d', ['a:false', 'b:true', 'c:false', 'd:false']],
+    ['a || b\nc && d', ['a:false', 'b:true', 'c:false', 'd:false']],
+    ['a || b & c', ['a:false', 'b:true', 'c:false']],
+    ['a || ( b ) && c', ['a:false', 'b:true', 'c:true']],
+    ['a | b && c', ['a:false', 'b:false', 'c:false']],
+  ])('is marked until the list ends: %s', (command, expected) => {
+    expect(afterOr(command)).toEqual(expected);
+  });
+});
+
+describe('the names a command is given', () => {
+  it.each([
+    [
+      ['-f', 'a', 'b'],
+      ['a', 'b'],
+    ],
+    [['--', '-rf'], ['-rf']],
+    [
+      ['-f', '--', '-x', 'y'],
+      ['-x', 'y'],
+    ],
+    [
+      ['a', '--', '-t', '--', 'b'],
+      ['a', '-t', '--', 'b'],
+    ],
+  ])('include every word after --: %j', (args, expected) => {
+    expect(operandWords(args)).toEqual(expected);
+  });
 });
