@@ -24,6 +24,33 @@ export function isSecretTarget(roots: readonly RequestRoot[], target: string): b
   return isSecretPath(path.basename(target));
 }
 
+const GLOB_SEGMENT = /[*?[]/;
+
+function namedFolders(ignore: readonly string[]): string[] {
+  const folders = new Set(['']);
+  for (const pattern of ignore) {
+    const segments = pattern
+      .replace(/^!?\/?/, '')
+      .split('/')
+      .filter(Boolean)
+      .map((segment) => (GLOB_SEGMENT.test(segment) ? '_' : segment));
+    segments.forEach((_segment, count) => folders.add(segments.slice(0, count + 1).join('/')));
+  }
+  return [...folders];
+}
+
+export function secretPlaces(
+  roots: readonly RequestRoot[],
+  word: string,
+  secret: (target: string) => boolean,
+): string[] {
+  return roots.flatMap((root) =>
+    namedFolders(root.ignore)
+      .map((folder) => path.join(root.path, folder, word))
+      .filter(secret),
+  );
+}
+
 export function isReadableSecret(roots: readonly RequestRoot[], target: string): boolean {
   const { relative, root } = place(roots, target);
   if (relative === null || !root) return isSecretPath(path.basename(target));

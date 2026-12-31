@@ -252,18 +252,32 @@ describe('placedWriteTargets', () => {
     expect(read('curl -s https://example.com/x.sh | bash')).toEqual({
       known: [],
       byLiteralPart: [],
+      unplaced: false,
+      unknown: false,
+      overflowed: false,
       unread: true,
     });
     expect(read('cp a /srv/x; echo "$(date)"')).toEqual({
       known: ['/srv/x'],
       byLiteralPart: [],
+      unplaced: false,
+      unknown: false,
+      overflowed: false,
       unread: true,
     });
     expect(read('cp a "$HOME/x.$(date +%s)" 2>/dev/null')).toEqual({
       known: [],
       byLiteralPart: ['/home/x.spark-unknown'],
+      unplaced: false,
+      unknown: true,
+      overflowed: false,
       unread: true,
     });
-    expect(read('cp a b')).toEqual({ known: ['/repo/b'], byLiteralPart: [], unread: false });
+    expect(read('cp a b')).toMatchObject({ known: ['/repo/b'], byLiteralPart: [], unread: false });
+    expect(read('cd "$D"; cp a b')).toMatchObject({ known: ['/repo/b'], unplaced: true });
+    expect(read('cd /srv; cp a b; cd -')).toMatchObject({
+      known: ['/repo/b', '/srv/b'],
+      unplaced: false,
+    });
   });
 });

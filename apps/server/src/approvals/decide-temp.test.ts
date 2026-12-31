@@ -146,10 +146,7 @@ describe.skipIf(process.platform !== 'darwin')('a variable set from mktemp', () 
     ['D=$(mktemp -d); rm -rf $D""*', always(OUTSIDE_DELETE_REASON)],
     ['D=$(mktemp -d); git worktree add "$D/tree" 265e3aa17', always(OUTSIDE_WRITE_REASON)],
     ['cd /etc; D=$(mktemp -d x.XXXX); rm -rf "$D"', always(OUTSIDE_DELETE_REASON)],
-    [
-      'cd /etc; D=$(mktemp -d x.XXXX); git worktree add "$D" 265e3aa17',
-      always(OUTSIDE_WRITE_REASON),
-    ],
+    ['cd /etc; D=$(mktemp -d x.XXXX); git worktree add "$D" 265e3aa17', changes('/etc/265e3aa17')],
     ['D=$(mktemp -d); rm -rf "$D"/*', always(OUTSIDE_DELETE_REASON)],
     ['D=$(mktemp -d); D=$OTHER; rm -rf "$D"', always(OUTSIDE_DELETE_REASON)],
     ['D=$(mktemp -d); D=$OTHER; git worktree add "$D" 265e3aa17', always(OUTSIDE_WRITE_REASON)],

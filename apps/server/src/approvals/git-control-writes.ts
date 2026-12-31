@@ -1,4 +1,5 @@
-import { commandDirs, commandTree, findRoots } from './command-tree.ts';
+import { commandDirs } from './command-dirs.ts';
+import { commandTree, findRoots } from './command-tree.ts';
 import { programName, resolveCommandPath } from './commands.ts';
 import { withoutHereText } from './inline-code.ts';
 import { withTempVariable } from './temp-dirs.ts';

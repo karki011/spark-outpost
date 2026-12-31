@@ -136,12 +136,15 @@ const OPENED_ON_AN_EARLIER_LINE = [
 ];
 
 const WRITE_SHAPED_TEXT_IN_AN_UNREAD_COMMAND = [
-  'git commit -m "$(cat <<\'EOF\'\nMove a -> /etc/x\n\nrm /etc/x is `gone`\nEOF\n)"',
   'gh pr create --title "x" --body "$(cat <<\'EOF\'\n> quote /api/x\ntouch /etc/x\nEOF\n)"',
   'zsh -lc "git commit -m \\"\\$(cat <<\'EOF\'\nMove a -> /etc/x\nEOF\n)\\""',
-  'git commit -m "$(\ncat <<\'EOF\'\nMove a -> /etc/x\nrm /etc/x\nEOF\n)"',
   'gh pr create --body "$(\n  cat <<\'EOF\'\n> /api/x\nEOF\n)"',
   "cat <<'EOF' || bash\ntouch /etc/x\nEOF",
+];
+
+const DELETE_SHAPED_TEXT_IN_AN_UNREAD_COMMAND = [
+  'git commit -m "$(cat <<\'EOF\'\nMove a -> /etc/x\n\nrm /etc/x is `gone`\nEOF\n)"',
+  'git commit -m "$(\ncat <<\'EOF\'\nMove a -> /etc/x\nrm /etc/x\nEOF\n)"',
 ];
 
 const PLAIN_TEXT_IN_AN_UNREAD_COMMAND = [
@@ -248,6 +251,17 @@ describe('text shaped like a write outside, in a command Spark cannot read whole
       const decision = await decided(posture, command);
       expect(decision).toMatchObject({ verdict: 'ask', outsideWrite: true });
       expect(decision).toHaveProperty('reason', expect.stringMatching(/\/etc\/x|\/api\/x/));
+    }
+  });
+});
+
+describe('text shaped like a delete outside, in a command Spark cannot read whole', () => {
+  it.each(DELETE_SHAPED_TEXT_IN_AN_UNREAD_COMMAND)('asks as a delete: %s', async (command) => {
+    for (const posture of POSTURES) {
+      expect(await decided(posture, command)).toEqual({
+        verdict: 'ask',
+        reason: 'This deletes /etc/x, which is outside the camp folders',
+      });
     }
   });
 });

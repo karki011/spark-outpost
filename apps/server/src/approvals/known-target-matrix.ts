@@ -231,3 +231,94 @@ export function secretMatrix(): MatrixCase[] {
     [(file) => `echo K=1 > ${file}`, (file) => `cp a ${file}`, (file) => `rm ${file}`],
   );
 }
+
+export interface RailCase {
+  rail: string;
+  command: string;
+  reason: string | null;
+  secretFile: string | null;
+  afterGrant: 'asks' | 'follows the mode';
+}
+
+const outside = (verb: string, named: string) =>
+  `This ${verb} ${named}, which is outside the camp folders`;
+
+function railCases(
+  rail: string,
+  commands: readonly string[],
+  reason: string | null,
+  afterGrant: RailCase['afterGrant'],
+): RailCase[] {
+  return commands.map((command) => ({
+    rail,
+    command,
+    reason,
+    secretFile: reason === null ? '.env' : null,
+    afterGrant,
+  }));
+}
+
+export function railMatrix(root: string, homeRoot: string): RailCase[] {
+  return [
+    ...railCases(
+      'a write outside',
+      ['cp a /etc/x', 'echo x > /etc/x', 'touch /etc/x', 'sed -i s/a/b/ /etc/x'],
+      outside('changes', '/etc/x'),
+      'follows the mode',
+    ),
+    ...railCases(
+      'a delete outside',
+      ['rm -rf /etc/x', 'rmdir /etc/x', 'unlink /etc/x', 'find /etc/x -delete'],
+      outside('deletes', '/etc/x'),
+      'asks',
+    ),
+    ...railCases(
+      'a camp folder deleted',
+      [`rm -rf ${root}`, 'rm -rf .', 'rm -rf ../app'],
+      outside('deletes', root),
+      'asks',
+    ),
+    ...railCases(
+      'a second camp folder deleted',
+      [`rm -rf ${homeRoot}`],
+      outside('deletes', homeRoot),
+      'asks',
+    ),
+    ...railCases(
+      'a camp folder moved away',
+      [
+        `mv ${root} /tmp/x`,
+        'mv . /tmp/x',
+        'mv $PWD /tmp/x',
+        'mv ${PWD} /tmp/x',
+        `mv -t /tmp/old ${root}`,
+      ],
+      outside('changes', root),
+      'follows the mode',
+    ),
+    ...railCases(
+      'a second camp folder moved away',
+      [`mv ${homeRoot} /tmp/x`, `mv ${homeRoot.replace('~', '$HOME')} /tmp/x`],
+      outside('changes', homeRoot),
+      'follows the mode',
+    ),
+    ...railCases(
+      'a worktree added outside',
+      ['git worktree add /opt/w', 'git worktree add -b topic /opt/w'],
+      outside('changes', '/opt/w'),
+      'follows the mode',
+    ),
+    ...railCases(
+      'a worktree removed outside',
+      ['git worktree remove /opt/w'],
+      outside('deletes', '/opt/w'),
+      'asks',
+    ),
+    ...railCases(
+      'a secret file',
+      ['echo K=1 > .env', 'cp a .env', 'rm .env', 'mv .env old'],
+      null,
+      'asks',
+    ),
+  ];
+}
