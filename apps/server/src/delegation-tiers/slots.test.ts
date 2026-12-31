@@ -141,6 +141,16 @@ describe('the delegation wording', () => {
     );
   });
 
+  it('asks for measured optimisation, tests that stand alone and a reviewer who flags coupling', () => {
+    const policy = delegationPolicy([]);
+    expect(policy).toContain('Optimise for speed only after measuring.');
+    expect(policy).toContain('A test sets up its own state and passes alone and in any order.');
+    expect(policy).toContain(
+      'reaches into another module’s internals, forces an unrelated file to change, or makes one function both change state and return an answer',
+    );
+    expect(delegationPolicy([], false)).toContain('passes alone and in any order');
+  });
+
   it('asks for a brief that stands alone, counts findings as done and reruns checks only for a gap', () => {
     const policy = delegationPolicy([]);
     expect(policy).toContain('The worker sees only the brief: make it stand alone.');
@@ -153,6 +163,6 @@ describe('the delegation wording', () => {
   });
 
   it('stays within its size cap', () => {
-    expect(delegationPolicy([]).length).toBeLessThanOrEqual(7800);
+    expect(delegationPolicy([]).length).toBeLessThanOrEqual(8100);
   });
 });
