@@ -1,6 +1,6 @@
 import { chatTurn } from './chat-turns.ts';
 import type { Queryable } from './db.ts';
-import { OWN_THREAD_WORD, TYPED_BY_USER } from './queue-handoff.ts';
+import { OWN_THREAD_REPORT_OR_REPLY, TYPED_BY_USER } from './queue-handoff.ts';
 import { PAUSED_BY_STOP } from './queue-pause.ts';
 
 export const ACTIVE_STATUSES = `('queued', 'running', 'awaiting_approval')`;
@@ -52,7 +52,7 @@ const TYPED_AFTER_STOP = `${TYPED_BY_USER} AND (
 
 const THREAD_WORD_AFTER_STOP = `EXISTS (
   SELECT 1 FROM chat_asks a
-  WHERE a.id = q.id AND ${OWN_THREAD_WORD}
+  WHERE a.id = q.id AND ${OWN_THREAD_REPORT_OR_REPLY}
     AND a.created_at >= (
       SELECT r.cancel_requested_at FROM runs r
       WHERE r.conversation_id = q.conversation_id AND ${chatTurn('r')}

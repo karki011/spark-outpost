@@ -26,7 +26,7 @@ A chat's agent can send another chat a message and ask for a reply. The text is 
 | The receiving chat | The message                                                                                           |
 | ------------------ | ----------------------------------------------------------------------------------------------------- |
 | Is idle            | Starts a turn, marked **From** the sending chat.                                                      |
-| Is working         | Waits in its queue until this turn ends ([reports and replies](thread-reports.md#the-report) differ). |
+| Is working         | Waits in its queue until this turn ends ([its threads' messages](thread-reports.md#the-report) join). |
 | Is paused, stopped | Waits in the queue (own-thread reports start a turn). Remove it there; you can't edit it.             |
 
 ## What you see

@@ -72,7 +72,7 @@ export interface SteerRequests {
 }
 
 export interface SteerReceipt {
-  parkedOnly?: boolean;
+  fromChat?: boolean;
   stored(late: boolean): void;
   prompted(): boolean;
   promptFailed(): void;

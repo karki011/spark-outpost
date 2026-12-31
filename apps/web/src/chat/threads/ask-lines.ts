@@ -12,6 +12,7 @@ export interface AskLine {
   id: string;
   side: 'sent' | 'received';
   text: string;
+  heading: string;
   body: string;
   note: string | null;
   report: ThreadReport | null;
@@ -27,7 +28,7 @@ export interface AskLineGroup {
 }
 
 const NOTICE_PREFIX = 'No reply: ';
-const NOT_YOURS = 'not your message';
+export const NOT_YOURS = 'not your message';
 
 function isNotice(ask: ChatAsk, asks: readonly ChatAsk[]): boolean {
   if (ask.kind !== 'reply' || !ask.body.startsWith(NOTICE_PREFIX)) return false;
@@ -43,6 +44,16 @@ function receivedText(ask: ChatAsk, asks: readonly ChatAsk[]): string {
   if (ask.kind === 'suggestion') return `Suggested threads from ${chat}`;
   const line = fromChatLine(chat, ask.body);
   return ask.kind === 'reply' ? `Reply ${line.replace(/^From/, 'from')}` : line;
+}
+
+function receivedHeading(ask: ChatAsk, asks: readonly ChatAsk[]): string {
+  const chat = `“${ask.from.title}”`;
+  if (isNotice(ask, asks)) return `No reply from ${chat}`;
+  return ask.kind === 'reply' ? `Reply from ${chat}` : `From ${chat}`;
+}
+
+function receivedBody(ask: ChatAsk, asks: readonly ChatAsk[]): string {
+  return isNotice(ask, asks) ? ask.body.slice(NOTICE_PREFIX.length) : ask.body;
 }
 
 export function receivedLabel(ask: ChatAsk, asks: readonly ChatAsk[]): string {
@@ -74,6 +85,7 @@ function sentLine(ask: ChatAsk): AskLine {
     id: ask.id,
     side: 'sent',
     text: sentText(ask),
+    heading: sentText(ask),
     body: ask.body,
     note: sentNote(ask),
     report: null,
@@ -87,7 +99,8 @@ export function receivedLine(ask: ChatAsk, asks: readonly ChatAsk[]): AskLine {
     id: ask.id,
     side: 'received',
     text: receivedLabel(ask, asks),
-    body: ask.body,
+    heading: receivedHeading(ask, asks),
+    body: receivedBody(ask, asks),
     note: null,
     report: ask.kind === 'report' ? ask.report : null,
     suggestions: ask.suggestions ?? [],

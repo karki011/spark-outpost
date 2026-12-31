@@ -20,8 +20,8 @@ const typed = (id: string): WaitingInQueue => ({
   ownThreadWord: false,
 });
 
-describe('which queued thread reports a parked turn takes', () => {
-  it('takes reports and replies from its own threads in queue order', () => {
+describe('which queued messages from its own threads a running turn takes', () => {
+  it('takes reports, replies and messages from its own threads in queue order', () => {
     expect(threadWordsToHand([report('r1'), report('r2', 'thread-b')])).toEqual(['r1', 'r2']);
   });
 
@@ -38,6 +38,18 @@ describe('which queued thread reports a parked turn takes', () => {
   it('keeps a thread’s report behind that thread’s earlier message that stays queued', () => {
     const queue = [other('question', 'thread-a'), report('r1'), report('r2', 'thread-b')];
     expect(threadWordsToHand(queue)).toEqual(['r2']);
+  });
+
+  it('takes what is ahead of the user’s own, also when that is paused or a command', () => {
+    const queue = [report('m1'), report('m2', 'thread-b'), typed('paused'), report('m3')];
+    expect(threadWordsToHand(queue)).toEqual(['m1', 'm2']);
+    expect(threadWordsToHand([])).toEqual([]);
+  });
+
+  it('keeps one thread’s messages in the order it sent them when the first is skipped', () => {
+    const queue = [report('m1'), report('m2'), other('wrap-up'), report('m3', 'thread-b')];
+    expect(threadWordsToHand(queue, ['m1'])).toEqual(['m3']);
+    expect(threadWordsToHand(queue, ['m3'])).toEqual(['m1', 'm2']);
   });
 
   it('does not take again what the turn already handed back, nor what follows it from that thread', () => {

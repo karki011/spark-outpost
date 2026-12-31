@@ -20,6 +20,15 @@ import {
 } from './threads-seed.ts';
 
 const SHOT = process.env.THREADS_TAB_SHOT ?? '';
+const RECEIVED_SHOTS = process.env.RECEIVED_MESSAGE_SHOTS ?? '';
+const CART_REPLY = [
+  'Yes, invoices read the same table.',
+  'The tax table is `tax_rates`, keyed by region.',
+  'Invoices join it through `invoice_lines.tax_rate_id`.',
+  'Cart totals read it once per order and cache the row.',
+  'Nothing writes to it outside the nightly import.',
+  'So a schema change there needs both of us.',
+].join('\n\n');
 const PROJECT = 'storefront';
 const PARENT = 'Checkout rewrite';
 const SKINS = { light: 'apricot', dark: 'graphite' } as const;
@@ -139,7 +148,7 @@ async function seedMessages(parent: string) {
     from: { id: cart, title: 'Cart totals service' },
     fromRunId: cartTurn.runId,
     to: parent,
-    body: 'Yes, invoices read the same table.',
+    body: CART_REPLY,
     replyTo: asked,
     deliveredAs: 'steer',
     runId: parentTurn.runId,
@@ -324,12 +333,32 @@ test('a report shows as a block with fixed fields and the message lines sit unde
   await expect(asks.last()).toContainText(
     'Asked Cart totals service: Is the tax table shared with invoices? · Replied',
   );
-  await expect(
-    asks.filter({
-      hasText:
-        'Reply from Cart totals service: Yes, invoices read the same table. · not your message',
-    }),
-  ).toHaveCount(1);
+  const received = thread(page).getByRole('region', {
+    name: 'Reply from “Cart totals service”, not your message',
+  });
+  await expect(received).toHaveCount(1);
+  await expect(received).toContainText('Reply from “Cart totals service” · not your message');
+  await expect(received).toContainText('Yes, invoices read the same table.');
+  const clipped = (await received.locator('.rcv-body').boundingBox())!.height;
+  for (const [theme, skin] of Object.entries(RECEIVED_SHOTS ? SKINS : {})) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.skin = value;
+    }, skin);
+    await page.waitForTimeout(400);
+    await received.screenshot({ path: path.join(RECEIVED_SHOTS, `received-message-${theme}.png`) });
+  }
+  const more = received.getByRole('button', { name: 'Show more' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.focus();
+  await page.keyboard.press('Enter');
+  const less = received.getByRole('button', { name: 'Show less' });
+  await expect(less).toBeFocused();
+  await expect(less).toHaveAttribute('aria-expanded', 'true');
+  expect((await received.locator('.rcv-body').boundingBox())!.height).toBeGreaterThan(clipped);
+  await expect(received).toContainText('So a schema change there needs both of us.');
+  if (RECEIVED_SHOTS) {
+    await received.screenshot({ path: path.join(RECEIVED_SHOTS, 'received-message-open.png') });
+  }
   const exchanges = asks.locator('details.sc-exchanges');
   await expect(exchanges.locator('> summary')).toHaveText('2 exchanges with Checkout UI');
   await expect(exchanges.getByText('Sent to Checkout UI: Keep the old form too.')).toBeHidden();
@@ -357,9 +386,9 @@ test('a row opens its thread by keyboard, which starts with the parent’s task 
   await expect(card).toContainText('Started with Sonnet 5 · medium effort');
   await expect(card).toContainText('Full auto → PR');
   await expect(beside(page).locator('.msg.me')).toHaveCount(0);
-  await expect(beside(page).locator('.sc-asks')).toContainText(
-    `From ${PARENT}: Is the tax table shared with invoices? · not your message`,
-  );
+  const asked = beside(page).getByRole('region', { name: `From “${PARENT}”, not your message` });
+  await expect(asked).toContainText('Is the tax table shared with invoices?');
+  await expect(asked.getByRole('button')).toHaveCount(0);
   await expectAccessible(page, '.cpanes');
 });
 

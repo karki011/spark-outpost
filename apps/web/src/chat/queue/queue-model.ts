@@ -53,7 +53,7 @@ function usersOwn(item: Authored): boolean {
   return item.origin !== 'chat' && item.origin !== 'workflow';
 }
 
-function reportsAgentTakesWaiting(items: readonly Queued[]): number {
+function threadWordsAgentTakes(items: readonly Queued[]): number {
   const firstOwn = items.findIndex(usersOwn);
   const ahead = firstOwn < 0 ? items : items.slice(0, firstOwn);
   return ahead.filter((item) => item.reachesWaitingAgent === true).length;
@@ -61,11 +61,11 @@ function reportsAgentTakesWaiting(items: readonly Queued[]): number {
 
 function reportsNote(reports: number, count: number): string {
   if (reports < count) {
-    return 'Your threads’ reports and replies reach the agent when it waits; the rest when this turn ends';
+    return 'Your threads’ messages reach the agent as soon as it can take them; the rest when this turn ends';
   }
   return count === 1
-    ? 'Reaches the agent when it waits, or when this turn ends'
-    : 'Reach the agent in order when it waits, or when this turn ends';
+    ? 'Reaches the agent as soon as it can take it, at the latest when this turn ends'
+    : 'Reach the agent in order as soon as it can take them, at the latest when this turn ends';
 }
 
 export function goesOn<Item extends Pick<QueuedMessage, 'paused'>>(items: readonly Item[]): Item[] {
@@ -81,7 +81,7 @@ export function stripNote(
   if (mode === 'paused' || mode === 'held') return queueNote(mode, items.length);
   const going = goesOn(items);
   if (going.length === 0) return 'Paused because you stopped a turn. Send one now to go on.';
-  const reports = reportsAgentTakesWaiting(items);
+  const reports = threadWordsAgentTakes(items);
   const note = goingNote(mode, going, nextChangesPlan, commands, reports);
   const paused = items.length - going.length;
   return paused === 0 ? note : `${note} · ${paused} paused`;

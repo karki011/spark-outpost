@@ -5,7 +5,7 @@ import type {
   SteerReceipt,
   SteerRequests,
 } from '../../providers/provider.ts';
-import { createIdleInbox, deliveringWhenIdle } from './idle-inbox.ts';
+import { createIdleInbox, deliveringWhenIdle, holdingWhileAsked } from './idle-inbox.ts';
 
 function listener() {
   let send: ((text: ProviderMessage, receipt?: SteerReceipt) => Promise<SteerOutcome>) | null =
@@ -148,57 +148,101 @@ describe('a message for an agent that reads while it works on its own', () => {
   });
 });
 
-describe('a message that may only reach a parked agent', () => {
-  const parkedOnly = (): SteerReceipt => ({
-    parkedOnly: true,
+describe('a message from one of the chat’s own threads', () => {
+  const fromChat = (): SteerReceipt => ({
+    fromChat: true,
     stored: () => undefined,
     prompted: () => true,
     promptFailed: () => undefined,
   });
 
-  it('is taken while the agent waits on background work and does nothing else', () => {
-    const inbox = createIdleInbox(undefined, { parkedOnBackgroundWork: () => true });
+  it('is taken as a follow-up prompt while the agent waits', () => {
+    const inbox = createIdleInbox();
     inbox.open();
 
-    expect(inbox.deliver('Report', parkedOnly())).toBe(true);
-    expect(inbox.take()?.message).toBe('Report');
+    expect(inbox.deliver('Update', fromChat())).toBe(true);
+    expect(inbox.take()?.message).toBe('Update');
   });
 
-  it('is refused at once while the agent works in the wait, whatever the agent reads', () => {
-    const inbox = createIdleInbox(undefined, {
-      parkedOnBackgroundWork: () => true,
-      readsWhileWorking: () => true,
-      ceilingMs: 0,
-    });
+  it('is taken while the agent works in the wait when the agent reads then', () => {
+    const inbox = createIdleInbox(undefined, { readsWhileWorking: () => true });
     inbox.open();
     inbox.hold(true);
 
-    expect(inbox.deliver('Report', parkedOnly())).toBe(false);
-    expect(inbox.take()).toBeNull();
+    expect(inbox.deliver('Update', fromChat())).toBe(true);
+    expect(inbox.take()?.message).toBe('Update');
   });
 
-  it('is refused when the wait is not on background work or a card is open', () => {
-    const inbox = createIdleInbox(undefined, { parkedOnBackgroundWork: () => false });
+  it('waits, with no ceiling, while an agent that cannot read then works in the wait', () => {
+    const inbox = createIdleInbox(undefined, { ceilingMs: 0 });
+    inbox.open();
+    inbox.hold(true);
+
+    expect(inbox.deliver('Update', fromChat())).toBe('later');
+    expect(inbox.deliver('Update', fromChat())).toBe('later');
+    expect(inbox.take()).toBeNull();
+    expect(inbox.deliver('From the user')).toBe('overdue');
+  });
+
+  it('waits while an approval or a question is open', () => {
+    let asking = true;
+    const inbox = createIdleInbox(undefined, { asksOpen: () => asking });
     inbox.open();
 
-    expect(inbox.deliver('Report', parkedOnly())).toBe(false);
-    expect(createIdleInbox().deliver('Report', parkedOnly())).toBe(false);
+    expect(inbox.deliver('Update', fromChat())).toBe('later');
+    expect(inbox.deliver('From the user')).toBe(true);
+    asking = false;
+    expect(inbox.deliver('Update', fromChat())).toBe(true);
   });
 
-  it('is never steered into a working agent', async () => {
+  it('is steered into an agent that still works on its prompt', async () => {
     const { steering, current } = listener();
-    const inbox = createIdleInbox(undefined, { parkedOnBackgroundWork: () => true });
+    const inbox = createIdleInbox();
     const steered: ProviderMessage[] = [];
     deliveringWhenIdle(steering, inbox)?.attach(async (text) => {
       steered.push(text);
       return true;
     });
 
-    expect(await current()?.('Report', parkedOnly())).toBe(false);
+    expect(await current()?.('Update', fromChat())).toBe(true);
+    expect(steered).toEqual(['Update']);
     inbox.open();
-    expect(await current()?.('Report', parkedOnly())).toBe(true);
+    expect(await current()?.('Report', fromChat())).toBe(true);
 
-    expect(steered).toEqual([]);
+    expect(steered).toEqual(['Update']);
     expect(inbox.take()?.message).toBe('Report');
+  });
+
+  it('is not steered into a working agent while an approval or a question is open', async () => {
+    let asking = true;
+    const { steering, current } = listener();
+    const inbox = createIdleInbox(undefined, { asksOpen: () => asking });
+    const steered: ProviderMessage[] = [];
+    deliveringWhenIdle(steering, inbox)?.attach(async (text) => {
+      steered.push(text);
+      return true;
+    });
+
+    expect(await current()?.('Update', fromChat())).toBe('later');
+    expect(steered).toEqual([]);
+    asking = false;
+    expect(await current()?.('Update', fromChat())).toBe(true);
+    expect(steered).toEqual(['Update']);
+  });
+
+  it('waits on an open card in a turn with no background inbox, and the user’s message does not', async () => {
+    let asking = true;
+    const { steering, current } = listener();
+    const steered: ProviderMessage[] = [];
+    holdingWhileAsked(steering, () => asking)?.attach(async (text) => {
+      steered.push(text);
+      return true;
+    });
+
+    expect(await current()?.('Update', fromChat())).toBe('later');
+    expect(await current()?.('From the user')).toBe(true);
+    asking = false;
+    expect(await current()?.('Update', fromChat())).toBe(true);
+    expect(steered).toEqual(['From the user', 'Update']);
   });
 });
