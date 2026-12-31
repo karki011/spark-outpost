@@ -1,0 +1,1 @@
+change: Agents no longer optimise for speed without measuring first and write tests that pass alone and in any order, and a reviewing agent also flags a change that reaches into another module's internals, drags an unrelated file along or makes one function both change state and return an answer
