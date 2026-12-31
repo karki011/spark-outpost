@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { BackIcon, ForwardIcon, XIcon } from '../../ui/icons.tsx';
+import { useBackLayer } from '../../ui/phone-sheet/use-back-layer.ts';
+import { usePaneFocused } from '../split/chat-pane.ts';
 
 export interface LightboxImage {
   name: string;
@@ -47,6 +49,7 @@ export function ImageLightbox({ name, src, alt, images, index = 0, onClose }: Im
     dialog.current?.close();
     onClose();
   };
+  useBackLayer(usePaneFocused(), close);
 
   const move = (step: number) => {
     const next = at + step;

@@ -100,6 +100,7 @@ import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { useChatRetention } from './chat-retention.ts';
 import { startIdleMotion } from './idle-motion.ts';
 import { useDesktopSettingsOpener } from './use-desktop-settings-opener.ts';
+import { usePhoneBack } from './use-phone-back.ts';
 import '../ui/controls.css';
 import { openTodayEvent } from '../calendar/today-request.ts';
 import { useLinksToView } from '../browser-view/view-store.ts';
@@ -247,6 +248,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     shownIds,
   });
   useEffect(() => retainProjectMenuRequest(onScreenIds), [onScreenIds]);
+  usePhoneBack(layout, view === 'chats' && shownIds.length > 0, settings !== null, setSettings);
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
   const [worldChat, setWorldChat] = useState<string | null>(null);
@@ -304,25 +306,25 @@ function ChatShell({ entering }: { entering: boolean }) {
                 allThreads={view === 'threads'}
                 onAllThreads={(open) => onNavigate(open ? 'threads' : 'chats')}
               />
+              {layout.available && <SidebarEdges />}
+              {!chatsShown && <ViewToolbar chats={chats} id={cloudChatId ?? focusedChatId} />}
+              <div className="chat-surface" hidden={view !== 'chats'}>
+                <FreezeWhileHidden hidden={!chatsShown}>
+                  {cloudChatId ? (
+                    <CloudChatView key={cloudChatId} id={cloudChatId} />
+                  ) : activeId ? (
+                    <ChatPanes
+                      suspended={view === 'threads'}
+                      primary={activeId}
+                      control={split}
+                      onOpenChat={openChat}
+                    />
+                  ) : (
+                    <main className="main" aria-busy="true" />
+                  )}
+                </FreezeWhileHidden>
+              </div>
             </OnScreenChat.Provider>
-            {layout.available && <SidebarEdges />}
-            {!chatsShown && <ViewToolbar chats={chats} id={cloudChatId ?? focusedChatId} />}
-            <div className="chat-surface" hidden={view !== 'chats'}>
-              <FreezeWhileHidden hidden={!chatsShown}>
-                {cloudChatId ? (
-                  <CloudChatView key={cloudChatId} id={cloudChatId} />
-                ) : activeId ? (
-                  <ChatPanes
-                    suspended={view === 'threads'}
-                    primary={activeId}
-                    control={split}
-                    onOpenChat={openChat}
-                  />
-                ) : (
-                  <main className="main" aria-busy="true" />
-                )}
-              </FreezeWhileHidden>
-            </div>
             {view === 'threads' && (
               <Suspense fallback={<PageWait label="Lookout" />}>
                 <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />

@@ -17,6 +17,7 @@ import { SIDEBAR_KEYS as SIDEBAR_SHORTCUT } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { useMenuCommand } from '../desktop/use-menu-command.ts';
 import { useTooltip } from '../ui/Tooltip.tsx';
+import { useEdgeSwipe } from './edge-swipe.ts';
 import { useSidebarPeek } from './sidebar-peek.ts';
 import { dockedSideWidth, floatsSidebar } from './sidebar-room.ts';
 
@@ -29,8 +30,6 @@ export const SIDEBAR_DEFAULT_WIDTH = 300;
 const SIDEBAR_ARIA_KEYS = MAC ? 'Control+Meta+S' : 'Control+Alt+S';
 export const SIDEBAR_TOOL_KEYS = { shown: SIDEBAR_SHORTCUT, aria: SIDEBAR_ARIA_KEYS };
 const TOGGLE_SIDEBAR_COMMAND = 'toggle-sidebar';
-const EDGE_SWIPE_START = 28;
-const SWIPE_DISTANCE = 60;
 
 export interface SidebarLayout {
   available: boolean;
@@ -103,40 +102,6 @@ function saveWidth(width: number | null): void {
   } catch {
     return;
   }
-}
-
-function useEdgeSwipe(narrow: boolean, drawer: boolean, setDrawer: (open: boolean) => void) {
-  useEffect(() => {
-    if (!narrow) return;
-    let start: Pick<Touch, 'identifier' | 'clientX' | 'clientY'> | null = null;
-    const reset = () => {
-      start = null;
-    };
-    const onStart = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      start =
-        touch && event.touches.length === 1 && (drawer || touch.clientX < EDGE_SWIPE_START)
-          ? { identifier: touch.identifier, clientX: touch.clientX, clientY: touch.clientY }
-          : null;
-    };
-    const onEnd = (event: TouchEvent) => {
-      const first = start;
-      reset();
-      const last = event.changedTouches[0];
-      if (!first || !last || first.identifier !== last.identifier) return;
-      const dx = last.clientX - first.clientX;
-      if (Math.abs(dx) <= Math.abs(last.clientY - first.clientY) * 1.5) return;
-      if (drawer ? dx < -SWIPE_DISTANCE : dx > SWIPE_DISTANCE) setDrawer(!drawer);
-    };
-    window.addEventListener('touchstart', onStart, { passive: true });
-    window.addEventListener('touchcancel', reset);
-    window.addEventListener('touchend', onEnd, { passive: true });
-    return () => {
-      window.removeEventListener('touchstart', onStart);
-      window.removeEventListener('touchcancel', reset);
-      window.removeEventListener('touchend', onEnd);
-    };
-  }, [narrow, drawer, setDrawer]);
 }
 
 function isSidebarShortcut(event: KeyboardEvent): boolean {

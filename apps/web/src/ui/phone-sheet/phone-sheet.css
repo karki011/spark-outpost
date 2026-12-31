@@ -1,0 +1,25 @@
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .phone-sheet-inset {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .phone-sheet .phone-sheet-handle {
+    position: relative;
+    padding-top: var(--space-5);
+    touch-action: none;
+  }
+
+  .phone-sheet .phone-sheet-handle::before {
+    content: '';
+    position: absolute;
+    top: var(--space-2);
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 999px;
+    corner-shape: round;
+    background: var(--line-strong);
+    pointer-events: none;
+  }
+}

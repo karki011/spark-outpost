@@ -1,0 +1,2 @@
+change: On a phone, sheets now have a grabber and follow your finger: drag one down by its top to close it, or let go early and it springs back. A sheet with unsaved changes stays open. The back gesture or button closes the open sheet first, then **Camps**, then shows the chat list, instead of leaving Spark. The **Camps** edge swipe follows your finger too.
+do: Try it on a [paired phone](use-your-phone.md).

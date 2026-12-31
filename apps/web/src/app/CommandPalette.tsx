@@ -35,6 +35,7 @@ import {
 import { keysText, NEW_CHAT_KEYS } from '../ui/Keys.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { shortcutText } from '../ui/shortcuts.ts';
+import { usePhoneSheet } from '../ui/phone-sheet/use-phone-sheet.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { useSparkPause } from './pause/use-spark-pause.ts';
 import { SIDEBAR_LOCK_ICON } from './SidebarLock.tsx';
@@ -271,6 +272,7 @@ export function CommandPalette({ close }: { close: () => void }) {
     commands.findIndex((c) => c.id === active),
   );
   const today = destinations.some((d) => d.id === 'today');
+  const handle = usePhoneSheet({ sheet: ref, onDismiss: close });
   function pick(c: Command | undefined) {
     if (!c || c.disabled) return;
     ref.current?.close();
@@ -286,7 +288,7 @@ export function CommandPalette({ close }: { close: () => void }) {
   return (
     <dialog
       ref={ref}
-      className="command-sheet"
+      className="command-sheet phone-sheet"
       aria-modal="true"
       aria-label="Search & commands"
       onCancel={close}
@@ -313,7 +315,7 @@ export function CommandPalette({ close }: { close: () => void }) {
       }}
     >
       <div className="command-inner">
-        <header>
+        <header className="phone-sheet-handle" {...handle}>
           <SearchIcon />
           <input
             ref={input}
