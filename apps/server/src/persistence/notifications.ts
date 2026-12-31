@@ -56,7 +56,7 @@ export interface KeepListeningOptions {
 
 export async function keepListening(
   connectionString: string,
-  channel: 'changes',
+  channel: 'changes' | 'jobs',
   onPayload: (payload: string) => void,
   { searchPath, onLost, onBack }: KeepListeningOptions = {},
 ): Promise<NotificationListener> {

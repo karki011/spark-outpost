@@ -155,8 +155,10 @@ export function apiRoutes(deps: RouteDeps): Router {
   router.post('/conversations/:id/messages', async (req, res) => {
     const request = parseBody(sendMessageRequestSchema, req);
     const conversationId = paramId(req);
-    const target = await runTarget(conversationId);
-    await deps.warmTicketMentions?.(request.content);
+    const [target] = await Promise.all([
+      runTarget(conversationId),
+      deps.warmTicketMentions?.(request.content),
+    ]);
     const sent = await sendWhenFree(db, conversationId, request, target, workspaceId);
     if (sent) res.status(201).json(sent);
     else res.status(202).json({ queue: await listQueue(db, conversationId), outcome: 'queued' });

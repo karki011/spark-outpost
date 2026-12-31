@@ -121,7 +121,7 @@ async function runTurn(deps: ChatTurnDeps, lease: Lease, hooks: ChatTurnHooks): 
   const start = { deps, lease, append, control, hooks };
   const seen: { changes?: RunChanges } = {};
   let quota = false;
-  const clock = createStartClock();
+  const clock = createStartClock(undefined, lease.queuedMs ?? null);
   let input = await deps.runStore.runInput(lease.runId);
   let held = false;
   try {

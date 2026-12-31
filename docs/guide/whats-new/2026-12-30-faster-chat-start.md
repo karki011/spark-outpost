@@ -1,0 +1,1 @@
+change: A message now starts sooner in two cases. When a chat's agent session has to reopen (after a change to its tools, rules or folder), Spark closes the old session while the new one starts instead of waiting for it first. And a turn sent while Spark's worker is doing its regular clean-up no longer waits for the clean-up to finish.

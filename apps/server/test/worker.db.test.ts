@@ -14,7 +14,8 @@ import {
   createFakeProvider,
   fakeReply,
 } from '../src/providers/fake.ts';
-import { startWorker, type Worker } from '../src/workflow/worker.ts';
+import { claimNextJob } from '../src/persistence/jobs.ts';
+import { startWorker, type Worker, type WorkerOptions } from '../src/workflow/worker.ts';
 import { expectConformantRun } from './agui-conformance.ts';
 import { createTestDb, eventTypes, eventually, type TestDb } from './support.ts';
 
@@ -32,7 +33,7 @@ afterEach(async () => {
   await t.cleanup();
 });
 
-function start(timing = { stepMs: 0, wordMs: 0 }) {
+function start(timing = { stepMs: 0, wordMs: 0 }, extra: Partial<WorkerOptions> = {}) {
   const provider = createFakeProvider(timing);
   worker = startWorker({
     db: t.db,
@@ -41,6 +42,7 @@ function start(timing = { stepMs: 0, wordMs: 0 }) {
     leaseSeconds: 30,
     pollMs: 20,
     cancelPollMs: 20,
+    ...extra,
   });
 }
 
@@ -104,6 +106,47 @@ describe('worker', () => {
       },
     ]);
     await expectConformantRun(t.db, runId);
+  });
+
+  it('starts a turn while a recovery sweep is still under way', async () => {
+    let finishSweep: () => void = () => undefined;
+    const sweeping = new Promise<void>((resolve) => {
+      finishSweep = resolve;
+    });
+    const sweepStarted = vi.fn();
+    start(undefined, {
+      recoveryEveryMs: 0,
+      beforeExpiry: {
+        sweep: () => {
+          sweepStarted();
+          return sweeping;
+        },
+        interrupt: async () => undefined,
+        settle: async () => undefined,
+        stop: async () => undefined,
+      },
+    });
+    await eventually(async () => sweepStarted.mock.calls.length > 0 || null);
+    const { runId } = await send('Hello');
+
+    expect((await settled(runId)).status).toBe('succeeded');
+    expect(sweepStarted).toHaveBeenCalledOnce();
+    finishSweep();
+  });
+
+  it('says how long a claimed job waited in the queue', async () => {
+    const { runId } = await send('Hello');
+    await t.db.query(
+      `UPDATE jobs SET created_at = now() - interval '3 seconds',
+         available_at = now() - interval '3 seconds' WHERE run_id = $1`,
+      [runId],
+    );
+
+    const lease = await claimNextJob(t.db, 30);
+
+    expect(lease?.runId).toBe(runId);
+    expect(lease?.queuedMs).toBeGreaterThanOrEqual(3_000);
+    expect(lease?.queuedMs).toBeLessThan(30_000);
   });
 
   it('redacts secrets in the reply before they reach the chat or its events', async () => {

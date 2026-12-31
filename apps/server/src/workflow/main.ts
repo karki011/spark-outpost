@@ -8,7 +8,7 @@ import { ActiveWork, startLagMonitor } from '../diagnostics/event-loop-lag.ts';
 import { createDb, POOL_MAX } from '../persistence/db.ts';
 import { configuredBackup } from '../persistence/startup-backup.ts';
 import { migrateOrExit } from '../persistence/migrate-startup.ts';
-import { listen } from '../persistence/notifications.ts';
+import { keepListening, listen } from '../persistence/notifications.ts';
 import { expireDeadLeases, registerWorker } from '../persistence/sole-worker.ts';
 import { dispatchRunSignal, RUN_SIGNAL_CHANNEL } from '../persistence/run-signals.ts';
 import { runCommand } from '../setup/command.ts';
@@ -88,7 +88,9 @@ const prFollowUp = startPrFollowUp({
   branchPrefix: config.BRANCH_PREFIX,
   jev: jevDeps,
 });
-const listener = await listen(config.DATABASE_URL, 'jobs', () => worker.wake());
+const listener = await keepListening(config.DATABASE_URL, 'jobs', () => worker.wake(), {
+  onBack: () => worker.wake(),
+});
 const approvalListener = await listen(config.DATABASE_URL, 'approvals', (id) => {
   approvalWaiters.notify(id);
   sparkActions.wake();

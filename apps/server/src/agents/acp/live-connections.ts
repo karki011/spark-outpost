@@ -13,6 +13,7 @@ export interface LivePool extends LiveSessions {
   get(conversationId: string): LiveConnection | null;
   keep(conversationId: string, connection: LiveConnection): void;
   closeSession(sessionId: string): Promise<void>;
+  closing(conversationId: string): Promise<void> | null;
   settled(conversationId: string): void;
 }
 
@@ -39,11 +40,19 @@ export function createLivePool(
     stopTimer(entry);
     entries.delete(conversationId);
   };
-  const close = async (conversationId: string) => {
+  const closings = new Map<string, Promise<void>>();
+  const close = (conversationId: string): Promise<void> => {
     const entry = entries.get(conversationId);
-    if (!entry) return;
+    const earlier = closings.get(conversationId) ?? Promise.resolve();
+    if (!entry) return earlier;
     drop(conversationId, entry.connection);
-    await entry.connection.close();
+    const closed = Promise.all([earlier, entry.connection.close()]).then(() => undefined);
+    const settled = closed.catch(() => undefined);
+    closings.set(conversationId, settled);
+    void settled.then(() => {
+      if (closings.get(conversationId) === settled) closings.delete(conversationId);
+    });
+    return closed;
   };
   const quiet = (connection: LiveConnection) =>
     !connection.bound() && !connection.waiting() && connection.background?.busy() !== true;
@@ -85,6 +94,7 @@ export function createLivePool(
         if (entry.connection.opened()?.session.sessionId === sessionId) await close(conversationId);
       }
     },
+    closing: (conversationId) => closings.get(conversationId) ?? null,
     onCycle(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
